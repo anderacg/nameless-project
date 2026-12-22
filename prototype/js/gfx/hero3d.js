@@ -136,14 +136,15 @@ class Hero3D{
     const y=w?n.up:World3D.F3.up(u.x,u.y);
     const X=(w?n.footX:u.x)+Math.cos(dir)*back*k,Y=y+(u.lifted&&w?0:(u.z||0)*k),Z=(w?n.footZ:u.y)+Math.sin(dir)*back*k;
     if(!L.mount)return this.place(L,X,Y,Z,k,dir,p);
-    const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k);if(!S)return false;
+    const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k,p.hurt,!!p.run);if(!S)return false;
     // (in the saddle, his arms at the reins but when he strikes, guards or draws)
     return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.blow||p.block||p.draw||p.hurt?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
   }
   // (his mount put under him among the men (beast3d.js), rear: how far up it rears; up: px over the ground (x, y, z), a winged one's
-  //  flown there (world/flight.js), another's leapt; his seat on it, t how far through its stride; null: none)
-  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0){
-    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.gait(u,K,x,z,k,moved),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir),cut,hit?UNIT_HIT:0);
+  //  flown there (world/flight.js), another's leapt; hurt, run: how he is struck, at a run: it takes the blow with him (beast3d.js
+  //  takes); his seat on it, t how far through its stride; null: none)
+  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0,hurt=null,run=false){
+    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run),cut,hit?UNIT_HIT:0);
     if(S){S.t=t;S.up=h;if(h)M.men.data[S.j+19]=h}return S
   }
 }

@@ -21,8 +21,9 @@ const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u)
 /* the numbers: slip px of a figure a frame past which it was set down there, not gone there; ease, how fast its pace is read (a
    second); hold, how much slower than it broke into a gait it drops out of it; slope: rad it tilts with the ground at most, look px
    of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe; turn: how fast one no one guides comes round (rad
-   a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second) */
-const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8};
+   a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second); flinch: rad all of one struck at a run
+   pitches from the blow, its stride kept */
+const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1};
 
 class Beasts3D{
   constructor(men){this.men=men;this.going=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
@@ -54,10 +55,10 @@ class Beasts3D{
     const M=this.men;if(!M.put(m,0,x,y,z,k,dir,clip,t,clip,t))return false;
     if(tip)M.lean(tip);if(cut)M.wade(M.line(cut*k));if(wash)M.wash(wash);return true
   }
-  // (where the back of the one last put is: its place in the scene, its pitch, how far over the ground it stands on)
+  // (where the back of the one last put is: its place in the scene (swayed to a side with it, struck), its pitch, how far over the ground it stands on)
   seat(tip=0){
-    const M=this.men,S=M.store.spots,o=M.q*UNIT_SPOT.size,j=M.j,a=M.data,c=Math.cos(tip),d=Math.sin(tip),y=S[o+1]*c-S[o+2]*d,z=S[o+1]*d+S[o+2]*c,P=this.at;
-    P.x=a[j]+z*M.s*M.k;P.z=a[j+2]+z*M.c*M.k;P.lift=y*M.k;P.y=a[j+1]+P.lift;P.pitch=S[o+6]+tip;P.j=j;return P
+    const M=this.men,S=M.store.spots,o=M.q*UNIT_SPOT.size,j=M.j,a=M.data,c=Math.cos(tip),d=Math.sin(tip),x=S[o],y=S[o+1]*c-S[o+2]*d,z=S[o+1]*d+S[o+2]*c,P=this.at;
+    P.x=a[j]+(z*M.s+x*M.c)*M.k;P.z=a[j+2]+(z*M.c-x*M.s)*M.k;P.lift=y*M.k;P.y=a[j+1]+P.lift;P.pitch=S[o+6]+tip;P.j=j;return P
   }
   // (his seat on his mount, put under him: null while either has no body yet)
   under(L,o,x,y,z,k,dir,clip,t,tip,cut,wash){
@@ -73,28 +74,40 @@ class Beasts3D{
   }
   // (a rider's arms: his own clip, sitting where a man on foot would stand or walk)
   static arms(high){return high==='idle'||high==='walk'||high==='run'||high==='climb'||high==='down'?'seat':high}
-  /* a rider in a fight (unit3d.js fight): (x, y, z) his place, S what a man on foot would do there; his mount rears from a hard
-     blow, his lance comes down as he nears his foe */
+  // (a stance and how far through it, kept: one at a time)
+  as(clip,t){const g=this.D||(this.D={});g.clip=clip;g.t=t;return g}
+  /* how a mount or a beast takes a blow (unit3d.js Units3D.hurt h; rl, a mount's throw: stagger.js reel): thrown back, or struck and
+     not at a run, a stance of its own (beastrig3d.js BEAST_HURT; a mount thrown from the front rears), {clip, t}. Struck at a run it
+     keeps its stride (null), all of it pitched from the blow (jolt, rad, + head down) */
+  takes(h,run,rl){
+    if(!h||h.kind==='hit'&&run)return null;
+    return rl&&h.way==='front'?this.as('rear',Math.min(1,Math.abs(rl.lean)/STAGGER.reel.lean)):this.as(UNIT_HURT.clips[h.kind][h.way],h.t)
+  }
+  jolt(h,run){return h&&run&&h.kind==='hit'?(h.way==='back'?1:h.way==='front'?-1:0)*BEAST3D.flinch*Math.sin(Math.PI*h.t):0}
+  /* a rider in a fight (unit3d.js fight): (x, y, z) his place, S what a man on foot would do there (hurt: how he is struck; run: at a
+     run); his mount takes the blow with him (takes), his lance comes down as he nears his foe */
   fight(u,L,x,y,z,k,dir,moved,S,rl,cut,wash){
-    const K=BEASTS3D[mountKind(L)],G=rl?{clip:'rear',t:Math.min(1,Math.abs(rl.lean)/STAGGER.reel.lean)}:this.gait(u,K,x,z,k,moved),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
+    const K=BEASTS3D[mountKind(L)],G=this.takes(S.hurt,S.run,rl)||this.gait(u,K,x,z,k,moved),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
     if(high==='seat'){ht=reducedMotion()?0:G.t;const w=heldWeapon(L);if(moved&&w&&holdKind(w)==='pole'&&g&&g.hp>0&&Math.hypot(g.x-u.x,g.y-u.y)<BEAST3D.charge)high='guard'}
-    return this.ride(L,0,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir),high,ht,S.tip*.5+(G.clip==='run'?.12:0),cut,wash)
+    return this.ride(L,0,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run),high,ht,S.tip*.5+(G.clip==='run'?.12:0),cut,wash)
   }
   // (knocked down, a rider keeps his saddle: his mount rears, he reels in it)
   down(u,L,x,y,z,k,dir,F){return this.ride(L,0,x,y,z,k,dir,'rear',F.t,0,'stun',B.t*.8,0)}
-  /* a beast in a fight (unit3d.js fight): striking, at its breath, leaping, on the wing (world/flight.js), hurt, going or standing. S its
+  /* a beast in a fight (unit3d.js fight): striking, at its breath, leaping, on the wing (world/flight.js), struck, going or standing. S its
      clip if it has one now, z how high over the ground it is */
   wild(u,L,x,y,z,k,dir,moved,S,tip,cut,wash){
     const K=BEASTS3D[L.beast],G=S||this.gait(u,K,x,z,k,moved),M=this.men,h=u.lifted?0:M.line(u.z||0)*k;y+=h-(u.lifted?0:(u.z||0)*k);if(!this.put(L,x,y,z,k,dir,G.clip,G.t,h?0:this.tilt(u,x,z,k,dir)+tip,cut,wash))return false;
     // (its shadow on the ground under it)
     if(h)M.data[M.j+19]=h;return true
   }
-  // (what a beast does now, as its picture's pose (sprites.js beastPose): its clip and how far through it; null, it goes or stands)
-  doing(u,K,rl){
-    const g=this.D||(this.D={}),set=(c,t)=>{g.clip=c;g.t=t;return g},age=u.atkAt==null?1e9:B.t-u.atkAt,fire=u.s.breath&&u.br!=null?(3.5-u.br)/(ATK_ANIM*1.5):9,ph=(u.z||0)>1&&BattleFlight.phase(u),wing=K.wing&&ph&&ph!=='ground';
+  /* what a beast does now, as its picture's pose (sprites.js beastPose): its clip and how far through it; null, it goes or stands.
+     h: how it is struck (unit3d.js Units3D.hurt); run: at a run */
+  doing(u,K,h,run){
+    const set=(c,t)=>this.as(c,t),age=u.atkAt==null?1e9:B.t-u.atkAt,fire=u.s.breath&&u.br!=null?(3.5-u.br)/(ATK_ANIM*1.5):9,ph=(u.z||0)>1&&BattleFlight.phase(u),wing=K.wing&&ph&&ph!=='ground';
     if(wing)return set(fire>=0&&fire<1&&K.neck.throat?'flyfire':'fly',B.t*K.wing.beat+(u.id||0)*.37);
     if(fire>=0&&fire<1)return set('breath',fire);if(age<ATK_ANIM)return set('atk',age/ATK_ANIM);if(u.shot)return set('atk',.28);if((u.z||0)>1)return set('leap',0);
-    if(rl||u.stun>0||u.hitAt!=null&&B.t-u.hitAt<BODY_LIFE.flinch)return set('hit',0);return null
+    // (stunned, it stands as one struck from the front at its most)
+    return h&&h.kind==='reel'||!(u.stun>0)?this.takes(h,run):set(UNIT_HURT.clips.hit.front,BEAST_HURT.hit.peak)
   }
   // One on the map (unit3d.js march): on the wing (world/flight.js MapFlight), up px of it over the ground.
   roam(u,L,x,y,z,k,dir,go,cut,up){

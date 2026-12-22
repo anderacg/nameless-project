@@ -68,12 +68,14 @@ class BirdRig3D extends BeastBody{
     this.tube(this.tail,[T(2.2),T(1.6),T(2.4)],[[y+.3,-l*.3,w*.5,d*.5],[(y+ty)/2+.5,(tz-l*.4)/2-.3,tw*.8,d*.45],[ty,tz,tw*.35,1]],0,[6,4,4]);
     if(this.L.band)this.tube(this.head,pal(this.L.band)[1],[[ny+.3,nz+.2,w*.62,d*.62],[ny+.9,nz+.5,w*.56,d*.56]],0,[6,6,4])
   }
+  // (struck: a hop, tipped the blow's way on its legs)
+  hurt(a,x,z){const h=this.hip;h.position.x+=.8*x*a;h.position.y+=.6*a;h.position.z+=.8*z*a;h.rotation.set(.3*z*a,0,-.3*x*a);for(const l of this.legs)l.rotation.set(-.3*z*a,0,.3*x*a);this.head.rotation.x=-.3*a}
   act(clip,t){
     const [what,how]=clip.split(':'),K=this.K,h=this.hip,turn=2*Math.PI*t,s=Math.sin(turn),E=(a,b)=>beastEase(t,a,b),y0=h.userData.y;h.position.set(0,y0,h.userData.z);h.rotation.set(0,0,0);this.head.rotation.set(0,0,0);this.tail.rotation.set(0,0,0);for(const l of this.legs)l.rotation.set(0,0,0);
     if(what==='walk'||what==='trot'||what==='run'||what==='rear'||what==='leap'){const a=what==='walk'?.5:.75;this.legs[0].rotation.x=-a*s;this.legs[1].rotation.x=a*s;h.position.y=y0-.12+.12*Math.cos(2*turn);h.rotation.x=what==='walk'?0:.16;this.head.rotation.x=-h.rotation.x+.14*Math.sin(2*turn)}
     else if(what==='graze'||what==='bow'){const k=what==='bow'?E(0,1):1;h.rotation.x=.3*k;this.legs.forEach(l=>l.rotation.x=-.3*k);this.head.rotation.x=1.15*k+(k<1?0:.22*s)}
     else if(what==='rest'||what==='sink'){const k=what==='sink'?E(0,1):1;h.position.y=y0+(K.body[3]/2+.1-y0)*k;for(const l of this.legs)l.rotation.x=1.45*k;this.head.rotation.x=.12+.04*s}
-    else if(what==='hit'){h.rotation.x=-.25;this.legs.forEach(l=>l.rotation.x=.25)}
+    else if(what==='hit'||what==='reel')this.thrown(what,how,t);
     else if(what==='atk'||what==='breath'){const u=E(0,.3)-E(.3,.5),g=E(.3,.5)-E(.62,1);this.head.rotation.x=-.35*u+.9*g;h.rotation.x=.2*g;this.legs.forEach(l=>l.rotation.x=-.2*g)}
     else if(what==='fall'){const v=E(0,.85)**2,f=how.endsWith('~')?-1:1,w=how.replace('~','');h.position.y=y0+(K.body[w==='side'?2:3]/2+.2-y0)*v;if(w==='slump'){for(const l of this.legs)l.rotation.x=1.45*v;this.head.rotation.x=.75*v}else{h.rotation.z=(w==='back'?2.8:1.5)*v*f;this.legs.forEach((l,i)=>l.rotation.x=(i?.5:-.2)*v);this.head.rotation.x=.5*v;this.lift(this.head,[this.head])}this.lift(this.tail,[this.tail])}
     else{this.head.rotation.x=.05*s;this.head.rotation.y=.35*Math.sin(turn+1)}

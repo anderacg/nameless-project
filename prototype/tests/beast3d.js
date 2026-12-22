@@ -32,7 +32,7 @@ function run(r){
   const sunk=[],float=[],slide=[];
   for(const k of kinds){
     const R=rigs[k],K=R.K;if(!K.fore)continue;
-    for(const c of ['idle','walk','trot','run','hit'])for(let t=0;t<1;t+=.1){const y=low(skin(R,c,t));if(y<-.7)sunk.push(k+' '+c+t.toFixed(1)+' '+y.toFixed(1));if(c!=='run'&&c!=='trot'&&y>.6)float.push(k+' '+c+t.toFixed(1)+' '+y.toFixed(1))}
+    for(const c of ['idle','walk','trot','run','hit:front','hit:back','hit:left','reel:front','reel:back','reel:right'])for(let t=0;t<1;t+=.1){const y=low(skin(R,c,t));if(y<-.7)sunk.push(k+' '+c+t.toFixed(1)+' '+y.toFixed(1));if(c!=='run'&&c!=='trot'&&y>.6)float.push(k+' '+c+t.toFixed(1)+' '+y.toFixed(1))}
     // (a foot that is down goes back as fast as its body goes on)
     const step=K.step[0],at=t=>{R.act('walk',t);R.hip.updateMatrixWorld(true);return R.legs.map(l=>{const e=l.low.matrixWorld.elements;return[e[13],e[14]]})};
     for(let t=0;t<1;t+=.05){const a=at(t),b=at(t+.02);a.forEach((p,i)=>{const u=(t+BEAST_GAIT.walk[2][i])%1;if(u<BEAST_GAIT.walk[0]*.75-.02&&Math.abs(b[i][1]-p[1]+step*.02)>.2)slide.push(k+i+' '+t.toFixed(2)+' '+(b[i][1]-p[1]).toFixed(2))})}
@@ -103,6 +103,26 @@ function run(r){
   {const c={x:0,y:0,face:1};M.begin(1);r.ok(A.falls({id:3},kn,{fall:'back',ride:'clear'},1,0,0,0,1,0)&&M.n===2,'a rider and his mount fall together');
     const a=M.data,d=Math.hypot(a[0]-a[UNIT_AT.size],a[2]-a[UNIT_AT.size+2]);r.ok(d>5&&d<14&&a[UNIT_AT.size+1]<2,'he beside it on the ground: '+d.toFixed(1)+' off')}
   {M.begin(1);const was=B;B={t:1};try{r.ok(A.down({id:5},kn,0,0,0,1,0,{t:1})&&M.data[M.j+1]>BEASTS3D.horse.seat[0],'knocked back, he keeps the saddle as his horse rears')}finally{B=was}}
+  // (struck, or thrown back on its feet: beastrig3d.js BEAST_HURT, beast3d.js takes; the owner, 2026-12-22)
+  {const off=[],ways=Object.keys(BEAST_HURT.ways),mid=a=>{let x=0,z=0;for(const p of a){x+=p[0];z+=p[2]}return[x/a.length,z/a.length]};
+    for(const k of kinds){const R=rigs[k];for(const c of ['hit','reel'])for(const w of ways){
+      const n=c+':'+w,a=skin(R,n,0),m=skin(R,n,BEAST_HURT[c].peak),b=skin(R,n,1),[wx,wz]=BEAST_HURT.ways[w],[ax,az]=mid(a),[mx,mz]=mid(m),d=(mx-ax)*wx+(mz-az)*wz;
+      if(a.some((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1],p[2]-b[i][2])>1e-6))off.push(k+' '+n+' ends off');
+      if(!(d>.03))off.push(k+' '+n+' goes '+d.toFixed(2));if(!m.every(p=>p.every(Number.isFinite)))off.push(k+' '+n+' unsound')}}
+    r.ok(!off.length,'struck or thrown back, every kind goes the way the blow went and ends as it began: '+(off.slice(0,8).join()||kinds.length+' kinds'));
+    const R=rigs.horse,far=(c,t)=>{const a=skin(R,c,0),b=skin(R,c,t);return Math.max(...a.map((p,i)=>Math.hypot(p[0]-b[i][0],p[1]-b[i][1],p[2]-b[i][2])))},feet=c=>{R.act(c,BEAST_HURT[c.split(':')[0]].peak);R.hip.updateMatrixWorld(true);return R.legs.map(l=>l.low.matrixWorld.elements[13])},
+      st=(R.act('hit:front',0),R.hip.updateMatrixWorld(true),R.legs.map(l=>l.low.matrixWorld.elements[13])),hf=feet('hit:front'),rf=feet('reel:front'),rb=feet('reel:back');
+    r.ok(far('reel:front',BEAST_HURT.reel.peak)>far('hit:front',BEAST_HURT.hit.peak)*1.4,'thrown back is more than struck');
+    r.ok(hf.every((y,i)=>Math.abs(y-st[i])<.35)&&rf[0]>st[0]+1&&rf[1]>st[1]+.5&&Math.abs(rf[2]-st[2])<.5&&rb[2]>st[2]+1&&rb[2]>rb[3]+.5&&Math.abs(rb[0]-st[0])<.5,'struck, its feet stay where they stand; thrown hard from the front its forefeet leave the ground, from behind a hind foot kicks up: '+[st,hf,rf,rb].map(v=>v.map(y=>y.toFixed(2)).join('/')).join(' '));
+    r.ok(BEAST_CLIPS.hit[0]<=8&&BEAST_CLIPS.reel[0]<=10&&!BEAST_CLIPS.hit[1]&&!BEAST_CLIPS.reel[1],'a few pictures each, played once');
+    const h=(kind,way,t=.5)=>({kind,way,t,clip:UNIT_HURT.clips[kind][way]}),g=(...a)=>{const G=A.takes(...a);return G&&G.clip+'@'+G.t};
+    r.ok(g(h('hit','left'),false)==='hit:left@0.5'&&g(h('hit','left'),true)===null&&g(h('reel','back'),true)==='reel:back@0.5'&&g(null,false)===null,'struck standing, or thrown back, it takes it in a stance of its own; struck at a run it keeps its stride');
+    r.ok(g(h('reel','front'),false,{lean:-STAGGER.reel.lean/2})==='rear@0.5'&&g(h('reel','left'),false,{lean:.1})==='reel:left@0.5','a mount thrown from the front rears; from a side it is swayed');
+    r.ok(A.jolt(h('hit','front'),true)<0&&Math.abs(A.jolt(h('hit','back'),true)-BEAST3D.flinch)<1e-9&&A.jolt(h('hit','front'),false)===0&&A.jolt(h('reel','front'),true)===0&&A.jolt(null,true)===0,'at a run all of it pitches from the blow, BEAST3D.flinch at most');
+    const D=(u,...a)=>{const G=A.doing({s:{},atkAt:null,...u},BEASTS3D.wolf,...a);return G&&G.clip+'@'+G.t};
+    r.ok(D({stun:1},null,false)==='hit:front@'+BEAST_HURT.hit.peak&&D({stun:1},h('reel','left'),false)==='reel:left@0.5'&&D({},h('hit','back'),false)==='hit:back@0.5'&&D({},null,false)===null,'a beast stunned stands as one struck; thrown, that first; struck, that; else it goes or stands');
+    const at=c=>{M.begin(1);A.ride(kn,0,0,0,0,1,.7,c,BEAST_HURT.reel.peak,0,'seat',0);const j=M.j,a=M.data,m=j-UNIT_AT.size;return[a[j]-a[m],a[j+2]-a[m+2]]},f=at('idle'),l=at('reel:left'),q=at('reel:right'),dl=[l[0]-f[0],l[1]-f[1]],dq=[q[0]-f[0],q[1]-f[1]];
+    r.ok(Math.hypot(...dl)>.5&&dl[0]*dq[0]+dl[1]*dq[1]<0&&Math.abs(dl[0]*Math.cos(.7)+dl[1]*Math.sin(.7))<.3,'his mount swayed to a side, a rider goes with his saddle: '+[f,l,q].map(d=>d.map(v=>v.toFixed(2)).join('/')).join(' '))}
 
   // ---- on the map after its fight (world/carcasses.js): the body that fell, rotting, then its bones; the same after a load
   {const tape=ctx.__tape,now=World3D.now;ctx.__tape={m:[1,0,0,1,0,0]};World3D.now={footX:0,footZ:0,up:0};
