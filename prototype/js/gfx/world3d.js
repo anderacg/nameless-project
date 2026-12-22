@@ -267,5 +267,5 @@ const World3D={
   fight(ents,cam){const w=B.world,k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
     for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse;ents.push({x:e.wx,y:e.y,lift:e.up,own:true,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };
-// (booted with the page: the library loading while the world is made)
-if(WORLD3D.on)addEventListener('load',()=>World3D.boot());
+// (booted with the page: the library loading while the world is made; the game's page once its files have run, core/boot.js)
+if(WORLD3D.on)(self.GAME_READY||new Promise(r=>addEventListener('load',r))).then(()=>World3D.boot());

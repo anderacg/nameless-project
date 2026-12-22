@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- UI and world-map labels use Arial; the pixel font remains for battle and street canvas text (sprites.js txt) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap">
-<link rel="stylesheet" href="style.css?v=f82c6834">
+<link rel="stylesheet" href="style.css?v=1f4f8842">
 <link rel="stylesheet" href="fieldbook.css?v=bd5d0913">
 <link rel="stylesheet" href="campaign-hud.css?v=9349791d">
 <link rel="stylesheet" href="game-panels.css?v=a106e316">
@@ -125,10 +125,14 @@
     </div>
   </div>
   <div class="overlay" id="ov"><div class="panel" id="panel" role="dialog" aria-live="polite"></div></div>
+  <!-- the launch screen (js/core/boot.js): the game's files downloaded, then run; gone once the game is up -->
+  <div class="loading" id="boot" data-view="bar"><div class="lwin" role="status" aria-live="polite"><div class="ltop"><h2>Ashmark</h2></div><div class="lbar"><i></i></div><p class="lstep">Downloading the game…</p><div class="btns nav"></div></div></div>
 </div>
 </div>
 
 
+<!-- the game's files, in their order: not run here, but downloaded and then run by js/core/boot.js (the launch screen) -->
+<template id="gamefiles">
 <script src="../engine/pixel.js?v=51268526"></script>
 <script src="../engine/buildkit.js?v=313784f0"></script>
 <script src="../engine/pieces.js?v=c75c2ca2"></script>
@@ -508,7 +512,7 @@
 <script src="js/gfx/siege3d.js?v=afe9cb61"></script>
 <script src="js/gfx/outposts3d.js?v=1d3e08da"></script>
 <script src="js/gfx/scenes3d.js?v=d9e24b96"></script>
-<script src="js/gfx/world3d.js?v=85d3af37"></script>
+<script src="js/gfx/world3d.js?v=3016bf60"></script>
 <script src="js/ui/hud.js?v=50649ee6"></script>
 <script src="js/gfx/stagger.js?v=611d7155"></script>
 <script src="js/gfx/depth.js?v=b4de87c9"></script>
@@ -550,4 +554,6 @@
 <script src="js/ui/inkhud.js?v=75125911"></script>
 <script src="js/ui/input.js?v=c54c6fcb"></script>
 <script src="js/main.js?v=3a6cef64"></script>
+</template>
+<script src="js/core/boot.js?v=9eb247e8"></script>
 </body></html>

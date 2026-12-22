@@ -6,7 +6,7 @@
      2. base           reset, body, the screen, links and focus
      3. primitives     buttons, cards, tabs, labels, bars, chips, rows
      4. windows        the overlay and the panel: one size, a fixed title row and action row, the content scrolls
-     4b. loading       the loading overlay over everything (loading.js): a title and its flag, a pixel bar, the step, a tip
+     4b. loading       the loading overlay over everything (loading.js): a title and its flag, a pixel bar, the step, a tip; the launch screen
      5. menus          the title's windows, the pause menu, save slots
      5a. main menu     the first screen: the scene drawn in code, the banner with its buttons, the lore (ui/mainmenu.js)
      5b. new world     the world's settings beside its preview (worldsetup.js), the Esc menu's World page
@@ -218,6 +218,8 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
   font-size:var(--fs-sm);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .loading .lmore:empty,.loading .nav:empty,.loading[data-view="error"] .lbar,.loading:not([data-view="bar"]) .ltip{display:none}
 .loading[data-view="error"] h2{color:var(--danger)}
+/* the launch screen (js/core/boot.js): the same look, over the whole window, laid out before the game's code sizes the screen */
+#boot{position:fixed;z-index:60}#boot .nav{justify-content:flex-end}/* (Try again: the way on, on the right) */
 
 /* ---------- 5. menus ---------- */
 /* a menu window (the pause menu): as tall as its entries */

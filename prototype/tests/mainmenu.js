@@ -12,7 +12,8 @@ window.RUN=()=>{
   const finish=()=>{if(done)return;done=true;clearTimeout(timer);frame.remove();const d=document.createElement('pre');d.id='OUT';d.textContent=o.concat(ERR.map(e=>'ERR '+e)).join('\n');document.body.appendChild(d)};
   const timer=setTimeout(()=>{ok(false,'the page and its checks finish within 60 seconds');finish()},60000);
   const later=(ms,fn)=>setTimeout(()=>{try{fn()}catch(e){o.push('EXC '+e.message+' '+e.stack);finish()}},ms);
-  frame.onload=()=>later(400,()=>{
+  // (the page's files run after its load now, by its launch screen: core/boot.js GAME_READY)
+  frame.onload=()=>(frame.contentWindow.GAME_READY||Promise.resolve()).then(()=>later(400,()=>{
     const w=frame.contentWindow,d=frame.contentDocument,ev=s=>w.eval(s),mm=d.getElementById('mainmenu'),q=s=>mm.querySelector(s);
     const errs=[];w.addEventListener('error',e=>errs.push(e.message));
     // ---- at load: no world, the menu alone
@@ -78,6 +79,6 @@ window.RUN=()=>{
       ev('MainMenu.frame(performance.now())');ok(mm.hidden,'and the menu steps aside');
       ev("showEsc();escAct('esc-leave','main')");ev('MainMenu.frame(performance.now())');
       ok(ev('WM')===null&&ev('TOWNS.length')===0&&ev('G.mode')==='title'&&!mm.hidden&&mm.dataset.page==='main','the Game Menu’s Main menu (Leave anyway): back on the main menu, the world let go');
-      ok(!errs.length,'no errors on the page'+(errs.length?': '+errs.join('; '):''));finish()})})});
+      ok(!errs.length,'no errors on the page'+(errs.length?': '+errs.join('; '):''));finish()})})}));
   frame.src='Ashmark.html';document.body.appendChild(frame);
 };
