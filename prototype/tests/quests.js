@@ -7,6 +7,7 @@
 // abandoning a job costs by its size and shuts its giver (a holding, a lord) for three days; main and side quests refuse it, a
 // side quest still fails by the world; a test-only main story falls back to its last checkpoint when a stage fails.
 Kit.suite(({ok})=>{
+ T.GIVER_FIG.on=false;// (the board's own Accept and Report, as when no giver stands out (a foe's or besieged holding): the givers where they stand, tests/giverfigure.js)
  const t=T,G=t.G,P=t.P,W=t.W;Kit.fresh();
  const done=()=>Kit.done();
  const panel=Kit.panel;

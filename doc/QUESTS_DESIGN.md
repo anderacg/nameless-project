@@ -313,3 +313,18 @@ to talk to submit quest".
   `talkAt(t)` (whom to see at a holding). Any kind may add its own the same way; a story's step could too (not built).
 - **Saves:** plain fields on the quest's record (`toKey`, `toName`, `to`, `words`, `back`, `said`, `answer`).
 - Tests: `tests/questtalk.js` (23 checks); `turnin`, `quests` updated for the talk.
+
+## 15. Givers where they stand (built 2026-12-21)
+
+The owner: "Make quest giver appear on the map or at least make the quest actually go to the giver. The board is just the place
+to find job or quest but still have to go to the one who posted it."
+
+- **Where:** each giver stands on the map by the door of the building their trade keeps (`GIVERS` `stand`: the hall, market,
+  tavern, barracks, pasture or workshop; not built, the hall), on open ground, near a holding you know. Not at a foe's holding nor
+  one besieged (`world/giverfigure.js` `GiverFigure`).
+- **The board finds the work, the giver gives it:** a paper's button is "Go to {name}", which walks you to them; their talk has
+  "Take on: {title}" for each of their jobs (`GiverTalk`). Reports the same: "Go to {name}", reported in their talk.
+- **Pointed to them:** a job done, a letter or word to give points to the one it is for where they stand; an arrow over a giver
+  whose work is on a board you have read.
+- **Fallback:** `GIVER_FIG.on` false, or no giver standing out, the board's Accept and Report as before.
+- Tests: `tests/giverfigure.js`.

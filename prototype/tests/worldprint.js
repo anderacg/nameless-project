@@ -1353,7 +1353,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 // (re-recorded 2026-12-20, on purpose: the fire redrawn (the owner, 2026-12-20: "Can you redesign the fire effect to be more
 //  realistic?"; engine/pieces.js PX.fireFlame, gfx/fire.js: 12 frames, coals, smoke, embers, the wind's lean). Drawing only:
 //  W6 5dbff72e to 34c87caa (the camp fires in the three views). W1-W5, W7, W8 and B2 held)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'34c87caa',W7:'8df72347',W8:'d4fda0ad',B2:'1e789fb9'};
+// (W6 re-recorded 2026-12-21, on purpose, the owner: "Make quest giver appear on the map" (world/giverfigure.js): a holding's givers
+//  stand by their trade's doors near it, so the first two spots (by Ashford, by day and night) show them: 34c87caa to 51398425
+//  (ca1a3e72 7f791fb6 3d511ea1 653a2220 to 161f2a43 7457e726 723391cb 48a7cbb4; the third spot's as before). Checked: with GIVER_FIG.on
+//  false W6 is 34c87caa. W1-W5, W7, W8 and B2 held)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'8df72347',W8:'d4fda0ad',B2:'1e789fb9'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

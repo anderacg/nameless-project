@@ -71,9 +71,11 @@ function loop(now){
 // loadGame). The tests and the wiki make the classic world at load (worldmap.js): laid out here as it first stands (session.js worldFirst)
 /* a game file that did not load or stopped as it loaded (Ashmark.html's first script: LOAD_FAULTS; the owner, 2026-12-21: on a phone
    "Cannot access 'EncounterSites' before initialization", a file before it lost): one lost (and those after it that broke for it), the page
-   loaded again by itself, once a minute at most; else, or one that stopped alone, the error view, its files named, and Reload */
+   loaded again by itself, once in ten minutes at most (the owner, 2026-12-22: "My game auto refresh": once a minute, timed from the
+   reload, a phone's load longer than a minute reloaded it again and again); else, or one that stopped alone, the error view, its files
+   named, and Reload */
 function loadFaults(){self.LOAD_DONE=true;const F=self.LOAD_FAULTS||[];if(!F.length)return;let t=0;try{t=+sessionStorage.getItem('ashmarkReload')||0}catch(_){}
-  if(F.some(f=>f.k==='load')&&Date.now()-t>60000&&!/[?&]test=/.test(location.search)){try{sessionStorage.setItem('ashmarkReload',Date.now())}catch(_){}location.reload();return}
+  if(F.some(f=>f.k==='load')&&Date.now()-t>600000&&!/[?&]test=/.test(location.search)){try{sessionStorage.setItem('ashmarkReload',Date.now())}catch(_){}location.reload();return}
   const e=new Error(F.map(f=>f.k==='load'?'A game file did not load: '+f.file+'. Check the connection and reload.':f.msg+' ('+f.file+':'+f.line+')').join('\n'));
   if(typeof loadingFail==='function')loadingFail(e,['Reload',()=>location.reload()]);else alert(e.message)}
 MainMenu.init();

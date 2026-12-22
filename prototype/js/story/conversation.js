@@ -251,8 +251,8 @@ class KeeperSpeaker extends FolkSpeaker{
     temple:t=>Questbook.offers('temple',Stories.ctx({town:t.name})).length?'A soul of this parish is in need. Ask me of it.':'All is quiet in the parish, the gods be thanked.'
   };
 }
-// a holding's giver (world/givers.js): who gave you work there, or whom you carry word to; met at its notice board (story/questtalk.js:
-// your quests for them are their talk's choices)
+// a holding's giver (world/givers.js): who gave you work there, or whom you carry word to; met where they stand on the map
+// (world/giverfigure.js: the work they posted, GiverTalk.rows), or from the board (story/questtalk.js: your quests for them are their talk's choices)
 class GiverSpeaker extends Speaker{
   get role(){return 'giver'}
   get key(){return 'giver:'+this.o.key}
@@ -260,7 +260,7 @@ class GiverSpeaker extends Speaker{
   sub(){return 'The '+this.o.n+' of '+this.o.town}
   greet(again){const g=DIALOGUE.greet.giver;return this.fill((again?g.again:g.first).replace(/\{trade\}/g,this.o.n).replace(/\{why\}/g,GIVERS[this.o.role]?.why||''))}
   facts(){const r=Givers.regard(this.o);return '<p class="muted">'+htmlText(cap1(this.o.n))+' of '+htmlText(this.o.town)+'. Their regard for you: '+signedNum(r)+'.</p>'}
-  replies(){return QuestTalk.rows(this)}
+  replies(){return [...QuestTalk.rows(this),...GiverTalk.rows(this)]}
 }
 class WorkerSpeaker extends Speaker{
   get role(){return 'worker'}

@@ -5,6 +5,7 @@
 // a job's Report at the notice board a talk with its giver, a courier's letter handed to the steward in one; a lord's job reported
 // in his talk, its first choice; word carried to a lord, given in his.
 Kit.suite(({ok,info})=>{
+ T.GIVER_FIG.on=false;// (the board's own Accept and Report, as when no giver stands out (a foe's or besieged holding): the givers where they stand, tests/giverfigure.js)
  const t=T,P=t.P,G=t.G,W=t.W,q=Kit.q,qa=Kit.qa;Kit.begin('soldier',1);Kit.world();Kit.clear();t.GUIDE.on=false;t.TalkMemory.all={};P.quests=[];P.gold=0;
  const rows=()=>qa('#panel .talk-replies [data-key]'),said=()=>qa('#panel .talk-lines>*').map(e=>e.textContent).join(' | '),you=()=>t.heroName()||'You';
  // (a message from home's giver to a giver elsewhere; the stream's draw retried till it is one)

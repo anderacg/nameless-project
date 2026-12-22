@@ -62,7 +62,13 @@ class GuardTalk{
     const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[])].filter(m=>m!==m0&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=X.near);
     ms.sort((a,b)=>Math.hypot(a.x-m0.x,a.y-m0.y)-Math.hypot(b.x-m0.x,b.y-m0.y));return [m0,...ms].slice(0,X.most).map(m=>m.type)}
   // (the guards who come out beside you against a threat: a sortie of its garrison (fights.js garrisonForce), its fallen its own)
-  static sortie(t){const L=garList(t).slice(0,Math.max(1,Math.min(GUARD_TALK.most*2,Math.floor((t.gar|0)/2))));return{kind:'garrison',src:t,name:'the guards of '+t.name,fac:t.owner,troops:L,part:L.length}}
+  // (they come out of a door (worldbattle.js DoorOut.gate), never made among its houses, where a man may stand walled in by them and
+  //  never reach the fight (the owner, 2026-12-21: "The defenders seem to stuck and not attack enemy"): its gate nearest the fight,
+  //  an open holding's hall door, e the fight)
+  static sortie(t,e){const L=garList(t).slice(0,Math.max(1,Math.min(GUARD_TALK.most*2,Math.floor((t.gar|0)/2))));return{kind:'garrison',src:t,name:'the guards of '+t.name,fac:t.owner,troops:L,part:L.length,door:this.door(t,e)}}
+  static door(t,e){const a=e&&fightArea(e)||e?.ref||P,r=TownWall.of(t);let best=null,bd=Infinity;
+    for(const i of r?.gates||[]){const x=(i%MW+.5)*TILE,y=(Math.floor(i/MW)+.5)*TILE,d=Math.hypot(x-a.x,y-a.y);if(d<bd){bd=d;best={x,y}}}
+    if(best)return best;const l=lotCentre(t);if(!l)return{x:t.x,y:t.y+TILE};const [dx,dy]=lotDoor(l);return{x:(dx+.5)*TILE,y:(dy+.5)*TILE}}
   // its gd- actions: help defend, pay the fine, attack
   static act(a){const f=G.gd;if(!f){closeDialog();return}const t=f.t,c=crimeAt(t);
     if(a==='gd-pay'&&c&&P.gold>=c.fine){P.gold-=c.fine;t.crime=null;addRep(t.name,2,true);G.gd=null;return notice('Fine paid','The guards take '+c.fine+' gold. The matter is closed.','good')}

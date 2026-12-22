@@ -702,7 +702,7 @@ class CourierQuest extends JobQuest{
     return i>=0?P.inv[i].L:null;
   }
   seek(){
-    return HoldSpots.goal(townBy(this.to),'jobs');
+    const t=townBy(this.to);return GiverFigure.goalFor(this,t)||HoldSpots.goal(t,'jobs');// (whom it is handed to, where they stand)
   }
   todo(){
     return 'Hand the letter to '+this.handTo()+'.';
@@ -816,7 +816,7 @@ class MessageQuest extends JobQuest{
   // (where they are: a giver's holding; a lord's holding while he is in one, else where he rides)
   seek(){
     const l=this.toLord(),h=l?l.inside&&townBy(l.inside):townBy(this.to);
-    if(h)return HoldSpots.goal(h,l?'keep':'jobs',l?l.name:this.to);
+    if(h)return !l&&!this.said&&GiverFigure.goal(h,this.toGiver())||HoldSpots.goal(h,l?'keep':'jobs',l?l.name:this.to);// (a giver: where they stand)
     return l?{x:l.x,y:l.y,name:l.name}:null;
   }
   // (reported at the board: where it is to be given, then, its answer given, at home)
@@ -1576,11 +1576,11 @@ function offerRow(q,act,arg){
 function readyRow(q){q=Quest.as(q);const g=q.person,hand=q.handsOver,late=!!q.reward&&q.reward.gold>0&&q.earned()<q.reward.gold;// (late: it pays less now)
   return '<div class="row qw-ready"><div class="info"><strong>'+htmlText(q.title)+' <span class="qw-st done">Ready</span></strong>'+(q.handTo?'<small class="qw-who">For '+htmlText(q.handTo())+'</small>':g?'<small class="qw-who">'+htmlText(g.name+', the '+g.n)+'</small>':q.giver?'<small class="qw-who">'+htmlText(q.giver)+'</small>':'')+
     '<p class="qw-pay">'+icon('gold',14)+' '+q.rewardLine()+(late?' <span class="bad">(late: '+q.earned()+' gold)</span>':'')+'</p>'+qwMore(q)+'</div>'+
-    '<div class="acts"><button class="btn primary" type="button" data-act="qtalk-talk" data-arg="'+q.id+'" title="'+htmlText('Talk with '+(QuestTalk.to(q,G.town?.ref||townBy(q.home))||{name:q.giver}).name)+'">'+(hand?'Hand over':'Report')+'</button></div></div>'}
+    '<div class="acts">'+(GiverTalk.go(G.town?.ref,'q'+q.id,'primary')||'<button class="btn primary" type="button" data-act="qtalk-talk" data-arg="'+q.id+'" title="'+htmlText('Talk with '+(QuestTalk.to(q,G.town?.ref||townBy(q.home))||{name:q.giver}).name)+'">'+(hand?'Hand over':'Report')+'</button>')+'</div></div>'}// (reported to them where they stand: world/giverfigure.js)
 // (not done yet; one to be told here in a talk (a message: talkAt), Speak with them, story/questtalk.js)
 function laterRow(q){q=Quest.as(q);const g=q.talkAt?.(G.town?.ref);
   return '<div class="row qw-later"><div class="info"><strong>'+htmlText(q.title)+'</strong><small>'+htmlText(q.handsOver?'You have '+q.progress():'Still to do: '+q.todo())+'</small>'+qwMore(q)+'</div>'+
-    (g?'<div class="acts"><button class="btn primary" type="button" data-act="qtalk-talk" data-arg="'+q.id+'">Speak with '+htmlText(g.name)+'</button></div>':'')+'</div>'}
+    (g?'<div class="acts">'+(GiverTalk.go(G.town?.ref,'q'+q.id,'primary')||'<button class="btn primary" type="button" data-act="qtalk-talk" data-arg="'+q.id+'">Speak with '+htmlText(g.name)+'</button>')+'</div>':'')+'</div>'}
 // (the whole of a quest, folded: hereRow's info without its title)
 const qwMore=q=>'<details class="qw-more"><summary>Details</summary>'+hereRow(q).replace(/^<div class="row"><div class="info"><strong>.*?<\/strong>/,'<div><div>').replace(/<div class="acts">.*$/,'')+'</div></details>';
 // (a quest of yours reported here, in full: who gave it and why, the true thing it is about, its words, its steps (done ticked,
@@ -1599,8 +1599,8 @@ function hereRow(q){
 // the notice board: your quests to report here, then the work offered (none for you a while after you gave up one of theirs)
 function jobsBody(t){
   const here=P.quests.filter(q=>canReportAt(q,t)),ready=here.filter(questReady),later=here.filter(q=>!questReady(q)),offers=jobsAt(t),n=Quest.jobs(),shut=QuestShut.of({home:t.name});
-  // (ready first, short, Report all with two or more; then those reported here still to do; none: a line)
-  const all=ready.length>1?'<div class="qw-all"><button class="btn primary" type="button" data-act="q-turnall">Report all '+ready.length+'</button><small>'+ready.reduce((a,q)=>a+Quest.as(q).earned(),0)+' gold in all</small></div>':'';
+  // (ready first, short, Report all with two or more (its givers out on the map: each reported to its own, world/giverfigure.js); then those reported here still to do; none: a line)
+  const all=ready.length>1&&!GiverFigure.at(t)?'<div class="qw-all"><button class="btn primary" type="button" data-act="q-turnall">Report all '+ready.length+'</button><small>'+ready.reduce((a,q)=>a+Quest.as(q).earned(),0)+' gold in all</small></div>':'';
   return (ready.length?'<div class="lab">Ready to report</div>'+all+ready.map(readyRow).join(''):'')+(later.length?'<div class="lab"'+(ready.length?' style="margin-top:6px"':'')+'>Reported here, not done yet</div>'+later.map(laterRow).join(''):'')+
     (here.length?'':'<div class="lab">Your quests here</div><p class="muted">None.</p>')+
     '<div class="lab" style="margin-top:6px">Work offered, you hold '+n+' job'+(n===1?'':'s')+'</div>'+
@@ -1663,14 +1663,15 @@ function questOverBadge(cx,y,q,dpr,al){const M=QUEST_MARK,c=wuiArrow(q.kind,q.ki
   ctx.drawImage(c,Math.round((cx-c.cx*s)*dpr)/dpr,Math.round((y-2-c.tip*s+bob)*dpr)/dpr,c.width*c.k*s,c.height*c.k*s);ctx.restore()}
 function drawQuestMarks(cam){
   const t=reducedMotion()?0:performance.now()/300,M=QUEST_MARK,bob=Math.round(Math.sin(t)*2);
-  let guide=typeof roadGuide!=='undefined'&&roadGuide.goal();
-  for(const record of P.quests){const q=Quest.as(record),g=q.goal();if(!g)continue;
+  let guide=typeof roadGuide!=='undefined'&&roadGuide.goal();const at=new Set();
+  for(const record of P.quests){const q=Quest.as(record),g=q.goal();if(!g)continue;if(g.giver)at.add(g.giver);
     if(guide&&Math.hypot(g.x-guide.x,g.y-guide.y)<TILE)guide=null;
     const on=QuestTrack.on(q),kind=questGlyph(q,g),sx=Math.round(g.x-cam.x),sy=Math.round(liftY(g.x,g.y)-cam.y),[vx,vy]=wuiSeen(sx,sy,cam);
     if(vx<-10||vy<-10||vx>VW+10||vy>VH+10){if(on)questEdgeMark(vx,vy,t);continue}
     if(g.spot&&HoldSpots.drawn(g.spot))continue;// (its badge on the screen: the arrow is over that, questOverBadge)
     if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();questRing(sx,sy,g.r*TILE);ctx.stroke();ctx.restore();layAt(sx,sy,()=>wuiDrawArrow(sx,sy+2+bob,kind,on?M.on:M.col));continue}
     layAt(sx,sy,()=>{if(on)questBrackets(sx,sy,t);if(kind!=='home')wuiDrawArrow(sx,sy-22+bob,kind,on?M.on:M.col)})}
+  GiverFigure.marks(cam,bob,at);// (over a giver with work posted, none of yours at them: world/giverfigure.js)
   if(guide){
     const x=Math.round(guide.x-cam.x),y=Math.round(liftY(guide.x,guide.y)-cam.y),[vx,vy]=wuiSeen(x,y,cam);
     if(vx<0||vy<0||vx>VW||vy>VH)questEdgeMark(vx,vy,t);else layAt(x,y,()=>{questBrackets(x,y,t);wuiDrawArrow(x,y-14+bob,'stand',M.on)})

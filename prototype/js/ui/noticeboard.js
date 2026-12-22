@@ -29,7 +29,7 @@ const NoticeBoard={
       '<p class="nb-pay"><b>For the deed:</b> '+q.rewardLine()+'</p><p class="nb-small">'+[tm,r&&(r.startsWith('At ')?'Return to '+r.slice(3)+' when it is done':r)].filter(Boolean).map(htmlText).join(', ')+'</p>'+
       (lock?'<p class="nb-stamp">Requires '+htmlText(need)+'</p>':'')+
       '<p class="nb-ask">'+htmlText(this.ask(q))+'</p>'+
-      '<button class="btn sm" type="button" data-act="q-accept" data-arg="'+i+'"'+(lock?' disabled':'')+'>Accept</button></div>';
+      (GiverTalk.go(townBy(q.home),'o'+i,'sm',lock)||'<button class="btn sm" type="button" data-act="q-accept" data-arg="'+i+'"'+(lock?' disabled':'')+'>Accept</button>')+'</div>';// (taken in a talk with them where they stand: world/giverfigure.js)
   },
   // (a questbook's paper: its giver's name and where, if it has them)
   book(id,t,i){

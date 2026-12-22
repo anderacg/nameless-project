@@ -482,8 +482,11 @@ class WorldBattleSetup extends BattleSetup{
 const WORLD_BATTLE_KINDS=['party','lord','patrol','caravan','monster','field','villagers','estate','camp','ruin','outpost'];
 // (and one with a door, whatever its kind: its own come out of it at you, DoorOut)
 function worldBattleEligible(opts){return WORLD_BATTLE.on&&!opts.sandbox&&!opts.tournament&&G.enc&&(WORLD_BATTLE_KINDS.includes(G.enc.kind)||!!G.enc.door||!!RingWorks.of(G.enc))}
-// (men held out of a fight on the map (u.waiting, unseen, their health kept in hpLeft) step into it: world/campsite.js CampWake, DoorOut)
-function stepIn(out){for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}}
+// (men held out of a fight on the map (u.waiting, unseen, their health kept in hpLeft) step into it: world/campsite.js CampWake, DoorOut.
+// Among several armies their army is in the fight once one of them is (sides.js teams: its captain thinks), as an army that was in it from
+// the first; else a garrison all held at its gate came out to stand idle (the owner, 2026-12-21: "The defenders seem to stuck and not attack enemy"))
+function stepIn(out){const S=B.sides;for(const u of out){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;heralded([u]);const r=B.groups[u.grp]?.resolve;if(r){r.refreshState();r.sync()}
+    const R=S&&S.records.find(x=>x.groups.includes(u.grp));if(R&&!R.joined){R.joined=true;S.memo?.clear()}}
   if(out.length){B.cmdT=0;B.moraleNext=0;if(typeof setOrderUI==='function')setOrderUI()}}
 /* ---------- out of the door (the owner, 2026-12-04: "for a surprised attack on player when searching, scouting, it should be on the
    world map and the unit should come out from building, caves, etc."): a fight that catches you at a place (your scouts seen at a
