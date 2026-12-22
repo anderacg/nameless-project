@@ -51,6 +51,14 @@ Combat sprites and formation spacing are three times their original size, includ
 
 After: all 852 cells solid, no man in a wall or a building. A fight with a wall between the two sides and no gate in its area ends as any fight with no way through does (`watchBlocked`: the armies disengage).
 
+**Trees are solid at their trunks** (2026-12-22, the owner: "Make sure trees have small collision"; `world/march.js` `MARCH_FOOT.trunk`, `trunkHold`; `battle/worldbattle.js` `WorldBattleArea#trees`; `tests/treetrunks.js`). **Built.** Before, the map's trees blocked nothing, on the march or in a fight.
+
+- Each soldier's step is held off the trunks of the painted land's trees (`WorldGround.trunksNear`): no nearer than 1.5 world px to a tree's foot (9 field px, as a battlefield's own trees), never its crown.
+- It is a rule of the step, after the battlefield's own obstacles and before the terrain's (`keepOffObstacles`). The fight's route grids do not know the trees: a wood is full of them, each is passed in a step or two, and groups' ways keep their room as on open ground.
+- Head on or in a nook between two trunks, a soldier goes round by one side and keeps it a moment; after 4 s of going round he steps through, so none is shut in.
+- The same rule holds every army marched man by man on the map (`MarchArmy#treeStep`; `MARCH_FOOT.trunk.march`).
+- Measured (seed 1, a fight in the densest wood): soldier-frames inside a trunk 9.0% → 0.
+
 ## Reinforcements and routing
 
 Eligible lords, patrols, companions' parties and bandit bands can approach during combat. Existing relation/help rules choose a side; bands can help another band. Reinforcements enter from their world position when they physically reach the circle. Each tracked rear marcher must cross the boundary before its combat actor activates; its goal moves inside the fixed circle without teleporting it. Allies listed in the encounter also approach, rather than appearing immediately. Their existing actors activate once; later arrivals receive unique actor/group IDs and retain source-army and source-group identity. Troop casualties go back to those sources. Armies that never arrive receive no battle spoils or capture/relationship outcomes.

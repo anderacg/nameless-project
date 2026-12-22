@@ -81,6 +81,7 @@ function jostlePass(dt){
 // water, nor over a cliff its blocked way: refused or slid along (terrain.js); was: where each stood as the frame began
 function keepOffObstacles(was){
   for(const u of B.units){if(u.hp<=0||u.s.big||u.aloft)continue;for(const o of B.obs)obstaclePush(u,o,was.get(u))}
+  if(B.world)B.world.trees(was);// (a fight on the map: the map's own trees, worldbattle.js)
   for(const u of B.units){u.x=clamp(u.x,8,BW-8);u.y=clamp(u.y,fieldTop(),fieldBot())}
   if(B.terrain)terrainHold(was);if(B.world)B.world.clamp()}
 // the fight over? one side with no one left fighting (or you withdrew: morale.js retreatNow); a side running off told in the log

@@ -1372,7 +1372,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  Its values: W7 befd367d to 97190cd4 (the 3 days), W8 503b3bb0 to 7c1f2783 (the movers after 600 frames). W1-W6, B2 and the
 //  generator's sums held: the generator and the router's costs (slopeMulAt) are untouched. Checked: the commit before (d3866844)
 //  gives befd367d and 503b3bb0)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'97190cd4',W8:'7c1f2783',B2:'1e789fb9'};
+// (W7, W8 re-recorded 2026-12-22, on purpose: a tree stops a walker at its trunk (the owner, 2026-12-22: "Make sure trees have small
+//  collision"; world/march.js MARCH_FOOT.trunk, MarchArmy#treeStep, world/ground.js trunksNear). W6 paints the land where you stand,
+//  so its trees stand: in W8's 600 frames your hero, alone, meets one at frame 118 and goes round it, not through it, so his place
+//  after the walk moves, and the save three days on with it. Its values: W8 7c1f2783 to 5c958f89, W7 97190cd4 to 6d1925bc. W1-W6,
+//  B2 and the generator's sums held. Checked: with MARCH_FOOT.trunk.on false, or its march false, all are as before)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'6d1925bc',W8:'5c958f89',B2:'1e789fb9'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
