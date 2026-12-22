@@ -69,10 +69,11 @@ class BodyRot{
     ctx.drawImage(st==='rot'?p.rot:p.fresh,x-(p.W>>1)*k,y-p.F*k,p.W*k,p.H*k)}
   /* o lying on the map (a carcass, remains): its blood, then its body, each drawn on the ground under everyone standing (lay: 0 the
      blood, 1 the body; render.js drawWorld draws by lay, then by feet, the owner, 2026-11-26: "Carcass or dead body is draw over
-     unit"); the body alone outlined and lit while something is on it (loot: depth.js; glow: its glow's reach) */
-  static ents(ents,o,cam,day,paint,beast,face,loot,glow){const at=()=>[o.x-cam.x,o.y-cam.y];
+     unit"); the body alone outlined and lit while something is on it (loot: depth.js; glow: its glow's reach). who: in the 3D view its body is
+     the model that fell, then its bones' (gfx/unit3d.js lain; the owner, 2026-12-22: "Check dead animals") */
+  static ents(ents,o,cam,day,paint,beast,face,loot,glow,who){const at=()=>[o.x-cam.x,o.y-cam.y];
     ents.push({x:o.x,y:o.y,lay:0,nf:1,f:()=>{const [x,y]=at();this.draw(o,x,y,day,paint,beast,face,1)}});
-    ents.push({x:o.x,y:o.y,lay:1,nf:1,loot,f:()=>{const [x,y]=at();this.draw(o,x,y,day,paint,beast,face,2);if(loot)lootGlow(x,y-2,glow,performance.now()/1000,o.x*.13+o.y*.07,WORLD_VIEW.build)}})}
+    ents.push({x:o.x,y:o.y,lay:1,nf:1,loot,f:()=>{const [x,y]=at(),st=this.stage(day);if(!(who&&ctx.__tape?.units?.lain(o,who,st)))this.draw(o,x,y,day,paint,beast,face,2);if(loot)lootGlow(x,y-2,glow,performance.now()/1000,o.x*.13+o.y*.07,WORLD_VIEW.build)}})}
 }
 class Carcass extends WorldObject{
   static list=[];
@@ -107,8 +108,11 @@ class Carcass extends WorldObject{
     // yours (share puts the spoils on your foes))
     for(const c of b.corpses){const u=DEATH_OF.get(c);if(!u||u.hp>0||u.left||u.waiting||u.hero)continue;// (you: your remains, world/death.js)
 const p=b.world.world(c),M=Object.keys(MONSTERS).find(k=>MONSTERS[k].unit===u.type);
-      out.push({x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,type:u.type,wild:u.wildlife||null,mon:M||null,bst:!!ST[u.type]?.beast,face:c.face||1,corpse:c,bandit:this.isBandit(u),...(battleEnemy(0,u)?{}:{ours:true})})}
+      out.push({x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,type:u.type,wild:u.wildlife||null,mon:M||null,bst:!!ST[u.type]?.beast,face:c.face||1,corpse:c,as:this.asFell(u,c),bandit:this.isBandit(u),...(battleEnemy(0,u)?{}:{ours:true})})}
     return out}
+  // (how it lay, kept for a load: the number it died by, its variant, the way it lay (gfx/unit3d.js falls), a boss's size and coat)
+  static asFell(u,c){const R=u.boss?.R;return {id:u.id|0,v:u.v||0,...(c.dir!=null?{dir:Math.round(c.dir*100)/100}:{}),...(u.bossK?{bossK:u.bossK}:{}),...(R?.tint?{tint:R.tint}:{})}}
+  lying(){return this.cache?null:{type:this.wild?wildTroop(this.wild):this.type,team:this.ours?0:1,v:Math.abs(Math.round(this.x+this.y))%6,id:Math.abs(Math.round(this.x*3+this.y*7)),...this.as}}
   static isBandit(u){const o=armySource(u.sourceArmy),s=u.residentSite;return !!(o?.mapKind==='band'&&(o.kind||o===G.enc?.ref||bandits.includes(o))||s instanceof Lair||s?.band||!o&&u.team!==0&&['party','camp','outpost'].includes(G.enc?.kind)&&(G.enc.ref?.mapKind==='band'||G.enc.ref instanceof Lair||G.enc.ref?.band))}
   static provision(cs){for(const c of cs)if(c.bandit&&!c.ours&&!c.beast&&c.empty())c.gold=rint(...CARCASS.banditGold)}
   // laid on the map once the fight is settled: what its window would have held shared among them (share), the window told
@@ -163,9 +167,9 @@ const p=b.world.world(c),M=Object.keys(MONSTERS).find(k=>MONSTERS[k].unit===u.ty
   // drawn where it lies, as it has rotted (BodyRot): its fall as the fight drew it (vfx.js drawBody, at the map's scale), else its
   // kind lying; a glow while anything is on it
   paint(g,part){if(part===1&&(this.cache||!this.corpse?.sp))return;if(this.cache){const a=itemArtCanvas(ITEMS[gearId('pack',0)],48);if(a)g.drawImage(a,-8,-16,16,16);else{g.fillStyle='#725035';g.beginPath();g.ellipse(0,-6,6,5,0,0,6.283);g.fill();g.fillStyle='#c29a5e';g.fillRect(-3,-13,6,3)}return}const c=this,k=(B?.world?1:WORLD_BATTLE.sprite)/WORLD_BATTLE.scale;// (in a fight on the map drawBody makes it the fight's size itself)
-    if(c.corpse?.sp){g.scale(k,k);g.translate(-c.corpse.x,-c.corpse.y);drawBody(g,c.corpse,1,1,part)}else BodyRot.plain(g,{type:c.wild?wildTroop(c.wild):c.type,team:c.ours?0:1,v:Math.abs(Math.round(c.x+c.y))%6})}
+    if(c.corpse?.sp){g.scale(k,k);g.translate(-c.corpse.x,-c.corpse.y);drawBody(g,c.corpse,1,1,part)}else BodyRot.plain(g,c.lying())}
   draw(ents,cam,V){if(!this.inView(V))return;const c=this;
-    BodyRot.ents(ents,c,cam,c.cache?G.day+Clock.frac:c.day,(g,part)=>c.paint(g,part),c.beast,c.face,!c.empty(),LOOT_GLOW.r*(B?.world?WORLD_BATTLE.sprite/2:1))}// (something on it: its glow, battle/drops.js)
+    BodyRot.ents(ents,c,cam,c.cache?G.day+Clock.frac:c.day,(g,part)=>c.paint(g,part),c.beast,c.face,!c.empty(),LOOT_GLOW.r*(B?.world?WORLD_BATTLE.sprite/2:1),c.lying())}// (something on it: its glow, battle/drops.js)
   static drawAll(ents,cam,V){for(const c of this.list)c.draw(ents,cam,V);
     // (the clearers: their holding's folk (folk.js workerAppearance), walking, or at the fallen swinging their tools)
     const S=yourSight(V),k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;for(const f of this.diggers){if(!S.sees(f.x,f.y))continue;

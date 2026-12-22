@@ -101,8 +101,8 @@ class Beasts3D{
     const M=this.men,K=BEASTS3D[L.beast];if(up&&K.wing){if(!this.put(L,x,y+M.line(up),z,k,dir,'fly',performance.now()/1000*K.wing.beat+(u.id||0)*.37))return false;M.data[M.j+19]=M.line(up);return true}
     const G=this.gait(u,K,x,z,k,go);return this.put(L,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir),cut)
   }
-  // (a dead one's way, by its name (sprites.js deathOf); on its side, its legs to you, however it faced)
-  static fall(how,dir){return 'fall:'+how+((how==='side'||how==='wing')&&Math.cos(dir)>0?'~':'')}
+  // (a dead one's way, by its name (sprites.js deathOf); on its side, its back to you however it faced: its legs to you, it looked to be trotting)
+  static fall(how,dir){return 'fall:'+how+((how==='side'||how==='wing')&&Math.cos(dir)<0?'~':'')}
   // A rider on the march (unit3d.js march): v what he holds, G what he carries.
   march(u,L,v,G,x,y,z,k,dir,go,cut){
     const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,g.clip==='run'?.12:0,cut)

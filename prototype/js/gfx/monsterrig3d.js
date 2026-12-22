@@ -126,7 +126,7 @@ class BlobRig3D extends BeastBody{
     if(what==='walk'||what==='trot'||what==='run'){const high=what==='walk'?1.4:3,a=Math.max(0,s),b=Math.max(0,-s);this.shape(1-.1*a+.14*b,1+.16*a-.26*b,high*a,1.4*Math.cos(2*Math.PI*t))}
     else if(what==='atk'||what==='breath'){const w=E(0,.3),b=E(.3,.5),r=E(.62,1),u=w-b,g=b-r;this.shape(1+.16*u-.14*g,1-.3*u+.3*g,0,-1.4*u+3*g)}
     else if(what==='leap')this.shape(.9,1.12,0,1);else if(what==='hit')this.shape(1.16,.76,0,-1.6);else if(what==='rear')this.shape(1+.18*t,1-.3*t,0,-1.5*t);
-    else if(what==='fall'){const v=E(0,.9);how==='sag'?this.shape(1+.05*v,1-.66*v,.4*v,0,.6*v):how==='burst'?this.shape(1+.3*v,1+.5*Math.sin(Math.PI*v)-.94*v,.4*v,0,v):this.shape(1+.12*v,1-.88*v,.4*v,0,.6*v)}
+    else if(what==='fall'){const v=E(0,.9);how==='sag'?this.shape(1+.05*v,1-.78*v,.4*v,0,1.4*v):how==='burst'?this.shape(1+.3*v,1+.5*Math.sin(Math.PI*v)-.94*v,.4*v,0,v):this.shape(1+.12*v,1-.9*v,.4*v,0,1.9*v)}
     else this.shape(1+.025*s,1-.05*s)
   }
 }
@@ -167,5 +167,5 @@ class SerpentRig3D extends BeastBody{
   }
 }
 const BEAST_RIGS={eight:EightRig3D,blob:BlobRig3D,serpent:SerpentRig3D};
-// (a beast's rig, by its kind's)
-const beastRig=(L,o)=>new (BEAST_RIGS[BEASTS3D[L.beast].rig]||BeastRig3D)(L,o);
+// (a beast's rig, by its kind's; its bones': bones3d.js)
+const beastRig=(L,o)=>new (BoneRig3D.KINDS[L.beast]?BoneRig3D:BEAST_RIGS[BEASTS3D[L.beast].rig]||BeastRig3D)(L,o);

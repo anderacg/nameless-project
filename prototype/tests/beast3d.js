@@ -104,6 +104,21 @@ function run(r){
     const a=M.data,d=Math.hypot(a[0]-a[UNIT_AT.size],a[2]-a[UNIT_AT.size+2]);r.ok(d>5&&d<14&&a[UNIT_AT.size+1]<2,'he beside it on the ground: '+d.toFixed(1)+' off')}
   {M.begin(1);const was=B;B={t:1};try{r.ok(A.down({id:5},kn,0,0,0,1,0,{t:1})&&M.data[M.j+1]>BEASTS3D.horse.seat[0],'knocked back, he keeps the saddle as his horse rears')}finally{B=was}}
 
+  // ---- on the map after its fight (world/carcasses.js): the body that fell, rotting, then its bones; the same after a load
+  {const tape=ctx.__tape,now=World3D.now;ctx.__tape={m:[1,0,0,1,0,0]};World3D.now={footX:0,footZ:0,up:0};
+    try{const lie=(o,st)=>{M.begin(1);return M.lain(o,o.lying(),st)?[...M.data.slice(M.j,M.j+UNIT_AT.size)]:null},mk=(type,o={})=>asCarcass({x:9,y:9,type,wild:null,mon:null,bst:!!ST[type].beast,face:1,items:[],day:0,...o});
+      const w=mk('wolf',{as:{id:3,v:1,dir:2}}),f=lie(w,'fresh'),q=lie(w,'rot'),b=lie(w,'bones');
+      r.ok(f&&q&&b&&!f[15]&&q[15]===UNIT_ROT&&f[8]===q[8]&&f[6]===q[6]&&b[6]!==f[6]&&b[4]===f[4],'a carcass lies as the model that fell, then rots, then is bones, the same way round');
+      const l=asCarcass(JSON.parse(JSON.stringify({...w}))),g=lie(l,'fresh');r.ok(g&&g.every((v,i)=>Math.abs(v-f[i])<1e-6),'and lies as it did after a load');
+      const boss=lie(mk('alpha_wolf',{as:{id:3,v:0,dir:2,bossK:1.5,tint:[232,236,244,.38]}}),'fresh'),al=lie(mk('alpha_wolf',{as:{id:3,v:0,dir:2}}),'fresh');r.ok(boss&&al&&Math.abs(boss[3]/al[3]-1.5)<1e-6&&boss[15]&&!al[15],'a boss dead is as big as he was, in his own coat');
+      const man=lie(mk('hum_guard'),'fresh'),mb=lie(mk('hum_guard'),'bones');r.ok(man&&mb&&mb[6]!==b[6],'a fallen man lies as a model too, his bones a man\'s');
+      r.ok(asCarcass({x:0,y:0,cache:true,day:0,items:[]}).lying()===null,'a pile of spoils is no body')}finally{ctx.__tape=tape;World3D.now=now}
+    // (its feet's place toward you, of its middle's: the shader's turn, z sin - x cos)
+    const feet=d=>{const R=rigs.wolf,a=skin(R,Beasts3D.fall('side',d),1),i=R.legs.map(l=>l.low.userData.i),L=a.filter((p,n)=>i.includes(R.joints[n*4]));return L.reduce((n,p)=>n+p[2]*Math.sin(d)-p[0]*Math.cos(d),0)/L.length};
+    const at=[.4,-.4,Math.PI-.4,Math.PI+.4].map(feet);r.ok(at.every(v=>v<-2),'dead on its side, its back is to you and its legs away: '+at.map(v=>v.toFixed(1)));
+    const bone=d=>{const R=new BoneRig3D(BoneRig3D.look(true,d),{bare:true}),P=R.points;let n=0,m=0;for(let i=0;i<P.length;i+=3)if(Math.abs(P[i])>7){n+=P[i+2]*Math.sin(d)-P[i]*Math.cos(d);m++}return n/m};
+    r.ok([.4,Math.PI-.4].every(d=>bone(d)<-2),'its bones the same')}
+
   // ---- the off switches, and what it all costs
   Q.mounts=false;M.begin(1);const none=!unitLooks(kn)&&!M.put(kn,0,0,0,0,1,0,'idle',0,'idle',0)&&M.n===0,foot=M.put(unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0').who,0,0,0,0,1,0,'idle',0,'idle',0);Q.mounts=true;
   r.ok(none&&foot,'WORLD3D.units.mounts false: riders are pictures again, men on foot still stand');

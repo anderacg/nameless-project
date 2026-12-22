@@ -328,10 +328,25 @@ class Units3D{
      that fought on. A skeleton come apart: the picture's still (lies) */
   lies(c){if(!DEATHS.on)return null;const h=c.sp?.horse&&DOWN_LOOK.get(c.sp.down);if(h)return mountLooks(h)?mountLook(h):null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V||V.bones)return null;const L=V.beast?beastLook(u.type,u.worldSide??spriteTeam(u),u.v):deathLook(u);return unitLooks(L)?L:null}
   falls(c,q,x,y,z){
-    const L=this.lies(c);if(!L)return false;const u=DEATH_OF.get(c),s=this.way.get(u),k=B.world?WORLD_BATTLE.sprite/B.world.scale:1,d=s?s.d:c.face<0?Math.PI-.4:.4;
+    const L=this.lies(c);if(!L)return false;const u=DEATH_OF.get(c),s=this.way.get(u),k=(!B||B.world?WORLD_BATTLE.sprite/WORLD_BATTLE.scale:1)*(u?.bossK||1),d=c.dir??(c.dir=s?s.d:c.face<0?Math.PI-.4:.4);
+    if(!this.laid(c,L,u,q,x,y,z,k,d))return false;const t=u?.boss?.R.tint||u?.tint;if(t)this.wash(UnitStore.wash(t[0]/255,t[1]/255,t[2]/255,Math.min(.49,t[3])));return true
+  }
+  laid(c,L,u,q,x,y,z,k,d){
     if(L.beast&&!u)return this.beasts.put(L,x,y,z,k,d,Beasts3D.fall(horseDeathOf(c)?.name==='belly'?'slump':'side',d),q);
     const V=deathFor(c);if(L.beast)return this.beasts.put(L,x,y,z,k,d,Beasts3D.fall(V.name||'side',d),q);if(L.mount)return this.beasts.falls(u,L,V,q,x,y,z,k,d);
     const clip=UNIT_FALL[V.beast?V.name==='over'?'over':'back':V.fall]||'fall:back';return this.put(L,0,x,y,z,k,d,clip,q,clip,q)
+  }
+  /* one lying on the map after its fight (world/carcasses.js BodyRot): the body that fell there, else (a hunter's kill, a load) one of
+     its kind (who: its type, team, v, and id, by which it died), made once. st, its stage (BodyRot): rotting, washed as
+     its picture is (BODY_ROT.tint); its bones at last (bones3d.js), as long as it was */
+  lain(o,who,st){
+    const n=World3D.now;if(!n||!this.on)return false;let c=o.corpse?.sp?o.corpse:LAIN.get(o);
+    if(!c){const u={face:o.face||1,hp:0,...who};LAIN.set(o,c={x:o.x,y:o.y,face:u.face,dir:u.dir,sp:corpseOf(u)});DEATH_OF.set(c,u)}
+    if(st==='bones'){
+      const L=this.lies(c),b=L?.mount?mountKind(L):L?.beast,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale*(DEATH_OF.get(c)?.bossK||1)*(b?BoneRig3D.size(b):L?.size||1);
+      const d=c.dir??(c.dir=c.face<0?Math.PI-.4:.4);return !!L&&this.put(BoneRig3D.look(!!b,d),0,n.footX,n.up,n.footZ,k,d,'lie',0,'lie',0)
+    }
+    if(!this.falls(c,1,n.footX,n.up,n.footZ))return false;if(o.as)o.as.dir??=Math.round(c.dir*100)/100;if(st==='rot')this.wash(UNIT_ROT);return true
   }
   /* one of the map's people (people.js drawFig): s his picture (whose it is and his pose on it: peopleSprite), drawn at (X, Y) by the
      entry the figures are drawing, sc his size, cut the water up him; (mx, my) his foot on the map: an entry before it (one at his
@@ -365,4 +380,4 @@ class Units3D{
   // (the places a marcher's flag hangs from (marchgear.js MarchKit back, front), as his picture's anchors)
   anchors(sx,k){const A=this.hang||(this.hang={hand:[0,0],back:[0,0]});for(const w of ['hand','back']){const q=this.onCard(UNIT_SPOT[w]);A[w][0]=Math.round(q[0]/sx);A[w][1]=-Math.round(q[1]/k)}return A}
 }
-const UNIT_INK=new Map(),UNIT_HIT=UnitStore.wash(1,1,1,.72),UNIT_BROKEN=UnitStore.wash(.6,.62,.68,.42),UNIT_FLED=UnitStore.wash(.75,.77,.8,.26);
+const UNIT_INK=new Map(),UNIT_HIT=UnitStore.wash(1,1,1,.72),UNIT_BROKEN=UnitStore.wash(.6,.62,.68,.42),UNIT_FLED=UnitStore.wash(.75,.77,.8,.26),UNIT_ROT=UnitStore.wash(58/255,72/255,30/255,.45),LAIN=new WeakMap();
