@@ -23,7 +23,7 @@ Kit.suite(({ok,info})=>{
  ok(feet.length>100&&WG.stood(c)===c,'a painted wood has its trees standing ('+feet.length+' in one chunk)');
  {let miss=0;for(const p of feet)if(!WG.trunksNear(p.x,p.y,.5,N)||Math.hypot(N[0]-p.x,N[1]-p.y)>1e-3)miss++;
   ok(!miss,'every tree is found at its own foot'+(miss?': '+miss+' not':''));
-  const all=[];for(const k of WA.chunks.values())if(WG.stood(k))for(const p of k.props)if(p.tree)all.push(p);
+  const all=[];for(const k of WA.chunks.values())if(WG.stood(k)){const K=WG.trunksOf(k);for(let i=0;i<K.X.length;i++)all.push({x:K.X[i],y:K.Y[i]})}// (the trees' feet, and the discs of the boulders and logs among them: tests/solidprops.js)
   // (against a plain scan of every tree, at points across the wood and along its chunk's edges)
   const ex=Math.round(W.x/t.CHUNK)*t.CHUNK,ey=Math.round(W.y/t.CHUNK)*t.CHUNK,pts=[];for(let i=0;i<300;i++)pts.push([W.x-150+i*37%500,W.y-100+i*53%200]);
   for(let i=0;i<120;i++){pts.push([ex-4+i%9,W.y-150+i*7%300]);pts.push([W.x-100+i*11%400,ey-4+i%9])}

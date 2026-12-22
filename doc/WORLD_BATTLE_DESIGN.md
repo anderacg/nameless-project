@@ -58,6 +58,7 @@ After: all 852 cells solid, no man in a wall or a building. A fight with a wall 
 - Head on or in a nook between two trunks, a soldier goes round by one side and keeps it a moment; after 4 s of going round he steps through, so none is shut in.
 - The same rule holds every army marched man by man on the map (`MarchArmy#treeStep`; `MARCH_FOOT.trunk.march`).
 - Measured (seed 1, a fight in the densest wood): soldier-frames inside a trunk 9.0% → 0.
+- **Boulders and fallen logs the same** (2026-12-22, the owner: "Make boulders and logs have collision. Some small items may be able to cross-over"; `world/ground.js` `solidDiscs`; `tests/solidprops.js`). **Built.** Each is discs of a trunk's room, so this rule holds them unchanged: a boulder a round room of 0.4 of its width, a log a row along it, where the view draws them. Stones, stumps, bushes and the other small things are stepped over.
 
 ## Reinforcements and routing
 

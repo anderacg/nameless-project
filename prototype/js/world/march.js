@@ -247,9 +247,14 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // side; turn: trunks grown together he turns round in one step; slip: s he keeps that side; most: s of going round trunks, never
 // calm s without, before he steps through them, pass px: no one left in a ring of trunks or a cup of them; stand: px past r a
 // place in a trunk is moved out to; on false: walked through, as before; march false: only a fight's soldiers held, not the
-// armies marched on the map (MarchArmy treeStep)
+// armies marched on the map (MarchArmy treeStep). Boulders and fallen logs the same, each as discs of that room (the owner,
+// 2026-12-22: "Make boulders and logs have collision. Some small items may be able to cross-over"; world/ground.js solidDiscs):
+// rock: a boulder's room its width's k (most px at most), back of it behind its picture's foot on the 2D map; log: its end
+// discs end px in from its ends; out: px past its chunk's edge a disc may lie and be found; ways: the ways out tried for a place
+// in one (trunkOff)
 const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2,
-  trunk:{on:true,march:true,r:1.5,skin:.02,far:12,held:.5,turn:3,slip:.75,most:4,calm:2,pass:4.5,stand:.3}};
+  trunk:{on:true,march:true,r:1.5,skin:.02,far:12,held:.5,turn:3,slip:.75,most:4,calm:2,pass:4.5,stand:.3,
+    rock:{k:.4,most:4.5,back:.4},log:{end:1},out:8,ways:8}};
 // (skip: parts by name left out, and nothing kept: holdFooting's own building)
 function modelFooting(m,view=2,dk=1,skip=null){const K=skip?'_ftx':view===3?'_ft3':'_ft';
   if(!skip&&m[K]!==undefined)return m[K];const F=m.px&&m.px.F,N=m.cell;if(!F||!N)return m[K]=null;const off=modelOffset(m);if(!off)return m[K]=null;const [ex,ey]=off;
@@ -392,7 +397,8 @@ const MARCH_SLIDE=[0,0];
    out of a nook and does not fall back in. No side open, he stands this step and tries the other the next. Going round so for
    most s (at: since when; last: his last such step, calm s without one and it begins again), he steps through till pass px off
    (free; x, y: from where). True: a trunk met. No Math.random.
-   trunkOff: a point (a man's place) in a trunk moved out beside it */
+   trunkOff: a point (a man's place) in a trunk moved out beside it: the nearest way out of ways tried (the first straight away from
+   the trunk nearest it), each till clear of every trunk on it (a boulder's discs: out of the boulder, not from one into the next) */
 const TRUNK_NEAR=[],TRUNK_O={x:0,y:0,r:0},TRUNK_W=[0,0],TRUNK_MAN={x:0,y:0,id:0};
 function trunkPush(p,w){const X=MARCH_FOOT.trunk,N=TRUNK_NEAR,O=TRUNK_O,n=WorldGround.trunksNear(p.x,p.y,X.r,N);O.r=X.r-OBSTACLE.pad;
   for(let k=0;k<n;k++){O.x=N[2*k];O.y=N[2*k+1];if(Math.hypot(p.x-O.x,p.y-O.y)<=.01)p.x+=p.id&1?.02:-.02;obstaclePush(p,O,w)}return n}
@@ -413,7 +419,12 @@ function trunkHold(p,m,wx,wy,now){
     if(!WorldGround.trunksNear(p.x,p.y,r-X.skin,N)){T.s=s;T.t=now+X.slip;return true}cx=N[0];cy=N[1]}
   p.x=wx;p.y=wy;T.s=-s;T.t=now+X.slip;return true}
 function trunkOff(p){const X=MARCH_FOOT.trunk;if(!X.on||typeof WorldGround==='undefined')return p;const R=X.r+X.stand,N=TRUNK_NEAR;
-  for(let k=0;k<2&&WorldGround.trunksNear(p.x,p.y,R,N);k++){const dx=p.x-N[0],dy=p.y-N[1],d=Math.hypot(dx,dy);if(d>.01){p.x=N[0]+dx/d*(R+.01);p.y=N[1]+dy/d*(R+.01)}else p.y=N[1]+R+.01}return p}
+  if(!WorldGround.trunksNear(p.x,p.y,R,N))return p;const dx=p.x-N[0],dy=p.y-N[1],a0=Math.hypot(dx,dy)>.01?Math.atan2(dy,dx):Math.PI/2;let bt=Infinity,ba=a0;
+  for(let j=0;j<X.ways;j++){const a=a0+j*2*Math.PI/X.ways,ux=Math.cos(a),uy=Math.sin(a);let t=0;
+    for(let k=0;k<6;k++){const x=p.x+ux*t,y=p.y+uy*t,n=WorldGround.trunksNear(x,y,R,N);if(!n)break;let m=0;
+      for(let i=0;i<n;i++){const ex=x-N[2*i],ey=y-N[2*i+1],b=ex*ux+ey*uy;m=Math.max(m,Math.sqrt(b*b-ex*ex-ey*ey+(R+.01)*(R+.01))-b)}t+=m}
+    if(t<bt){bt=t;ba=a}}
+  p.x+=Math.cos(ba)*bt;p.y+=Math.sin(ba)*bt;return p}
 // (PATHS.corridor: the corridors made so far, each one's id; px from x, y to polyline pts (world px); whether man u's way p (its
 // points after him) strays more than PATHS.stray px from pts anywhere along it, a point every few px)
 const MARCH_COR={n:0},MARCH_ON=[0,0];// (MARCH_ON: marchOff's nearest point)
