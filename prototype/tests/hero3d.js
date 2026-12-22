@@ -70,7 +70,7 @@ window.RUN=()=>{
       const again=tip(R0().legs[0].foot);
       r.ok(reach>8&&lies<6&&Number.isFinite(s1)&&again.distanceTo(knee)<1e-6&&tip(R0().head).y>9,'he climbs with his hands over him ('+reach.toFixed(1)+'), lies when knocked down ('+lies.toFixed(1)+'), and stands as he did');
       model.begin();
-      r.ok(!model.mesh.visible&&!model.march({},{...look,mount:'horse'},{},0),'absent and mounted heroes leave no duplicate body')
+      r.ok(!model.mesh.visible&&!model.march({},{...look,mount:'none such'},{},0),'an absent hero, or one on a mount with no body, leaves no duplicate')
     }catch(e){r.exc(e)}
     r.out()
   };

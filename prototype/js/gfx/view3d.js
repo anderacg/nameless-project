@@ -67,11 +67,12 @@ const WORLD3D={
   // tint, the foes you see in foe (the owner, 2026-12-21, a fight by a bandit camp in a wood seen from low: "it seems like battle
   // sprites are gone": the trees stood before them all). dim: by night no darker than this of its tint (it glowed in the dark:
   // "Lighting is weird when dark")
-  // everyone on foot but your hero a model (gfx/unit3d.js): on false, the cards they were. plain: under this many px of the screen
+  // everyone but your hero a model (gfx/unit3d.js): on false, the cards they were; mounts, beasts (gfx/beast3d.js): false, the riders
+  // and the horses, or the wild ones, cards again. plain: under this many px of the screen
   // tall, their plain bodies (fewer faces), cards: under this many, cards again; pace: plain on the pace's last step; make: new looks
   // made a frame at most (a card till his is); keep: a look unseen this many frames may give up its room; bodies, stances: the rows
   // of 1024 texels kept for each; corners: the most a body has; turn: how fast a man turns in a fight (rad a second)
-  units:{on:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
+  units:{on:true,mounts:true,beasts:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
   xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],a:.7,near:10,dim:.4},
