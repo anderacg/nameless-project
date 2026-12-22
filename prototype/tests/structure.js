@@ -28,6 +28,13 @@ try{
   ok(t.Systems.names('frame').join()===frame,'the frame, in its order: '+t.Systems.names('frame').join(', '))}
  // (a file lost on the way: kept by the page's first script, before any game file, and dealt with once the page is up: main.js loadFaults)
  {const h=get('Ashmark.html'),i=h.indexOf('self.LOAD_FAULTS=[]');ok(i>0&&i<h.indexOf('<script src=')&&Array.isArray(self.LOAD_FAULTS)&&!self.LOAD_FAULTS.length&&self.LOAD_DONE===true,'the page keeps a lost or stopped file from its first script on, and none was this time')}
+ // (the launch screen, js/core/boot.js: the game's files in a template, not run by the page, downloaded first and then put in, in
+ // their order; the loader the page's last script, after them)
+ {const h=get('Ashmark.html'),t=h.indexOf('<template id="gamefiles">'),e=h.indexOf('</template>'),want=[...document.getElementById('gamefiles').content.querySelectorAll('script')].map(s=>s.getAttribute('src')),
+   put=[...document.scripts].map(s=>s.getAttribute('src')).filter(s=>s&&!/^tests\//.test(s));
+  ok(![...document.scripts].some(s=>/core\/boot\.js/.test(s.src)),'its own tag gone: the painting workers load the page\'s scripts, the game\'s alone');
+  ok(t>0&&e>t&&h.indexOf('<script src=')>t&&h.lastIndexOf('<script src=')>e&&/<script src="js\/core\/boot\.js[^"]*"><\/script>\s*<\/body>/.test(h)&&want.length>=40&&put.join()===want.join()&&typeof GAME_READY==='object',
+   'the page\'s '+want.length+' game files stand in a template and were put in, in the same order, by the launch screen (core/boot.js), the page\'s last script')}
  const wiki=[...get('wiki.html').matchAll(/<script src="(js\/[^"]+)"/g)].map(m=>bare(m[1]));
  ok(wiki.join()===srcs.filter(s=>!/ui\/input\.js|main\.js/.test(s)).join(),'the wiki loads the same scripts in the same order (all but input and main)');
  // ---- version tags (the owner, 2026-12-17: "add version tags"; scripts/stamp-web.py): every local script and stylesheet link of the

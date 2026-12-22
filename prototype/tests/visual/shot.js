@@ -71,6 +71,6 @@ window.RUN=()=>{
   go();
 };
 // ?zoom=1 copies the middle of the canvas into a large image for close inspection
-addEventListener('load',()=>setTimeout(function z(){if(!document.getElementById('OUT'))return setTimeout(z,100);if(!new URLSearchParams(location.search).get('zoom'))return;
+(self.GAME_READY||new Promise(r=>addEventListener('load',r))).then(()=>setTimeout(function z(){if(!document.getElementById('OUT'))return setTimeout(z,100);if(!new URLSearchParams(location.search).get('zoom'))return;
   const src=document.getElementById('cv')||document.querySelector('canvas'),c=document.createElement('canvas');c.width=1400;c.height=880;const g=c.getContext('2d', { willReadFrequently: true });g.imageSmoothingEnabled=false;
   g.drawImage(src,src.width/2-175,src.height/2-110,350,220,0,0,1400,880);c.style.cssText='position:fixed;left:0;top:0;z-index:99';document.body.appendChild(c)},100));
