@@ -38,7 +38,7 @@
   const berm=(Q,n,u,v,h,o)=>{Q.box(n,u,v,[0,2],o.env==='desert'?'sandrock':'soil',{top:true});Q.roof(n,'hip',u[1]-u[0]>=v[1]-v[0]?'u':'v',h,o.env==='desert'?'sandrock':'moss',{o:0,lip:0,keep:1})};
   // steps up to a terrace h px high whose front is at vt, w wide at u: 2 px a step, toward the front
   const steps=(Q,n,u,w,vt,h,M)=>{for(let j=0;h-2*j-1>0;j++)Q.box(n+j,[u-w/2,u+w/2],[vt+2*j,vt+2*j+2],[0,h-2*j-1],M.stone,{top:true})};
-  // a rune stone: a standing slab of the stone, its rune glowing
+  // a rune stone: a standing slab of the stone, its rune gilded
   const runestone=(Q,n,c,h,M)=>{Q.box(n,[c[0]-1.5,c[0]+1.5],[c[1]-1,c[1]+1],[0,h],M.stone,{top:true});Q.dec(n+'.S','RuneKarn'+M.dec,.5,h-6)};
   // a brazier: a stone bowl of embers
   const brazier=(Q,n,c,M)=>Q.round(n,c,1.6,[0,3],M.stone,{form:'lid',mat:'ember'});
@@ -99,7 +99,7 @@
     const tower=(n,c)=>{if(lo)Q.square(n,c,tw,[0,tz],M.stone,{form:'pyramid',rise:2,mat:M.stone,o:0});else ktower(Q,n,c,tw,tz,M);Q.dec(n+'.S','SlitKarn'+M.dec,.5,Math.round(tz*.55))};
     tower('tNW',[u0+tw/2-1,v0+tw/2-1]);tower('tNE',[u1-tw/2+1,v0+tw/2-1]);tower('tSW',[u0+tw/2-1,v1-tw/2+1]);tower('tSE',[u1-tw/2+1,v1-tw/2+1]);
     if(fort===3){tower('tW',[u0+tw/2-1,(v0+v1)/2]);tower('tE',[u1-tw/2+1,(v0+v1)/2]);tower('tN',[(u0+u1)/2,v0+tw/2-1])}
-    if(lo)for(const s of [-1,1]){Q.box('gp'+s,[s*(gw/2+1)-2,s*(gw/2+1)+2],[v1-4,v1],[0,wz+4],M.stone,{top:true});Q.box('gl'+s,[s*(gw/2+1)-1,s*(gw/2+1)+1],[v1-3,v1-1],[wz+4,wz+6],'karnCopper',{top:true,topMat:'flame'})}
+    if(lo)for(const s of [-1,1]){Q.box('gp'+s,[s*(gw/2+1)-2,s*(gw/2+1)+2],[v1-4,v1],[0,wz+4],M.stone,{top:true});Q.box('gl'+s,[s*(gw/2+1)-1,s*(gw/2+1)+1],[v1-3,v1-1],[wz+4,wz+6],'karnCopper',{top:true,topMat:'glass'})}
     else{const gh=Math.max(wz+6,20);Q.box('gate',[-gw/2-2,gw/2+2],[v1-9,v1+1],[0,gh],M.stone);if(gh>=26)Q.dec('gate.S','RuneKarn'+M.dec,.5,gh-6);Q.roof('gate','flat',null,0,M.stone,{parapet:2,merlons:true,pmat:M.cap});Q.dec('gate.S','GateKarn'+M.dec,.5);
       for(const s of [-1,1]){ktower(Q,'gt'+s,[s*(gw/2+6),v1-4],9,gh+3,M);Q.dec('gt'+s+'.S','SlitKarn'+M.dec,.5,gh-8);Q.dec('gt'+s+'.S','SlitKarn'+M.dec,.5,gh-15)}}
     Q.marks.gate=[0,v1,0]}
@@ -218,29 +218,33 @@
       desert:{wall:'karnSand',walls:['karnSand'],stone:'karnSand',fort:'karnSand',fieldstone:'karnSand',silo:'karnSand',door:'DoorKarnD',win:'WinKarnD',
         townhouse:{lower:'karnSand',upper:'karnSand'},village:{wall:'karnSand'},karn:{stone:'karnSand',base:'karnGranite',cap:'karnGranite',upper:'karnSand',flat:true,dec:'D'}},
       swamp:{karn:{footing:KT.footing}},frost:{}},
-    // its materials: dark granite, the desert's red sandstone, copper (its vent pipes)
+    // its materials: dark granite, the desert's red sandstone, copper (its vent pipes, its parapets' caps: aged brown, never the bright
+    // orange that read as embers along every parapet)
     textures:{karnGranite:'stone',karnSand:'stone'},
     // (the detail kit's other colours of its slate (grey-blue, deep, a copper roof's green) and of its timber (tarred))
     alts:{slate:{grey:['#a2b2c8','#74849e','#56637c','#3a4256'],deep:['#6672a8','#424c80','#2e3560','#1e2240'],verd:['#94d6b8','#5aa892','#3e7a6c','#284e48']},
       log:{tar:['#8e7660','#624e3e','#44362c','#2c221e']}},
-    materials:{karnGranite:['#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],karnSand:['#eeae80','#c97e56','#9c583e','#683a30'],karnCopper:['#f6be86','#d8844a','#a05a32','#643826']},
+    materials:{karnGranite:['#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],karnSand:['#eeae80','#c97e56','#9c583e','#683a30'],karnCopper:['#c4a088','#946a52','#6a4a3e','#44302c']},
     // its decal letters (runes, so another culture's letters never clash; its rows below write them = _ % & + *): the granite's lit
     // and deep tones, the sandstone's, hay, a banner's red cloth
     letters:{'\u16b1':['canvasR',1],'\u16b2':['canvasR',3],'\u16b7':['karnGranite',0],'\u16be':['karnGranite',3],'\u16ca':['karnSand',0],'\u16cf':['karnSand',3],'\u16ba':['thatch',1],'\u16c3':['thatch',2]},
-    // its decals (and the desert's, D: in sandstone, the doorways deep): an iron-banded door under a lintel, a double one, small warm
-    // windows, a timber storey's small window, a warm-lit slit, a glowing rune, the forge's mouth, a monumental gate, an arch, a hay loft, a clan's banner
+    // its decals (and the desert's, D: in sandstone, the doorways deep): an iron-banded door under a lintel, a double one, small
+    // windows, a timber storey's small window, a slit, a gilded rune, the forge's mouth, a monumental gate, an arch, a hay loft, a clan's
+    // banner. Windows and slits are glass with a warm glint (a g G, lit at night as everyone's: nightlights.js, 3D's lamps), runes gold;
+    // the flame's letters (o O f F) only in the forge's mouth, a small fire at its foot: gfx/hearths.js burns every flame pixel of a
+    // model (tongues, sparks, a glow), so windows painted in them set every Clans' building alight (the owner, 2026-12-22)
     decals:(()=>{const D={DoorKarn:['=======','=_____=','=diiie=','=dedke=','=dedee=','=diiie=','=dedee=','=diiie=','ppppppp'],
         DoorKarn2:['=========','=_______=','=diiiiie=','=dekhkde=','=dedhdee=','=diiiiie=','=dedhdee=','=diiiiie=','ppppppppp'],
-        WinKarn:['====','_ao_','_oo_','____'],RuneKarn:['O__','OO_','O_O','OO_','O__'],SlitKarn:['_','o','O','o','_'],
-        ForgeKarn:['============','=__________=','=_########_=','=_###oo###_=','=_##oOOo##_=','=_#oOOOOo#_=','=_oOOOOOOo_=','=_iiiiiiii_=','pppppppppppp'],
+        WinKarn:['====','_aG_','_Gg_','____'],RuneKarn:['k__','kk_','k_k','kk_','k__'],SlitKarn:['_','G','a','g','_'],
+        ForgeKarn:['============','=__________=','=_########_=','=_########_=','=_########_=','=_###oo###_=','=_##fOOf##_=','=_iiiiiiii_=','pppppppppppp'],
         ArchKarn:['.===.','=___=','=###=','=###=','=###=','=###=','=###='],BannerKarn:['iii','!!!','!k!','!^!','!!!','!.!'],HayKarn:['_____','_+*+_','+*+*+','+++++']};
-      // (the monumental gate: an arch of dressed stone round iron-banded doors, studded, its keystone a glowing rune)
+      // (the monumental gate: an arch of dressed stone round iron-banded doors, studded, its keystone a gilded rune)
       const G=[],gw=14,gh=17,cx=(gw-1)/2,R=gw/2-.5;for(let r=0;r<gh;r++){let s='';for(let c=0;c<gw;c++){const d=Math.hypot(c-cx,r<R?R-r:0);
-        s+=d>R+.01?'.':r===0&&Math.abs(c-cx)<1?'O':d>R-2.01?'=':r<R-2?'_':c===6||c===7?'h':(r-4)%4===0?'i':(r+c)%5===0?'k':c<6?'d':'e'}G.push(s)}D.GateKarn=G;
+        s+=d>R+.01?'.':r===0&&Math.abs(c-cx)<1?'k':d>R-2.01?'=':r<R-2?'_':c===6||c===7?'h':(r-4)%4===0?'i':(r+c)%5===0?'k':c<6?'d':'e'}G.push(s)}D.GateKarn=G;
       // (the desert's: in sandstone; its doors deep in shade)
       const sand=rows=>rows.map(r=>r.replace(/=/g,'%').replace(/_/g,'&'));for(const k of Object.keys(D))D[k+'D']=sand(D[k]);
       D.DoorKarnD=['%%%%%%%','%&&&&&%','%&DDD&%','%&dek&%','%&ded&%','%&ded&%','%&ded&%','%&ded&%','ppppppp'];
-      D.WinKarnS=['iiii','iaoi','iiii'];
+      D.WinKarnS=['iiii','iaGi','iiii'];
       // (= _ % & + * to their runes)
       const RUNE={'=':'\u16b7','_':'\u16be','%':'\u16ca','&':'\u16cf','+':'\u16ba','*':'\u16c3','!':'\u16b1','^':'\u16b2'};for(const k in D)D[k]=D[k].map(r=>r.replace(/[=_%&+*!^]/g,c=>RUNE[c]));return D})(),
     // its own types (any culture can build them; their plan the generic)
@@ -273,7 +277,7 @@
       fisherhut(Q,o){const M=km(o),dw=Q.home('fisherhut');khouse(Q,{w:16,d:14,c:[-2,-5],z:11,rise:7,form:'front',dw,door:.4,wins:1,vents:[[-6,-8]]});
         Q.bed([-16,16],[8,15],'water');Q.box('qy',[-14,12],[4,9],[0,2],M.stone,{top:true});Q.box('mp',[9,11],[6,8],[0,5],'timber',{top:true});
         for(const b of [-6,0])Q.beam('np'+b,[11,b,0],[11,b,8],'timber');Q.cut('nt',-7,10.5,1,['nnnnnnn','n.n.n.n','nnnnnnn','n.n.n.n','nnnnnnn','.nnnnn.'],{n:'net'},{alongV:true});Q.prop('barrel',[-11,6],1)},
-      // a rune shrine (the Clans' chapel): squat granite under a steep slate gable, its rune door, a glowing rune stone and braziers
+      // a rune shrine (the Clans' chapel): squat granite under a steep slate gable, its rune door, a gilded rune stone and braziers
       chapel(Q,o){const M=km(o),dw=Q.home('chapel','worship');khouse(Q,{n:'n',w:16,d:16,c:[0,-4],z:12,form:'front',rise:8,dw,door:.5,doorKind:'Rune',wins:0});
         runestone(Q,'rs',[-10,7],9,M);for(const s of [-1,1])brazier(Q,'br'+s,[s*5,7],M)},
       // a watch tower built into a retaining wall: a terrace across the front behind merlons, steps up to it, the tower square and
@@ -318,7 +322,7 @@
         Q.box('a',[-5,5],[-4,3],[0,12],rk,{dw,top:true});Q.dec('a.S','Adit',.5,0);
         for(const s of [-1,1])Q.box('j'+s,[s*6-1.5,s*6+1.5],[2,5],[0,10],M.stone,{dw,top:true});Q.box('lt',[-8,8],[2,5],[10,15],M.stone,{dw,top:true});Q.dec('lt.S','RuneKarn'+M.dec,.5,0);
         Q.box('bi',[-4,4],[3,4],[9,10],'iron',{thin:true});Q.rails('r',5,14,0,false);Q.prop('minecart',[0,11],0,1.5);
-        Q.box('lpo',[7,8],[7,8],[0,8],'timber',{top:true});Q.box('lpl',[6.5,8.5],[6.5,8.5],[8,10],'karnCopper',{top:true,topMat:'flame'});
+        Q.box('lpo',[7,8],[7,8],[0,8],'timber',{top:true});Q.box('lpl',[6.5,8.5],[6.5,8.5],[8,10],'karnCopper',{top:true,topMat:'glass'});
         Q.beam('cm',[-11,4,0],[-11,4,13],'timber');Q.beam('cj',[-11,4,12],[-11,10,13],'timber');Q.box('cr',[-11.5,-10.5],[9.5,10.5],[7,12],'rope',{thin:true});Q.box('cbk',[-12,-10],[9,11],[5,7],'iron',{top:true});
         Q.prop('spoil',[-11,11],0,1.5);Q.prop('boulder',[11,11],0,1.5)},
       // a quarry crane: a granite plinth, its mast iron-banded and braced, the jib angled out, a rope to its hook and a cut block;
@@ -338,7 +342,7 @@
         for(const [n,u,v] of [['yS',[9,30],[19,21]],['yE',[28,30],[-14,21]]])Q.box(n,u,v,[0,3],M.base,{top:true});Q.prop('bench',[14,6]);Q.prop('bench',[20,12]);Q.prop('trough',[22,-8]);
         for(const [a,b] of [[25,4],[25,8],[11,-8]])Q.prop('barrel',[a,b],0,1.5);Q.prop('woodpile',[-24,14],0,1.5)},
       // an ancestors' hall (the Clans' church): a long granite hall buttressed down its sides under a steep slate gable, a squat
-      // massive tower at its front under a slate pyramid, its rune door and a glowing rune, braziers, rune stones
+      // massive tower at its front under a slate pyramid, its rune door and a gilded rune, braziers, rune stones
       church(Q,o){const M=km(o),dw=Q.home('church','worship');Q.box('npl',[-10,15],[-10,10],[0,2],M.stone,{dw,top:true});Q.box('n',[-9,14],[-9,9],[0,13],M.stone,{dw});kroof(Q,'n','gable','u',11,{ov:0});
         for(const a of [-3,3,9])for(const b of [-9,9])butt(Q,'nb'+a+b,[a,b],8,M,dw);Q.round('ap',[14,0],6.5,[0,11],M.stone,M.flat?{form:'lid',mat:M.stone}:{form:'cone',rise:7,mat:o.roofMat,o:1},{dw});
         Q.box('twb',[-24,-8],[-8,8],[0,4],M.stone,{dw,top:true});ktower(Q,'tw',[-16,0],14,22,M,dw,9);
@@ -377,7 +381,7 @@
         
         const g=V.goods;Q.prop(g[0]==='barrels'?'barrel':g[0],[12,8]);Q.prop(g[1]==='crates'?'crate':g[1],[16,14]);brazier(Q,'by',[6,12],M);
         if(f){const e=29,b=27;for(const [n,u,v] of [['pN',[-e,e],[-b-3,-b-1]],['pW',[-e,-e+2],[-b-3,b]],['pE',[e-2,e],[-b-3,b]],['pS0',[-e,-6],[b-2,b]],['pS1',[6,e],[b-2,b]]])Q.box(n,u,v,[0,7],M.stone,{top:true});
-          for(const s of [-1,1]){Q.box('gp'+s,s<0?[-9,-5]:[5,9],[b-3,b],[0,11],M.stone,{top:true});Q.box('gl'+s,s<0?[-8,-6]:[6,8],[b-2,b-1],[11,13],'karnCopper',{top:true,topMat:'flame'})}Q.marks.gate=[0,b,0]}else Q.marks.gate=[0,28,0]},
+          for(const s of [-1,1]){Q.box('gp'+s,s<0?[-9,-5]:[5,9],[b-3,b],[0,11],M.stone,{top:true});Q.box('gl'+s,s<0?[-8,-6]:[6,8],[b-2,b-1],[11,13],'karnCopper',{top:true,topMat:'glass'})}Q.marks.gate=[0,b,0]}else Q.marks.gate=[0,28,0]},
       // a town's hold (straight on; a city's at 128, spec.capital): the mountain behind, the clan hall on its upper terrace between
       // two towers, the terrace held on arches (bridge-like supports) with the great stair up its middle, the lower court with its
       // braziers and fountain; a capital's great donjon rising behind; the Clans' walls by its fortification

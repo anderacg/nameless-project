@@ -97,6 +97,10 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.pus
 // (lairhole recorded 2026-12-19, a new site type, here and in every culture's block (one value: it takes no culture's style): the
 //  owner, of a bandit lair on open ground, "Some bandit lair looks like a mine or production building"; it was drawn as the mine's
 //  head. Every other value held)
+// (23 types re-recorded 2026-12-22, on purpose, for the same reason as karn's block below (the owner: "why dwarf build look like on
+//  fire? Please fix it"): built by people:'dwarf' too, so the Clans' windows, slits, runes, gate lamps and copper (cottage, townhouse,
+//  fisherhut, chapel, tower, longhouse, tavern, smithy, church, barn, granary, windmill, watermill, warehouse, gatehouse, treehouse,
+//  stonehall, forge, keep, citadel, minehead, crane, village). Every other value held)
 const EXPECT={
  // (the camp's tents and pieces recorded 2026-11-14, new types (engine/build-camp.js: the owner, "make more tent variety", "it should
  //  be top down view"); every other type and cluster unchanged)
@@ -107,11 +111,11 @@ const EXPECT={
  //  recorded the same day, on purpose, here and in every culture's block: the owner, "also please add the tent variety": each tent
  //  varies by its seed (its size, its door, a porch, bands, a store yurt, gear before it), and three styles more)
  camp_ridge:'9e2dad29', camp_bell:'fb3b8c81', camp_tepee:'0fc54ad5', camp_yurt:'5b6d09af', camp_pavilion:'28c02d94', camp_leanto:'42179eac', camp_pup:'b5f5a085',camp_marquee:'313b738a',camp_porch:'b39d8f48',camp_hut:'d4c46cfd', camp_barrels:'cec81734', camp_crates:'84e17250', camp_sacks:'5febf2a9', camp_logs:'b16ade54', camp_wagon:'9391e40d', camp_cart:'8ac8a896', camp_stall:'0c1ad435', camp_shrine:'07407116', camp_rack:'a3051e89', camp_mound:'0d7d2e27',
- cottage:'4767960b',townhouse:'baa42bfc',fisherhut:'d1b27677',chapel:'79c99fee',stall:'053e7f69',tower:'51095eb8',yurt:'7517b405',
- longhouse:'5bdf9e7c',tavern:'3e2062c1',smithy:'b4c03bc8',church:'f2e8b385',barn:'ccbb6aa9',granary:'050c7f95',windmill:'c76a3bf2',
- watermill:'4c916901',warehouse:'701b4e19',gatehouse:'07240ef3',hidehall:'edabac6e',watchtower:'b03cd757',treehouse:'833dfa0a',
- elfhall:'d6aa4907',spire:'ea2fa251',stonehall:'ec2f663e',forge:'26487156',keep:'e2d56817',citadel:'8126ef7a',well:'aac3269f',firepit:'4dfdc935',
- tent:'c48a3be5',wagon:'35128b10',minehead:'cbbcf155',lumbershed:'d5547283',crane:'387ed4bb',village:'3f36f9c3',signpost:'fd1436d2',
+ cottage:'a5022f94',townhouse:'8a6f52bc',fisherhut:'e1adb44d',chapel:'0847f206',stall:'053e7f69',tower:'4c5f600d',yurt:'7517b405',
+ longhouse:'cfad1e45',tavern:'cac1fe20',smithy:'2fb85f0e',church:'e1a690e1',barn:'eeff4544',granary:'b1f3646c',windmill:'8888ce25',
+ watermill:'c5abe84a',warehouse:'ad9f7f5f',gatehouse:'a9795e16',hidehall:'edabac6e',watchtower:'b03cd757',treehouse:'2ffe961f',
+ elfhall:'d6aa4907',spire:'ea2fa251',stonehall:'6a0395fe',forge:'fd4da92d',keep:'81e2dae3',citadel:'50340137',well:'aac3269f',firepit:'4dfdc935',
+ tent:'c48a3be5',wagon:'35128b10',minehead:'2ae3ee18',lumbershed:'d5547283',crane:'6bf08366',village:'0e5a810f',signpost:'fd1436d2',
  cart:'8bad0a8a',haystack:'562c7dd6',woodpile:'d9385d53',fence:'4ccfec38',crates:'753d393b',barrels:'e2b5f4f3',chiefyurt:'441d0fb5',
  warcamp:'56cd5fce',horselines:'299f3e58',ruins:'8c7a0a62',shrine:'4c19edc0',cave:'707d29c6',crypt:'b46b1d8d',lairhole:'04553797','cluster:row':'4dd61771',
  'cluster:yard':'debf68d4','cluster:farmstead':'59359af0','cluster:smithy':'7505e870','cluster:inn':'44639446',
@@ -153,6 +157,14 @@ const EXPECT={
 //  The objects, camps, ruins, cave, shrine, crypt, firepit and the bandit lair unchanged. Proof: PX.BUILD_DETAIL.on false gives
 //  every value as it was (each block as recorded before; every value the same as eb4cefb with it off), and the vale and league
 //  blocks did not move. Measured twice, the same)
+// (the karn block re-recorded 2026-12-22, on purpose (the owner: "why dwarf build look like on fire? Please fix it"; engine/build-karn.js):
+//  the Clans' windows and slits glass with a warm glint (were the flame's letters o O, which gfx/hearths.js burns: tongues, sparks and a
+//  glow on every building of theirs), runes and the gate's keystone gold, gate and mine lamps glass, the forge's mouth dark with a
+//  small fire at its foot, karnCopper an aged brown (its bright orange caps read as embers). 41 values moved, each holding one of them:
+//  cottage, townhouse, fisherhut, chapel, tower, longhouse, tavern, smithy, church, barn, granary, windmill, watermill, warehouse,
+//  gatehouse, stonehall, forge, keep, citadel, minehead, crane, village and every cluster built of them (row, yard, farmstead, smithy,
+//  inn, chapel, market, mill, lumber, mine, quarry, fishery, pasture, brewery, granary, workshop, quarter, townhall, fort). The
+//  objects, camps, stall, ruins, cave, shrine, firepit, the bandit lair and every other culture's block unchanged)
 const EXPECT_CULTURE={
  // vale (build-vale.js)
  vale:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'51c90a4b',townhouse:'2c28e4ec',fisherhut:'27934d6c',chapel:'df24800d',stall:'79ec8928',tower:'ca2f0ec4',
@@ -181,17 +193,17 @@ const EXPECT_CULTURE={
   'cluster:travelers':'3ec35f84','cluster:townhall':'c6ff07f4','cluster:fort':'784fe440',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
  // karn (build-karn.js)
- karn:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'0874299a',townhouse:'881db620',fisherhut:'447b46cf',chapel:'e611d33f',stall:'c07411cd',tower:'91beae45',
-  longhouse:'d8a84ccc',tavern:'dad95915',smithy:'760d9a29',church:'62dc7566',barn:'10687d16',granary:'0fa105dd',windmill:'f6fb1d99',
-  watermill:'0dbe90c8',warehouse:'7fd55915',gatehouse:'69326532',stonehall:'63aa32fd',forge:'760d9a29',keep:'bf4fe17b',
-  citadel:'36dd4cbc',well:'b893380f',firepit:'0a002a6b',tent:'70697566',wagon:'ebbcc1ea',minehead:'397e4734',lumbershed:'b2a77df4',crane:'cb95eb5e',
-  village:'201c1993',signpost:'dc762292',cart:'e504930e',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',crates:'b74cafea',
-  barrels:'24824d32',ruins:'cea6a405',shrine:'975ff5b1',cave:'14ac40a6',crypt:'2573f80f',lairhole:'82342164','cluster:row':'cd283501','cluster:yard':'3e856a33',
-  'cluster:farmstead':'acc1c138','cluster:smithy':'a3892768','cluster:inn':'a4891e63','cluster:chapel':'c0e1a2b0',
-  'cluster:market':'22aa1997','cluster:mill':'07cd57cb','cluster:lumber':'11f44a35','cluster:mine':'63c10f37',
-  'cluster:quarry':'7f259099','cluster:fishery':'b5109129','cluster:pasture':'aa8f612c','cluster:brewery':'49ae48d0',
-  'cluster:granary':'e7065af1','cluster:workshop':'c1f13799','cluster:quarter':'b079811a','cluster:camp':'9052e487',
-  'cluster:hideout':'d2351da2','cluster:travelers':'0f1608e3','cluster:townhall':'a0724dd9','cluster:fort':'b7021daa',
+ karn:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'ae2242ea',townhouse:'f109d036',fisherhut:'0f0c84ba',chapel:'a3a19ccf',stall:'c07411cd',tower:'4f051587',
+  longhouse:'56b12130',tavern:'1ac13392',smithy:'4f529e14',church:'100c9ace',barn:'846bc777',granary:'19fa8067',windmill:'240ebee6',
+  watermill:'baa93bdc',warehouse:'8cf8b9eb',gatehouse:'28ce6da6',stonehall:'a97a0ceb',forge:'4f529e14',keep:'40af7b5a',
+  citadel:'a356735b',well:'b893380f',firepit:'0a002a6b',tent:'70697566',wagon:'ebbcc1ea',minehead:'74fe89ba',lumbershed:'b2a77df4',crane:'efbed14b',
+  village:'48347e9d',signpost:'dc762292',cart:'e504930e',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',crates:'b74cafea',
+  barrels:'24824d32',ruins:'cea6a405',shrine:'975ff5b1',cave:'14ac40a6',crypt:'2573f80f',lairhole:'82342164','cluster:row':'5095c381','cluster:yard':'76fbacc9',
+  'cluster:farmstead':'98a99ea5','cluster:smithy':'65537329','cluster:inn':'463a30af','cluster:chapel':'209ff4a1',
+  'cluster:market':'54437642','cluster:mill':'0df6cb41','cluster:lumber':'4c077e95','cluster:mine':'6e38f3cb',
+  'cluster:quarry':'e1a3b542','cluster:fishery':'c5374559','cluster:pasture':'4f58f242','cluster:brewery':'12d277b6',
+  'cluster:granary':'c41b58bd','cluster:workshop':'a6306ad3','cluster:quarter':'b4c8869a','cluster:camp':'9052e487',
+  'cluster:hideout':'d2351da2','cluster:travelers':'0f1608e3','cluster:townhall':'af5d85f5','cluster:fort':'73a0b0eb',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
  // ashgor (build-ashgor.js)
  ashgor:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'0d7d109f',townhouse:'123c1ebe',fisherhut:'65dda02d',chapel:'13298dfc',stall:'d56f186f',tower:'42030edf',yurt:'ee3a90f6',
