@@ -240,7 +240,16 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // dk: the model's px a world px (its numbers here world px: a man's height, a step's; holdFooting's its picture's px at detail 1);
 // cuts: px up the 3D view's own models are cut at (footCut); strip: px deep a picture's foot (picFooting); foot: px up a holding's
 // walls' feet reach (holdFooting))
-const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2};
+// trunk: a tree's (the owner, 2026-12-22: "Make sure trees have small collision"; trunkHold): r, px from its foot no one's feet come
+// nearer (its trunk's half-width and a foot's: a battlefield's own trees keep 9 field px, the same in the map's fights), never its
+// crown, so men pass between trees and under them; skin: px inside r still on its rim; far: a move longer than this is no step
+// (set down: only where he lands); held: the share of his step left him under which the trunks hold him and he goes round by one
+// side; turn: trunks grown together he turns round in one step; slip: s he keeps that side; most: s of going round trunks, never
+// calm s without, before he steps through them, pass px: no one left in a ring of trunks or a cup of them; stand: px past r a
+// place in a trunk is moved out to; on false: walked through, as before; march false: only a fight's soldiers held, not the
+// armies marched on the map (MarchArmy treeStep)
+const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2,
+  trunk:{on:true,march:true,r:1.5,skin:.02,far:12,held:.5,turn:3,slip:.75,most:4,calm:2,pass:4.5,stand:.3}};
 // (skip: parts by name left out, and nothing kept: holdFooting's own building)
 function modelFooting(m,view=2,dk=1,skip=null){const K=skip?'_ftx':view===3?'_ft3':'_ft';
   if(!skip&&m[K]!==undefined)return m[K];const F=m.px&&m.px.F,N=m.cell;if(!F||!N)return m[K]=null;const off=modelOffset(m);if(!off)return m[K]=null;const [ex,ey]=off;
@@ -370,6 +379,41 @@ function marchBlocksSig(x0,y0,x1,y1){const out=[footView()];
   for(const s of W.sites||[])if(s.x>x0-96&&s.x<x1+96&&s.y>y0-96&&s.y<y1+96)out.push(s,s.known&&s.known()?siteSprite(s):null);return out}
 // (a slid step, route.js routeSlide's: reused)
 const MARCH_SLIDE=[0,0];
+/* among the trees (MARCH_FOOT.trunk): the map's trees are solid at their trunks in a fight on the map (worldbattle.js
+   WorldBattleArea trees) and, with march on, for everyone marched man by man (MarchArmy treeStep), read where each man steps
+   off the painted land's own trees (world/ground.js WorldGround.trunksNear): no grid and no way made round them (they are small
+   and a wood is full of them: one goes round a trunk in a step or two, and ways, places and formations are as on open ground).
+   trunkHold: p {x, y, id} (world px), who stood at (wx, wy) as the step began, is put back on the rim of each trunk he walked into
+   (battle.js obstaclePush, the rule of a battlefield's rocks and trees: r out from its foot), so he slides round it as he keeps on;
+   a longer step is looked at every r along it. Held (under held of his step left him, or the rims put him in another trunk: head
+   on, or in the nook between two close together), he goes round at his pace by one side: the side he is on, round the trunk
+   nearest him of those in his way, and round the one that stops him there, and the next (turn). That side he keeps slip s after
+   (m.byTree, his own record: s the side, t till when; now: its clock), each slide against it turned to it, so he follows the rims
+   out of a nook and does not fall back in. No side open, he stands this step and tries the other the next. Going round so for
+   most s (at: since when; last: his last such step, calm s without one and it begins again), he steps through till pass px off
+   (free; x, y: from where). True: a trunk met. No Math.random.
+   trunkOff: a point (a man's place) in a trunk moved out beside it */
+const TRUNK_NEAR=[],TRUNK_O={x:0,y:0,r:0},TRUNK_W=[0,0],TRUNK_MAN={x:0,y:0,id:0};
+function trunkPush(p,w){const X=MARCH_FOOT.trunk,N=TRUNK_NEAR,O=TRUNK_O,n=WorldGround.trunksNear(p.x,p.y,X.r,N);O.r=X.r-OBSTACLE.pad;
+  for(let k=0;k<n;k++){O.x=N[2*k];O.y=N[2*k+1];if(Math.hypot(p.x-O.x,p.y-O.y)<=.01)p.x+=p.id&1?.02:-.02;obstaclePush(p,O,w)}return n}
+function trunkHold(p,m,wx,wy,now){
+  const X=MARCH_FOOT.trunk,S=m.byTree;if(!X.on||typeof WorldGround==='undefined')return false;
+  if(S&&S.free){if(Math.hypot(p.x-S.x,p.y-S.y)<X.pass)return false;S.free=false}
+  const r=X.r,N=TRUNK_NEAR,W=TRUNK_W;let ix=p.x-wx,iy=p.y-wy,l=Math.hypot(ix,iy);
+  if(l>r&&l<=X.far){const q=Math.ceil(l/r);for(let k=1;k<q;k++)if(WorldGround.trunksNear(wx+ix*k/q,wy+iy*k/q,r,N)){p.x=wx+ix*k/q;p.y=wy+iy*k/q;ix=p.x-wx;iy=p.y-wy;l=Math.hypot(ix,iy);break}}
+  const set=l>X.far;W[0]=wx;W[1]=wy;const n=trunkPush(p,set?null:W);if(!n)return false;if(set||l<1e-6)return true;
+  // (cx, cy: of those in his way, the nearest where he stood)
+  let cx=N[0],cy=N[1],cd=Math.hypot(cx-wx,cy-wy);for(let k=1;k<n;k++){const d=Math.hypot(N[2*k]-wx,N[2*k+1]-wy);if(d<cd){cd=d;cx=N[2*k];cy=N[2*k+1]}}
+  const T=S||(m.byTree={s:0,t:0,at:0,last:-9,x:0,y:0,free:false}),mx=p.x-wx,my=p.y-wy;let s=now<T.t?T.s:0;
+  if(Math.hypot(mx,my)>=X.held*l&&(!s||s*((wx-cx)*my-(wy-cy)*mx)>0)&&!WorldGround.trunksNear(p.x,p.y,r-X.skin,N))return true;
+  if(now-T.last>X.calm)T.at=now;T.last=now;
+  if(now-T.at>=X.most){T.free=true;T.t=0;T.last=-9;T.x=wx;T.y=wy;p.x=wx+ix;p.y=wy+iy;return true}
+  if(!s){const c=ix*(wy-cy)-iy*(wx-cx);s=c>0?-1:c<0?1:p.id&1?1:-1}
+  for(let k=0;k<X.turn;k++){const d=Math.max(r,Math.hypot(wx-cx,wy-cy)),a=Math.atan2(wy-cy,wx-cx)+s*l/d;p.x=cx+Math.cos(a)*d;p.y=cy+Math.sin(a)*d;
+    if(!WorldGround.trunksNear(p.x,p.y,r-X.skin,N)){T.s=s;T.t=now+X.slip;return true}cx=N[0];cy=N[1]}
+  p.x=wx;p.y=wy;T.s=-s;T.t=now+X.slip;return true}
+function trunkOff(p){const X=MARCH_FOOT.trunk;if(!X.on||typeof WorldGround==='undefined')return p;const R=X.r+X.stand,N=TRUNK_NEAR;
+  for(let k=0;k<2&&WorldGround.trunksNear(p.x,p.y,R,N);k++){const dx=p.x-N[0],dy=p.y-N[1],d=Math.hypot(dx,dy);if(d>.01){p.x=N[0]+dx/d*(R+.01);p.y=N[1]+dy/d*(R+.01)}else p.y=N[1]+R+.01}return p}
 // (PATHS.corridor: the corridors made so far, each one's id; px from x, y to polyline pts (world px); whether man u's way p (its
 // points after him) strays more than PATHS.stray px from pts anywhere along it, a point every few px)
 const MARCH_COR={n:0},MARCH_ON=[0,0];// (MARCH_ON: marchOff's nearest point)
@@ -673,6 +717,7 @@ class MarchArmy{
     this.steerUnits(frame, neighbors, step, goals.reorder);
     if (formation) this.formEnd(formation, dt, moved);
     this.separateUnits(frame, neighbors);
+    this.treeStep(frame, neighbors);
     this.updatePosition(frame, goals.wanted, step);
   }
 
@@ -1417,6 +1462,28 @@ class MarchArmy{
         if (v < w - 1e-3 && (ROUTE_GAP.nx || ROUTE_GAP.ny))
           move(unit, unit.x + ROUTE_GAP.nx * (w - v + 1e-3), unit.y + ROUTE_GAP.ny * (w - v + 1e-3));
       }
+    }
+  }
+
+  // (MARCH_FOOT.trunk, its march on: no man through a tree's trunk. Once a step, after all its men's walking and parting: each
+  // man's move since the last (u.lx, u.ly: where he stood) held off the trunks (trunkHold), where the ground lets him (else he
+  // stands), and his place moved out of one (trunkOff). A flyer passes over them; a big one shoulders through, as past a
+  // battlefield's trees)
+  treeStep({ nav }, neighbors) {
+    if (!MARCH_FOOT.trunk.on || !MARCH_FOOT.trunk.march || nav.fly) return;
+    const M = TRUNK_MAN;
+    for (const unit of this.units) {
+      if (unit.dead || marchBodyOf(unit.type) >= 18) continue;
+      if (unit.goal) trunkOff(unit.goal);
+      M.x = unit.x;
+      M.y = unit.y;
+      M.id = unit.id;
+      if (unit.lx != null && trunkHold(M, unit, unit.lx, unit.ly, this.time)) {
+        if (nav.clear(unit, M) && nav.stand(M) && !nav.dip(unit, M)) neighbors.move(unit, M.x, M.y);
+        else neighbors.move(unit, unit.lx, unit.ly);
+      }
+      unit.lx = unit.x;
+      unit.ly = unit.y;
     }
   }
 

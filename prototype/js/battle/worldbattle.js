@@ -317,6 +317,12 @@ class WorldBattleArea{
     u.fled=true;u.worldFled=true;const key=u.team?'fledFoes':'fledMine';B[key]=(B[key]||0)+1;const r=B.groups[u.grp]?.resolve;
     if(!B.over&&(r?.worldReturns||0)<WORLD_BATTLE.returns)u.regroup={t:0,phase:'rest',cycle:r?.worldReturns||0};delete u.worldEscape;leaveField(u);
   }
+  // (the map's trees in the fight (march.js MARCH_FOOT.trunk; the owner, 2026-12-22: "Make sure trees have small collision"): no one
+  // walks through a trunk, each soldier's step this frame held off them as on the march (trunkHold, in the world's px; was: where
+  // each stood as the frame began); a big one shoulders through and one on the wing passes over, as past a battlefield's own trees)
+  trees(was){if(!MARCH_FOOT.trunk.on)return;const s=this.scale,M=TRUNK_MAN;
+    for(const u of B.units){if(u.hp<=0||u.s.big||u.aloft)continue;const w=was.get(u);if(!w)continue;M.x=this.x0+u.x/s;M.y=this.y0+u.y/s;M.id=u.id;
+      if(trunkHold(M,u,this.x0+w[0]/s,this.y0+w[1]/s,B.t)){u.x=(M.x-this.x0)*s;u.y=(M.y-this.y0)*s}}}
   clamp(){for(const u of B.units)if(u.hp>0&&!u.rout&&!withdrawing(u)){const p=this.constrain(u);u.x=p.x;u.y=p.y}
     for(const g of Object.values(B.groups))if(g.order!=='rout'&&g.order!=='withdraw'){const p=this.constrain({x:g.ax,y:g.ay},16);g.ax=p.x;g.ay=p.y;for(const q of g.queue||[]){const a=this.constrain(q,16);q.x=a.x;q.y=a.y}}}
   step(dt){
