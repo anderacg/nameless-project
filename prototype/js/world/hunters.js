@@ -90,7 +90,7 @@ class HunterBand extends WorldObject{
     //  hunter moving looks laggy and not smooth like normal character": at a stroll he moved a whole map px every fifth of a second,
     //  three of a phone's px at once)
     h.men.forEach((m,i)=>{const [ox,oy]=HUNTER_AT[i%HUNTER_AT.length];ents.push({x:h.x,y:h.y+oy,f:SeenFade.wrap(fade,()=>{ctx.save();subT(h);const sx=Math.round(h.x)+ox*h.dir-cam.x,sy=Math.round(h.y)+oy-cam.y;
-      ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);dressedIn(cl,()=>drawFig(hunterFig(h.race,m.v,cl,figPose(st+i,go),i<lift),sx,sy,h.dir));ctx.restore()})})});
+      dressedIn(cl,()=>drawFigOn(hunterFig(h.race,m.v,cl,figPose(st+i,go),i<lift),sx,sy,h.dir,1,sx+cam.x,sy+cam.y,m.v+i,go));ctx.restore()})})});
     const a=h.arrow;if(a)ents.push({x:a.x0,y:Math.max(a.y0,a.y1),f:()=>{const u=1-a.t/HUNTERS.arrow,L=Math.hypot(a.x1-a.x0,a.y1-a.y0+1)||1,ux=(a.x1-a.x0)/L,uy=(a.y1-a.y0+1)/L,
       x=a.x0+(a.x1-a.x0)*u,y=a.y0-4+(a.y1-a.y0+1)*u;ctx.fillStyle='#e8dcc0';for(let k=0;k<4;k++)ctx.fillRect(Math.round(x-ux*k-cam.x),Math.round(y-uy*k-cam.y),1,1)}})}
 }

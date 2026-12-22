@@ -67,6 +67,7 @@
    a wall's lift on the map along its line (the lowest of its own and the ground front px south of it, where its face's foot
    stands), smoothed pass times with its neighbours; look: half tiles up its column (and down one) a piece looks for its line;
    again: ms between its lifts made again till the ground under it is painted */
+const MOAT_DECKS=new WeakMap();// (each ring's moat decks by its drawing, map px boxes: TownWall.deckAt)
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
   round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,wet:3,rise:{wall:20,tower:52,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
@@ -144,6 +145,14 @@ class TownWall{
         for(let b=0;b<16;b++)for(let a=0;a<16;a++)if(p.faceOut(2*(gx+a-x0)+1,2*(gy+b-y0)+1)>u){L[b*16+a]=1;n++}if(n){at[v]=2;lip.set(v,L)}}}
     for(const p of ps){const x0=p.box.x0-1,y0=p.box.y0-1;for(let y=y0;y<=p.box.y1+1;y++)for(let x=x0;x<=p.box.x1+1;x++){const v=y*MW+x;if(x>=0&&y>=0&&x<MW&&y<MH&&!at[v]&&p.side(v)<0&&by(v,2))at[v]=3}}
     return TownWall.mo={ps,at,lip,lv}}
+  // (on a moat's bridge deck at map px (x, y), as drawn (gfx/defenceart.js MoatArt.bridges): who stands there stands on it, not in the
+  //  water under it (gfx/marchdraw.js wadeAt; the 3D view's decks, gfx/bridges3d.js MoatDecks3D). Only over a moat's water tile; each
+  //  ring's decks kept with its drawing (MOAT_DECKS))
+  static deckAt(x,y){if(!TOWN_WALL.on||!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return false;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(TownWall.moats().at[ty*MW+tx]!==1)return false;
+    for(const t of TOWNS){const r=TownWall.of(t),b=r&&r.plan.moat&&r.plan.box;if(!b||tx<b.x0-4||tx>b.x1+4||ty<b.y0-4||ty>b.y1+4)continue;const A=TownWall.art(t,r);
+      let D=MOAT_DECKS.get(A);if(!D)MOAT_DECKS.set(A,D=A.filter(q=>q.part==='bridge'&&Math.min(q.w,q.h)>3).map(q=>[q.x,q.y,q.x+q.w,q.y+q.h]));
+      for(const d of D)if(x>=d[0]&&x<=d[2]&&y>=d[1]&&y<=d[3])return true}
+    return false}
   /* (the tiles where a step of the land under a stone wall shows as its revetment (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3; gfx/
      tileatlas.js draws its face in courses, TileSet.faceOf kind 4): each stone ring's curtain and its wards' own walls, and the
      tiles beside them (the step may lie a tile off); a timber ring has none. Kept while the rings are the same) */

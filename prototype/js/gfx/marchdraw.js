@@ -124,6 +124,12 @@ function marchAct(u){const J=MARCH_ACT,now=performance.now()/1000,S=ST[u.type]||
 // a ford's and a brook's drawn over the land (their depth 0) too)
 const MARCH_WADE=[0,.06,.235,.575,.8];
 function wadeCut(d){if(!(d>0))return 0;const C=WATER.cut,K=MARCH_WADE;for(let b=1;b<K.length;b++)if(d<K[b])return Math.max(C[1],Math.round(C[b-1]+(C[b]-C[b-1])*(d-K[b-1])/(K[b]-K[b-1])));return C[4]}
+// (how far up a figure standing at map px (x, y) the water stands, figure px: 0 on dry ground, ice or a bridge's deck (a moat's
+// too: world/townwalls.js TownWall.deckAt); else by the depth painted there (wadeCut), an ankle's at least. The one rule every
+// figure on the map is drawn by: a marcher, a man in a fight on the map (render.js unitWade), an animal (critters.js herdWade), the
+// map's folk (people.js drawFig, drawFigOn); g: its ground, if read)
+const WADE_AT={};
+function wadeAt(x,y,g){if(!g){if(!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return 0;g=WorldGround.at(x,y,WADE_AT)}return !g.wet||g.onDeck||TownWall.deckAt(x,y)?0:wadeCut(g.depth)||WATER.cut[1]}
 // (drawn small without losing its lines when zoomed out: render.js reduced)
 function drawMarcher(u,o,cam){if(u.gateAt)return;if(o.drawMan)return o.drawMan(u,cam);return reduced(()=>drawMarcherAt(u,o,cam))}// (an army of no soldiers draws its own men: refugees.js)// (waiting his turn at a gate: unseen, gatefile.js)
 function drawMarcherAt(u,o,cam){
@@ -140,23 +146,28 @@ function drawMarcherAt(u,o,cam){
   // (in water, the world lab's way: under it from his feet up as deep as it is where he stands (WATER.cut figure px, eased between its bands: wadeCut; worldterrain.js
   //  drawnDepth: his tile's depth eased in from the drawn bank, none on the drawn bank); his body under it faint and wavering, the water's line about him
   //  a wavy ring of foam, a ripple spreading from him (the owner, 2026-11-16: "the water that wrap around unit looks too flat"))
-  const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=!ground||deck?0:wadeCut(ground.depth)||(ground.wet?WATER.cut[1]:0);
+  const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
   if(o===P&&u.type==='hero'&&!fl.air&&!cut&&act.pose==null&&ctx.__tape?.hero){
     const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col));
     if(ctx.__tape.hero.march(u,look,G,act.dy))return
   }
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
-  ctx.save();ctx.translate(x,y);ctx.scale(sx,k);if(cut){ctx.beginPath();ctx.rect(bx-8,by-8,s.width+16,s.height+8-cut);ctx.clip()}
-  G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by);ctx.restore();
-  if(cut)drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam);else if(!S.fly&&!fl.air&&!deck&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)
-// (a man in water (march.js drawMarcherAt): his picture s drawn at (x, y) scaled (sx, k), its corner (bx, by); the water cut figure px up
-// his body. Under the line his body faint and wavering; at it a darker band of water and a broken ring of foam, wavering; a ripple ring
+  wadeDraw(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by)});
+  if(!cut&&!S.fly&&!fl.air&&!deck&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)
+// (a figure drawn by its feet at screen (x, y): its picture s scaled (sx, k), its corner (bx, by), body drawing it there (and what it
+// carries; none: s alone); in water cut figure px up from its feet, cut off at the line and wading (drawWading, the water about map px
+// (mx, my), where its feet are drawn); cut 0, as on dry ground)
+function wadeDraw(s,x,y,sx,k,bx,by,cut,id,moving,mx,my,body){ctx.save();ctx.translate(x,y);ctx.scale(sx,k);if(cut){ctx.beginPath();ctx.rect(bx-8,by-8,s.width+16,s.height+8-cut);ctx.clip()}
+  if(body)body();else ctx.drawImage(s,bx,by);ctx.restore();if(cut)drawWading(s,x,y,sx,k,bx,by,cut,id,moving,mx,my)}
+// (a man in water (wadeDraw): his picture s drawn at (x, y) scaled (sx, k), its corner (bx, by); the water cut figure px up his body.
+// Under the line his body faint and wavering; at it a darker band of water and a broken ring of foam, wavering; a ripple ring
 // spreading from him, quicker while he moves; all of it only over the screen's px where water is drawn (the owner: "the water circle
-// is draw over the land"), the ground each px shows read through the land's lift (worldterrain.js liftGround, drawnWet)
-function drawWading(s,x,y,sx,k,bx,by,cut,id,moving,cam){const t=performance.now()/1000,W=WATER.draw,yl=s.height+by-cut;
+// is draw over the land"), the ground each px shows read through the land's lift (worldterrain.js liftGround, drawnWet) about map px
+// (mx, my), the point drawn at (x, y); none given, all of it)
+function drawWading(s,x,y,sx,k,bx,by,cut,id,moving,mx,my){const t=performance.now()/1000,W=WATER.draw,yl=s.height+by-cut;
   const R=Math.ceil((s.width/2+10)*k),Y0=Math.floor((yl-4)*k),Y1=Math.ceil((s.height+by+8)*k),wet=new Path2D();let any=false;
-  if(cam&&typeof liftGround==='function'){const L=typeof LIFT_NOW==='number'?LIFT_NOW:0;
-    for(let ly=Y0;ly<=Y1;ly++){let a=null;for(let lx=-R;lx<=R+1;lx++){const g=lx<=R&&liftGround(cam.x+x+lx+.5,cam.y+y+ly+.5-L),on=g&&drawnWet(g.x,g.y);
+  if(my!=null&&typeof liftGround==='function'){const L=typeof LIFT_NOW==='number'?LIFT_NOW:0;
+    for(let ly=Y0;ly<=Y1;ly++){let a=null;for(let lx=-R;lx<=R+1;lx++){const g=lx<=R&&liftGround(mx+lx+.5,my+ly+.5-L),on=g&&drawnWet(g.x,g.y);
       if(on&&a===null)a=lx;else if(!on&&a!==null){wet.rect(a,ly,lx-a,1);any=true;a=null}}}
     if(!any)return}else wet.rect(-R,Y0,2*R+1,Y1-Y0+1);
   ctx.save();ctx.translate(x,y);ctx.clip(wet);ctx.scale(sx,k);ctx.beginPath();ctx.rect(bx-8,yl,s.width+16,cut+8);ctx.clip();ctx.globalAlpha=W.under;ctx.drawImage(s,bx+Math.round(Math.sin(t*3+id)*.8),by+1);ctx.restore();

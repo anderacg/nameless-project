@@ -222,7 +222,8 @@ class WorldBattleArea{
     OutpostTower.draw(this);// (an outpost tower's ladder: world/outposts.js)
     if(this.works)this.works.draw();// (a holding's ring: its ladders, ram, engines and banner, battle/ringworks.js RingFightArt)
     this.drawArrivals();
-    for(const a of this.arrivals){const p=this.field(a.mini);if(a.u.team&&!this.visible(p))continue;const s=marchSprite(a.mini,a.army.owner),k=WORLD_BATTLE.sprite;ctx.save();ctx.translate(p.x,p.y);ctx.scale(Math.cos(a.mini.dir??a.army.face)<0?-k:k,k);ctx.drawImage(s,-Math.floor(s.width/2),-s.height+2);ctx.restore()}
+    // (one coming in through the map's water wading in it as a marcher, marchdraw.js wadeAt, wadeDraw)
+    for(const a of this.arrivals){const p=this.field(a.mini);if(a.u.team&&!this.visible(p))continue;const s=marchSprite(a.mini,a.army.owner),k=WORLD_BATTLE.sprite;wadeDraw(s,p.x,p.y,Math.cos(a.mini.dir??a.army.face)<0?-k:k,k,-Math.floor(s.width/2),-s.height+2,wadeAt(a.mini.x,a.mini.y),a.mini.id||0,true)}
     for(const u of B.units)if(u.regroup&&(!u.team||this.visible(u))){ctx.fillStyle=sideCol(u,'ui');ctx.fillRect(u.x-2*WORLD_BATTLE.sprite,u.y-6*WORLD_BATTLE.sprite,4*WORLD_BATTLE.sprite,6*WORLD_BATTLE.sprite)}
   }
   // The actual simulation edge, laid on the ground; no randomness or simulation state is consumed by its effects.

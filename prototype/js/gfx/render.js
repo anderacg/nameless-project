@@ -719,10 +719,8 @@ function bowAim(u){const t=u.tgt;if(!t||t.hp<=0)return 0;const d=Math.hypot(t.x-
 // (in a battle on the map, a man up by his ground's lift, as everyone on it: worldterrain.js liftAt; up on a ring's wall or tower
 // (battle/ringworks.js RingWorks#high) its line's, as its picture is (world/townwalls.js TownWall.liftOn); the field's px B.world.scale a game px)
 function drawUnit(u){if(B.world){const p=B.world.world(u),R=B.works&&B.works.high?B.works:null,L=(R&&R.high(u.x,u.y)?TownWall.liftOn(p.x,p.y):standCap(p.x,p.y,liftAt(p.x,p.y)))*B.world.scale;if(!L)return reduced(()=>drawUnitAt(u));ctx.save();ctx.translate(0,-L);try{return reduced(()=>drawUnitAt(u))}finally{ctx.restore()}}return drawUnitAt(u)}
-// (how far up him the map's water stands where unit u is in a fight on the map, figure px: 0 on dry ground or a bridge's deck; by
-//  the painted depth there as a marcher's (marchdraw.js wadeCut, WATER.cut), any water an ankle's at least)
-const UNIT_WET={};
-function unitWade(u){const p=B.world.world(u),g=WorldGround.at(p.x,p.y,UNIT_WET);return !g.wet||g.onDeck?0:wadeCut(g.depth)||WATER.cut[1]}
+// (how far up him the map's water stands where unit u is in a fight on the map, figure px: as a marcher's there (marchdraw.js wadeAt))
+function unitWade(u){const p=B.world.world(u);return wadeAt(p.x,p.y)}
 function drawUnitAt(u){
   // (placed on the camera's pixels, not the field's: zoomed in, they glide instead of stepping)
   const q=camPx(),big=u.s.big?2:1,s=actorSprite(u),w=s.width,h=s.ch,x=Math.round(u.x*q)/q,y=Math.round(u.y*q)/q;FX_FIG.set(u,h);// (his figure's height as drawn, where effects on him are born: vfx.js bodyY)
