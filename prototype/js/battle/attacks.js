@@ -113,7 +113,7 @@ class Fighter{
     if(d<=(u.s.reach||11)+2+MOVESETS.slack)this.hardBlow(e,W.H);else B.floats.push({x:u.x,y:u.y-fxUp(20),t:'Miss',life:.5,c:'#9aa3ad'});return true}
   // a troop's or a beast's hard blow: his blow × H.dmg, its throw (physics on: may throw down), a stomp's on all round t too
   hardBlow(t,H){
-    const u=this.u,s=u.s,a=Math.atan2(t.y-u.y,t.x-u.x),dm=s.dmg*H.dmg*(.8+Math.random()*.4)*tiredMul(u).dmg;u.cd=s.cd*(.9+Math.random()*.2)*BATTLE_RHYTHM.strike;u.atkAt=B.t;u.atkStyle='overhead';Blows.as(u,'overhead',null,true);u.face=Math.cos(a)>=0?1:-1;fatigueBlow(u);
+    const u=this.u,s=u.s,a=Math.atan2(t.y-u.y,t.x-u.x),dm=s.dmg*H.dmg*(.8+Math.random()*.4)*tiredMul(u).dmg;u.cd=s.cd*(.9+Math.random()*.2)*BATTLE_RHYTHM.strike;u.atkAt=B.t;u.atkStyle='overhead';Blows.as(u,'hard',null,true);u.face=Math.cos(a)>=0?1:-1;fatigueBlow(u);
     if(sfxOn())sfxAt('slam',t.x,t.y);
     this.hit(t,dm);if(PHYSICS.on)physBlow(u,t,H);
     if(H.area)for(const o of spatialOn()?SG.near(t.x,t.y,H.area+13,u.team,true):B.units)if(o!==t&&o.hp>0&&battleEnemy(u,o)&&Math.hypot(o.x-t.x,o.y-t.y)-(o.s.big?12:0)<=H.area){this.hit(o,dm*.5);if(PHYSICS.on)physBlow(u,o,H)}

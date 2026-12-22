@@ -231,7 +231,7 @@ class Rig3D extends RigParts{
   }
 
   // (what unit3d.js keeps his stances by, his clips, and his places in each: his weapon's hand, his lamp, his shoulders)
-  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.off?1:0].join()}
+  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.off?1:0,this.weapon||'',this.L.mount?1:0].join()}
   get clips(){return RIG_CLIPS}
   marks(S,k){for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}}
   // What covers him, by region, from the doll's parts; what is on his head apart.
@@ -617,7 +617,7 @@ class Rig3D extends RigParts{
       if(k==='xbow'){arm(1.05+.06*snap,-.12,.62,1.57-1.57);g.x=-.1*snap;this.reach(L,1.15,-.42,.5);this.head.rotation.x=.12}
       else if(k==='bow'){B.y=.9;this.head.rotation.y=-.8;arm(1.5,.9,.05,0,-.9);this.reach(L,1.45,-.75+.4*d,.3+1.75*d)}
       else if(k==='low'){B.y=.4;arm(2.6-1.4*(what==='loose'?t:0),.3,.5,.2)}
-      else{B.y=.5*(1-(what==='loose'?t:0))-.4*(what==='loose'?t:0);arm(what==='loose'?1.9-1*t:2.1,.35,what==='loose'?.2:1.3,1.45)}
+      else Motion3D.play(this,(MOTION3D.shots[this.weapon]||MOTION3D.shots.throw)[what],t)// (a spell cast, a javelin thrown: motion3d.js)
     }else if(what==='load'){
       const u=Math.sin(Math.PI*t);
       if(k==='xbow'){B.x=.35*u;arm(.35,-.05,.9,.7*u+.12);this.reach(L,.5+.5*u,-.35,.9-.5*u)}
