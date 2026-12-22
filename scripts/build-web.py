@@ -36,7 +36,7 @@ class Links(HTMLParser):
 
 
 def dependencies():
-    pending = ["index.html", ".nojekyll", "prototype/Ashmark.html",
+    pending = ["index.html", ".nojekyll", "sw.js", "prototype/Ashmark.html",
                "prototype/wiki.html", "prototype/manifest.webmanifest",
                "prototype/art/portrait/portraits.json",
                # Background painting and terrain caching use workers outside the script tags.

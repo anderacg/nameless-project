@@ -79,8 +79,9 @@ After a deploy, reload the page once: the reload fetches the page itself, and
 the page names the new files. The title's foot shows `Build`, its day and a
 six-character code made from all the tags; the code changes with every build.
 The two painter workers and the Three.js library are loaded by name from the
-scripts and carry no tag: a change to one of those three files can still take
-ten minutes to arrive.
+scripts and carry no tag: over plain HTTP a change to one of those three files
+can still take ten minutes to arrive. Over HTTPS they are stamped in the page's
+asset list and arrive with the next launch ("Kept on the device").
 
 ## Preview the exact package locally
 
@@ -94,4 +95,26 @@ mode. Allow port 8000 through your computer's firewall if needed.
 Use HTTPS for the hosted version and home-screen installation. The game stores
 saves in that browser on that site's origin; changing domains or switching
 browsers does not transfer saves. Google Fonts is optional and falls back to
-local fonts. This package does not add offline caching.
+local fonts.
+
+## Kept on the device
+
+Over HTTPS the launch screen downloads every file the game uses (scripts,
+stylesheets, pictures, the painting workers, Three.js: about 40 MB the first
+time, 35 of it pictures) and keeps it in the browser's cache storage; `sw.js`, at the site's top,
+answers the game from there. The next launch downloads nothing and works
+without a network. After a deploy the page is fetched first, only the changed
+files are downloaded, and the old ones are dropped. If the page has not come
+in 4 seconds, the kept build starts instead.
+
+- `sw.js` must stay beside `index.html`; `scripts/build-web.py` copies it.
+- A file is kept only if its bytes give its stamp, so stamps out of date keep
+  nothing: the game still starts, from the network, as before.
+- Run `python3 scripts/stamp-web.py` after changing a picture too: it writes
+  the asset list in `prototype/Ashmark.html`, each file with its stamp.
+- A local server is plain HTTP, where nothing is kept. Add `?cache=1` to try
+  it there, and `?cache=0` to remove the worker and everything it kept.
+- Check it in a real browser: `node scripts/cache-check.cjs` (the repository)
+  or `node scripts/cache-check.cjs dist/site` (the built package).
+- iOS Safari may clear a site's storage after seven days without a visit. A
+  game added to the home screen keeps it.
