@@ -211,7 +211,7 @@ class Field3D{
     if(cave||L.real&&dk>0)for(const l of B.lights||[])out.push({x:l.x,y:this.up(l.x,l.y)+Q.up,z:l.y,r:l.r,s:cave?L.fire:dk,c:null});
     W.setLamps(this.U,out,o.fx,o.fz);W.stops(this.scene,this.U,o,Cz,V.w,V.h)}
   // (a frame of the field: where a point of the screen as drawBattle draws it is in 3D, for what it draws over it (World3D lay))
-  frame(V,Cz){const c=bcam(),q=V.k,cx=Math.round(c.x*Cz*q)/(Cz*q),cy=Math.round(c.y*Cz*q)/(Cz*q),vw=V.w/Cz,vh=V.h/Cz,W=this.V;W.fit();
+  frame(V,Cz){const c=bcam(),q=V.k,cx=Math.round(c.x*Cz*q)/(Cz*q),cy=Math.round(c.y*Cz*q)/(Cz*q),vw=V.w/Cz,vh=V.h/Cz,W=this.V;W.fit();this.vw=V.w;this.vh=V.h;// (vw, vh: its screen's px, what P answers in: World3D standard)
     if(B.interior)W.wind.still();else W.wind.update(P.x,P.y,performance.now()/1000,B.env?.w||'clear');
     const o=W.aim(this.cam,cx+vw/2,cy+vh/2,(x,y)=>y,Cz,V.w,V.h);this.lit(o,Cz,V);W.sunAt(this.sun,o,Cz,V.w,V.h,this.U,false,this.cam);this.base();this.lists.tick();if(this.cutU){const e=this.cam.matrixWorld.elements;this.cutU.look.value.set(-e[8],-e[9],-e[10]).normalize()}
     // (the camera's view and round it, as far as a turned view sees: what lies flat drawn there, its men stood, its fog laid)

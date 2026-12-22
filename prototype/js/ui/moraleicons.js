@@ -102,8 +102,9 @@ function unitIcon(g,m){
   if(w==='xbow')return 'xbow';if(s.range)return w==='javelin'?'javelin':'bow';
   return {sword:'sword',great:'sword',axe:'axe',bigaxe:'axe',hammer:'hammer',spear:'spear',pike:'spear',lance:'spear'}[w]||(unitClass(s)==='spear'?'spear':'sword')}
 // the icons under a point of the field (screen-sized, so tested on the screen), the topmost first (team: one side's only)
-// (in the 3D view, each where it shows: world3d.js World3D shown)
-const iconShown=r=>typeof World3D!=='undefined'&&World3D.shown(r.x,r.y,r.up)||r;
+// (in the 3D view, each where it shows: moved as its flag is, by its middle's move (drawUnitIcons, world3d.js World3D shown): by
+//  its corner's it stood off its flag once the camera turned)
+const iconShown=r=>{const ax=r.x+r.w/2,ay=r.y+FLAG.ch/2*r.w/UICON.s,p=typeof World3D!=='undefined'&&World3D.shown(ax,ay,r.up);return p?{x:r.x+p.x-ax,y:r.y+p.y-ay}:r};
 function iconsAt(x,y,team){if(!B.icons)return [];const p=fromField({x,y}),out=[];for(let i=B.icons.length-1;i>=0;i--){const r={...B.icons[i],...iconShown(B.icons[i])};if((team==null||(team===1?battleEnemy(0,r):r.team===team))&&p.x>=r.x&&p.x<r.x+r.w&&p.y>=r.y&&p.y<r.y+r.h)out.push(r)}return out}
 // the topmost icon under a point, for pointing and orders: the icon stands for its group
 const iconAt=(x,y,team)=>iconsAt(x,y,team)[0]||null;
@@ -131,13 +132,27 @@ const unitIconScale=()=>{const f=iconZoom();if(B?.world)return Math.max(1,Math.r
 const FLAG={top:5,ch:15,foot:0,pole:'#7a5632',finial:'#e8b94a',out:'#0a0c12',trim:'#d6b052',trimLow:'#9a7a30',fringe:'#e8c86a'},FLAG_PICS=new Map();
 function flagPic(S,cols,edge){const key=S+cols.join()+edge;let c=FLAG_PICS.get(key);if(c)return c;const F=FLAG,ch=F.ch,low=ch+5+F.foot;
  c=document.createElement('canvas');c.width=(S+2)*4;c.height=(F.top+low)*4;const g=c.getContext('2d');g.scale(4,4);g.translate(1,F.top);
- const mid=S/2,metal=g.createLinearGradient(0,-4,S,0);metal.addColorStop(0,'#6c4e2d');metal.addColorStop(.4,'#f2d38b');metal.addColorStop(1,'#8c6634');
+ const mid=S/2,metal=flagBrass(g,S);
  g.strokeStyle=metal;g.lineWidth=.8;g.lineCap='round';g.beginPath();g.moveTo(mid,-4);g.lineTo(mid,low-.5);g.moveTo(0,-1.5);g.lineTo(S,-1.5);g.stroke();
  for(const [x,y] of [[mid,-4],[0,-1.5],[S,-1.5]]){g.beginPath();g.arc(x,y,.6,0,Math.PI*2);g.fillStyle=metal;g.fill()}
- const p=new Path2D('M.3 0Q'+mid+' .6 '+(S-.3)+' 0L'+(S-.3)+' '+(ch-.5)+'Q'+mid+' '+(ch+1.5)+' .3 '+(ch-.5)+'Z'),cloth=g.createLinearGradient(0,0,S,ch);cloth.addColorStop(0,cols[1]);cloth.addColorStop(.38,cols[0]);cloth.addColorStop(.7,cols[2]);cloth.addColorStop(1,cols[0]);
- g.fillStyle=cloth;g.fill(p);g.lineWidth=.65;g.strokeStyle=edge;g.stroke(p);g.strokeStyle=metal;g.lineWidth=.4;g.strokeRect(1.2,1.2,S-2.4,ch-2.2);
- g.strokeStyle=F.fringe;g.lineWidth=.3;for(let x=1;x<S;x+=.8){g.beginPath();g.moveTo(x,ch);g.lineTo(x,ch+.7);g.stroke()}
+ flagCloth(g,S,cols,edge);
  FLAG_PICS.set(key,c);return c}
+// (a flag's brass, lit across it: its pole, its bar and knobs, its cloth's trim)
+function flagBrass(g,S){const m=g.createLinearGradient(0,-4,S,0);m.addColorStop(0,'#6c4e2d');m.addColorStop(.4,'#f2d38b');m.addColorStop(1,'#8c6634');return m}
+// (its cloth alone, its top left at (0, 0): its side's colours, its edge, its trim and its fringe. The 3D view hangs this on a pole
+//  of its own: flag3D)
+function flagCloth(g,S,cols,edge){const F=FLAG,ch=F.ch,mid=S/2;g.lineCap='round';
+ const p=new Path2D('M.3 0Q'+mid+' .6 '+(S-.3)+' 0L'+(S-.3)+' '+(ch-.5)+'Q'+mid+' '+(ch+1.5)+' .3 '+(ch-.5)+'Z'),cloth=g.createLinearGradient(0,0,S,ch);cloth.addColorStop(0,cols[1]);cloth.addColorStop(.38,cols[0]);cloth.addColorStop(.7,cols[2]);cloth.addColorStop(1,cols[0]);
+ g.fillStyle=cloth;g.fill(p);g.lineWidth=.65;g.strokeStyle=edge;g.stroke(p);g.strokeStyle=flagBrass(g,S);g.lineWidth=.4;g.strokeRect(1.2,1.2,S-2.4,ch-2.2);
+ g.strokeStyle=F.fringe;g.lineWidth=.3;for(let x=1;x<S;x+=.8){g.beginPath();g.moveTo(x,ch);g.lineTo(x,ch+.7);g.stroke()}}
+/* in the 3D view a group's flag is a model stood where its picture would be laid (the owner, 2026-12-22: "Make the order and party
+   banners 3d too"; gfx/flags3d.js Standards3D): its cloth and its kind's icon painted once a look on the model's sheet (grey: a
+   fog ghost's), a its share shown, seed what its swing is told from; drawn at the canvas's origin (the flag's own px). False in 2D:
+   its picture drawn then */
+const FLAG_LOOKS=new Map(),flagSeed=g=>{let n=0;for(let i=0;i<g.length;i++)n=n*31+g.charCodeAt(i)&0xffff;return n};
+function flag3D(S,cols,edge,type,a,seed,grey){if(typeof World3D==='undefined'||!ctx.__tape)return false;const key=[S,cols,edge,type,grey?1:0].join();let L=FLAG_LOOKS.get(key);
+ if(!L)FLAG_LOOKS.set(key,L={kind:'flag',w:S,h:FLAG.ch,key,paint:g=>{flagCloth(g,S,cols,edge);if(grey)g.filter='grayscale(1)';return uiCanvasIcon(g,UI_UNIT_ART[type],2,3,9,9)}});
+ return World3D.standard(0,0,1,L,a,seed)}
 const drawFlag0=(S,cols,edge)=>{const c=flagPic(S,cols,edge);ctx.imageSmoothingEnabled=true;ctx.drawImage(c,-1,-FLAG.top,c.width/4,c.height/4)};
 // (a flag's height for its place and its click: the cloth, its fringe, its pole's foot)
 const flagH=()=>FLAG.ch+6;
@@ -188,14 +203,13 @@ function drawUnitIcons(){
     const hov=B.iconHov===g,edge=sel.includes(g)?'#ffd25a':wav?'#ffa040':hov?'#f4efe0':'#0a0c12',fade=it.under?ICON_FAN.under:1;
     layUp(it.fy-y,()=>{ctx.save();ctx.translate(x,y);ctx.scale(K,K);ctx.globalAlpha=(mo&&(mo.state==='routing'||mo.state==='shattered')?.6:1)*fade;
     // the flag: its cloth in its side's colours, edged (gold when selected), hung on its crossbar and pole (flagPic)
-    drawFlag0(S,team,edge);
-    // Its illustrated type appears when its local atlas is ready.
-    const type=unitIcon(g,m);uiCanvasIcon(ctx,UI_UNIT_ART[type],2,3,9,9);
+    // Its illustrated type appears when its local atlas is ready. (In the 3D view both a model's: flag3D)
+    const type=unitIcon(g,m);if(!flag3D(S,team,edge,type,ctx.globalAlpha,flagSeed(g))){drawFlag0(S,team,edge);uiCanvasIcon(ctx,UI_UNIT_ART[type],2,3,9,9)}
     ctx.globalAlpha=fade;
     // (its health: the vertical bar beside it, battlehud.js drawGroupHealth: the owner, 2026-10-31)
     // what is wrong with it, beside it (two to a column)
     st.forEach((k,i)=>{const bx=S+2+Math.floor(i/2)*10,by=(i%2)*10;uiCanvasBadge(ctx,k,bx,by,9,BADGE_RIM[k]||'#c4a365');});
-    ctx.restore()})}
+    ctx.restore()},x+S*K/2,y+FLAG.ch*K/2)}// (the mark's point its picture's middle, as when its picture is its first call: its badges stay by its model)
   EnemyDifficulty.battle(items);
 }
 /* the fog's ghosts (battlefog.js fogGhosts): where an enemy group was last seen, its icon greyed, fading over FOG.ghost s, a
@@ -205,8 +219,8 @@ function drawFogGhosts(){
   for(const [g,q] of Gs){const m=grpUnits(g),a=ghostFade(q);if(!m.length||a<=0)continue;const p=fromField({x:q.x,y:q.y-iconLift(q)}),x=iconPx(p.x-S*K/2),y=iconPx(p.y-UICON.lift*z-flagH()*K);
     if(p.x<-40||p.x>BVW+40||p.y<0||p.y>BVH+60)continue;
     ctx.save();ctx.globalAlpha=.75*a;ctx.strokeStyle='#b8bcc4';ctx.setLineDash([3,3]);ctx.lineWidth=1;const rr=Math.max(8,Math.sqrt(m.length)*5)*z;ctx.beginPath();ctx.ellipse(Math.round(p.x),Math.round(p.y),rr,rr*.5,0,0,7);ctx.stroke();ctx.setLineDash([]);
-    layUp(p.y-y,()=>{ctx.translate(x,y);ctx.scale(K,K);drawFlag0(S,['#6a6e78','#7a7e88','#585c66'],'#2a2d33');
-    ctx.fillStyle='#d8dae0';ctx.filter='grayscale(1)';uiCanvasIcon(ctx,UI_UNIT_ART[unitIcon(g,m)],2,3,9,9)});ctx.restore()}}
+    layUp(p.y-y,()=>{ctx.translate(x,y);ctx.scale(K,K);const cols=['#6a6e78','#7a7e88','#585c66'],type=unitIcon(g,m);if(flag3D(S,cols,'#2a2d33',type,ctx.globalAlpha,flagSeed(g),true))return;drawFlag0(S,cols,'#2a2d33');
+    ctx.fillStyle='#d8dae0';ctx.filter='grayscale(1)';uiCanvasIcon(ctx,UI_UNIT_ART[type],2,3,9,9)},x+S*K/2,y+FLAG.ch*K/2);ctx.restore()}}
 // over a soldier: a white flag while it runs, a blinking mark while it wavers
 function drawMorale(u,x,y){
   if(B.noMorale||u.mor==null||steady(u))return;

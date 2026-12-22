@@ -9,7 +9,8 @@
    PropInstances3D), its folds shaded by the sun itself. It waves through FLAGS3D.frames shapes made once each, every flag on the
    same one (so a kind of flag is one draw whatever its count); a planted flag flies down the wind (trees3d.js Wind3D), off it by
    its seed so a town's flags are not all edge on at once, and veers; a carried one trails behind its man. An outpost's standard
-   is its own model (outposts3d.js); the banners over parties and groups are marks, not things, and stay pictures ---------- */
+   is its own model (outposts3d.js); the banners over a fight's groups and a pack's marker are marks, not things: models of their
+   own kind (Standards3D, below) ---------- */
 /* FLAGS3D, the one table. on: flags as models (off: the pictures again); frames, beat: a wave's shapes and the seconds each shows;
    pole: its radius, sides, darker foot (px), its knob's and a spear head's profile ([up, radius]) and a crossbar's thickness; wave:
    a flown cloth's, amp px to a side at its fly, waves along it, sag px its fly droops, lift px it flutters up and down; swing: px
@@ -140,5 +141,141 @@ class Flags3D extends PropInstances3D{
     this.put('spear|'+len);
     this.cloth(this.shape(b,Q),b.col,x+Math.cos(dir)*s*at,y+c*at,z+Math.sin(dir)*s*at,k,this.shown(a));
     return c*up*k
+  }
+}
+
+/* ---------- the standards in the 3D view (the owner, 2026-12-22: "Make the order and party banners 3d too"): the banner over each
+   group of a fight (ui/moraleicons.js drawUnitIcons, drawFogGhosts) and the marker over a pack of beasts on the map (render.js
+   drawBanner1) as models, where a picture was laid over the finished view: a brass pole with its finial, a crossbar with a knob at
+   each end and the cloth hung from it, a real sheet that swings at its foot and bellies out, the 2D banner's own cloth painted on
+   it (moraleicons.js flagCloth: its side's colours, its edge, trim and fringe, its kind's icon); a pack's a plate on a pin. They
+   are marks still: each stands upright where its picture stood, as large on the screen at any zoom or tilt, turned to the camera
+   (the owner, 2026-12-14: "make them face to camera the same as hud"), unlit, so night does not hide it, and drawn after the scene
+   over a depth cleared (Standards3D raise), so no tree or wall hides what you tap, the later put over the earlier as the pictures
+   were. Its health bar, its badges and its taps are the 2D view's own, where they were ---------- */
+/* STANDARDS3D, their table. on: as models (off: the pictures again); frames, beat: a hung cloth's swing in shapes and the seconds
+   each shows; px: its sheet's px an art px; pad: art px of clear sheet round its picture; gap, strip: art px clear under it, then
+   of plain sheet (what the model's other parts are coloured from: white, a pin's its pack's colour); cloth: cut the squares its
+   sheet is cut in across and down, off px it hangs before its top, swing px its foot swings, bow px its middle bellies out, fold
+   px its folds stand at its foot and folds how many run across it, sun the way its light comes, dim its shade turned from it
+   and lit what the light adds; pole: its radius, sides, the px it stands behind
+   its cloth (clear of its swing), over its top and under its foot, its finial's profile ([up, radius]); bar: px over the cloth
+   and behind it, its thickness, its end knobs' size; brass: a pole's colours round it (its middle to the one who looks, its right, its back, its left); pin: a plate deep px
+   thick on a stem [across, down], shade its sides against its face; cut: the least of a sheet's px shown; keep: sheets kept;
+   most: standards put before they are raised */
+const STANDARDS3D={on:true,frames:8,beat:.15,px:4,pad:1,gap:2,strip:6,
+  cloth:{cut:[6,6],off:.2,swing:.8,bow:.5,fold:.55,folds:1.25,sun:[-.45,.6,.66],dim:.42,lit:.86},
+  pole:{r:.5,sides:6,back:2,over:4,under:4.5,knob:[[0,.35],[.35,.85],[1.05,.7],[1.6,.08]]},bar:{up:1.5,back:.9,w:.75,knob:1.25},
+  brass:[0xc9a45c,0x8c6634,0x6c4e2d,0xf2d38b],pin:{deep:1.2,stem:[1,2],shade:0xb4b4b4},cut:.35,keep:96,most:160,
+  drop:{flag:1.5,pin:0}};// (drop: art px a kind's picture reaches under its own height: a banner's bowed foot and fringe)
+
+// A standard's parts in its picture's px about its top middle (+X right, +Y up, +Z to the one who looks), each corner with its
+// place on the standard's sheet: its cloth's or its plate's own, any other part's the sheet's plain strip.
+class StandardModel3D extends TimberModel3D{
+  constructor(w,h,drop){
+    super(0);const Q=STANDARDS3D;
+    this.w=w;this.h=h;this.drop=drop;this.st=[];this.W=w+2*Q.pad;this.H=Q.pad+h+drop+Q.gap+Q.strip;this.plain=[.5,Q.strip/2/this.H]
+  }
+  face(rgb,P,tile,uv){super.face(rgb,P);for(let j=0;j<P.length;j++)this.st.push(...(uv?uv[j]:this.plain))}
+  geometry(){const g=super.geometry();g.setAttribute('uv',new THREE.Float32BufferAttribute(this.st,2));return g}
+  // (the sheet's point for the picture's (x, y), y down from its top)
+  at(x,y){return[(x+STANDARDS3D.pad)/this.W,1-(y+STANDARDS3D.pad)/this.H]}
+  // (a group's banner: its pole behind its cloth from its finial down, its crossbar and knobs, its cloth in shape f of its swing)
+  flag(f){
+    const Q=STANDARDS3D,{w,h}=this,B=Q.brass,P=Q.pole,low=-(h+P.under);
+    this.lathe(0,low,-P.back,[[0,P.r],[P.over-low,P.r]],B,P.sides);
+    this.lathe(0,P.over,-P.back,P.knob,B,P.sides);
+    this.beam([-w/2,Q.bar.up,-Q.bar.back],[w/2,Q.bar.up,-Q.bar.back],Q.bar.w,B[0]);
+    for(const s of [-1,1])this.box(s*w/2,Q.bar.up-Q.bar.knob/2,-Q.bar.back,Q.bar.knob,Q.bar.knob,Q.bar.knob,B[3]);
+    this.cloth(f)
+  }
+  // (its cloth, the sheet's picture on a net of squares: flat at its top, its foot swung to and fro and its middle bellied out,
+  //  each square shaded as it meets the light)
+  cloth(f){
+    const Q=STANDARDS3D,C=Q.cloth,[nx,ny]=C.cut,{w,h}=this,a=2*Math.PI*f/Q.frames,x0=-Q.pad,x1=w+Q.pad,y0=-Q.pad,y1=h+this.drop;
+    const z=(x,y)=>{const v=Math.max(0,y/h),u=x/w;return C.off+C.swing*v*v*Math.sin(a)+C.bow*v*Math.max(0,1-(2*u-1)**2)+C.fold*v*Math.sin(2*Math.PI*C.folds*u-a)};
+    const at=(i,j)=>{const x=x0+(x1-x0)*i/nx,y=y0+(y1-y0)*j/ny;return{p:[x-w/2,-y,z(x,y)],st:this.at(x,y)}};
+    const tone=(a,b,c)=>{
+      const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const s=(n[2]<0?-1:1)/(Math.hypot(...n)||1),d=s*(n[0]*C.sun[0]+n[1]*C.sun[1]+n[2]*C.sun[2]),g=Math.round(255*Math.min(1,C.dim+C.lit*Math.max(0,d)));
+      return g<<16|g<<8|g
+    };
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)];
+      this.face(tone(q[0].p,q[3].p,q[1].p),q.map(c=>c.p),0,q.map(c=>c.st))
+    }
+  }
+  // (a pack's marker: a plate, its picture on its face, on a short pin)
+  pin(){
+    const Q=STANDARDS3D.pin,{w,h}=this,d=Q.deep,z=d/2+.02,[sw,sh]=Q.stem;
+    this.box(0,-h,0,w,h,d,Q.shade);
+    this.face(0xffffff,[[-w/2,0,z],[w/2,0,z],[w/2,-h,z],[-w/2,-h,z]],0,[this.at(0,0),this.at(w,0),this.at(w,h),this.at(0,h)]);
+    this.box(0,-h-sh,0,sw,sh,sw,0xffffff)
+  }
+}
+
+// The standards put since the last were raised, each a mesh of its own (world3d.js World3D standard, raise).
+class Standards3D{
+  constructor(V){
+    const T=THREE;
+    this.V=V;this.scene=new T.Scene();this.pool=[];this.n=0;this.t=0;this.cam=null;this.shapes=new Map();this.sheets=new Map();
+    this.pv=new T.Matrix4();this.p=new T.Vector3();this.s=new T.Vector3()
+  }
+  // (a look's shape, w by h art px of its kind, in shape f of its swing: made once)
+  shape(L,f){
+    const key=L.kind+'|'+L.w+'|'+L.h+'|'+f;let g=this.shapes.get(key);
+    if(!g){const m=new StandardModel3D(L.w,L.h,STANDARDS3D.drop[L.kind]);m[L.kind](f);this.shapes.set(key,g=m.geometry())}
+    return g
+  }
+  // (a look's sheet: its picture painted by the look itself (paint: false while a part of it is not loaded yet, painted again a
+  //  while later then), the plain strip under it)
+  sheet(L){
+    const Q=STANDARDS3D;let t=this.sheets.get(L.key);
+    if(t&&(t.whole||--t.wait>0))return t.tex;
+    const W=L.w+2*Q.pad,H=Q.pad+L.h+Q.drop[L.kind]+Q.gap+Q.strip,c=t?t.tex.image:document.createElement('canvas');
+    if(!t){
+      c.width=Math.ceil(W*Q.px);c.height=Math.ceil(H*Q.px);
+      const x=new THREE.Texture(c);x.colorSpace=THREE.SRGBColorSpace;x.magFilter=THREE.LinearFilter;x.minFilter=THREE.LinearMipmapLinearFilter;
+      this.sheets.set(L.key,t={tex:x});
+      if(this.sheets.size>Q.keep){const [k,old]=this.sheets.entries().next().value;old.tex.dispose();this.sheets.delete(k)}
+    }
+    const g=c.getContext('2d');
+    g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);g.save();g.scale(c.width/W,c.height/H);
+    g.fillStyle=L.strip||'#fff';g.fillRect(0,H-Q.strip,W,Q.strip);g.translate(Q.pad,Q.pad);
+    try{t.whole=L.paint(g)!==false}finally{g.restore()}
+    t.wait=30;t.tex.needsUpdate=true;return t.tex
+  }
+  mesh(i){
+    let m=this.pool[i];
+    if(!m){
+      const T=THREE;
+      m=this.pool[i]=new T.Mesh(undefined,new T.MeshBasicMaterial({vertexColors:true,transparent:true,alphaTest:STANDARDS3D.cut,side:T.DoubleSide}));
+      m.matrixAutoUpdate=false;m.frustumCulled=false;m.renderOrder=i;m.onBeforeRender=r=>r.clearDepth();this.scene.add(m)
+    }
+    return m
+  }
+  // (a standard in look L ({kind, w, h, key, paint, strip}) seen by camera cam on a screen w by h px, its picture's own corner
+  //  shown at (sx, sy) of it and k px an art px, a its share shown; seed: what sets its swing apart from the next one's)
+  put(cam,w,h,sx,sy,k,L,a=1,seed=0){
+    const Q=STANDARDS3D,e=cam.matrixWorld.elements,l=Math.hypot(e[0],e[2]);if(!l)return false;
+    // (the px a scene px shows, across the screen along the camera's right, and up it a height)
+    const E=this.pv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements,rx=e[0]/l,rz=e[2]/l,across=w/2*(E[0]*rx+E[8]*rz),up=h/2*E[5];
+    if(!(across>0)||!(up>0)||this.n>=Q.most)return false;
+    if(!this.n)this.t=performance.now()/1000;
+    const m=this.mesh(this.n++),f=L.kind!=='flag'||reducedMotion()?0:(Math.floor(this.t/Q.beat)+(seed|0))%Q.frames;
+    m.geometry=this.shape(L,f);m.material.map=this.sheet(L);m.material.opacity=a;this.cam=cam;
+    this.p.set(2*(sx+L.w/2*k)/w-1,1-2*sy/h,0).unproject(cam);
+    m.matrix.makeRotationY(Math.atan2(-rz,rx)).scale(this.s.set(k/across,k/up,k/across)).setPosition(this.p);m.matrixWorldNeedsUpdate=true;
+    return true
+  }
+  // (those put, drawn over the scene as it stands on the view's canvas, each over a depth cleared, the later over the earlier;
+  //  how many)
+  raise(){
+    const n=this.n,r=this.V.r,was=r.autoClear;this.n=0;
+    if(!n||!this.cam)return 0;
+    for(let i=0;i<this.pool.length;i++)this.pool[i].visible=i<n;
+    r.autoClear=false;
+    try{this.V.draw(this.scene,this.cam)}finally{r.autoClear=was}
+    return n
   }
 }

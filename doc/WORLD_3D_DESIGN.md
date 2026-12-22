@@ -55,7 +55,13 @@ The owner, 2026-12-22: "Can you make flag 3d?". Status: built. `prototype/js/gfx
 - **Which way it flies.** A planted flag flies down the wind, off it by its seed, and veers. A carried one trails behind its man. A cloth is never turned nearer than `FLAGS3D.show` of its width to the camera, so its colours and device can be read from any side.
 - **Carried.** A flag man's pole stands at his back; a realm's banner hangs from a crossbar with a gold trim and fringe; a marching spearman holds his on a spear of its own, leaned forward. `Units3D.flag` gives its top on his card, for his army's mark.
 - **How the pictures hand over.** `drawFlag` and `drawPoleBanner` ask `World3D.flag` first: while a 3D figure is being drawn it plants the model by the figure's foot and no picture is drawn. `FLAGS3D.on` off: the pictures again.
-- **Stay pictures:** the order banners over groups and the banners over parties (interface marks, not things), and the banners painted on walls. An outpost's standard was a model already (`outposts3d.js`).
+- **A fight's standards** (2026-12-22, the owner: "Make the order and party banners 3d too"; `Standards3D`, `StandardModel3D`, `STANDARDS3D`; `World3D.standard`, `raise`). The banner over each group in a fight is a model: a brass pole and crossbar with knobs, and its cloth, which sways and folds and is shaded by its folds.
+  - **It is still an interface mark.** It stands upright facing the camera at its picture's place and size at any zoom or angle, and is drawn over the scene (after it, on the 3D canvas, each over a cleared depth, the later over the earlier). Its health bar, badges, blink and taps are as before; the bar and the tap box now follow the flag when the camera turns.
+  - **Its cloth is its picture.** The look (`moraleicons.js` `flag3D`) paints the 2D cloth and its unit icon onto a small sheet once; the model's cloth shows that sheet, its other parts a plain strip of it. A fogged group's grey ghost is the same model in grey.
+  - **A monster pack's marker** on the map is a plate with a thickness on a pin (`render.js` `bandMarker3D`).
+  - **A camp's banner** by its first tent is a planted flag like any other (`World3D.flagAt`, `world/campsite.js`).
+  - **What goes over them.** The men's health squares, damage numbers and name plates are on the 2D layer, so they draw over a standard. `STANDARDS3D.on` off: the pictures again.
+- **Stay pictures:** the banners painted on walls. An outpost's standard was a model already (`outposts3d.js`).
 
 ## Mounts and beasts
 
@@ -217,7 +223,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `street3d.js` | Seating, troughs, tables, planters and local goods |
 | `harvest3d.js` | Ore seams, mine carts, quarry cuts and seasonal grain |
 | `outposts3d.js` | Claim posts, watch platforms, stone towers, field ladders and ruins |
-| `flags3d.js` | Flags as models: planted poles, carried flags, waving cloth |
+| `flags3d.js` | Flags as models: planted poles, carried flags, waving cloth; a fight's standards and a pack's marker |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
 | `worksite3d.js` | Construction stages, scaffold positions and burnt buildings |

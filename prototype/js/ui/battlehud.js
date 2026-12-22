@@ -407,7 +407,7 @@ function drawGroupHealth(){
   for(const r of B.icons){if(own.has(r.g))continue;// (a beasts' group: each its own bar, ownHpBar)
     const f=Math.min(1,(now[r.g]||0)/Math.max(1,h0[r.g]||1)),n=Math.round((H-2)*f);
     layUp(r.up||0,()=>{ctx.save();ctx.translate(r.x-(G.w+G.gap+2)*K,r.y);ctx.scale(K,K);if(r.under)ctx.globalAlpha=ICON_FAN.under;
-    ctx.fillStyle=G.edge;ctx.fillRect(0,0,G.w,H);ctx.fillStyle=G.trough;ctx.fillRect(1,1,G.w-2,H-2);if(n>0){ctx.fillStyle=G.col;ctx.fillRect(1,H-1-n,G.w-2,n)}ctx.restore()})}// (over its men: world3d.js layUp)
+    ctx.fillStyle=G.edge;ctx.fillRect(0,0,G.w,H);ctx.fillStyle=G.trough;ctx.fillRect(1,1,G.w-2,H-2);if(n>0){ctx.fillStyle=G.col;ctx.fillRect(1,H-1-n,G.w-2,n)}ctx.restore()},r.x+r.w/2,r.y+H*K/2)}// (over its men: world3d.js layUp; the mark's point its flag's middle, so it stays by its flag as the camera turns)
 }
 // rings: under every soldier of the groups you have selected (bright; with All, light), under the group you point at (soft); an enemy you point
 // at, red (a right-click sets them on it)

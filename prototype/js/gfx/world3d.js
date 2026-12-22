@@ -86,7 +86,7 @@ const World3D={
   // (told before the browser's event: a frame drawn on a lost context fails in the library (a shader's log read as null))
   gone(){const V=this.V;if(this.state==='ready'&&V&&V.r.getContext().isContextLost())this.lose(V.cv);return this.state==='lost'},
   lose(c){if(!this.V||c!==this.V.cv||this.state!=='ready'&&this.state!=='idle')return;this.state='lost';this.lostAt=performance.now();c.style.display='none';console.warn('3D view: context lost, drawn in 2D till it is back')},
-  again(){if(this.state!=='lost')return;const old=this.V;this.V=null;this.F3=null;this.lampQ=null;this.holesF=null;try{old.r.dispose()}catch(e){}old.cv.remove();
+  again(){if(this.state!=='lost')return;const old=this.V;this.V=null;this.F3=null;this.stds=null;this.lampQ=null;this.holesF=null;try{old.r.dispose()}catch(e){}old.cv.remove();
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
   make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
@@ -184,7 +184,7 @@ const World3D={
     T('names and marks',()=>{this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});
       if(!B?.world)drawSafe(()=>WeatherArt.drawMap());
       this.over(F,()=>{if(GRID.on||G.place)F.grid();F.pass('over')});
-      F.pass('mini')});return true},
+      F.pass('mini')});this.raise();return true},
   /* (the frame's lights (LIGHTQ, queued as the entries drew: fire.js, nightlights.js) as lamps where they stand, by the darkness a:
      each in your sight, as strong and as far-reaching as the 2D light map has it (nightlights.js NightMap: its flicker, a lit
      building's pool smaller), over the ground under it (its g px, or lamps.up); none by day. A building laid as a model is lit
@@ -262,6 +262,20 @@ const World3D={
   //  along the camera's right, up it a height)
   flag(b,x,y,seed,Q,pole){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!FLAGS3D.on||!T.units||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;
     const V=this.V,e=V.cam.matrixWorld.elements,dx=(m[0]*x+m[4])*V.flip.value;T.units.flags.plant(b,Q,pole,n.footX+dx*e[0],n.up-(m[3]*y+m[5])/V.rise,n.footZ+dx*e[2],seed,m[0]);return true},
+  // (a flag about to be drawn by that entry on a pole of its own at the map's (x, y), another place than the entry's foot (a
+  //  camp's banner by its first tent, drawn with its fire: world/campsite.js): planted there on its own ground, true)
+  flagAt(b,x,y,seed,Q,pole){const T=this.now&&ctx.__tape;if(!T||!FLAGS3D.on||!T.units||ctx.globalAlpha<.99||T.fade<.99)return false;T.units.flags.plant(b,Q,pole,x,liftAt(x,y)||0,y,seed,1);return true},
+  // (where the point (x, y) drawn now, of the mark being laid (sprites3d.js layUp, layAt: one with a point of its own), will show
+  //  on the view, and the px a px of its drawing is there: what a model stood in a mark's place is put by; null off a tape or a mark)
+  markAt(x,y){const T=ctx.__tape,L=LAY_UP,m=T&&T.m;if(!m||!L||!L.p||!this.live())return null;const P=this.laying&&this.layP||((X,Y)=>this.V.P(X+G.cam.x,Y+G.cam.y)),q=P(L.p[0],L.p[1]+L.u);
+    return{x:m[0]*x+m[2]*y+m[4]+q[0]-L.p[0],y:m[1]*x+m[3]*y+m[5]+q[1]-L.u-L.p[1],k:m[0]}},
+  // (a banner or a marker about to be drawn by that mark, its picture's corner at (x, y) and k px a px of it, in look L, a its
+  //  share shown: a model stood there instead (gfx/flags3d.js Standards3D: a fight's group flags, a pack's marker), true: its
+  //  picture is not to be drawn then. Seen by the camera the mark is laid for: a field's own, else the map's. False in 2D)
+  standard(x,y,k,L,a,seed){if(typeof STANDARDS3D==='undefined'||!STANDARDS3D.on)return false;const p=this.markAt(x,y),F=this.laying&&this.layP?this.F3:null;if(!p)return false;
+    try{return(this.stds||(this.stds=new Standards3D(this.V))).put(F?F.cam:this.V.cam,F?F.vw:VW,F?F.vh:VH,p.x,p.y,k*p.k,L,a,seed)}catch(e){console.warn('3D view: standard',e);return false}},
+  // (the standards put since the last time, drawn over the scene: after a pass of the map's marks, after a fight's)
+  raise(){if(this.stds)try{this.stds.raise()}catch(e){console.warn('3D view: standards',e)}},
   // (a yard's picture about to be drawn at (X, Y) by that entry, w by h: laid flat on the ground instead (Flat3D), true)
   yard(cv,X,Y,w,h){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||m[1]||m[2])return false;this.yards.push({cv,x:Math.round(n.x+m[0]*X+m[4]),y:Math.round(n.y-n.L+m[3]*Y+m[5]),w:w*m[0],h:h*m[3]});return true},
   // (is a picture's model standing at its corner (map px): its entry draws only what is not its model then)

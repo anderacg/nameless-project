@@ -3,7 +3,8 @@
    after the refactor, every shape and device a sheet in its parts (field, ink, gilt), a wave's shapes (its hoist still, its fly
    moving), a kind of flag one draw whatever its count, a planted flag at its place and height, a carried one at a man's back (a
    realm's banner hung from a crossbar), a flag spear in a marcher's hand, a cloth never edge on to the camera, the pictures'
-   drawers handing over in the 3D view only, and no draw of Math.random */
+   drawers handing over in the 3D view only, a fight's standards and a pack's marker (shapes, sheets, place, size and order), a
+   camp's banner planted, and no draw of Math.random */
 window.RUN=()=>{
   const r=Kit.report(),s=document.createElement('script');window.requestAnimationFrame=()=>0;s.src=WORLD3D.lib;
   s.onerror=()=>{r.ok(false,'Three.js loads');r.out()};
@@ -103,6 +104,72 @@ function run(r){
     F3.on=false;const off=World3D.flag(b,25,30,3,BANNER,18);F3.on=true;
     r.ok(!faded&&!turned&&!off&&got.length===3,'a faded or turned picture stays one; FLAGS3D.on off: the pictures again')}
    finally{World3D.now=n0;World3D.V=V1}}
+
+  // ---- a fight's standards and a pack's marker (gfx/flags3d.js Standards3D; the owner, 2026-12-22: "Make the order and party
+  //      banners 3d too"): shapes, sheets, where one is put and how big, the later over the earlier, the pictures' drawers
+  {const Q=STANDARDS3D,S=new Standards3D({r:gl,draw:(s,c)=>gl.render(s,c)}),W=160,H=96;let pa=0,pb=0,pc=0;
+   const L={kind:'flag',w:9,h:15,key:'t-blue',paint:g=>{pa++;g.fillStyle='#2040ff';g.fillRect(0,0,9,16.5)}};
+   const L2={kind:'flag',w:9,h:15,key:'t-red',paint:g=>{pc++;g.fillStyle='#ff3020';g.fillRect(0,0,9,16.5)}};
+   const Pn={kind:'pin',w:9,h:9,key:'t-pin',strip:'#c58af0',paint:g=>{pb++;g.fillStyle='#211b16';g.fillRect(0,0,9,9);return pb>1}};
+   const g0=S.shape(L,0),g2=S.shape(L,2),gp=S.shape(Pn,0),P0=g0.getAttribute('position'),P2=g2.getAttribute('position');g0.computeBoundingBox();gp.computeBoundingBox();
+   const b=g0.boundingBox,bp=gp.boundingBox;let moved=0,high=-1e9;for(let i=0;i<P0.count;i++)if(Math.abs(P0.getZ(i)-P2.getZ(i))>1e-6){moved++;high=Math.max(high,P0.getY(i))}
+   r.ok(g0===S.shape(L,0)&&g0!==g2&&g0.getAttribute('uv').count===P0.count&&g0.getAttribute('color').count===P0.count&&g0.index.count>0,'a standard\'s shape is made once a shape of its swing, every corner with a colour and a point of its sheet');
+   r.ok(near([b.min.x,b.max.x],[-(4.5+Q.pad),4.5+Q.pad])&&near([b.min.y],[-(15+Q.pole.under)])&&b.max.y>Q.pole.over&&b.min.z<-Q.pole.back&&b.max.z>0,
+     'a banner about its top middle: its cloth across, its pole behind it from over its top to under its foot ('+[b.min.x,b.max.x,b.min.y,b.max.y].map(x=>+x.toFixed(2))+')');
+   r.ok(moved>0&&high<0&&P0.count===P2.count,'its swing moves its cloth under its top only: '+moved+' corners, the highest at '+high.toFixed(2));
+   r.ok(near([bp.min.x,bp.max.x,bp.max.y],[-4.5,4.5,0])&&near([bp.min.y],[-(9+Q.pin.stem[1])])&&bp.max.z-bp.min.z>=Q.pin.deep,'a pack\'s marker: a plate with a thickness on its pin');
+   const t=S.sheet(L),c=t.image,tp=S.sheet(Pn);for(let i=0;i<5;i++)S.sheet(L);
+   r.ok(pa===1&&c.width===(9+2*Q.pad)*Q.px&&c.height===Math.ceil((Q.pad+15+Q.drop.flag+Q.gap+Q.strip)*Q.px),'a look\'s sheet is painted once: '+c.width+'x'+c.height);
+   for(let i=0;i<29;i++)S.sheet(Pn);const waited=pb;S.sheet(Pn);const again=pb;for(let i=0;i<40;i++)S.sheet(Pn);
+   r.ok(waited===1&&again===2&&pb===2,'a sheet whose picture was not loaded is painted again a while later, then no more: '+[waited,again,pb]);
+   const px=(cv,x,y)=>[...cv.getContext('2d').getImageData(x,y,1,1).data],strip=px(tp.image,tp.image.width>>1,tp.image.height-3),plain=px(c,c.width>>1,c.height-3),gap=px(c,c.width>>1,c.height-Math.round((Q.strip+Q.gap/2)*Q.px));
+   r.ok(near(strip,[0xc5,0x8a,0xf0,255],1)&&near(plain,[255,255,255,255],1)&&gap[3]===0,'a sheet\'s plain strip in its look\'s colour (white without one), clear of its picture');
+   // (the test's camera shows 2 px a scene px: k 2 is the model's own size)
+   const ok1=S.put(cam,W,H,60,20,2,L,1,0),m=S.pool[0],e=m.matrix.elements,top=v.set(0,0,0).applyMatrix4(m.matrix).project(cam),scr=[(top.x+1)/2*W,(1-top.y)/2*H];
+   r.ok(ok1&&S.n===1&&near(scr,[60+9/2*2,20],1e-4)&&near([e[0],e[5],e[10]],[1,1,1],1e-6),'a standard is put with its top middle where its picture\'s is, a px of its art k px of the screen: '+scr.map(x=>+x.toFixed(2)));
+   S.put(cam,W,H,60,20,4,L,.5,3);const m2=S.pool[1];
+   r.ok(near([m2.matrix.elements[0],m2.matrix.elements[5]],[2,2],1e-6)&&m2.material.opacity===.5&&m.material.opacity===1&&m2.renderOrder>m.renderOrder,'twice the px, twice the size; its share shown is its own');
+   const turned=cam.clone();turned.position.set(30,20,30);turned.lookAt(0,0,0);turned.updateMatrixWorld(true);S.put(turned,W,H,60,20,2,L,1,0);
+   {const M=S.pool[2].matrix,o=v.set(0,0,0).applyMatrix4(M).project(turned),ox=(o.x+1)/2*W,oy=(1-o.y)/2*H,q=new T.Vector3(1,0,0).applyMatrix4(M).project(turned),u=new T.Vector3(0,-1,0).applyMatrix4(M).project(turned);
+    r.ok(near([ox,oy],[69,20],1e-3)&&near([(q.x+1)/2*W-ox,(1-q.y)/2*H-oy],[2,0],1e-3)&&near([(u.x+1)/2*W-ox,(1-u.y)/2*H-oy],[0,2],1e-3),
+      'a camera turned and lowered: the standard stands upright facing it at the same place and size')}
+   r.ok(S.raise()===3&&S.n===0&&S.raise()===0,'raising draws those put and begins again');
+   const read=(x,y)=>{const o=new Uint8Array(4),G=gl.getContext();G.readPixels(x,H-1-y,1,1,G.RGBA,G.UNSIGNED_BYTE,o);return[...o]};
+   gl.setClearColor(0x000000,1);gl.clear();S.put(cam,W,H,60,20,2,L,1,0);S.raise();const blue=read(69,36);
+   gl.clear();S.put(cam,W,H,60,20,2,L2,1,0);S.put(cam,W,H,60,20,2,L,1,0);S.raise();const over=read(69,36);
+   gl.clear();S.put(cam,W,H,60,20,2,L,1,0);S.put(cam,W,H,60,20,2,L2,1,0);S.raise();const under=read(69,36),hid=S.pool.filter(x=>x.visible).length;
+   r.ok(blue[2]>blue[0]+40&&over[2]>over[0]+40&&under[0]>under[2]+40&&hid===2,'a standard drawn in its sheet\'s colours, the later put over the earlier whatever their depth: '+[blue,over,under].map(p=>p.slice(0,3).join('/')).join(' '));
+   let full=0;for(let i=0;i<Q.most+5;i++)if(S.put(cam,W,H,60,20,2,L,1,0))full++;S.n=0;
+   r.ok(full===Q.most,'no more than '+Q.most+' put before they are raised');
+
+   // (the pictures' drawers: a mark being laid in the live 3D view hands over, anything else draws its picture)
+   const st=World3D.state,V1=World3D.V,S1=World3D.stds,lay=World3D.laying,cx=G.cam.x,cy=G.cam.y;let drew=0;const puts=[];
+   const fake={__tape:null,globalAlpha:1,drawImage:()=>drew++,save(){},restore(){},translate(){},scale(){},fillRect:()=>drew++,set fillStyle(_){},get fillStyle(){return'#000'}};
+   try{ctx=fake;World3D.state='ready';World3D.laying=false;G.cam.x=100;G.cam.y=50;World3D.V={cam,P:(x,y)=>[x-100+7,y-50-3]};
+    World3D.stds={put:(...a)=>{puts.push(a);return true},raise(){}};
+    r.ok(World3D.markAt(1,2)===null&&World3D.standard(0,0,1,L,1,0)===false&&flag3D(9,['#111','#222','#333'],'#000','sword',1,0)===false&&bandMarker3D('#c58af0',5,6)===false,'no tape (the 2D view, a picture\'s own canvas): the pictures');
+    fake.__tape={m:[2,0,0,2,-40,-80]};r.ok(World3D.markAt(1,2)===null&&World3D.standard(0,0,1,L,1,0)===false,'no mark being laid: the picture');
+    let p=null,sent=false;layUp(10,()=>{p=World3D.markAt(5,6);sent=World3D.standard(5,6,1.5,L,.7,4)},20,30);
+    // (the mark's point (20, 30) is the tape's (0, -20), lifted 20 px; shown at (7, -43): moved by (7, -3))
+    r.ok(p&&near([p.x,p.y,p.k],[-30+7,-68-3,2])&&sent&&puts.length===1&&puts[0][0]===cam&&near(puts[0].slice(1,6),[VW,VH,-23,-71,3])&&puts[0][6]===L&&puts[0][7]===.7&&puts[0][8]===4,
+      'a mark being laid: its point moved with its mark, its px the tape\'s ('+(p?[p.x,p.y,p.k]:p)+')');
+    STANDARDS3D.on=false;let off=true;layUp(10,()=>{off=World3D.standard(5,6,1,L,1,0)},20,30);STANDARDS3D.on=true;
+    World3D.state='off';let dead=true;layUp(10,()=>{dead=World3D.standard(5,6,1,L,1,0)},20,30);World3D.state='ready';
+    r.ok(off===false&&dead===false&&puts.length===1,'STANDARDS3D.on off, or the 3D view not live: the pictures again');
+    let f=false,k=false;layUp(10,()=>{f=flag3D(9,['#111','#222','#333'],'#000','sword',1,2);k=bandMarker3D('#c58af0',5,6)},20,30);
+    r.ok(f&&k&&puts.length===3&&puts[1][6].kind==='flag'&&puts[1][6].w===9&&puts[1][6].h===FLAG.ch&&puts[2][6].kind==='pin'&&puts[2][6].strip==='#c58af0'&&!drew,
+      'a group\'s flag and a pack\'s marker hand over to their models and draw no picture');
+    layUp(10,()=>flag3D(9,['#111','#222','#333'],'#000','sword',1,2),20,30);r.ok(puts[3][6]===puts[1][6],'a look is made once for its size, colours and kind')}
+   finally{World3D.state=st;World3D.V=V1;World3D.stds=S1;World3D.laying=lay;G.cam.x=cx;G.cam.y=cy;STANDARDS3D.on=true}
+
+   // (a camp's banner: planted on its own pole's ground while its camp is drawn into the 3D view)
+   {const got=[],units={flags:{plant:(...a)=>got.push(a)}},n0=World3D.now,bn={k:'banner',col:'#3466c0',dev:null},lift=window.liftAt;
+    try{ctx=fake;window.liftAt=()=>7;fake.__tape=null;World3D.now={footX:1,footZ:2,up:0};r.ok(World3D.flagAt(bn,300,400,5,BANNER,18)===false,'a camp\'s banner with no tape: its picture');
+     fake.__tape={m:[1,0,0,1,0,0],units,fade:1};
+     r.ok(World3D.flagAt(bn,300,400,5,BANNER,18)===true&&got.length===1&&got[0][0]===bn&&got[0][2]===18&&got[0][3]===300&&got[0][4]===7&&got[0][5]===400&&got[0][6]===5,'drawn into the 3D view: a flag planted at its own pole\'s foot ('+(got[0]||[]).slice(3,6)+')');
+     World3D.now=null;r.ok(World3D.flagAt(bn,300,400,5,BANNER,18)===false&&got.length===1,'no 3D figure being drawn: its picture')}
+    finally{World3D.now=n0;window.liftAt=lift}}
+  }
 
   // ---- no draw of Math.random (parts made already: Three.js names a new object by one)
   {const R0=Math.random,b={k:'banner',col:'#3466c0',dev:devs[1]},p={k:'pennant',col:'#3466c0',dev:null};let rolls=0;Math.random=()=>{rolls++;return R0()};
