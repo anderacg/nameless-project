@@ -1158,6 +1158,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       L.real=false;dk=1;F.lit(o,2,V);ok(got.sky===null&&!F.sun.userData.off&&F.sun.intensity===L.sunI&&F.light.r===1&&got.lamps.length===0,'the real lights off: the fixed light, as before')}
      finally{window.darkness=dk0;L.real=r0;setB(B0)}}
     c.geometry.dispose();m.geometry.dispose();m.material.dispose();c.material.dispose();sheet.tex.dispose()}
+   // (the thin water about a man in it (Tape wash) stood at his feet on a sheet of its own, just before him, blended: Sheet3D washes)
+   {const soft=[],view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:(...a)=>{soft.push(!!a[5]);return new T3.MeshBasicMaterial()}},men=new t.Sheet3D(view,'men'),wat=new t.Sheet3D(view,'wat',{soft:true}),tp=new t.Tape();
+    tp.begin(0,0);tp.ctx.fillRect(-2,-8,4,6);tp.wash(()=>tp.ctx.fillRect(-5,-2,10,3));men.add({x:5,y:6,lift:-1,box:tp.box,ops:tp.ops,sig:'1'});men.washes(wat,tp,200);
+    const it=wat.items[0],n=tp.ops.length;men.end();wat.end();
+    ok(n===1&&tp.box[3]===-2&&it&&it.x===5&&it.y===6&&it.lift===-1&&it.z>0&&it.box[3]===1&&!soft[0]&&soft[1]&&wat.mesh.geometry.drawRange.count===6,'a man\'s water a blended card of its own at his feet, out of his own picture')}
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),standMat:()=>new T3.MeshBasicMaterial()},sheet=new t.Sheet3D(view,'test',{xray:true});
     const add=(x,fade,foe)=>sheet.add({x,own:x===1,foe:!!foe,y:15,box:[-2,-3,4,1],fade,ops:[],sig:String(x)});
     add(1,.3);sheet.end();const m=sheet.mesh,g=m.geometry,idx=g.index,attr=g.attributes.position;
