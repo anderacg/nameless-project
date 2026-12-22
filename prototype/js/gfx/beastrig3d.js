@@ -115,8 +115,10 @@ const beastKey=L=>[L.beast,L.coat,L.team,L.saddled?1:0,L.barded?JSON.stringify(L
 // (what every beast's rig has: its kind, its coat, its stances' name, its places in each)
 class BeastBody extends RigParts{
   constructor(L,o={}){
-    super(L,o);const K=this.K=BEASTS3D[L.beast],c=L.coat||K.coat;this.coat=Array.isArray(c)?c:L.ramp?PX.ramp(c):pal(c);this.build(K,L);this.bounds();if(!o.bare)this.pack()
+    super(L,o);const K=this.K=this.kind(L),c=L.coat||K.coat;this.coat=Array.isArray(c)?c:L.ramp?PX.ramp(c):pal(c);this.build(K,L);this.bounds();if(!o.bare)this.pack()
   }
+  // (its numbers, by its look)
+  kind(L){return BEASTS3D[L.beast]}
   // (the box round what each joint carries, from its place at rest: so nothing of it goes into the ground)
   bounds(){
     const P=this.points,J=this.joints,B=this.boxes=this.bones.map(()=>[9e9,9e9,9e9,-9e9,-9e9,-9e9]);

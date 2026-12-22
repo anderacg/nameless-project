@@ -115,10 +115,10 @@ const roadMapPic=p=>!p.s?null:ROAD_ART.includes(p.k)?caravanMapPic(p.s):p.s.dens
 const ROAD_RUSTLE=[[-7,-14,'#a6c85a'],[-5,-16,'#c4dc78'],[-2,-18,'#8ab84a'],[-1,-20,'#c4dc78'],[2,-12,'#c4dc78'],[3,-14,'#a6c85a'],[6,-16,'#8ab84a'],[7,-18,'#6e9a42'],
   [0,-22,'#a6c85a'],[1,-23,'#c4dc78'],[-4,-10,'#6e9a42'],[-3,-12,'#8ab84a'],[5,-9,'#6e9a42'],[-8,-17,'#6e9a42']];
 class EncounterScene{
-  // its pieces now: {k, s (the picture, null for one drawn live), x, y (its feet on the map), face, a, o}; still: standing (the banner)
+  // its pieces now: {k, w (of whom or what), s (the picture, null for one drawn live), x, y (its feet on the map), face, a, o}; still: standing (the banner)
   lay(e,still){const m=e.dir<0?-1:1,go=!still&&mapStepping(e),f=go?frameOf(e,WALK.foot,WALK.n):0,out=[];
     for(const [k,w,dx,dy,o={}] of roadPieces(e)){const fr=go&&!o.at?(f+(o.v||0)*3)%WALK.n:0;
-      out.push({k,s:ROAD_LIVE.includes(k)?null:dressedIn(dressClimAt(e.x,e.y),()=>this.pic(k,w,e,o,fr,go&&!o.at,encVar(e,dx,dy))),x:o.at?o.at[0]:e.x+dx*m,y:o.at?o.at[1]:e.y+dy,face:(o.face||1)*(o.at?1:m),a:o.a??1,o})}
+      out.push({k,w,s:ROAD_LIVE.includes(k)?null:dressedIn(dressClimAt(e.x,e.y),()=>this.pic(k,w,e,o,fr,go&&!o.at,encVar(e,dx,dy))),x:o.at?o.at[0]:e.x+dx*m,y:o.at?o.at[1]:e.y+dy,face:(o.face||1)*(o.at?1:m),a:o.a??1,o})}
     return out}
   pic(k,w,e,o,f,go,n=0){const r=e.race||'human',v=o.v||0;
     {const s=this.fig(k,w,r,v,o,figPose(f,go));if(s)return s}
@@ -139,6 +139,8 @@ class EncounterScene{
         World3D.wagons.encounter(e,p,World3D.harbor)
       }else if(p.k==='fire'&&typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99){
         const f=World3D.fires;f.pit(p.x,World3D.now.up,p.y,0);f.camp(p.x,World3D.now.up+1.2,p.y,e.seed)
+      }else if(p.k==='carcass'&&ctx.__tape?.units?.lain(e,{type:wildTroop(p.w),team:1,v:0,id:e.seed|0,face:p.face})){// (its body a model, its blood under it)
+        const q=poolSprite(9,(e.seed|0)&3),z=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;ctx.drawImage(q,X-q.width*z/2,Y-q.height*z/2,q.width*z,q.height*z)
       }else{const s=p.s,w=ROAD_WADE.includes(p.k)?wadeAt(p.x,p.y):0;if(!w&&['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k))drawFig(encShadow(),X,Y,1);
         if(ROAD_ART.includes(p.k))drawCaravanArt(s,X,Y,p.face);else if(s.dense)drawFig(s,X,Y,p.face,1,w,p.x,p.y,p.o.v||0,p.k==='walk');else{ctx.save();ctx.translate(X,Y);if(p.face<0)ctx.scale(-1,1);ctx.drawImage(s,-(s.width>>1),1-s.height);ctx.restore()}
         if(p.k==='fire'){drawFire(X,Y-1,e.seed);if(!FLAMES.on)LIGHTQ.push({x:X,y:Y-3,r:22})}}// (as it burns, the fire queues its own light: fire.js fireCamp)
