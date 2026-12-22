@@ -96,6 +96,7 @@ PX.registerBuildStyle('karn',{
 
 **Rules:**
 - Your culture's file only. A change to a generic plan in `buildmodels.js` changes every culture; ask first.
+- Fire only where one belongs: the game burns every flame pixel of a model (the decal letters `o` `O` `f` `F`, the materials `flame` and `ember`: `prototype/js/gfx/hearths.js`). Windows and slits are glass (`g` `G` `a`, lit at night), never flame (the Clans' were, and every building of theirs burned).
 - Plans read `o.look`, never `o.people`. Dice are `o.d` (seeded), never `Math.random`. One plan for every facing.
 - Sizes from the one rule: objects 16, buildings 32, the big ones and centres 64, a capital and a quarter 128 (`PX.MODEL_SIZES`). The picture never leaves its cell.
 - Preview: `gallery.html?view=peoples` (every culture side by side: the centres, every type, every cluster, the desert; `&cultures=karn,vale`, `&only=`, `&part=`).

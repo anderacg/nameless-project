@@ -17,9 +17,17 @@ Kit.suite(({ok,info})=>{
  const cult=['vale','karn','sylvan','ashgor'],fire=(c,seed)=>{const m=PX.buildingModel({type:'smithy',culture:c,seed,yaw:0,detail:2}),f=Hs.pix(cvs(m.cell,m.cell),m);return f?f.p.length:0};
  for(const c of cult){const n=[1,2,8].map(s=>fire(c,s));ok(n.every(v=>v>=6),c+'\'s smithy, each of its looks, a fire in it ('+n.join(', ')+' px)')}
  {const m=PX.buildingModel({type:'cottage',culture:'vale',seed:1,yaw:0,detail:2});ok(Hs.pix(cvs(m.cell,m.cell),m)===null,'a cottage none')}
- // ---- in the world
+ // (the Clans', the owner, 2026-12-22: "why dwarf build look like on fire?": their windows, slits and runes were painted in the
+ //  flame's letters, so every building of theirs burned; now a fire only where one belongs: a forge's mouth, a brazier, a fire pit)
+ {const D=K.DECAL,fl=k=>((D[k]||[]).join('').match(/[oOfF]/g)||[]).length,ks=Object.keys(D).filter(k=>/^(Win|Slit|Rune|Gate|Door)Karn/.test(k)),hot=ks.filter(fl);
+  ok(ks.length>=10&&!hot.length,'the Clans\' windows, slits, runes, doors and gate no fire in them ('+ks.length+' decals)'+(hot.length?': '+hot.join(', '):''));
+  ok(fl('ForgeKarn')>0&&fl('ForgeKarn')<=8,'their forge\'s mouth a small fire at its foot ('+fl('ForgeKarn')+' px)');
+  const FIRE=new Set(['firepit','smithy','forge','townhouse','chapel','church','keep','village','citadel','stonehall','lairhole','yurt','chiefyurt','warcamp']),bad=[];let n=0;
+  for(const type of Object.keys(PX.MODEL_SIZES.types))if(!FIRE.has(type)&&!/^camp_/.test(type))for(const seed of [1,2,3,5]){const m=PX.buildingModel({type,culture:'karn',seed,yaw:0,detail:2});n++;if(Hs.pix(cvs(m.cell,m.cell),m))bad.push(type+' '+seed)}
+  ok(n>=40&&!bad.length,'their houses, halls and works none ('+n+' models)'+(bad.length?': '+bad.join(', '):''))}
+ // ---- in the world (a smithy's, else the first lot with a fire, of 12 px or more)
  Kit.begin('soldier',1);Kit.clear();Kit.world();
- let town=null,lot=null,s=null;for(const z of t.TOWNS){for(const l of z.lots||[]){if(l.st!=='built')continue;const p=t.lotSprite(z,l);if(Hs.pix(p,t.lotModel(z,l))){town=z;lot=l;s=p;break}}if(lot)break}
+ let town=null,lot=null,s=null;for(const k of ['smithy',null])for(const z of t.TOWNS){if(lot)break;for(const l of z.lots||[]){if(l.st!=='built'||k&&l.k!==k)continue;const p=t.lotSprite(z,l);if((Hs.pix(p,t.lotModel(z,l))?.p.length|0)>=12){town=z;lot=l;s=p;break}}if(lot)break}
  ok(!!lot,'a lot of the world with a fire: '+(lot?town.name+'\'s '+lot.k:'none'));if(!lot)return;
  const g=cvs(s.width+40,s.height+40),c=g.getContext('2d'),draw=(now)=>{const o=setCtx(c);try{c.clearRect(0,0,g.width,g.height);Hs.draw(town,lot,s,20,20,s.width,now)}finally{setCtx(o)}return sum(g)};
  let calls=0;Math.random=()=>{calls++;return rnd0()};
