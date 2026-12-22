@@ -4,11 +4,13 @@
 // sight is on the map to click; met, he talks; Attack the guards at his post (a man up on a wall alone), his realm hostile, won the fallen
 // off the garrison and the holding wanting you; Help defend while his holding has a threat: a band near it (you ride at it, and its
 // guards come out beside you), a battle near it with its men in it, a siege (you ride at the besiegers); a crime's fine paid to him.
+// Attacked, they are fought on the map where they stand, at once (the owner, 2026-12-22: "Attacking guards or garrison should not
+// open a separated battle map"): each guard starts on his post, a man up on a wall down at its foot before you.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,W=t.W,TW=t.TownWatch,WW=t.WallWatch,GF=t.GuardFigure,GT=t.GuardTalk,X=t.GUARD_TALK,TILE=t.TILE;
- const TWL=t.TOWN_WALL,on0=TWL.on;TWL.on=true;try{
+ const TWL=t.TOWN_WALL,on0=TWL.on,wb0=t.WORLD_BATTLE.on,sm0=t.SEAMLESS.on;TWL.on=true;try{
  Kit.begin('soldier',3);Kit.clear();Kit.world();t.Router.holdings();G.clock=t.DAY*.4;
- const panel=()=>document.getElementById('panel').innerHTML,world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.gd=null;G.aid=null};
+ const panel=()=>document.getElementById('panel').innerHTML,world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.gd=null;G.aid=null},end=()=>{if(t.B)t.BattleSetup.undo();world()},foes=b=>b?b.units.filter(u=>u.team!==0&&u.sourceArmy?.src===G.enc?.ref):[],at=(b,u)=>b.world.world(u);
  const open=t.TOWNS.filter(z=>t.wallOf(z)<=0&&z.lots&&!z.ruined()&&z.owner&&z.owner!=='player'&&(z.gar|0)>=4),walled=t.TOWNS.filter(z=>t.wallOf(z)>0&&z.lots&&z.owner&&z.owner!=='player'&&t.TownWall.of(z));
  ok(open.length&&walled.length,'holdings with guards to meet: '+open.length+' without walls, '+walled.length+' with');
  // (near holding z: its watches stepped as the map steps them, you beside it)
@@ -43,16 +45,23 @@ Kit.suite(({ok,info})=>{
    ok(T1&&T1.k==='siege'&&T1.o===l,'a siege of '+z.name+' by '+t.lordName(l)+': its threat');world();F0.meet();ok(/Ride against the besiegers/.test(panel()),'his Help: ride against the besiegers')}finally{l.state=s0;l.tgt=g0;world()}}else info('no lord to lay a siege')}
  // ---- a crime: his fine paid to him
  {world();z.crime={until:G.day+5,fine:40};P.gold=100;F0.meet();ok(/data-act="gd-pay"/.test(panel()),'wanted there: Pay the fine');t.act('gd-pay');ok(!z.crime&&P.gold===60,'paid, the matter closed')}
+ // (from here the fights on the map, begun at once, as the game has them: WORLD_BATTLE, SEAMLESS)
+ t.WORLD_BATTLE.on=true;t.SEAMLESS.on=true;
  // ---- up on a wall: he calls down; attacked, he is fought alone (the owner: "it's the same as 1 unit")
  {const w=walled.find(w=>{near(w);return GF.all().some(f=>f.t===w&&f.up())});if(w){const f=GF.all().find(f=>f.t===w&&f.up());world();f.meet();
    const h=panel();t.act('gd-attack');const e=G.enc;
-   ok(/He calls down/.test(h)&&/Attack him/.test(h)&&e&&e.kind==='guards'&&e.list.length===1&&e.list[0]===f.m.type&&f.reachRadius()===X.call,'a '+f.m.kind+' up on the walls of '+w.name+' calls down to you from '+X.call+' px; attacked, he is fought alone ('+(e?e.list.join():'none')+')');world()}else info('no man up on a wall in sight')}
+   ok(/He calls down/.test(h)&&/Attack him/.test(h)&&e&&e.kind==='guards'&&e.list.length===1&&e.list[0]===f.m.type&&f.reachRadius()===X.call,'a '+f.m.kind+' up on the walls of '+w.name+' calls down to you from '+X.call+' px; attacked, he is fought alone ('+(e?e.list.join():'none')+')');
+   {const b=t.B,u=foes(b)[0],q=u&&at(b,u),d=q?Math.hypot(q.x-P.x,q.y-P.y):-1;ok(!!b&&!!b.world&&G.mode==='battle'&&foes(b).length===1&&d>=0&&d<=X.down+20,'fought on the map, at once, no field of its own: he comes down to the wall\'s foot before you ('+d.toFixed(0)+' px from you, '+X.down+' and what the ground allows; '+(b?b.world?G.mode:'a field of its own':'no fight')+')')}
+   end()}else info('no man up on a wall in sight')}
  // ---- Attack: the guards at his post, his realm hostile; won, the fallen off the garrison, the holding remembers
- near(z);{const f=GF.all().find(f=>f.t===z&&!f.up()),L=GT.party(f),fac=z.owner;world();f.meet();t.act('gd-attack');const e=G.enc;
+ near(z);{const f=GF.all().find(f=>f.t===z&&!f.up()),L=GT.party(f),Q=GT.posts(f),fac=z.owner;world();f.meet();t.act('gd-attack');const e=G.enc;
   ok(e&&e.kind==='guards'&&e.mine&&e.list.length===L.length&&L.length<=X.most&&e.ref.town===z.name,'Attack: a fight with the '+L.length+' guards at his post ('+L.join(', ')+')');
   ok(t.hostileTo(fac),'the '+t.FACS[fac].n+' turns hostile');
+  {const b=t.B,F=foes(b),off=F.map(u=>{const q=at(b,u);return Math.min(...Q.map(p=>Math.hypot(p.x-q.x,p.y-q.y)))});
+   ok(!!b&&!!b.world&&G.mode==='battle'&&F.length===L.length&&Q.length===L.length&&off.every(d=>d<=20)&&new Set(F.map(u=>u.post)).size===F.length,'fought on the map, at once, no field of its own: each guard starts where he stood ('+off.map(d=>d.toFixed(0)).join()+' px off their posts; '+(b?b.world?G.mode:'a field of its own':'no fight')+')');
+   ok(t.WORLD_BATTLE_KINDS.includes('guards')&&t.seamless(e)&&!b?.world?.made,'no window before it, and none of them made away from his post')}
   const g0=z.gar,line=GT.won(e,e.list.slice(0,2));ok(z.gar===g0-Math.min(2,e.list.length)&&t.crimeAt(z)&&/garrison/.test(line),'won: the fallen off its garrison ('+g0+' → '+z.gar+'), and its guards want you: '+line.trim());
-  ok(t.foeFac(e)===fac,'their realm the one you fight');world()}
+  ok(t.foeFac(e)===fac,'their realm the one you fight');end()}
  ok(!ERR.length,'no runtime errors');
- }finally{TWL.on=on0}
+ }finally{TWL.on=on0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0}
 });
