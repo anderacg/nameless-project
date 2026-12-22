@@ -12,6 +12,7 @@ window.RUN=()=>{
       const show=(p={},L=look,yaw=0)=>{model.place(L,40,3,16,.5,yaw,{...idle,...p});scene.updateMatrixWorld()};
       show();
       const m=model.mesh,R=model.rig,foot=R.legs[0].foot;
+      const R0=()=>model.rig;
       const tip=b=>b.getWorldPosition(new THREE.Vector3());
       const feet=tip(foot),hand=tip(R.grip),cape=tip(R.hem);
       r.ok(m.isSkinnedMesh&&m.skeleton.bones.length>=18&&m.geometry.attributes.position.count<6000,'one jointed low-poly hero');
@@ -50,6 +51,24 @@ window.RUN=()=>{
         show({draw:.8,attack:.2},{...look,weapon});
         r.ok(model.mesh.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),'finite joints for '+(weapon||'bare hands'))
       }
+      // what he wears: every helm and armour its own shape, on his own bones
+      const made=o=>{show({},{...look,...o});const g=model.mesh.geometry.attributes.position;let n=0;for(let i=0;i<g.array.length;i+=7)n+=g.array[i]*(i%97+1);return Math.round(n*1e3)+':'+g.count};
+      const helms=['bare','hood',...Object.keys(DOLL_HELM).filter(h=>!['straw','plume','dragon','griffin','pelt_bear'].includes(h))],hs=new Set(helms.map(helm=>made({helm})));
+      r.ok(hs.size===helms.length,'each helm its own shape: '+hs.size+' of '+helms.length);
+      const suits=[{armor:'leather'},{armor:'mail'},{armor:'scale'},{armor:'plate'},{harness:true},{robe:true}],ss=new Set(suits.map(made));
+      r.ok(ss.size===suits.length&&[...hs,...ss].every(k=>+k.split(':')[1]<6500),'leather, mail, scale, plate, a harness and a robe, each its own: '+ss.size);
+      const shields=new Set(['wood','iron'].map(offShield=>made({offShield}))),arms=Object.keys(WPN).filter(k=>k!=='net'&&k!=='whip').concat('bow','longbow','xbow','staff','sling').map(weapon=>made({weapon}));
+      r.ok(shields.size===2&&new Set(arms).size===arms.length,'a round shield and a heater; '+arms.length+' weapons, no two the same');
+      // his shadows: in the people's own map when it is drawn (a twin where he stands), flat only for the lamps; none with the setting off
+      show();const U0={menA:{value:0},tall:{value:.5},known:{value:null},knownR:{value:null}},twin=model.shade(U0,false),s0=model.sig;
+      r.ok(model.stands()&&twin.matrixWorld===model.mesh.matrixWorld&&twin.skeleton===model.mesh.skeleton&&twin.material.uniforms.tall===U0.tall,'his shadow is his own body in the people\'s map');
+      show();const same=model.sig===s0;show({phase:1,move:1});r.ok(same&&model.sig!==s0,'that map is drawn again only when he moves');
+      // in water, on a climb and knocked down he is the same body: the water's line up him, his stance, and back to himself after
+      model.V.rise=.8;show();const dry=model.deep.value,knee=tip(R0().legs[0].foot),stood=model.mesh;show({cut:8});
+      r.ok(dry<-1e5&&Math.abs(model.deep.value-(3+8*.5/.8))<1e-6&&model.mesh===stood&&model.mat.transparent,'in water he stays a model, the line as high up him as the water: '+model.deep.value);
+      show({clip:'cliff',t:.25});const reach=tip(R0().grip).y;show({clip:'fall:back',t:1});const lies=tip(R0().head).y,s1=model.sig;show();
+      const again=tip(R0().legs[0].foot);
+      r.ok(reach>8&&lies<6&&Number.isFinite(s1)&&again.distanceTo(knee)<1e-6&&tip(R0().head).y>9,'he climbs with his hands over him ('+reach.toFixed(1)+'), lies when knocked down ('+lies.toFixed(1)+'), and stands as he did');
       model.begin();
       r.ok(!model.mesh.visible&&!model.march({},{...look,mount:'horse'},{},0),'absent and mounted heroes leave no duplicate body')
     }catch(e){r.exc(e)}

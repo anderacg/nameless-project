@@ -141,16 +141,24 @@ function drawMarcherAt(u,o,cam){
   const act=marchAct(u),fl=MapFlight.of(u,o);MARCH_UP.set(u,act.dy+fl.up);subT(u);const k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(u.x-cam.x),y=Math.round(u.y-cam.y-act.dy)-fl.up,sx=Math.cos(u.dir??marchFacing(o))<0?-k:k,G=marchGear(u,o,x,y,sx);
   // (his body bare, his weapon apart in his hand, as in battle: weapons.js mapHeld (a sword worn out of sight: SHEATH); a flag-bearer's
   // (your hero's, carrying your banner) only if it is sheathed (SHEATH.show), his hands on the pole; none for a beast)
-  const s=marchSprite(u,o,fl.pose??I?.pose??act.pose??marchClimbPose(u,o),true);IndividualHealth.anchor(u,x,y-IndividualHealth.top(s)*k,IndividualHealth.top(s)*k+act.dy+fl.up);// (his health squares over his head as drawn, that far over his feet)
+  // (M3: he may stand as a model, in the 3D view (gfx/unit3d.js))
+  const M3=ctx.__tape?.units,L3=M3?.on&&!S.beast&&!fl.air&&u.type!=='hero'?marchLook(u,o):null,solid=!!L3&&unitLooks(L3),pose=act.pose??marchClimbPose(u,o);
+  let s=marchSprite(u,o,solid?0:fl.pose??I?.pose??pose,true);IndividualHealth.anchor(u,x,y-IndividualHealth.top(s)*k,IndividualHealth.top(s)*k+act.dy+fl.up);// (his health squares over his head as drawn, that far over his feet)
   const bx=-Math.floor(s.width/2)+(I?.dx||0),by=-s.height+2,H0=S.beast?null:mapHeld(marchLook(u,o),s,marchWalks(u),marcherStep(u)),H=G.bare&&!H0?.sheathed?null:H0;
   // (in water, the world lab's way: under it from his feet up as deep as it is where he stands (WATER.cut figure px, eased between its bands: wadeCut; worldterrain.js
   //  drawnDepth: his tile's depth eased in from the drawn bank, none on the drawn bank); his body under it faint and wavering, the water's line about him
   //  a wavy ring of foam, a ripple spreading from him (the owner, 2026-11-16: "the water that wrap around unit looks too flat"))
   const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
-  if(o===P&&u.type==='hero'&&!fl.air&&!cut&&act.pose==null&&ctx.__tape?.hero){
+  if(o===P&&u.type==='hero'&&!fl.air&&ctx.__tape?.hero){
     const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col));
-    if(ctx.__tape.hero.march(u,look,G,act.dy))return
+    if(ctx.__tape.hero.march(u,look,G,act.dy,act.pose,cut)){
+      if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
   }
+  if(solid){
+    if(M3.march(u,o,L3,G,act,pose,cut)){
+      if(G.flag){const A=M3.anchors(sx,k);ctx.save();ctx.translate(x,y);ctx.scale(sx,k);G.back(A,0,0);G.front(A,0,0);ctx.restore()}
+      if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
+    s=marchSprite(u,o,I?.pose??pose,true)}
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
   wadeDraw(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by)});
   if(!cut&&!S.fly&&!fl.air&&!deck&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)
@@ -163,14 +171,14 @@ function wadeDraw(s,x,y,sx,k,bx,by,cut,id,moving,mx,my,body){ctx.save();ctx.tran
 // Under the line his body faint and wavering; at it a darker band of water and a broken ring of foam, wavering; a ripple ring
 // spreading from him, quicker while he moves; all of it only over the screen's px where water is drawn (the owner: "the water circle
 // is draw over the land"), the ground each px shows read through the land's lift (worldterrain.js liftGround, drawnWet) about map px
-// (mx, my), the point drawn at (x, y); none given, all of it)
-function drawWading(s,x,y,sx,k,bx,by,cut,id,moving,mx,my){const t=performance.now()/1000,W=WATER.draw,yl=s.height+by-cut;
+// (mx, my), the point drawn at (x, y); none given, all of it; bare: the water alone, his body a model in it)
+function drawWading(s,x,y,sx,k,bx,by,cut,id,moving,mx,my,bare=false){const t=performance.now()/1000,W=WATER.draw,yl=s.height+by-cut;
   const R=Math.ceil((s.width/2+10)*k),Y0=Math.floor((yl-4)*k),Y1=Math.ceil((s.height+by+8)*k),wet=new Path2D();let any=false;
   if(my!=null&&typeof liftGround==='function'){const L=typeof LIFT_NOW==='number'?LIFT_NOW:0;
     for(let ly=Y0;ly<=Y1;ly++){let a=null;for(let lx=-R;lx<=R+1;lx++){const g=lx<=R&&liftGround(mx+lx+.5,my+ly+.5-L),on=g&&drawnWet(g.x,g.y);
       if(on&&a===null)a=lx;else if(!on&&a!==null){wet.rect(a,ly,lx-a,1);any=true;a=null}}}
     if(!any)return}else wet.rect(-R,Y0,2*R+1,Y1-Y0+1);
-  ctx.save();ctx.translate(x,y);ctx.clip(wet);ctx.scale(sx,k);ctx.beginPath();ctx.rect(bx-8,yl,s.width+16,cut+8);ctx.clip();ctx.globalAlpha=W.under;ctx.drawImage(s,bx+Math.round(Math.sin(t*3+id)*.8),by+1);ctx.restore();
+  if(!bare){ctx.save();ctx.translate(x,y);ctx.clip(wet);ctx.scale(sx,k);ctx.beginPath();ctx.rect(bx-8,yl,s.width+16,cut+8);ctx.clip();ctx.globalAlpha=W.under;ctx.drawImage(s,bx+Math.round(Math.sin(t*3+id)*.8),by+1);ctx.restore()}
   ctx.save();ctx.translate(x,y);ctx.clip(wet);ctx.scale(k,k);const w=Math.max(6,Math.round(s.width*.55)),h=w>>1;
   ctx.fillStyle=W.shade;ctx.beginPath();ctx.ellipse(0,yl+1.5,h+1,2,0,0,Math.PI*2);ctx.fill();
   for(let i=-h;i<=h;i++){const wv=Math.sin(i*.9+t*6+id),a=1-Math.abs(i)/(h+1);if(wv<-.55)continue;ctx.fillStyle=`rgba(236,246,250,${(.35+.5*a).toFixed(2)})`;ctx.fillRect(i,Math.round(yl+(wv>.5?-1:0)),1,1)}

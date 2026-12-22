@@ -67,6 +67,11 @@ const WORLD3D={
   // tint, the foes you see in foe (the owner, 2026-12-21, a fight by a bandit camp in a wood seen from low: "it seems like battle
   // sprites are gone": the trees stood before them all). dim: by night no darker than this of its tint (it glowed in the dark:
   // "Lighting is weird when dark")
+  // everyone on foot but your hero a model (gfx/unit3d.js): on false, the cards they were. plain: under this many px of the screen
+  // tall, their plain bodies (fewer faces), cards: under this many, cards again; pace: plain on the pace's last step; make: new looks
+  // made a frame at most (a card till his is); keep: a look unseen this many frames may give up its room; bodies, stances: the rows
+  // of 1024 texels kept for each; corners: the most a body has; turn: how fast a man turns in a fight (rad a second)
+  units:{on:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
   xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],a:.7,near:10,dim:.4},
@@ -440,21 +445,24 @@ class View3D{
      as that outshines the moon. tilt: the ground
      under its foot (groundTilt): laid on its lean, as long as it falls on a slope (shorter uphill), and no farther from the
      foot than its reach (0: as far as it falls). A lamp whose light something stops (lampOpen) lays none. With the people's
-     own map drawn (menOn: men), the sun's and the moon's are that map's, and only a lamp's is laid here) */
-  castMat(tex,U=this.veilU,light=this.light){const D={FADE:''},K=WORLD3D.known,S=WORLD3D.shade.men,L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,T=THREE,f=v=>v.toFixed(4);if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
-    return new T.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip,veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new T.Color(1,1,1))),U),side:T.DoubleSide,
+     own map drawn (menOn: men), the sun's and the moon's are that map's, and only a lamp's is laid here.
+     body: a model's instead of a sheet's cards (hero3d.js, unit3d.js), in that light and by those rules, its faces laid down the
+     way it falls about its foot. {pars, main, U}: its shader's own declarations; what finds at (the vertex in the world), root
+     (its foot), tilt and a (how much of it shows); its uniforms) */
+  castMat(tex,U=this.veilU,light=this.light,body=null){const D={FADE:''},K=WORLD3D.known,S=WORLD3D.shade.men,L=WORLD3D.light.lamps,C=WORLD3D.light.win.cone,T=THREE,f=v=>v.toFixed(4);if(U.known&&this.r.capabilities.vertexTextures)D.KNOWN='';
+    return new T.ShaderMaterial({defines:D,uniforms:Object.assign({map:{value:tex},light:{value:light},flip:this.flip,veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new T.Color(1,1,1))),U,body?.U),side:T.DoubleSide,
     transparent:true,depthWrite:false,blending:T.MultiplyBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,stencilWrite:true,stencilRef:1,stencilFunc:T.NotEqualStencilFunc,stencilZPass:T.ReplaceStencilOp,
-    vertexShader:'attribute vec3 anchor,tilt;attribute float fade;\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR,sunW;uniform mat4 sunM;uniform vec3 light,shade;uniform float flip,veilUp,menOn;varying vec2 st,vVeil;varying float vFade,vBy,vAlong,vReach;varying vec3 vSun,vMul;'+LAMP_GLSL+
-      'void main(){float a=fade;\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(anchor.x,anchor.z-anchor.y)-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}'+
-      'vec3 p=(modelMatrix*vec4(anchor,1.)).xyz,sum=vec3(0.),far=vec3(0.);vec2 pull=vec2(0.);float fl=0.,fh=0.,fy=0.;'+
+    vertexShader:(body?body.pars:'attribute vec3 anchor,tilt;attribute float fade;')+'\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec4 veilR,sunW;uniform mat4 sunM;uniform vec3 light,shade;uniform float flip,veilUp,menOn;varying vec2 st,vVeil;varying float vFade,vBy,vAlong,vReach;varying vec3 vSun,vMul;'+LAMP_GLSL+
+      'void main(){'+(body?body.main:'float a=fade;vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;')+'\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(root.x,root.z-root.y)-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}'+
+      'vec3 p=root,sum=vec3(0.),far=vec3(0.);vec2 pull=vec2(0.);float fl=0.,fh=0.,fy=0.;'+
       'for(int i=0;i<LAMPS;i++){if(i>=lampN)break;vec3 d=lampP[i].xyz-p;float dd=dot(d,d),q=dd/(lampP[i].w*lampP[i].w);if(q>=1.)continue;float g=(1.-q)*(1.-q);vec3 W=lampD[i];if(dot(W,W)>.5)g*=smoothstep('+C.map(f).join()+',-dot(W,d)*inversesqrt(dd+.0001));'+
       'g*=lampOpen(i,d,lampP[i].w);vec3 c=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g;sum+=c;float l=c.r+c.g+c.b,h2=dot(d.xz,d.xz);if(h2>'+f(S.lamp[3]*S.lamp[3])+'){float h=sqrt(h2);far+=c;fl+=l;pull+=l*d.xz/h;fh+=l*h;fy+=l*d.y;}}'+
       'vec3 lit=light+sum,dark=shade+sum,sp=light-shade;vec2 way=sunW.xy;float len=sunW.z;vBy=1.;'+
       'float net=length(pull),moon=sp.r+sp.g+sp.b;if(net>moon){way=-pull/net;len=clamp(fh/max(fy,fl*'+f(S.lamp[2])+'),'+f(S.lamp[0])+','+f(S.lamp[1])+');dark=lit-far*(net/fl)*smoothstep(1.,'+f(S.lamp[4])+',net/max(moon,.0001));vBy=0.;}if(vBy>.5&&menOn>.5){gl_Position=vec4(2.,2.,2.,1.);return;}if(vBy>.5)dark-=shade*'+f(S.deep)+';len/=clamp(1.+len*dot(tilt.xy,way),.5,2.5);'+
       'vMul=pow(clamp(dark/max(lit,vec3(.0001)),0.,1.),vec3(.4545));vMul=max(mix(vec3(dot(vMul,vec3(.299,.587,.114))),vMul,'+f(S.hue)+'),vec3('+f(S.least)+'));vec2 A=vec2(-way.y,way.x);if(dot(A,vec2(viewMatrix[0][0],viewMatrix[2][0]))<0.)A=-A;'+
-      'vec2 g=A*position.x*flip+way*position.y*len;vec4 w=vec4(p.x+g.x,p.y+'+f(S.up)+'+dot(tilt.xy,g),p.z+g.y,1.);vAlong=position.y*len;vReach=tilt.z>0.?tilt.z:1e5;gl_Position=projectionMatrix*viewMatrix*w;st=uv;vSun=(sunM*w).xyz;vVeil=(vec2(w.x,w.z-veilUp*w.y)-veilR.xy)/veilR.zw;}',
+      (body?'float up=at.y-p.y;vec2 g=at.xz-p.xz+way*up*len;':'float up=position.y;vec2 g=A*position.x*flip+way*position.y*len;')+'vec4 w=vec4(p.x+g.x,p.y+'+f(S.up)+'+dot(tilt.xy,g),p.z+g.y,1.);vAlong=up*len;vReach=tilt.z>0.?tilt.z:1e5;gl_Position=projectionMatrix*viewMatrix*w;st='+(body?'vec2(0.)':'uv')+';vSun=(sunM*w).xyz;vVeil=(vec2(w.x,w.z-veilUp*w.y)-veilR.xy)/veilR.zw;}',
     fragmentShader:'uniform sampler2D map,veilA,veilG;varying vec2 st,vVeil;varying float vFade,vBy,vAlong,vReach;varying vec3 vSun,vMul;'+SHADE_GLSL+DITHER_GLSL+
-      'void main(){if(vAlong>vReach||texture2D(map,st).a<'+f((1+S.mark)/2)+'||vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vBy>.5&&sunLit(vSun)<.5)discard;'+
+      'void main(){if(vAlong>vReach||'+(body?'':'texture2D(map,st).a<'+f((1+S.mark)/2)+'||')+'vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vBy>.5&&sunLit(vSun)<.5)discard;'+
       'gl_FragColor=vec4(mix(vec3(1.),vMul,clamp((texture2D(veilG,vVeil).g-texture2D(veilA,vVeil).g)*2.,0.,1.)),1.);}'})}
   // (the canvas laid where the map's is, at its pixels; the camera on the map's middle, a game px a px of the screen)
   // (blind: none of the land the camera sees is in your sight (World3D frame): the sun's map, read by none of it, is not drawn again)
@@ -559,21 +567,24 @@ class View3D{
      as much shorter as its shadow is to lie, manLong) drawn into a map of their own down the sun's way, each turned square to it,
      its solid px alone. U is told the map and its matrix for what
      reads them (SHADE_GLSL menLit) and that it is on (castMat then lays only a lamp's). Laid on the ground as the sun's (groundMap).
-     cam: the scene's camera (a card's side is its right). false: none (off, the pace's last step, a cave, no card)) */
-  men(sheet,sun,o,Z,cam=this.cam,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,M=S.men.map,n=World3D.shadows()&&S.men.on&&M.on&&!sun.userData.off?World3D.pace.get('men'):0,c=sheet&&sheet.mesh;
-    if(!n||!o||!c||!c.visible){U.menOn.value=0;U.menMap.value=farTex();return false}
+     cam: the scene's camera (a card's side is its right). false: none (off, the pace's last step, a cave, nobody).
+     sheet.models: who stands as a model (hero3d.js, unit3d.js: Hero3D shade), drawn into the same map, as much less tall. They
+     follow whoever walks: the sun's own map is kept for a second and its px are a third of a man across) */
+  men(sheet,sun,o,Z,cam=this.cam,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,M=S.men.map,n=World3D.shadows()&&S.men.on&&M.on&&!sun.userData.off?World3D.pace.get('men'):0,c=sheet?.mesh?.visible?sheet.mesh:null,
+      L=sheet?.models?sheet.models.filter(m=>m.stands()):[],flat=v=>{for(const m of L)m.flat(v||U.lampN.value>0)};
+    if(!n||!o||!c&&!L.length){U.menOn.value=0;U.menMap.value=farTex();flat(true);return false}flat(false);
     const K=this.menK||(this.menK=View3D.menKit()),r=this.r,W=sun.userData.way||WORLD3D.light.way,l=Math.hypot(W[0],W[1],W[2]),zx=W[0]/l,zy=W[1]/l,zz=W[2]/l,hw=Math.hypot(zx,zz)||1,
-      R=grownTo(Math.max(vw,vh)/Z*M.box+M.pad,S.grow),G=groundMap(o.fx,o.fy,o.fz,zx,zy,zz,2*R/n,l,S.level),[cx,cy,cz]=G.mid,C=K.cam,e=cam.matrixWorld.elements,known=U.known&&r.capabilities.vertexTextures?1:0,mat=K.mats[known]||(K.mats[known]=View3D.menMat(!!known,this.flip)),u=mat.uniforms;
+      R=grownTo(Math.max(vw,vh)/Z*M.box+M.pad,S.grow),G=groundMap(o.fx,o.fy,o.fz,zx,zy,zz,2*R/n,l,S.level),[cx,cy,cz]=G.mid,C=K.cam,e=cam.matrixWorld.elements,known=U.known&&r.capabilities.vertexTextures?1:0,mat=K.mats[known]||(K.mats[known]=View3D.menMat(!!known,this.flip,K.U0)),u=mat.uniforms;
     let ax=zz/hw,az=-zx/hw;if(ax*e[0]+az*e[2]<0){ax=-ax;az=-az}
     // (not drawn again while nothing in it has changed: the cards where they stand, their pictures and fades, the sheet, the sun,
     //  the map's place and side (the owner, 2026-12-20: "Shall we enhance and optimize them?": it was drawn every frame); on a
     //  phone's steps (the pace past its first) at most every other frame)
-    const sig=View3D.menSig(sheet,n,R,cx,cy,cz,ax,az,zy,hw,known?U.known.value:null);
+    let sig=View3D.menSig(c?sheet:0,n,R,cx,cy,cz,ax,az,zy,hw,known?U.known.value:null);for(const m of L)sig=sig*1.0007+m.sig;
     if(K.U===U&&K.rt.width===n&&(sig===K.sig||World3D.pace.lv>0&&K.fresh)){K.fresh=false;U.menMap.value=K.rt.texture;U.menOn.value=1;return true}
     K.sig=sig;K.U=U;K.fresh=true;
     if(K.rt.width!==n)K.rt.setSize(n,n);Object.assign(C,{left:-R,right:R,top:R,bottom:-R,near:l-R-S.deep,far:l+R+S.deep});C.position.set(cx+W[0],cy+W[1],cz+W[2]);C.lookAt(cx,cy,cz);View3D.lay(C,G);
-    u.map.value=sheet.tex;u.menA.value.set(ax,az);u.tall.value=View3D.manLong(zy,hw)*Math.max(zy,.01)/hw;if(known){u.known.value=U.known.value;u.knownR.value=U.knownR.value}K.mesh.geometry=c.geometry;K.mesh.material=mat;const al=r.getClearAlpha();r.getClearColor(K.col);
-    try{r.setRenderTarget(K.rt);r.setClearColor(0xffffff,1);r.render(K.scene,C)}finally{r.setRenderTarget(null);r.setClearColor(K.col,al);r.info.render.frame++}
+    if(c)u.map.value=sheet.tex;u.menA.value.set(ax,az);u.tall.value=View3D.manLong(zy,hw)*Math.max(zy,.01)/hw;if(known){u.known.value=U.known.value;u.knownR.value=U.knownR.value}K.mesh.visible=!!c;if(c)K.mesh.geometry=c.geometry;K.mesh.material=mat;for(const m of L)K.scene.add(m.shade(K.U0,!!known));const al=r.getClearAlpha();r.getClearColor(K.col);
+    try{r.setRenderTarget(K.rt);r.setClearColor(0xffffff,1);r.render(K.scene,C)}finally{K.scene.clear();K.scene.add(K.mesh);r.setRenderTarget(null);r.setClearColor(K.col,al);r.info.render.frame++}
     U.menM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(C.projectionMatrix).multiply(C.matrixWorldInverse);U.menMap.value=K.rt.texture;U.menOn.value=1;return true}
   // (what the people's map shows, in one number: each card's anchor, its picture's corner and its fade, the sheet's version, and
   //  the map's own place, side and the sun's way)
@@ -582,14 +593,15 @@ class View3D{
     if(an)for(let i=0;i<q;i++){const o=i*12,k=i*8;h+=(an[o]*1.31+an[o+1]*2.17+an[o+2]*3.11)*(i%97+1)+(uv[k]*977+uv[k+1]*563+uv[k+4]*389+uv[k+5]*211)*(i%89+1)+(fd?fd[i*4]*7.7:0)}
     return h}
   static menKit(){const T=THREE,scene=new T.Scene(),mesh=new T.Mesh(new T.BufferGeometry(),null);mesh.frustumCulled=false;scene.add(mesh);
-    return{cam:new T.OrthographicCamera(-1,1,1,-1,1,10),rt:new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter}),scene,mesh,mats:[],col:new T.Color()}}
+    return{cam:new T.OrthographicCamera(-1,1,1,-1,1,10),rt:new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter}),scene,mesh,mats:[],col:new T.Color(),U0:{menA:{value:new T.Vector2(1,0)},tall:{value:1},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)}}}}
   // (a card in the people's map: stood on its anchor, its width along menA (square to the sun, the camera's right), its depth as
   //  three packs a shadow map's; one faded out, or on land not known, not in it; a mark over a man (left less than solid) neither)
-  static menMat(known,flip){const T=THREE,K=WORLD3D.known,f=v=>v.toFixed(4);return new T.ShaderMaterial({defines:known?{KNOWN:''}:{},side:T.DoubleSide,blending:T.NoBlending,
-    uniforms:{map:{value:null},menA:{value:new T.Vector2(1,0)},tall:{value:1},flip,known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)}},
-    vertexShader:'attribute vec3 anchor;attribute float fade;\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec2 menA;uniform float flip,tall;varying vec2 st;void main(){float a=fade;\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(anchor.x,anchor.z-anchor.y)-knownR.xy)/knownR.zw).r);\n#endif\n'+
-      'if(a<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec3 p=(modelMatrix*vec4(anchor,1.)).xyz;float s=position.x*flip;gl_Position=projectionMatrix*viewMatrix*vec4(p.x+menA.x*s,p.y+position.y*tall,p.z+menA.y*s,1.);st=uv;}',
-    fragmentShader:'#include <packing>\nuniform sampler2D map;varying vec2 st;void main(){if(texture2D(map,st).a<'+f((1+WORLD3D.shade.men.mark)/2)+')discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'})}
+  // (body: a model's instead (castMat), each vertex where it is, tall of its height; U0: what every one of them is told)
+  static menMat(known,flip,U0,body=null){const T=THREE,K=WORLD3D.known,f=v=>v.toFixed(4);return new T.ShaderMaterial({defines:known?{KNOWN:''}:{},side:T.DoubleSide,blending:T.NoBlending,
+    uniforms:{map:{value:null},flip,...U0,...body?.U},
+    vertexShader:(body?body.pars:'attribute vec3 anchor;attribute float fade;')+'\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec2 menA;uniform float flip,tall;varying vec2 st;void main(){'+(body?body.main:'float a=fade;vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;')+'\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(root.x,root.z-root.y)-knownR.xy)/knownR.zw).r);\n#endif\n'+
+      'if(a<.5){gl_Position=vec4(2.,2.,2.,1.);return;}'+(body?'gl_Position=projectionMatrix*viewMatrix*vec4(at.x,root.y+(at.y-root.y)*tall,at.z,1.);st=vec2(0.);}':'vec3 p=root;float s=position.x*flip;gl_Position=projectionMatrix*viewMatrix*vec4(p.x+menA.x*s,p.y+position.y*tall,p.z+menA.y*s,1.);st=uv;}'),
+    fragmentShader:'#include <packing>\nuniform sampler2D map;varying vec2 st;void main(){'+(body?'':'if(texture2D(map,st).a<'+f((1+WORLD3D.shade.men.mark)/2)+')discard;')+'gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'})}
   /* (what stops the lamps' light in a scene (WORLD3D.light.stop; U: its uniforms, its lamps set; o: where its camera is aimed):
      the roofs' map drawn again as stop says (what is on its layer, each px its height in two bytes, a sixteenth of a px), then
      each lamp's row from it when a lamp has moved. Into the map: the buildings and walls, then the land (not solid: it stops a

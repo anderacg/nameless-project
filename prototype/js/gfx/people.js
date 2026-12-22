@@ -846,8 +846,11 @@ function drawMountedRider(g,o,ox,oy,style,atk,lean=0){
 /* the sprite: a figure on foot in a 24×19 frame (the man at 4, 3), or a rider on its mount in 32×32, its gear on it (figures.js
    FigureRig), laid in a grid GEAR.room px wider each way and taller, outlined round it all, cut to the frame grown only where the
    gear reaches past it (a pike, a lance, a blade raised), so nothing is cut off; then placed in its power-of-two cell (sprites.js
-   cellOf), its feet on the bottom row and its middle the cell's */
-function peopleSprite(o,pose,bare){
+   cellOf), its feet on the bottom row and its middle the cell's. who, pose: whose it is, his look and his pose, kept on his picture
+   and with it into its cell, for his model in the 3D view (gfx/unit3d.js figure) */
+function peopleSprite(o,pose,bare){return Object.assign(peoplePic(o,pose,bare),{who:o,pose})}
+cellOf=(cell=>src=>{const c=cell(src);if(src.who){c.who=src.who;c.pose=src.pose}return c})(cellOf);
+function peoplePic(o,pose,bare){
   // (pose 1: a breath in, walk -2)
   // (19-22: climbing, walk 8-11; 23-26: descending, walk 12-15; CLIFF_POSE's four: scrambling up a cliff, walk 16-19; JUMP_POSE: a leap,
   //  walk 20; CRAWL_POSE's four: crawling out of the water, walk 21-24; a rider's mount just walks)
@@ -918,10 +921,13 @@ const figK=()=>WORLD_BATTLE.sprite/WORLD_BATTLE.scale,figPose=(f,go)=>go?2+(f||0
 // one drawn with its feet at (x, y) on the screen, facing face, as a marcher is; its picture at the map's own size (a click, a
 // box, a page's banner: figPic). w: standing in the map's water that deep (marchdraw.js wadeAt, a man's figure px; 0 dry), at map px
 // (mx, my) where its feet are drawn: cut at its line and wading as a marcher (wadeDraw; id, go: its ripple's phase and pace)
-function drawFig(s,x,y,face,sc=1,w=0,mx,my,id=0,go=false){const k=figK()*sc;wadeDraw(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,w&&Math.min(Math.round(w/sc),s.height-4),id,go,mx,my)}
+function drawFig(s,x,y,face,sc=1,w=0,mx,my,id=0,go=false){const k=figK()*sc,cut=w&&Math.min(Math.round(w/sc),s.height-4);
+  // (in the 3D view a model of him stands there (gfx/unit3d.js), the water about him still drawn)
+  if(s.who&&ctx.__tape?.units?.figure(s,x,y,face,sc,cut,mx,my,id)){if(cut)washed(()=>drawWading(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my,true));return}
+  wadeDraw(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my)}
 // (one of the map's people standing at map px (mx, my), drawn by its feet at screen (x, y): its shadow on dry ground, in water none,
 //  wading (drawFig); id, go as drawFig's)
-function drawFigOn(s,x,y,face,sc,mx,my,id,go){const w=wadeAt(mx,my);if(!w){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-2,y-1,5,2)}drawFig(s,x,y,face,sc,w,mx,my,id,go)}
+function drawFigOn(s,x,y,face,sc,mx,my,id,go){const w=wadeAt(mx,my);if(!w&&!(s.who&&ctx.__tape?.units?.on)){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-2,y-1,5,2)}drawFig(s,x,y,face,sc,w,mx,my,id,go)}
 const FIG_PICS=new WeakMap();
 function figPic(s){let m=FIG_PICS.get(s);if(m)return m;const k=figK();m=mkc(Math.ceil(s.width*k),Math.ceil(s.height*k),g=>g.drawImage(s,0,0,s.width*k,s.height*k));
   m.cw=Math.ceil((s.cw||s.width)*k);m.ch=Math.ceil((s.ch||s.height)*k);FIG_PICS.set(s,m);return m}
@@ -960,7 +966,7 @@ function figKneel(key,race,v){return figKeep('mrk'+key+race+v,()=>{const L=ENC_L
   // his race: 3 + R + 15)
   if(dollable(L)){let lo=-1;for(let i=0;i<g.p.length;i++)if(g.p[i])lo=Math.max(lo,(i/g.w)|0);const d=3+R+15+DOLL_FIGS.dy-lo;if(lo>=0&&d!==0){if(d>0){g.p.copyWithin(d*g.w,0,g.p.length-d*g.w);g.p.fill(null,0,d*g.w)}else{g.p.copyWithin(0,-d*g.w);g.p.fill(null,g.p.length+d*g.w)}
     if(g.body)g.body=new Set([...g.body].map(i=>i+d*g.w).filter(i=>i<g.p.length));for(const k of FIG_ANCHORS)if(A[k])A[k]=[A[k][0],A[k][1]+d]}}
-  return cellOf(FigureRig.frame(g,R,24,A,16-FIG_KNEEL-sh,false))})}
+  return Object.assign(cellOf(FigureRig.frame(g,R,24,A,16-FIG_KNEEL-sh,false)),{who:L,act:'kneel'})})}// (act: a stance of the map's own: unit3d.js figure)
 function figDown(key,race,v,blood){return figKeep('mrd'+key+race+v+(blood?'b':''),()=>{
   if(blood){const b=figDown(key,race,v),n=b.width,s=n/16,c=mkc(n,n,g=>{for(const [col,x,y,w,h] of FIG_BLOOD)rect(g,col,x*s,y*s,w*s,h*s);g.drawImage(b,0,-s)});c.cw=b.cw;c.ch=b.ch+s;return c}
   const g=pgrid(24,20);drawFigure(g,{...ENC_LOOK[key](race,v),weapon:null,load:null},4,3,-1,null,-1);const L=pturn(g);let h=L.h;
