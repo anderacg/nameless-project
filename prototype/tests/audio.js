@@ -126,11 +126,16 @@ try{
    {const camp=P.camp;P.camp={};ok(t.sceneMood()==='camp','camp music while resting');P.camp=camp}
    {const was=G.clock;G.clock=.8*t.DAY;ok(t.sceneMood()==='night','night travel has a separate score');G.clock=was}
    {const d=t.WALKED.get(P)||0,m=P.gear.mount;P.gear.mount=null;
+    // (your figure on the map: its step is drawn by how far it has walked, and a step is heard as its foot lands)
+    const hu=t.MarchArmy.of(P).units.find(u=>u.type==='hero'),w0=hu.walk;hu.walk=0;
     t.Soundscape.travel(false,false);t.Soundscape.travel(true,false);
     const stride=2*t.WALK.foot*t.WALK.step,S=t.Soundscape,terrain=S.stepSound;
-    const move=n=>{t.WALKED.set(P,d+n*stride);S.travel(true,false)};
+    const move=n=>{t.WALKED.set(P,d+n*stride);hu.walk=n*stride;S.travel(true,false)};
     try{
-     S.stepSound=()=> 'boots';move(1.25);
+     S.stepSound=()=> 'boots';move(.4);
+     ok(A.last.boots==null,'no step before your figure\'s foot lands (a quarter of its stride in)');
+     move(.6);ok(A.last.boots===4&&S.foot(.6*stride,stride)===1&&S.walked()===hu.walk,'a step sounds as your figure\'s foot comes down');
+     move(1.25);
      k.t+=.42;move(1.25);
      ok(A.last.boots===4,'a travel step sounds only with distance covered');
      move(2);
@@ -141,7 +146,7 @@ try{
      move(7);ok(A.last.paving===k.t,'walking resumes with the next footfall on stone')
     }finally{S.stepSound=terrain}
     P.gear.mount='m_horse';move(9);
-    ok(A.last.trot===k.t,'mounted travel uses hooves');P.gear.mount=m;t.WALKED.set(P,d)}
+    ok(A.last.trot===k.t,'mounted travel uses hooves');P.gear.mount=m;t.WALKED.set(P,d);hu.walk=w0}
    G.lastTown=null;t.enterTown(t.townBy('Ashford'));k.t=5;t.audioWatch();ok(cur()==='town'&&A.last.town===5,'into a town: the town\'s music, the gate and its bells');
    G.mode='esc';G.esc={mode:'town'};ok(t.sceneMood()==='town','the pause menu keeps the music of what is under it');G.mode='town';G.esc=null;
    t.act('leave');while(G.mode==='perk')t.act('perk',G.perkOffer[0]);k.t=6;t.audioWatch();ok(cur()==='world','out of the town: the road again');

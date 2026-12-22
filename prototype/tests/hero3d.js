@@ -9,7 +9,8 @@ window.RUN=()=>{
       const scene=new THREE.Scene(),model=new Hero3D({scene,veiled:m=>m});
       const look={...HERO_LOOK.bare,skin:'skin',hair:'brown',cloth:SIGNATURE.hero.cape};
       const idle={time:0,phase:0,move:0,run:0,attack:0,draw:0,block:0,hit:0};
-      const show=(p={},L=look,yaw=0)=>{model.place(L,40,3,16,.5,yaw,{...idle,...p});scene.updateMatrixWorld()};
+      // (shown as he is once his step has eased in or out: hero3d.js pace)
+      const show=(p={},L=look,yaw=0)=>{model.paceT=0;model.place(L,40,3,16,.5,yaw,{...idle,...p});scene.updateMatrixWorld()};
       show();
       const m=model.mesh,R=model.rig,foot=R.legs[0].foot;
       const R0=()=>model.rig;
@@ -28,15 +29,20 @@ window.RUN=()=>{
       r.ok(Math.abs(feet.y-3-(foot.userData.y-sole)*.5)<.01&&Math.abs(feet.z-16)<1,'boots start level at the map foot');
       show({phase:Math.PI/2,move:1});
       r.ok(model.mesh===m&&tip(foot).distanceTo(feet)>.8&&Math.abs(tip(foot).y-feet.y)<.01&&tip(R.hem).distanceTo(cape)>.3,'stride moves the planted foot level and lifts the cape without rebuilding');
+      {const full=tip(foot).distanceTo(feet);show();model.paceT=performance.now()/1000-.03;model.place(look,40,3,16,.5,0,{...idle,phase:Math.PI/2,move:1});scene.updateMatrixWorld();const part=tip(foot).distanceTo(feet);
+       r.ok(part>.05&&part<full*.9,'setting off, his first step is a shorter one: '+part.toFixed(2)+' of '+full.toFixed(2));show({phase:Math.PI/2,move:1})}
       for(const run of [0,1]){
-        let level=true;
+        let level=true,air=0;const d=GAIT[run?'run':'walk'].down;
         for(let i=0;i<16;i++){
-          const phase=i*Math.PI/8;show({phase,move:1,run});
+          const phase=i*Math.PI/8;show({phase,move:1,run});let up=0;
           for(const leg of R.legs){
-            const dz=tip(leg.foot).y-feet.y;
-            if(leg.s*Math.cos(phase)<=0?Math.abs(dz)>.001:dz<-.001)level=false
+            // (planted for its share of his stride (rig3d.js GAIT down, from where it lands), and never under the ground)
+            const dz=tip(leg.foot).y-feet.y;let w=phase/(2*Math.PI)-.25+(leg.s>0?0:.5);w-=Math.floor(w);
+            if(w<d-.01?Math.abs(dz)>.001:dz<-.001)level=false;if(dz>.01)up++
           }
+          if(up===2)air++
         }
+        if(run?!air:air)level=false;
         r.ok(level,'stance foot stays level and the other clears the ground at a '+(run?'run':'walk'))
       }
       show({attack:.5,style:'swing'});

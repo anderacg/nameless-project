@@ -9,7 +9,7 @@
    'out' slowing (a follow-through), 'io' both, 'lin' evenly; what it is, channels over how he stands ready for his hold.
    The blows are such motions (blows3d.js); another kind (a parry, a dodge, a spell's cast, a cheer) is a table of its own, played
    by Motion3D.play as theirs are (blows3d.js act; rig3d.js act for a soldier's baked clip). MOTION3D.shots are such: a spell's
-   cast and a javelin's throw.
+   cast and a javelin's throw; MOTION3D.hit and reel: a man struck, and one rocked back on his feet.
    A key's channels (MOTION3D.stand.all names them all):
    rx ry rz  his right hand from its shoulder, in arm's lengths: out from his side, up, before him
    wt wh ws  his weapon: tilted from upright (a quarter turn level), turned to his left, spun about itself (its edge)
@@ -38,6 +38,35 @@ const MOTION3D={
   /* a shot that is no bow's, in two motions (rig3d.js act): aim, held at its end while he aims, and loose, from there. staff: a
      spell cast, his staff raised and then thrown forward at his foe, his open hand before him; throw: a javelin (an axe, a knife)
      drawn back by his ear, his other hand at his mark, and hurled with his whole body */
+  /* struck (the owner, 2026-12-22: "add animation such as being hit or knockback (without turning entire body)"): he keeps the way
+     he faces and his feet, and his trunk, his head and his arms take it, by the way the blow went against the way he faces. hit: a
+     blow that hurts him, his trunk and head thrown the way it went, his arms flung wide, a foot set to brace; reel: one that rocks
+     him back on his feet (a stagger, a throw that does not fell him), a step and another the way it went, his arms out for his
+     balance. front: from before him, thrown back; back: from behind, pitched forward; left, right: thrown to that side of him */
+  hit:{
+    front:{s:.3,back:.6,k:[[.22,'out',{bx:-.3,by:-.12,bz:.05,nod:-.28,hd:.1,hf:-.1,rx:.3,ry:-.32,rz:.3,wt:1.15,lx:.34,ly:-.4,lz:.2,fr:-.36,ur:.05}],
+      [.5,'io',{bx:-.16,by:-.2,nod:.08,hd:.12,hf:-.08,rx:.2,ry:-.42,rz:.4,wt:1,lx:.24,ly:-.6,lz:.26,fr:-.34}]]},
+    back:{s:.3,back:.6,k:[[.22,'out',{bx:.42,by:-.1,nod:.3,hd:.12,hf:.12,rx:.2,ry:-.55,rz:.6,wt:1.2,lx:.26,ly:-.6,lz:.55,fl:.42,ul:.05}],
+      [.5,'io',{bx:.3,nod:.15,hd:.14,hf:.1,rz:.55,lz:.45,fl:.4}]]},
+    left:{s:.3,back:.6,k:[[.22,'out',{bz:-.3,by:-.05,nod:-.05,hs:.12,hd:.1,rx:.34,ry:-.3,rz:.35,wt:1.1,lx:.4,ly:-.4,lz:.2,fw:2,ul:.05}],
+      [.5,'io',{bz:-.15,hs:.1,hd:.12,fw:1.9}]]},
+    right:{s:.3,back:.6,k:[[.22,'out',{bz:.3,by:-.5,nod:-.05,hs:-.12,hd:.1,rx:.4,ry:-.3,rz:.3,wt:1.1,lx:.34,ly:-.4,lz:.25,fw:2,ur:.05}],
+      [.5,'io',{bz:.15,hs:-.1,hd:.12,fw:1.9}]]}
+  },
+  reel:{
+    front:{s:.5,back:.72,k:[[.14,'out',{bx:-.4,by:-.1,nod:-.3,hd:.08,hf:-.16,rx:.4,ry:-.15,rz:.15,wt:1.3,lx:.42,ly:-.15,lz:.1,fr:-.5,ur:.1}],
+      [.34,'io',{bx:-.3,nod:-.1,hd:.14,hf:-.3,rx:.42,ry:0,rz:.2,wt:1.2,lx:.45,ly:-.05,lz:.15,fr:-.55,fl:-.12,ul:.12}],
+      [.56,'io',{bx:-.06,nod:.14,hd:.18,hf:-.24,rx:.25,ry:-.4,rz:.4,lx:.25,ly:-.6,lz:.3,fr:-.5,fl:-.08}]]},
+    back:{s:.5,back:.72,k:[[.14,'out',{bx:.5,nod:.3,hd:.1,hf:.16,rx:.2,ry:-.4,rz:.7,wt:1.3,lx:.3,ly:-.4,lz:.7,fl:.5,ul:.1}],
+      [.34,'io',{bx:.42,nod:.2,hd:.16,hf:.3,rx:.25,ry:-.3,rz:.6,lx:.3,ly:-.3,lz:.6,fl:.55,fr:.1,ur:.12}],
+      [.56,'io',{bx:.2,nod:.1,hd:.18,hf:.24,fl:.5,fr:.08}]]},
+    left:{s:.5,back:.72,k:[[.14,'out',{bz:-.4,nod:-.1,hs:.16,hd:.08,rx:.45,ry:-.1,rz:.3,wt:1.2,lx:.5,ly:-.1,lz:.2,fw:2.2,ul:.1}],
+      [.34,'io',{bz:-.3,hs:.28,hd:.14,rx:.4,ry:0,rz:.3,lx:.45,ly:0,lz:.2,fw:2.4,ur:.1}],
+      [.56,'io',{bz:-.08,hs:.22,hd:.18,fw:2.2}]]},
+    right:{s:.5,back:.72,k:[[.14,'out',{bz:.4,by:-.5,nod:-.1,hs:-.16,hd:.08,rx:.5,ry:-.1,rz:.2,wt:1.2,lx:.45,ly:-.1,lz:.3,fw:2.2,ur:.1}],
+      [.34,'io',{bz:.3,by:-.45,hs:-.28,hd:.14,rx:.45,ry:0,rz:.2,lx:.4,ly:0,lz:.3,fw:2.4,ul:.1}],
+      [.56,'io',{bz:.08,hs:-.22,hd:.18,fw:2.2}]]}
+  },
   shots:{
     staff:{aim:{s:1,back:1,k:[[.45,'out',{rx:.22,ry:.25,rz:.3,wt:.25,wh:0,lh:0,lx:.12,ly:-.2,lz:.7,by:-.2,bx:-.04}],[1,'io',{rx:.26,ry:.5,rz:.12,wt:.1,wh:0,lh:0,lx:.1,ly:-.05,lz:.8,by:-.45,bx:-.1,hf:-.05}]]},
       loose:{s:.3,k:[[0,'lin',{rx:.26,ry:.5,rz:.12,wt:.1,wh:0,lh:0,lx:.1,ly:-.05,lz:.8,by:-.45,bx:-.1,hf:-.05}],[.35,'in',{rx:.05,ry:.12,rz:.92,wt:1.15,wh:0,lh:0,lx:.45,ly:-.5,lz:-.1,by:.3,bx:.22,hf:.14,fl:.4,hd:.1}],

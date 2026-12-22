@@ -4,7 +4,7 @@
 function mkRng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const AUDIO={on:true,ctx:null,bus:null,rng:mkRng(0xA5B1),
   vol:{master:.8,music:.5,sfx:.8},muted:false,// (the settings' values, 0–1; ui.js PREFS keeps them: audioPrefs)
-  fxBoost:2,// the effects bus over its setting (about +6 dB: the cues sit above the music; the limiter holds the peaks)
+  fxBoost:1.5,// the effects bus over its setting (about +3.5 dB: the cues sit above the music; the limiter holds the peaks. Was 2: the owner, 2026-12-22, "reduce sound effect a bit")
   voices:24,// at most this many effects at once: past it a new one takes the place of the oldest less important one, or is dropped
   live:[],last:{},stats:{played:0,limited:0,capped:0,stolen:0,errors:0,err:''},
   ear:null};// sfxAt's listener: a function → {x, y, w} (the point heard from, the width of the view), else the battle camera

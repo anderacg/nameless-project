@@ -214,4 +214,5 @@ function audioWatch(){if(typeof G==='undefined')return;const mood=sceneMood();if
     AW.fight=b;sfx(Soundscape.opening(b))
   }
   Soundscape.travel(m==='world'&&!town&&!G.modal&&!G.paused&&!G.dead,typeof Clock!=='undefined'&&Clock.isNight);
+  Soundscape.fight(m==='battle'?b:null);
   AW.mode=m}

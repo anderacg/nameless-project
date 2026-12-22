@@ -33,6 +33,9 @@ const BLADE={reach:12,dmg:.6,cd:.8};
    and your hero (HeroActor), override in actors.js what is theirs: a roll that leaves them unhurt (dodging), what comes off a
    wound (taken), what a fall means (fell), a guard against a blow or a missile (guards), how true they shoot (flatShot, race,
    steady, shotSkill, weaponTier), their quiver (useAmmo) and XP for their blows (earnXp) ---------- */
+/* the way the blow that last hurt him went (rad, from who struck to him; null: no one's): kept beside him, not on him, and read by
+   the drawing alone, how he takes it (unit3d.js hurt): the fight is as it was */
+const HIT_WAY=new WeakMap();
 class Fighter{
   constructor(u){this.u=u}
   // ---- struck: a wound of amt (m: the matchup, for its colour; dt: its damage type; source: who dealt it; missile: a shot)
@@ -42,7 +45,7 @@ class Fighter{
     if(this.dodging()>0){B.floats.push({x:t.x,y:t.y-fxUp(16),t:'Dodge',life:.4,c:'#cfe0ff'});return}// (rolling, leaping, dashing: unhurt)
     amt=Dismount.share(t,this.taken(amt),source,missile,dt);// (a rider's horse takes its share: battle/dismount.js)
     if(t.art)amt=ArtMarks.taken(t,amt);// (cracked armour, a shield's rush: a weapon art's marks, weaponarts.js)
-    amt=Math.max(1,Math.round(amt*BATTLE_RHYTHM.dmg));const wasHp=t.hp,effective=Math.min(Math.max(0,wasHp),amt);if(B.opts.sandbox&&BattleLab.active)BattleLab.damage(t,effective,source);t.hp-=amt;B.lastHit=B.t;if(B.inside||B.holds)Interior.din(t);t.flash=.1;t.hitAt=B.t;Duel.struck(t,amt);moraleHurt(t,effective,source,missile);
+    amt=Math.max(1,Math.round(amt*BATTLE_RHYTHM.dmg));const wasHp=t.hp,effective=Math.min(Math.max(0,wasHp),amt);if(B.opts.sandbox&&BattleLab.active)BattleLab.damage(t,effective,source);t.hp-=amt;B.lastHit=B.t;if(B.inside||B.holds)Interior.din(t);t.flash=.1;t.hitAt=B.t;HIT_WAY.set(t,source&&source!==t&&Number.isFinite(source.x)?Math.atan2(t.y-source.y,t.x-source.x):null);Duel.struck(t,amt);moraleHurt(t,effective,source,missile);
     B.floats.push({x:t.x,y:t.y-fxUp(14),t:String(amt),life:.7,c:m>=1.25?'#ffb04a':m&&m<=.8?'#9aa3ad':isMagical(dt)?'#c8a0ff':t.team?'#ffe08a':'#ff9a90'});// (telling: orange, dulled: grey, magic: violet)
     if(BLOOD.on&&!undead(t))for(let i=0;i<2;i++)vfx({k:'blood',x:t.x,y:t.y,z:7,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*30,vz:20+Math.random()*50,life:1.2});// (gfx/vfx.js; none with Blood off)
     B.sides?.damage(t,effective,source);
