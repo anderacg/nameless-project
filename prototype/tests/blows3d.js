@@ -3,7 +3,8 @@
    step has a blow of its own and every look of every hold one, a blow begins and ends as he stands, his feet stay on the ground and
    his weapon's point out of it, both hands keep a two-hander, a blow marked for him is the one drawn (and a hard attack's from its
    wind-up), a walking man keeps his legs, a second weapon in the left hand, one table of motions for every race's build, a motion
-   of another kind played the same way, and no draw of Math.random */
+   of another kind played the same way, each unit type its weapon's moveset (one-handed behind a shield or in the saddle), a spell's
+   cast and a javelin's throw, and no draw of Math.random */
 window.RUN=()=>{
   const r=Kit.report(),s=document.createElement('script');window.requestAnimationFrame=()=>0;s.src=WORLD3D.lib;
   s.onerror=()=>{r.ok(false,'Three.js loads');r.out()};
@@ -25,9 +26,9 @@ function run(r){
   const sets=Object.values(COMBOS),noSet=sets.filter(C=>!C.id||!D.sets[C.id]||D.sets[C.id].length<C.length||D.sets[C.id].some(b=>!D.blows[b])).map(C=>C.id||C[0].n);
   r.ok(sets.length===9&&sets.includes(COMBO)&&!noSet.length,'every moveset\'s every step has a blow of its own: '+(noSet.join()||sets.map(C=>C.id).join(', ')));
   r.ok(new Set(Object.values(D.sets).flat()).size===27,'27 blows for the 27 steps: no two alike');
-  const looks=['swing','low','overhead','thrust','high','bash','kick','jab','hook','grapple'],noLook=[];
-  for(const h in D.looks)for(const k of looks)if(!D.blows[D.looks[h][k]||(D.blows[k]?k:D.looks[h].swing)])noLook.push(h+':'+k);
-  r.ok(Object.keys(D.looks).join()===['blade','hafted','heavy','pole','pole2','none','dual'].join()&&!noLook.length,'every look a soldier strikes with has a blow for every hold: '+(noLook.join()||looks.length+' looks, '+Object.keys(D.looks).length+' holds'));
+  const looks=['swing','low','overhead','thrust','high','hard'],noLook=[],used=[...Object.values(D.holds),...Object.values(D.arms).flatMap(a=>Object.values(a))];
+  for(const h in D.looks)for(const k of looks){const v=[D.looks[h][k]].flat();if(!v[0]||v.some(b=>!D.blows[b]))noLook.push(h+':'+k)}
+  r.ok(Object.keys(D.holds).join()===['blade','hafted','heavy','pole','pole2','none','dual'].join()&&used.every(k=>D.looks[k])&&Object.keys(D.sets).every(k=>D.looks[k])&&Object.keys(D.arms).every(h=>D.holds[h])&&!noLook.length,'every hold has a moveset, a weapon of its own one too, and each a blow for every look a soldier strikes with: '+(noLook.join()||looks.length+' looks, '+Object.keys(D.looks).length+' movesets'));
   const badKeys=[];for(const id in D.blows){const b=D.blows[id],K=b.k;if(!(b.s>=.3&&b.s<=1.1&&K.length>=2&&K[0][0]>0&&K[0][0]<=.2&&K.every((k,i)=>(!i||k[0]>K[i-1][0])&&k[0]<.8&&Motion3D.ease[k[1]]&&Object.keys(k[2]).every(c=>c in MD.stand.all))))badKeys.push(id)}
   r.ok(!badKeys.length,'a blow\'s keys run in order, its wind-up short (the rules strike as it begins), its channels known: '+(badKeys.join()||Object.keys(D.blows).length+' blows'));
   {const strike=id=>{const K=D.blows[id].k;return K[1][0]*D.blows[id].s};const slow=Object.keys(D.blows).filter(id=>strike(id)>.27);
@@ -41,7 +42,7 @@ function run(r){
   const own={blade:D.sets.one,shield:D.sets.one,hafted:D.sets.axe,heavy:D.sets.heavy,hammer:D.sets.hammer,pole:D.sets.phalanx,pole2:D.sets.thrust,none:[...D.sets.fists,'grapple'],dual:D.sets.dual};
   const bad=[],still=[],sunk=[],loose=[],odd=[];let n=0;
   for(const k in rigs){
-    const R=rigs[k],h=Motion3D.hold(R),ids=new Set([...own[k],...Object.values(D.looks[h]),...(R.shield?['bash']:[])]),feet=new Set(R.legs.map(l=>R.bones.indexOf(l.foot))),arms=new Set([R.grip,R.hold].map(b=>R.bones.indexOf(b)));
+    const R=rigs[k],h=Motion3D.hold(R),ids=new Set([...own[k],...Object.values(D.looks[Blow3D.set(R)]).flat(),...(R.shield?['bash']:[])]),feet=new Set(R.legs.map(l=>R.bones.indexOf(l.foot))),arms=new Set([R.grip,R.hold].map(b=>R.bones.indexOf(b)));
     for(const id of ids){
       n++;R.act('guard',0);const G0=skin(R);let most=0,lowest=1e9,point=1e9,hand=0;
       R.act('atk:'+id,0);if(off(skin(R),G0)>.01)bad.push(k+':'+id+' begins off');R.act('atk:'+id,1);if(off(skin(R),G0)>.01)bad.push(k+':'+id+' ends off');
@@ -85,12 +86,29 @@ function run(r){
     Blows.as(u,'one',1);const a1=of();B.t=10+D.blows.riposte.s/2;const a2=of();B.t=10+D.blows.riposte.s+.01;const a3=of();
     r.ok(a1.id==='riposte'&&a1.t===0&&Math.abs(a2.t-.5)<1e-9&&a3===null,'a moveset\'s step marked for him is the blow drawn, for as long as it lasts');
     B.t=20;u.atkAt=20;const stale=of();u.atkLook='low';const lk=of();u.atkLook=null;u.atkStyle='thrust';const st=of();
-    r.ok(stale.id==='cleave'&&lk.id==='lowcut'&&st.id==='riposte'&&Blow3D.of(u,rigs.pole2).id==='pike'&&Blow3D.of(u,rigs.none).id==='jab'&&Blow3D.of(u,rigs.heavy,'overhead').id==='pound','with none marked, his look\'s for his hold');
+    r.ok(stale.id==='slash'&&lk.id==='lowcut'&&st.id==='riposte'&&Blow3D.of(u,rigs.pole2).id==='pike'&&Blow3D.of(u,rigs.none).id==='jab'&&Blow3D.of(u,rigs.heavy,'overhead').id==='hcleave'&&Blow3D.of(u,rigs.hammer,'overhead').id==='pound','with none marked, his look\'s in his weapon\'s moveset');
+    {u.atkStyle='swing';B.t=20.3;const same=of().id;B.t=u.atkAt=20+1/D.turn;const next=of().id;B.t=u.atkAt=20;u.atkStyle='thrust';r.ok(same==='slash'&&next==='cleave','a look with two blows: one all through a blow, the other at another time ('+same+', '+next+')')}
     Blows.as(u,'grapple',null,true);const w=of();r.ok(w.id==='grapple'&&w.t===D.blows.grapple.k[0][0],'a hard attack struck is drawn from its wind-up\'s end');
     Blows.as(u,'bash');r.ok(of().id==='bash'&&Blows.now(u).at===20&&(u.atkAt=21,Blows.now(u)===null),'a bash its own; a mark is its blow\'s alone');
     const k=Object.keys(u).sort().join();r.ok(k==='atkAt,atkLook,atkStyle,hero,s','a mark is kept off him: his state is the rules\' ('+k+')');
     const sol={atkAt:null,s:{},wind:{t:.5,H:{wind:.6}}},h0={...Blow3D.of(sol,R)};sol.wind.t=.1;const h1={...Blow3D.of(sol,R)};sol.wind=null;
-    r.ok(h0.id==='chop'&&h0.t>0&&h0.t<h1.t&&h1.t===D.blows.chop.k[0][0]&&Blow3D.of(sol,R)===null,'a hard attack wound up: his weapon raised and held till it lands')}
+    r.ok(h0.id==='cleave'&&h0.t>0&&h0.t<h1.t&&h1.t===D.blows.cleave.k[0][0]&&Blow3D.of(sol,R)===null,'a hard attack wound up: his weapon raised and held till it lands');
+    sol.atkAt=20;Blows.as(sol,'hard',null,true);const hh=Blow3D.of(sol,rigs.hammer),hid=hh.id,ht=hh.t;
+    r.ok(hid==='crush'&&ht===D.blows.crush.k[0][0]&&Blow3D.of(sol,rigs.heavy).id==='whirl'&&Blow3D.of(sol,rigs.pole).id==='drive'&&Blow3D.of(sol,rigs.heavy,'overhead').id==='hcleave','a soldier\'s hard attack is his moveset\'s finisher, from its wind-up\'s end; a big one\'s his overhead blow')}
+
+  // ---- unit types: each its weapon's moveset; shots that are no bow's
+  {const U=k=>new Rig3D(riderLook({type:k,team:0,s:ST[k],v:0}),{bare:true,detail:1}),want={militia:'one',hum_guard:'one',gob_stab:'axe',dw_axe:'axe',dw_hammer:'axe',dw_thane:'hammer',orc_brute:'heavy',orc_ironjaw:'axe',elf_blade:'heavy',
+      hum_pike:'thrust',hum_spear:'phalanx',hum_knight:'phalanx',dw_ramlord:'axe',hum_mage:'staff',hum_miner:'tool',hum_farmer:'tool',hum_herder:'staff',ghoul:'fists'},got=k=>Blow3D.set(U(k)),miss=Object.keys(want).filter(k=>got(k)!==want[k]);
+    r.ok(!miss.length,'each unit type strikes with its weapon\'s moveset, one-handed behind a shield or in the saddle: '+(miss.map(k=>k+' '+got(k)).join()||Object.keys(want).length+' types'));
+    const wrong=[];let types=0;
+    for(const k in ST){const L=riderLook({type:k,team:0,s:ST[k],v:0});if(!L||!L.race||L.beast)continue;types++;const R=new Rig3D(L,{bare:true,detail:1}),S=D.looks[Blow3D.set(R)];
+      if(!S){wrong.push(k+' no moveset');continue}
+      for(const lk of looks){R.act('atk:'+lk,.3);if(!skin(R).every(p=>p.every(Number.isFinite))){wrong.push(k+' '+lk);break}}}
+    r.ok(types>100&&!wrong.length,'every unit type with a body has a moveset, and each of its looks a sound blow: '+(wrong.join()||types+' types'));
+    const hand=R=>{R.hip.updateMatrixWorld(true);R.arms[0].hand.getWorldPosition(v);return [v.x,v.y,v.z]},odd=[];
+    for(const [k,w] of [['hum_mage','staff'],['orc_thrower','throw']]){const R=U(k),M=MD.shots[R.weapon]||MD.shots.throw;R.act('idle',0);const y0=hand(R)[1];R.act('aim',1);const up=hand(R),A=skin(R);R.act('loose',0);const l0=off(skin(R),A);R.act('loose',.4);const out=hand(R);R.act('loose',1);R.act('idle',0);
+      if(!(M===MD.shots[w]&&up[1]>y0+3&&l0<.01&&out[2]>up[2]+3&&A.every(p=>p.every(Number.isFinite))))odd.push(k+' up '+(up[1]-y0).toFixed(1)+' joins '+l0.toFixed(2)+' out '+(out[2]-up[2]).toFixed(1))}
+    r.ok(!odd.length&&MD.shots.staff!==MD.shots.throw,'a spell cast and a javelin thrown: his hand raised as he aims, thrown out before him as he looses, from where his aim ended'+(odd.length?': '+odd.join('; '):''))}
 
   // ---- no draw of Math.random
   {let draws=0;const R0=Math.random;Math.random=()=>{draws++;return R0()};for(const k in rigs)for(const id in D.blows)for(const t of [.1,.25,.6,.9])rigs[k].act('atk:'+id,t);Blow3D.of({atkAt:1,s:{}},rigs.blade);Math.random=R0;

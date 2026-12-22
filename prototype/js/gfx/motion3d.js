@@ -8,7 +8,8 @@
    .7); k: its keys in order, each [how far through (0 to 1), how he comes to it, what it is]}: 'in' faster and faster (a strike),
    'out' slowing (a follow-through), 'io' both, 'lin' evenly; what it is, channels over how he stands ready for his hold.
    The blows are such motions (blows3d.js); another kind (a parry, a dodge, a spell's cast, a cheer) is a table of its own, played
-   by Motion3D.play as theirs are (blows3d.js act; rig3d.js act for a soldier's baked clip).
+   by Motion3D.play as theirs are (blows3d.js act; rig3d.js act for a soldier's baked clip). MOTION3D.shots are such: a spell's
+   cast and a javelin's throw.
    A key's channels (MOTION3D.stand.all names them all):
    rx ry rz  his right hand from its shoulder, in arm's lengths: out from his side, up, before him
    wt wh ws  his weapon: tilted from upright (a quarter turn level), turned to his left, spun about itself (its edge)
@@ -33,12 +34,24 @@ const MOTION3D={
     none:{rx:.18,ry:-.2,rz:.5,lx:.12,ly:-.15,lz:.66,by:-.35},
     dual:{lx:.16,ly:-.5,lz:.5,vt:.8,vh:-.25},
     shield:{lx:-.04,ly:-.36,lz:.6,vh:.4}
+  },
+  /* a shot that is no bow's, in two motions (rig3d.js act): aim, held at its end while he aims, and loose, from there. staff: a
+     spell cast, his staff raised and then thrown forward at his foe, his open hand before him; throw: a javelin (an axe, a knife)
+     drawn back by his ear, his other hand at his mark, and hurled with his whole body */
+  shots:{
+    staff:{aim:{s:1,back:1,k:[[.45,'out',{rx:.22,ry:.25,rz:.3,wt:.25,wh:0,lh:0,lx:.12,ly:-.2,lz:.7,by:-.2,bx:-.04}],[1,'io',{rx:.26,ry:.5,rz:.12,wt:.1,wh:0,lh:0,lx:.1,ly:-.05,lz:.8,by:-.45,bx:-.1,hf:-.05}]]},
+      loose:{s:.3,k:[[0,'lin',{rx:.26,ry:.5,rz:.12,wt:.1,wh:0,lh:0,lx:.1,ly:-.05,lz:.8,by:-.45,bx:-.1,hf:-.05}],[.35,'in',{rx:.05,ry:.12,rz:.92,wt:1.15,wh:0,lh:0,lx:.45,ly:-.5,lz:-.1,by:.3,bx:.22,hf:.14,fl:.4,hd:.1}],
+        [.6,'out',{rx:.05,ry:.05,rz:.95,wt:1.3,wh:0,lh:0,lx:.5,ly:-.55,lz:-.2,by:.36,bx:.25,hf:.16,fl:.4,hd:.11}]]}},
+    throw:{aim:{s:1,back:1,k:[[.45,'out',{rx:.3,ry:.3,rz:-.1,wt:1.45,wh:0,lh:0,lx:.1,ly:-.1,lz:.7,by:-.6}],[1,'io',{rx:.3,ry:.42,rz:-.4,wt:1.4,wh:0,lh:0,lx:.05,ly:.05,lz:.85,by:-.85,bx:-.08,hf:-.1}]]},
+      loose:{s:.3,k:[[0,'lin',{rx:.3,ry:.42,rz:-.4,wt:1.4,wh:0,lh:0,lx:.05,ly:.05,lz:.85,by:-.85,bx:-.08,hf:-.1}],[.3,'in',{rx:.1,ry:.3,rz:.92,wt:1.75,wh:0,lh:0,lx:.4,ly:-.5,lz:-.1,by:.45,bx:.28,hf:.2,fl:.45,hd:.12}],
+        [.6,'out',{rx:-.1,ry:-.3,rz:.75,wt:2.3,wh:0,lh:0,lx:.5,ly:-.5,lz:-.3,by:.7,bx:.36,hf:.22,fl:.45,hd:.14}]]}}
   }
 };
 class Motion3D{
   static ease={lin:u=>u,in:u=>u*u,out:u=>1-(1-u)*(1-u),io:u=>u*u*(3-2*u)};
-  // (how a body holds what is in his hands)
-  static hold(r){const k=r.hold3;return k==='none'?'none':r.off?'dual':k==='pole'||k==='lance'?r.shield||r.flame?'pole':'pole2':k==='heavy'||k==='hafted'?k:'blade'}
+  // (how a body holds what is in his hands. One hand for it only (a shield or a torch in his other, or his reins): a pole couched,
+  // a heavy weapon swung as a hafted one)
+  static hold(r){const k=r.hold3,one=r.shield||r.flame||!!r.L.mount;return k==='none'?'none':r.off?'dual':k==='pole'||k==='lance'?one?'pole':'pole2':k==='heavy'?one?'hafted':'heavy':k==='hafted'?k:'blade'}
   // (how he stands ready: every channel)
   static stand(r){const S=MOTION3D.stand,h=Motion3D.hold(r),key=h+(r.shield?'s':''),M=Motion3D.stands||(Motion3D.stands=new Map());let P=M.get(key);if(!P)M.set(key,P={...S.all,...S[h],...(r.shield?S.shield:null)});return P}
   // (its scratch, made when Three.js is there)

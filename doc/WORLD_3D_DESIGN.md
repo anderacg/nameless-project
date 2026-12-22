@@ -37,8 +37,12 @@ The owner, 2026-12-22: "Can you design a better animation for each weapon movese
 - **The blows.** `BLOW3D.blows` has 30. `BLOW3D.sets` gives each moveset's three steps (`COMBO`, `COMBOS` in `battle/combat.js`); `BLOW3D.looks` gives a plain attack its blow by hold.
 - **Which blow.** `Blow3D.of(unit, rig)` reads `Blows` (`battle/combat.js`), where the hero's hands, a champion's mind, a hard blow and a shove note what was struck. That note is kept in a `WeakMap`, off the unit, so the battle's fingerprints are unchanged. A wound-up blow is held at its first key.
 - **Who uses it.** The hero's rig plays it live and blends in from how he stood (`hero3d.js`). Soldiers' and champions' blows are baked as clips `atk:<blow>` for the upper body (`unit3d.js`), so a walking man still strikes.
-- **Another kind of motion** (a parry, a dodge, a spell's cast): add its table and call `Motion3D.play`. None is built yet.
-- **Not built:** the 2D view's pictures are unchanged; a mounted man's blows use the same upper-body keys with no footwork of their own.
+- **Each unit type its weapon's moveset** (the owner, 2026-12-22: "Apply animations to relevant unit types"). `Blow3D.set(rig)` gives a soldier's moveset: his hold's (`BLOW3D.holds`), or his weapon's own for that hold (`BLOW3D.arms`: dagger, cleaver, hammer, staff, crook, rod, hoe, pick). `BLOW3D.looks[moveset]` then gives a blow for each look of his blow (`battle/duel.js`: swing, low, overhead, thrust, high) and for his hard attack (`hard`: the finisher). Two blows for a look: one or the other by when he strikes (`BLOW3D.turn`), with no state and no `Math.random`.
+- **One hand or two.** `Motion3D.hold` is one-handed behind a shield, with a torch, or in the saddle: a pole is couched (`pole`), a heavy weapon swung as a hafted one. So a dwarf with hammer and shield and a ram rider chop; a thane with both hands on his hammer pounds.
+- **Baked per weapon.** `Rig3D#stanceKey` now has the weapon and whether he rides, so a baked blow has its own weapon's length and edge.
+- **Shots that are no bow's** (`MOTION3D.shots`, played by `Rig3D#act` for `aim` and `loose`): `staff`, a spell's cast; `throw`, a javelin's. Aim holds at its last key; loose starts there.
+- **Another kind of motion** (a parry, a dodge): add its table and call `Motion3D.play`.
+- **Not built:** the 2D view's pictures are unchanged; a mounted man's blows use the upper-body keys with no footwork of their own; a whip, a net and a sling keep their old shots; the hero's own spells have no cast motion yet.
 
 ## Mounts and beasts
 

@@ -7,6 +7,8 @@
 const BLOW3D={
   // (a hard attack: wound up (battle/attacks.js windUp), he is brought to its blow's first key in ready s, and strikes from there)
   ready:.3,
+  // (which of a look's two blows: by when he strikes, s × this)
+  turn:7,
   // a moveset's blows, step by step (battle/combat.js COMBOS, by its id; Blows marks which he strikes)
   sets:{one:['slash','riposte','cleave'],dagger:['stab','slice','gut'],dual:['left','right','twin'],axe:['chop','hack','rend'],heavy:['hcleave','hreverse','whirl'],
     hammer:['pound','hswing','crush'],thrust:['pike','sweep','lunge'],phalanx:['poke','pokehigh','drive'],fists:['jab','hook','kick']},
@@ -78,30 +80,42 @@ const BLOW3D={
     // (his shield driven into a man, his shoulder behind it; with none, his open hand)
     bash:{s:.55,k:[[.1,'out',{lx:.05,ly:-.35,lz:.3,by:.15}],[.25,'in',{lx:-.1,ly:-.25,lz:.95,vh:.6,by:-.7,bx:.2,hf:.2,fl:.45,hd:.12}],[.5,'out',{lx:-.1,ly:-.25,lz:.95,vh:.64,by:-.74,bx:.22,hf:.22,fl:.45,hd:.13}]]}
   },
-  // a soldier's blow by its look (battle/duel.js; a weapon art's, a combo step's with no blow of its own) and his hold
+  /* a soldier's blows (the owner, 2026-12-22: "Apply animations to relevant unit types"): his moveset by how he holds his weapon
+     (holds: motion3d.js hold), or his weapon's own for that hold (arms: a dagger's, a hammer's, a staff's, a tool's), and from it a
+     blow for each look of his blow (battle/duel.js; a weapon art's, a combo step's with no blow of its own). Two for a look: one or
+     the other, by when he strikes. hard: his hard attack's (battle/attacks.js hardBlow), wound up first: his moveset's finisher */
+  holds:{blade:'one',hafted:'axe',heavy:'heavy',pole:'phalanx',pole2:'thrust',none:'fists',dual:'dual'},
+  arms:{blade:{dagger:'dagger',cleaver:'axe'},heavy:{hammer:'hammer'},pole2:{staff:'staff',crook:'staff',rod:'staff',hoe:'tool',pick:'tool'}},
   looks:{
-    blade:{swing:'cleave',low:'lowcut',overhead:'chop',thrust:'riposte',high:'riposte'},
-    hafted:{swing:'hack',low:'lowcut',overhead:'chop',thrust:'chop',high:'chop'},
-    heavy:{swing:'hreverse',low:'hswing',overhead:'pound',thrust:'pound',high:'pound'},
-    pole:{swing:'poke',low:'poke',overhead:'pokehigh',thrust:'poke',high:'pokehigh'},
-    pole2:{swing:'sweep',low:'sweep',overhead:'pike',thrust:'pike',high:'pike'},
-    none:{swing:'hook',low:'kick',overhead:'hook',thrust:'jab',high:'jab'},
-    dual:{swing:'right',low:'left',overhead:'right',thrust:'twin',high:'twin'}
+    one:{swing:['slash','cleave'],low:'lowcut',overhead:'chop',thrust:'riposte',high:'riposte',hard:'cleave'},
+    dagger:{swing:['slice','stab'],low:'gut',overhead:'stab',thrust:'stab',high:'slice',hard:'gut'},
+    dual:{swing:['right','left'],low:'left',overhead:'right',thrust:'twin',high:'twin',hard:'twin'},
+    axe:{swing:['hack','chop'],low:'lowcut',overhead:'chop',thrust:'hack',high:'chop',hard:'rend'},
+    heavy:{swing:['hreverse','hcleave'],low:'hswing',overhead:'hcleave',thrust:'hreverse',high:'hcleave',hard:'whirl'},
+    hammer:{swing:['hswing','pound'],low:'hswing',overhead:'pound',thrust:'pound',high:'pound',hard:'crush'},
+    thrust:{swing:'sweep',low:'sweep',overhead:'pike',thrust:['pike','lunge'],high:'pike',hard:'lunge'},
+    phalanx:{swing:'poke',low:'poke',overhead:'pokehigh',thrust:['poke','pokehigh'],high:'pokehigh',hard:'drive'},
+    fists:{swing:'hook',low:'kick',overhead:'hook',thrust:['jab','hook'],high:'jab',hard:'kick'},
+    // (a staff, a crook: swept and jabbed; a hoe, a pick: brought down as they are at work)
+    staff:{swing:'sweep',low:'sweep',overhead:'sweep',thrust:['pike','sweep'],high:'pike',hard:'lunge'},
+    tool:{swing:['pound','hswing'],low:'hswing',overhead:'pound',thrust:'pound',high:'pound',hard:'pound'}
   }
 };
 class Blow3D{
-  // (the blow a body strikes for a look: its own by name, else its hold's for that look, else its hold's cut)
-  static id(r,how){const B=BLOW3D,L=B.looks[Motion3D.hold(r)];return B.blows[how]?how:L[how]||L.swing}
-  // (the blow a hard attack will be: a soldier's an overhead one, a character's their moveset's last)
-  static hard(u){if(!isChar(u))return 'overhead';if(u.hero&&unarmed())return 'grapple';const C=u.hero?heroCombo():champCombo(u);return BLOW3D.sets[C.id]?.[C.length-1]||'overhead'}
+  // (the moveset a body's blows are from: his weapon's own for his hold, else his hold's)
+  static set(r){const B=BLOW3D,h=Motion3D.hold(r),a=B.arms[h];return a&&a[r.weapon]||B.holds[h]}
+  // (the blow a body strikes for a look: its own by name, else his moveset's for that look, else its cut; n: which, of two)
+  static id(r,how,n=0){const B=BLOW3D;if(B.blows[how])return how;const L=B.looks[Blow3D.set(r)],v=L[how]||L.swing;return typeof v==='string'?v:v[n%v.length]}
+  // (the blow a hard attack will be: a soldier's his moveset's hard one, a character's their moveset's last)
+  static hard(u){if(!isChar(u))return 'hard';if(u.hero&&unarmed())return 'grapple';const C=u.hero?heroCombo():champCombo(u);return BLOW3D.sets[C.id]?.[C.length-1]||'overhead'}
   /* what u does with his weapon now, for his body r: {id: the blow, t: how far through it, at: when it began}, or null (none). A
-     blow he strikes (the one marked for him, else his look's: look, or battle/duel.js atkLook, or his style's), or a hard attack he
-     winds up: held at its first key till it lands */
+     blow he strikes (look, a big one's; else the one marked for him; else his look's: battle/duel.js atkLook, or his style's), or a
+     hard attack he winds up: held at its first key till it lands */
   static of(u,r,look=null){
     const N=Blow3D.now||(Blow3D.now={}),W=u.wind;
-    if(W){const id=N.id=Blow3D.id(r,Blow3D.hard(u));N.at=-1;N.t=BLOW3D.blows[id].k[0][0]*Math.min(1,(W.H.wind-W.t)/BLOW3D.ready);return N}
+    if(W){const id=N.id=Blow3D.id(r,look||Blow3D.hard(u));N.at=-1;N.t=BLOW3D.blows[id].k[0][0]*Math.min(1,(W.H.wind-W.t)/BLOW3D.ready);return N}
     if(u.atkAt==null)return null;
-    const m=Blows.now(u),id=Blow3D.id(r,m?BLOW3D.sets[m.id]?.[m.step]||m.id:look||u.atkLook||u.atkStyle||'swing'),D=BLOW3D.blows[id],w=m&&m.wound?D.k[0][0]:0,t=w+(B.t-u.atkAt)/D.s*(1-w);
+    const m=Blows.now(u),id=Blow3D.id(r,look||(m?BLOW3D.sets[m.id]?.[m.step]||m.id:u.atkLook||u.atkStyle||'swing'),Math.round(u.atkAt*BLOW3D.turn)),D=BLOW3D.blows[id],w=m&&m.wound?D.k[0][0]:0,t=w+(B.t-u.atkAt)/D.s*(1-w);
     if(t>=1)return null;N.id=id;N.t=t;N.at=u.atkAt;return N
   }
   // (a body's blow how (a blow's name or a look) at t (0 to 1); legs and from as any motion's: motion3d.js play)
