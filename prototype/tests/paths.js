@@ -139,6 +139,11 @@ Kit.suite(({ok,info})=>{
   info('an army of 60 down a street of houses: today '+best.false.ms.toFixed(3)+' ms a step, '+best.false.q.toFixed(3)+' searches a step; now '+best.true.ms.toFixed(3)+' ms, '+best.true.q.toFixed(3)+' searches and '+best.true.f.toFixed(3)+' fields a step (best of 3)');
   ok(best.true.ms<=best.false.ms*1.5,'the march\'s step within half again today\'s ways in this code ('+best.true.ms.toFixed(3)+' ms a step, '+best.false.ms.toFixed(3)+' with every switch off, its men\'s buckets made faster for both)');
   ok(best.true.q+best.true.f<=best.false.q,'and searches no more a step ('+(best.true.q+best.true.f).toFixed(3)+' with the fields, '+best.false.q.toFixed(3)+' today)')}
+ // ======== begun in a wall's face (a march's guide walks through a tent the world's ways know nothing of): a way out and round it
+ {set(true);const g=t.routeGrid(20,20,4);for(let r=8;r<12;r++)for(let c=5;c<15;c++)t.routeCell(g,c,r,0);const p=t.routePath(g,42,34,42,70,{cache:false,need:3}),e=p[p.length-1];
+  ok(p.ok&&p.length>2&&Math.abs(e[0]-42)<.01&&Math.abs(e[1]-70)<.01,'a search begun in a wall\'s face, a body\'s room asked: out of it and round to the far side ('+p.length+' points'+(p.ok?'':', not found')+')');
+  ok(p.slice(1).every(([x,y])=>y<32-2.99||y>48+2.99||x<20-2.99||x>60+2.99),'its points past the first keep a body\'s room off the wall');
+  const q=t.routePath(g,42,22,42,70,{cache:false,need:3});ok(q.ok&&q.every(([x,y])=>y<32-2.99||y>48+2.99||x<20-2.99||x>60+2.99),'begun on open ground: its room kept all the way, as before')}
  // ======== each switch off: today's ways
  {set(false);const g=t.routeGrid(20,20,4);for(let c=5;c<15;c++)t.routeCell(g,c,10,0);const p0=t.routePath(g,10,20,40,70,{cache:false}),p1=t.routePath(g,10,20,40,70,{cache:false,need:3});
   ok(JSON.stringify(p0)===JSON.stringify(p1)&&!g.cl&&t.lineClear(g,10,38,70,38,255,3)===t.lineClear(g,10,38,70,38,255,3),'clear off: no clearance made, a body\'s room asked of a search changes nothing');

@@ -190,5 +190,14 @@ Kit.suite(({ok,info})=>{
   for(let y=h.y-80;y<h.y+20&&!w;y+=2)for(let x=h.x-80;x<h.x+80&&!w;x+=2)if(nav.contains({x,y},8)&&!nav.stand({x,y}))w=[x,y];
   let ran=false;if(w){A.cor=null;const c=A.corridor(nav,w[0],w[1],1,0,0,0,[[w[0],w[1]]]);ran=!!c&&Array.isArray(c.pts)}
   ok(w&&ran,'a corridor of no length ending in the walls: made, returned (no freeze)')}
+ // (ahead is the way its guide goes, not the way it faces: an army facing south-east sent west (short of an about face) dropped its
+ // goal as a point behind it, and its way made again on new ground led back to where it began: its men stood there, 2026-12-23)
+ {Kit.begin('soldier',1);Kit.clear();Kit.world({encCool:1e9});t.WORLD_BATTLE.on=true;G.mode='world';const h=t.townBy('Ashford');Kit.goTo(h.x+240,h.y+200);P.troops={};t.MARCH_ARMIES.delete(P);
+  const A=t.MarchArmy.of(P);for(let i=0;i<30;i++)A.step(1/30);const nav=A.ground,g=nav.grid,st=(x,y)=>nav.contains({x,y},g.cs*3)&&nav.stand({x,y});let q=null;
+  for(let y=P.y-24;y<=P.y+24&&!q;y+=4)for(let x=P.x-8;x<=P.x+32&&!q;x+=4)if(st(x,y)&&st(x-20,y+3)&&st(x-40,y+6)&&t.lineBody(g,x-nav.x,y-nav.y,x-40-nav.x,y+6-nav.y,255,3))q=[x,y];
+  let first=null,again=null;if(q){const [x,y]=q,goal=[x-40,y+6],off=c=>{const e=c.pts[c.pts.length-1];return Math.hypot(e[0]-goal[0],e[1]-goal[1])};
+   A.cor=null;first=off(A.corridor(nav,x,y,.7,.72,0,0,[goal]));A.cor.v=-1;again=off(A.corridor(nav,x-20,y+3,.7,.72,0,0,[goal]))}
+  ok(q&&first<=g.cs,'an army facing south-east sent west: its corridor ends at its goal ('+(first==null?'no ground found':first.toFixed(1)+' px off')+'), not where it stands');
+  ok(q&&again<=g.cs,'made again half way there, still facing as it did: it ends at its goal ('+(again==null?'-':again.toFixed(1)+' px off')+'), not back where it began')}
  }finally{back();if(t.BattleLab.active)t.BattleLab.exit();G.mode='world'}
 });

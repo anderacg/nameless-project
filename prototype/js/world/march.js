@@ -402,12 +402,17 @@ const MARCH_SLIDE=[0,0];
    out of a nook and does not fall back in. No side open, he stands this step and tries the other the next. Going round so for
    most s (at: since when; last: his last such step, calm s without one and it begins again), he steps through till pass px off
    (free; x, y: from where). True: a trunk met. No Math.random.
+   nav (a march's ground, MarchGround; none in a fight): a spot on a rim that ground refuses him (trunkRoom: a wall, its room, the
+   water) is no way round either, as a spot in another trunk is none: a log hard by a tent is a nook too, and he who slid along
+   it to the tent kept that side, stood there, and was let through the log only after most s (2026-12-23). He goes round the
+   other way.
    trunkOff: a point (a man's place) in a trunk moved out beside it: the nearest way out of ways tried (the first straight away from
    the trunk nearest it), each till clear of every trunk on it (a boulder's discs: out of the boulder, not from one into the next) */
 const TRUNK_NEAR=[],TRUNK_O={x:0,y:0,r:0},TRUNK_W=[0,0],TRUNK_MAN={x:0,y:0,id:0};
 function trunkPush(p,w){const X=MARCH_FOOT.trunk,N=TRUNK_NEAR,O=TRUNK_O,n=WorldGround.trunksNear(p.x,p.y,X.r,N);O.r=X.r-OBSTACLE.pad;
   for(let k=0;k<n;k++){O.x=N[2*k];O.y=N[2*k+1];if(Math.hypot(p.x-O.x,p.y-O.y)<=.01)p.x+=p.id&1?.02:-.02;obstaclePush(p,O,w)}return n}
-function trunkHold(p,m,wx,wy,now){
+function trunkRoom(nav,m,p){return !nav||nav.clear(m,p)&&nav.stand(p)&&!nav.dip(m,p)}
+function trunkHold(p,m,wx,wy,now,nav){
   const X=MARCH_FOOT.trunk,S=m.byTree;if(!X.on||typeof WorldGround==='undefined')return false;
   if(S&&S.free){if(Math.hypot(p.x-S.x,p.y-S.y)<X.pass)return false;S.free=false}
   const r=X.r,N=TRUNK_NEAR,W=TRUNK_W;let ix=p.x-wx,iy=p.y-wy,l=Math.hypot(ix,iy);
@@ -416,12 +421,12 @@ function trunkHold(p,m,wx,wy,now){
   // (cx, cy: of those in his way, the nearest where he stood)
   let cx=N[0],cy=N[1],cd=Math.hypot(cx-wx,cy-wy);for(let k=1;k<n;k++){const d=Math.hypot(N[2*k]-wx,N[2*k+1]-wy);if(d<cd){cd=d;cx=N[2*k];cy=N[2*k+1]}}
   const T=S||(m.byTree={s:0,t:0,at:0,last:-9,x:0,y:0,free:false}),mx=p.x-wx,my=p.y-wy;let s=now<T.t?T.s:0;
-  if(Math.hypot(mx,my)>=X.held*l&&(!s||s*((wx-cx)*my-(wy-cy)*mx)>0)&&!WorldGround.trunksNear(p.x,p.y,r-X.skin,N))return true;
+  if(Math.hypot(mx,my)>=X.held*l&&(!s||s*((wx-cx)*my-(wy-cy)*mx)>0)&&!WorldGround.trunksNear(p.x,p.y,r-X.skin,N)&&trunkRoom(nav,m,p))return true;
   if(now-T.last>X.calm)T.at=now;T.last=now;
   if(now-T.at>=X.most){T.free=true;T.t=0;T.last=-9;T.x=wx;T.y=wy;p.x=wx+ix;p.y=wy+iy;return true}
   if(!s){const c=ix*(wy-cy)-iy*(wx-cx);s=c>0?-1:c<0?1:p.id&1?1:-1}
   for(let k=0;k<X.turn;k++){const d=Math.max(r,Math.hypot(wx-cx,wy-cy)),a=Math.atan2(wy-cy,wx-cx)+s*l/d;p.x=cx+Math.cos(a)*d;p.y=cy+Math.sin(a)*d;
-    if(!WorldGround.trunksNear(p.x,p.y,r-X.skin,N)){T.s=s;T.t=now+X.slip;return true}cx=N[0];cy=N[1]}
+    if(!WorldGround.trunksNear(p.x,p.y,r-X.skin,N)){if(!trunkRoom(nav,m,p))break;T.s=s;T.t=now+X.slip;return true}cx=N[0];cy=N[1]}
   p.x=wx;p.y=wy;T.s=-s;T.t=now+X.slip;return true}
 function trunkOff(p){const X=MARCH_FOOT.trunk;if(!X.on||typeof WorldGround==='undefined')return p;const R=X.r+X.stand,N=TRUNK_NEAR;
   if(!WorldGround.trunksNear(p.x,p.y,R,N))return p;const dx=p.x-N[0],dy=p.y-N[1],a0=Math.hypot(dx,dy)>.01?Math.atan2(dy,dx):Math.PI/2;let bt=Infinity,ba=a0;
@@ -1494,8 +1499,8 @@ class MarchArmy{
       M.x = unit.x;
       M.y = unit.y;
       M.id = unit.id;
-      if (unit.lx != null && trunkHold(M, unit, unit.lx, unit.ly, this.time)) {
-        if (nav.clear(unit, M) && nav.stand(M) && !nav.dip(unit, M)) neighbors.move(unit, M.x, M.y);
+      if (unit.lx != null && trunkHold(M, unit, unit.lx, unit.ly, this.time, nav)) {
+        if (trunkRoom(nav, unit, M)) neighbors.move(unit, M.x, M.y);
         else neighbors.move(unit, unit.lx, unit.ly);
       }
       unit.lx = unit.x;
@@ -1614,7 +1619,11 @@ class MarchArmy{
     let r=0;for(const u of this.units)if(!u.dead)r=Math.max(r,nav.body(u));
     // (made again for the same goal (new ground, the grid changed): by the old one's points still ahead of its rear, so it keeps the
     // side it took; its guide only where one stands (a march's guide walks through a house the world's ways know nothing of))
-    const R=[gx+fx*back,gy+fy*back],m=g.cs*2,inn=p=>nav.contains({x:p[0],y:p[1]},m),along=p=>(p[0]-gx)*fx+(p[1]-gy)*fy,W=[R];
+    // (ahead of it: down the way its guide goes (to the first point it makes for), not the way it faces. An army's face turns slowly:
+    // one sent off sharply to a side (short of an about face) took its old way's start for a point ahead and its goal for one behind, so
+    // its way made again led back, and its men stood at that end, short of a camp's entrance, 2026-12-23. None made for: as it faces)
+    const a0=ahead&&ahead[0],al=a0?Math.hypot(a0[0]-gx,a0[1]-gy):0,hx=al>1e-6?(a0[0]-gx)/al:fx,hy=al>1e-6?(a0[1]-gy)/al:fy;
+    const R=[gx+fx*back,gy+fy*back],m=g.cs*2,inn=p=>nav.contains({x:p[0],y:p[1]},m),along=p=>(p[0]-gx)*hx+(p[1]-gy)*hy,W=[R];
     if(K&&K.gk===gk){for(const p of K.pts)if(along(p)>back&&inn(p))W.push(p)}else if(nav.stand({x:gx,y:gy}))W.push([gx,gy]);
     {const e=W.length>1?along(W[W.length-1]):back;for(const p of ahead||[[gx+fx*front,gy+fy*front]])if(W.length<2||along(p)>e)W.push(p)}
     const pts=[R];
