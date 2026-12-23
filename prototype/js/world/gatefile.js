@@ -21,7 +21,7 @@ class GateFile{
   static list=[];
   // (o goes into t: its marchers, copied, file in, each on his legs (Billets legs), all quicker where the way is long: REST.most)
   static start(o,t){const X=GATE_FILE,R=REST;if(!X.on||!WORLD_BATTLE.on||!t)return;const a=typeof marchLive==='function'&&marchLive(o);if(!a)return;
-    const g=gateGoal(t),d=u=>Math.hypot(u.x-g.x,u.y-g.y),men=a.units.filter(u=>!u.dead).sort((p,q)=>d(p)-d(q)).slice(0,X.most).map((u,i)=>({...u,out:false,walking:false,tg:null,plan:null,goal:null,wait:i*X.gap}));
+    const g=gateGoal(t),d=u=>Math.hypot(u.x-g.x,u.y-g.y),men=a.units.filter(u=>!u.dead).sort((p,q)=>d(p)-d(q)).slice(0,X.most).map((u,i)=>({...u,out:false,afoot:false,walking:false,tg:null,plan:null,goal:null,wait:i*X.gap}));
     if(!men.length)return;const b=R.on?new Billets(o,t,men):null,f={o,g,men,t:0,rest:0,nav:b&&b.nav,quick:1};for(const u of men)u.legs=b?b.legs(u):[{...g,end:'door'}];
     if(b)f.quick=clamp(Math.max(...men.map(u=>{let l=0,p=u;for(const q of u.legs){l+=Math.hypot(q.x-p.x,q.y-p.y);p=q}return l}))/footPace(X.gait)/R.most,1,R.quick);
     this.drop(o);Quarters.drop(o);f.at=t;f.b=b;this.list.push(f)}
@@ -86,10 +86,14 @@ class GateFile{
     for(const u of f.men)ents.push(this.figure(u,f.o,cam,this.seen(f,u)))}}
   // (a lord at rest outside a holding with no room for his men, or a companion's party told to stay there: its camp beside its
   // gate, in your sight)
-  static camps(ents,cam,V){if(!GATE_FILE.camp){CampSite.purge();return}const S=yourSight(V);
+  // (the men of o's camp by a gate who are about its fire, and its beasts on their line, so not in its ranks: o's camp as last
+  //  drawn, its fire lit; null: none)
+  static campOut=new Map();
+  static campMen(o){const k=REST.on&&!fightHolds(o)&&this.campOut.get(o);return k?new Set([...CampSite.men.get(k)?.list||[],...Picket.beasts(k)].map(u=>u.id)):null}
+  static camps(ents,cam,V){this.campOut.clear();if(!GATE_FILE.camp){CampSite.purge();return}const S=yourSight(V);
     for(const l of [...W.lords.filter(l=>l.state==='rest'),...cparties().filter(p=>p.order==='stay'&&p.campOut)]){if(l.dead||l.inside||l.fight)continue;const t=townBy(l.mapKind==='cparty'?l.campOut:l.tgt),g=t&&gateGoal(t);if(!g||Math.hypot(l.x-g.x,l.y-g.y)>16||!roomFor(t,l.troops.length)||!S.sees(l.x,l.y))continue;
       const key=(l.mapKind==='cparty'?'c:'+l.cid:'l:'+l.id),n=l.troops.length,s=CampSite.spotNear(t,n,key);if(!s)continue;
-      CampSite.draw(ents,cam,{key,x:s.x,y:s.y,n,banner:l.banner?()=>l.banner():null,faction:l.mapKind==='cparty'?'player':l.fac,seed:n})}
+      const c={key,x:s.x,y:s.y,n,banner:l.banner?()=>l.banner():null,faction:l.mapKind==='cparty'?'player':l.fac,seed:n,o:l,folk:REST.on};CampSite.draw(ents,cam,c);if(CampSite.burning(c,CampSite.layoutOf(c)))this.campOut.set(l,key)}
     CampSite.purge()}
 }
 onWorld(()=>{GateFile.list=[]});

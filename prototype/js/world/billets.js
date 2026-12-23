@@ -13,7 +13,8 @@ class Billets{
     const D=['barracks','tavern','houses','hall','stable'].flatMap(k=>this.doors(k));this.nav=new MarchGround(o,[...men,...D,gateGoal(t)]);this.reach=this.nav.reachable(from);this.stood=Quarters.stood(t,o)}
   // (what kind of man he is here; what he rides, or is, a beast of the army's own: '' for a man on foot)
   kind(u){const o=this.o;return o.mapKind==='refugee'?'folk':u.type==='hero'||o===P&&u.character?stayFree(this.t)?'lead':'guest':u.character||u.row==='leader'?'lead':'foot'}
-  mount(u){return ST[u.type]?.beast?u.type:marchLook(u,this.o).mount||''}
+  static mountOf(u,o){return ST[u.type]?.beast?u.type:marchLook(u,o).mount||''}
+  mount(u){return Billets.mountOf(u,this.o)}
   // (the lots of a place: the barracks, the stable, the tavern, the hall, or the houses no shop is kept in, the nearest the hall first,
   // as many as its men may need: a house's door never seen before has its model made to be found)
   lots(k){const t=this.t,H=HoldSpots;if(k==='hall')return[lotCentre(t)];if(k==='barracks')return[H.barracks(t)];if(k==='stable')return[H.stable(t)];if(k==='tavern')return[H.housed(t).includes('tavern')?H.lotOf(t,'tavern'):null];
