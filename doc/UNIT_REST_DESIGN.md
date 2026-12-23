@@ -1,6 +1,6 @@
 # Where your men rest: each kind in its own place
 
-Status: **step 1, going in, is built** (2026-12-23; §7); steps 2 to 4 are not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
+Status: **steps 1 and 2, going in, staying and coming out, are built** (2026-12-23; §7, §8); steps 3 and 4 are not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
 
 **Words used here:** a **holding** is a hamlet, village, town, city, fort or castle; to **stay** is to take lodgings in one (`world/stay.js`); the **picket line** is a rope between stakes that horses are tied to.
 
@@ -55,7 +55,7 @@ Status: **step 1, going in, is built** (2026-12-23; §7); steps 2 to 4 are not. 
 |---|---|
 | Men drawn walking in | 80, as today |
 | Longest walk in | 12 s; anyone still on the street then goes in at the nearest door |
-| Horses drawn in a yard | 6 |
+| Horses drawn in a yard | 5 (was 6: the stable's own horse keeps a place) |
 | Horses drawn on a picket line | 8 |
 | Of your men about while you stay | 3 |
 | Holdings showing resting horses at once | Those near you, as the townsfolk are |
@@ -100,6 +100,21 @@ The owner, 2026-12-23: "Go with your recommendations first". Both suggestions be
 - **Speed of the walk:** it is quickened, up to three times, so the longest takes about 12 s; anyone still out after 30 s goes in at the nearest door.
 - **Checked:** all 24 holdings of one test world, in the 3D view: nobody stepped into a building on his way; all were in after 5 to 16 s. Suite `billets`.
 
-**Until step 2:** horses led in at the stable are not seen in its yard; a tied mount fades 3 s after the last man is in; an army coming out still starts at the hall's front.
-
 **Not in step 1:** a caravan's wagon goes where its men go, not to the market; people of a quest or an event still walk straight to the hall.
+
+## 8. Step 2 as built
+
+- **Where:** `world/quarters.js` (`Quarters`: what stands inside while an army rests), `world/gatefile.js` (`comeOut`, `outStep`), `gfx/stable3d.js` (`pens`, `lap`), numbers in `REST`.
+- **Your mounts stay in sight.** In the 3D view 5 stand in the stable's yard, led in by its gate; the stable's own horse makes room at the rail. The next 8 are tied in a line beside it, on clear ground, else between the houses off the road. Any more go in at the stable's door.
+- **In 2D** the stable has no yard, so they stand in the line.
+- **No stable:** 8 at most stay tied; the rest fade once all are in, as in step 1.
+- **Men about:** by day two by the barracks' door and one at a horse; by night one on watch. Only yours, not a lord's.
+- **Lords and companions** resting inside near you have their mounts out too, in the places yours leave.
+- **Never saved.** It is laid out again when a game is loaded, you come near, your men change or the view does.
+- **Coming out:** each man from his bed's door, each rider mounted from where his horse stood, one after another at a door. They walk round the buildings to their places in the march. Any still out after 14 s fade into their places.
+- **They meet where you stand,** which is by the hall in a holding with no gate, as before.
+- **For the world your army is out at once,** as it was: only what you see walks. A fight as they come out puts every man in his place.
+- **Leaving early:** those still going in turn back from where they are.
+- **Checked:** the test world's holdings in 3D and 2D: a place for mounts in every one, none in a building; all out in 1 to 8 s. By eye: a village by day and night, a hamlet, a city in both views. Suites `quarters`, `billets`, `barracks3d`.
+
+**Not in step 2:** nobody sits or grooms, they stand; not yet seen on a phone.

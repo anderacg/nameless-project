@@ -1,16 +1,16 @@
 'use strict';
 /* ---------- where each man of an army rests in a holding (the owner, 2026-12-23: "Can you make unit rest according to its type,
    right now all units walk into the building including mount units"; doc/UNIT_REST_DESIGN.md) ----------
-   Asked once as an army goes in (world/gatefile.js GateFile start): soldiers to the barracks, the nearest houses when its beds are
+   Asked once as an army goes in or comes out (world/gatefile.js GateFile), or is found inside (world/quarters.js): soldiers to the barracks, the nearest houses when its beds are
    full; a rider to the stable, out of the saddle there, and on foot to his bed; a lord, a companion, your hero to the hall (a paying
-   guest to the tavern). His mount is led in at the stable's door; with no stable it is tied on open ground before the barracks;
-   wolves and wargs are tied apart, and what fits no stable stands in the open (data/rest.js REST). Each man is given his legs,
-   {x, y, end}: end 'door': in at it (nx, ny the way it looks), fading; 'down': he dismounts there; 'tied': a mount stands there.
+   guest to the tavern). His mount is led into the stable's yard, or tied beside it; with no stable it is tied on open ground before the
+   barracks; wolves and wargs are tied apart, and what fits no stable stands in the open (data/rest.js REST). Each man is given his legs,
+   {x, y, end}: end 'door': in at it (nx, ny the way it looks), fading; 'down': he dismounts there; 'pass': on by it to the next; 'tied': a mount stands there.
    Each finds his own way there round the buildings (GateFile way) over the march's own ground (march.js MarchGround). A place no
    way leads to is passed over; with none left he goes to the hall's front, as all did before. Drawn only, nothing saved ---------- */
 class Billets{
-  constructor(o,t,men){this.o=o;this.t=t;this.kept=new Map();this.used=new Map();this.taken=new Set();this.houses=Math.ceil(men.length/REST.beds.houses)+REST.spare;
-    const D=['barracks','tavern','houses','hall','stable'].flatMap(k=>this.doors(k));this.nav=new MarchGround(o,[...men,...D,gateGoal(t)]);this.reach=this.nav.reachable(men[0])}
+  constructor(o,t,men,from=men[0]){this.o=o;this.t=t;this.kept=new Map();this.used=new Map();this.taken=new Set();this.houses=Math.ceil(men.length/REST.beds.houses)+REST.spare;
+    const D=['barracks','tavern','houses','hall','stable'].flatMap(k=>this.doors(k));this.nav=new MarchGround(o,[...men,...D,gateGoal(t)]);this.reach=this.nav.reachable(from);this.stood=Quarters.stood(t,o)}
   // (what kind of man he is here; what he rides, or is, a beast of the army's own: '' for a man on foot)
   kind(u){const o=this.o;return o.mapKind==='refugee'?'folk':u.type==='hero'||o===P&&u.character?stayFree(this.t)?'lead':'guest':u.character||u.row==='leader'?'lead':'foot'}
   mount(u){return ST[u.type]?.beast?u.type:marchLook(u,this.o).mount||''}
@@ -26,13 +26,31 @@ class Billets{
   // his bed's door: the first of his kind's places with a bed left; none, the hall's front
   bed(u){for(const k of REST.men[this.kind(u)])for(const d of this.doors(k)){const n=this.used.get(d)||0;if(n>=(REST.beds[k]||Infinity)||!this.ok(d))continue;this.used.set(d,n+1);return Billets.leg(d,'door')}
     return{...gateGoal(this.t),nx:0,ny:1,end:'door'}}
-  /* where mount kind m is left, {x, y, home}: a place of its own in a row before the stable (home: the stable's door it is led in
-     at after; null: it stays tied there, no stable here: on clear ground, no tree nor road, where the row has it), its kind's row
-     to one side (REST.side), side by side, their heads to the building */
-  tie(m){const X=REST,w=X.mounts[m]||'wild',S=this.doors('stable').find(d=>this.ok(d)),d=S||this.doors('barracks').find(d=>this.ok(d))||{...gateGoal(this.t),nx:0,ny:1},home=w==='stable'&&S?Billets.leg(S,'door'):null;let q=null;
-    for(let i=0,n=this.used.get(w)||0;i<X.look&&!q;i++,n++){const c=(n%5+1>>1)*(n%2?1:-1),a=(w==='pack'?X.side:w==='wild'?-X.side:0)+c*X.row,b=X.off+Math.floor(n/5)*X.deep,p={x:d.x+d.nx*b-d.ny*a,y:d.y+d.ny*b+d.nx*a};this.used.set(w,n+1);
-      if(home||i===X.look-1||this.ok(p)&&CampSite.tentOk(p.x,p.y))q=this.nav.snap(p,this.reach,this.taken)}
-    return q&&{x:q.x,y:q.y,nx:d.nx,ny:d.ny,home}}
+  // (a place of its own in the row of kind w before door d, its middle a px along: clear(x, y): only on ground it says is fit; hard:
+  // the last place tried, if none is)
+  row(w,d,a,clear,hard){const X=REST;for(let i=0,n=clear?0:this.used.get(w)||0;i<X.look;i++,n++){const c=(n%5+1>>1)*(n%2?1:-1)*X.row+a,b=X.off+Math.floor(n/5)*X.deep,p={x:d.x+d.nx*b-d.ny*c,y:d.y+d.ny*b+d.nx*c};if(!clear)this.used.set(w,n+1);
+      const last=!clear||hard&&i===X.look-1;if(!last&&!(this.ok(p)&&clear(p.x,p.y)&&this.free(p)))continue;const q=this.nav.snap(p,this.reach,this.taken);if(q&&(last||this.free(q)))return{x:q.x,y:q.y,nx:d.nx,ny:d.ny}}
+    return null}
+  // (no mount stands within r px of p; one more of place k, 'yard' or 'line', has room in this holding; it stands at q)
+  free(p,r=REST.row*.8){return !this.stood.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<r)}
+  room(k){return this.stood.filter(q=>q.place===k).length<REST[k]}
+  stand(q,place){this.stood.push(q={...q,end:'tied',place});return q}
+  // (room for a horse at (x, y) where no tent would go up, between a town's houses: off the road's band, nothing standing there)
+  static verge(x,y){const w=REST.row/2;return [-w,0,w].every(d=>(RoadBand.at(x+d,y)&63)<CAMP_SITE.road*63)&&!WorldArt.standing(x-w,y-w,x+w,y+1).some(e=>e.box[0]<=x+w&&e.box[2]>=x-w&&e.box[1]<=y+1&&e.box[3]>=y-w)}
+  // (a place on the line for one led to stable door d: to either side of it, else before the barracks; on clear ground, else on a verge;
+  // none left once none is found)
+  line(d){if(this.full||!this.room('line'))return null;const a=REST.side*.6,b=this.doors('barracks').find(d=>this.ok(d));for(const clear of [(x,y)=>CampSite.tentOk(x,y),Billets.verge])for(const [e,x] of [[d,-a],[d,a],[b,0],[b,a]]){const q=e&&this.row('line',e,x,clear);if(q)return this.stand(q,'line')}
+    this.full=true;return null}
+  /* where mount kind m is left: {x, y, nx, ny: the way its row's building looks, its head to it; place: 'line', it stays there ('':
+     no more room there); home: the legs it is led off by then: into the stable's yard, to the line beside it, or in at its door} */
+  tie(m){const X=REST,w=X.mounts[m]||'wild',S=this.doors('stable').find(d=>this.ok(d)),d=S||this.doors('barracks').find(d=>this.ok(d))||{...gateGoal(this.t),nx:0,ny:1};
+    if(w!=='stable'||!S){const q=this.row(w,d,w==='pack'?X.side:w==='wild'?-X.side:0,(x,y)=>CampSite.tentOk(x,y),true);return q&&this.stand(q,this.room('line')?'line':'')}
+    const q=this.row(w,d,0);if(!q)return null;const pen=this.room('yard')&&this.pens().find(p=>this.free(p,2)),l=!pen&&this.line(d);
+    q.home=pen?[Billets.leg(S,'pass'),{...this.stand(pen,'yard'),straight:true,gate:{x:S.x,y:S.y}}]:l?[l]:[Billets.leg(S,'door')];return q}
+  // (the stable's yard, as this view draws it: where a mount stands in it; none in 2D)
+  pens(){const l=HoldSpots.stable(this.t);return footView()===3&&typeof Stable3D!=='undefined'&&l&&Lots3D.own(this.t,l)==='stable'?Stable3D.pens(l):[]}
   // his legs
-  legs(u){const m=this.mount(u),q=m&&this.tie(m);if(ST[u.type]?.beast)return[q?{...q,end:'tied'}:this.bed(u)];const b=this.bed(u);return q?[{...q,end:'down'},b]:[b]}
+  legs(u){const m=this.mount(u),q=m&&this.tie(m);if(ST[u.type]?.beast)return q?q.home||[q]:[this.bed(u)];const b=this.bed(u);return q?[{...q,end:'down'},b]:[b]}
+  // where he comes out: mounted, from his mount's place; else his bed's door
+  from(u){const L=this.legs(u),q=L[0];return q.end==='down'?(q.home||[q]).at(-1):L.at(-1)}
 }

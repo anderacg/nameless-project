@@ -2,7 +2,7 @@
 
 class Stable3D extends Shop3D{
   static coats=['horse','horseW','horseB','chestnut','horseG'];
-  static track={x:7.4,y:4.55,centre:5.42,walk:4.2,rest:2.3};
+  static track={x:7.4,y:4.55,centre:5.42,walk:4.2,rest:2.3,pen:6.6};
   // The shelter occupies the rear third. Keep the rails and track in plot coordinates.
   point(x,y,z){return super.point(x,this.shelter?y*.72-4.77:y,z)}
   paint(f,u,v){
@@ -149,9 +149,23 @@ class Stable3D extends Shop3D{
     for(const x of [8.33,13.22])this.box(x-.24,x+.24,-2.98,.11,.17,2.09,'iron')
   }
   // Follow the painted oval, slowing to graze twice a lap. The map clock also stops the gait.
-  static horseAt(o,seconds,yaw){
-    const {c,s,phase}=o.paddock,p=o.mesh.position,T=Stable3D.track;
-    const u=(seconds/(T.walk+T.rest)+2*phase)%2,t=(u%1)*(T.walk+T.rest);
+  // Guests' mounts in the yard: the stable's own horse goes on to its place at the left rail and stays there.
+  static lap(o,seconds,guests){
+    const T=Stable3D.track,per=T.walk+T.rest,b=o.paddock,laps=seconds/per+2*b.phase-(b.lag||0);
+    if(!guests){b.held=null;return laps}
+    if(b.held==null){const n=2*Math.floor(laps/2)+(T.walk+.5*T.rest)/per;b.held=n<laps?n+2:n}
+    if(laps>b.held)b.lag=(b.lag||0)+laps-b.held;
+    return Math.min(laps,b.held)
+  }
+  // Where guests' mounts stand in lot l's yard, heads to the hay, the outer places first.
+  static pens(l){
+    const a=(l.yaw||0)*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+    const X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE,y=Stable3D.track.pen;
+    return [11.6,-11.8,2.4,-2.4,7].map(x=>({x:X+c*x-s*y,y:Y+s*x+c*y,nx:-s,ny:c}))
+  }
+  static horseAt(o,seconds,yaw,guests){
+    const {c,s}=o.paddock,p=o.mesh.position,T=Stable3D.track;
+    const u=Stable3D.lap(o,seconds,guests)%2,t=(u%1)*(T.walk+T.rest);
     const k=Math.min(1,t/T.walk),a=Math.PI*(Math.floor(u)+k-.1*Math.sin(2*Math.PI*k));
     const x=T.x*Math.cos(a),y=T.centre+T.y*Math.sin(a);
     // Cards are mirrored by the view from the north. Keep the approach heading while grazing.
@@ -161,8 +175,8 @@ class Stable3D extends Shop3D{
     const pose=k<1?figPose(step,true):t>T.walk+.35&&t<T.walk+T.rest-.35?1:0;
     return {x:p.x+c*x-s*y,y:p.z+s*x+c*y,lift:p.y+.14,pose,face:(right<0?-1:1)*(cos<0?-1:1)}
   }
-  static horse(o,ents,cam){
-    const {x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw);
+  static horse(o,ents,cam,guests){
+    const {x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw,guests);
     if(!inSight(x,y))return;
     ents.push({x,y,lift,top:true,f:()=>drawFig(figHorse(o.paddock.coat,pose,true),x-cam.x,y-cam.y,face,.86)})
   }

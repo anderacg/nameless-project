@@ -66,6 +66,18 @@ Kit.suite(({ok})=>{
           if(Math.abs(step)>.0001)facing&&=step*a.face*(Math.cos(view)<0?-1:1)>0
         }
         ok(inside&&facing&&rest&&poses.size===6,'horse follows its track, faces travel and stops to graze at yaw '+yaw)
+        // guests' mounts in the yard: it goes on, without a jump, to the left rail and stays there; then on from there
+        const pens=t.Stable3D.pens(stable),X=(stable.x+stable.n/2)*16,Y=(stable.y+stable.n/2)*16;
+        const own=p=>[(p.x-X)*dz-(p.y-Y)*dx,(p.x-X)*dx+(p.y-Y)*dz];
+        ok(pens.length===t.REST.yard&&pens.every(p=>Math.abs(own(p)[0])<13&&own(p)[1]>3&&own(p)[1]<12),
+          pens.length+' guests\' places lie inside the yard at yaw '+yaw);
+        let last=t.Stable3D.horseAt(o,1,0),jump=0,held=null;
+        for(let sec=1;sec<lap*3;sec+=.05){
+          const a=t.Stable3D.horseAt(o,sec,0,sec>lap*.7&&sec<lap*2.3);
+          jump=Math.max(jump,Math.hypot(a.x-last.x,a.y-last.y));last=a;
+          if(sec>lap*2.2&&sec<lap*2.25)held=held?held&&held.x===a.x&&held.y===a.y&&a:a
+        }
+        ok(jump<.6&&held,'the stable\'s own horse makes room for guests\' at yaw '+yaw+', '+jump.toFixed(2)+' px a step at most')
       }
       lots.lots.set(stable,o);lots.drop(stable)
     }
