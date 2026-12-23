@@ -135,12 +135,14 @@ class Flags3D extends PropInstances3D{
   }
   // (a flag on a spear of its own, len px long, in a marcher's hand at (x, y, z): leaned forward, its cloth under its head and
   //  trailing behind him; the px its head stands over his hand)
-  hold(b,Q,x,y,z,k,dir,len){
-    const H=FLAGS3D.held,a=Math.PI-dir,up=len*(1-H.grip),c=Math.cos(H.lean),s=Math.sin(H.lean),at=(up-H.head)*k,w=Math.max(k,FLAGS3D.thin);
-    this.matrix.makeRotationY(a).multiply(this.tilt.makeRotationZ(H.lean)).scale(this.scale.set(w,k,w)).setPosition(x,y,z);
+  hold(b,Q,x,y,z,k,dir,len,foot=null){
+    // (foot: it stands on the ground there, upright, his hand on it: rig3d.js plant)
+    const H=FLAGS3D.held,lean=foot==null?H.lean:0,y0=y;if(foot!=null)y=foot+len*H.grip*k;
+    const a=Math.PI-dir,up=len*(1-H.grip),c=Math.cos(lean),s=Math.sin(lean),at=(up-H.head)*k,w=Math.max(k,FLAGS3D.thin);
+    this.matrix.makeRotationY(a).multiply(this.tilt.makeRotationZ(lean)).scale(this.scale.set(w,k,w)).setPosition(x,y,z);
     this.put('spear|'+len);
     this.cloth(this.shape(b,Q),b.col,x+Math.cos(dir)*s*at,y+c*at,z+Math.sin(dir)*s*at,k,this.shown(a));
-    return c*up*k
+    return c*up*k+y-y0
   }
 }
 

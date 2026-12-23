@@ -11,6 +11,8 @@ const HERO_BODY={
   main:'float a=1.;vec3 transformed=position,tilt=lean;\n#include <skinbase_vertex>\n#include <skinning_vertex>\nvec3 at=(modelMatrix*vec4(transformed,1.)).xyz,root=modelMatrix[3].xyz-vec3(0.,lift,0.);'
 };
 
+// (s after his last blow till he stands at ease again in a fight)
+const HERO_EASE=1.5;
 // One rig per view. Only a change of equipment or appearance replaces its geometry.
 class Hero3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3){
@@ -79,13 +81,22 @@ class Hero3D{
     // (a blow from how he stood as it began, and back to how he stands; his legs his step's when he walks, his seat's when he rides)
     const b=p.clip?null:p.blow;if(b&&b.at!==this.blowAt){this.blowAt=b.at;this.from=this.rig.keep(this.from)}
     // (struck, or thrown back on his feet: his trunk and arms take it, and his feet if he stands: motion3d.js MOTION3D.hit, reel)
-    if(p.clip)this.rig.act(p.clip,p.t);else{this.pace(p);this.rig.pose(p);if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from);else if(p.hurt)Motion3D.play(this.rig,MOTION3D[p.hurt.kind][p.hurt.way],p.hurt.t,!p.move&&!S)}if(S)this.rig.straddle();
+    if(p.clip)this.rig.act(p.clip,p.t);else{this.pace(p);this.rig.pose(p);if(!S&&!p.attack&&!p.block&&!p.draw&&this.rig.twice)this.bear(p);this.calm(p,!b&&!S);if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from);else if(p.hurt)Motion3D.play(this.rig,MOTION3D[p.hurt.kind][p.hurt.way],p.hurt.t,!p.move&&!S)}if(S)this.rig.straddle();
     const t=footTilt(this.up,x,z,foot),q=(v,s)=>Math.round(v*s);
     this.body.U.lean.value.set(t?t[0]:0,t?t[1]:0,t?t[2]:0);
     // (what his shadow shows of him: the map drawn again when it changes, not at each breath)
-    this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4+(p.blow&&!p.clip?p.blow.t*8:0),12)*11.9+q(p.time||0,2)*.37+(p.hurt&&!p.clip?q(p.hurt.t,12)*2.3:0)+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
+    this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4+(p.blow&&!p.clip?p.blow.t*8:0),12)*11.9+q(p.time||0,2)*.37+q(this.eased||0,8)*9.1+(p.hurt&&!p.clip?q(p.hurt.t,12)*2.3:0)+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0);
     return true
   }
+  /* at ease as every soldier is (rig3d.js ease), a pole stood on the ground by him: come to it and out of it in GAIT.ease.t (p.rest:
+     he may; ok: he strikes no blow and rides nothing) */
+  calm(p,ok){
+    const now=performance.now()/1000,d=Math.min(.1,Math.max(0,now-(this.calmT??now)))/GAIT.ease.t,to=ok&&p.rest&&!p.move&&!p.hurt?1:0;this.calmT=now;
+    this.eased=reducedMotion()?to:Math.max(0,Math.min(1,(this.eased||0)+(to?d:-d)));if(!this.eased||!ok||p.hurt)return;
+    this.stood=this.rig.keep(this.stood);this.rig.act('idle',Units3D.idle(0));this.rig.mix(this.stood,1-this.eased)
+  }
+  // (a two-handed weapon in both his hands, going and on his guard: rig3d.js carry)
+  bear(p){const w=Math.sin(p.phase)*p.move;if(p.move<1)this.rig.carry('guard',p.run>.5?'run':'walk',p.move,w);else this.rig.carry('walk','run',p.run,w)}
   // (his step eased in as he sets off and out as he pulls up, and between his walk and his run: rig3d.js GAIT.ease)
   pace(p){
     const now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(this.paceT??now))),k=reducedMotion()?1:Math.min(1,dt*3/GAIT.ease.t),go=this.go||0,fast=this.fast||0;this.paceT=now;
@@ -95,11 +106,11 @@ class Hero3D{
   march(u,L,kit,dy,pose,cut,up=0){
     if(kit.flag||L.mount&&!mountLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,m=marchWalks(u)?1:0;
-    const torch=kit.torch>0,E=Units3D.steep(pose,(u.walk||0)/(4*WALK.foot*WALK.step));
+    const torch=kit.torch>0,far=this.stride(0)*k,E=Units3D.steep(pose,(u.walk||0)/far);
     const dir=u.dir??marchFacing(P),y=n.up+dy,S=L.mount?this.mounted(u,L,n.footX,y,n.footZ,k,dir,!!m,null,cut,0,up):null;if(L.mount&&!S)return false;
     this.place(L,n.footX,y,n.footZ,k,dir,S?{phase:0,attack:0,block:0,draw:0,hit:0,cut,clip:'seat',t:S.t}:{
-      move:m,run:0,phase:(u.walk||0)*Math.PI/(2*WALK.foot*WALK.step),time:reducedMotion()?0:Time.t,
-      hit:0,attack:0,block:0,draw:0,cut,...E
+      move:m,run:0,phase:(u.walk||0)*2*Math.PI/far,time:reducedMotion()?0:Time.t,
+      hit:0,attack:0,block:0,draw:0,cut,rest:!E,...E
     },torch,S);
     if(torch){
       this.rig.flame.getWorldPosition(this.point);
@@ -109,6 +120,8 @@ class Hero3D{
     }
     return true
   }
+  // (the ground a stride of his covers, figure px (rig3d.js strides): his feet keep to it; not dressed yet, his sprite's)
+  stride(run){return this.rig?this.rig.strides[run]:4*UNIT_STEP}
   // In a fight (render.js drawUnitAt), cut the water up him.
   fight(u,moved,pose,hit,cut){
     const L=u.inMelee?sidearmLook(u):unitLook(u);
@@ -117,9 +130,11 @@ class Hero3D{
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
     const H=Units3D.hurt(u,Number.isFinite(B.aim)?B.aim:u.face<0?Math.PI:0),hurt=H?(this.hurt||(this.hurt={})):null;if(H){hurt.kind=H.kind;hurt.way=H.way;hurt.t=H.t}
+    const run=moved&&u.spdNow>u.s.spd*.75?1:0;
     return this.stand(u,L,{
-      move:moved?1:0,run:moved&&u.spdNow>u.s.spd*.75?1:0,phase:(u.walkPhase||0)*Math.PI/2,time:reducedMotion()?0:B.t,
-      attack,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut,hurt
+      move:moved?1:0,run,phase:(u.walkPhase||0)*UNIT_STEP*2*Math.PI/this.stride(run),time:reducedMotion()?0:B.t,
+      // (at ease between fights: a while after his last blow)
+      attack,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut,hurt,rest:!attack&&!block&&!draw&&!hit&&(u.atkAt==null||B.t-u.atkAt>HERO_EASE)
     })
   }
   // Knocked down, the way he goes (stagger.js), and up again.

@@ -12,6 +12,8 @@ const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,size:20};
 const UNIT_SPOT={hand:0,flame:3,back:6,size:9};
 // (a body's options (UnitStore body): a torch in his off hand; his weapon left off; his weapon left off, held as if it were there)
 const UNIT_TORCH=1,UNIT_UNARMED=2,UNIT_EMPTY=4;
+// (figure px to a step of a man's walk as his sprite's frames count them: render.js WALK, a fight's walkPhase; four to a stride)
+const UNIT_STEP=WALK.foot*WALK.step*WALK.field;
 // (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
 const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',knee:'kneel',reel:'stun'},UNIT_FALL={back:'fall:back',over:'fall:face',knees:'fall:side'};
 /* struck (hit s) or thrown back on his feet (reel s): the stances it is, by the way it throws him (rig3d.js act, motion3d.js
@@ -132,14 +134,14 @@ function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&Worl
 class Units3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
-    this.way=new WeakMap();this.paces=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
+    this.way=new WeakMap();this.paces=new WeakMap();this.turns=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
   }
   // (this scene's flags, its men's and those planted in it: gfx/flags3d.js; made when the first is asked for)
   get flags(){return this._flags||(this._flags=new Flags3D(this.V,this.scene,this.U,this.cam))}
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
     const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
-    this._flags?.begin();this.n=0;this.sig=0;this.clock=performance.now()/1000;this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
+    this._flags?.begin();this.n=0;this.sig=0;{const now=performance.now()/1000;this.dt=Math.min(.1,now-(this.clock||now));this.clock=now}this.most=this.least=0;this.tris=0;this.on=Q.on&&!!this.V.r?.capabilities?.vertexTextures&&px>=Q.cards;this.plain=px<Q.plain||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
     if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
@@ -237,12 +239,11 @@ class Units3D{
     if(!this.on||!unitLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,go=marchWalks(u),w=heldWeapon(L),pole=!!w&&holdKind(w)==='pole'&&w!=='javelin',torch=G.torch>0;
     const v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:Units3D.sheathed(w));
-    const t=(u.walk||0)/(4*WALK.foot*WALK.step)+(u.id||0)*.25,arms=pole&&SHOULDER.on?'march':'walk';
-    let low='idle',lt=Time.t*.43+(u.id||0)*.37,high='idle',ht=lt,tip=0;
+    const t=(u.walk||0)/this.stride(L,v,k)+(u.id||0)*.25,arms=pole&&SHOULDER.on?'march':'walk';
+    let low='idle',lt=Units3D.idle(u.id),high='idle',ht=lt,tip=0;
     const E=Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
     if(E){low=E.clip;high=pole&&pose<=26?arms:low;lt=ht=E.t;tip=E.lean}
     else if(pc){low=pc;high=arms==='walk'?pc:arms;lt=ht=t}
-    else if(G.bare)high='march',ht=0;
     if(reducedMotion()&&!go)lt=ht=0;
     const dir=u.dir??marchFacing(o);
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);
@@ -261,13 +262,24 @@ class Units3D{
     const way=Stagger.way(u),p=Stagger.phase(u),q=Stagger.ez(Math.min(p.a,p.r)),reel=way==='reel';
     return{clip:way==='back'&&p.sd>0?'fall:face':UNIT_DOWN[way],t:reel?B.t*.8:q,lean:reel?p.sd*STAGGER.fall.lean*q:0,back:p.sd*STAGGER.fall.back*q}
   }
+  /* the ground a stride of his covers, k of his figure's px (rig3d.js strides), walking or running: his legs go round once in it,
+     so his feet keep to the ground he treads. A rider's and a beast's are their own (beast3d.js gait); his body not made yet, as
+     his sprite's */
+  stride(L,o,k,run){const b=L.beast||L.mount?null:this.store.body(L,o);return (b?b.stance.rig.strides[run?1:0]:4*UNIT_STEP)*k}
+  // (one no march turns (a watchman on his beat) turned to the way he goes, never snapped: WORLD3D.units.turn rad a second)
+  turned(m,to){
+    let s=this.turns.get(m);const now=this.clock;if(!s){this.turns.set(m,s={d:to,t:now});return to}
+    let a=(to-s.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;const r=WORLD3D.units.turn*Math.min(.1,Math.max(0,now-s.t));s.t=now;return s.d+=Math.max(-r,Math.min(r,a))
+  }
+  // (how far through his round at ease one is, each his own: rig3d.js STAND)
+  static idle(id){return reducedMotion()?0:(B?B.t:Time.t)/STAND.t+(id||0)*.37}
   // (a sword or an axe is not in his hand on the map: marchgear.js SHEATH)
   static sheathed(w){return w&&SHEATH.on&&!SHEATH.show&&SHEATH.kinds.includes(w)?UNIT_UNARMED:0}
   // One of a holding's watch, on its walls or before its houses (world/wallwatch.js draw), at night with his torch.
   watch(m){
     const n=World3D.now,L=!m.inside&&n&&this.on?marchLook(m,m.w.o):null;if(!unitLooks(L))return false;
-    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,t=(m.walk||0)/(4*WALK.foot*WALK.step),low=m.walking?'walk':'idle',lt=m.walking?t:reducedMotion()?0:Time.t*.43+(m.id||0)*.37;
-    if(!this.put(L,(tl?UNIT_TORCH:0)|Units3D.sheathed(w),n.footX,n.up+this.line(m.z||0),n.footZ,k,m.dir,low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
+    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,v=(tl?UNIT_TORCH:0)|Units3D.sheathed(w),t=(m.walk||0)/this.stride(L,v,k),low=m.walking?'walk':'idle',lt=m.walking?t:Units3D.idle(m.id);
+    if(!this.put(L,v,n.footX,n.up+this.line(m.z||0),n.footZ,k,this.turned(m,m.dir),low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
     if(tl){const P=this.spot(UNIT_SPOT.flame),F=World3D.fires;F.burn(P.x,P.y,P.z,m.id,tl,k*.55);F.light(P.x,P.y,P.z,m.id,T.light,tl*Math.min(T.glow,T.band/Math.max(1,m.w.torches)))}
     return true
   }
@@ -278,8 +290,8 @@ class Units3D{
   fight(u,moved,cl,hit,cut){
     const L=modelLook(u);if(!this.on||!unitLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
-    const t=(u.walkPhase||0)/4+(u.v||0)*.25,dir=this.faces(u,moved,shoots),hurt=Units3D.hurt(u,dir,rl),pc=L.beast||L.mount?null:this.pace(u,moved,run);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
-    if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(run?'run':'walk');else if(pc)low=pc;else{low='idle';lt=reducedMotion()?0:B.t*.43+(u.id||0)*.37}
+    const t=(u.walkPhase||0)*UNIT_STEP/this.stride(L,0,1,run)+(u.v||0)*.25,dir=this.faces(u,moved,shoots),hurt=Units3D.hurt(u,dir,rl),pc=L.beast||L.mount?null:this.pace(u,moved,run);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
+    if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(run?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
     else if(dk){high=dk==='dodge'?'guard':u.defH==='low'?'block:low':'block:high';const s=Math.sin((B.t-u.defAt)/DEFENCE.anim*Math.PI);if(dk==='dodge'&&u.defV!=='side'){tip-=.18*s;dx-=2*s}else if(dk==='dodge')side=(u.id&1?2:-2)*s;else if(u.defV==='push')dx-=2*s}
@@ -377,7 +389,7 @@ class Units3D{
     const L=s.who,n=World3D.now,T=ctx.__tape,m=T?.m;if(!L||!n||!this.on||!unitLooks(L)||m[1]||m[2])return false;
     const b=this.store.body(L,0);if(!b||L.mount&&!this.store.body(mountLook(L),0))return false;
     const k=figK()*sc*Math.abs(m[0]),dx=m[0]*X+m[4],dz=m[3]*Y+m[5],p=s.pose||0,walk=p>=2&&p<=5,blow=p>=6&&p<=14,yard=my!=null&&dz<-1.5,right=face*(m[0]<0?-1:1)>0,rise=this.V.rise,
-      clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:s.act||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:s.act?1:reducedMotion()?0:Time.t*.43+(id||0)*.37,
+      clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:s.act||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:s.act?1:Units3D.idle(id||X*.013+Y*.017),
       x=n.footX+dx,z=n.footZ+(yard?0:dz),y=n.up+(yard?-dz*Math.sqrt(1-rise*rise)/rise:Math.abs(dx)+Math.abs(dz)>2?this.up(x,z)-this.up(n.footX,n.footZ):0);
     const dir=this.goes(b,mx??x,my??z,right,walk);
     // (a horse, or one riding: its stride by the ground it covers)
@@ -385,7 +397,9 @@ class Units3D{
       const step=BEASTS3D[L.mount?mountKind(L):L.beast].step,f=this.crowd[this.nc-1],go=walk?f.pace>.5*k?['trot',f.go/(step[1]*k)]:['walk',f.go/(step[0]*k)]:[L.beast&&s.act||'idle',reducedMotion()?0:Time.t*.3+(id||0)*.37+mx*.11];
       return L.mount?this.beasts.ride(L,0,x,y,z,k,dir,go[0],go[1],0,blow?clip:'seat',blow?t:go[1],0,cut):this.beasts.put(L,x,y,z,k,dir,go[0],go[1],0,cut)
     }
-    if(!this.put(L,0,x,y,z,k,dir,clip,t,clip,t))return false;
+    // (on foot: his stride by the ground he covers too, not his picture's four steps, so he walks as a marcher does)
+    const go=walk?this.crowd[this.nc-1].go/(b.stance.rig.strides[0]*k)+(id||0)*.25:t;
+    if(!this.put(L,0,x,y,z,k,dir,clip,go,clip,go))return false;
     if(cut)this.wade(this.line(cut*k));return true
   }
   /* the way one of the map's people faces: the way he has walked since the last frame's nearest of his body (b); standing, to the side
@@ -395,14 +409,14 @@ class Units3D{
     for(let i=0;i<this.nf;i++){const f=was[i],d=Math.abs(f.x-x)+Math.abs(f.z-z);if(f.b===b&&d<e){e=d;o=f}}
     const f=now[this.nc]||(now[this.nc]={});this.nc++;f.b=b;f.x=o?o.x:x;f.z=o?o.z:z;f.d=o?o.d:side;f.w=o?o.w:side;const far=o?Math.hypot(x-o.px,z-o.pz):0;f.go=(o?o.go:0)+far;f.pace=o?o.pace+(far-o.pace)*.1:0;f.px=x;f.pz=z;
     if(!walk)f.w=Math.cos(f.d)*Math.cos(side)<-.2?side:f.w;else if(Math.hypot(x-f.x,z-f.z)>.7){f.w=Math.atan2(z-f.z,x-f.x);f.x=x;f.z=z}
-    let a=(f.w-f.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;return f.d+=Math.max(-.3,Math.min(.3,a))
+    let a=(f.w-f.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;const m=Math.min(.3,WORLD3D.units.turn*this.dt);return f.d+=Math.max(-m,Math.min(m,a))
   }
   // (the flag of the man last put, a model by him (gfx/flags3d.js): b his army's banner in sizes Q (marchgear.js BATTLE_BANNER,
-  //  MARCH_BANNER), at his back, or pole (the weapon it stands for: MARCH_GEAR.pole) on a spear of its own in his hand; its top on his
+  //  MARCH_BANNER), at his back, or pole (the weapon it stands for: MARCH_GEAR.pole) on a spear of its own in his hand; stood on the ground by him while he stands; its top on his
   //  picture's card ([across, up]: onCard), for the mark over it)
-  flag(b,Q,pole){
+  flag(b,Q,pole,stands){
     const w=pole?UNIT_SPOT.hand:UNIT_SPOT.back,P=this.spot(w),dir=Math.atan2(this.c,this.s),F=this.flags;
-    const h=pole?F.hold(b,Q,P.x,P.y,P.z,this.k,dir,WPN[(MARCH_GEAR.pole[pole]||['spear'])[0]][0]+Q.pole):F.carry(b,Q,P.x,P.y,P.z,this.k,dir),C=this.onCard(w);
+    const h=pole?F.hold(b,Q,P.x,P.y,P.z,this.k,dir,WPN[(MARCH_GEAR.pole[pole]||['spear'])[0]][0]+Q.pole,stands?this.data[this.j+1]:null):F.carry(b,Q,P.x,P.y,P.z,this.k,dir),C=this.onCard(w);
     C[1]+=h*this.V.rise;return C
   }
 }
