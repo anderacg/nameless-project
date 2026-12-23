@@ -114,18 +114,19 @@
     millWheel(name,u,v,z,r,mat,dv){return PX.ROTORS.on?this.rotor('wheel',[u,v],z,r,{rim:mat||'plank',spoke:'timber',hub:'iron'},dv):this.wheel(name,u,v,z,r,mat,dv)}
     // a cut-out standing in the plane v..v+dv (a wheel, sails, a sign, a ladder; dv 1 unless said): rows top to bottom, a material a
     // letter, each run of a row one thin box (u0 its left, z0 its foot); x.alongV stands it in the plane u..u+dv instead, its rows along v;
-    // x.top false leaves the runs' tops off (a wheel: its spokes' tops would fill its gaps from above)
+    // x.top false leaves the runs' tops off (a wheel: its spokes' tops would fill its gaps from above); x.sm: what its boxes stand
+    // for ({k:'wheel'|'beam', mat}), which the 3D view lays as itself, round or straight (gfx/rounds3d.js)
     cut(name,u0,v,z0,rows,mats,x){const dv=x&&x.dv||1,av=x&&x.alongV,top=!(x&&x.top===false);rows.forEach((r,i)=>{const z=z0+rows.length-1-i;for(let c=0;c<r.length;){const ch=r[c];if(!mats[ch]){c++;continue}let e=c;while(e<r.length&&r[e]===ch)e++;
-      this.box(name+i+'_'+c,av?[v,v+dv]:[u0+c,u0+e],av?[u0+c,u0+e]:[v,v+dv],[z,z+1],mats[ch],{thin:true,fine:true,top});c=e}});return this}
+      this.box(name+i+'_'+c,av?[v,v+dv]:[u0+c,u0+e],av?[u0+c,u0+e]:[v,v+dv],[z,z+1],mats[ch],Object.assign({thin:true,fine:true,top},x&&x.sm&&{sm:x.sm}));c=e}});return this}
     // a beam from a to b ([u, v, z] each), t px square (2 unless said): a box a step along it (a vertical or level run one box), so it
     // reads from every side (a headframe's legs, a crane's jib, braces)
-    beam(name,a,b,mat,t){t=t||2;const h=t/2,d=[0,1,2].map(k=>b[k]-a[k]),n=Math.max(1,Math.ceil(Math.max(...d.map(Math.abs)))),pt=i=>[0,1,2].map(k=>Math.round(a[k]+d[k]*i/n)),bx=(p,q)=>
-        this.box(name+'_'+this.parts.length,[Math.min(p[0],q[0])-h,Math.max(p[0],q[0])+h],[Math.min(p[1],q[1])-h,Math.max(p[1],q[1])+h],[Math.min(p[2],q[2]),Math.max(p[2],q[2])+t],mat,{top:true,fine:true});
-      if(d.filter(x=>Math.abs(x)>.01).length<=1)return bx(pt(0),pt(n));
+    beam(name,a,b,mat,t){t=t||2;const h=t/2,sm={k:'beam',mat},d=[0,1,2].map(k=>b[k]-a[k]),n=Math.max(1,Math.ceil(Math.max(...d.map(Math.abs)))),level=d.filter(x=>Math.abs(x)>.01).length<=1,pt=i=>[0,1,2].map(k=>Math.round(a[k]+d[k]*i/n)),bx=(p,q)=>
+        this.box(name+'_'+this.parts.length,[Math.min(p[0],q[0])-h,Math.max(p[0],q[0])+h],[Math.min(p[1],q[1])-h,Math.max(p[1],q[1])+h],[Math.min(p[2],q[2]),Math.max(p[2],q[2])+t],mat,Object.assign({top:true,fine:true},level?null:{sm}));
+      if(level)return bx(pt(0),pt(n));
       let s=pt(0),l=s;for(let i=1;i<=n;i++){const p=pt(i);if(p[0]===s[0]&&p[1]===s[1]){l=p;continue}bx(s,l);s=l=p}bx(s,l);return this}
     // a wheel standing in the plane v..v+dv round (u, z): its rim (mat), dark spokes and an iron hub
     wheel(name,u,v,z,r,mat,dv){const n=Math.ceil(r),rows=[];for(let j=n;j>=-n;j--){let s='';for(let i=-n;i<=n;i++){const d=Math.hypot(i,j);s+=d<.8?'i':Math.abs(d-r)<(r>=4?.6:.75)?'w':d<r&&(i===0||j===0||(r>=6&&Math.abs(Math.abs(i)-Math.abs(j))<.5))?'s':'.'}rows.push(s)}
-      return this.cut(name,u-n-.5,v,z-n,rows,{w:mat||'timber',s:'timber',i:'iron'},{dv:dv||1,top:dv>1?false:true})}
+      return this.cut(name,u-n-.5,v,z-n,rows,{w:mat||'timber',s:'timber',i:'iron'},{dv:dv||1,top:dv>1?false:true,sm:{k:'wheel',mat:mat||'timber'}})}
     // rails on timber sleepers, flat on the ground, from a to b along u (or v), centred on c across
     rails(n,a,b,c,au){for(let k=a;k<b;k+=3)this.box(n+'s'+k,au?[k,k+1]:[c-3,c+3],au?[c-3,c+3]:[k,k+1],[0,1],'timber',{thin:true,flat:true,top:true});
       for(const s of [-2,2])this.box(n+'r'+s,au?[a,b]:[c+s-.5,c+s+.5],au?[c+s-.5,c+s+.5]:[a,b],[0,1],'iron',{thin:true,flat:true,top:true});return this}

@@ -557,7 +557,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         box(F,G,{name:p.name||'chimney',wall:p.mat||'stone',top:true,topMat:'iron',cap:true},{U0,U1:Math.max(U0+1,G.U(cu+h)),V0,V1:Math.max(V0+1,G.V(cv+hd)),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])})}
       // (each face its building, the part's dw or its roof's box's: for the tests and the game to tell its buildings' pixels)
       const dw=p.dw!=null?p.dw:p.on?(parts.find(q=>q.name===p.on)||{}).dw:undefined;
-      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(p.ghost)F[i].ghost=true;if(p.free)F[i].free=freeKey(p)}}
+      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(p.ghost)F[i].ghost=true;if(p.sm)F[i].sm=p.sm;if(p.free)F[i].free=freeKey(p)}}
     return{F,G,yaw,parts,base,beds}}
   // how much room it takes on screen (its points' extent)
   function extent(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const f of F)for(const p of f.P){const y=p[1]-p[2];if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(y<y0)y0=y;if(y>y1)y1=y}return[x1-x0,y1-y0]}

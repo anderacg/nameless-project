@@ -22,6 +22,9 @@ const MENU_ART={seed:7,horizon:.34,
   ground:{far:'#3a3248',dark:'#1c2422',hill:'#2e3936',hill2:'#36423a',lit:'#5c5640',vale:'#2a3431',meadow:'#33402f',rock:'#18161e',rock2:'#221e28',rockLit:'#6a4434',
     fields:[['#b08c3e','#94742e'],['#7c8a3c','#66742e'],['#8a6a40','#74563a']],hedge:'#1c2420',road:'#4e3f35',roadLit:'#7a5e44'},
   water:{deep:'#2e2a50',bank:'#14121c',glint:['#fff0b0','#ffc070']},
+  // the windmill: its tower's height and half width at its foot and under its cap, its cap's height; its sails' length and
+  // width, pictures a quarter turn, turns a second
+  mill:{h:22,foot:6.4,head:4,cap:6,sail:13,cloth:3.4,frames:14,spin:.05,stone:['#c9c0ae','#aaa090','#857c70','#5e574f'],roof:['#a8603a','#7c4228','#54301f'],spar:'#4a3222',canvas:['#e6dabc','#b8a684']},
   smoke:'#5e5668',fire:['#fff6c0','#ffd04a','#f2822a','#b8361e'],army:'#a83232',camp:'#44503e',dragon:'#211019'};
 const MenuArt=(()=>{
   const A=MENU_ART,hx=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)],mix=(a,b,t)=>PX.mix(a,b,Math.max(0,Math.min(1,t)));
@@ -56,6 +59,22 @@ const MenuArt=(()=>{
   const BANNER_TREE=['..#..#..#..','#..#.#.#..#','.#..###..#.','..##.#.##..','....###....','.....#.....','.....#.....','.....#.....','....###....','...#.#.#...','..#..#..#..','.#..#.#..#.','#..#...#..#','###########'];
   /* (your hero in front, seen from behind, looking out over the land: hooded, a fur collar, the long cloak with the white tree on
      it, lit on the side toward the fire (west); his sword at his side. 30 x 54) */
+  /* the windmill (the owner, 2026-12-23: "weird blocky looking for circle or arch e.g. wheels, windmill"; it was the engine's model,
+     its sails as broad as its house): a tapering round tower of stone under a cap, its door and a lit window, painted from the side
+     its light comes; and its four sails at the i-th of a quarter turn's pictures, a thin spar each with cloth on a lattice behind it */
+  let TOWER=null;const SAILS=[];
+  function millTower(){if(TOWER)return TOWER;const K=A.mill,W=Math.ceil(K.foot+2)*2+1,H=K.h+K.cap,cx=W>>1;
+    TOWER=PX.canvas(W,H,g=>{const P=PX.paint(g);
+      for(let y=0;y<K.h;y++){const r=K.head+(K.foot-K.head)*y/(K.h-1),n=Math.round(r);for(let x=-n;x<=n;x++){const s=x/r,t=(s>.45?0:s>-.15?1:s>-.7?2:3),j=y%4===3||(x+(y>>2)%2*2+20)%5===0&&t<3;P.px(K.stone[Math.min(3,t+(j?1:0))],cx+x,K.cap+y)}}
+      for(let y=0;y<K.cap;y++){const n=Math.round((K.head+1.4)*Math.sqrt(1-((K.cap-1-y)/K.cap)**2));for(let x=-n;x<=n;x++)P.px(K.roof[x>n*.3?0:x>-n*.5?1:2],cx+x,y)}
+      P.rect('#2a1c16',cx-1,H-6,3,6);P.px('#2a1c16',cx,H-7);P.rect('#1c1618',cx,H-13,1,2)});
+    TOWER.windows=[[cx,H-13,1,2]];return TOWER}
+  function sailsAt(i){if(SAILS[i])return SAILS[i];const K=A.mill,R=K.sail+1;
+    return SAILS[i]=PX.canvas(R*2+1,R*2+1,g=>{const P=PX.paint(g);
+      for(let y=-R;y<=R;y++)for(let x=-R;x<=R;x++)for(let k=0;k<4;k++){const a=(k+i/K.frames)*Math.PI/2,c=Math.cos(a),s=Math.sin(a),al=x*c+y*s,ac=y*c-x*s;if(al<-.5||al>K.sail)continue;
+        if(Math.abs(ac)<.62){P.px(K.spar,R+x,R+y);break}
+        if(ac>0&&ac<K.cloth&&al>3.4){P.px(K.canvas[ac>K.cloth-1||Math.round(al)%3===0?1:0],R+x,R+y);break}}
+      P.rect(K.spar,R-1,R-1,3,3)})}
   function heroBack(){const W=30,H=54,c=PX.canvas(W,H),g=c.getContext('2d', { willReadFrequently: true }),P=PX.paint(g),T=BANNER_TREE,O='#0c0a0d',cx=14;
     // (the cloak, widening to a ragged hem; the folds; its western edge in the firelight)
     for(let y=12;y<=45;y++){const t=(y-12)/33,hw=Math.round(7+t*6),fold=x=>((x-cx)*3+y*0)%5===0;for(let x=cx-hw;x<=cx+hw;x++){if(y>=44&&PX.hash(x,y,5)>.5)continue;
@@ -155,7 +174,7 @@ const MenuArt=(()=>{
       const c=PX.centreModel({tier:'castle',people:'human',seed:2,yaw:0,env:'grass'}),cy=h.y+4;put(dusk(c.img,fy(cy),1,c.windows),h.x,cy);if(c.flag)this.flags.push([h.x-c.img.width/2+c.flag[0],cy-c.img.height+c.flag[1],6]);
       for(const [type,dx,dy,s] of [['townhouse',-36,8,1],['cottage',-56,16,2],['townhouse',34,10,3],['cottage',54,18,4],['chapel',-20,20,1],['cottage',16,24,5],['townhouse',-2,30,6]]){
         const m=PX.buildingModel({type,people:'human',seed:s,yaw:0,env:'grass'});put(dusk(m.img,fy(h.y+dy),1,m.windows),h.x+dx,h.y+dy)}
-      const mill=[this.u(.24),this.Y(.42)],wm=PX.buildingModel({type:'windmill',people:'human',seed:1,yaw:1,env:'grass'});put(dusk(wm.img,fy(mill[1]),1,wm.windows),mill[0],mill[1]);this.mill={x:Math.round(mill[0]-wm.img.width/2),y:Math.round(mill[1]-wm.img.height),rot:wm.rotors||[],f:fy(mill[1]),pics:new Map()};// (its sails drawn apart since 2026-11-08, turning over it: millSails)
+      const mill=[this.u(.24),this.Y(.42)],tw=millTower(),f=fy(mill[1]);put(dusk(tw,f,1,tw.windows),mill[0],mill[1]);this.mill={x:Math.round(mill[0]),y:Math.round(mill[1]-A.mill.h),f};// (its sails turning over it: millSails)
       // (pines in woods, where the land's own noise says, never on the water, the roads, the fields, the castle's ground, the camp's rocks)
       const wood=(x,y)=>vnoise(x,y*1.7,40,41)*.7+vnoise(x,y*1.7,14,42)*.3,ledge=this.u(.44);
       const free=(x,y)=>!(y<hz+4||this.wet(x,y)||this.wet(x-6,y)||this.wet(x+6,y)||this.near(x,y,this.road,10)||this.near(x,y,this.road2,9)||Math.abs(x-h.x)<h.w*.55&&y<h.y+34&&y>h.y-12||
@@ -189,8 +208,8 @@ const MenuArt=(()=>{
       {const img=this._dr||(this._dr=DRAGON.map(r=>rows(r,{'#':A.dragon}))),x=this.u(.62)+Math.sin(t*.06)*30,y=hz*.28+Math.sin(t*.2)*4;g.drawImage(img[Math.floor(t*1.3)%2],Math.round(x),Math.round(y))}
       for(const [x,y,n] of this.flags){P.rect('#2a2018',x,y-1,1,n+3);for(let i=0;i<n;i++)P.rect(i>n-2?'#8a2626':'#b83a32',x+1+i,y+Math.round(Math.sin(t*4+i*.9)*.7),1,Math.max(2,4-(i>n-2?1:0)))}
       this.banner(P,t);this.column(g,t);this.millSails(g,t);this.flame(g,P,t,F)}
-    // the windmill's sails turning (engine PX.rotorFrame, PX.ROTORS.spin), in the dusk's light as the mill is
-    millSails(g,t){const M=this.mill;if(!M)return;for(const r of M.rot){const f=PX.rotorFrame(r,.4+t*PX.ROTORS.spin[r.kind]*Math.PI*2);let d=M.pics.get(f.img);if(!d)M.pics.set(f.img,d=dusk(f.img,M.f,1));g.drawImage(d,M.x+f.ox,M.y+f.oy)}}
+    // the windmill's sails turning, in the dusk's light as the mill is
+    millSails(g,t){const M=this.mill,K=A.mill,d=dusk(sailsAt(Math.floor(t*K.spin*4*K.frames)%K.frames),M.f,1);g.drawImage(d,M.x-(d.width>>1),M.y-(d.height>>1))}
     // the camp's banner: dark cloth, the white tree on it, its tail ragged, waving
     banner(P,t){const p=this.pole,x0=p.x+2,y0=p.y-p.h+3,w=28,h=Math.min(46,Math.round(p.h*.4)),T=BANNER_TREE,tx=Math.round((w-T[0].length)/2),ty=Math.round(h*.18);
       for(let i=0;i<w;i++){const off=Math.round(Math.sin(t*2.4-i*.4)*1.4*(i/w)),len=h-(i%4===1?4:0)-((i*7)%5===0?2:0)-(i>w-4?(i-w+4)*2:0);

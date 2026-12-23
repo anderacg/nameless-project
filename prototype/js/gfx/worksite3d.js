@@ -99,6 +99,7 @@ class Worksite3D extends Site3D{
     const {x,y,w,d}=b;
     const rafters=new Set(),eaves=b.z+b.h;
     for(const f of plan){
+      if(f.sm)continue;// (wheels and slanted beams go up last, whole)
       if(f.part===b.name&&f.cls==='roof'&&cut>=eaves)this.rafters(f,cut,rafters);
       const part=Worksite3D.below(f,cut);
       if(!part)continue;

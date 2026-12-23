@@ -64,13 +64,13 @@ class MarketModel3D extends TimberModel3D{
   }
   wheel(z){
     const [dark,oak,gold]=this.wood,s=Math.sign(z);
-    const ring=(r,h)=>Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return [-.85+Math.cos(a)*r,2.74+Math.sin(a)*r,z+h*s]});
+    const ring=(r,h)=>Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return [-.85+Math.cos(a)*r,2.74+Math.sin(a)*r,z+h*s]});
     for(const [inner,outer,color] of [[2.13,2.53,oak],[2.53,2.74,this.iron]]){
       const a=ring(inner,-.28),b=ring(outer,-.28),c=ring(outer,.28),d=ring(inner,.28);
       this.belt(a,b,[color]);this.belt(b,c,[color]);this.belt(c,d,[color]);this.belt(d,a,[color])
     }
     const rim=ring(2.22,0);
-    for(let i=0;i<6;i+=2)this.beam(rim[i],rim[i+6],.29,gold);
+    for(let i=0;i<12;i+=4)this.beam(rim[i],rim[i+12],.29,gold);
     this.box(-.85,2.16,z,1.14,1.14,1,oak);
     this.box(-.85,2.45,z+s*.55,.58,.58,.21,dark)
   }
