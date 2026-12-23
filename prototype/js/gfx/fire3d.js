@@ -32,6 +32,18 @@ class Fixture3D extends PropBatch3D{
     this.drum(0,.6,-1.92,.38,2.54,.38,Fixture3D.iron);
     this.drum(0,2.42,-.85,.35,.48,.35,Fixture3D.iron,4,5.6)
   }
+  // A wall torch leans out from its plate. Its head is at the origin.
+  torch(){
+    const {iron,oak}=Fixture3D;
+    const ring=(r,y,z)=>Array.from({length:4},(_,i)=>{
+      const a=(i+.5)*Math.PI/2;
+      return [Math.cos(a)*r,y,z+Math.sin(a)*r]
+    });
+    this.drum(0,-3,-1.5,.62,1.3,.62,iron,4,.35);
+    this.belt(ring(.3,-2.5,-1.3),ring(.34,-.5,0),oak);
+    const cup=ring(.56,.1,0);
+    this.belt(ring(.46,-.55,0),cup,iron);this.face(iron[2],cup)
+  }
   brazier(){
     const {iron,brass}=Fixture3D;
     for(let i=0;i<3;i++){
@@ -198,6 +210,15 @@ class Fire3D extends PropInstances3D{
           this.light(x,y+7,z,id+i,R.r,b,true)
         }
       }
+    }
+  }
+  // A holding's wall torch (walltorches.js): its head at (x, y, z), turned the way its face looks.
+  torch(x,y,z,angle,id,lit){
+    const T=NIGHT_LIGHTS.torch;
+    this.add('torch',x,y,z,1,angle);
+    if(lit>0){
+      this.burn(x,y+.1,z,id,lit,T.flame);
+      this.light(x,y+1,z,id,T.r,lit*T.s,true)
     }
   }
   camp(x,y,z,seed,k=1){
