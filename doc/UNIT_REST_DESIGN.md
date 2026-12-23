@@ -1,6 +1,6 @@
 # Where your men rest: each kind in its own place
 
-Status: **a design, nothing built** (2026-12-23). The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
+Status: **step 1, going in, is built** (2026-12-23; §7); steps 2 to 4 are not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
 
 **Words used here:** a **holding** is a hamlet, village, town, city, fort or castle; to **stay** is to take lodgings in one (`world/stay.js`); the **picket line** is a rope between stakes that horses are tied to.
 
@@ -81,7 +81,25 @@ Status: **a design, nothing built** (2026-12-23). The owner: "Can you make unit 
 
 Each step can go live by itself. Step 1 alone fixes what the owner saw.
 
-## 6. For the owner to decide
+## 6. Decided
+
+The owner, 2026-12-23: "Go with your recommendations first". Both suggestions below stand.
 
 1. **Riders caught in camp by a surprise attack.** With their horses on the picket line, should they start the fight on foot and have to reach them? **Suggested: no, for now.** They start mounted, as today. It would make night attacks much harder on cavalry, which is a change of balance and not of looks.
 2. **Holdings with no stable.** Should resting there be worse for riders, or cost more? **Suggested: no.** The picket line is only how it looks.
+
+## 7. Step 1 as built
+
+- **Where:** `data/rest.js` (`REST`, all its numbers), `world/billets.js` (`Billets`: each man's place), `world/gatefile.js` (`GateFile`: walks them there). `REST.on=false` brings back the one shared point.
+- **Every army that is drawn man by man:** yours, a companion's, a lord's, patrols, caravans, refugees (these go to the houses).
+- **Beds:** the barracks takes 40, a house 12, then the next house; with no place left, the hall's front as before.
+- **Riders** get down before the stable, half a second each, and walk to their bed. The horse is then led in at the stable's door.
+- **No stable:** mounts are tied side by side before the barracks, on clear ground.
+- **Wolves and wargs** stand 48 px to one side of the horses; griffins, drakes and striders 48 px to the other.
+- **One way for each man,** not for each group as §4 has it: found as he sets off, so the work is spread over the time they file in.
+- **Speed of the walk:** it is quickened, up to three times, so the longest takes about 12 s; anyone still out after 30 s goes in at the nearest door.
+- **Checked:** all 24 holdings of one test world, in the 3D view: nobody stepped into a building on his way; all were in after 5 to 16 s. Suite `billets`.
+
+**Until step 2:** horses led in at the stable are not seen in its yard; a tied mount fades 3 s after the last man is in; an army coming out still starts at the hall's front.
+
+**Not in step 1:** a caravan's wagon goes where its men go, not to the market; people of a quest or an event still walk straight to the hall.

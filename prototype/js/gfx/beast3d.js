@@ -134,6 +134,12 @@ class Beasts3D{
     const d=this.heading(h,x,z,k,!!h.mv,h.face);
     return this.put(mountLook(L),x,y,z,k,d,G.clip,G.t,this.tilt(h,x,z,k,d))
   }
+  // (one on the map, led or tied: gfx/marchdraw.js drawMountAt)
+  led(m,L,cut){
+    const n=World3D.now;if(!this.men.on||!n||!mountLooks(L))return false;
+    const k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,G=this.gait(m,BEASTS3D[mountKind(L)],n.footX,n.footZ,k,!!m.walking);
+    return this.put(mountLook(L),n.footX,n.up,n.footZ,k,m.dir||0,G.clip,G.t,this.tilt(m,n.footX,n.footZ,k,m.dir||0),cut)
+  }
   /* one of the wild game, a pasture's or a camp's on the map (critterModel): q what it does (critters.js herdPose: how, up; go), face
      the side it looks to; a tame one, standing, grazes a while by its own beat */
   graze(who,L,q,cut,face){
