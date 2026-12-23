@@ -83,13 +83,34 @@ const WORLD3D={
   flat:{move:24,ms:300,live:{pad:8,most:.6,cut:.5}},
   // the water moving (gfx/water3d.js): px of it a map px (2: the art's own); its clock's speed, and where it wraps (s); bank: how far
   // off the bank (px) the waves begin and are whole; warp: how far they bend, px; waves: [its length px, its way x, y, how high, its
-  // speed]; steep: how much a wave tips the light; crest: [from which height a crest is, how lit it is, how dark a trough]; light:
-  // the crests' and the foam's colour; glint: streaks len px long, rate a second, that share of them lit, a their strength, sun: how
+  // speed]; steep: how much a wave tips the light; crest: [from which height a crest is, how lit it is, how dark a trough];
+  // glint: streaks len px long, rate a second, that share of them lit, a their strength, sun: how
   // much of the sun's light in them; shine: the sun's own mirror on the waves [how tight, how strong]; steps: its and the sky's shades, no smooth wash; sky: how much of it you see
-  // looking low (pow, a) and its tint by the hour's light; foam: at px off the bank, in and out by lap px, rate, a its strength, the
-  // line behind it back px off, b its strength
-  water:{on:true,px:2,speed:1,wrap:3600,bank:[1,9],warp:7,waves:[[11,.35,1,.42,1.3],[7.5,-.6,1,.3,1.7],[5,.9,.7,.18,2.2],[21,-.2,1,.3,.8]],steep:.8,crest:[.5,.16,.12],light:'vec3(.78,.9,.93)',
-    glint:{len:3,rate:.45,share:.05,a:.5,sun:.35},shine:[60,.4],steps:7,sky:{pow:2.2,a:.38,col:[.6,.76,.9]},foam:{at:1.2,lap:1.1,rate:1.1,a:.45,back:3.5,b:.14}},
+  // looking low (pow, a); foam: at px off the bank, in and out by lap px, rate, a its strength, the
+  // line behind it back px off, b its strength; bits: what floats on it (a biome's: look), each px across, a its strength, bank
+  // times as thick at the bank
+  /* look: the water by its biome (the owner, 2026-12-22: "based on biomes and their characteristics. Shader color can be
+     different"): light: its crests' and its foam's colour; sky: the sky's colour in it by the hour's light, skyA times as much of
+     it; tint: over the water as painted; swell, ripple: how high its swell (still water) and its ripples (running) of the
+     grassland's; glint: how much it glints of it; foam: its bank's foam of it; fleck, bits: the colour of what floats on it and
+     the share of its px with a bit (the frost's ice, the swamp's scum). The grassland's as the water was before.
+     run: running water. top: px a second the tiles' picture holds at most; speed: px a second a brook's, then a river's by its
+     width 1 to 3 (the painted streaks' own pace: WORLD_WAYS.river.flow); rapid: on its rapids; delta: times that in a delta's
+     channel; fall: a brook quicker by [that share a level it drops to its next tile, at most that much], white by its third a
+     level; big: how big a water a brook, then each width is (0 to 1), lake, pond: a lake and what lies on the land (a pool, a
+     moat; the sea 1); calm: a still water of no size's swell of the sea's; reach: tiles of land beside it that are its water
+     too; cyc: s a ripple is carried before it starts again; scale: its ripples' fineness, the smallest water's and the
+     biggest's, across the current; long: times that along it (a ripple so much longer than wide); bank: px off the bank they begin and are whole; crest: [from
+     which height a ripple's crest is, how lit, under which its trough, how dark]; white: the same crest on white water
+     [from, how lit], its ripples that much finer; spark: times the glints on the smallest; foam: its bank's foam of still water's */
+  water:{on:true,px:2,speed:1,wrap:3600,bank:[1,9],warp:7,waves:[[11,.35,1,.42,1.3],[7.5,-.6,1,.3,1.7],[5,.9,.7,.18,2.2],[21,-.2,1,.3,.8]],steep:.8,crest:[.5,.16,.12],
+    glint:{len:3,rate:.45,share:.05,a:.5,sun:.35},shine:[60,.4],steps:7,sky:{pow:2.2,a:.38},foam:{at:1.2,lap:1.1,rate:1.1,a:.45,back:3.5,b:.14},bits:{px:1,a:.8,bank:2.2},
+    look:{grass:{light:[.78,.9,.93],sky:[.6,.76,.9],skyA:1,tint:[1,1,1],swell:1,ripple:1,glint:1,foam:1,fleck:[0,0,0],bits:0},
+      frost:{light:[.9,.95,1],sky:[.76,.84,.94],skyA:1.2,tint:[.93,.98,1.05],swell:.6,ripple:.75,glint:.6,foam:.8,fleck:[.86,.93,1],bits:.022},
+      desert:{light:[.98,.93,.76],sky:[.58,.84,.82],skyA:.85,tint:[1.06,1.02,.9],swell:.8,ripple:1,glint:1.9,foam:.6,fleck:[0,0,0],bits:0},
+      swamp:{light:[.6,.66,.46],sky:[.4,.5,.38],skyA:.6,tint:[.86,.95,.8],swell:.25,ripple:.4,glint:.3,foam:.2,fleck:[.34,.44,.2],bits:.09}},
+    run:{top:14,speed:[7,6.5,5.2,4],rapid:11,delta:.6,fall:[.08,.6,.1],big:[0,.35,.7,1],lake:.55,pond:.3,calm:.5,reach:1,cyc:2.6,scale:[.9,.5],long:.22,bank:[.3,1.8],
+      crest:[.13,.2,.13,.1],white:[.03,.5,.8],spark:2.5,foam:.5}},
   waterline:{wash:2.5,period:3.6,spread:3.5,eddy:2.7,foam:.54,ripple:.38},
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
@@ -405,7 +426,7 @@ class View3D{
       as drawn, not lit nor veiled, a fight's ground marks (marks, laid over markR: Marks3D). Was a second mesh on the same land,
       blended over it: every px of the ground shaded twice) */
   relief(m,sh,fill,R){const T=THREE,BD=WORLD3D.bed,DP=WORLD3D.shade.men.deep.toFixed(3),
-      u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol},fill:{value:fill},tY:{value:new T.Vector2(R.Y,R.h)},flatMap:this.flatMap,flatR:this.flatR,marks:this.marks,markR:this.markR,...Water3D.u};
+      u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol},fill:{value:fill},tY:{value:new T.Vector2(R.Y,R.h)},flatMap:this.flatMap,flatR:this.flatR,marks:this.marks,markR:this.markR,...Water3D.lay()};
     this.veiled(m,this.veilU,false,true);const vb=m.onBeforeCompile,
       bank=BD.deep?'{float f_=clamp(vSink/'+BD.deep.toFixed(2)+',0.,1.);diffuseColor.rgb*=1.-'+BD.dark.toFixed(3)+'*4.*f_*(1.-f_);}':'';
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);

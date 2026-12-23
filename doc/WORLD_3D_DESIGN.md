@@ -606,6 +606,24 @@ The owner, asked whether to build a water shader ("moving waves, sun glints and 
 - **What it replaces:** while it is on, the flat sheet paints no glints, moat ripples nor bank foam, so they are not sent to the graphics chip. The river's streaks, the fish, and the foam at bridge piles and jetties are painted as before.
 - **Left:** a fight on a field of its own (river fields) has its painted water still; no reflection of what stands by the water; not measured on a phone.
 
+### The water by its kind and biome (2026-12-22)
+
+The owner: "Please apply water shaders to rivers and streams based on biomes and their characteristics. Shader color can be different." Before, all water moved alike: the sea's swell, in fixed directions, in one set of colours. Code: `gfx/water3d.js` `Water3D.field`, `lay`, `by`, `pars`; numbers `WORLD3D.water` `look`, `run`, `bits`. Tests: `tests/waterlook.js`.
+
+- **The tiles' water** (`Water3D.field`, a pure builder from the world's map): one small picture for the whole world, two texels a tile, made once a world (`lay`; about 50 ms) and read smoothly between tiles by the land's material.
+  - How it runs: the way [x, y] and pace, whether it runs at all, how white.
+    - A river's tile runs the way its course goes (from two tiles back to two on), at its width's pace (`run.speed`: narrow quicker); `run.rapid` and white on its rapids; `run.delta` times in its delta. The widest river sets last where two meet.
+    - A brook's tile runs the way it drains, leaning into the next tile's way; quicker and whiter the more it falls (`run.fall`).
+    - A river's other tiles take the nearest of those; so does the land a tile beside running water (`run.reach`), as the water is drawn off its tiles' middles. Never the land beside still water: a lake's shore stays still.
+  - What it is: the biomes' shares (the tile and the eight round it, so a biome eases into the next), and how big a water it is (`run.big` by a river's width; the sea 1, a lake `run.lake`, a pool or a moat `run.pond`).
+- **Still water** keeps the swell, its size by how big the water is and by the biome (`look.swell`).
+- **Running water** has ripples long along the current (`run.long`), carried down it: two phases half a cycle apart, cross-faded, so the pattern never stretches (`run.cyc`). Each is laid along the two of eight fixed ways nearest the current and blended, so a bend does not tear. Finer and more of them on small water (`run.scale`), more glints (`run.spark`), no lapping at the bank. White water has finer, lit crests and no dark troughs (`run.white`).
+- **A biome's look** (`look`, a row each; `Water3D.by` blends a number by the shares): its lit colour and sky colour, a tint over the painted water, and how much swell, ripple, glint and foam it has; and what floats on it (`fleck`, `bits`: ice in the frost, scum in the swamp), carried by the current.
+  - Grassland: the water as it was. Frost: pale, calm, less glint, ice bits. Desert: bright and green-blue, the most glint, less foam. Swamp: dark green, nearly still, dull, scum, hardly any foam.
+- **Cost:** two more texture reads a px of water, and the ripples' noise only where the water runs. No more draw calls, no new mesh. Off with the rest of the moving water on the pace's last step.
+- **Checked by eye** in the running game (seed 1, noon): a river in each biome, brooks in grassland and frost, rapids, a lake, the sea's shore. **Not checked:** by night, in rain, on a phone's graphics chip, the frame's cost on a phone.
+- **Left:** the 2D map has no shader (its painted water is as it was); a fight on a field of its own likewise; a waterfall at a cliff has no look of its own.
+
 ### A fight's own field in one pass (2026-12-17)
 
 The owner, of doing the same for the scenes the map's change left: "Go".
