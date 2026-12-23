@@ -1,0 +1,118 @@
+# 2D pictures captured from the 3D models: design
+
+Status: **wave 1 built, off as shipped** (2026-12-23). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
+
+The owner, 2026-12-23: "For 2d, why dont we just capture 3d models and turn into 2d?" and "we can just use everything in 3d and captured in 2d".
+
+**Readers:** the owner, and the agents who build the later waves.
+
+**Words used here:**
+- A **figure px** is one px of a sprite: half a game px on the map, one game px on a field of its own.
+- A **capture** (or picture) is a small canvas of one figure in one stance, one frame and one facing, taken of its 3D model.
+- A **look** is what a figure wears and carries (`lookOf`, `beastLook`): one model body each.
+- A **stand-in** is a picture of the same figure that is drawn while the exact one is not made yet.
+
+## 1. The aim
+
+One source of art. Today a soldier is drawn twice: a 16 px sprite for the 2D view (`gfx/figures.js`, `sprites.js`) and a model for the 3D view (`gfx/rig3d.js`, `unit3d.js`, `beast3d.js`). With captures the 2D view draws pictures taken of the models while the game runs, so a new look, weapon or animation is made once.
+
+## 2. How a capture is made
+
+All of it is `prototype/js/gfx/spritebake.js`.
+
+1. **A painter asks.** `drawMarcherAt`, `drawMountAt` (`gfx/marchdraw.js`) and `drawUnitAt` (`gfx/render.js`) ask `SpriteBake.marcher`, `mount`, `fighter` or `downed` for the figure's picture.
+2. **The 3D view's own code says how he stands.** `BakeUnits` is a `Units3D` that notes what it is asked to put instead of showing it. So `march`, `fight`, `down` and the beasts' code choose the stance, the frame and the facing exactly as in the 3D view. A rider and his mount are one figure of two or three bodies.
+3. **Snapped to a few pictures.** The facing snaps to 8; one facing west is its eastern twin flipped (5 pictures for 8 facings). Each clip's time snaps to the table's frames (a walk 8, in a fight 4).
+4. **Made, or waiting.** If the picture is in the cache it is drawn. If not, a job waits and the painter draws a stand-in, or the sprite when the figure has no picture at all. Asking never makes anything.
+5. **Taken in the bake's own time.** Each frame `SpriteBake.idle()` (`main.js` `paintIdle`) has a few ms. It builds the bodies and stances asked for, then stands up to 16 waiting figures on a sheet of 4 by 4 cells and draws the sheet once with a small hidden renderer of its own (`BakeView`: a camera looking north and down by `pitch`, heights kept a px a px).
+6. **Read back without waiting.** The sheet's px are asked into a buffer and a fence; a later frame reads them when the graphics chip says they are there. A frame never waits on the chip.
+7. **Cut and kept.** Each cell is cut to its figure, rimmed with one px of ink and kept as a canvas with its foot point (`BakeCache`). The cache is bounded (`cap` pictures, `mb` MB); the longest undrawn go first.
+
+A figure too big for its cell (a dragon) is taken again alone over four cells.
+
+**Drawing.** `BakedFigure.draw()` draws the picture in a frame whose origin is the figure's foot and whose unit is a figure px, so it stands where the sprite stood. Picking boxes, health bars and banners still measure by the standing sprite, which is unchanged. The torch's flame, a shouldered flag and the wading cut use the anchors found on the model (`hand`, `free`, `back`).
+
+**Small on the screen.** Under `small` (1.4) of the screen's px a figure px, the sprite is drawn instead: see §5.
+
+**Fallbacks.** The sprite is drawn when the switch is off, in a test run (unless a suite sets `SPRITE_BAKE.test`), with no WebGL 2 or no 3D library, for a look with no model, for your hero in flight, and in the 3D view (which draws the models themselves).
+
+## 3. What wave 1 covers
+
+| Figure | Painter | Stances |
+|---|---|---|
+| Marching men, your hero on foot and mounted, riders, beasts of a party | `drawMarcherAt` | stand, walk, march, run, climb, cliff, torch at night, wading |
+| Mounts led or tied | `drawMountAt` | stand, walk, graze |
+| Men and beasts in a fight, on the map and on a field of its own | `drawUnitAt` | guard, walk, run, every blow, aim, loose, load, block, hit, reel |
+| Knocked down | `drawDownBaked` | fall, lie, rise |
+
+Not covered, so still sprites: any figure another painter draws (corpses, the pictures in windows and encounters), and your hero in the air.
+
+## 4. The core, for later waves
+
+`BakeView.shot(jobs)` knows nothing of soldiers. A job is `{stand(view, x, y), done(pic), wide}`: `stand` puts the job's model in the view's scene with its foot at `(x, y)` and returns whether it could; `done` is handed the cut picture (`pic.ax`, `pic.ay`: its foot in it; `pic.res`: its px a figure px; `pic.edge`: it ran out of its cell). `BakeCache` keeps any picture by a key. A later wave adds its own kind of job and its own "who asks" function beside `marcher` and `fighter`; the budget, the readback, the cut, the rim and the cache are shared.
+
+What a later wave must add of its own: a cell size for big things (a building is far wider than 96 figure px: its own sheet, or the wide path made general), and its own light if the 2D art it replaces is lit otherwise.
+
+## 5. What was found
+
+Measured in headless Chromium with software graphics on 4 cores, where the whole game runs at 7 to 17 frames a second. **Nothing was measured on a phone or on any real graphics chip.**
+
+**Looks.**
+- At 2 screen px a figure px (the map's own zoom, a fight on the map) the captures read well: eight facings, the model's own weapons, shields and mounts, the same figure as the 3D view.
+- They are slimmer and paler than the sprites and have none of their hand-drawn accents (a weapon's glint, a face).
+- A rider heading north or south is seen end on, as in the 3D view. The sprites only ever face east or west.
+- A pole-arm man carries his army's flag on his back, as the 3D view has it, not on his spear.
+- **At 1 screen px a figure px the captures are clearly worse than the sprites**: a 16 px model picture is a blur of a few px beside a sprite drawn for that size. A field battle seen whole and the map zoomed far out are at that size. So under `small` the sprite is drawn, and the two styles change places as you zoom.
+
+**Speed.**
+- The renderer is made once in 12 to 52 ms; the first shot costs 4 to 23 ms.
+- A shot of 16 figures takes about 0.7 ms to stand and send; its px come back in a later frame in 2 to 4 ms; a cut is about 0.23 ms a figure. All in, 0.5 to 1 ms a figure.
+- **A body is the long step: 8 ms each on average, 27 to 35 ms at worst**; a stance 1.7 ms. That is the 3D view's own model building (`UnitStore.body`), once for each look. One is built a frame at most, but it cannot be split from here.
+- Asking and drawing costs about 15 µs a figure more than a sprite.
+- The frame's average with an army walking was the same on and off (74 ms).
+
+**Memory.**
+- A picture is 4.4 to 4.9 KB. An army of 14 to 24 on the map asks 120 to 400 (under 2 MB).
+- **A fight asks many more**: every stance of the legs under every blow, five ways round, is about 150 pictures a look. A fight of 25 on the map made 2,200 pictures (9.7 MB) in 45 s after the cuts below; before them it filled the cap.
+- The cuts (`SPRITE_BAKE.fight`, `under`): 4 frames of a walk and of a blow in a fight, 2 of the legs under a blow, and 2 heads of hair and skins a kind instead of 6.
+- The models' own store is 9.4 MB, and as much again on the graphics chip. The 3D library (670 KB) is fetched when the captures are first wanted.
+
+**While warming.** On this slow machine every frame is late, so the bake gets its least share (1 ms). A fight on the map begun cold at double speed drew a stand-in for 44% of its figures over 45 s; a fight on a field 10%; a march 2 to 15%. A machine with time to spare has many times that share.
+
+## 6. Whether it is on
+
+**Off as shipped.** The reasons, in order:
+1. **Not measured on a phone.** The target is a phone in landscape. The bodies' 8 to 35 ms, the second graphics context, the store's memory and thousands of small canvases all need a real device.
+2. **Two styles by zoom.** Captures above 1.4 screen px a figure px, sprites below. On the map's own zoom everything is a capture; in a field battle seen whole everything is a sprite; zooming changes one for the other.
+3. **Fights are heavy.** A large fight asks more pictures than the cap holds, so pictures are made again as they come round, and stand-ins show while they are.
+
+**What would turn it on:** a look at `?bake=1` on the owner's phone and PC (a march by day and night, a fight on the map, a field battle zoomed in), and the frame timings there (`SpriteBake.note()` is in the frame timings and the console). If the map is good and fights are not, `SPRITE_BAKE.fight.on` leaves fights to the sprites.
+
+## 7. Later waves
+
+Not started. Each is a new kind of job on the same core (§4).
+
+| Wave | What | Notes |
+|---|---|---|
+| 2 | Buildings and shops | `engine/buildmodels.js` and the culture files; today's 2D pictures are drawn from the same data by `gfx/structures.js`. Big: needs its own cell size. One picture each, no frames. |
+| 3 | Sites and camps | Hideouts, ruins, tents, fires (`world/sites.js`, `campsite.js`). |
+| 4 | Props | Carts, crates, fences, siege engines. |
+| 5 | Trees and plants | Very many on screen; a few pictures each, shared. Check first where the 2D view draws them: what its workers paint into the ground's tiles cannot be a capture. |
+| 6 | Animals of the wild | The beasts' code already goes through the core (`Beasts3D`): mostly "who asks". |
+| 7 | Effects | Flames, arrows, blood: animated and lit; likely the last to be worth it. |
+
+## 8. Open questions
+
+1. **Small figures.** Captures cannot replace the sprites at 1 screen px a figure px. To drop the hand-drawn art altogether the models need a second, bolder version for small sizes (bigger heads, thicker limbs, flat colours), or the field battle needs to be drawn larger. Which?
+2. **The profile.** The owner may prefer the sprites' three-quarter view for east and west: `turn` (.35 rad) is how far a side-on figure is turned toward you.
+3. **Hair and skins in a fight.** Two a kind (`fight.looks`) halves the pictures. Six is the models' own.
+4. **Bodies off the frame.** Building a body in slices, or in a worker, would end the long step for the 3D view too. That is `rig3d.js` and `unit3d.js`.
+5. **A setting.** A switch in the game's settings, beside the 3D view's, once it is on for anyone.
+6. **Saved between visits.** Pictures could be kept on the device so a second visit does not take them again. Not built: the cache is refilled in seconds on a machine with time to spare.
+
+## 9. Files and tests
+
+- `prototype/js/gfx/spritebake.js`: `SPRITE_BAKE` (the one table), `Lib3D`, `BakeView`, `BakeCache`, `BakeStore`, `BakeUnits`, `BakedFigure`, `SpriteBake`.
+- `gfx/marchdraw.js` (`drawMarcherAt`, `drawMountAt`, `wadeDraw`, `drawWading`), `gfx/render.js` (`drawUnitAt`, `drawUnitBaked`, `drawDownBaked`), `main.js` (`paintIdle`).
+- `gfx/unit3d.js`: `UnitStore`'s rows can be given, `Units3D#torch` and `Units3D#wears` are methods of their own so the bake can change them. `gfx/world3d.js`: the library is fetched through `Lib3D`. The 3D view is unchanged.
+- `prototype/tests/spritebake.js`: 30 checks.

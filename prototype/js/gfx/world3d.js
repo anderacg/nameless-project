@@ -51,10 +51,8 @@ const World3D={
         },300)
       }
     }
-    if(window.THREE)return this.loaded();
-    const s=document.createElement('script');s.src=WORLD3D.lib;
-    s.onload=()=>this.loaded();s.onerror=()=>this.fail('its library did not load');
-    document.head.appendChild(s)
+    // (the library fetched once, whoever asks first: the 2D view's captures too, gfx/spritebake.js Lib3D)
+    Lib3D.load(()=>this.loaded(),()=>this.fail('its library did not load'))
   },
   loaded(){
     if(!WORLD3D.on){this.state='off';return}

@@ -747,7 +747,7 @@ function drawUnitAt(u){
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
   // (stopped, those frames show the pass, his legs under him, not a stride frozen wide: the owner, "leg stuck before going to idle")
   // (knocked down: over, lying, up again, physics.js)
-  const dq=physDownPose(u);if(dq!=null){if(!(solid&&M3.down(u)||hero3&&hero3.down(u)))drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
+  const dq=physDownPose(u);if(dq!=null){if(!(solid&&M3.down(u)||hero3&&hero3.down(u)||!ctx.__tape&&drawDownBaked(u,x,y-z)))drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
     // (on a hill's slope (the ground's climbState): walking or running up, bent forward on short slow steps; down, leaning on long ones)
     if(cl&&!beast&&((pose>=2&&pose<=5)||(pose>=15&&pose<=18)))pose=cl==='up'?19+Math.floor(B.t*5+(u.v||0))%4:23+Math.floor(B.t*9+(u.v||0))%4;
     // (rocked by a throw: leaning back from it, a step or two back, flinching; a mount rearing on its hocks: gfx/stagger.js)
@@ -757,7 +757,10 @@ function drawUnitAt(u){
     const sunk=wcut||(deep?8:ford?2:0),solidHero=hero3&&hero3.fight(u,moved,pose,hit,sunk);
     const model=solid&&M3.fight(u,moved,cl,hit,sunk);
     if(model){const fb=battleFlag(u);if(fb)M3.flag(fb,BATTLE_BANNER)}
-    if(!solidHero&&!model){
+    // (K: in the 2D view, his picture taken of his model (gfx/spritebake.js): drawUnitBaked; none (not made yet, too small on the screen, not his): his sprite)
+    const K=solidHero||model||ctx.__tape?null:SpriteBake.fighter(u,moved,cl,hit);
+    if(K)drawUnitBaked(u,K,x,y-z,hit,ghost,wcut,deep,ford,moved);
+    else if(!solidHero&&!model){
     // (a bowman on foot: his bow drawn apart, aimed up for a long shot or one to higher ground (figures.js bowPic, bowAim))
     const bowK=!beast&&!u.s.mounted&&!u.inMelee&&BOW_AIM.on?bowOf(u):null;
     const sp=beast?actorSprite(u,pose):actorSprite(u,pose,bowK?'bow':true,!!u.inMelee);
@@ -794,6 +797,21 @@ function drawUnitAt(u){
   if(u.leader)namePlate(u.leader.name,u.leader.lv,x,y-h-4-z,sideCol(u,'say'));// a leader: his name plate over him, laid over all (sprites.js)
   if(B.world)ctx.restore();
 }
+/* a man in a fight drawn as his model's picture (gfx/spritebake.js BakedFigure K, drawUnitAt): what is laid about his sprite laid
+   about it: the water he stands in, a boss's size and coat, his state's pallor and shake, the ring of what lifts him, a blow's
+   white, his army's flag at his back. His weapon, his bow, his lean and his step aside are his model's own */
+function drawUnitBaked(u,K,x,y,hit,ghost,wcut,deep,ford,moved){
+  const [bx,sa]=stateShake(u),pic=hit?whiteOf(K.pic):bossPic(u,statePic(u,K.pic)),fb=ST[u.type]?.beast?null:battleFlag(u),hl=unitGlow(u)||bossGlow(u);
+  if(wcut)washed(()=>{ctx.save();ctx.translate(x,y);ctx.scale(K.sx,1);ctx.beginPath();ctx.rect(-64,2-wcut,128,wcut+6);ctx.clip();ctx.globalAlpha=WATER.draw.under;K.draw(K.pic,K.mx+Math.round(Math.sin(performance.now()/1000*3+(u.id||0))*.8),K.my+1);ctx.restore()});
+  ctx.save();ctx.translate(x+bx,y);if(u.bossK)ctx.scale(u.bossK,u.bossK);
+  if(deep||ford){const sk=deep?2:0;ctx.translate(0,sk);ctx.beginPath();ctx.rect(-64,-128,128,128-sk-(deep?2:0));ctx.clip()}else if(wcut){ctx.beginPath();ctx.rect(-64,-128,128,130-wcut);ctx.clip()}
+  ctx.scale(K.sx,1);ctx.translate(K.mx,K.my);ctx.globalAlpha=(ghost?.55:1)*sa;
+  if(fb){const c=battleBackFlag(fb,battleWave(u,moved));ctx.drawImage(c,K.back[0]-c.ax,K.back[1]-c.ay)}
+  if(hl){ctx.save();ctx.globalAlpha*=.55+.35*Math.sin(performance.now()/1000/STATE_FX.pulse*6.283+(u.id||0)*.13);K.draw(outlineOf(K.pic,hl),0,0,1);ctx.restore()}
+  K.draw(pic);ctx.restore()
+}
+// (one knocked down as his model's picture, thrown the way it throws him: true if it was drawn)
+function drawDownBaked(u,x,y){const K=SpriteBake.downed(u);if(!K)return false;ctx.save();ctx.translate(x,y);if(u.bossK)ctx.scale(u.bossK,u.bossK);ctx.scale(K.sx,1);ctx.translate(K.mx,K.my);K.draw();ctx.restore();return true}
 // one knocked down (physics.js physDownPose: q 0 standing to 1 lying): he goes over as the fallen do (vfx.js drawBody), lies, and
 // gets up, his weapon still in his hand (sprites.js downedOf); a beast pressed low, then on its side
 function drawDowned(u,x,y,q){const c=downedOf(u);if(STAGGER.on&&!c.beast){Stagger.draw(u,c,x,y);return}ctx.save();ctx.translate(Math.round(x),Math.round(y));if(u.face<0)ctx.scale(-1,1);
