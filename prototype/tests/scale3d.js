@@ -17,7 +17,7 @@ Kit.suite(({ok,info})=>{
     const m=t.PX.buildingModel({culture,type,seed:3,env:'grass',detail:2}),q=.5,n=m.cell*q;
     for(const f of m.px.F)for(const d of f.dec||[])if(/door/i.test(d.kind)){const top=t.tallOf((d.v0+d.h)*q);if(top<man)doors.push(culture+' '+type+' '+top.toFixed(1))}
     const a=box(t.modelMesh(view,m,0,0,n)),b=box(t.modelMesh(view,m,0,0,n,undefined,t.Fort3D,t.tallOf));
-    if([a.min.x-b.min.x,a.max.x-b.max.x,a.min.z-b.min.z,a.max.z-b.max.z].some(d=>Math.abs(d)>1e-4)||Math.abs(b.max.y-t.tallOf(a.max.y))>.02)same.push(culture+' '+type)
+    if([a.min.x-b.min.x,a.max.x-b.max.x,a.min.z-b.min.z,a.max.z-b.max.z].some(d=>Math.abs(d)>1e-4)||Math.abs(b.max.y-t.tallOf(a.max.y))>.02+(K.high-1)*(t.BUILD3D.ridge.w+t.BUILD3D.ridge.up))same.push(culture+' '+type)// (its ridge's cap stands its true size on the raised roof: gfx/build3d.js)
   }
   info('a man '+man.toFixed(1)+' map px');
   ok(!doors.length,'every house door stands over a man\'s head: '+(doors.join()||'five peoples'));

@@ -67,7 +67,7 @@ The owner, 2026-12-22: "Can you design movement animations to be more fluid? Lik
 The owner: "Now recheck trees and building portion comparing to units", "Why hero seems to smaller than most of units? Or is it my imagination?", "Check building material textures and shading". Status: built; checks in `tests/scale3d.js`, `tests/footings.js`.
 
 - **Measured.** A man stands 8.2 map px. A house's door was 4.5 px and its ground floor 6, both lower than he is; an oak was 1.6 men.
-- **Buildings** (`WORLD3D.tall`, `tallOf`). The first `floor` px of a holding's building stand `low` times as high, the rest `high` times: one unbroken line, so parts still meet. The ground a building stands on is the same. Its footing in the 3D view counts the raised height (`modelFooting` `up`), so what now stands to a man's knee blocks him.
+- **Buildings** (`WORLD3D.tall`, `tallOf`). A holding's building stands `low` times as high up to `floor` px and `high` times above: one unbroken line, so parts still meet. Both are 1.2 now ("Buildings: real parts, textures and light" below; they were 1.7 and 1.15, which stretched doors and ground floors). The ground a building stands on is the same. Its footing in the 3D view counts the raised height (`modelFooting` `up`), so what now stands to a man's knee blocks him.
 - **Trees** are `tree` times as high and `crown` times as wide; the trunk's foot keeps its width, inside the room that blocks.
 - **Your hero** was as tall as his men, but dark, slim and bareheaded among helms and shields. He is drawn `WORLD3D.hero` times as large, and his stride with him.
 - **Side walls** (`sideFace`). The picture draws depth at half, and its texels were stretched to the true depth: stones and windows twice as wide, two windows in one band. A side wall now has a texel each px of its true length, and its windows and doors their own size.
@@ -89,6 +89,33 @@ The owner: "Fix some building that has a weird blocky looking for circle or arch
 - **Market carts and siege engines** have wheels of twice the sides.
 - **The start screen's windmill** has its own small drawing (`menuart.js` `millTower`, `sailsAt`). The engine's model was used there, and its broad sails hid the mill.
 - **Not changed:** the 2D view; small round windows and arches painted on round towers. No holding has a windmill or a watermill, so the 3D view does not draw a mill's sails.
+
+#### Buildings: real parts, textures and light (2026-12-23)
+
+The owner: "Can you redesign the 3d building to have a proper structures and portions. As well as textures and shaders?". Status: built; checks in `tests/build3d.js`.
+
+- **What was wrong.** Measured in the game beside people:
+  - A house was a flat painted box: its doors, windows, frames and footing were paint on the wall.
+  - Its height was stretched by two amounts, the ground floor 1.7 and the rest 1.15. A door was 1.5 men tall and as narrow as before, ground-floor windows and stones were tall and thin, roofs looked flat.
+  - Its light was one flat tone a side: no shade at the foot or under the eaves, nothing for glass, rain or snow.
+- **Proportions.** One scale, 1.2 (`WORLD3D.tall`). A door is 10.8 px beside a man of 8.2, and a window, a stone and a roof's pitch keep their shape.
+- **`Build3D`** (`gfx/build3d.js`, numbers in `BUILD3D`) goes over a model's faces in `modelMesh`, after `Round3D`. The model, its 2D pictures and its footing are unchanged.
+  - **Doors and windows** on a flat wall are cut into it and set back 1 px (`open`): the part of the decal that is glass, or a door's leaf. Each has its reveal, a window a sill, a door a lintel and a stone step. Small ones, and those on round or gable walls, stay paint.
+  - **Plinth:** a house's wall stands on a stone course, broken at its doors (`plinth`). Not under tents, hides, thatch or low decks.
+  - **Framed walls** have corner posts standing out (`post`).
+  - **Roofs:** a gable or hip roof has a ridge cap of its own material, a pole on thatch and hide (`ridge`).
+  - **Chimneys** are 0.72 as wide about their own middle, with a cap (`chimney`).
+- **Textures** (`Build3D.relief`, on the building's sheet as it is made, `facesMesh` `dress`). A texel under a joint is lit and one over it shaded, so stone, brick, plank and tile courses read as raised. A wall is darker at its foot and under its eaves, an opening under its head. Glass is left as painted, so windows still light at night.
+- **Light** (`Build3D.lit`, on the material after `View3D#veiled`; one program for all buildings):
+  - what faces up takes a little more light and what faces down less (the sky);
+  - glass shows the sky, more at a low angle, and glints in the sun;
+  - rain darkens a building and lays a sheen on what faces up;
+  - snow lies on what faces up: always on a house in the frost, elsewhere as it snows.
+  - The weather is read where you look and eased over 25 s (`Build3D.tick`, `BUILD3D_U`).
+- **Cost** (198 buildings of 12 towns): a building's mesh has 38% more triangles (110,954 against 80,280 in all) and takes 2 to 3 ms longer to make, once a building; its sheet is the same size. The shader adds a few steps a px of building.
+- **Also these:** the shops', barracks' and stables' own models take the relief and the light (`buildingMesh`); sites' models (camps, ruins) take the parts where their walls are flat.
+- **Footing:** a kerb or a bed 2 px up now stands 2.4, not 3.4: it still blocks (over `MARCH_FOOT.low`), and `tests/footings.js` counts it as nothing drawn there (under its lowest cut, 2.5), so its limit for that is 15%, was 12%.
+- **Not changed:** the 2D view; a building's footprint and collision; castle walls and towers; decals on round and gable walls.
 
 #### At ease, no moonwalk, two hands (2026-12-23)
 

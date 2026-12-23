@@ -67,11 +67,12 @@ const WORLD3D={
   // tint, the foes you see in foe (the owner, 2026-12-21, a fight by a bandit camp in a wood seen from low: "it seems like battle
   // sprites are gone": the trees stood before them all). dim: by night no darker than this of its tint (it glowed in the dark:
   // "Lighting is weird when dark")
-  // heights beside a man's (he stands 8 px; the owner, 2026-12-23: "recheck trees and building portion comparing to units"; a house's
-  // door came to his chest, its ground floor to his head, an oak to 1.6 of him): a holding's building's first floor px of wall stand low
-  // times as high (a door over a man's head), what is above them high times; a tree tree times as high, crown times as wide. Drawn
-  // only: their ground, ways and collision the same. The barracks and the stable (shops3d.js) are to a man's scale as they are
-  tall:{floor:6,low:1.7,high:1.15,tree:1.6,crown:1.2},
+  // heights beside a man's (he stands 8 px, a house's door 9; the owner, 2026-12-23: "recheck trees and building portion comparing
+  // to units", then "redesign the 3d building to have a proper structures and portions"): a holding's building stands low times as
+  // high up to floor px and high times above (one scale now: the ground floor was 1.7 and the rest 1.15, which made doors and
+  // windows tall and thin and roofs flat); a tree tree times as high, crown times as wide. Drawn only: their ground, ways and
+  // collision the same. The barracks and the stable (shops3d.js) are to a man's scale as they are
+  tall:{floor:6,low:1.2,high:1.2,tree:1.6,crown:1.2},
   // your hero beside his men (the owner, 2026-12-23: "Why hero seems to smaller than most of units?": as tall as they, but dark, slim
   // and bareheaded among helms and shields): this much larger
   hero:1.1,
