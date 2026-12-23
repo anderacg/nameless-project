@@ -1,0 +1,273 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ashmark • Atlas of holdings</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b1d;color:#f5ead0;font:15px/1.5 system-ui,sans-serif;--gold:#e5be79;--line:#38494a;--muted:#afc2bb}
+main{max-width:1200px;margin:auto;padding:24px 32px}header,.row,.bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font:normal 33px Georgia,serif}h2{font-size:26px}h3{font-size:20px;color:var(--gold)}
+.caps,header span,label{font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--gold)}
+header span{letter-spacing:3px}.muted,small{color:var(--muted)}.main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(336px,1fr);gap:28px}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 16px}button,select,input{font:inherit;color:inherit;border-radius:5px;border:1px solid #475954;background:#17282a;padding:9px;min-height:42px;cursor:pointer}button:hover,select:hover{border-color:var(--gold)}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.active{background:#f0d098;color:#162426;border-color:#f0d098}button{font-size:13px;font-weight:600}
+#view{border:1px solid #655940;background:#283c37;overflow:hidden;border-radius:7px;line-height:0}svg{width:100%;height:auto}
+label{display:block;margin-bottom:4px}select,input{width:100%;font-size:15px}
+.controls,.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+aside .row{padding:14px 0}.controls{margin-top:6px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+#spec div{padding:10px 0;border-bottom:1px solid var(--line)}#spec p{color:#d6dfd7;font-size:14px;margin-top:3px}
+.bottom{margin:11px 0}.bottom label{color:#c7d9d4;letter-spacing:.4px;font-size:12px;text-transform:none;display:flex;align-items:center;gap:6px;cursor:pointer;margin:0}
+input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:var(--gold)}
+#title{margin:0 0 9px}#sub{font:italic 17px Georgia;line-height:1.4;color:#c9d6cd;margin:14px 0 18px;max-width:62ch}
+details{border-top:1px solid var(--line);padding:13px 0;margin-top:8px;color:#c9d6cd}summary{cursor:pointer;color:var(--gold)}
+pre{white-space:pre-wrap;font-size:13px}#mobile{display:none}
+@media(max-width:880px){main{padding:16px}.main{grid-template-columns:1fr;gap:2px}header{margin-bottom:12px}h1{font-size:26px}h2{font-size:23px}#sub{font-size:15px;margin:10px 0}#mobile{display:grid;margin-bottom:13px}.controls{gap:8px;border:0;padding-bottom:0}nav{gap:4px}nav button{font-size:12px;min-height:36px;padding:5px 7px}aside .row{padding:6px 0}select,input{font-size:16px}#mobile:empty{display:none}header small{display:none}}
+body{font-size:16px}label,.caps,header span,button,nav button,.bottom label,small{font-size:14px}select,input,#spec p{font-size:16px}select{appearance:none;padding-right:28px;background:linear-gradient(45deg,transparent 50%,#dcc394 50%) calc(100% - 14px) 51%/6px 6px no-repeat,linear-gradient(135deg,#dcc394 50%,transparent 50%) calc(100% - 8px) 51%/6px 6px no-repeat,#17282a}a{color:#f1ce94;text-underline-offset:4px}.files{display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap;margin:0 0 20px}.files a{font-size:15px;padding:6px 0}.files a:first-child{border-radius:4px;background:#efd29d;color:#182629;padding:10px 15px;font-weight:600;text-decoration:none}figure{margin:12px 0}figure img{width:100%;height:auto;display:block}#art{padding-top:18px}figcaption{margin-bottom:10px}#art>div{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:750px){#art>div{display:block}.files{gap:5px 14px}nav button{min-height:42px}main{padding:12px}label{letter-spacing:.8px}#sub{font-size:16px}}</style><main>
+<header><div><span>✦ &nbsp; Ashmark &nbsp; / &nbsp; Field atlas</span><h1>The architecture of holdings</h1></div><small>Interactive concept &nbsp; · &nbsp; Schematic plans</small></header><div class="files"><a href="architecture.pdf">View PDF</a><a href="preview.png">View picture</a><a href="#art">Castle artwork</a></div>
+<nav id="nav" aria-label="Examples"></nav><div id="mobile"></div>
+<div class="main"><section><div class="row" id="title"><h2 id="name"></h2><span class="caps" id="code"></span></div>
+<div id="view"></div><div class="bottom"><label><input type="checkbox" id="route"> Show approach</label><label><input type="checkbox" id="labels" checked> Show names</label><button id="share">Save design</button></div>
+<p id="sub"></p></section><aside><div id="slot"><div class="controls" id="controls"></div></div>
+<div class="row"><h3>Assembly notes</h3><button id="reroll">Next seed</button></div><div aria-live="polite" id="spec"></div></aside></div>
+<details><summary>Inspect the design recipe</summary><pre id="recipe"></pre></details>
+<details><summary>How to read the atlas</summary><p>Change one setting at a time. The builder sets the plan and landmark. Climate changes the envelope. Terrain adds local works. The ruler changes the flags. A new seed varies details within those limits. The pale path shows the main approach. This is an architectural study, so the arrows do not simulate navigation. Gates face south here for comparison.</p><p>These drawings illustrate the proposed rules. They use a fixed study site, simplified foundations and representative lots. The game still determines actual placement, movement and siege behavior. The saved JSON is a design reference only.</p></details>
+<section id="art"><h2>Castle artwork</h2><div><figure><figcaption><a href="realms.png">Open faction designs</a></figcaption><a href="realms.png"><img alt="Six fortress designs for the five realms" src="realms.png"></a></figure><figure><figcaption><a href="climates.png">Open climate comparison</a></figcaption><a href="climates.png"><img alt="Vale and Ashgor holdings in grassland and desert climates" src="climates.png"></a></figure></div></section><div class="files"><a href="architecture.pdf" download>Save PDF</a><a href="preview.png" download>Save picture</a></div></main><script>
+const $=id=>document.getElementById(id)
+const cultures={
+ vale:['Vale Crown','Square keep','Ordered yards and twin gate towers. A square keep rises behind the great hall.','#315b9c','✚'],
+ karn:['Karn Clans','Forge hall','A low stepped hall with granite buttresses, bronze lintels and forge vents.','#4778b9','◆'],
+ ashgor:['Ashgor Horde','War lodge','An axial tusk gate leads into a ring of lodges around a clear gathering ground.','#992f27','ϟ'],
+ league:['Salt League','Customs hall','Merchant arcades front the square. A signal tower overlooks the trade route.','#117675','⚓'],
+ wood:['Sylvan · Wood','Bough hall','Archer galleries wrap living trunks. A leaf roof and branching arch mark the hall.','#84498e','❧'],
+ high:['Sylvan · High','Star court','Paired spires, a pointed arch and a garden court share the woodland leaf motif.','#97549e','❧']
+}
+const climates={grass:['Grassland','#889556','#acbc72','#cbb483','#bcb09b','#dfe0c9','#b24f2e','Local stone, plaster and pitched tile.'],desert:['Desert','#d4a160','#eac382','#e6be84','#c58d51','#ffda96','#dfb879','Sandstone faces, shaded water storage and pale roofs.'],frost:['Frost','#a3b9c6','#e4eeee','#a59989','#84909c','#c1cdd0','#53657a','Deep eaves, sheltered entries and steep snow-shedding roofs.'],swamp:['Swamp','#587364','#88946a','#997455','#858477','#b7b7a1','#556353','Raised floors, drained stone bases and timber walks.']}
+const sites={plain:'Open ground',cliff:'Cliff',coast:'Coast',forest:'Forest',river:'River crossing'}
+const kinds={hamlet:'Hamlet',village:'Village',town:'Town',fort:'Fort',castle:'Castle',city:'City'}
+const presets=[['Desert march','vale','desert','plain'],['Mountain gate','karn','frost','cliff'],['Orc ring','ashgor','grass','plain'],['Sandstone port','league','desert','coast'],['Forest watch','wood','grass','forest'],['High court','high','grass','river'],['After conquest','vale','desert','plain','ashgor']]
+const fields={builder:['Builder',cultures],climate:['Climate',climates],site:['Terrain',sites],kind:['Holding',kinds],ruler:['Ruler',{home:'Founding realm',...Object.fromEntries(Object.keys(cultures).filter(k=>k!=='high').map(k=>[k,k==='wood'?'Sylvan Court':cultures[k][0]]))}],seed:['Seed']}
+for(const [id,[label,list]] of Object.entries(fields))$('controls').insertAdjacentHTML('beforeend',`<div><label for="${id}">${label}</label>`+(list?`<select id="${id}">${Object.entries(list).map(([k,v])=>`<option value="${k}">${Array.isArray(v)?v[0]:v}</option>`).join('')}</select>`:'<input type="number" id="seed" min="1" max="99999" value="37">')+'</div>')
+function preset(i){
+ const [,b,c,s,r]=presets[i];for(const [id,v] of Object.entries({builder:b,climate:c,site:s,kind:i===5?'city':'castle',ruler:r||'home',seed:37}))$(id).value=v;draw()
+}
+presets.forEach(([n],i)=>{let e=document.createElement('button');e.textContent=n;e.onclick=()=>preset(i);$('nav').appendChild(e)})
+function rand(seed){let n=seed>>>0;return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
+function resolve(builder,climate,site,kind,ruler,seed){
+ const sylvan=['wood','high'].includes(builder),under=builder==='karn'&&site==='cliff'&&['castle','city','fort'].includes(kind),ring=builder==='ashgor'||sylvan,wall=['castle','fort','city'].includes(kind),port=site==='coast',ice=climate==='frost',hot=climate==='desert',marsh=climate==='swamp',rural=kind==='village'||kind==='hamlet',small=kind==='fort'||rural;
+ const seat=rural?(kind==='hamlet'?'Common yard':'Village hall'):kind==='town'?'Market hall':under?'Undercity gate':builder==='league'&&!port?'Trade hall':cultures[builder][1]
+ const material=({vale:hot?'Dressed sandstone':'Limestone',karn:hot?'Basalt with sandstone facing':'Black granite',ashgor:hot?'Rammed earth':'Timber on an earth bank',league:hot?'Limewashed sandstone':'Limewashed brick',wood:'Living timber',high:hot?'Pale honey sandstone':'Ivory stone'})[builder]
+ const roof=({vale:hot?'Parapet terrace':'Tiled gable',karn:under?'Cliff lintel':'Slate hip',ashgor:ice?'Steep felt cone':'Felt smoke crown',wood:'Leaf shingles',high:'Fluted spires',league:hot?'Shaded deck':'Copper hip'})[builder]
+ const works=({plain:'Roadside approach',cliff:under?'Recessed mountain entrance':'Rock-backed yard',coast:'Quay and beacon',river:'Bridge approach',forest:'Cleared woodland lane'})[site]
+ const owner=ruler==='home'||(sylvan&&ruler==='wood')?builder:ruler
+ return {builder,climate,site,kind,seed,owner,seat,wall,port,under,ring,ice,hot,marsh,rural,small,material,roof,works}
+}
+function plan(o,labels,route){
+ const {builder:b,climate:c,site,kind,seed,owner,seat,wall,port,under,ring,ice,hot,marsh,rural,small}=o;
+ const [name,grass,light,path,rock,edge,clay]=climates[c],orc=b==='ashgor',wood=b==='wood',elf=wood||b==='high',dark=b==='karn',salt=b==='league';
+ const timber='#805134',gold='#edbe67',ink='#25272b',water='#306d78',tree=hot?'#799451':ice?'#416864':'#406345';
+ const wallC=dark?'#555861':orc?hot?'#aa6237':timber:wood?'#805935':b==='high'?'#e1d3ad':salt?'#dcd4bc':rock;
+ const top=dark?'#8e939c':orc||wood?hot?'#da995b':'#bc854d':edge;
+ const roof=dark?'#4f6173':orc?'#a03e32':wood?'#417856':b==='high'?'#62a9a0':salt?'#278582':clay;
+ const flat=hot&&(salt||b==='vale'),R=rand(seed+17),D=rand(seed+109);
+ let out='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 540" role="img" aria-label="'+cultures[b][0]+' '+kinds[kind]+' on '+sites[site]+'">';
+ const put=s=>out+=s;
+ const rect=(x,y,w,h,f,r=0)=>put(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" rx="${r}"/>`)
+ const poly=(p,f)=>put(`<polygon points="${p}" fill="${f}"/>`)
+ const line=(p,f,w=2,d='')=>put(`<polyline points="${p}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${d||'none'}"/>`)
+ const oval=(x,y,w,h,f)=>put(`<ellipse cx="${x}" cy="${y}" rx="${w}" ry="${h}" fill="${f}"/>`)
+ const text=(x,y,t,f,size)=>put(`<text x="${x}" y="${y}" font-family="Georgia,serif" fill="${f}" font-weight="bold" font-size="${size}" text-anchor="middle">${t}</text>`)
+ const mark=(x,y,t)=>{if(!labels)return;const w=t.length*10+21;rect(x-w/2,y-18,w,26,'#15232bea',5);text(x,y+1,t,'#fff2ce',18)}
+ function trunk(x,y,r){
+ oval(x+6,y,r,5,'#201a193b');rect(x-3,y-r,6,r,timber)
+ for(let j=0;j<3;j++){
+ let X=x+(j===1?-.36:j===2?.35:0)*r,Y=y-r*(j?.95:1.54)
+ oval(X,Y,r*.75,r*.73,'#203e35');oval(X-1,Y-4,r*.69,r*.65,tree);oval(X-3,Y-7,r*.5,r*.48,ice?'#e0e8e5':hot?'#a8af58':'#63884b')
+ }}
+ function crag(x,y,h,w){
+ poly(`${x-w},${y} ${x-w*.55},${y-h*.87} ${x},${y-h} ${x+w*.5},${y-h*.65} ${x+w},${y}`,'#53565a')
+ poly(`${x-w},${y} ${x-w*.55},${y-h*.87} ${x},${y-h} ${x-w*.15},${y-h*.32}`,ice?'#afbfc6':hot?'#cc794d':'#939086')
+ poly(`${x-w*.55},${y-h*.87} ${x},${y-h} ${x+w*.5},${y-h*.65} ${x+w*.12},${y-h*.67} ${x-w*.1},${y-h*.75} ${x-w*.25},${y-h*.62}`,ice?'#f6faf7':hot?'#ebae73':'#bcb69e')
+ }
+ function flag(x,y){
+ rect(x-1.5,y-31,3,33,'#463736');oval(x,y-32,3,3,gold)
+ poly(`${x+1},${y-30} ${x+25},${y-30} ${x+21},${y-21} ${x+25},${y-12} ${x+1},${y-12}`,cultures[owner][3]);text(x+11,y-16,cultures[owner][4],'#ffe1a1',14)
+ }
+ function door(x,y,w,h){
+ rect(x-w/2-3,y-h-3,w+6,h+3,top,3);rect(x-w/2,y-h,w,h,ink,2)
+ if(elf||dark||!orc)poly(`${x-w/2},${y-h} ${x},${y-h-w*.38} ${x+w/2},${y-h}`,ink)
+ }
+ function tower(x,y,r,peak=false){
+ const h=peak?52:30,Y=y-h;
+ oval(x+5,y+3,r+6,r*.64,'#29291d49');rect(x-r,Y,r*2,h,wallC);oval(x,y,r,r*.5,wallC)
+ rect(x+r*.35,Y,r*.65,h,'#20151b39');rect(x-r,Y+3,r*2,4,top)
+ for(let d of [-.46,.46])rect(x+r*d-1.5,Y+12,3,9,ink)
+ oval(x,Y,r+2,r*.57,ink);oval(x,Y-2,r+2,r*.57,top)
+ if(peak||wood||(!hot&&(orc||salt||ice))){
+ const a=peak?46:25
+ poly(`${x-r-3},${Y} ${x},${Y-a} ${x+r+3},${Y} ${x},${Y+9}`,roof)
+ poly(`${x},${Y-a} ${x+r+3},${Y} ${x},${Y+9}`,'#10263458')
+ if(ice)poly(`${x-r*.65},${Y-a*.42} ${x},${Y-a} ${x+r*.65},${Y-a*.42} ${x},${Y-a*.21}`,'#eaf3f5')
+ if(peak)oval(x,Y-a,3,4,gold)
+ }else for(let j=0;j<8;j++){let a=j*Math.PI/4;rect(x+Math.cos(a)*r-3,Y-6+Math.sin(a)*r*.52,6,7,top)}
+ }
+ function house(x,y,w,h,main=false){
+ let Y=y-h,lo=x-w/2,hi=x+w/2,cap=main?roof:(ice?'#70818d':roof)
+ oval(x+5,y+1,w*.59,11,'#27171546')
+ if(marsh){for(let d of [-.4,-.18,.18,.4])rect(x+d*w-2,y-4,5,13,timber)}
+ if(orc){
+ rect(lo,Y,w,h,'#d1ad76');oval(x,y,w/2,w*.12,'#d1ad76');rect(x+w*.23,Y,w*.27,h,'#774f30')
+ const z=Y-w*(ice?.53:.31);
+ for(let j=0;j<8;j++){
+ let X=lo+j*w/8
+ poly(`${X},${Y+Math.sin(Math.PI*j/8)*w*.12} ${x},${z} ${X+w/8},${Y+Math.sin(Math.PI*(j+1)/8)*w*.12}`,j%2?'#63372f':cap)}
+ oval(x,z,w*.095,5,ink);oval(x,z-3,w*.08,3,gold)
+ }else{
+ rect(lo,Y,w,h,main?wallC:dark?wallC:wood?'#ba9967':edge);rect(hi-w*.17,Y,w*.17,h,'#20182235')
+ for(let x1=lo+6;x1<hi-3;x1+=12)if(Math.abs(x1-x)>w*.16)rect(x1,Y+h*.32,4,h*.38,under?'#f8b158':ink)
+ rect(lo-2,Y-4,w+4,9,'#130e1a48')
+ if(flat||under){
+ rect(lo-3,Y-15,w+6,15,top);rect(lo+3,Y-12,w-6,9,under?'#464551':'#a87547')
+ for(let i=lo-2;i<hi;i+=11)rect(i,Y-18,6,6,top)
+ if(!under){rect(lo+2,Y+4,w-4,6,salt?'#3c9390':'#40668f');rect(lo+2,Y+10,w-4,3,'#19283755')}
+ }else{
+ const z=Y-(ice?.47:elf?.41:.3)*w
+ poly(`${lo-5},${Y+2} ${lo+w*.22},${z} ${hi-w*.22},${z} ${hi+5},${Y+2}`,cap)
+ poly(`${hi-w*.22},${z} ${hi+5},${Y+2} ${hi-w*.29},${Y+2}`,'#100c1d44')
+ line(`${lo+w*.22},${z} ${hi-w*.22},${z}`,ice?'#f6faf7':gold,3)
+ if(ice)poly(`${lo-3},${Y-1} ${lo+w*.22},${z} ${hi-w*.22},${z} ${hi},${Y-6} ${x},${Y-12}`,'#e1eaf1')
+ if(elf)line(`${lo-9},${Y-6} ${lo},${Y} ${x},${Y-7} ${hi},${Y} ${hi+9},${Y-6}`,gold,3)
+ }}
+ door(x,y,main?24:10,main?21:10)
+ }
+ rect(0,0,700,540,grass)
+ for(let i=0;i<1420;i++)rect(R()*700,R()*540,R()*10+1,2+R()*2,R()>.4?light+'55':'#192f2720')
+ const right=port?510:590,left=110,X=(left+right)/2,back=123,front=409;
+ if(marsh)for(let i=0;i<17;i++)oval(i%2?R()*78:630+R()*70,R()*540,20+R()*38,10+R()*17,'#365e5c')
+ if(site==='river'||port){
+ if(port){
+ rect(533,0,170,540,water);rect(528,0,13,540,'#508b88')
+ for(let i=0;i<80;i++)rect(548+R()*158,R()*540,5+R()*24,2,'#87c5c5aa')
+ for(let y of [202,287]){
+ rect(510,y-10,101,19,timber);for(let i=0;i<14;i++)rect(510+i*7,y-9,6,16,'#cda576')}
+ oval(625,245,13,50,'#192a32');oval(625,245,10,47,timber)
+ poly('625,211 651,251 625,263','#f6e4be');rect(623,209,2,56,ink)
+
+ }else{
+ rect(0,450,700,52,water);for(let i=0;i<110;i++)rect(R()*700,451+R()*50,4+R()*27,2,'#8dc1ba77')}
+ }
+ for(let i=0;i<(site==='forest'?104:27);i++){
+ let x=R()*700,y=R()*540
+ if(x>82&&x<right+28&&y>88&&y<443)continue
+ if((port&&x>517)||(site==='river'&&y>443&&y<536)||(Math.abs(x-X)<80&&y>373))continue
+ if(!hot||site==='forest'||R()<.31)trunk(x,y,9+R()*13)
+ }
+ if(site==='cliff')for(let i=0;i<17;i++)crag(30+i*42,130+R()*18,60+R()*88,38+R()*36)
+ const boundary=wood?[[X-43,front],[left+100,front-7],[left+19,front-93],[left+16,235],[left+47,175],[left+110,back],[right-111,back],[right-45,back+29],[right,232],[right-18,front-71],[right-97,front-5],[X+43,front]]:ring?[[X-43,front],[left+119,front-6],[left+23,front-65],[left,270],[left+40,181],[left+145,back],[right-145,back],[right-40,181],[right,270],[right-23,front-65],[right-119,front-6],[X+43,front]]:[[X-43,front],[left+28,front],[left,front-32],[left,back+27],[left+27,back],[right-27,back],[right,back+27],[right,front-32],[right-28,front],[X+43,front]]
+ const at=(dy=0)=>boundary.map(([x,y])=>x+','+(y+dy)).join(' ')
+ poly(at(),marsh?'#b4a17f':path)
+ if(marsh)for(let y=205;y<400;y+=10)line(`${left+54},${y} ${right-54},${y}`,'#927e6055',2)
+ const lane=`${X},554 ${X},217`
+ line(lane,'#62453150',48);line(lane,marsh?'#cca17a':'#e4c993',40)
+ if(site==='river'){rect(X-31,441,62,70,timber);for(let y=445;y<508;y+=6)rect(X-27,y,54,5,'#d1ae86')}
+ if(port){
+ rect(511,325,59,43,'#998666');rect(519,329,48,33,top);tower(551,356,16,true)
+ line(`${X},263 496,263 496,245 526,245`,'#e4c993',13)
+ }
+ function fence(start,end){
+ let pts=boundary.slice(start,end)
+ for(let i=1;i<pts.length;i++){
+ let [x,y]=pts[i-1],[u,v]=pts[i];
+ if(port&&x===right&&u===right){line(`${x},${y} ${u},${v}`,top,11);continue}
+ const h=kind==='fort'?16:25
+ poly(`${x-6},${y} ${u+6},${v} ${u+6},${v-h} ${x-6},${y-h}`,wallC)
+ line(`${x},${y} ${u},${v}`,wallC,12)
+ if(Math.abs(x-u)>45){
+ for(let j=0;j<3;j++){
+ let dy=3-j*7
+ line(`${x},${y+dy} ${u},${v+dy}`,'#25190f26',1.5)
+ for(let d=0;d<Math.abs(x-u)-12;d+=16){
+ let t=(d+(j%2?4:12))/Math.abs(x-u)
+ rect(x+(u-x)*t,y+(v-y)*t+dy-6,1.2,6,'#25190f26')
+ }} }
+ line(`${x},${y-h} ${u},${v-h}`,ink,17);line(`${x},${y-h} ${u},${v-h}`,top,14)
+ line(`${x},${y-h} ${u},${v-h}`,wallC,6,'6 8')
+ let n=Math.ceil(Math.hypot(x-u,y-v)/14)
+ for(let j=0;j<n;j++){let px=x+(u-x)*j/n,py=y+(v-y)*j/n-h;rect(px-3,py-10,7,8,top)}
+ }}
+ const mid=ring?4:3
+ if(wall){if(!under)fence(mid,boundary.length-mid)}
+ const sy=under?201:205
+ if(under){for(let i=-4;i<=4;i++)crag(X+i*47,178,119-Math.abs(i)*8,49)}
+ if(wood){trunk(X-80,194,39);trunk(X+79,195,37)}
+ if(!rural){
+ if((b==='vale'||salt)&&wall){
+ rect(X-38,sy-81,76,65,wallC);rect(X-35,sy-78,65,52,top)
+ rect(X-37,sy-85,74,9,wallC)
+ for(let j=-3;j<=3;j++){rect(X+j*11-4,sy-91,8,9,top);if(j%2)rect(X+j*10-2,sy-71,4,11,ink)}
+ }
+ house(X,sy,under?134:small?90:120,under?63:43,true)
+ if(dark||elf||kind==='city'||(b==='vale'&&wall)){
+ for(let d of [-1,1])tower(X+d*(under?75:62),sy-3,18,b==='high'||(salt&&d>0))}
+ if(under){for(let d of [-1,1]){rect(X+d*29-4,144,8,55,gold);rect(X+d*33-4,168,6,19,'#fa8231')}
+ poly(`${X-30},145 ${X},118 ${X+30},145`,wallC);door(X,201,45,47)}
+ }else if(kind==='village')house(X,sy,84,36,true)
+ else {oval(X,211,23,14,rock);oval(X,207,17,10,water)}
+ if(wood&&wall){line(`${X-85},138 ${X-31},153 ${X+32},153 ${X+87},138`,timber,6)}
+ const dx=port?104:126
+ for(let d of [-1,1]){
+ const n=rural?kind==='hamlet'?1:2:small?1:kind==='city'?3:2;
+ for(let j=0;j<n;j++){
+ const inward=ring&&j===2?20:0
+ let x=X+d*(dx-inward+(D()-.5)*19),y=240+j*(n===3?46:79)+Math.floor(8*D())
+ if(wood)y+=(d===1?8:-4)
+ if(orc&&j===0)x+=d*14
+ if(n===1)y+=36
+ line(`${X},${y+7} ${x},${y+7}`,'#e7cc9c',10)
+ house(x,y,48+D()*18,19+D()*6)
+ }}
+ if((hot||kind==='town')&&b!=='high'){oval(X+46,303,21,13,top);oval(X+46,301,17,9,water);oval(X+46,298,11,3,'#8cc9c0')}
+ if(orc){oval(X-44,303,17,10,'#544230');poly(`${X-54},302 ${X-45},276 ${X-42},289 ${X-37},282 ${X-34},302`,'#e05322');oval(X-44,300,5,6,gold)}
+ for(let i=0;i<5;i++){
+ let x=X+(i%2?1:-1)*(45+D()*20),y=212+D()*25
+ rect(x-4,y-4,9,9,timber);rect(x-4,y-5,9,4,'#d3a05b')}
+ if(wall){
+ fence(0,mid+1);fence(boundary.length-mid-1,boundary.length)
+ for(let i of [1,mid,boundary.length-mid-1,boundary.length-2]){
+ const [x,y]=boundary[i];tower(x,y,19,wood||b==='high')}
+ rect(X-43,front-40,86,44,wallC);rect(X-43,front-45,86,9,top)
+ door(X,front+5,41,29)
+ for(let d of [-1,1]){
+ const x=X+d*42
+ if(hot&&!orc&&!elf||dark){rect(x-19,front-55,38,62,wallC);rect(x-21,front-61,42,12,top);rect(x-2,front-37,4,13,ink)}
+ else tower(x,front,20,b==='high')
+ flag(x,front-(b==='high'?101:hot||dark?61:51))
+ if(orc)poly(`${x-6},370 ${x+4},370 ${X+d*22},339`,'#f8e8b3')}
+ }else{flag(X-29,398);flag(X+29,398)}
+ if(b==='high'&&!rural){for(const d of [-1,1]){rect(X+d*44-12,252,23,63,'#eee3c3',8);rect(X+d*44-9,255,17,57,water,6);rect(X+d*44-5,260,2,35,'#86ccce')}}
+ if(route){line(`${X},524 ${X},${sy+14}`,'#243530',7);line(`${X},524 ${X},${sy+14}`,'#f9eb92',4,'6 9');poly(`${X-11},234 ${X},214 ${X+11},234`,'#fff8ca')}
+ mark(X,under?89:66,seat)
+ mark(X,436,wall?(orc?'Tusk gate':elf?'Leaf gate':dark?'Iron gate':'Gatehouse'):'Open lane')
+ if(port)mark(609,406,'Quay')
+ if(site==='river')mark(X+100,486,'Bridge')
+ if(labels&&!rural&&kind!=='city')mark(X-dx,kind==='fort'?313:270,kind==='town'?'Market':'Stores')
+ return out+'</svg>'
+}
+function draw(){
+ let [b,c,s,k,r]=Object.keys(fields).map(id=>$(id).value)
+ const seed=Math.min(99999,Math.max(1,Math.floor(+$('seed').value||1)))
+ const o=resolve(b,c,s,k,r,seed),home=cultures[b],own=cultures[o.owner],land=climates[c],flag=o.owner==='wood'?'Sylvan Court':own[0]
+ $('view').innerHTML=plan(o,$('labels').checked,$('route').checked)
+ $('name').textContent=home[0]+' · '+kinds[k]
+ $('code').textContent='Seed '+seed
+ $('sub').textContent=(o.under?'The mountain forms the rear defense. The outer gate still leads to an open yard before the tunnel.':o.kind==='town'?'The market hall anchors an open street. Traders reach the yard without passing a gate.':o.rural?'A few homes face a shared lane. The local building tradition survives at village scale.':home[2])+(o.owner===b?'':' The '+flag+' now flies its colors above the original entrance.')
+ const parts=[['Foundation',o.works+'. '+(o.wall?(o.ring?'Faceted enclosure':'Straight curtain')+' with a land gate.':'Open settlement with a public lane.')],['Masonry and timber',o.material+(o.marsh?' on raised footings.':'.')+(o.hot?' Use thick walls and recesses for shade.':o.ice?' Shelter stair landings from snow.':' Keep the approach clear.')],['Roof and landmark',o.roof+' · '+o.seat+'. '+(o.ice?'Snow collects on exposed surfaces.':o.hot?'Shade the yard and protect the water supply.':o.port?'Face the working quay.':'Preserve the road to the entrance.')],['Occupation',o.owner===b?'Founding colors. Change ruler to preview a takeover.':flag+' banners. Foundations, materials and gate positions remain intact.']]
+ $('spec').innerHTML=parts.map(([h,v])=>`<div><span class="caps">${h}</span><p>${v}</p></div>`).join('')
+ const style=b==='wood'||b==='high'?'sylvan':b
+ $('recipe').textContent=JSON.stringify({concept:1,seed,kind:k,culture:style,tradition:b===style?null:b,climate:c,site:s,landmark:o.seat,material:o.material,roof:o.roof,works:o.works,wall:o.wall,owner:({ashgor:'horde',league:'salt',wood:'sylvan',high:'sylvan'})[o.owner]||o.owner},null,2)
+ ;[...$('nav').children].forEach((v,i)=>{const [,B,C,S,O]=presets[i];v.classList.toggle('active',B===b&&C===c&&S===s&&(O||'home')===r&&k===(i===5?'city':'castle'))})
+}
+for(const id of [...Object.keys(fields),'route','labels'])$(id).onchange=()=>{$('seed').value=Math.min(99999,Math.max(1,Math.floor(+$('seed').value||1)));draw()}
+$('reroll').onclick=()=>{$('seed').value=+$('seed').value%99999+1;draw()}
+$('share').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('recipe').textContent],{type:'application/json'}));a.download='ashmark-'+$('builder').value+'-'+$('seed').value+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const mq=matchMedia('(max-width:880px)')
+function moveControls(){ $(mq.matches?'mobile':'slot').appendChild($('controls')) }
+mq.addEventListener('change',moveControls);moveControls();preset(0)
+</script></html>
