@@ -9,9 +9,10 @@
 /* HEARTHS: on; rate: how fast a pixel's heat wanders; swing: how far (steps of FLAMES.ramp) either way; heat: each letter's own step
    on the ramp (ember: a bed of embers, no letter); tongue: the share of the time a tongue stands over a column's top; sparks: a fire's
    at once, life s each, rise its picture's px (they stay in its mouth); glow: its glow's strength by day (over its mouth, its reach px a pixel of fire wide); light: its
-   light at night, reach px and its ground px below; dusk: the darkness it is queued from; flare: worked (its bellows: a smith at it,
+   light at night, reach px and its ground px below; dusk: the darkness it is queued from; out: px it stands
+   before its hearth's wall in the 3D view; flare: worked (its bellows: a smith at it,
    world/townfolk.js), t s hotter by k steps */
-const HEARTHS={on:true,flare:{t:.3,k:1.2},rate:2.4,swing:1.3,heat:{O:.4,o:1.4,f:2.6,F:3.6,ember:3},tongue:.35,sparks:3,life:.7,rise:6,glow:.18,light:{r:16,g:3},dusk:.1};
+const HEARTHS={on:true,flare:{t:.3,k:1.2},rate:2.4,swing:1.3,heat:{O:.4,o:1.4,f:2.6,F:3.6,ember:3},tongue:.35,sparks:3,life:.7,rise:6,glow:.18,light:{r:16,g:3},dusk:.1,out:2};
 const Hearths={lots:new WeakMap(),worked:new WeakMap(),
   // (a picture's fire: its model's flame pixels [x, y, heat] and each column's top, its box, its foot (the row the wall under its
   // middle ends on: where one stands at it); kept on the picture (_hf): null: none)
@@ -32,10 +33,19 @@ const Hearths={lots:new WeakMap(),worked:new WeakMap(),
   work(l,now=fireTime()){this.worked.set(l,now)},
   // (a pixel's step on the ramp at t s: its own heat, the noise of the clock and its place pushing it hotter or cooler)
   step(h,t,id){const R=FLAMES.ramp.length-1;return Math.max(0,Math.min(R,Math.round(h+HEARTHS.swing*2*(fireNoise(t*HEARTHS.rate,id)-.5))))},
+  // (a lot's fire and the picture it is of, as its picture s is drawn (at the scene's px, bn its world px): null, none)
+  of(t,l,s,bn){const r=sceneRes(),cv=bn===s.width&&r>1&&s._f&&s._fr===r?s._f:s,F=this.pix(cv,cv._hf===undefined?(cv===s?lotModel(t,l):lotModel(t,l,r)):null);return F?{cv,F}:null},
+  /* where a lot's fire stands in the 3D view: {x, y, px, py}: the map point under its own place on the building's model (its lowest
+     flame nearest its middle; lots: the view's, buildings3d.js Lots3D spot), out px toward the camera so the wall it burns in is
+     behind it, up px over that ground, and that flame's own place in the picture, as shares of it. Drawn with the lot's card, it lay
+     where the picture has it from the south: turned, on the bare ground beside the smithy. null: no fire, or no model laid */
+  stand(t,l,s,bn,lots){if(!HEARTHS.on||!FLAMES.on||l.st!=='built')return null;const O=this.of(t,l,s,bn);if(!O)return null;const F=O.F;
+    if(!F.seat){const m=F.box[0]+F.box[2]/2;let b=null;for(const q of F.p)if(!b||q[1]>b[1]||q[1]===b[1]&&Math.abs(q[0]+.5-m)<Math.abs(b[0]+.5-m))b=q;F.seat=[b[0]+.5,b[1]+.5]}
+    const N=O.cv.width,[x,y]=F.seat,q=lots.spot(l,x*s.width/N,y*s.width/N,s.width);if(!q)return null;const a=World3D.V.yaw,o=HEARTHS.out;return{x:q[0]+Math.sin(a)*o,y:q[1]+Math.cos(a)*o,up:q[2],px:x/N,py:y/N}},
   /* a holding's lot, drawn at (bx, by) bn px square from its picture s (structures.js holdingEnts, in your sight, after its building):
      its fire's pixels each their colour of the moment, its tongues and its sparks, its glow; at night its light */
   draw(t,l,s,bx,by,bn,now=fireTime()){if(!HEARTHS.on||!FLAMES.on||l.st!=='built')return;
-    const r=sceneRes(),cv=bn===s.width&&r>1&&s._f&&s._fr===r?s._f:s,F=this.pix(cv,cv._hf===undefined?(cv===s?lotModel(t,l):lotModel(t,l,r)):null);if(!F)return;
+    const O=this.of(t,l,s,bn);if(!O)return;const {cv,F}=O;
     const q=bn/cv.width,[x0,y0,w,h]=F.box;if(bx+(x0+w)*q<-8||bx+x0*q>VW+8||by+(y0+h)*q<-12||by+y0*q>VH+8)return;
     const Q=HEARTHS,R=FLAMES.ramp,id=(l.id|0)*131+7,f=v=>Math.round(v/q)*q,wk=now-(this.worked.get(l)??-1e9),hot=wk>=0&&wk<Q.flare.t?Q.flare.k*(1-wk/Q.flare.t):0;
     for(let j=0;j<F.p.length;j++){const [x,y,hh]=F.p[j];ctx.fillStyle=R[this.step(hh-hot,now,id+j*17)];ctx.fillRect(bx+x*q,by+y*q,q,q)}

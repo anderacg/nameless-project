@@ -1440,7 +1440,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     {const tw=t.TOWNS.find(z=>z.lots&&z.lots.some(l=>l.k==='centre'&&l.st==='built'&&t.lotSprite(z,l).flag)),c=tw&&tw.lots.find(l=>l.k==='centre'),L=new t.Lots3D({tex:()=>null,veiled:x=>x,scene:new T3.Scene()}),o=tw&&L.make(tw,c,'k');
      if(!o)info('no hall with a flag and a model');else{L.lots.set(c,o);const s=t.lotSprite(tw,c),[bx,by,bn,k]=t.lotDrawBox(c,c.x*t.TILE,(c.y+c.n)*t.TILE,c.n*t.TILE);
       const q=L.spot(c,s.flag[0],s.flag[1],s.width),Q=t.modelPoint(o.m,s.flag[0]*o.m.cell/s.width,s.flag[1]*o.m.cell/s.width,3*o.m.cell/s.width);
-      ok(q&&Math.abs(q[0]-(bx+s.flag[0]*k))<=1.5&&q[1]>by&&q[1]<=by+bn+2&&q[2]>6&&Math.abs(q[2]-Q[2]*bn/o.m.cell)<1e-6,'a hall\'s flag by its model: over its mark\'s column, in its lot, '+(q?q[2].toFixed(1):'?')+' px up');
+      ok(q&&Math.abs(q[0]-(bx+s.flag[0]*k))<=1.5&&q[1]>by&&q[1]<=by+bn+2&&q[2]>6&&Math.abs(q[2]-t.tallOf(Q[2]*bn/o.m.cell))<1e-6,'a hall\'s flag by its model: over its mark\'s column, in its lot, '+(q?q[2].toFixed(1):'?')+' px up');
       o.mesh.visible=false;ok(L.spot(c,s.flag[0],s.flag[1],s.width)===null,'none while its building is hidden');L.drop(c)}}
     const W3=t.World3D;ok(W3.model(cv,0,0)===false&&W3.yard(cv,0,0,8,8)===false&&!W3.laid(cv,400,300,1),'off the 3D view\'s own drawing: no model, no yard laid');
     // (its entries: one in 2D; its fire and its flag entries of their own once its model stands, none of a cleared one)

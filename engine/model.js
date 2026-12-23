@@ -818,7 +818,9 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   const QS=a=>Math.round(Math.max(0,Math.min(1,a))*3)/3;
   // a face's colour at (u,v) on it, as the model's picture paints it (m: a model; f: one of its faces, m.px.F): for a renderer that
   // lays the faces themselves (prototype/js/gfx/world3d.js); glass and fire come back with alpha 254, to be lit at night
-  PX.faceTexel=(m,f,u,v)=>{const b=Math.min(3,toneOf(f.cls==='lip'?'roof':f.cls,dot(litN(f),L))+(f.sh|0));let mat,t;
+  // (every side in one tone, a wall's and a roof's front: that renderer's own sun lights them by the hour; by the picture's fixed light
+  //  the east sides stood at 55-70% of the west ones, morning too: the owner, 2026-12-23, "Check building material textures and shading")
+  PX.faceTexel=(m,f,u,v)=>{const b=Math.min(3,1+(f.sh|0));let mat,t;
     for(const dc of f.dec||[]){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];break}}}
     if(!mat)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,m.seed|0,2);if(mat==='glass'||mat==='fire')return[23,35,49,254];
     return(f.alt&&mat===f.mat&&ALTR(mat,f.alt)||ramps()[mat])[Math.min(3,Math.max(0,t))]};

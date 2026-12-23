@@ -116,14 +116,14 @@ class TreeModel3D extends LeafModel3D{
   }
   conifer(sp){
     const radius=sp==='fir'?.32:.26;
-    this.limb([0,-.06,0],[0,.83,0],.049,.018);
+    this.limb([0,-.06,0],[0,.83,0],.041,.016);
     for(let i=0;i<3;i++)this.crown(0,.14+i*.23,0,radius*(1-.22*i),.45-i*.025,i+2,this.coarse?6:10,true)
   }
   broad(sp){
     const [r,y,count,rise]=TreeModel3D.forms[sp]||TreeModel3D.forms.oak;
     const thin=sp==='birch'||sp==='poplar',lean=thin?.055:.03,h=1-y;
     const weep=sp==='willow'||sp==='bogtree',seed=sp.charCodeAt(0)+sp.length;
-    this.limb([0,-.06,0],[lean,y+.2,0],thin?.043:.065,.029,5);
+    this.limb([0,-.06,0],[lean,y+.2,0],thin?.04:.054,.027,5);
     this.crown(lean,y,0,r*.78,h,seed,this.coarse?6:8);
     for(let i=0;i<count;i++){
       const a=i*2*Math.PI/count+.42*hs(i,seed,24),d=r*((weep?.62:.47)+.13*hs(i,seed,25));
@@ -135,7 +135,7 @@ class TreeModel3D extends LeafModel3D{
     }
   }
   bare(){
-    this.limb([0,-.06,0],[.05,.7,0],.064,.032);
+    this.limb([0,-.06,0],[.05,.7,0],.054,.029);
     for(let i=0;i<5;i++){
       const a=i*2.4,x=Math.cos(a),z=Math.sin(a),y=.3+i*.09;
       const joint=[.04+.19*x,y+.15,.19*z];
@@ -218,8 +218,8 @@ class Trees3D{
       m=group.mesh=next;this.scene.add(m)
     }
     const seed=(v||0)*13,x2=Math.round(x*2),y2=Math.round(y*2);
-    const a=hs(x2,y2,seed+401)*Math.PI*2,h=height*(.9+.16*hs(x2,y2,seed+402));
-    const w=h*(.9+.21*hs(x2,y2,seed+403)),q=.83+.37*hs(x2,y2,seed+404),warm=hs(x2,y2,seed+405)-.5;
+    const K=WORLD3D.tall,a=hs(x2,y2,seed+401)*Math.PI*2,s=height*(.9+.16*hs(x2,y2,seed+402)),h=s*K.tree;
+    const w=s*K.crown*(.9+.21*hs(x2,y2,seed+403)),q=.83+.37*hs(x2,y2,seed+404),warm=hs(x2,y2,seed+405)-.5;
     const mat=this.matrix||(this.matrix=new T.Matrix4()),scale=this.scale||(this.scale=new T.Vector3());
     mat.makeRotationY(a).scale(scale.set(w,h,w*(.86+.25*hs(x2,y2,seed+406)))).setPosition(x,up,y);
     m.setMatrixAt(i,mat);

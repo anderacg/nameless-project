@@ -67,6 +67,14 @@ const WORLD3D={
   // tint, the foes you see in foe (the owner, 2026-12-21, a fight by a bandit camp in a wood seen from low: "it seems like battle
   // sprites are gone": the trees stood before them all). dim: by night no darker than this of its tint (it glowed in the dark:
   // "Lighting is weird when dark")
+  // heights beside a man's (he stands 8 px; the owner, 2026-12-23: "recheck trees and building portion comparing to units"; a house's
+  // door came to his chest, its ground floor to his head, an oak to 1.6 of him): a holding's building's first floor px of wall stand low
+  // times as high (a door over a man's head), what is above them high times; a tree tree times as high, crown times as wide. Drawn
+  // only: their ground, ways and collision the same. The barracks and the stable (shops3d.js) are to a man's scale as they are
+  tall:{floor:6,low:1.7,high:1.15,tree:1.6,crown:1.2},
+  // your hero beside his men (the owner, 2026-12-23: "Why hero seems to smaller than most of units?": as tall as they, but dark, slim
+  // and bareheaded among helms and shields): this much larger
+  hero:1.1,
   // everyone but your hero a model (gfx/unit3d.js): on false, the cards they were; mounts, beasts (gfx/beast3d.js): false, the riders
   // and the horses, or the wild ones, cards again. plain: under this many px of the screen
   // tall, their plain bodies (fewer faces), cards: under this many, cards again; pace: plain on the pace's last step; make: new looks

@@ -26,7 +26,7 @@ window.RUN=()=>{
       const heads=crown/(crown-R.head.userData.y),hip=R.hip.userData.y;
       r.ok(crown>16&&crown<16.6&&heads>6&&heads<7&&Math.abs(hip/crown-.5)<.02,'adult proportions at the original map height');
       r.ok(R.grip.userData.y<hip&&R.grip.userData.y>R.legs[0].shin.userData.y,'resting hand reaches the upper thigh');
-      r.ok(Math.abs(feet.y-3-(foot.userData.y-sole)*.5)<.01&&Math.abs(feet.z-16)<1,'boots start level at the map foot');
+      r.ok(Math.abs(feet.y-3-(foot.userData.y-sole)*.5*WORLD3D.hero)<.01&&Math.abs(feet.z-16)<1,'boots start level at the map foot');
       show({phase:Math.PI/2,move:1});
       r.ok(model.mesh===m&&tip(foot).distanceTo(feet)>.8&&Math.abs(tip(foot).y-feet.y)<.01&&tip(R.hem).distanceTo(cape)>.3,'stride moves the planted foot level and lifts the cape without rebuilding');
       {const full=tip(foot).distanceTo(feet);show();model.paceT=performance.now()/1000-.03;model.place(look,40,3,16,.5,0,{...idle,phase:Math.PI/2,move:1});scene.updateMatrixWorld();const part=tip(foot).distanceTo(feet);

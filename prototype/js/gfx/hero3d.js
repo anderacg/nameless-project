@@ -74,7 +74,7 @@ class Hero3D{
     this.dress(L,torch);
     const m=this.mesh,foot=y-(S?.up||0);if(S){x=S.x;y=S.y;z=S.z}
     m.visible=true;m.position.set(x,y,z);
-    m.scale.setScalar(k);
+    m.scale.setScalar(k*WORLD3D.hero);
     m.rotation.set((p.lean||0)+(S?S.pitch*.7:0),Math.PI/2-dir,0,'YXZ');
     this.deep.value=p.cut?foot+p.cut*k/this.V.rise:-1e6;this.body.U.lift.value=y-foot;
     this.mat.emissive.setScalar(p.hit*.69);
@@ -121,7 +121,7 @@ class Hero3D{
     return true
   }
   // (the ground a stride of his covers, figure px (rig3d.js strides): his feet keep to it; not dressed yet, his sprite's)
-  stride(run){return this.rig?this.rig.strides[run]:4*UNIT_STEP}
+  stride(run){return(this.rig?this.rig.strides[run]:4*UNIT_STEP)*WORLD3D.hero}
   // In a fight (render.js drawUnitAt), cut the water up him.
   fight(u,moved,pose,hit,cut){
     const L=u.inMelee?sidearmLook(u):unitLook(u);
