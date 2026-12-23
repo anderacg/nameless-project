@@ -184,7 +184,7 @@ class WallMan{
   at(){const b=this.b,L=b.L,n=b.hid.length;let k=Math.min(Math.max(0,this.k),n-1);while(k<n-1&&this.s>L[k+1])k++;while(k>0&&this.s<L[k])k--;this.k=k;
     const A=b.pts[k],C=b.pts[(k+1)%b.pts.length],u=L[k+1]>L[k]?Math.max(0,Math.min(1,(this.s-L[k])/(L[k+1]-L[k]))):0,X=A[0]+(C[0]-A[0])*u,Y=A[1]+(C[1]-A[1])*u,G0=this.g;
     this.x=G0.ox+X/2;this.y=G0.oy+Y/2;this.z=(A[2]+(C[2]-A[2])*u)/2;this.dz=((A[3]||0)+((C[3]||0)-(A[3]||0))*u)/2;this.dep=G0.dep(X,Y);this.ly=this.dep-WALL_WATCH.foot-1;this.hid=b.hid[k]||this.wait>0&&(u===0&&k===0&&b.ends[0]==='door'||u===1&&k===n-1&&b.ends[1]==='door');
-    if(Math.abs(C[0]-A[0])>.5&&this.v)this.dir=(C[0]-A[0])*this.v<0?Math.PI:0}
+    if(this.v&&Math.hypot(C[0]-A[0],C[1]-A[1])>.5)this.dir=Math.atan2((C[1]-A[1])*this.v,(C[0]-A[0])*this.v)}
   // (a moment of d world seconds: a sentry on along his beat at the stroll, at its end resting in its tower or turning; an archer turning now and then; a roofed tower's man at its slit now and then)
   step(d,w){const X=WALL_WATCH;if(this.inside){this.wait-=d;if(this.wait<=0){const F=X.face[this.peek?'gap':'show'];this.peek=!this.peek;this.wait=F[0]+w.R()*(F[1]-F[0])}return}
     if(this.kind==='archer'){if(this.still)return;this.wait-=d;if(this.wait<=0){const out=this.dir===this.face;this.dir=out?this.face+Math.PI:this.face;this.wait=out?X.look[0]*.4:X.look[0]+w.R()*(X.look[1]-X.look[0])}return}

@@ -144,7 +144,7 @@ const marchCart=(o,at=o)=>{const d=o.dir<0?-1:1;return MARCH_CART.map(([x,r])=>(
 // On reversal, swap the order of march first. A countermarch restores it once the column halts.
 // Avoid water deeper than the guide’s route. Hold the previous limit until the tail clears the crossing.
 // Give up unreachable slots after a stall. A new order resets the progress check.
-const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
+const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
   about:{on:true,cos:-.7,leg:200,halt:.6,pass:6,side:1.2,look:16,slow:.7,most:20,loop:{on:true,gap:10,end:0,pace:.8,ease:1,margin:2}}};
 // Trace a ring around occupied positions. Merge nearby groups and smooth small changes across ticks.
 const MARCH_RING={on:true,draw:false,meet:true,pad:2,merge:10,cell:3,grow:14,shrink:4,threshold:1,tol:.4,jump:12,eps:.004,most:30000};
@@ -228,6 +228,11 @@ const RING_EDGE=new Int32Array(4),RING_LEVELS=new Float32Array(32);
 // kind's battle speed over its acceleration, × MARCH_MOVE.body))
 const MARCH_KINDS=new Map();
 const marchKind=type=>{let k=MARCH_KINDS.get(type);if(!k){const s=ST[type]||ST.militia,K=physKind({s,type});k={turn:K.turn,turn0:K.turn0,t:Math.max(.08,(s.spd||40)/K.acc*MARCH_MOVE.body)};MARCH_KINDS.set(type,k)}return k};
+/* the way a marcher is drawn facing, a to the way he steers (to), eased over MARCH_MOVE.face of the map's seconds (the owner,
+   2026-12-23: "characters in the world map do a weird jiggle movement"): a man in the ranks steers round his neighbours a sidestep
+   one way and back, three times a second, and drawn facing as he steered his whole body swung with it (measured: 0.2 rad each way;
+   walking straight up or down the map his sprite flipped left and right). He still walks the way he steers; a turn takes a moment */
+const marchTurn=(a,to,dt)=>a==null?to:a+Math.atan2(Math.sin(to-a),Math.cos(to-a))*(1-Math.exp(-dt/MARCH_MOVE.face));
 const marchBodyOf=type=>{const s=ST[type]||{};return s.big?18:s.mounted?JOSTLE.mount:JOSTLE.foot};
 const marchBody=u=>marchBodyOf(u.type)*WORLD_BATTLE.sprite/WORLD_BATTLE.scale;
 const marchRoomK=row=>{const F=FORMS[mapForm(row.form)]||FORMS.line;return Math.max(1,marchBodyOf(row.type)/Math.min(F.gx,F.gy))};
@@ -1350,7 +1355,7 @@ class MarchArmy{
         unit.vel *= 0.5;
         continue;
       }
-      unit.dir = unit.hd;
+      unit.dir = marchTurn(unit.dir, unit.hd, dt);
       neighbors.move(unit, target.x, target.y);
       unit.walk += stride;
       unit.stepT = (unit.stepT || 0) + dt;

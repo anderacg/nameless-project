@@ -6,7 +6,8 @@
 /* builds: a body beside your hero's, by part [across, up, deep]: hips and legs, trunk, head, arms; gear: what he holds. man: a
    soldier's (his sprite is broader than your hero's); your hero's own is all ones. stoop: how far bent forward he goes (rad)
    rest: how his weapon leans in his hand, by its kind of hold (weapons.js holdKind; 0 upright, a quarter turn level before him)
-   long: a pole's reach over his hand; blade: a blade's, an axe's or a hammer's
+   long: a pole's reach over his hand and under it (the owner, 2026-12-23: "The spear should be longer": a man and a half long, a
+   pike near two men); blade: a blade's, an axe's or a hammer's
    detail: what a piece's rings are cut to at each level: corners across a trunk or a head, across a limb, most rings */
 const RIG3D={
   builds:{
@@ -23,7 +24,7 @@ const RIG3D={
     troll:{leg:[2.1,.82,2.2],body:[2,1.06,2.5],head:[1.85,1.2,1.75],arm:[2.1,1.22,2],gear:1.2,stoop:.36}
   },
   rest:{blade:2.3,hafted:.42,heavy:.3,pole:.16,lance:.2,club:1.72},
-  long:{spear:11.8,pike:12.6,javelin:7.6,lance:13.4,staff:7.4,hoe:7.6,pick:6,crook:9,rod:10.6},
+  long:{spear:[14.8,6],pike:[21.5,7],javelin:[9,4.2],lance:[16.4,4.6],staff:[8.6,5.4],hoe:[8,4.6],pick:[6,4.6],crook:[9.6,5],rod:[10.6,4.6]},
   blade:{dagger:2.98,sword:6.52,great:9.6,cleaver:4.6,club:7,axe:6.2,bigaxe:7.8,hammer:6.2},
   detail:[[8,8,9],[6,4,9],[4,4,3]],legs:7,joints:24
 };
@@ -473,9 +474,8 @@ class Rig3D extends RigParts{
     if(w==='whip'){bar(oak,.4,2.2,.34);this.near(()=>{const c=rigTone('leather',2);for(const [h,z,l] of [[2,.5,1.4],[2.2,1.8,1.6],[1.2,3,1.8],[-.6,3.7,2.2]])this.box(b,c,x,y+h,z,.2,h<2?l:.24,h<2?.24:l)});return}
     if(w==='net'){this.form(b,PPAL.hemp[1],[[y-5,1.7,1.7,x],[y-2.6,1.4,1.4,x],[y,.5,.5,x]]);this.near(()=>this.form(b,PPAL.hemp[2],[[y-4.2,1.9,1.9,x],[y-3.8,1.8,1.8,x]]));return}
     if(w==='lute'){this.form(b,W[1],[[y-1.6,1.7,.9,x,.6],[y-.2,2.1,1,x,.6],[y+.9,.9,.7,x,.6]]);this.box(b,W[2],x,y+2.6,.6,.4,3.6,.3);return}
-    const h=RIG3D.long[w];
-    if(h){
-      this.pole=true;const foot=w==='javelin'?2.6:4.6;
+    if(RIG3D.long[w]){
+      this.pole=true;const [h,foot]=RIG3D.long[w];
       bar(oak,(h-foot)/2,h+foot,.42);
       if(w==='staff'){this.near(()=>bar(g,h-.1,.69,.65));this.form(b,Tp?.rune||(L.race==='orc'||L.race==='goblin'?'#8ce07a':L.race==='human'?'#b0a0f0':'#8cf1eb'),[[y+h,.5,.5,x],[y+h+.9,1.45,1.3,x],[y+h+2.2,.2,.2,x]],0)}
       else if(w==='hoe')this.form(b,PPAL.steel[1],[[y+h-.5,.3,1.9,x,.9],[y+h+.1,1.1,2.1,x,.8]],0);
@@ -490,7 +490,8 @@ class Rig3D extends RigParts{
     }
     const n=RIG3D.blade[w]||6.52;
     if(/axe|hammer/.test(w)){
-      bar(oak,n/2-.62,n+1.85,.42);
+      // (a great one's haft runs on under his hands)
+      const low=w==='axe'?1.55:3.2;bar(oak,(n+.3-low)/2,n+.3+low,.42);
       if(w==='hammer'){this.box(b,steel,x,y+n,.2,1.3,1.5,3.1);this.near(()=>this.box(b,edge,x,y+n,1.8,1.5,1.7,.3))}
       else{
         const k=w==='bigaxe'?1.35:1,blade=s=>[[n+.6*k,s*.2],[n+1.5*k,s*1.9*k],[n,s*2.35*k],[n-1.6*k,s*1.9*k],[n-.6*k,s*.2]];
@@ -557,6 +558,7 @@ class Rig3D extends RigParts{
     const blade=.36+.12*wave+(thrust?1.2*st:1.01*st-1.12*Math.sin(attack*2*Math.PI));
     const pitch=this.bow?.12:this.pole?.08+1.47*st:blade;
     this.grip.rotation.set(pitch,.7*cut,this.weapon==='xbow'?0:(this.bow||this.pole?.13:.46)*(1-st));
+    this.grip.position.set(0,0,0);
     if(this.off)this.hold.rotation.set(.36-.12*wave,0,-.46)
   }
   /* his hips and legs in his step (GAIT; phase: his left foot lands at a quarter turn, his right half a stride after; move 0 to
@@ -597,8 +599,70 @@ class Rig3D extends RigParts{
     O.x=x;O.y=y;O.z=z;return O
   }
   // (how he stands now, kept: his joints' turns and where his hips are; mix: w of the way back to one kept)
-  keep(S=[]){this.bones.forEach((b,i)=>(S[i]||(S[i]=new THREE.Quaternion())).copy(b.quaternion));S.hip=(S.hip||new THREE.Vector3()).copy(this.hip.position);return S}
-  mix(S,w){if(w<=0)return;this.bones.forEach((b,i)=>b.quaternion.slerp(S[i],w));this.hip.position.lerp(S.hip,w)}
+  keep(S=[]){this.bones.forEach((b,i)=>(S[i]||(S[i]=new THREE.Quaternion())).copy(b.quaternion));(S.grip||(S.grip=new THREE.Vector3())).copy(this.grip.position);S.hip=(S.hip||new THREE.Vector3()).copy(this.hip.position);return S}
+  mix(S,w){if(w<=0)return;this.bones.forEach((b,i)=>b.quaternion.slerp(S[i],w));this.hip.position.lerp(S.hip,w);if(S.grip)this.grip.position.lerp(S.grip,w)}
+  /* the ground a stride of his covers, figure px, walking and running (the owner, 2026-12-23: "characters in the world map do a
+     weird jiggle movement or moonwalking"): each foot down for its share of the stride and carried back under him its len (GAIT),
+     so a man drawn a stride on each so far he goes keeps his feet to the ground he treads; a stride each 16 px, as his sprite's
+     four frames go, his feet slid on under him (his legs' stride is 9.3: a man's, shorter a dwarf's) */
+  get strides(){return this.strode||(this.strode=[GAIT.walk,GAIT.run].map(g=>g.len*(this.hip.userData.y-this.legs[0].foot.userData.y)/g.down))}
+  /* at ease (STAND; the owner, 2026-12-23: "fix the idle animation or non-combat stance for all characters"), t through one round of
+     it (0 to 1): his weight on one leg, its hip up and out over it, the other knee loose, his shoulders level over them; over to
+     the other leg and back, breathing, a look to each side. His feet stay where they stand (limb) */
+  ease(t){
+    const S=STAND,K=Motion3D.kit,turn=2*Math.PI*t,over=a=>Math.tanh(S.dwell*Math.sin(a))/Math.tanh(S.dwell),w=over(turn),look=over(turn+S.after),breath=Math.sin(turn*2);
+    const ankle=this.legs[0].foot.userData.y,leg=this.hip.userData.y-ankle,hx=leg*S.sway*w,hy=ankle+leg*(1-S.sit),rz=S.hip*w,c=Math.cos(rz),s=Math.sin(rz);
+    this.hip.position.set(hx,hy,0);this.hip.rotation.set(0,0,rz);
+    for(const l of this.legs){
+      const {thigh,shin,foot}=l,o=thigh.position.x,X=o+l.s*S.apart*leg-hx,Y=ankle-hy;thigh.position.z=0;
+      this.limb(thigh,shin,foot,X*c+Y*s-o,Y*c-X*s,l.s*S.fore*leg,-1);
+      foot.quaternion.copy(this.hip.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert().multiply(K.q.setFromAxisAngle(K.y,l.s*S.toes))
+    }
+    this.body.rotation.x+=S.slouch;this.body.rotation.y=.05*look;this.body.rotation.z=-1.25*rz;this.body.position.y+=.05*breath;
+    this.head.rotation.set(this.head.rotation.x-S.slouch*.6+.03*breath,S.look*look,.25*rz);this.hem.rotation.x=.045+.03*Math.cos(turn*2)
+  }
+  /* his pole's foot on the ground beside him, his hand on its haft (the owner, 2026-12-23: "when idle or non combat the pole should
+     touch the groud"): it stands at one place (peg: by his hand as his round at ease begins) while he sways, and slides in his hand
+     to reach it, whatever his build */
+  plant(t){
+    const {m,h,d,s,q,e,up}=this.tools;if(!this.peg&&t){this.act('idle',0);return this.act('idle',t)}
+    this.trunk(m);for(const b of [this.arms[0].upper,this.arms[0].elbow,this.arms[0].hand]){b.updateMatrix();m.multiply(b.matrix)}
+    m.decompose(h,q,s);const [x,z]=this.peg||(this.peg=[h.x-STAND.pole[0],h.z+STAND.pole[1]]);
+    d.set(h.x-x,h.y,h.z-z).normalize();e.setFromUnitVectors(up,d);this.grip.quaternion.copy(q.invert()).multiply(e);
+    this.grip.position.set(x,0,z).addScaledVector(d,RIG3D.long[this.weapon][1]*(this.build.gear||1)).applyMatrix4(m.invert())
+  }
+  // (his trunk's place, his hips' with it, into m; and what plant, lean and both reckon with)
+  trunk(m){this.hip.updateMatrix();this.body.updateMatrix();return m.multiplyMatrices(this.hip.matrix,this.body.matrix)}
+  get tools(){const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();return this.kit3||(this.kit3={m:new THREE.Matrix4(),h:V(),d:V(),s:V(),q:Q(),e:Q(),up:new THREE.Vector3(0,1,0)})}
+  /* a two-handed weapon (the owner, 2026-12-23: "Two handed should have different movement like using both arm"): held in both his
+     hands, however he goes (CARRY); a great sword, a big axe, a hammer, and a pole with no shield by it */
+  get twice(){const k=this.hold3;return !this.shield&&!this.flame&&!this.off&&!this.L.mount&&(k==='heavy'?'heavy':/^(spear|pike|lance)$/.test(this.weapon)?'pole':null)}
+  // (his left hand put on his weapon, far along it from his right (rig px); short of it, his right brings it to him: both keep it)
+  both(far){
+    const [R,L]=this.arms,{h,d,s,q}=this.tools,g=this.build.gear||1;
+    q.copy(R.upper.quaternion).multiply(R.elbow.quaternion).multiply(R.hand.quaternion).multiply(this.grip.quaternion);
+    // (short arms, or broad shoulders: his hands closer together on it)
+    for(let k=1;k>.2;k-=.2){
+      Motion3D.hand(R,h);d.set(0,far*g*k,0).applyQuaternion(q).add(h).add(R.upper.position).sub(L.upper.position);this.limb(L.upper,L.elbow,L.hand,d.x,d.y,d.z,1);
+      if(Motion3D.hand(L,s).sub(d).lengthSq()<.06)break
+    }
+    if(s.lengthSq()>.01){this.limb(R.upper,R.elbow,R.hand,h.x+s.x,h.y+s.y,h.z+s.z,1);Motion3D.level(R)}Motion3D.level(L)
+  }
+  // (held in both hands as CARRY says: how, or on his way from it to how (u of it, 0 to 1); wave: his step's swing)
+  carry(a,b=a,u=0,wave=0){
+    const C=CARRY[this.twice],A=C[a],Z=C[b],p=i=>A[i]+(Z[i]-A[i])*u;
+    this.reach(this.arms[0],p(0)+p(7)*wave,p(1),p(2));this.grip.rotation.set(p(3),p(4),p(5));this.both(p(6))
+  }
+  /* at ease with a great weapon: its point (or its head) on the ground before him, both hands on its hilt: it stands still while he
+     sways. Too long to stand upright under his hands, its point is further from him; too short to reach (a hammer), he has it by the end
+     of its haft */
+  prop(){
+    const {m,h,d,q,e}=this.tools,[R]=this.arms,n=Motion3D.tip(this),arm=R.elbow.position.length()+R.hand.position.length(),z=arm*STAND.prop[1];
+    this.trunk(m);q.setFromRotationMatrix(m);const sh=h.copy(R.upper.position).applyMatrix4(m).y,y=Math.max(sh-arm*.64,Math.min(n,sh-arm*.3)),slip=Math.max(0,y-n);
+    h.set(-STAND.prop[0],y,z).applyMatrix4(m.invert()).sub(R.upper.position);this.limb(R.upper,R.elbow,R.hand,h.x,h.y,h.z,1);Motion3D.level(R);
+    e.setFromAxisAngle(d.set(1,0,0),Math.PI-Math.acos(Math.min(1,y/n)));this.grip.quaternion.copy(q.invert()).multiply(e);
+    if(slip)this.grip.position.set(0,slip,0).applyQuaternion(this.grip.quaternion);this.both(CARRY.heavy.guard[6])
+  }
   // (his legs about a mount's back, his hips where he stands: gfx/beast3d.js puts him there)
   straddle(){
     this.hip.rotation.set(0,0,0);this.hip.position.set(0,0,0);
@@ -611,10 +675,10 @@ class Rig3D extends RigParts{
   act(clip,t){
     const [R,L]=this.arms,k=this.hold3;
     const turn=2*Math.PI*t,p={phase:0,time:0,move:0,run:0,attack:0,style:'',block:0,hit:0,draw:0},[what,how]=clip.split(':');
-    const pole=k==='pole'||k==='lance',two=k==='heavy'||pole&&!this.shield&&!this.flame,E=(a,b,v=t)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
+    const pole=k==='pole'||k==='lance',two=k==='heavy'||pole&&!this.shield&&!this.flame,twice=this.twice,E=(a,b,v=t)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
     // (on his way: 'walk:1', a share of a step, setting off or pulling up, GAIT.ease)
     if(/^(walk|run|climb|down|march)$/.test(what)){p.phase=turn;p.move=how&&(what==='walk'||what==='run')?+how/GAIT.ease.n:1;p.run=what==='run'?1:0}
-    else if(what==='idle'||what==='guard')p.time=turn/2.7;
+    else if(what==='idle'||what==='guard')p.time=turn*(what==='idle'?2:1)/2.7;
     else if(what==='aim')p.draw=t;
     else if(what==='loose')p.draw=1-t;
     this.pose(p);
@@ -642,15 +706,18 @@ class Rig3D extends RigParts{
     // (his guard: his knees bent, his weapon ready before him)
     const guard=()=>{
       B.x+=.12;for(const l of this.legs){l.thigh.rotation.x+=l.s*.28-.1;l.shin.rotation.x+=.24;l.foot.rotation.x-=l.s*.28+.14}this.hip.position.y-=.25;
-      if(pole){arm(.35,.1,1.05,1.5);if(two)this.reach(L,.8,-.3,.55)}
+      if(twice)this.carry('guard');
+      else if(pole){arm(.35,.1,1.05,1.5);if(two)this.reach(L,.8,-.3,.55)}
       else if(k==='heavy'){arm(.7,-.15,.95,.55);this.reach(L,.75,-.42,1)}
       else if(k==='none'){this.reach(R,.75,-.1,1.5);this.reach(L,.95,-.1,1.3)}
       else if(k==='blade'||k==='hafted')arm(.6,.1,.95,.85);
       if(this.shield)this.reach(L,.7,-.05,.95)
     };
-    // (standing: his weight shifted from foot to foot and a glance about him, once round with his breath)
-    if(what==='idle'){const w=Math.sin(turn),v=Math.cos(turn);this.hip.position.x=.16*w;this.hip.rotation.z=-.025*w;B.z=.035*w;this.head.rotation.y=.14*v;this.head.rotation.z=-.02*w}
-    if(what==='march'&&pole){arm(.35,.05,1.75,-.62);if(!this.shield&&!this.flame)free(L)}
+    // (standing: at ease; a pole stood on the ground by him, his hand on it: a pick is too short to)
+    if(what==='idle'){this.ease(t);if(pole&&this.weapon!=='pick'&&!this.L.mount){this.reach(R,.3,.3,1.15);this.plant(t)}else if(twice==='heavy')this.prop()}
+    // (on his way with a two-handed weapon: in both hands)
+    if(twice&&/^(walk|run|march|down)$/.test(what))this.carry(what==='run'||what==='march'&&pole?what:'walk',undefined,0,wave);
+    else if(what==='march'&&pole){arm(.35,.05,1.75,-.62);if(!this.shield&&!this.flame)free(L)}
     else if(what==='guard'){guard();const w=Math.sin(turn);this.hip.position.y+=.07*w;B.x+=.02*w;g.x+=.05*w}
     // (a blow: from his guard and back to it, gfx/blows3d.js)
     else if(what==='atk'){guard();Blow3D.act(this,how,t)
@@ -669,6 +736,7 @@ class Rig3D extends RigParts{
       const low=how==='low';B.x+=.06;
       if(this.shield)this.reach(L,low?.55:1.25,-.35,low?.75:.95);
       if(k!=='none'&&!/bow$/.test(k))arm(low?.55:1.25,-.35,low?.6:1,low?2:.5,0,low?.3:1.15);else if(k==='none'){this.reach(R,1.3,-.3,1.7);this.reach(L,1.3,-.3,1.7)}
+      if(twice)this.both(-Math.abs(CARRY[twice].guard[6]))
     // (struck, or thrown back on his feet: from his guard and back to it, by the way it throws him, motion3d.js MOTION3D.hurt, reel)
     }else if(what==='hit'||what==='reel'){guard();const M=MOTION3D[what];Motion3D.play(this,M[how]||M.front,t)}
     else if(what==='stun'){const w=Math.sin(turn);B.x=.32;B.z=.12*w;this.head.rotation.set(.3,.2*w,.15*w);this.reach(L,.5,.2,1.6);if(k!=='none')arm(.1,.2,.2,2.4)}
@@ -701,7 +769,19 @@ class Rig3D extends RigParts{
     }
   }
 }
+/* a man at ease (Rig3D ease): t: s to one round of it, from one leg to the other and back; dwell: how long he stays on each (1, always
+   on his way over; 3, he shifts at once); in his leg's lengths, sway: his hips over the leg he stands on, sit: his knees' give,
+   apart and fore: his feet apart, one before the other; in rad, hip: his hips' tilt, toes: his feet turned out, slouch: his back,
+   look: how far he looks about, after: that much behind his weight; pole: where its foot stands from his hand, out and
+   ahead, px; prop: a great weapon's hilt before him, to his right (px) and ahead (his arm's lengths) */
+const STAND={t:7,dwell:1.8,sway:.075,sit:.022,apart:.05,fore:.07,hip:.055,toes:.3,slouch:.03,look:.42,after:1.1,pole:[.15,.35],prop:[.35,.62]};
+/* a two-handed weapon in both hands (Rig3D carry), on his guard, walking, running and on the march: his right arm raised, out from
+   his side and bent, the weapon tilted, turned and leaned in it (rad), his left hand along it from his right (rig px), its swing in step */
+const CARRY={
+  heavy:{guard:[.7,-.15,.95,.55,0,0,-1.15,0],walk:[.5,-.12,1.72,-.72,-.1,.12,-1.15,.05],run:[.12,.02,1.12,.62,.5,0,-1.15,.1]},
+  pole:{guard:[.35,.1,1.05,1.5,0,0,3.4,0],walk:[.3,.12,1.1,.62,.75,0,3.2,.06],run:[.2,.16,1.1,1.32,.12,0,3.4,.1],march:[.42,-.05,1.75,-.62,0,.05,-3,.04]}
+};
 /* his stances: each how many pictures it is baked in and whether it goes round (a step, a breath). atk: a blow's, by its style; aim,
    loose and load: a shooter's; hit and reel: struck, and thrown back on his feet, by the way it throws him; fall: struck down, by
    the way he goes */
-const RIG_CLIPS={idle:[12,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0]};
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0]};

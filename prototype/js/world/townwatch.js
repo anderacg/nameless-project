@@ -94,7 +94,7 @@ class TownMan{
     this.b=null;this.walking=false;this.x=s.x;this.y=s.y;this.dir=s.face;return this}
   // (where he is on his beat at s)
   at(){const b=this.b,L=b.L;let k=0;while(k<L.length-2&&this.s>L[k+1])k++;const A=b.pts[k],C=b.pts[k+1],u=L[k+1]>L[k]?Math.max(0,Math.min(1,(this.s-L[k])/(L[k+1]-L[k]))):0;
-    this.x=A.x+(C.x-A.x)*u;this.y=A.y+(C.y-A.y)*u;if(Math.abs(C.x-A.x)>.5&&this.v)this.dir=(C.x-A.x)*this.v<0?Math.PI:0}
+    this.x=A.x+(C.x-A.x)*u;this.y=A.y+(C.y-A.y)*u;if(this.v&&Math.hypot(C.x-A.x,C.y-A.y)>.5)this.dir=Math.atan2((C.y-A.y)*this.v,(C.x-A.x)*this.v)}
   // (a moment of d world seconds: a sentry on along his beat at the stroll, standing a while at each end before he turns; on his
   //  rounds on along the loop the one way, standing a while at each of its stops)
   step(d,w){const X=TOWN_WATCH,b=this.b;if(!b){this.walking=false;return}

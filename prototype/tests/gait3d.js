@@ -89,6 +89,35 @@ function run(r){
   // (a blow marks the way it went, and nothing more of the fight: attacks.js hit)
   {const src=String(Fighter.prototype.wound);r.ok(/HIT_WAY\.set\(t,/.test(src)&&src.match(/HIT_WAY/g).length===1&&!/hitA\b/.test(src),'a blow\'s way is kept beside him (HIT_WAY), not on him, and the fight never reads it: it is for the drawing alone')}
 
+  // ---- his feet keep to the ground he covers (strides), whatever his build (the owner, 2026-12-23: "moonwalking")
+  {const bad=[];for(const race of ['human','elf','dwarf','orc','goblin']){const K=mk({race,weapon:null}),[w,q]=K.strides,F=K.legs[1].foot;
+     for(const [far,run_] of [[w,0],[q,1]]){const z=i=>{K.stride(i/64*tau,1,run_);K.hip.updateMatrixWorld(true);F.getWorldPosition(v);return [v.y-F.userData.y,v.z]};let worst=0;
+       for(let i=0;i<64;i++){const a=z(i),b=z(i+1);if(Math.abs(a[0])<.01&&Math.abs(b[0])<.01)worst=Math.max(worst,Math.abs(a[1]-b[1]-far/64))}if(worst>.12)bad.push(race+(run_?' run ':' walk ')+worst.toFixed(2))}}
+   r.ok(!bad.length,'gone a stride on, a planted foot has stayed where it was put: '+(bad.join()||'5 builds, walking and running'))}
+
+  // ---- at ease: his feet stay, and a pole stands on the ground by him ("when idle or non combat the pole should touch the groud")
+  {const bad=[],off=[];for(const race of ['human','elf','dwarf','orc','goblin'])for(const w of ['spear','pike','javelin','staff',null]){const K=mk({race,weapon:w}),L=w&&RIG3D.long[w],feet=[],butt=[];
+     for(let i=0;i<16;i++){K.act('idle',i/16);K.hip.updateMatrixWorld(true);for(const l of K.legs){l.foot.getWorldPosition(v);feet.push([l.s,v.x,v.y-l.foot.userData.y,v.z])}
+       if(L){v.set(0,-L[1]*(K.build.gear||1),0);K.grip.localToWorld(v);butt.push([v.x,v.y,v.z])}}
+     for(const s of [-1,1]){const F=feet.filter(f=>f[0]===s);if(F.some(f=>Math.abs(f[2])>.02||Math.hypot(f[1]-F[0][1],f[3]-F[0][3])>.02))bad.push(race+' '+w)}
+     if(butt.some(b=>Math.abs(b[1])>.02||Math.hypot(b[0]-butt[0][0],b[2]-butt[0][2])>.35))off.push(race+' '+w)}
+   r.ok(!bad.length,'at ease his feet stay where they stand while his weight goes over: '+(bad.join()||'5 builds'));r.ok(!off.length,'a pole at rest stands on the ground, in one place: '+(off.join()||'spear, pike, javelin and staff'));
+   const K=mk({weapon:'spear'});K.act('guard',0);r.ok(K.grip.position.length()===0,'on his guard he holds it where he fights with it');
+   const [up,un]=RIG3D.long.spear;r.ok(up+un>1.25*(K.head.userData.y+2.5)&&RIG3D.long.pike[0]+RIG3D.long.pike[1]>up+un,'a spear is longer than a man, a pike longer still')}
+
+  // ---- a two-handed weapon in both his hands however he goes ("Two handed should have different movement like using both arm")
+  {const bad=[],low=[],one=mk({weapon:'great',shield:'round'}),q=new T.Quaternion(),g=new T.Vector3(),u=new T.Vector3();
+   for(const race of ['human','elf','dwarf','orc','goblin'])for(const w of ['great','bigaxe','hammer','spear','pike']){const K=mk({race,weapon:w}),pole=!!RIG3D.long[w];
+     for(const c of ['idle','walk','run','march','guard','block:high'])for(let i=0;i<8;i++){K.act(c,i/8);K.hip.updateMatrixWorld(true);if(pole&&c==='idle')continue;
+       K.grip.getWorldPosition(g);K.grip.getWorldQuaternion(q);u.set(0,1,0).applyQuaternion(q);K.arms[1].hand.getWorldPosition(v).sub(g);const off=v.addScaledVector(u,-v.dot(u)).length();if(off>.6)bad.push(race+' '+w+' '+c+' '+off.toFixed(2));
+       if(!pole&&c==='idle'){const y=g.y+u.y*Motion3D.tip(K);if(Math.abs(y)>.25)low.push(race+' '+w+' '+y.toFixed(2))}}}
+   r.ok(!bad.length,'standing, walking, running, on guard and blocking, both his hands are on it: '+([...new Set(bad)].slice(0,8).join()||'5 builds, 5 weapons'));r.ok(!low.length,'at ease its point is on the ground before him: '+([...new Set(low)].slice(0,8).join()||'great sword, big axe, hammer'));
+   r.ok(!one.twice,'with a shield on his arm he has one hand for it')}
+
+  // ---- the way he is shown facing on the march: his sidesteps smoothed, a turn made
+  {let d=0,far=0,swing=0;for(let i=0;i<120;i++){const to=(i/8|0)%2?.65:0,was=d;d=marchTurn(d,to,1/60*.4);if(i>60)swing=Math.max(swing,Math.abs(d-was))}r.ok(swing<.05,'a sidestep one way and back swings him '+swing.toFixed(3)+' rad a picture, not .65');
+   d=3;for(let i=0;i<150;i++)d=marchTurn(d,-3,1/60*.4);far=Math.abs(Math.atan2(Math.sin(d+3),Math.cos(d+3)));r.ok(far<.02&&d>3,'he comes round to the way he goes, by the shorter side');r.ok(marchTurn(undefined,1,.1)===1,'new, he faces as he goes')}
+
   // ---- no draw of Math.random
   {let draws=0;const R0=Math.random,K=mk({weapon:'sword'}),U=new Units3D({scene:new T.Scene(),r:null},new T.Scene(),null,()=>0,null);Math.random=()=>{draws++;return R0()};
    for(const c of ['walk','run','walk:1','run:1','idle','guard','stun','hit:front','hit:left','reel:back','reel:right'])for(let i=0;i<8;i++)K.act(c,i/8);

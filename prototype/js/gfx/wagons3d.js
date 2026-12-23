@@ -201,7 +201,7 @@ class Wagons3D extends PropInstances3D{
     if(!M?.on||!WORLD3D.units.beasts||!M.store.body(o,0)||!M.store.body(d,0))return false;
     const at=(x,z)=>[e[0]*x+e[8]*z+e[12],e[1]*x+e[9]*z+e[13],e[2]*x+e[10]*z+e[14]],still=reducedMotion()?0:Time.t,[x,y,z]=at(W.ox,0);
     M.beasts.put(o,x,y,z,k,yaw,moving?'walk':'idle',moving?distance/(K.step[0]*k):still*.3,-Math.atan2(e[1],Math.hypot(e[0],e[2])));
-    const [X,,Z]=at(W.man[0],W.man[1]),n=World3D.now,t=moving?distance/(4*WALK.foot*WALK.step):still*.43,clip=moving?'walk':'idle';
+    const [X,,Z]=at(W.man[0],W.man[1]),n=World3D.now,t=moving?distance/(4*WALK.foot*WALK.step):still/STAND.t,clip=moving?'walk':'idle';
     M.put(d,0,X,n?n.up+M.up(X,Z)-M.up(n.footX,n.footZ):M.up(X,Z),Z,k,yaw,clip,t,clip,t);return true
   }
   static OX={beast:'ox',coat:CARAVAN_ART.coat,ramp:true,v:0};
