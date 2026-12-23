@@ -6,16 +6,24 @@
    hall first), hall. foot: soldiers; folk: refugees; lead: a lord, a companion, your hero where he is known; guest: your hero
    paying for his bed;
    beds: how many a building takes before the next (none: no end); spare: houses looked at past those its men would fill;
-   mounts: where a mount is left, by its kind: stable: before the stable, and led in at its door (no stable: tied on open ground
-   before the barracks, a picket line); pack: a picket of its own, side px along from the horses; wild: open ground on their other
+   mounts: where a mount is left, by its kind: stable: its rider down before the stable, it is led into the yard (the 3D view's,
+   gfx/stable3d.js), yard of them at most; that full, or no yard in this view, tied in a line beside it, line of them at most in a
+   holding; more, in at the stable's door (no stable: tied on open ground before the barracks); pack: a picket of its own, side px along from the horses; wild: open ground on their other
    side. A beast of the army's own (a Warg Master's wolves) goes where its kind's mounts go, one not listed to the wild;
    row, deep: px between two mounts side by side, and between two rows of five; look: places tried for one tied outside, for clear ground; off: px out from the stable's door the row begins; down: s to get out of the saddle;
    in: px a man goes on past the spot before a door, into it; fade: px over which he fades there; stay: s a mount tied outside is
    still seen after the last man is in, fading over the last of them;
    most: s the longest walk in takes: farther, they all go quicker for it, up to quick times a walk; those still about after
-   last s go in at the nearest door */
+   last s go in at the nearest door;
+   while you stay (world/quarters.js): every: s between looks at who is inside; about: how many of your men are about, day and
+   night, by px from the door, near px from a mount, seen or gone over show s;
+   out: they come out where they rest and walk to their places in the march: gap: s between two at one door; most, quick: as going
+   in; again: s and px before one looks for his way anew, his place having moved; last: s after which one still on his way fades out
+   and is in his place, over fade s */
 const REST={on:true,
   men:{foot:['barracks','houses','hall'],folk:['houses','hall'],lead:['hall','houses'],guest:['tavern','hall','houses']},
-  beds:{barracks:40,houses:12},spare:2,
+  beds:{barracks:40,houses:12},spare:2,yard:5,line:8,
   mounts:{horse:'stable',ram:'stable',stag:'stable',wolf:'pack',warg:'pack'},
-  side:48,row:9,deep:18,look:15,off:4,down:.5,in:6,fade:6,stay:3,most:12,quick:3,last:30};
+  side:48,row:9,deep:18,look:15,off:4,down:.5,in:6,fade:6,stay:3,most:12,quick:3,last:30,
+  every:.5,about:{day:3,night:1,by:9,near:7,show:1},
+  out:{gap:.12,most:6,quick:3,again:[.6,16],ways:4,last:14,fade:.8}};

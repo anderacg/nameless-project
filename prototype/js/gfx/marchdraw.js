@@ -132,7 +132,7 @@ function wadeCut(d){if(!(d>0))return 0;const C=WATER.cut,K=MARCH_WADE;for(let b=
 const WADE_AT={};
 function wadeAt(x,y,g){if(!g){if(!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return 0;g=WorldGround.at(x,y,WADE_AT)}return !g.wet||g.onDeck||TownWall.deckAt(x,y)?0:wadeCut(g.depth)||WATER.cut[1]}
 // (drawn small without losing its lines when zoomed out: render.js reduced)
-function drawMarcher(u,o,cam){if(u.gateAt)return;if(o.drawMan)return o.drawMan(u,cam);return reduced(()=>drawMarcherAt(u,o,cam))}// (an army of no soldiers draws its own men: refugees.js)// (waiting his turn at a gate: unseen, gatefile.js)
+function drawMarcher(u,o,cam){if(u.gateAt||u.out)return;if(o.drawMan)return o.drawMan(u,cam);return reduced(()=>drawMarcherAt(u,o,cam))}// (an army of no soldiers draws its own men: refugees.js)// (waiting his turn at a gate, or on his way to his place from his bed: unseen here, gatefile.js)
 function drawMarcherAt(u,o,cam){
   // (standing: his fidgets, as in battle: render.js idleLife, on the real clock)
   const S=ST[u.type]||{},I=!marchWalks(u)?idleLife(u.id,performance.now()/1000,S.beast?'beast':S.mounted&&!u.afoot?'mount':'foot'):null;

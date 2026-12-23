@@ -18,7 +18,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,R=t.REST,GF=t.GateFile,H=t.H
    const bar=at(h,H.barracks(h)),st=at(h,H.stable(h)),foot=f.men.filter(u=>u.type!=='hero'&&!t.ST[u.type]?.mounted),ride=f.men.filter(u=>t.ST[u.type]?.mounted),you=f.men.find(u=>u.type==='hero');
    if(bar)ok(foot.length&&foot.every(u=>u.legs.length===1&&u.legs[0].end==='door'&&same(u.legs[0],bar)),kind+' '+h.name+': its '+foot.length+' men on foot go to the barracks\' door');
    else ok(foot.length&&foot.every(u=>u.legs.length===1&&u.legs[0].end==='door'),kind+' '+h.name+': no barracks, its '+foot.length+' men on foot go to another door');
-   ok(ride.length===3&&ride.every(u=>u.legs.length===2&&u.legs[0].end==='down'&&u.legs[1].end==='door'&&(st?same(u.legs[0].home,st):!u.legs[0].home)),kind+' '+h.name+': a rider gets down before '+(st?'the stable, his horse led in':'he goes in, his horse tied outside (no stable)')+', then goes to a bed');
+   ok(ride.length===3&&ride.every(u=>u.legs.length===2&&u.legs[0].end==='down'&&u.legs[1].end==='door'&&(st?!!u.legs[0].home:!u.legs[0].home)),kind+' '+h.name+': a rider gets down before '+(st?'the stable, his horse led in':'he goes in, his horse tied outside (no stable)')+', then goes to a bed');
    const inn=H.housed(h).includes('tavern')&&!t.stayFree(h)?at(h,H.lotOf(h,'tavern')):at(h,t.lotCentre(h));ok(you&&you.legs.length===2&&(!inn||same(you.legs[1],inn)),kind+' '+h.name+': your hero gets down too, to '+(H.housed(h).includes('tavern')&&!t.stayFree(h)?'the tavern':'the hall'));
    // (a horse is seen on its own once its rider is down; nobody mounted is ever within a bed's door)
    let horses=0,mounted=0;const r=walk(f,h,f=>{horses=Math.max(horses,f.men.filter(u=>u.mount).length);for(const u of f.men)if(!u.mount&&!u.afoot&&u.legs.length===1&&t.ST[u.type]?.mounted)mounted++});
@@ -27,7 +27,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,R=t.REST,GF=t.GateFile,H=t.H
   const v=t.TOWNS.find(x=>['town','city'].includes(x.kind)&&!t.foeAt(x)&&at(x,H.barracks(x))&&at(x,H.stable(x)));
   {const f=go(v,{hum_spear:70}),bar=at(v,H.barracks(v)),n=f.men.filter(u=>same(u.legs[0],bar)).length;ok(n===Math.min(R.beds.barracks,f.men.length-1)&&f.men.every(u=>u.legs[0].end==='door'),v.name+': the barracks beds '+n+' of 70 men, the rest go to other doors ('+new Set(f.men.map(u=>u.legs[0].x+','+u.legs[0].y)).size+' doors)')}
   {const f=go(v,{hum_knight:4,orc_wolf:4,dw_ram:2,elf_hart:2}),D=k=>f.men.filter(u=>u.type===k).map(u=>u.legs[0]),st=at(v,H.stable(v));
-   ok(['hum_knight','dw_ram','elf_hart'].every(k=>D(k).length&&D(k).every(q=>same(q.home,st)))&&D('orc_wolf').length===4&&D('orc_wolf').every(q=>!q.home),'horses, rams and harts are led into the stable, wolves tied outside');
+   ok(['hum_knight','dw_ram','elf_hart'].every(k=>D(k).length&&D(k).every(q=>q.home&&(q.home[0].place==='line'||same(q.home.at(-1),st))))&&D('orc_wolf').length===4&&D('orc_wolf').every(q=>!q.home),'horses, rams and harts are led to the stable or its line, wolves tied apart');
    const near=Math.min(...D('orc_wolf').flatMap(a=>D('hum_knight').map(b=>Math.hypot(a.x-b.x,a.y-b.y)))),all=riders.flatMap(D),gap=Math.min(...all.flatMap((a,i)=>all.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y))));ok(near>R.row&&gap>1,'the wolves '+near.toFixed(0)+' px off from the horses, no two mounts in one place');
    walk(f,v)}
   {const f=go(v,{hum_spear:3},'m_griffin'),y=f.men.find(u=>u.type==='hero');ok(y.legs[0].end==='down'&&!y.legs[0].home,'your griffin stands in the open, not in the stable');const L=t.marchLook(y,P);y.afoot=true;const F=t.marchLook(y,P);ok(L.mount==='griffin'&&!F.mount&&F.weapon===L.weapon,'your hero down from it is drawn on foot, his gear the same')}
@@ -36,7 +36,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,R=t.REST,GF=t.GateFile,H=t.H
    ok(tied===4&&!GF.list.length&&!err,h.name+', no stable: its 4 mounts stand tied outside, gone '+R.stay+' s after the last man is in'+(err?' ('+err+')':''))}else info('no hamlet to try')}
   // ---- a refugee band, an army coming out, off
   {const h=t.TOWNS.find(x=>x.kind==='village'&&!t.foeAt(x)),bar=at(h,H.barracks(h)),r=t.asRefugees({rf:true,from:'x',to:h.name,n:6,race:'human',x:h.x+30,y:h.y+40,dir:1,cool:0});Kit.goTo(h.x+40,h.y+60);W.refugees.push(r);t.MarchArmy.of(r);GF.list=[];GF.start(r,h);const f=GF.list[0];ok(f&&f.men.every(u=>u.legs.length===1&&!same(u.legs[0],bar)),'refugees go to its people, not the barracks');W.refugees.splice(W.refugees.indexOf(r),1);GF.list=[]}
-  {go(v,{hum_spear:6,hum_knight:2});GF.out(P,v);ok(!GF.list.some(f=>f.o===P),'leaving while they still file in: none of them is drawn twice')}
+  {go(v,{hum_spear:6,hum_knight:2});GF.out(P,v);const L=GF.list.filter(f=>f.o===P);ok(L.length===1&&L[0].a&&L[0].men.every(u=>u.ref.out),'leaving while they still file in: one file of them, none drawn twice')}
   {R.on=false;const f=go(v,{hum_spear:4,hum_knight:2}),g=t.gateGoal(v);ok(f&&!f.nav&&f.men.every(u=>u.legs.length===1&&u.legs[0].x===g.x&&u.legs[0].y===g.y),'off (REST.on): all to one point before the hall, as before');R.on=true}
  }finally{R.on=true;P.gold=g0;P.gear.mount=m0;P.troops=tr0;P.stay=null;GF.list=[]}
 });
