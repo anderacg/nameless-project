@@ -22,6 +22,8 @@ class HoldSpot extends WorldObject{
   // (its badge as last drawn, in the ground's px, a finger's slack round it)
   pick(at){const b=this.box;if(b)at.box(this,b[0],b[1],b[2],b[3])}
   meet(){approachHolding(this.t,this.k)}
+  // (the door of the building it stands over (world/lotdoors.js): a tap walks you there, not to its holding's hall; its notices' board none)
+  door(){const l=HoldSpots.lotOf(this.t,this.k);return l?LotDoors.at(this.t,l):null}
   // (what a tap on it picks: an estate's badge its estate, walked to and met as its building is; the rest this badge)
   picks(){return HOLD_SPOTS.est[this.k]?estatePick(this.t,this.k):this}
   get label(){return HoldSpots.name(this.t,this.k)}

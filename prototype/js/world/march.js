@@ -54,7 +54,9 @@ const marchInteractRadius=(o,r=marchOuter(o))=>r+WORLD_BATTLE.interaction;
 const worldBattleReach=o=>{if(o instanceof WorldFigure)return WORLD_BATTLE.interaction+marchInteractRadius(P);if(!WORLD_BATTLE.on||!o||o===P)return REACH;const b=marchLive(o),g=b&&marchGap(o,b);
   return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:o instanceof Party?marchInteractRadius(P)+marchInteractRadius(o):ringReach(o)};
 // Use the target’s reach radius for interactions with places.
-function ringReach(o){const r=o.reachRadius?o.reachRadius():REACH;if(r==null||!Number.isFinite(r))return REACH;const g=marchPlaceGap(o,r);return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:marchInteractRadius(P)+r}
+// (a building entered by its door (WorldObject door): met with your hero at it, whichever of its walls your army reaches first;
+// with no way to its door (LotDoors gap null), as one with none)
+function ringReach(o){const d=o.door&&o.door(),dg=d&&LotDoors.gap(d);if(dg!=null)return Math.hypot(o.x-P.x,o.y-P.y)-dg;const r=o.reachRadius?o.reachRadius():REACH;if(r==null||!Number.isFinite(r))return REACH;const g=marchPlaceGap(o,r);return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:marchInteractRadius(P)+r}
 // (an army marched man by man now: its MarchArmy with men, not left behind by a leap, yours not in camp or a holding; null with
 // MARCH_RING.meet off: the circles. Its men stand where they did, carried by how far its middle went since it last stepped)
 function marchLive(o){const a=MARCH_RING.meet&&MARCH_ARMIES.get(o);return a&&a.units.length&&Math.hypot(o.x-a.x,o.y-a.y)<=MARCH_MOVE.teleport&&!(o===P&&(P.stay||P.camp))?a:null}
@@ -77,8 +79,8 @@ function marchPlaceGap(o,r){const a=marchLive(P);if(!a)return null;const I=WORLD
   let v=Math.hypot(dx,dy);if(v<=r+I){v=Infinity;for(const u of a.units){if(u.dead)continue;const d=Math.hypot(u.x+ax-o.x,u.y+ay-o.y)-marchDisc(u);if(d<v)v=d}}return v-r-I}
 // Use the closest visible soldier as the approach point for another army.
 const MARCH_MEET={x:0,y:0};
-// (a holding whose gates are shut: met before them, world/townwalls.js)
-function marchMeetAt(o){const M=MARCH_MEET,q=o.meetPoint&&o.meetPoint();if(q){M.x=q.x;M.y=q.y;return M}const a=MARCH_MOVE.meetEdge&&o!==P&&marchLive(o);M.x=o.x;M.y=o.y;if(!a)return M;const dx=o.x-a.x,dy=o.y-a.y;let b=Infinity;
+// (a holding whose gates are shut: met before them, world/townwalls.js; a building: at its door, world/lotdoors.js)
+function marchMeetAt(o){const M=MARCH_MEET,q=o.meetPoint&&o.meetPoint()||o.door&&o.door();if(q){M.x=q.x;M.y=q.y;return M}const a=MARCH_MOVE.meetEdge&&o!==P&&marchLive(o);M.x=o.x;M.y=o.y;if(!a)return M;const dx=o.x-a.x,dy=o.y-a.y;let b=Infinity;
   for(const u of a.units){if(u.dead)continue;const d=Math.hypot(u.x+dx-P.x,u.y+dy-P.y);if(d<b){b=d;M.x=u.x+dx;M.y=u.y+dy}}return M}
 // Match the moving soldier ahead in a column. A stationary blocker still needs a sidestep.
 const MARCH_LEAD={cap:0,v:null};

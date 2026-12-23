@@ -11,7 +11,8 @@ class House extends WorldObject{
   get meetsAnyTime(){return true}
   get holding(){return this.#t}
   get lot(){return this.#l}
-  // (reached where your army's ring touches its lot: march.js ringReach)
+  // (reached at its door (world/lotdoors.js); with none to stand at, where your army's ring touches its lot: march.js ringReach)
+  door(){return LotDoors.at(this.#t,this.#l)}
   reachRadius(){return boxReach(this,lotBox(this.#l))}
   meet(){houseMeet(this)}
   pick(at){}// (with its holding's lots, in their order: pickOn)
