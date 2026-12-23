@@ -78,6 +78,7 @@ class BandBrain extends Brain{
     if(b.wave)return holdWaveStep(b,d,this);// (a wave marching on an outpost you hold: world/quests.js HoldQuest)
     const v=this.look(b);this.cool(b,d);
     const st=stance(b.power()*b.nerve,b),fear=fearOf(b,st),sp=moveStep(partySpeed(b,b.troops),d);
+    if(G.chase!==b&&SiteLife.sparesBy(b))b.cool=Math.max(b.cool||0,1);// (raiders of a camp that has just let you go)
     if(SiteLife.returnRaid(b,sp,night||!!fear))return false;
     // (a lord or a watch near it that it cannot take: it runs from him, none a quest's nor one lying in wait: ROAD_FOES)
     {const r=!fear&&this.dread(b);if(r){b.idle=false;Router.flee(b,r,sp);return false}}

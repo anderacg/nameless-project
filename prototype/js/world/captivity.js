@@ -50,7 +50,7 @@
    cell's page as ever. ---------- */
 const CAPTIVITY={escape:{base:.25,agi:.03,skill:.02,mounted:.15,night:.1,cover:.1,riders:.25,hurt:.15,min:.05,max:.9},
   ransom:{base:40,renown:.4,level:15,lord:1.5,harsh:1.25},persuade:{base:.2,cha:.04,pers:.04,renown:.001,honor:.004,regard:.004,war:.15,min:.05,max:.85,fine:.1},
-  serve:{band:[4,6],lord:[5,8],rep:6,honor:4},realm:{honor:20,days:[3,5],daily:.25},prison:{days:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:5,far:12,loose:{tiles:60,near:16},clear:10},sold:{daily:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[3,5],days:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
+  serve:{band:[4,6],lord:[5,8],rep:6,honor:4},realm:{honor:20,days:[3,5],daily:.25},prison:{days:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:11,far:12,loose:{tiles:60,near:16},clear:10},sold:{daily:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[3,5],days:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
   beast:{hp:.25}};
 class Captivity{
   static held=null;static scattered=[];
@@ -201,6 +201,8 @@ class Captivity{
     // (yours taken with you: with you, but in their prison still when you broke out alone)
     {const w=(c.with||[]).filter(id=>P.comps[id]);if(how==='broke'&&w.length&&c.at)text+=' '+w.map(id=>COMPS[id].short).join(' and ')+' '+(w.length>1?'are':'is')+' still in '+Prisons.leave(w,c.at,c.fac||c.k)+'.'}
     if(how!=='broke'&&how!=='rescued'&&this.pardon(c))text+=' The '+FACS[c.fac].n+' hold nothing against you now.';
+    // (let go by them, not broken out: they leave you be a while (sitelife.js spare), or they were on you again at their own gate)
+    if(how!=='broke'&&how!=='rescued'&&at.site&&SiteLife.spare(at.site))text+=' They leave you be for half a day.';
     log('Freed near '+at.name+'.','gold','war');notice('Free',text+(lost.length?' Lost: '+lost.join(', ')+'.':'')+' You are near '+at.name+'.',how==='prison'||how==='broke'||how==='rescued'?'bad':'gold')}
   // (let go by a lord or a realm (served, ransomed, fined, your term done): the score settled: their hostility over, your crimes in
   // their holdings forgiven; the honour you lost stays lost (paying a debt earns no praise); a war with your employer is not theirs

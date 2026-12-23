@@ -510,7 +510,7 @@ function stepIn(out){const S=B.sides;for(const u of out){u.hp=u.hpLeft;delete u.
 const DOOR_OUT={on:true,first:.4,gap:.35};
 class DoorOut{
   static begin(b,area,e){const X=DOOR_OUT;if(!X.on||!e?.door)return null;const at=area.constrain(area.field(e.door),8);
-    const men=b.units.filter(u=>u.team===1&&u.hp>0&&!u.hero&&(!u.resident||SiteLife.under(u.residentSite)));if(!men.length)return null;
+    const men=b.units.filter(u=>u.team===1&&u.hp>0&&!u.hero&&(!u.resident||SiteLife.under(u.residentSite,u.resident)));if(!men.length)return null;
     DoorOut.hold(b,men,at);return b.doorOut=new DoorOut(men,at,1)}
   static gate(b,area,e){const f=(e?.allies||[]).find(f=>f.door);if(!DOOR_OUT.on||!f)return null;const at=area.constrain(area.field(f.door),8),men=b.units.filter(u=>u.team===0&&u.hp>0&&u.sourceArmy===f);if(!men.length)return null;
     for(const id of new Set(men.map(u=>u.grp))){const g=b.groups[id];if(g){g.ax=at.x;g.ay=at.y}}DoorOut.hold(b,men,at);return b.gateOut=new DoorOut(men,at,0)}

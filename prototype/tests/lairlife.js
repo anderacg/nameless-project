@@ -23,8 +23,21 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,SL=t.SiteLife,LL=t.LAIR_LIFE;windo
  const band=t.bandits.find(b=>!b.dead&&b.kind!=='goblins'),se=window.startEncounter;let got=null;
  if(band){try{window.startEncounter=e=>{got=e};const hb=H.find(s=>!s.tunnel)||H[0];hb.bands=[band];hb.attack(null,{});const own=SL.roster(hb).length,bt=band.troops.length;ok(got&&got.list.length===own+bt,'a band sheltering in a hideout fights there with its men ('+(got&&got.list.length)+': its '+own+' and the band\'s '+bt+')')}
    finally{window.startEncounter=se;for(const s of H)s.bands=[]}}
- // (underground, a lair's people are not seen on the map)
- const lair=H.find(s=>s.tunnel);if(lair){SL.active.set(lair,SL.ensure(lair));P.x=lair.x;P.y=lair.y+20;ok(!SL.visible().some(p=>SL.ensure(lair).includes(p))&&SL.under(lair),'a lair\'s people stay underground, out of sight');SL.active.delete(lair)}
+ // (underground, a lair's people are not seen on the map, but for its watch at its way in: "there's no bandits around their camp but I can
+ //  attack or detected")
+ const lair=H.find(s=>s.tunnel);if(lair){SL.active.set(lair,SL.ensure(lair));P.x=lair.x;P.y=lair.y+20;const L=SL.ensure(lair);for(const p of L)if(p.role==='watch')p.hp=0;SL.relieve(lair,L);const up=SL.figures().filter(f=>f.site===lair).map(f=>f.person),D=lair.door();
+  ok(up.length===2&&up.every(p=>p.role==='watch'&&Math.hypot(p.x-D.x,p.y-D.y)<40)&&L.filter(p=>p.role!=='watch').every(p=>SL.under(lair,p)),'a lair\'s watch ('+up.length+') stands at its way in, raiders in the place of the fallen, the others stay underground');SL.active.delete(lair)}
+ // (seen: only by one you can see yourself, the mark over him first, the fight at the next look; let go by them, they leave you be)
+ {const h=C.find(s=>SL.fighters(s).length>1),men=SL.fighters(h),w=men[0],se=window.startEncounter,eyes=t.ARMY_SIGHT.at,A=t.AlertMarks,ec=G.encCool,gc=G.clock;let got=null,see=false;
+  try{window.startEncounter=e=>{got=e};t.ARMY_SIGHT.at=()=>({sees:()=>see});G.clock=t.DAY*.3;G.encCool=0;G.enc=null;G.modal=null;delete h.residents.spare;A.list.length=0;SL.shouts.clear();for(const p of men){p.mode='watch';p.away=false}
+   P.x=w.x+10;P.y=w.y;t.MARCH_ARMIES.delete(P);SL.defend(h);SL.defend(h);ok(!got&&!A.list.length,'none of them in your sight: no one sees you, no fight');
+   see=true;SL.defend(h);ok(!got&&A.list.length===1&&SL.shouts.has(h)&&SL.roused(h),'one you can see sees you: the mark over him, the camp roused, no fight yet');
+   P.x=w.x+900;SL.defend(h);ok(!got&&!SL.shouts.has(h),'gone from his sight by the next look: no one comes');
+   P.x=w.x+10;SL.defend(h);SL.defend(h);ok(got&&got.ref===h,'still there: they come for you');
+   got=null;SL.spare(h);SL.shouts.clear();SL.defend(h);SL.defend(h);const kind=!got&&!SL.hostile(h),raid={residentHome:h.i};
+   ok(kind&&SL.sparesBy(raid),'let go by them, neither the camp nor its raiders come for you');
+   h.fight(true);ok(got&&SL.hostile(h),'you go for them: no longer');got=null;SL.spare(h);G.clock+=t.DAY*(t.SITE_LIFE.spare+1)/24;ok(SL.hostile(h),'nor after '+t.SITE_LIFE.spare+' hours')}
+  finally{window.startEncounter=se;t.ARMY_SIGHT.at=eyes;G.encCool=ec;G.clock=gc;G.enc=null;A.list.length=0;SL.shouts.clear();if(h.residents){h.residents.alarm=null;delete h.residents.spare}}}
  // (their tents: a camp's one or two, a hideout's up to six)
  ok(C.every(s=>s.tents>=1&&s.tents<=2)&&H.every(s=>s.tents>=Math.ceil(10/3)&&s.tents<=6),'a camp a tent or two, a hideout four to six');
  // (a hideout spread over its ground: its places round its stockade, each on its own open ground, none on another; none for a lair;

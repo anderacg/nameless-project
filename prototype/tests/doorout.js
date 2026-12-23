@@ -30,7 +30,7 @@ Kit.suite(({ok})=>{
     ok(b&&b.world&&!b.inside&&G.enc.door&&!G.enc.sealed&&b.doorOut&&b.doorOut.men.length===foes().length,'a ruin’s guardians woken as you search: on the map, out of the ruin, the way out not barred');end()}}
   // ---- a tunnel lair: those under the ground out of its mouth, awake
   {const h=W.sites.find(s=>s instanceof t.Hideout&&!(s instanceof t.GoblinCamp)&&s.tunnel&&!s.within&&!s.cleared);if(h){Kit.world({encCool:0});Kit.goTo(h.x,h.y+24);Kit.world();h.alarm();const b=t.B,d=b&&b.doorOut;
-    ok(b&&b.world&&!b.inside&&d&&foes().filter(u=>u.resident).every(u=>d.men.includes(u)),'a bandit lair, your scouts seen: its people, under the ground, held at its mouth ('+(d?d.men.length:0)+')');
+    ok(b&&b.world&&!b.inside&&d&&foes().filter(u=>u.resident).every(u=>d.men.includes(u)!==(u.resident.role==='watch')),'a bandit lair, your scouts seen: its watch out where it stands, its people under the ground held at its mouth ('+(d?d.men.length:0)+')');
     for(let i=0;i<Math.round((X.first+X.gap*(foes().length+2))/.05)&&!b.over;i++)t.updateBattle(.05);
     ok(foes().filter(u=>u.resident&&u.hp>0).every(u=>u.residentAwake&&!u.residentHidden),'out of it awake');end()}}
   // ---- off: formed up at the start, as any fight on the map

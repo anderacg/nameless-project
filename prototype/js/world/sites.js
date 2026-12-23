@@ -515,7 +515,7 @@ class Lair extends Site{
   alarm(){log('A sentry shouts: your scouts are seen. They come out for you!','bad');this.fight(false,null,null,true)}
   // the fight (mine: you started it, and may still call it off), its own fighters as scouted, or rolled now as walking in did (out:
   // they come out at you, fought on the map from its door)
-  fight(mine,own,inside,out){G.site=null;G.youAttack=mine;this.deal=null;this.attack(own,inside,out)}
+  fight(mine,own,inside,out){if(this.residents)delete this.residents.spare;G.site=null;G.youAttack=mine;this.deal=null;this.attack(own,inside,out)}
   page(r,step){const s=this,y=s.spied(),g=s.guess(),ld=s.ld,band=LAIR_SAY[s.bandKind];
     if(s.cleared){const h=s.hoardNow,full=h&&(h.gold||h.gear);return{body:'<p>The '+s.T.n.toLowerCase()+' lies empty: cold fires and trampled ground.'+(s.back>G.day?' Others will gather here again in '+Math.max(1,s.back-G.day)+' days.':'')+'</p>'+(full?'<p>Their stash still holds their hoard.</p>':''),
       acts:full?[{icon:'gold',label:'Take their hoard',act:'site-hoard',facts:[h.gold+' gold',h.gear?h.gear+' gear':'no gear'],tip:'Empty their stash before others gather here: their gold and the gear they took on the roads.'}]:[]}}
