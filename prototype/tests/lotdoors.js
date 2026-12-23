@@ -53,6 +53,14 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
    stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));ok(!met()&&!tick(2),'stopped short of it: not at once');ok(tick(3),'still there after '+D.wait+' s: as near as he gets, met');
    stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));met();t.Time.t+=D.wait*4;ok(!met(),'asked again after a while: a new walk, not at once');
    stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));let m=false;for(let i=0;i<8;i++){t.Time.t+=D.wait/4;stand(P.x+d.ny*D.gain*(i%2?-2:2),P.y+d.nx*D.gain*(i%2?-2:2));L.going.d=d;m=m||met()}ok(!m,'while he still moves: not yet');
+   // (walking round it at one distance from its door, your point at the door already: he moves, so he is waited for)
+   {const live=window.marchLive,R=D.near+20,a={x:d.x,y:d.y,units:[{type:'hero',x:d.x+R,y:d.y}]};try{stand(d.x,d.y);window.marchLive=()=>a;L.going.d=null;let g=L.gap(d),m=true;
+     for(let i=1;i<=8;i++){t.Time.t+=D.wait/4;const an=i*2*D.gain/R;a.units[0].x=d.x+Math.cos(an)*R;a.units[0].y=d.y+Math.sin(an)*R;g=L.gap(d);m=m&&g>0}
+     ok(m&&Math.abs(L.near(d)-R)<.01,'your hero walking round it '+R+' px from its door, your point at the door: waited for, not taken to stand ('+(g==null?'no way':Math.round(g)+' px to go')+')');
+     // (stopped a moment on his way (a boulder by a wall, .9 s to turn): still walking, he is waited for; at rest, or after stuck s, no way)
+    for(let i=0;i<8;i++){t.Time.t+=D.wait/4;g=L.gap(d)}ok(g>0,'standing there '+2*D.wait+' s, still on his way (not at rest): waited for');
+    a.units[0].rest=true;g=L.gap(d);ok(g===null,'and at rest there (at his place, or given it up): no way to its door');
+    a.units[0].rest=false;g=L.gap(d);const n=Math.ceil(D.stuck/(D.wait/4));for(let i=0;i<n;i++){t.Time.t+=D.wait/4;g=L.gap(d)}ok(g===null,'still on his way but stood '+D.stuck+' s: no way to its door')}finally{window.marchLive=live;L.going.d=null}}
    stand(d.x+d.nx*(D.near+3),d.y+d.ny*(D.near+3));ok(L.gap(d)>0,'further off than '+D.near+' px, walking: px yet to go');tick(4);ok(L.gap(d)===null,'standing still there: no way to its door (met as before, where your army reaches it)');
    stand(back.x,back.y);met();t.Time.t+=D.wait/4;const was=met();tick(4);D.on=false;let old;try{old=met()}finally{D.on=true}ok(!was&&met()===old,'at its back wall with no way round: as with no door ('+(old?'met there':'not met')+')')}finally{t.Time.t=T0}}
  // ======== walked: from behind it, round to its front, the place opened with your hero at its door

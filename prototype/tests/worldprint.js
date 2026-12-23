@@ -1377,7 +1377,14 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  so its trees stand: in W8's 600 frames your hero, alone, meets one at frame 118 and goes round it, not through it, so his place
 //  after the walk moves, and the save three days on with it. Its values: W8 7c1f2783 to 5c958f89, W7 97190cd4 to 6d1925bc. W1-W6,
 //  B2 and the generator's sums held. Checked: with MARCH_FOOT.trunk.on false, or its march false, all are as before)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'6d1925bc',W8:'5c958f89',B2:'1e789fb9'};
+// (W7, W8 re-recorded 2026-12-23, on purpose: an army's shared way looks ahead the way its guide goes, not the way the army faces
+//  (the owner, 2026-12-23: "Fix the hero getting stuck beside the tent"; world/march.js MarchArmy#corridor). An army's face turns
+//  slowly, so one sent off sharply to a side built its way with its goal taken for a point behind it; its men now take the way to
+//  where it goes, and the armies marched man by man in the 600 frames stand elsewhere (W8), the save three days on with them (W7).
+//  Its values: W8 5c958f89 to d33ad14d, W7 6d1925bc to d79ab2ea. W1-W6, B2 and the generator's sums held. Checked: with that one
+//  line as it was (ahead by its face) and the rest of this work in (route.js routeSearch, trunkHold's nav, LotDoors.gap), all are
+//  as before)
+const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'d79ab2ea',W8:'d33ad14d',B2:'1e789fb9'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

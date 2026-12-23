@@ -51,6 +51,12 @@ Kit.suite(({ok,info})=>{
    const x=walk([-uy*-10,ly+ux*-10],[-uy*10,ly+ux*10],2),e=walk([ux*(half+r+.6)+uy*10,ly+uy*(half+r+.6)-ux*10],[ux*(half+r+.6)-uy*10,ly+uy*(half+r+.6)+ux*10]);
    ok(x.t!=null&&x.min>=r-.03&&x.len>20.5&&x.t<20/12+2.5,'walking across its middle, he goes round its end: '+say(x));
    ok(e.t!=null&&!e.met,'and past its end he walks straight on: '+say(e))}
+  // a log hard by a tent (a march's ground refuses him the spots past its near end): round its other end, not held in the nook
+  {set([log(0,0,5)]);const T=WG.trunksOf(recAt(ox,oy));let e=0;for(let i=1;i<T.X.length;i++)if(T.X[i]>T.X[e])e=i;const ex=T.X[e],ey=T.Y[e],wall=ex+.8;
+   const nav={clear:(m,p)=>p.x<=wall,stand:()=>true,dip:()=>false},M={x:ex+.4,y:ey-6,id:2},m={},bx=ex+.4,by=ey+8;let now=0,at=null,past=0,through=false;
+   for(let i=0;i<10*30;i++){const dx=bx-M.x,dy=by-M.y,d=Math.hypot(dx,dy);if(d<.3){at=now;break}const wx=M.x,wy=M.y,l=Math.min(d,12/30);M.x+=dx/d*l;M.y+=dy/d*l;
+    t.trunkHold(M,m,wx,wy,now,nav);if(!nav.clear(m,M)){M.x=wx;M.y=wy}if(M.x>wall+1e-6)past++;if(m.byTree&&m.byTree.free)through=true;now+=1/30}
+   ok(at!=null&&!past&&!through,'a log hard by a tent: he who slides along it to the tent goes round its other end ('+(at==null?'never there':at.toFixed(2)+' s')+(through?', let through it':'')+'; held '+X.most+' s and let through it before)')}
   // the 3D view's: the boulder about its foot, the log as its model is turned
   set([rock(0,0,w),log(20,0,6)]);const T2=WG.trunksOf(recAt(ox,oy));
   in3D(()=>{const T3=WG.trunksOf(recAt(ox,oy)),o=room(ox,oy,R),an=t.PropBatch3D.logTurn(ox+20,oy,6),half=16*k/2;let hole=0;for(let u=-half+.4;u<=half-.4;u+=.2)if(!inside(ox+20+Math.cos(an)*u,oy+Math.sin(an)*u))hole++;

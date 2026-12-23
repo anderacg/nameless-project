@@ -95,7 +95,9 @@ function routeSearch(g,s,t,budget,need=0){
   while(size){const i=hp[0];if(--size){hp[0]=hp[size];routeDown(W,0,size)}done[i]=st;
     if(H[i]<H[best]||H[i]===H[best]&&G[i]<G[best])best=i;if(i===t)break;if(n>=budget){cut=true;break}n++;
     const m=mv[i],gi=G[i],ci=cost[i]||g.lo;
-    for(let d=0;d<8;d++){if(!(m&1<<d))continue;const j=i+off[d];if(done[j]===st||cl&&j!==t&&cl[j]<(cm[j]<need?cm[j]:need))continue;const ng=gi+(d&1?SQ:1)*(ci+cost[j]);
+    // (a step out of a shut cell (the start alone: none is entered) is not held to a body's room: one standing in a wall steps out
+    // beside it, where no body has it, and goes on from there; held to it, a search begun in a wall's face ended at once)
+    for(let d=0;d<8;d++){if(!(m&1<<d))continue;const j=i+off[d];if(done[j]===st||cl&&j!==t&&cost[i]&&cl[j]<(cm[j]<need?cm[j]:need))continue;const ng=gi+(d&1?SQ:1)*(ci+cost[j]);
       if(seen[j]!==st){seen[j]=st;G[j]=ng;H[j]=hOf(j);F[j]=ng+H[j];par[j]=i;hp[size]=j;routeUp(W,size);size++}
       else if(ng<G[j]){G[j]=ng;F[j]=ng+H[j];par[j]=i;routeUp(W,pos[j])}}}
   const end=done[t]===st?t:best;let L=0;for(let i=end;i>=0;i=par[i])L++;for(let i=end,k=L-1;i>=0;i=par[i],k--)W.path[k]=i;

@@ -63,18 +63,23 @@ class LotDoors{
     for(const w of [[0,1],[-1,0],[1,0],[0,-1]]){const q=LotDoors.stand(w[1]>0?p:LotDoors.side(F,w,b),w,b,R);if(q){q.own=false;return s._dr=q}}
     return s._dr=null}
   // (px from door d to the nearest of your men, his middle: your hero's own where he walks alone; your point where your army is
-  // not marched man by man)
-  static near(d){const a=marchLive(P);if(!a)return Math.hypot(P.x-d.x,P.y-d.y);const ax=P.x-a.x,ay=P.y-a.y;let v=Infinity;
-    for(const u of a.units)if(!u.dead)v=Math.min(v,Math.hypot(u.x+ax-d.x,u.y+ay-d.y));return v}
+  // not marched man by man. man: where that one stands, as last asked, and whether he walks no further (rest: at his place, or
+  // given it up, march.js MarchArmy steerUnits))
+  static man={x:0,y:0,rest:true};
+  static near(d){const a=marchLive(P),M=LotDoors.man;M.x=P.x;M.y=P.y;M.rest=true;if(!a)return Math.hypot(P.x-d.x,P.y-d.y);const ax=P.x-a.x,ay=P.y-a.y;let v=Infinity;
+    for(const u of a.units)if(!u.dead){const w=Math.hypot(u.x+ax-d.x,u.y+ay-d.y);if(w<v){v=w;M.x=u.x+ax;M.y=u.y+ay;M.rest=!!u.rest}}return v}
   /* px yet to go to stand at door d, by the nearest of your men (near): nought once he is within LOT_DOOR.reach px of it, or you
      stand still with him within LOT_DOOR.near px of it: as near as the ground lets you (a cart before it, a lane too strait for a
      body's room). null: standing still further off than that, no way to it (its building is met as before, where your army
-     reaches it: march.js chaseReach). Still: your point not moved, nor he come nearer or gone further, by LOT_DOOR.gain px for
-     LOT_DOOR.wait s of the map's time (your band's middle is there before its men: they are waited for). going: the door made
-     for, where you stood and how near he was, since when, and when this was last asked (each frame of the walk there: asked
-     again after a while, a new walk) */
-  static going={d:null,px:0,py:0,g:0,t:0,seen:0};
-  static gap(d){const D=LOT_DOOR,N=LotDoors.going,T=Time.t,g=LotDoors.near(d);
-    if(N.d!==d||!(Math.abs(T-N.seen)<D.wait)||Math.abs(g-N.g)>=D.gain||Math.hypot(P.x-N.px,P.y-N.py)>=D.gain){N.d=d;N.g=g;N.px=P.x;N.py=P.y;N.t=T}N.seen=T;
-    const still=T-N.t>=D.wait;return g<=D.reach||still&&g<=D.near?0:still?null:g-D.reach}
+     reaches it: march.js chaseReach), and he walks no further (rest), or has stood LOT_DOOR.stuck s: one stopped a moment on
+     his way (a boulder hard by an outpost's wall, .9 s to turn and go round it) is waited for; the camp opened on him 30 px
+     off, 2026-12-23. Still: neither your point nor he moved by LOT_DOOR.gain px for LOT_DOOR.wait s of the
+     map's time (your band's middle is there before its men: they are waited for. He moved, not he come nearer: one walking
+     round a cave's back keeps his distance from its mouth for a while, and was taken to stand, 2026-12-23). going: the door
+     made for, where you and he stood, since when, and when this was last asked (each frame of the walk there: asked again
+     after a while, a new walk) */
+  static going={d:null,px:0,py:0,mx:0,my:0,t:0,seen:0};
+  static gap(d){const D=LOT_DOOR,N=LotDoors.going,M=LotDoors.man,T=Time.t,g=LotDoors.near(d);
+    if(N.d!==d||!(Math.abs(T-N.seen)<D.wait)||Math.hypot(M.x-N.mx,M.y-N.my)>=D.gain||Math.hypot(P.x-N.px,P.y-N.py)>=D.gain){N.d=d;N.mx=M.x;N.my=M.y;N.px=P.x;N.py=P.y;N.t=T}N.seen=T;
+    const since=T-N.t,still=since>=D.wait;return g<=D.reach||still&&g<=D.near?0:still&&(M.rest||since>=D.stuck)?null:g-D.reach}
 }
