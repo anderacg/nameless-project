@@ -1,0 +1,58 @@
+'use strict';
+// A building's door on the map (world/lotdoors.js LotDoors, data/holdings.js LOT_DOOR; the owner, 2026-12-23: "the building enter or
+// where character interact should be more natural like if want to access building it should point the the door"): every built
+// building has a place before its door your hero can stand at (on land, off every footing, on its front where there is room); a
+// house, an estate and a badge are walked to there and met there alone, not at the wall your army first touches; LOT_DOOR.on off:
+// met as before.
+Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.HoldSpots,TILE=t.TILE;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GATES.on=false;
+ const built=h=>(h.lots||[]).filter(l=>l.st==='built'&&!['field','pasture','nook'].includes(l.k));
+ const inFoot=(x,y)=>t.marchFootings(x-1,y-1,x+1,y+1).some(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h);
+ // ======== every built building: a door to stand at
+ {let n=0,none=[],wet=[],wall=[],far=[],front=0,model=0;
+  for(const h of t.TOWNS)for(const l of built(h)){n++;const d=L.at(h,l),tag=h.name+' '+l.k;if(!d){none.push(tag);continue}
+   if(!L.land(d.x,d.y))wet.push(tag);if(inFoot(d.x,d.y))wall.push(tag);
+   const b=t.lotBox(l),out=Math.max(b.x0-d.x,d.x-b.x1,b.y0-d.y,d.y-b.y1);if(out>2*D.out+1)far.push(tag+' '+out.toFixed(0));
+   const w=L.ways(l)[0];if(w[0]===d.nx&&w[1]===d.ny)front++;if(d.model)model++}
+  ok(n>20&&!none.length,'each of the '+n+' built buildings has a door to stand at'+(none.length?' (none: '+none.slice(0,6)+')':''));
+  ok(!wet.length,'on land'+(wet.length?' (not: '+wet.slice(0,6)+')':''));
+  ok(!wall.length,'off every footing'+(wall.length?' (in one: '+wall.slice(0,6)+')':''));
+  ok(!far.length,'at its own lot'+(far.length?' (px out: '+far.slice(0,6)+')':''));
+  ok(front>=n*.9,'on its front: '+front+' of '+n);ok(model>=n*.6,'read off its model\'s own door: '+model+' of '+n)}
+ // ======== a building whose door looks north: before its north wall, wherever its lot's point is
+ const town=t.TOWNS.filter(h=>h.kind==='town'&&!t.foeAt(h)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+ ok(!!town,'a town to visit ('+(town&&town.name)+')');if(!town)return;
+ {const N=[];
+  const mid=(h,l)=>{let y0=Infinity,y1=-Infinity;for(const b of t.lotFooting(h,l)){y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.h)}return(y0+y1)/2};
+  for(const h of t.TOWNS)for(const l of built(h))if((l.yaw|0)===4&&l.k!=='centre'){const d=L.at(h,l);if(d&&d.ny===-1)N.push(d.y<mid(h,l))}
+  ok(N.length>0&&N.every(v=>v),'a door that looks north ('+N.length+' of them): north of its building\'s middle, not at its south where it used to be met ('+N.filter(v=>!v).length+' not)')}
+ // ======== what is walked to: a house's, an estate's and a badge's door, its lot's
+ const spots=H.list(town),bd=spots.find(o=>{const l=H.lotOf(town,o.k),d=l&&L.at(town,l);return d&&d.model&&o.picks().door}),lot=bd&&H.lotOf(town,bd.k);
+ ok(spots.length&&spots.every(o=>{const l=H.lotOf(town,o.k);return !l||o.door()===L.at(town,l)}),'each badge\'s door: its building\'s ('+spots.length+' badges)');
+ {const l=built(town).find(l=>l.k==='house'),h=l&&t.housePick(town,l);ok(h&&h.door()===L.at(town,l)&&h.door(),'a house\'s door: its lot\'s')}
+ {const k=Object.keys(t.bldSpots(town)).find(k=>{const l=t.lotAt(town,k);return l&&l.st==='built'}),e=k&&t.estatePick(town,k);if(e)ok(e.door()===L.at(town,t.lotAt(town,k)),'an estate\'s door: its lot\'s ('+k+')');else info('no built estate at '+town.name)}
+ ok(t.pickAt(town.x,town.y)!==undefined&&!(town.door&&town.door()),'the holding itself has none: met at its centre or its gate as ever');
+ ok(!!bd,'a badge over a building with a door of its own ('+(bd&&bd.k)+')');if(!bd)return;
+ // ======== met at the door alone
+ const o=bd.picks(),d=o.door(),stand=(x,y)=>{Kit.goTo(x,y);const a=t.MARCH_ARMIES.get(P);if(a)a.relocate(x,y);L.going.d=null},met=()=>Math.hypot(o.x-P.x,o.y-P.y)<=t.worldBattleReach(o);
+ const b=t.lotBox(lot),back={x:(b.x0+b.x1)/2-d.nx*((b.x1-b.x0)/2+4),y:(b.y0+b.y1)/2-d.ny*((b.y1-b.y0)/2+4)};
+ {const q=t.marchMeetAt(o);ok(Math.abs(q.x-d.x)<.01&&Math.abs(q.y-d.y)<.01,'a tap on it walks you to its door')}
+ stand(back.x,back.y);ok(!met(),'your hero hard by its back wall: not at it yet');
+ D.on=false;try{const q=t.marchMeetAt(o);ok(o.door()===null&&L.at(town,lot)===null&&Math.abs(q.x-o.x)<.01&&Math.abs(q.y-o.y)<.01,'LOT_DOOR.on off: no door, walked to and met at its point as before')}finally{D.on=true}
+ ok(o.door()===d,'on again: the same door, kept')
+ stand(d.x,d.y);ok(met(),'at its door: met');
+ stand(d.x+d.ny*(D.reach+2),d.y+d.nx*(D.reach+2));ok(!met(),'a few px off it: not yet');
+ // ======== as near as the ground lets him: within LOT_DOOR.near of it and no nearer for LOT_DOOR.wait s
+ {const T0=t.Time.t;try{stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));let m=met();for(let i=0;i<3&&!m;i++){t.Time.t+=D.wait/4;m=met()}ok(!m,'stopped short of it: not at once');
+   for(let i=0;i<3;i++){t.Time.t+=D.wait/4;m=met()}ok(m,'no nearer for '+D.wait+' s: as near as he gets, met');
+   stand(d.x+d.nx*(D.near+3),d.y+d.ny*(D.near+3));m=false;for(let i=0;i<12;i++){t.Time.t+=D.wait/4;m=m||met()}ok(!m,'further off than '+D.near+' px: never');
+   stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));met();t.Time.t+=D.wait*4;ok(!met(),'asked again after a while: a new walk, not at once')}finally{t.Time.t=T0}}
+ // ======== walked: from behind it, round to its front, the place opened with your hero at its door
+ {const speed=t.CHEAT.speed;try{t.CHEAT.speed=1;stand(back.x-d.nx*24,back.y-d.ny*24);G.paused=false;G.mode='world';t.approach(o);
+   ok(G.chase===o&&Math.abs(P.tx-d.x)<.01&&Math.abs(P.ty-d.y)<.01,'tapped from behind it: you make for its door');
+   let n=0,bad=0;while(n++<4000&&G.mode==='world'&&G.chase===o){t.updateWorld(1/30);const h=L.hero();if(inFoot(h.x,h.y))bad++}
+   const h=L.hero(),g=Math.hypot(h.x-d.x,h.y-d.y);ok(G.mode!=='world'&&g<=D.near+.01,'walked round to it: its place opened with your hero '+g.toFixed(1)+' px from its door ('+n+' steps, '+G.mode+')');
+   ok(!bad,'never inside a wall on the way'+(bad?' ('+bad+' steps)':''))}finally{t.CHEAT.speed=speed;t.hidePanel();G.mode='world';G.modal=false;G.town=null;G.chase=null}}
+ // ======== a ruin has none
+ {const l=built(town).find(l=>l.k==='house'),st=l.st;try{l.st='ruined';ok(L.at(town,l)===null,'a ruin: no door')}finally{l.st=st}}
+ ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
+});
