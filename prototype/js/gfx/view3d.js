@@ -105,8 +105,9 @@ const WORLD3D={
      [from, how lit], its ripples that many steps finer; spark: times the glints on the smallest; foam: its bank's foam of still water's
      rain: the rain on it (the owner, 2026-12-23: "Check the water at night and in rain"). kinds: how hard each kind of weather
      rains (0 to 1); a drop's mark: a lit px, then a ring of four; cell: one drop at a time in each square that many of its px a side;
-     rate: marks a second in a square; share: of the squares marked in the hardest rain; a: how lit; glint: that share of its
-     glints gone in the hardest rain (no sun on it) */
+     rate: marks a second in a square; share: of the squares marked in the hardest rain; a: how lit; dull: the share of the sun's and
+     the moon's glints gone under each kind of weather that hides them (the owner, 2026-12-23: "Check snow blizzard and
+     sandstorm": a sandstorm's water glinted as under a clear sky); a lamp's stay */
   water:{on:true,px:2,speed:1,wrap:3600,bank:[1,9],warp:7,waves:[[11,.35,1,.42,1.3],[7.5,-.6,1,.3,1.7],[5,.9,.7,.18,2.2],[21,-.2,1,.3,.8]],steep:.8,crest:[.5,.16,.12],
     glint:{len:3,rate:.45,share:.05,a:.5,sun:.35},shine:[60,.4],steps:7,sky:{pow:2.2,a:.38},foam:{at:1.2,lap:1.1,rate:1.1,a:.45,back:3.5,b:.14},bits:{px:1,a:.8,bank:2.2},
     look:{grass:{light:[.78,.9,.93],sky:[.6,.76,.9],skyA:1,tint:[1,1,1],swell:1,ripple:1,glint:1,foam:1,fleck:[0,0,0],bits:0},
@@ -115,7 +116,7 @@ const WORLD3D={
       swamp:{light:[.6,.66,.46],sky:[.4,.5,.38],skyA:.6,tint:[.86,.95,.8],swell:.25,ripple:.4,glint:.3,foam:.2,fleck:[.34,.44,.2],bits:.09}},
     run:{top:14,speed:[7,6.5,5.2,4],rapid:11,delta:.6,fall:[.08,.6,.1],big:[0,.3333,.6667,1],lake:.55,pond:.3,calm:.5,reach:1,cyc:2.6,scale:[.9,.5],long:.22,bank:[.3,1.8],
       crest:[.13,.2,.13,.1],white:[.03,.5,3],spark:2.5,foam:.5},
-    rain:{kinds:{rain:.6,storm:1},cell:7,rate:1.4,share:.55,a:.4,glint:.8}},
+    rain:{kinds:{rain:.6,storm:1},cell:7,rate:1.4,share:.55,a:.4,dull:{cloudy:.25,fog:.5,rain:.5,snow:.4,storm:.8,blizzard:.85,sandstorm:.85}}},
   waterline:{wash:2.5,period:3.6,spread:3.5,eddy:2.7,foam:.54,ripple:.38},
   // (a fight on the map's ground marks, the rings under the selected and the order paths (terrain3d.js Marks3D; the owner,
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,

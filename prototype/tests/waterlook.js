@@ -3,7 +3,8 @@
 // biomes and their characteristics. Shader color can be different"; gfx/water3d.js Water3D field, lay, by, pars; WORLD3D.water
 // look, run): the tiles' water for the graphics chip: which way each runs and how fast (a river by its course and width, its
 // rapids, its delta; a brook by its fall), what is still (a lake, the sea, a shore), each biome's share; and the shader that
-// reads it. The rain on it (the owner, 2026-12-23: "Check the water at night and in rain"; Water3D rain; WORLD3D.water.rain).
+// reads it. The rain on it (the owner, 2026-12-23: "Check the water at night and in rain"; Water3D rain, dull; WORLD3D.water.rain), and the sun's glints gone under a sky
+// that hides it (2026-12-23: "Check snow blizzard and sandstorm").
 Kit.suite(({ok,info})=>{
  const t=T,Wt=t.Water3D,K=t.WORLD3D.water,X=K.run,TW=t.T_WATER,BK=t.GEN_RIVER.brook;
  // (a tile's bytes: x, y the way it runs (0: none; 127: run.top px a second), run, white; f, d, s the biomes' shares, big)
@@ -81,10 +82,14 @@ Kit.suite(({ok,info})=>{
   try{t.WEATHER.on=true;const c=sky('clear'),r=sky('rain'),st=sky('storm'),sn=sky('snow');
    ok(c===0&&Math.abs(r-R.kinds.rain)<1e-9&&st===1&&sn===0&&r>0&&r<st,'no rain on it under a clear sky or in snow; rain '+r+', a storm '+st);
    sky('storm');g.s.fill(t.Clock.hours()-t.WEATHER.build/2);g.p.fill(t.WEATHER_KINDS.indexOf('clear'));const half=Wt.rain();ok(half>0&&half<st,'a storm still building rains less on it ('+half.toFixed(2)+')');
-   t.WEATHER.on=false;ok(Wt.rain()===0,'none with the weather off');
+   const D=R.dull,d=k=>{sky(k);return Wt.dull()};
+   ok(d('clear')===0&&d('heat')===0&&['cloudy','fog','rain','snow','storm','blizzard','sandstorm'].every(k=>Math.abs(d(k)-D[k])<1e-9&&D[k]>0&&D[k]<1)&&D.cloudy<D.snow&&D.snow<D.blizzard&&D.rain<D.storm&&D.sandstorm>=D.storm,
+     'the sun\'s glints on it whole under a clear sky; fewer under cloud, snow and rain; nearly none in a storm, a blizzard or a sandstorm');
+   ok(/directionalLights\[0\]\.color\*[\d.]+\*sun_\*ml_\*\(1\.-waterDull\)/.test(Wt.lit())&&/vec3 wl_=vLampF;/.test(Wt.lit())&&/watK_=lk\.z;/.test(ps),'the sun\'s and the moon\'s only: a lamp glints on it in any weather');
+   t.WEATHER.on=false;ok(Wt.rain()===0&&Wt.dull()===0,'none with the weather off');
   }finally{t.WEATHER.on=was;g.k.set(keep[0]);g.p.set(keep[1]);g.s.set(keep[2])}
-  ok(/uniform float waterRain;/.test(ps)&&/if\(waterRain>\.01\)\{/.test(ps)&&ps.includes('waterRain*'+R.share.toFixed(4))&&ps.includes('watK_=lk.z*(1.-waterRain*'+R.glint.toFixed(4)+')'),
-    'the shader marks the water with its drops, more the harder it rains, and dulls its glints');
+  ok(/if\(waterRain>\.01\)\{/.test(ps)&&ps.includes('waterRain*'+R.share.toFixed(4))&&/uniform float waterRain,waterDull;/.test(ps),
+    'the shader marks the water with its drops, more the harder it rains');
  }
  // ---- sent once a world ----
  {const th=window.THREE,was=[Wt.m,Wt.u.waterMap.value,Wt.u.waterR.value];
@@ -96,7 +101,7 @@ Kit.suite(({ok,info})=>{
   ok(Wt.lay().waterMap.value===tx&&U===Wt.u,'made once: the same picture every frame');
   let gone=0;const dis=tx.dispose;tx.dispose=function(){gone++;return dis.call(this)};Wt.m=null;const t2=Wt.lay().waterMap.value;
   ok(t2!==tx&&gone===1&&Wt.m===m&&t2.image.data.every((v,i)=>v===tx.image.data[i]),'another world in: made again, the old one let go');
-  Wt.u.waterRain.value=-1;Wt.tick(1000);ok(Wt.u.waterRain.value===Wt.rain()&&Wt.lay().waterRain===Wt.u.waterRain,'how hard it rains sent with it each frame');
+  Wt.u.waterRain.value=-1;Wt.tick(1000);Wt.u.waterDull.value=-1;Wt.tick(1000);ok(Wt.u.waterRain.value===Wt.rain()&&Wt.u.waterDull.value===Wt.dull()&&Wt.lay().waterRain===Wt.u.waterRain&&Wt.lay().waterDull===Wt.u.waterDull,'how hard it rains and how much the sky hides sent with it each frame');
   }finally{if(!th){delete window.THREE;[Wt.m,Wt.u.waterMap.value,Wt.u.waterR.value]=was}}
  }
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
