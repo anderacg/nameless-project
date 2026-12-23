@@ -103,11 +103,15 @@ const NIGHT_SKY={tint:'rgb(64,78,140)',deep:.8,veil:[10,14,50,.12],field:.8,
    tiers' holdings (off px aside, up px over the door's foot: its top), reach r, its glass down px over the ground, lit between
    dusk; its iron and its glass. brazier: either side of the gate of the tiers' holdings' centres (apart px aside, down px before
    it), reach r, lit between dusk; its iron, lit and shaded. most: such lights a frame; keep: the room left in the light queue
-   (FLAMES.lights) for the fires */
+   (FLAMES.lights) for the fires. torch: on the walls and towers of a holding walled to lv or more (gfx/walltorches.js; the
+   owner, 2026-12-23: "Add wall torches to castle walls and towers"): tower, roofed (under its slit), wall: how far up its
+   face one hangs; run: a wall's half tiles a torch (none on a shorter stretch); out px from its face (the 3D view's) and
+   back px behind a north face's foot; reach r and strength s; flame: its flame's size in the 3D view; lit between dusk */
 const NIGHT_LIGHTS={on:true,glass:{g:0,G:0,a:0},col:[[255,188,92]],glow:.85,dusk:[.1,.6],fade:.15,share:.8,flick:{rate:.4,over:.78,dip:.5},
   pool:{r:{1:10,2:15,4:24,8:34},up:3,s:.55},
   lantern:{tiers:['town','city','castle','fort'],share:.5,off:4,up:9,r:11,down:6,dusk:[.2,.4],iron:'#2a2422',glow:'#ffd27a'},
-  brazier:{tiers:['village','fort','town','city','castle'],apart:9,down:3,r:22,dusk:[.15,.3],iron:['#3a3434','#24201f']},most:56,keep:24};
+  brazier:{tiers:['village','fort','town','city','castle'],apart:9,down:3,r:22,dusk:[.15,.3],iron:['#3a3434','#24201f']},
+  torch:{on:true,lv:1,tower:.6,roofed:.36,wall:.7,run:10,out:1.5,back:12,r:14,s:.8,flame:.45,dusk:[.15,.35],wood:'#6b4426',iron:'#2a2422'},most:56,keep:24};
 /* the wind (gfx/wind.js; the owner, 2026-11-29: "make the wind system so the grass not always sway, it should sway based on wind,
    same goes for trees with leaf falling and flow with the wind (but not too much)"). Drawn only.
    Its strength, 0 (still air) to 1 (a gale): by the weather where you look (kinds: each kind's base; fronts blended as the sky is),

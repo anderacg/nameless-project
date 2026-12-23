@@ -346,6 +346,18 @@ The rules:
 - **W16, the garrison fights beside you** (2026-12-12; the owner: "Do guard in town or wall help player fight", yes). The watch above stays art; the rule is in the fight: a fight within `REINF.walls.r` px of the walls brings out part of the real garrison, archers first, out of the gate nearest the fight (`battle/engage.js` `wallForce`, `worldbattle.js` `DoorOut.gate`; prototype/README.md "The walls' garrison fights beside you"). **Status: built** (`tests/wallguards.js`).
 - **W17, up on the walls in peace** (2026-12-12; the owner: "Normally, Can we go up to the battlement?", yes). In a walled holding you walk on foot, stairs run up the inside of its north walls (a flight two tiles long against the wall's inner face, on open ground you reach from the gate, a tile clear below it); E or a tap at a stair's foot takes you up, onto the watch's own beats (W1, read off the same ring) at the walk's height. You walk the walk with the keys or a tap, through its towers by their walk doors (faint inside), past its sentries (E: a word with one), and come down by a stair; a tap on the streets takes you down by the nearest stair and on (`scene/battlements.js` `WallWalk`, `BATTLEMENTS` in `data/scenes.js`; prototype/README.md "Up on the walls"). Only in peace: an assault you fight in is task W18. **Status: built** (`tests/battlements.js`).
 
+
+### 10.1 Torches on the walls and towers
+
+**Status: built** (2026-12-23; the owner: "Add wall torches to castle walls and towers"; `gfx/walltorches.js` `WallTorches`, `NIGHT_LIGHTS.torch` in `data/weather.js`, `tests/walltorches.js`).
+
+- **Towers.** One torch on each tower that stands, on a face free of wall: its south face, else its free side toward the country, else its north. It hangs `tower` (.6) of the way up an open tower, `roofed` (.36) up a roofed one, under its slit.
+- **Walls.** One torch for each `run` (10) half tiles of a stretch, evenly along it, `wall` (.7) of the way up. An east-west wall's hang on its south face, a north-south wall's on its face toward the country. A stretch ends at a tower, a gate, a cut corner or a breach.
+- **Wards.** Each inner line with a picture gets its own the same way.
+- **Light.** Lit as the dark comes on (`dusk`), reach `r` and strength `s`, one of the holdings' night lights and inside their cap.
+- **Any walled holding** from wall level `lv` (1): forts, castles and cities. They stay in a siege; a wall brought down loses its torches.
+- **Not built:** torches on the court side of a wall, on a gatehouse's own front (its braziers stand there), and going out in rain.
+
 ## 11. The garrison's defence in an assault
 
 Status: **built** (2026-12-09; `battle/wallgarrison.js` `WallGarrison`, `WALL_GARRISON`; `battle/ringworks.js` `RingWorks#tops`, `allPosts`, `setDoors`, `RING_FIGHT.stairW`). The owner: "Now can you make garrisons defense in the fortified walls and structures?": towers manned in an assault, defenders who reinforce and fall back, a gatehouse that fights. Round 2, the same day (the owner: "Do remaining"): the towers' rooms and roofed towers (§11.10), stones at a side gate (§11.11), the inner ward a second ring (§11.12), and the straight wall's field (`SiegeWorks`) under the same garrison (§11.13).
