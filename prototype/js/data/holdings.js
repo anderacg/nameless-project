@@ -72,8 +72,9 @@ const BLESSING={morale:5};
    near px of it, he is at it too, as near as the ground lets him; room: px to either side of him a footing bars his way within; least: px of room there
    must be before a door to stand at it (out and room: a lane he can walk; less: its next side); face: how square to its lot's way
    a door's wall must look (the cosine); kinds: the model's decals that are doors; on false: a building is met where your army
-   first reaches its lot, as before */
-const LOT_DOOR={on:true,out:8,reach:4,near:12,wait:.5,gain:.5,room:6,least:14,face:.7,kinds:/^(door|barn|forge|rune|gate|adit|arch|hatch|flap)/i};
+   first reaches its lot, as before; sites: a cave, a ruin, a camp, an outpost entered at its own entrance the same way (false:
+   where your army reaches its picture, as before) */
+const LOT_DOOR={on:true,sites:true,out:8,reach:4,near:12,wait:.5,gain:.5,room:6,least:14,face:.7,kinds:/^(door|barn|forge|rune|gate|adit|arch|hatch|flap)/i};
 const HOLD_SPOTS={on:true,taps:false,near:170,shops:['recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
   ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},

@@ -162,6 +162,7 @@ class RestSite extends Site{
   get scoutable(){return false}
   get empties(){return false}
   known(){return true}
+  entry(){return null}// (its graves are walked among: no door, met where you reach it)
   // (its graves: the family's plot, a house's crypt, or one alone)
   members(){const L=Remains.list;return this.kind==='plot'?L.filter(o=>o.grave&&o.plot&&o.plot===this.ref):this.kind==='crypt'?L.filter(o=>o.crypt&&o.house===this.ref):L.filter(o=>o.grave&&!o.plot&&RestSite.keyOf(o)===this.ref)}
   // (a lone grave's own key, kept as it is moved: buried where it lay, or carried away)

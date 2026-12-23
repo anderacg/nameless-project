@@ -6,7 +6,8 @@
    building with no door there (a crane, a stall, a shop the 3D view models itself): before the middle of that side of its footing.
    A tap on a house, an estate or a holding's badge walks you there and meets it there alone (WorldObject door: march.js
    marchMeetAt, ringReach): come from behind it, you walk round to its front. With a band, the first of your men there opens it.
-   Asked only: nothing of it is saved, the world's draws untouched (data/holdings.js LOT_DOOR) ---------- */
+   A cave, a ruin, a camp, an outpost the same, at its own entrance (site; the owner, 2026-12-23: "Do the same for caves, ruins
+   and camps"). Asked only: nothing of it is saved, the world's draws untouched (data/holdings.js LOT_DOOR) ---------- */
 class LotDoors{
   // (a lot's sides, each the way it looks (a unit step), in the order its door is looked for: its front (l.yaw: lots.js lotDoor),
   // then its sides, then its back, as its lane's is: lots.js lotLanes)
@@ -22,14 +23,20 @@ class LotDoors{
   static model(t,l,w){const v=footView();if(v===3&&typeof Lots3D!=='undefined'&&Lots3D.own(t,l))return null;
     const s=lotSprite(t,l),N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),p=LotDoors.decal(m,w);if(!p)return null;
     const q=k*N/m.cell,d=v===3?PX.MODEL_CAMERA.depth:1;return{x:l.x*TILE+N*(1-k)/2+p[0]*q,y:l.y*TILE+N*(1-k)+(m.cell-(m.cell-p[1])/d)*q}}
-  // (the middle of its footing's side that looks the way w: its footing's box, its lot's with none)
-  static side(l,F,w){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const b of F){x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)}
-    if(!(x1>x0)){const b=lotBox(l);x0=b.x0;y0=b.y0;x1=b.x1;y1=b.y1}return{x:(x0+x1)/2+w[0]*(x1-x0)/2,y:(y0+y1)/2+w[1]*(y1-y0)/2}}
+  // (the middle of the side that looks the way w of the footing F: its box, the box b with none)
+  static side(F,w,b){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const r of F){x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
+    if(!(x1>x0)){x0=b.x0;y0=b.y0;x1=b.x1;y1=b.y1}return{x:(x0+x1)/2+w[0]*(x1-x0)/2,y:(y0+y1)/2+w[1]*(y1-y0)/2}}
   // (whether one of the footings R bars the way w, s px out from p: within LOT_DOOR.room px to either side of a man there (his body's
   // room, as the ways keep it: battle/route.js routeRoom))
   static barred(p,w,s,R){const x=p.x+w[0]*s,y=p.y+w[1]*s,r=LOT_DOOR.room,rx=r*Math.abs(w[1])+.01,ry=r*Math.abs(w[0])+.01;return R.some(b=>b.x<x+rx&&b.x+b.w>x-rx&&b.y<y+ry&&b.y+b.h>y-ry)}
   // (whether world px (x, y) is land an army walks)
   static land(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);return WM.has(tx,ty)&&wayLand(ty*MW+tx)}
+  // (where a man stands before a door at p that looks the way w, {x, y, nx, ny}: out from it past the last of the footings R that
+  // bars its way within the box b, LOT_DOOR.out px on, or the middle of the room left there before the next thing that bars it;
+  // null: less than LOT_DOOR.least px of room there, or no land)
+  static stand(p,w,b,R){const D=LOT_DOOR;let o=0;for(let s=1;;s++){const x=p.x+w[0]*s,y=p.y+w[1]*s;if(x<b.x0||y<b.y0||x>b.x1||y>b.y1)break;if(LotDoors.barred(p,w,s,R))o=s}
+    let e=o+2*D.out;for(let s=o+1;s<e;s++)if(LotDoors.barred(p,w,s,R)){e=s;break}
+    const s=o+Math.min(D.out,(e-o)/2),x=p.x+w[0]*s,y=p.y+w[1]*s;return e-o>=D.least&&LotDoors.land(x,y)?{x,y,nx:w[0],ny:w[1]}:null}
   /* where your hero stands at lot l's door: {x, y: world px, nx, ny: the way it looks, model: read off its model's own door}. Out
      from it past whatever stands before it within its lot (a market's stalls, a yard's sheds: the last footing that bars its
      way), LOT_DOOR.out px on, or the middle of the room left there before the next thing that bars it (a lane's far side); with
@@ -39,11 +46,22 @@ class LotDoors{
      a ruin, or no ground to stand on at any side of it (it is met as before, where your army reaches it) */
   static at(t,l){const D=LOT_DOOR;if(!D.on||!t||!l||l.st==='ruined')return null;const F=lotFooting(t,l);if(l._drF===F)return l._dr;l._drF=F;
     const b=lotBox(l),pad=2*D.out+D.room+1,R=marchFootings(b.x0-pad,b.y0-pad,b.x1+pad,b.y1+pad);
-    for(const w of LotDoors.ways(l)){const m=LotDoors.model(t,l,w),p=m||LotDoors.side(l,F,w);
-      let o=0;for(let s=1;;s++){const x=p.x+w[0]*s,y=p.y+w[1]*s;if(x<b.x0||y<b.y0||x>b.x1||y>b.y1)break;if(LotDoors.barred(p,w,s,R))o=s}
-      let e=o+2*D.out;for(let s=o+1;s<e;s++)if(LotDoors.barred(p,w,s,R)){e=s;break}
-      const s=o+Math.min(D.out,(e-o)/2),x=p.x+w[0]*s,y=p.y+w[1]*s;if(e-o>=D.least&&LotDoors.land(x,y))return l._dr={x,y,nx:w[0],ny:w[1],model:!!m}}
+    for(const w of LotDoors.ways(l)){const m=LotDoors.model(t,l,w),q=LotDoors.stand(m||LotDoors.side(F,w,b),w,b,R);if(q){q.model=!!m;return l._dr=q}}
     return l._dr=null}
+  /* where you stand to enter site s (a cave, a ruin, a crypt, a shrine, a lair, an outpost): its own entrance (Site door: its
+     point, as the generator laid it before a cave's mouth, a camp's yard, a tomb's arch; an outpost's tower door), {x, y, nx, ny,
+     own: at it}. At it where a man has room there (no footing within LOT_DOOR.room px of him, on land); else out from it as from
+     a building's door (stand): its front first (south, as every site's picture looks), then its sides and its back from the
+     middle of that side of its footing. Kept on it with its picture, its place and the view. null: off (LOT_DOOR.on, sites), or
+     no ground to stand on at any side of it (it is met as before, where your army reaches its picture) */
+  static site(s){const D=LOT_DOOR;if(!D.on||!D.sites)return null;const sp=siteSprite(s),v=footView();
+    if(s._drS===sp&&s._drV===v&&s._drX===s.x&&s._drY===s.y)return s._dr;s._drS=sp;s._drV=v;s._drX=s.x;s._drY=s.y;
+    const F=siteFooting(s),p=s.door(),a=sitePicBox(s,sp),b={x0:Math.min(a[0],p.x),y0:Math.min(a[1],p.y),x1:Math.max(a[2],p.x),y1:Math.max(a[3],p.y)};
+    for(const r of F){b.x0=Math.min(b.x0,r.x);b.y0=Math.min(b.y0,r.y);b.x1=Math.max(b.x1,r.x+r.w);b.y1=Math.max(b.y1,r.y+r.h)}
+    const pad=2*D.out+D.room+1,R=marchFootings(b.x0-pad,b.y0-pad,b.x1+pad,b.y1+pad).concat(F);
+    if(!LotDoors.barred(p,[0,1],0,R)&&!LotDoors.barred(p,[1,0],0,R)&&LotDoors.land(p.x,p.y))return s._dr={x:p.x,y:p.y,nx:0,ny:1,own:true};
+    for(const w of [[0,1],[-1,0],[1,0],[0,-1]]){const q=LotDoors.stand(w[1]>0?p:LotDoors.side(F,w,b),w,b,R);if(q){q.own=false;return s._dr=q}}
+    return s._dr=null}
   // (px from door d to the nearest of your men, his middle: your hero's own where he walks alone; your point where your army is
   // not marched man by man)
   static near(d){const a=marchLive(P);if(!a)return Math.hypot(P.x-d.x,P.y-d.y);const ax=P.x-a.x,ay=P.y-a.y;let v=Infinity;
