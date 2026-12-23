@@ -6,6 +6,7 @@
 // met as before.
 Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.HoldSpots,TILE=t.TILE;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GATES.on=false;
  const built=h=>(h.lots||[]).filter(l=>l.st==='built'&&!['field','pasture','nook'].includes(l.k));
+ const hero=()=>{const a=t.marchLive(P),u=a&&a.units.find(u=>u.type==='hero'&&!u.dead);return u?{x:u.x+P.x-a.x,y:u.y+P.y-a.y}:P};
  const inFoot=(x,y)=>t.marchFootings(x-1,y-1,x+1,y+1).some(b=>x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h);
  // ======== every built building: a door to stand at
  {let n=0,none=[],wet=[],wall=[],far=[],front=0,model=0;
@@ -41,6 +42,10 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
  ok(o.door()===d,'on again: the same door, kept')
  stand(d.x,d.y);ok(met(),'at its door: met');
  stand(d.x+d.ny*(D.reach+2),d.y+d.nx*(D.reach+2));ok(!met(),'a few px off it: not yet');
+ // ======== with a band: the first of your men at its door opens it, your army's middle further off
+ {const live=window.marchLive,far={x:d.x+d.nx*40,y:d.y+d.ny*40},men=at=>({x:far.x,y:far.y,units:[{type:'hero',x:far.x+d.nx*30,y:far.y+d.ny*30},{type:'militia',x:at.x,y:at.y},{type:'militia',x:d.x,y:d.y,dead:true}]});
+  try{stand(far.x,far.y);let a=men({x:d.x+d.nx*2,y:d.y+d.ny*2});window.marchLive=()=>a;ok(Math.abs(L.near(d)-2)<.01&&L.gap(d)===0,'with a band, one of your men at its door: at it, your point '+Math.hypot(P.x-d.x,P.y-d.y).toFixed(0)+' px off');
+   a=men({x:far.x-d.nx*10,y:far.y-d.ny*10});L.going.d=null;ok(Math.abs(L.near(d)-30)<.01&&L.gap(d)>0,'none of them there (a fallen man does not count): px yet to go')}finally{window.marchLive=live;L.going.d=null}}
  // ======== as near as the ground lets him: standing still within LOT_DOOR.near of it; further off, no way to it: met as one with no door
  {const T0=t.Time.t,tick=n=>{let m;for(let i=0;i<n;i++){t.Time.t+=D.wait/4;m=met()}return m};try{
    stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));ok(!met()&&!tick(2),'stopped short of it: not at once');ok(tick(3),'still there after '+D.wait+' s: as near as he gets, met');
@@ -51,8 +56,8 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
  // ======== walked: from behind it, round to its front, the place opened with your hero at its door
  {const speed=t.CHEAT.speed;try{t.CHEAT.speed=1;stand(back.x-d.nx*24,back.y-d.ny*24);G.paused=false;G.mode='world';t.approach(o);
    ok(G.chase===o&&Math.abs(P.tx-d.x)<.01&&Math.abs(P.ty-d.y)<.01,'tapped from behind it: you make for its door');
-   let n=0,bad=0;while(n++<4000&&G.mode==='world'&&G.chase===o){t.updateWorld(1/30);const h=L.hero();if(inFoot(h.x,h.y))bad++}
-   const h=L.hero(),g=Math.hypot(h.x-d.x,h.y-d.y);ok(G.mode!=='world'&&g<=D.near+.01,'walked round to it: its place opened with your hero '+g.toFixed(1)+' px from its door ('+n+' steps, '+G.mode+')');
+   let n=0,bad=0;while(n++<4000&&G.mode==='world'&&G.chase===o){t.updateWorld(1/30);const h=hero();if(inFoot(h.x,h.y))bad++}
+   const g=L.near(d);ok(G.mode!=='world'&&g<=D.near+.01,'walked round to it: its place opened with your hero '+g.toFixed(1)+' px from its door ('+n+' steps, '+G.mode+')');
    ok(!bad,'never inside a wall on the way'+(bad?' ('+bad+' steps)':''))}finally{t.CHEAT.speed=speed;t.hidePanel();G.mode='world';G.modal=false;G.town=null;G.chase=null}}
  // ======== a ruin has none
  {const l=built(town).find(l=>l.k==='house'),st=l.st;try{l.st='ruined';ok(L.at(town,l)===null,'a ruin: no door')}finally{l.st=st}}

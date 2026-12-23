@@ -68,8 +68,8 @@ const BLESSING={morale:5};
    interaction"); taps: the buildings themselves answer a tap too (off: the badges alone, the owner, 2026-12-21: "Remove clicking at
    building that popup the menu. We use icons right?"; but a house your quest leads to: HoldingObject pickQuestHouses) */
 /* a building's door on the map (world/lotdoors.js): out: px before its door your hero stands (his body's room off a wall); reach:
-   px from there he is at it; near, wait, gain: standing still (not moved gain px for wait s) within near px of it, he is at it
-   too, as near as the ground lets him; room: px to either side of him a footing bars his way within; least: px of room there
+   px from there he, or the nearest of your band, is at it; near, wait, gain: standing still (not moved gain px for wait s) within
+   near px of it, he is at it too, as near as the ground lets him; room: px to either side of him a footing bars his way within; least: px of room there
    must be before a door to stand at it (out and room: a lane he can walk; less: its next side); face: how square to its lot's way
    a door's wall must look (the cosine); kinds: the model's decals that are doors; on false: a building is met where your army
    first reaches its lot, as before */
