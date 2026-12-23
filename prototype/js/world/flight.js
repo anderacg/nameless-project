@@ -34,7 +34,7 @@ class MapFlight{
   static wing(m,on){MON_WING.set(m,on)}
   static NONE={air:0,up:0,pose:null};static out={air:0,up:0,pose:null};
   // (his kind on the wing: a winged beast's, your hero's winged mount's; null: he walks)
-  static kind(u,o){if(!FLIGHT.on)return null;if(o.mapKind==='monster')return PX.flies(u.type)?u.type:null;const M=o===P&&u.type==='hero'?mountDef():null;return M&&M.fly&&HERO_RIDES.on&&M.fig?M.fig[0]:null}
+  static kind(u,o){if(!FLIGHT.on)return null;if(o.mapKind==='monster')return PX.flies(u.type)?u.type:null;const M=o===P&&u.type==='hero'&&!u.afoot?mountDef():null;return M&&M.fly&&HERO_RIDES.on&&M.fig?M.fig[0]:null}
   // (whether he means to fly now: travelling; a beast that only wanders walks)
   static wants(u,o){return marchWalks(u)&&(o.mapKind!=='monster'||MON_WING.get(o)!==false)}
   // (how he is drawn this frame: air 0-1 (eased), up px, his pose on the wing; NONE on the ground)

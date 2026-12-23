@@ -4,7 +4,7 @@
 // off, drawn apart: a flag's spear, gfx/marchgear.js).
 // (his look, as his sprite's: sprites.js spriteLook, kept on him)
 function marchLook(u,o){const type=u.character?u.type.replace(/^comp_/,''):u.type,hero=type==='hero',col=o.look().col;
-  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
+  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.afoot?footLook(u.mLook):u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
 // (his stride's frame on the march, 0-3: by the way he has walked, a step each WALK.foot × WALK.step px, so his feet keep to the ground)
 const marcherStep=u=>footFrame(u.walk,u.id);
 // (drawn walking: stepping, and not yet at his place: there, he stands at once, not on his last stride frozen for the rest of
@@ -12,7 +12,7 @@ const marcherStep=u=>footFrame(u.walk,u.id);
 const marchWalks=u=>!!u.walking&&!(u.tg&&Math.hypot(u.x-u.tg.x,u.y-u.tg.y)<MARCH_MOVE.home);
 function marchSprite(u,o,pose,bare){
   const type=chiefLookType(u.character?u.type.replace(/^comp_/,''):u.type,o.ld?.band),hero=type==='hero',lead=hero||u.row==='leader'||u.character;// (a character in his first look, as in battle: sprites.js CharFigure)
-  return dressedIn(dressClimAt(o.x,o.y),()=>armouredIn(marchArmour(type,o),()=>temperedIn(marchTemper(type,o),()=>bardedIn(marchBarding(type,o),()=>unitSprite(type,o.mapKind==='monster'?1:0,hero,lead?0:u.id%6,pose??(marchWalks(u)?2+marcherStep(u):0),!!bare,!!o.unarmed,o.look().col)))));
+  return dressedIn(dressClimAt(o.x,o.y),()=>armouredIn(marchArmour(type,o),()=>temperedIn(marchTemper(type,o),()=>bardedIn(marchBarding(type,o),()=>unitSprite(type,o.mapKind==='monster'?1:0,hero,lead?0:u.id%6,pose??(marchWalks(u)?2+marcherStep(u):0),!!bare,!!o.unarmed,o.look().col,!!u.afoot)))));
 }
 // (your marchers in the finest armour a group of their kind wears: world/buffs.js Buffs.kindArmour; anyone else's in their own)
 const marchArmour=(type,o)=>o===P&&type!=='hero'&&armourable(type)?Buffs.kindArmour(type):0;
@@ -135,7 +135,7 @@ function wadeAt(x,y,g){if(!g){if(!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return 0;g=
 function drawMarcher(u,o,cam){if(u.gateAt)return;if(o.drawMan)return o.drawMan(u,cam);return reduced(()=>drawMarcherAt(u,o,cam))}// (an army of no soldiers draws its own men: refugees.js)// (waiting his turn at a gate: unseen, gatefile.js)
 function drawMarcherAt(u,o,cam){
   // (standing: his fidgets, as in battle: render.js idleLife, on the real clock)
-  const S=ST[u.type]||{},I=!marchWalks(u)?idleLife(u.id,performance.now()/1000,S.beast?'beast':S.mounted?'mount':'foot'):null;
+  const S=ST[u.type]||{},I=!marchWalks(u)?idleLife(u.id,performance.now()/1000,S.beast?'beast':S.mounted&&!u.afoot?'mount':'foot'):null;
   // (what he carries besides, gfx/marchgear.js: his army's flag (on a spear of its own, his body bare; else at his back, before
   // his body), a torch after dark)
   // (on the wing: up by his flight, his wings beating, his shadow under him: world/flight.js MapFlight)
@@ -151,8 +151,8 @@ function drawMarcherAt(u,o,cam){
   //  a wavy ring of foam, a ripple spreading from him (the owner, 2026-11-16: "the water that wrap around unit looks too flat"))
   const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
   if(o===P&&u.type==='hero'&&ctx.__tape?.hero){
-    const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col));
-    if(ctx.__tape.hero.march(u,look,G,act.dy,act.pose,cut,fl.up)){
+    const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col)),L=u.afoot?footLook(look):look;
+    if(ctx.__tape.hero.march(u,L,G,act.dy,act.pose,cut,fl.up)){
       if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
   }
   if(solid){
@@ -163,6 +163,10 @@ function drawMarcherAt(u,o,cam){
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
   wadeDraw(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by)});
   if(!cut&&!S.fly&&!fl.air&&!deck&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)
+/* a mount no one rides, on the map (a rider's left as he goes to his bed: world/gatefile.js): m.mount its rider's look, saddled as he
+   rode it, walking or standing; in the 3D view a model of it (gfx/beast3d.js led) */
+function drawMountAt(m,cam){subT(m);const L=m.mount,x=Math.round(m.x-cam.x),y=Math.round(m.y-cam.y),cut=wadeAt(m.x,m.y);if(ctx.__tape?.units?.beasts.led(m,L,cut))return;
+  reduced(()=>{const s=horseSprite(L),k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,hop=m.walking&&marcherStep(m)%2?1:0;wadeDraw(s,x,y,Math.cos(m.dir||0)<0?-k:k,k,-Math.floor(s.width/2),-s.height+2-hop,cut,m.id,!!m.walking,m.x,m.y)})}
 // (a figure drawn by its feet at screen (x, y): its picture s scaled (sx, k), its corner (bx, by), body drawing it there (and what it
 // carries; none: s alone); in water cut figure px up from its feet, cut off at the line and wading (drawWading, the water about map px
 // (mx, my), where its feet are drawn); cut 0, as on dry ground)

@@ -319,7 +319,8 @@ function warmStep(){const t0=performance.now();while((WARM.q.length||WARM.b.leng
 const sidearmLook=u=>u.side||(u.side={...unitLook(u),weapon:'sword'});
 // (a rider on foot: his look without his mount, battle/dismount.js)
 const FOOT_LOOK=new WeakMap();
-function unitLook(u){const L=riderLook(u);if(!u.afoot)return L;let f=FOOT_LOOK.get(L);if(!f)FOOT_LOOK.set(L,f={...L,mount:null});return f}
+const footLook=L=>{let f=FOOT_LOOK.get(L);if(!f)FOOT_LOOK.set(L,f={...L,mount:null});return f};// (look L out of the saddle)
+function unitLook(u){const L=riderLook(u);return u.afoot?footLook(L):L}
 // (his look as he is made, a rider in the saddle: kept on him)
 // (the look a chief is drawn in, by his band: a goblin band's or camp's leader a goblin of his own look (people.js gob_chief; the
 // hobgoblin, hob_chief, kept for later), every other the human chieftain)

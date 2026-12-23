@@ -1,0 +1,105 @@
+# Where your men rest: each kind in its own place
+
+Status: **step 1, going in, is built** (2026-12-23; §7); steps 2 to 4 are not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
+
+**Words used here:** a **holding** is a hamlet, village, town, city, fort or castle; to **stay** is to take lodgings in one (`world/stay.js`); the **picket line** is a rope between stakes that horses are tied to.
+
+## 1. What happens today
+
+- **One point for everyone.** An army going into a holding walks, man by man, to one spot 12 px below the holding's middle and fades there (`world/gatefile.js` `GateFile.start`, `gateGoal`). Foot, riders, your hero and a lord's whole host all vanish at the hall's front, horses and all.
+- **In a straight line.** They keep to no street and walk round nothing. Tried with 18 men (5 of them knights): in Wardmoor (village) 11 of the 18 pass through a building that is not the hall, in Brookford (town) 9, in Oakstead (city) all 18, over as much as 436 px.
+- **Every army does it:** yours, companions' parties, lords, patrols, caravans, refugees.
+- **In camp too.** The men about your camp are drawn as they march (`CampSite.folkOf`): a knight sits on his horse at the fire, another on his by a tent's door.
+
+**What we have to build on:**
+
+| Have | Where |
+|---|---|
+| Barracks and stable chosen for each holding, by the gate | `HoldSpots.barracks(t)`, `HoldSpots.stable(t)` |
+| Every building's door | `LotDoors.at(t, l)` |
+| A stable model with a fenced yard and one grazing horse | `gfx/stable3d.js` |
+| A rider's figure on foot, a horse without a rider | `sprites.js` `afoot`, `people.js` `figHorse` |
+| A way round buildings and through gates, by tiles | `router.js` `findPath` |
+
+**What is missing.** One test world of 24 holdings: every village, town, city and castle has both a barracks and a stable. **None of the 10 hamlets has a stable; of 3 forts, 2 have a barracks and 1 a stable.** So the picket line is needed, not only a nicety.
+
+## 2. Who rests where
+
+| Kind | In a holding | In camp |
+|---|---|---|
+| **Foot** (spears, swords, bows, crossbows) | The barracks. When its beds are full, the other houses, in turn | Sit by the fire or at their tents |
+| **Riders** | Ride to the stable, get down at its gate, then walk to the barracks | On foot like the rest |
+| **Horses, rams, harts** | The stable's yard; when that is full, or there is no stable, a picket line beside it | A picket line at the camp's edge, saddles off |
+| **Wolves and wargs** (ridden, or a Warg Master's pack) | A picket of their own, away from the horses | The same, on the far side from the horses |
+| **Your hero, companions, a lord** | The hall; a paying guest goes to the tavern where there is one. The mount goes with the others | By the fire, dismounted |
+| **Priests, mages, runesmiths** | With their leader | By the fire |
+| **Big or flying mounts** (griffin, drake, marsh strider) | Open ground beside the stable, never indoors | Beside the picket line |
+| **Trolls and other giants**, if an army has one | Outside the gate, lying down | At the edge |
+| **Caravans** | The wagon to the market or the stores; its guards as foot | (not changed) |
+| **Refugees** | The houses | (not changed) |
+
+**A place that is missing** falls to the next in its row: barracks, then houses, then the hall. Riders never fall back to "ride in at the door".
+
+**How many a holding takes does not change** (`quarter`: a village 30, a city 300). An army too big still camps by the gate, now with its horses picketed there.
+
+## 3. How it looks
+
+1. **Going in.** The army goes through the gate and splits: foot to the barracks, riders to the stable, you to the hall. Each group follows the streets to its own door. Men fade at a door, never in the open. A horse does not fade: it goes to its place in the yard and stands.
+2. **While you stay.** Your horses are in the yard or on the picket line, in their own coats. By day two or three of your men are about: one sits by the barracks door, one sees to a horse. At night one man keeps watch.
+3. **Coming out.** The foot come out of the barracks door and the riders out of the stable, already mounted. They meet at the gate, where you stand.
+4. **In camp.** Nobody is mounted. Horses stand on the picket line, heads down, away from the fire and off the road. When you break camp the riders fetch their horses last.
+
+**Limits, so it stays quick on a phone** (all in one table):
+
+| Limit | Value to start with |
+|---|---|
+| Men drawn walking in | 80, as today |
+| Longest walk in | 12 s; anyone still on the street then goes in at the nearest door |
+| Horses drawn in a yard | 6 |
+| Horses drawn on a picket line | 8 |
+| Of your men about while you stay | 3 |
+| Holdings showing resting horses at once | Those near you, as the townsfolk are |
+
+## 4. How it is built
+
+- **`REST` (new, `data/rest.js`):** plain data. The kinds of §2, each with its places in order for a holding and a camp, and the limits of §3.
+- **`Billets` (new, `world/billets.js`):** answers "where does this man of this army rest here?" once, as the army goes in. `restKind(u)` reads what the units already say of themselves (`mounted`, `beast`, `big`, the mount's kind), so a new unit type needs no new line. It gives each man a door and each mount a spot.
+- **`GateFile` (changed):** each man has his own way (a few points) and his own end (fade, or stand), in place of the one shared point. One way is found per group, not per man.
+- **`CampSite` (changed):** its people on foot; the picket line laid out with the tents, on ground a tent could stand on.
+- **Drawn only.** Nothing is saved, and prices, room, rest and fights stay as they are. So the world's and the battles' fingerprints must hold.
+- **Both views** use figures we already have. No new 2D pictures are made (the owner's plan to capture 2D from the 3D models is its own job, not started).
+
+## 5. Steps
+
+| Step | What you see | Check |
+|---|---|---|
+| **0** | Nothing new: `GateFile` gives each man his own way and end, all still at today's point | `gatefile`, `stay` and fingerprints unchanged |
+| **1. Going in** | Foot to the barracks, riders to the stable and then on foot, you to the hall, all by the streets | New suite `billets`: for each kind of holding, with and without a stable, no rider ends at a house door and no way crosses a building |
+| **2. While you stay, and coming out** | Horses in the yard or on the picket line; men come out of the doors they went in by | Yard and picket limits; leaving early loses nobody |
+| **3. Camps** | Riders on foot by the fire, horses picketed; the same for an army camped by a gate | `camp`, `campfolk`, `camppacking`, `campattack` |
+| **4. Look and speed** | Pictures by day and night, in a village, a city, a hamlet and a camp; a big army on a slow phone's speed | By eye in 3D and 2D; frame times before and after |
+
+Each step can go live by itself. Step 1 alone fixes what the owner saw.
+
+## 6. Decided
+
+The owner, 2026-12-23: "Go with your recommendations first". Both suggestions below stand.
+
+1. **Riders caught in camp by a surprise attack.** With their horses on the picket line, should they start the fight on foot and have to reach them? **Suggested: no, for now.** They start mounted, as today. It would make night attacks much harder on cavalry, which is a change of balance and not of looks.
+2. **Holdings with no stable.** Should resting there be worse for riders, or cost more? **Suggested: no.** The picket line is only how it looks.
+
+## 7. Step 1 as built
+
+- **Where:** `data/rest.js` (`REST`, all its numbers), `world/billets.js` (`Billets`: each man's place), `world/gatefile.js` (`GateFile`: walks them there). `REST.on=false` brings back the one shared point.
+- **Every army that is drawn man by man:** yours, a companion's, a lord's, patrols, caravans, refugees (these go to the houses).
+- **Beds:** the barracks takes 40, a house 12, then the next house; with no place left, the hall's front as before.
+- **Riders** get down before the stable, half a second each, and walk to their bed. The horse is then led in at the stable's door.
+- **No stable:** mounts are tied side by side before the barracks, on clear ground.
+- **Wolves and wargs** stand 48 px to one side of the horses; griffins, drakes and striders 48 px to the other.
+- **One way for each man,** not for each group as §4 has it: found as he sets off, so the work is spread over the time they file in.
+- **Speed of the walk:** it is quickened, up to three times, so the longest takes about 12 s; anyone still out after 30 s goes in at the nearest door.
+- **Checked:** all 24 holdings of one test world, in the 3D view: nobody stepped into a building on his way; all were in after 5 to 16 s. Suite `billets`.
+
+**Until step 2:** horses led in at the stable are not seen in its yard; a tied mount fades 3 s after the last man is in; an army coming out still starts at the hall's front.
+
+**Not in step 1:** a caravan's wagon goes where its men go, not to the market; people of a quest or an event still walk straight to the hall.
