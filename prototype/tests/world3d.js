@@ -1368,7 +1368,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // The round elven hall has a level rim at every turn. Its anchor stays on the same map point, and its foot's corners on the
    // ground under them (posed apart from the ground, they slid up to 10 px over it at a turn).
    const hall=t.PX.buildingModel({type:'elfhall',people:'elf',culture:'sylvan',seed:1,yaw:0,env:'grass',detail:2});
-   const mesh=t.modelMesh({tex:()=>null,veiled:m=>m},hall,984,770,32),pos=mesh.geometry.attributes.position;
+   // (laid without its kit's parts: gfx/build3d.js cuts the walls its doors are in, and this reads the mesh's corners face by face)
+   const kit=t.BUILD3D.on;t.BUILD3D.on=false;
+   const mesh=t.modelMesh({tex:()=>null,veiled:m=>m},hall,984,770,32),pos=mesh.geometry.attributes.position;t.BUILD3D.on=kit;
    const ring=[];let first=0;
    for(const f of hall.px.F){if(f.ghost||!f.P||f.P.length<3)continue;
      if(f.part==='h'&&f.round)ring.push(new T3.Vector3().fromBufferAttribute(pos,first));first+=f.P.length}

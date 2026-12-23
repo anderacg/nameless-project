@@ -7,7 +7,7 @@ function cullBy(I){if(typeof I.computeBoundingSphere==='function'){I.computeBoun
    face's own rectangle of texels packed in rows on one sheet, each texel coloured by col(face, u, v) ([r, g, b, a]; a 254: a
    window's, lit at night on the sheet wm), each corner where at(P, face) puts it in the scene. {geo, sheet, wm, wins: its windows
    (windowsOf), none where no texel is a window's} */
-function facesMesh(faces,col,at){const T=THREE;
+function facesMesh(faces,col,at,dress){const T=THREE;
   const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
     u0=Math.floor(Math.min(...us)),v0=Math.floor(Math.min(...vs));return{f,loc,u0,v0,w:Math.max(1,Math.ceil(Math.max(...us))-u0),h:Math.max(1,Math.ceil(Math.max(...vs))-v0)}});
   const S=Math.min(2048,Math.max(64,1<<Math.ceil(Math.log2(Math.sqrt(rects.reduce((s,r)=>s+(r.w+2)*(r.h+2),0))*1.25+8))));let ax=1,ay=1,row=0;
@@ -15,6 +15,7 @@ function facesMesh(faces,col,at){const T=THREE;
   const H=Math.min(4096,1<<Math.ceil(Math.log2(ay+row+2))),img=new ImageData(S,H),win=new ImageData(S,H),D=img.data,Wd=win.data;let lit=false;
   for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=col(r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
     D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}}
+  if(dress)dress(rects,D,S,H);// (a building's relief and shade: gfx/build3d.js)
   const pos=[],uv=[],idx=[];
   for(const r of rects){const f=r.f,first=pos.length/3;
     f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
@@ -275,12 +276,13 @@ function sideFace(f){const D=PX.MODEL_CAMERA.depth;if(D===1||!f.eu||Math.abs(f.e
 function modelMesh(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(sideFace);
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
   // (its round and slanted parts last, round and straight: gfx/rounds3d.js, at their true height already)
-  const mesh=buildingMesh(V,Round3D.faces(m,detail.faces(m,faces),z=>up(z*q)/q),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],U);
+  const mesh=buildingMesh(V,Build3D.faces(m,Round3D.faces(m,detail.faces(m,faces),z=>up(z*q)/q),z=>up(z*q)/q),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],U,m.snow?1:0);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   return mesh}
-function buildingMesh(V,faces,paint,at,U){
-  const T=THREE,{geo,sheet,wm,wins}=facesMesh(faces,paint,at);
-  const mat=V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),mesh=new T.Mesh(geo,mat);
+// (snow: how much lies on it whatever the weather, a house in the frost's)
+function buildingMesh(V,faces,paint,at,U,snow=0){
+  const T=THREE,{geo,sheet,wm,wins}=facesMesh(faces,paint,at,Build3D.relief);
+  const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=new T.Mesh(geo,mat);
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}

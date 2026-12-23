@@ -464,7 +464,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   // round one of moon glass with a warm glint; a hanging lantern of moonlight; a banner of moon lavender, its gold leaf)
   Object.assign(DECAL,{DoorLeaf:['...u...','..umu..','.umjmu.','.uuuuu.','udeaedu','udeaedu','udeaedu','udkaedu','udeaedu','udeaedu'],
     WinLeaf:['.uu.','ujmu','umju','ujmu','umau','uuuu'],WinRound:['.uuu.','ujmmu','umjau','ummmu','.uuu.'],LampLeaf:['uu.','.u.','yjy','.j.','.y.'],Banner:['uuu','mjm','mym','mmm','mqm','mmm','m.m']});
-  extra('letters',DCOL);extra('decals',DECAL);
+  extra('letters',DCOL);extra('decals',DECAL);PX.decalMat=ch=>DCOL[ch]?DCOL[ch][0]:null;// (a decal letter's material: prototype gfx/build3d.js)
   // (what counts as a door: a way in, for the game's doors and paths)
   const DOORISH=/^(door|barn|stall|forge|goods|rune|gate|adit|arch|hatch|flap)|^wheel$/i;
   /* a decal's own fine picture at grain 2 (GRAIN): twice its rows each way, so it lies where its doubled one did, drawn in true
@@ -805,7 +805,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     const chimneys=spec.parts.filter(p=>p.k==='chimney').map(p=>{const G=R.G,q=G.W(G.U(p.at[0]),G.V(p.at[1]),G.Z(p.z[1]));return[Math.round(q[0]+R.ox-dx),Math.round(q[1]-q[2]+R.oy-dy)]}).filter(([x,y])=>x>=0&&y>=0&&x<N&&y<N);
     yield;
     const ground=groundOf(spec,R,dx,dy,N,body,gz,bs.map(b=>b.door).concat(door?[door]:[]).filter(Boolean));
-    const out={img,ground,groundKey:groundKey(spec),shadow,shade:SHADE,w:N,h:N,ax:0,ay:N,cell:N,tiles:[N/16,N/16],flag,yaw:R.yaw,role:spec.role||null,windows,door,buildings:bs,dwellings:bs.filter(b=>b.role==='home'),households:bs.reduce((a,b)=>a+b.dwellings,0),mask,clipped:cw>fit||bx.y1-bx.y0+1>fit,scale:sc,view:'model',
+    const out={img,ground,groundKey:groundKey(spec),shadow,shade:SHADE,w:N,h:N,ax:0,ay:N,cell:N,tiles:[N/16,N/16],flag,yaw:R.yaw,role:spec.role||null,windows,door,buildings:bs,dwellings:bs.filter(b=>b.role==='home'),households:bs.reduce((a,b)=>a+b.dwellings,0),mask,clipped:cw>fit||bx.y1-bx.y0+1>fit,scale:sc,detail:DK,view:'model',
       seed:sd,marks,rotors,chimneys,fit:sc,px:I,season:{}};
     // (spec.snow, 0-1 or true: the snow overlay made with it, out.snow; the game may ask for another amount later, PX.modelSeason)
     if(spec.snow){yield;out.snow=PX.modelSeason(out,'snow',spec.snow===true?1:+spec.snow)}

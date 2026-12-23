@@ -1,0 +1,81 @@
+'use strict';
+// A building's real parts, textures and light in the 3D view (the owner, 2026-12-23: "Can you redesign the 3d building to have a
+// proper structures and portions. As well as textures and shaders?"): Build3D (gfx/build3d.js) sets doors and windows back into
+// their walls, stands a house on a plinth, caps its ridge and its chimney; its sheet's relief and shade; its light (glass, rain,
+// snow); one scale for a building's height (WORLD3D.tall).
+Kit.suite(({ok,info})=>{
+  const t=T,K=t.BUILD3D,id=z=>z,D=t.PX.MODEL_CAMERA.depth,flat=p=>[p[0],p[1]/D,p[2]];
+  if(!window.THREE){
+    const req=new XMLHttpRequest();req.open('GET',t.WORLD3D.lib,false);req.send();(0,eval)(req.responseText)
+  }
+  const made=(culture,type,seed=1)=>{try{return t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){return null}},
+    faces=m=>m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(t.sideFace),laid=m=>t.Build3D.faces(m,t.Round3D.faces(m,faces(m),id),id),
+    ext=(L,k)=>{const v=L.flatMap(f=>f.P.map(p=>flat(p)[k]));return[Math.min(...v),Math.max(...v)]},
+    area=P=>{let a=0;for(let i=1;i<P.length-1;i++){const u=[0,1,2].map(k=>P[i][k]-P[0][k]),v=[0,1,2].map(k=>P[i+1][k]-P[0][k]);a+=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2}return a};
+  // ---- one scale: a door, a window and a stone keep their shape; a door still over a man's head
+  {const W=t.WORLD3D.tall,man=16.4*t.WORLD_BATTLE.sprite/t.WORLD_BATTLE.scale;
+   ok(W.low===W.high&&Math.abs(t.tallOf(9)/9-t.tallOf(24)/24)<1e-9&&t.tallOf(9)>man&&t.tallOf(9)<man*1.5,'a building stands at one scale ('+W.low+'): a 9 px door '+t.tallOf(9).toFixed(1)+' beside a man of '+man.toFixed(1))}
+  // ---- every people's houses: openings set back, nothing lost, all within the house's own ground
+  {const bad=[],n={models:0,holes:0,doors:0,plinths:0,ridges:0,walls:0};
+   for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['cottage','townhouse','tavern','smithy','granary','chapel','warehouse'])for(const seed of [1,2]){
+     const m=made(culture,type,seed);if(!m)continue;n.models++;const F=t.Round3D.faces(m,faces(m),id),R=laid(m),who=culture+' '+type+' '+seed;
+     if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(who+' no number');
+     // (its walls' glass and doors: as many texels of them painted as before)
+     const back=R.filter(f=>f.hb!=null);n.holes+=back.length;n.doors+=back.filter(f=>K.open.door.test(f.dec[0].kind)).length;
+     for(const f of back){const d=f.dec[0],H=t.Build3D.hole(d);if(!H||Math.abs(area(f.P)-(H.u1-H.u0)*(H.v1-H.v0)/f.su)>.6)bad.push(who+' '+d.kind+' not its own size')}
+     // (a wall cut round them is as large as it was less its openings)
+     const by=L=>{const o=new Map();for(const f of L)if(t.Build3D.plain(f)&&!t.Build3D.chimney(f)&&f.hb==null)o.set(f.name+'|'+f.O.join(),(o.get(f.name+'|'+f.O.join())||0)+area(f.P));return o},a=by(F),b=by(R);
+     for(const [k,v] of a){const cut=back.filter(f=>f.name===k.split('|')[0]).reduce((s,f)=>s+area(f.P),0);n.walls++;if(Math.abs((b.get(k)||0)+cut-v)>.5&&Math.abs((b.get(k)||0)-v)>.5)bad.push(who+' wall '+k.split('|')[0]+' '+v.toFixed(1)+' to '+(b.get(k)||0).toFixed(1)+' and '+cut.toFixed(1))}
+     n.plinths+=R.filter(f=>f.tall&&f.mat==='stone').length?1:0;n.ridges+=R.filter(f=>f.tall&&f.cls==='wall').length?1:0;
+     // (what is added stands close to the house: a step, a sill, a plinth, a ridge)
+     for(const k of [0,1,2]){const x=ext(F,k),y=ext(R,k),far=k===2?K.ridge.w+K.ridge.up+K.chimney.cap:K.step.out+K.step.past+K.plinth.out;
+       if(y[0]<x[0]-far*2-.01||y[1]>x[1]+far*2+.01)bad.push(who+' axis '+k+' '+[x,y].flat().map(v=>v.toFixed(1)))}
+   }
+   info(JSON.stringify(n));
+   ok(n.models>=20&&n.holes>n.models&&n.doors>=n.models/2&&!bad.length,n.holes+' doors and windows of '+n.models+' houses set back at their own size, their walls whole round them ('+bad.slice(0,4).join('; ')+')');
+   ok(n.plinths>=n.models/3&&n.ridges>=n.models/2,'houses on a plinth ('+n.plinths+') and with real parts ('+n.ridges+') of '+n.models)}
+  // ---- a plain house: its door set back by its depth, a step before it, a sill under its window, a lintel, its plinth broken at the door
+  {const m=t.PX.model({cell:64,seed:3,yaw:0,env:'grass',detail:2,parts:[{k:'box',name:'h',u:[-16,16],v:[-10,10],z:[0,24],wall:'stone',dw:0},{k:'roof',on:'h',form:'gable',axis:'u',rise:10,mat:'tile',o:1,ov:1},{k:'chimney',at:[8,0],w:6,z:[24,40],mat:'stone'}],
+       decals:[{wall:'h.S',kind:'DoorValeK',at:.3,z:0},{wall:'h.S',kind:'WinValeS',at:.75,z:8}]}),F=faces(m),R=laid(m),S=F.find(f=>f.name==='h.S'),y0=flat(S.P[0])[1],
+     back=R.filter(f=>f.hb!=null),door=back.find(f=>/Door/.test(f.dec[0].kind)),deep=back.map(f=>y0-flat(f.P[0])[1]),tall=R.filter(f=>f.tall),front=tall.filter(f=>f.P.every(p=>flat(p)[1]>y0-.01)&&f.P.some(p=>flat(p)[1]>y0+.05)),
+     step=front.filter(f=>f.mat==='stone'&&Math.max(...f.P.map(p=>p[2]))<=Math.min(...door.P.map(p=>p[2]))+K.step.h*2+.01&&ext([f],1)[1]>y0+K.step.out*2-.05),
+     plinth=front.filter(f=>f.mat==='stone'&&Math.abs(ext([f],1)[1]-y0-K.plinth.out*2)<.02&&Math.abs(Math.max(...f.P.map(p=>p[2]))-K.plinth.h*2)<.02),
+     dx=ext([door],0),gap=plinth.every(f=>{const x=ext([f],0);return x[1]<=dx[0]+.01||x[0]>=dx[1]-.01});
+   ok(back.length===2&&deep.every(d=>Math.abs(d-K.open.deep*2)<.02),'a door and a window set '+K.open.deep+' px back into their wall ('+deep.map(d=>(d/2).toFixed(2))+')');
+   ok(step.length>0&&plinth.length>=2&&gap,'a step before the door, the plinth either side of it ('+plinth.length+' faces), none across it');
+   // (a canvas tent's wall: no plinth)
+   const tent=t.PX.model({cell:64,seed:3,yaw:0,env:'grass',detail:2,parts:[{k:'box',name:'h',u:[-16,16],v:[-10,10],z:[0,24],wall:'canvas',dw:0}]}),TR=laid(tent);
+   ok(!TR.some(f=>f.tall),'a tent\'s walls have none');
+   // (its chimney: slimmer about its own middle, capped; its ridge along the roof's top)
+   const ch=L=>L.filter(f=>t.Build3D.chimney(f)),a=ext(ch(F),0),b=ext(ch(R),0),top=Math.max(...F.filter(f=>f.cls==='roof').flatMap(f=>f.P.map(p=>p[2]))),
+     ridge=tall.filter(f=>f.mat==='tile'&&f.P.every(p=>Math.abs(p[2]-top)<K.ridge.w*2+K.ridge.up*2+.01)),rx=ext(ridge,0);
+   ok(Math.abs((b[1]-b[0])/(a[1]-a[0])-K.chimney.slim)<.02&&Math.abs((a[0]+a[1])-(b[0]+b[1]))<.02&&tall.some(f=>f.mat==='stone'&&Math.min(...f.P.map(p=>p[2]))>36),'its chimney '+K.chimney.slim+' as wide about its own middle, with a cap');
+   ok(ridge.length>=4&&rx[1]-rx[0]>28,'its ridge capped along the roof\'s top ('+(rx[1]-rx[0]).toFixed(0)+' px)');
+   // ---- its windows still light at night: the sheet's window texels as before
+   const count=on=>{K.on=on;try{const {wins,wm}=t.facesMesh(on?laid(m):t.Round3D.faces(m,faces(m),id),(f,u,v)=>t.PX.faceTexel(m,f,u,v),p=>p,on?t.Build3D.relief:null);return wm?wins.length:0}finally{K.on=true}},w0=count(false),w1=count(true);
+   ok(w0>0&&w1===w0,'its lit windows as many as before ('+w0+', '+w1+')')}
+  // ---- the sheet: a joint's edges lit and shaded, a wall's foot and eaves darker, glass left alone
+  {const S=16,H=16,img=new Uint8ClampedArray(S*H*4),g=new Uint8Array(8*8),r={f:{mat:'stone',vb:[0,8],low:true,eave:1},w:8,h:8,ax:1,ay:1,v0:0,g},
+     px=(i,j)=>img[((1+j)*S+1+i)*4],set=(i,j,v)=>{const o=((1+j)*S+1+i)*4;img[o]=img[o+1]=img[o+2]=v;img[o+3]=255};
+   for(let j=-1;j<=8;j++)for(let i=-1;i<=8;i++)set(i,j,j===4?90:200);g[3*8+2]=1;g[5*8+2]=1;
+   t.Build3D.relief([r],img,S,H);
+   ok(px(5,3)>200&&px(5,5)<200&&px(5,4)<=90,'under a joint an edge lit ('+px(5,3)+'), over it one shaded ('+px(5,5)+')');
+   ok(px(5,0)<px(5,2)&&px(5,7)<px(5,6)&&px(5,2)<=200,'a wall darker at its foot ('+px(5,0)+') and under its eaves ('+px(5,7)+')');
+   ok(px(2,3)===200&&px(2,5)===200,'a window\'s glass as it was painted')}
+  // ---- the light: one program, compiled; rain wets it and snow lies on it as the weather turns
+  {const T=THREE,lam=()=>{const m=new T.MeshLambertMaterial({map:new T.DataTexture(new Uint8Array([200,200,200,255]),1,1),emissiveMap:new T.DataTexture(new Uint8Array([255,180,80,255]),1,1),side:T.DoubleSide});
+       m.map.needsUpdate=m.emissiveMap.needsUpdate=true;
+       m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vLampW;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLampW=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader='varying vec3 vLampW;\n'+s.fragmentShader};return m},
+     a=t.Build3D.lit(lam(),0),b=t.Build3D.lit(lam(),1),s={uniforms:{},vertexShader:T.ShaderLib.lambert.vertexShader,fragmentShader:T.ShaderLib.lambert.fragmentShader};
+   b.onBeforeCompile(s);
+   ok(a.customProgramCacheKey()===b.customProgramCacheKey()&&s.uniforms.bLie.value===1&&s.uniforms.bWx===t.BUILD3D_U.bWx&&/bSn_/.test(s.fragmentShader)&&/bGl_/.test(s.fragmentShader)&&/vBn=/.test(s.vertexShader),'one program for every building, its snow its own, the weather shared');
+   let failed=null;
+   try{const gl=new T.WebGLRenderer();gl.setSize(32,32);gl.debug.onShaderError=(c,p,vs,fs)=>{failed=c.getShaderInfoLog(fs)||c.getShaderInfoLog(vs)||'not linked'};
+     const scene=new T.Scene(),cam=new T.OrthographicCamera(-2,2,2,-2,-10,10),sun=new T.DirectionalLight(0xffffff,2);sun.position.set(1,2,1);scene.add(sun,new T.AmbientLight(0xffffff,1),new T.Mesh(new T.BoxGeometry(1,1,1),a));
+     gl.render(scene,cam);gl.dispose();ok(!failed,'its shader compiles ('+(failed||'no error').slice(0,160)+')')}catch(e){info('no WebGL here: '+e.message)}
+   const U=t.BUILD3D_U.bWx.value,kept=[U.x,U.y,t.Build3D.last],mix=k=>{const o=new Float64Array(t.WEATHER_KINDS.length);o[t.WEATHER_KINDS.indexOf(k)]=1;return o};
+   try{U.set(0,0);t.Build3D.last=0;for(let i=1;i<=200;i++)t.Build3D.tick(i*500,mix('storm'));const wet=[U.x,U.y];
+     for(let i=201;i<=400;i++)t.Build3D.tick(i*500,mix('blizzard'));const snow=[U.x,U.y];t.Build3D.tick(401*500,mix('clear'));
+     ok(wet[0]>.9&&wet[1]<.01&&snow[1]>.9&&snow[0]<.1&&U.y<snow[1]&&U.y>.9,'a storm wets it ('+wet[0].toFixed(2)+'), a blizzard snows on it ('+snow[1].toFixed(2)+'), slowly gone in clear weather')}
+   finally{U.set(kept[0],kept[1]);t.Build3D.last=kept[2]}}
+});
