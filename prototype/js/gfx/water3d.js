@@ -16,13 +16,18 @@
      high its swell and ripples, how it glints, how much foam, and what floats on it (the frost's ice, the swamp's scum: bits that
      ride the current, thicker by the bank). One biome's look eases into the next over a tile or two.
    All of it read from one small picture of the world's tiles (field, lay: two texels a tile), smoothed between tiles.
+   In rain (the owner, 2026-12-23: "Check the water at night and in rain"): the drops' marks on it, more the harder it rains where
+   the view looks, and less of the sun's glint.
    WORLD3D.water its numbers; off on the pace's last step (pace water). Reduced motion: still. */
 const Water3D={
   // (its clock (s, wrapped so that a phone's sums stay fine), how much of it is drawn: 1, or 0; the tiles' water (lay) and the
-  //  world's size over it: px across and down, and half a tile's share of each)
-  u:{waterT:{value:0},waterOn:{value:0},waterMap:{value:null},waterR:{value:null}},m:null,
+  //  world's size over it: px across and down, and half a tile's share of each; how hard it rains on it, 0 to 1)
+  u:{waterT:{value:0},waterOn:{value:0},waterMap:{value:null},waterR:{value:null},waterRain:{value:0}},m:null,sky:null,
   on(){return WORLD3D.water.on&&World3D.pace.get('water')!==false},
-  tick(now){const W=WORLD3D.water;this.lay();this.u.waterOn.value=this.on()?1:0;this.u.waterT.value=reducedMotion()?0:now/1000*W.speed%W.wrap},
+  // (how hard it rains where the view looks: the weather's kinds there (Weather sample: fronts blended, each as it has built) by rain.kinds)
+  rain(){const K=WORLD3D.water.rain.kinds;if(!WEATHER.on)return 0;const m=Weather.sample(G.cam.x+VW/2,G.cam.y+VH/2,this.sky||(this.sky=new Float64Array(WEATHER_KINDS.length)));
+    let r=0;for(const k in K)r+=m[WEATHER_KINDS.indexOf(k)]*K[k];return Math.min(1,r)},
+  tick(now){const W=WORLD3D.water;this.lay();this.u.waterOn.value=this.on()?1:0;this.u.waterRain.value=this.rain();this.u.waterT.value=reducedMotion()?0:now/1000*W.speed%W.wrap},
   /* (the tiles' water, for the graphics chip: a tile's bytes [the way it runs x, y (128: none; 127 from it: run.top px a second),
      how much of it runs (0: still), how white], and under them, h rows on, [the frost's share of it, the desert's, the swamp's (the
      rest the grassland's), how big a water it is]. A river's tiles along its course (two tiles each way, so it turns smoothly), the
@@ -62,17 +67,22 @@ const Water3D={
   by(get){const L=WORLD3D.water.look,S=['wg','cl.r','cl.g','cl.b'],g=v=>Array.isArray(v)?'vec'+v.length+'('+v.map(x=>x.toFixed(4)).join()+')':v.toFixed(4);
     return '('+CLIMS.map((c,i)=>g(get(L[c]))+'*'+S[i]).join('+')+')'},
   // (the fragment's own words: what it needs, before its main)
-  pars(){const W=WORLD3D.water,X=W.run,f=v=>v.toFixed(4),w=W.waves,B=g=>this.by(g);
-    return 'uniform float waterT,waterOn;uniform sampler2D waterMap;uniform vec4 waterR;float wat_=0.;vec3 watN_=vec3(0.,1.,0.);float watG_=0.,watK_=1.;vec4 watS_=vec4(0.);\n'+
+  pars(){const W=WORLD3D.water,X=W.run,R=W.rain,f=v=>v.toFixed(4),w=W.waves,B=g=>this.by(g);
+    return 'uniform float waterT,waterOn;uniform sampler2D waterMap;uniform vec4 waterR;uniform float waterRain;float wat_=0.;vec3 watN_=vec3(0.,1.,0.);float watG_=0.,watK_=1.;vec4 watS_=vec4(0.);\n'+
       'float wh(vec2 p){p=mod(p,512.);vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}'+
       'float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+vec2(1.,1.)),f.x),f.y);}'+
       // (a ripple at q: long along the way d it runs, thin across it; m its fineness along and across, o its own noise)
       'float wr(vec2 q,vec2 d,vec2 m,float o){return wn(vec2(dot(q,d),dot(q,vec2(-d.y,d.x)))*m+o);}'+
+      /* (the ripples at one step l of fineness (0 the smallest water's, 3 the biggest's; under 0 finer yet): carried to q1 and to
+         q2, w1 of the first; along d0 and d1, wo of the second. A step at a time: a fineness that slid from place to place would
+         crush them to specks, the ground's px being counted in thousands) */
+      'float wq(vec2 q1,vec2 q2,vec2 d0,vec2 d1,float l,float w1,float wo){float sc='+f(X.scale[0])+'+l*'+f((X.scale[1]-X.scale[0])/3)+',o=l*13.7;vec2 m=vec2(sc*'+f(X.long)+',sc);'+
+      'return mix(mix(wr(q2,d0,m,31.7+o),wr(q1,d0,m,7.3+o),w1),mix(wr(q2,d1,m,47.1+o),wr(q1,d1,m,19.9+o),w1),wo);}'+
       // (d: px from the bank; g: the ground's place, px. The colour c under it made the water's as it moves)
       'vec3 waterOver(vec3 c,vec2 g,float d){float t=waterT,a=waterOn*see_;if(a<=0.)return c;vec2 p=(floor(g*'+f(W.px)+')+.5)/'+f(W.px)+';'+
       // (what water it is: the tiles' (field); its biome's look)
       'vec2 wu=clamp(p/waterR.xy,waterR.zw,1.-waterR.zw);vec4 fl=texture2D(waterMap,vec2(wu.x,wu.y*.5)),cl=texture2D(waterMap,vec2(wu.x,.5+wu.y*.5));float wg=max(0.,1.-cl.r-cl.g-cl.b),run=fl.b,big=cl.a,st=1.-run;'+
-      'vec2 fv=(fl.rg*255.-128.)*'+f(X.top/127)+';vec3 lt='+B(l=>l.light)+';vec4 lk='+B(l=>[l.swell,l.ripple,l.glint,l.foam])+',fk='+B(l=>[...l.fleck,l.bits])+';watS_='+B(l=>[...l.sky,l.skyA])+';watK_=lk.z;c=mix(c,c*'+B(l=>l.tint)+',a);'+
+      'vec2 fv=(fl.rg*255.-128.)*'+f(X.top/127)+';vec3 lt='+B(l=>l.light)+';vec4 lk='+B(l=>[l.swell,l.ripple,l.glint,l.foam])+',fk='+B(l=>[...l.fleck,l.bits])+';watS_='+B(l=>[...l.sky,l.skyA])+';watK_=lk.z*(1.-waterRain*'+f(W.rain.glint)+');c=mix(c,c*'+B(l=>l.tint)+',a);'+
       'float n=wn(p*.07+vec2(t*.05,-t*.04)),far=smoothstep('+W.bank.map(f).join()+',d),nr=smoothstep('+X.bank.map(f).join()+',d),h=0.,rr=0.,w1=1.,as=0.,ar=0.;vec2 q1=p,q2=p;wat_=a*mix(far,nr,run);'+
       // (still water: the swell, its crests and troughs in steps, not a smooth wash; broken along their length)
       'if(st>.02){vec2 q=p+'+f(W.warp)+'*vec2(wn(p*.09+t*.12)-.5,wn(p.yx*.09-t*.1)-.5),s=vec2(0.);'+
@@ -81,13 +91,17 @@ const Water3D={
       'float cr=step('+f(W.crest[0])+',h)*step(.5,wn(vec2(p.x*.16+t*.12,p.y*.9))),tr=step(h,-'+f(W.crest[0])+');c=mix(c,lt,cr*as*'+f(W.crest[1])+');c*=1.-tr*as*'+f(W.crest[2])+';}'+
       /* (running water: ripples carried down it, drawn twice half a turn apart and one faded into the other as each starts again, so
          they run on for ever though the way they run bends; each long along the current: laid along the two of the eight ways
-         nearest it, one faded into the other (turned to the very way it runs, a bend would tear them); white where it is white water) */
-      'if(run>.02){float sp=length(fv),ph=t/'+f(X.cyc)+'+wn(p*.02)*2.,f1=fract(ph),f2=fract(ph+.5),wt=fl.a,sc=mix('+X.scale.map(f).join()+',big)*(1.+wt*'+f(X.white[2])+'),an=(sp>.01?atan(fv.y,fv.x):1.5708)*1.27324,k0=floor(an),wo=fract(an);'+
-      'vec2 d0=vec2(cos(k0*.785398),sin(k0*.785398)),d1=vec2(cos((k0+1.)*.785398),sin((k0+1.)*.785398)),m=vec2(sc*'+f(X.long)+',sc);w1=1.-abs(2.*f1-1.);q1=p-fv*(f1*'+f(X.cyc)+');q2=p-fv*(f2*'+f(X.cyc)+');'+
-      'rr=mix(mix(wr(q2,d0,m,31.7),wr(q1,d0,m,7.3),w1),mix(wr(q2,d1,m,47.1),wr(q1,d1,m,19.9),w1),wo);rr=(rr-.5)/sqrt((w1*w1+(1.-w1)*(1.-w1))*(wo*wo+(1.-wo)*(1.-wo)));ar=a*nr*mix(.55,1.,n)*run*mix(lk.y,1.,fl.a);'+
+         nearest it, one faded into the other (turned to the very way it runs, a bend would tear them); as fine as its water is
+         small, by whole steps, one faded into the next where it changes (wq); white where it is white water) */
+      'if(run>.02){float sp=length(fv),ph=t/'+f(X.cyc)+'+wn(p*.02)*2.,f1=fract(ph),f2=fract(ph+.5),wt=fl.a,lv=big*3.-wt*'+f(X.white[2])+',l0=floor(lv+.03),lf=clamp(lv-l0,0.,1.),nf=1.,an=(sp>.01?atan(fv.y,fv.x):1.5708)*1.27324,k0=floor(an),wo=fract(an);'+
+      'vec2 d0=vec2(cos(k0*.785398),sin(k0*.785398)),d1=vec2(cos((k0+1.)*.785398),sin((k0+1.)*.785398));w1=1.-abs(2.*f1-1.);q1=p-fv*(f1*'+f(X.cyc)+');q2=p-fv*(f2*'+f(X.cyc)+');'+
+      'rr=wq(q1,q2,d0,d1,l0,w1,wo);if(lf>.06){rr=mix(rr,wq(q1,q2,d0,d1,l0+1.,w1,wo),lf);nf=lf*lf+(1.-lf)*(1.-lf);}rr=(rr-.5)/sqrt((w1*w1+(1.-w1)*(1.-w1))*(wo*wo+(1.-wo)*(1.-wo))*nf);ar=a*nr*mix(.55,1.,n)*run*mix(lk.y,1.,fl.a);'+
       'float cr=step(mix('+f(X.crest[0])+','+f(X.white[0])+',wt),rr),tr=step(rr,-'+f(X.crest[2])+')*(1.-wt);c=mix(c,lt,cr*ar*mix('+f(X.crest[1])+','+f(X.white[1])+',wt));c*=1.-tr*ar*'+f(X.crest[3])+';}'+
       // (what floats on it: bits a px or so, in patches, thicker by the bank, carried as the ripples are)
       'if(fk.a>.002){float sh=fk.a*(.1+.9*step(.55,n))*mix('+f(W.bits.bank)+',1.,far);c=mix(c,fk.rgb,a*'+f(W.bits.a)+'*mix(step(1.-sh,wh(floor(q2/'+f(W.bits.px)+')+11.)),step(1.-sh,wh(floor(q1/'+f(W.bits.px)+')+11.)),w1));}'+
+      // (the rain on it: in each square one drop at a time, where it will: its mark a lit px, then a ring of four about it)
+      'if(waterRain>.01){vec2 pr=floor(p*'+f(W.px)+'),rc=floor(pr/'+f(R.cell)+');float rt=t*'+f(R.rate)+'+wh(rc+9.)*7.,rn=floor(rt),rp=rt-rn;vec2 rl=pr-rc*'+f(R.cell)+'-1.-floor(vec2(wh(rc+rn*.37+3.),wh(rc+rn*.61+5.))*'+f(R.cell-2)+');float md=abs(rl.x)+abs(rl.y);'+
+      'c=mix(c,lt,a*'+f(R.a)+'*step(1.-waterRain*'+f(R.share)+',wh(rc+rn*.17+1.))*(step(md,.5)*step(rp,.4)+step(abs(md-1.),.5)*step(.4,rp)*step(rp,.8)));}'+
       // (the glints: short streaks, each on its own time, on the crests; more of them on a small running water)
       'vec2 gc=vec2(floor(p.x/'+f(W.glint.len)+'),floor(p.y*'+f(W.px)+'));float gr=wh(gc),gt=fract(t*'+f(W.glint.rate)+'+gr*7.);watG_=max(as*step(0.,h),ar*step(0.,rr))*step(1.-'+f(W.glint.share)+'*mix(1.,mix('+f(X.spark)+',1.,big),run),wh(gc+floor(t*'+f(W.glint.rate)+'+gr*7.)))*sin(gt*3.1416);'+
       // (the foam, by the bank only: its edge in and out with the swell, ragged; and the one before it, going out; a thin still line on running water)
