@@ -2,8 +2,10 @@
 /* A site's residents own their wounds and routine positions. Combat borrows those people, never an extra decorative watch. */
 /* look: how much further a man up at a hideout's lookout sees (sites.js Hideout layout); alarm: hours a camp stays roused once anyone
    of it has seen you (no one sleeps; in a fight there all are awake); picket: the lookout's men, taken on alone while unseen, how long
-   (hours) before those who get away are back at their camp (the owner, 2026-11-25: the hideout's places, step 3) */
-const SITE_LIFE={near:600,scan:.7,sight:85,night:.65,shout:45,wake:2.5,leash:120,raid:3,raidHours:5,heal:.08,look:1.8,alarm:1,picket:.5};
+   (hours) before those who get away are back at their camp (the owner, 2026-11-25: the hideout's places, step 3); spare: hours a
+   camp that let you go leaves you be; mouth: how far to each side, and before it, a dugout's watch stands at its way in (the owner,
+   2026-12-23: "there's no bandits around their camp but I can attack or detected", freed near one) */
+const SITE_LIFE={near:600,scan:.7,sight:85,night:.65,shout:45,wake:2.5,leash:120,raid:3,raidHours:5,heal:.08,look:1.8,alarm:1,picket:.5,spare:12,mouth:[16,12]};
 class ResidentForce extends Party{
   constructor(site){super();this.residentSite=site;this.tc={};this.refresh()}
   refresh(){const s=this.residentSite;this.x=s.x;this.y=s.y;this.kind=s.band||s.bandKind||'bandits';this.fac=s.realm||null;this.name=s.name+' defenders';this.troops=SiteLife.fighters(s).map(p=>p.type);return this}
@@ -29,20 +31,28 @@ class SiteLife{
   static active=new Map();
   static forces=new WeakMap();
   static timer=0;
+  static shouts=new Set();// (the camps one of which has just seen you: they come at the next look, unless you are gone)
   // (a camp of folk, an outpost, and a bandit camp or hideout with people of its own: sites.js Lair life, LAIR_LIFE)
   static managed(s){return s instanceof Encampment||s instanceof Outpost||s instanceof Lair&&!!s.life}
   // (where a bandit camp's or a hideout's people live: round its fire, LAIR_LIFE ring; else under its point)
   static centre(s){const L=s.life;return L?{x:s.x+L.ring[0],y:s.y+L.ring[1],rx:L.ring[2],ry:L.ring[3]}:{x:s.x,y:s.y+13,rx:22,ry:10}}
   // (a hideout's people at its places (sites.js Hideout layout): the watch up at its lookout, the raiders by turns at its pen, its cage,
   //  its stash; null: round its fire)
-  static post(s,p,mode){const L=s instanceof Hideout?s.layout():[];if(!L.length)return null;
+  static post(s,p,mode){
+    // (a dugout's watch out at its way in, the others below; else one of a hideout's two at its fire, the other up at the lookout)
+    if(s.tunnel&&mode==='watch'){const D=s.door(),[x,y]=SITE_LIFE.mouth;return{x:D.x+(p.id%2?-x:x)+(p.beat%2?3:-3),y:D.y+y+(p.beat>1?3:0)}}
+    const L=s instanceof Hideout?s.layout():[];if(!L.length)return null;
     // (a stronghold's watch shared between its lookouts and its gate, by his id)
-    if(mode==='watch'){const W=L.filter(q=>q.k.startsWith('look')||q.k==='gate'),q=W.length?W[p.id%W.length]:L[0];return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
+    if(mode==='watch'){const W=L.filter(q=>q.k.startsWith('look')||q.k==='gate');if(W.length===1)W.unshift(null);const q=W.length?W[p.id%W.length]:L[0];if(!q)return null;return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
     if(mode==='train'&&p.beat%2){const q=L[(p.id+p.beat)%L.length];return{x:q.x+((p.id%3)-1)*5,y:q.y+5}}
     return null}
-  // (underground, a lair's people are not seen on the map: no figures, no watch over it)
-  static under(s){return !!s.tunnel}
-  static hostile(s){if(LairDeal.open(s))return false;return s instanceof BanditCamp||!!s.band||s.realm&&s.realm!=='player'&&hostileTo(s.realm)}
+  // (underground, a lair's people are not seen on the map, but for its watch (p) at its way in)
+  static under(s,p){return !!s.tunnel&&p?.role!=='watch'}
+  // (a camp that let you go (captivity.js release) leaves you be for SITE_LIFE.spare hours, its raiders too, unless you go for it)
+  static spare(s){if(this.managed(s)&&s instanceof Lair&&!s.cleared){this.ensure(s);this.book(s).spare=Clock.hours()+SITE_LIFE.spare;return true}return false}
+  static spares(s){return s?.residents?.spare>Clock.hours()}
+  static sparesBy(b){return b.residentHome!=null&&this.spares(W.sites.find(s=>s.i===b.residentHome))}
+  static hostile(s){if(LairDeal.open(s)||this.spares(s))return false;return s instanceof BanditCamp||!!s.band||s.realm&&s.realm!=='player'&&hostileTo(s.realm)}
   static epoch(s){return s instanceof Outpost?s.owner||'none':s instanceof Lair?'bandits:'+s.back:'folk'}
   static book(s){const owner=this.epoch(s);let b=s.residents;
     if(!b||b.owner!==owner){const next=b?.next||1;b=s.residents={owner,next,slots:s.pop||0,x:s.x,y:s.y,people:[]};this.active.delete(s);this.forces.delete(s)}
@@ -61,7 +71,7 @@ class SiteLife{
       //  its seed, in a ring round its fire)
       const R=seeded((s.seed||1)*997+73),n=Math.max(1,s.lifeTarget()),C=this.centre(s);
       for(let i=0;i<n;i++){const last=i===n-1,a=i/n*Math.PI*2,x=C.x+Math.cos(a)*C.rx,y=C.y+Math.sin(a)*C.ry,type=last?'chief':bandMan(s.bandKind,R(),R());
-        this.person(s,type,last?'chief':i<2?'watch':i%3===0?'cook':'raider',x,y,last?s.ld?.name:null)}
+        const p=this.person(s,type,last?'chief':i<2?'watch':i%3===0?'cook':'raider',x,y,last?s.ld?.name:null);if(s.tunnel&&p.role==='watch')Object.assign(p,this.post(s,p,'watch'))}
       this.routines(s,b.people,0)}
     return b.people}
   static fighters(s){return this.ensure(s).filter(p=>p.hp>0&&!p.away&&p.fighter!==false)}
@@ -75,18 +85,24 @@ class SiteLife{
   static force(s){let f=this.forces.get(s);if(!f)this.forces.set(s,f=new ResidentForce(s));return f.refresh()}
   static inBattle(s){return !!B?.world&&B.units.some(u=>u.residentSite===s&&!u.residentRoamer&&!u.waiting)}
   static engage(s){if(B||G.modal||s.cleared)return false;
-    if(s instanceof Lair){s.attack();return true}
+    // (a dugout's watch: at its way in, the others up out of it)
+    if(s instanceof Lair){if(s.tunnel)s.attack(null,null,true);else s.attack();return true}
     if(s instanceof Outpost){if(s.ours)return s.meet();return s.act('site-attack',null,()=>{})}
     return s.meet()}
   static frame(d){this.timer-=d;const scan=this.timer<=0;if(scan){this.timer=SITE_LIFE.scan;
       for(const [s] of this.active)if(!W.sites.includes(s)||s.cleared||Math.hypot(s.x-P.x,s.y-P.y)>SITE_LIFE.near+100)this.active.delete(s);
-      for(const s of W.sites||[])if(this.managed(s)&&!s.cleared&&s.known()&&Math.hypot(s.x-P.x,s.y-P.y)<=SITE_LIFE.near)this.active.set(s,this.ensure(s))}
+      for(const s of W.sites||[])if(this.managed(s)&&!s.cleared&&s.known()&&Math.hypot(s.x-P.x,s.y-P.y)<=SITE_LIFE.near)this.active.set(s,this.ensure(s));
+      for(const [s,people] of this.active)if(s instanceof Lair&&!this.inBattle(s))this.relieve(s,people)}
     for(const [s,people] of this.active){
       if(s instanceof Encampment){const C=CampFolk.of.get(s);if(C)this.syncCamp(C)}
       else if(!this.inBattle(s))this.routines(s,people,d);
-      if(scan&&!this.inBattle(s)&&!this.under(s))this.defend(s);
+      if(scan&&!this.inBattle(s))this.defend(s);
     }
   }
+  // (a camp's watch of two kept up: its fallen replaced by its raiders, else its cooks, up out of a dugout; else it stood unwatched
+  //  after the fight that took you)
+  static relieve(s,people){const on=people.filter(p=>p.hp>0&&!p.away);let n=2-on.filter(p=>p.role==='watch').length;
+    for(const role of ['raider','cook'])for(const p of on)if(n>0&&p.role===role){n--;p.role='watch';p.goal=null;p.waiting=0;if(s.tunnel)Object.assign(p,this.post(s,p,'watch'))}}
   static routines(s,people,d){const night=Clock.frac>=ENCAMP.day.dusk||Clock.frac<ENCAMP.day.dawn,up=this.roused(s);
     const patrol=s instanceof Outpost?OutpostWatch.of.get(s)?.men:[];
     for(const p of people){if(patrol?.includes(p))continue;p.walking=false;if(p.hp<=0||p.away)continue;
@@ -118,18 +134,19 @@ class SiteLife{
     const b=asParty({kind:s.bandKind,x:p.x,y:p.y,list:men.map(m=>m.type),residentHome:s.i,residentEpoch:book.owner,residentIds:men.map(m=>m.id),returnAt:Clock.hours()+SITE_LIFE.picket,picket:true,t:1,a:0,idle:true,cool:0,ld:null});
     for(const m of men)m.away=true;bandits.push(b);startEncounter({kind:'party',ref:b,list:b.troops.slice(),mine:true,title:'The lookout of the '+s.name});return true}
   static defend(s){if(G.modal||!B&&(G.enc||G.encCool>0))return;
-    const residents=this.fighters(s);if(!residents.length)return;
-    if(!B){const sight=yourSight();if(!residents.some(p=>sight.sees(p.x,p.y,1.2)))return}
-    if(this.hostile(s)){const army=MARCH_ARMIES.get(P),targets=army&&!army.idle?army.units.filter(u=>!u.dead):[P];if(!P.stay&&!P.inside&&residents.some(p=>targets.some(o=>this.detects(s,p,o)))&&!B){this.alarm(s);this.engage(s);return}}
+    const sight=B?null:yourSight(),residents=this.fighters(s).filter(p=>!this.under(s,p)&&(!sight||sight.sees(p.x,p.y,1.2)));if(!residents.length)return this.shouts.delete(s);
+    if(this.hostile(s)){const army=MARCH_ARMIES.get(P),targets=army&&!army.idle?army.units.filter(u=>!u.dead):[P],eye=!P.stay&&!P.inside&&!B&&residents.find(p=>targets.some(o=>this.detects(s,p,o)));
+      // (one you can see sees you: the mark over him, and at the next look they come, if you are still in his sight)
+      if(!eye)this.shouts.delete(s);else if(this.shouts.delete(s)){this.engage(s);return}else{this.shouts.add(s);this.alarm(s);AlertMarks.note(new ResidentFigure(s,eye),'spot',performance.now()/1000);log('The watch of the '+s.name+' has seen you!','bad');return}}
     const force=this.force(s),foes=[...bandits,...W.monsters.map(asMonster).filter(m=>MONSTERS[m.id]?.aggro),...W.lords,...W.patrols].filter(o=>!o.gone&&!o.dead&&!o.inside&&!o.fight&&!o.qid&&armyRelation(force,o)<0);
     const foe=foes.find(o=>Math.hypot(o.x-s.x,o.y-s.y)<SITE_LIFE.leash&&residents.some(p=>this.detects(s,p,o)));if(!foe)return;
     if(B?.world){if(B.world.inside(B.world.field(s),12)&&B.world.participants.has(foe))B.world.join(force,0);return}
     startEncounter({kind:['monster','lord','patrol'].includes(foe.mapKind)?foe.mapKind:'party',ref:foe,list:foe.troops.slice(),allies:[forceOf(force)],title:s.name+' under attack'});
   }
-  static figures(){const out=[];for(const [s,people] of this.active){if(s instanceof Encampment||this.under(s))continue;for(const p of people){const f=new ResidentFigure(s,p);if(f.here())out.push(f)}}return out}
-  static visible(){const out=[],S=yourSight();for(const [s,people] of this.active)if(!this.inBattle(s)&&!this.under(s))for(const p of people)if(p.hp>0&&!p.away&&p.mode!=='sleep'&&S.sees(p.x,p.y,1.2))out.push(p);return out}
-  static draw(ents,cam,V){const S=yourSight(V);for(const [s,people] of this.active){if(s instanceof Encampment||s instanceof Outpost||this.inBattle(s)||this.under(s))continue;const owner=this.force(s);
-    for(const p of people){if(!(p.hp>0)||p.away)continue;const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,owner,cam))})}}}// (through his coming and going: marchdraw.js SeenFade)
+  static figures(){const out=[];for(const [s,people] of this.active){if(s instanceof Encampment)continue;for(const p of people){if(this.under(s,p))continue;const f=new ResidentFigure(s,p);if(f.here())out.push(f)}}return out}
+  static visible(){const out=[],S=yourSight();for(const [s,people] of this.active)if(!this.inBattle(s))for(const p of people)if(p.hp>0&&!this.under(s,p)&&!p.away&&p.mode!=='sleep'&&S.sees(p.x,p.y,1.2))out.push(p);return out}
+  static draw(ents,cam,V){const S=yourSight(V);for(const [s,people] of this.active){if(s instanceof Encampment||s instanceof Outpost||this.inBattle(s))continue;const owner=this.force(s);
+    for(const p of people){if(!(p.hp>0)||p.away||this.under(s,p))continue;const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,owner,cam))})}}}// (through his coming and going: marchdraw.js SeenFade)
   static bind(b,area,only=null){const units=only||b.units,used=new Set(b.units.filter(u=>u.resident).map(u=>u.resident)),main=G.enc?.ref;let changed=false;
     for(const u of units){if(u.resident||u.hero||u.comp||u.waiting)continue;const source=armySource(u.sourceArmy);let s=source?.residentSite;
       if(!s&&u.team===1&&u.grp.startsWith('e0_')&&this.managed(main))s=main;
@@ -194,4 +211,4 @@ class SiteLife{
     this.person(s,bandMan(s.bandKind,R(),R()),'raider',C.x+(R()-.5)*C.rx,C.y+(R()-.5)*C.ry);if(s.strengthen)s.strengthen()}
 }
 Systems.add({name:'site residents',order:{frame:147.5,hour:45.5},frame:d=>SiteLife.frame(d),hour:()=>SiteLife.hour()});
-onWorld(()=>{SiteLife.active.clear();SiteLife.forces=new WeakMap();SiteLife.timer=0});
+onWorld(()=>{SiteLife.active.clear();SiteLife.forces=new WeakMap();SiteLife.shouts.clear();SiteLife.timer=0});
