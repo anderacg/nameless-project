@@ -122,6 +122,12 @@ class SiegeModel3D extends TimberModel3D{
     for(const y of [1,29])for(const z of [-3.1,3.1])this.box(0,y,z,1.16,1.32,1.24,0xd1b577)
   }
   pole(){this.box(0,0,0,.58,1,.58,this.wood[1])}
+  // a camp's picket line for rows of mounts to each side: a rope between two stakes
+  picket(rows){
+    const half=rows*REST.camp.row/2+2;
+    for(const z of [-half,half])this.lathe(0,-2,z,[[0,.55],[8,.5],[8.8,.2]],this.wood,6);
+    this.box(0,5,0,.4,.4,2*half,0xb59a6a)
+  }
   roll(col){
     this.box(0,0,0,5.4,.56,2.3,col);
     this.box(1.83,.49,0,1.58,.58,2.23,0xe1d3b5);
@@ -137,6 +143,7 @@ class Siege3D extends PropInstances3D{
   build(key){
     const m=new SiegeModel3D(),[part,tone]=key.split(':');
     if(part==='roll')m.roll(parseInt(tone,16));
+    else if(part==='picket')m.picket(+tone);
     else m[part]();
     return {geo:m.geometry(),mat:this.solid}
   }
@@ -145,6 +152,9 @@ class Siege3D extends PropInstances3D{
   }
   roll(x,z,a,col){
     this.add('roll:'+col.slice(1),x,up3(x,z)+.08,z,1,-a)
+  }
+  picket(x,z,rows){
+    this.add('picket:'+rows,x,up3(x,z),z,1,0)
   }
   tent(pic,q,p,x,y){
     const X=CAMP_SITE,raised=clamp((p-X.pole)/X.rise,0,1);

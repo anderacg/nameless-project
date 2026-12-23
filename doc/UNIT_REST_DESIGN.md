@@ -1,6 +1,6 @@
 # Where your men rest: each kind in its own place
 
-Status: **steps 1 and 2, going in, staying and coming out, are built** (2026-12-23; §7, §8); steps 3 and 4 are not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
+Status: **steps 1 to 3, going in, staying, coming out and camps, are built** (2026-12-23; §7 to §9); step 4 is not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
 
 **Words used here:** a **holding** is a hamlet, village, town, city, fort or castle; to **stay** is to take lodgings in one (`world/stay.js`); the **picket line** is a rope between stakes that horses are tied to.
 
@@ -118,3 +118,19 @@ The owner, 2026-12-23: "Go with your recommendations first". Both suggestions be
 - **Checked:** the test world's holdings in 3D and 2D: a place for mounts in every one, none in a building; all out in 1 to 8 s. By eye: a village by day and night, a hamlet, a city in both views. Suites `quarters`, `billets`, `barracks3d`.
 
 **Not in step 2:** nobody sits or grooms, they stand; not yet seen on a phone.
+
+## 9. Step 3 as built
+
+- **Where:** `world/picket.js` (`Picket`: a camp's lines of mounts), `world/campsite.js` (`folkOf`, `up`, `packWalk`), `world/gatefile.js` (`camps`, `campMen`), `gfx/marchdraw.js` (`marchDraw`), `gfx/siege3d.js` (`picket`: the rope and stakes), numbers in `REST.camp`.
+- **In your camp nobody is mounted.** You and your men about the fire are on foot. This holds when you stay in a holding and your army camps by its gate too.
+- **The picket line:** a rope between two stakes at the camp's edge, 8 horses, rams or harts to both sides of it. Yours stands first, then those of the riders who are up.
+- **Wolves and wargs** have a line of their own, 4 at most, looked for on the far side of the camp. The army's own beasts (a Warg Master's wolves) stand there too.
+- **Griffins, drakes and striders** stand loose, 2 at most, out by the line.
+- **Where a line goes:** the nearest ground to the fire where all its places fit: ground a tent could stand on, 26 px from a tent, off the road. Open ground is tried before a wood's.
+- **When:** from the moment the fire burns. While the tents go up your men stand by, mounted, as before.
+- **Breaking camp:** the men strike the tents; then those on foot gather at the fire and each rider walks to his mount.
+- **A fight in your camp** is as it was: the camp is empty and its riders start mounted (§6).
+- **A lord or a companion camped by a gate:** some of his men are about his fire, on foot. The rest stand in their ranks on foot, he among them, and their mounts are on his camp's line. His men and mounts are drawn only where you can see them.
+- **Not changed:** an encampment or a siege camp, which have no men of their own drawn.
+- **Never saved.** Laid out again when the camp, its tents or its men change.
+- **Checked:** by eye in 3D and 2D: your camp by day and night with horses, wolves and a griffin; packing; a lord's camp by a hamlet's gate. Suite `picket`. Not checked: a phone, a companion's camp by eye.

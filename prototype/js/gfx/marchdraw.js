@@ -55,7 +55,9 @@ function marchDraw(ents,o,cam){
   // on, the rest still in the fog; yours and your companions' all)
   const own=o===P||o.faction==='player',S=!own&&SIGHT_EYES.armies&&G.mode==='world'&&!B?yourSight():null;
   // (one coming into your sight or leaving it fades over a moment, never there one frame and gone the next: SeenFade)
-  for(const u of army.units){const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
+  // (camped by a gate, its fire lit: some of them about it, the rest here on foot, their mounts there: gatefile.js camps)
+  const camp=o===P?null:GateFile.campMen(o);if(camp||army.camped){army.camped=!!camp;for(const u of army.units)u.afoot=!!camp}
+  for(const u of army.units){if(camp&&camp.has(u.id))continue;const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
   // (a beast's marker over its middle)
   const u0=army.units[0];if(u0&&o.mapKind==='monster')ents.push({x:o.x,y:o.y,f:()=>BANNERQ.push({o,marker:{h:marchSprite(u0,o).height*WORLD_BATTLE.sprite/WORLD_BATTLE.scale,col:o.look().col}})});return true;
 }
