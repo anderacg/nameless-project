@@ -17,17 +17,20 @@
      ride the current, thicker by the bank). One biome's look eases into the next over a tile or two.
    All of it read from one small picture of the world's tiles (field, lay: two texels a tile), smoothed between tiles.
    In rain (the owner, 2026-12-23: "Check the water at night and in rain"): the drops' marks on it, more the harder it rains where
-   the view looks, and less of the sun's glint.
+   the view looks; and under any sky that hides the sun (rain, snow, a blizzard, a sandstorm, fog, cloud) less of its glint.
    WORLD3D.water its numbers; off on the pace's last step (pace water). Reduced motion: still. */
 const Water3D={
   // (its clock (s, wrapped so that a phone's sums stay fine), how much of it is drawn: 1, or 0; the tiles' water (lay) and the
-  //  world's size over it: px across and down, and half a tile's share of each; how hard it rains on it, 0 to 1)
-  u:{waterT:{value:0},waterOn:{value:0},waterMap:{value:null},waterR:{value:null},waterRain:{value:0}},m:null,sky:null,
+  //  world's size over it: px across and down, and half a tile's share of each; how hard it rains on it, and how much of the sun the sky hides from it, 0 to 1)
+  u:{waterT:{value:0},waterOn:{value:0},waterMap:{value:null},waterR:{value:null},waterRain:{value:0},waterDull:{value:0}},m:null,mix_:null,
   on(){return WORLD3D.water.on&&World3D.pace.get('water')!==false},
-  // (how hard it rains where the view looks: the weather's kinds there (Weather sample: fronts blended, each as it has built) by rain.kinds)
-  rain(){const K=WORLD3D.water.rain.kinds;if(!WEATHER.on)return 0;const m=Weather.sample(G.cam.x+VW/2,G.cam.y+VH/2,this.sky||(this.sky=new Float64Array(WEATHER_KINDS.length)));
+  // (the sky where the view looks by a table K of its kinds: the weather's kinds there (Weather sample: fronts blended, each as it has built), 0 to 1)
+  sky(K){if(!WEATHER.on)return 0;const m=Weather.sample(G.cam.x+VW/2,G.cam.y+VH/2,this.mix_||(this.mix_=new Float64Array(WEATHER_KINDS.length)));
     let r=0;for(const k in K)r+=m[WEATHER_KINDS.indexOf(k)]*K[k];return Math.min(1,r)},
-  tick(now){const W=WORLD3D.water;this.lay();this.u.waterOn.value=this.on()?1:0;this.u.waterRain.value=this.rain();this.u.waterT.value=reducedMotion()?0:now/1000*W.speed%W.wrap},
+  // (how hard it rains there; how much of the sun and the moon that sky hides)
+  rain(){return this.sky(WORLD3D.water.rain.kinds)},
+  dull(){return this.sky(WORLD3D.water.rain.dull)},
+  tick(now){const W=WORLD3D.water;this.lay();this.u.waterOn.value=this.on()?1:0;this.u.waterRain.value=this.rain();this.u.waterDull.value=this.dull();this.u.waterT.value=reducedMotion()?0:now/1000*W.speed%W.wrap},
   /* (the tiles' water, for the graphics chip: a tile's bytes [the way it runs x, y (128: none; 127 from it: run.top px a second),
      how much of it runs (0: still), how white], and under them, h rows on, [the frost's share of it, the desert's, the swamp's (the
      rest the grassland's), how big a water it is]. A river's tiles along its course (two tiles each way, so it turns smoothly), the
@@ -68,7 +71,7 @@ const Water3D={
     return '('+CLIMS.map((c,i)=>g(get(L[c]))+'*'+S[i]).join('+')+')'},
   // (the fragment's own words: what it needs, before its main)
   pars(){const W=WORLD3D.water,X=W.run,R=W.rain,f=v=>v.toFixed(4),w=W.waves,B=g=>this.by(g);
-    return 'uniform float waterT,waterOn;uniform sampler2D waterMap;uniform vec4 waterR;uniform float waterRain;float wat_=0.;vec3 watN_=vec3(0.,1.,0.);float watG_=0.,watK_=1.;vec4 watS_=vec4(0.);\n'+
+    return 'uniform float waterT,waterOn;uniform sampler2D waterMap;uniform vec4 waterR;uniform float waterRain,waterDull;float wat_=0.;vec3 watN_=vec3(0.,1.,0.);float watG_=0.,watK_=1.;vec4 watS_=vec4(0.);\n'+
       'float wh(vec2 p){p=mod(p,512.);vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}'+
       'float wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wh(i),wh(i+vec2(1.,0.)),f.x),mix(wh(i+vec2(0.,1.)),wh(i+vec2(1.,1.)),f.x),f.y);}'+
       // (a ripple at q: long along the way d it runs, thin across it; m its fineness along and across, o its own noise)
@@ -82,7 +85,7 @@ const Water3D={
       'vec3 waterOver(vec3 c,vec2 g,float d){float t=waterT,a=waterOn*see_;if(a<=0.)return c;vec2 p=(floor(g*'+f(W.px)+')+.5)/'+f(W.px)+';'+
       // (what water it is: the tiles' (field); its biome's look)
       'vec2 wu=clamp(p/waterR.xy,waterR.zw,1.-waterR.zw);vec4 fl=texture2D(waterMap,vec2(wu.x,wu.y*.5)),cl=texture2D(waterMap,vec2(wu.x,.5+wu.y*.5));float wg=max(0.,1.-cl.r-cl.g-cl.b),run=fl.b,big=cl.a,st=1.-run;'+
-      'vec2 fv=(fl.rg*255.-128.)*'+f(X.top/127)+';vec3 lt='+B(l=>l.light)+';vec4 lk='+B(l=>[l.swell,l.ripple,l.glint,l.foam])+',fk='+B(l=>[...l.fleck,l.bits])+';watS_='+B(l=>[...l.sky,l.skyA])+';watK_=lk.z*(1.-waterRain*'+f(W.rain.glint)+');c=mix(c,c*'+B(l=>l.tint)+',a);'+
+      'vec2 fv=(fl.rg*255.-128.)*'+f(X.top/127)+';vec3 lt='+B(l=>l.light)+';vec4 lk='+B(l=>[l.swell,l.ripple,l.glint,l.foam])+',fk='+B(l=>[...l.fleck,l.bits])+';watS_='+B(l=>[...l.sky,l.skyA])+';watK_=lk.z;c=mix(c,c*'+B(l=>l.tint)+',a);'+
       'float n=wn(p*.07+vec2(t*.05,-t*.04)),far=smoothstep('+W.bank.map(f).join()+',d),nr=smoothstep('+X.bank.map(f).join()+',d),h=0.,rr=0.,w1=1.,as=0.,ar=0.;vec2 q1=p,q2=p;wat_=a*mix(far,nr,run);'+
       // (still water: the swell, its crests and troughs in steps, not a smooth wash; broken along their length)
       'if(st>.02){vec2 q=p+'+f(W.warp)+'*vec2(wn(p*.09+t*.12)-.5,wn(p.yx*.09-t*.1)-.5),s=vec2(0.);'+
@@ -108,9 +111,10 @@ const Water3D={
       'if(d>'+f(W.foam.at+W.foam.lap+W.foam.back*1.5+2)+')return c;float sw=sin(t*'+f(W.foam.rate)+'+wn(p*.06)*9.)*st,ed='+f(W.foam.at)+'+'+f(W.foam.lap)+'*sw+(wn(p*.55)-.5)*1.6,f1=step(d,ed)*step(.25,wn(p*1.1+3.)+.25*sw),bk=ed+'+f(W.foam.back)+'*(1.-sw*.5),f2=step(abs(d-bk),.6)*step(.5,wn(p*.8-t*.15))*st;'+
       'return mix(c,lt,a*lk.w*mix(1.,'+f(X.foam)+',run)*max(f1*'+f(W.foam.a)+',f2*'+f(W.foam.b)+'));}\n'},
   // (after its lights: the sky in it by how low you look along it (amb: the hour's own light; its biome's colour of it, and how
-  //  much), and the light's glints: the sun's or the moon's where no shadow lies, a lamp's (vLampF), as its biome glints)
+  //  much), and the light's glints: the sun's or the moon's where no shadow lies and as the sky shows it (waterDull), a lamp's
+  //  (vLampF), as its biome glints)
   lit(){const W=WORLD3D.water,f=v=>v.toFixed(4);
     return 'if(wat_>0.){vec3 wv_=normalize((viewMatrix*vec4(watN_,0.)).xyz),we_=normalize(vViewPosition);float wf_=pow(1.-clamp(dot(wv_,we_),0.,1.),'+f(W.sky.pow)+')*'+f(W.sky.a)+'*watS_.a*wat_;wf_=min(1.,floor(wf_*'+f(W.steps*4)+'+.5)/'+f(W.steps*4)+');outgoingLight=mix(outgoingLight,amb*watS_.rgb,wf_);vec3 wl_=vLampF;float ws_=0.;\n'+
-      '#if NUM_DIR_LIGHTS > 0\nwl_+=directionalLights[0].color*'+f(W.glint.sun)+'*sun_*ml_;ws_=pow(max(dot(wv_,normalize(directionalLights[0].direction+we_)),0.),'+f(W.shine[0])+')*wat_;ws_=floor(ws_*'+f(W.steps)+'+.35)/'+f(W.steps)+'*'+f(W.shine[1])+';\n#endif\n'+
+      '#if NUM_DIR_LIGHTS > 0\nwl_+=directionalLights[0].color*'+f(W.glint.sun)+'*sun_*ml_*(1.-waterDull);ws_=pow(max(dot(wv_,normalize(directionalLights[0].direction+we_)),0.),'+f(W.shine[0])+')*wat_;ws_=floor(ws_*'+f(W.steps)+'+.35)/'+f(W.steps)+'*'+f(W.shine[1])+';\n#endif\n'+
       'outgoingLight+=wl_*watK_*(watG_*'+f(W.glint.a)+'+ws_);}\n'}
 };
