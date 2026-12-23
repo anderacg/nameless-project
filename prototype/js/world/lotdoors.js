@@ -5,7 +5,7 @@
    looks its lot's way, l.yaw: lots.js lotYaw; laid on the map as its footing is, march.js footLay), LOT_DOOR.out px out from it. A
    building with no door there (a crane, a stall, a shop the 3D view models itself): before the middle of that side of its footing.
    A tap on a house, an estate or a holding's badge walks you there and meets it there alone (WorldObject door: march.js
-   marchMeetAt, ringReach): come from behind it, you walk round to its front. With a band, the first of your men there opens it.
+   marchMeetAt, chaseReach): come from behind it, you walk round to its front. With a band, the first of your men there opens it.
    A cave, a ruin, a camp, an outpost the same, at its own entrance (site; the owner, 2026-12-23: "Do the same for caves, ruins
    and camps"). Asked only: nothing of it is saved, the world's draws untouched (data/holdings.js LOT_DOOR) ---------- */
 class LotDoors{
@@ -69,7 +69,7 @@ class LotDoors{
   /* px yet to go to stand at door d, by the nearest of your men (near): nought once he is within LOT_DOOR.reach px of it, or you
      stand still with him within LOT_DOOR.near px of it: as near as the ground lets you (a cart before it, a lane too strait for a
      body's room). null: standing still further off than that, no way to it (its building is met as before, where your army
-     reaches it: march.js ringReach). Still: your point not moved, nor he come nearer or gone further, by LOT_DOOR.gain px for
+     reaches it: march.js chaseReach). Still: your point not moved, nor he come nearer or gone further, by LOT_DOOR.gain px for
      LOT_DOOR.wait s of the map's time (your band's middle is there before its men: they are waited for). going: the door made
      for, where you stood and how near he was, since when, and when this was last asked (each frame of the walk there: asked
      again after a while, a new walk) */

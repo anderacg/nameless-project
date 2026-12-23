@@ -34,10 +34,12 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
  ok(t.pickAt(town.x,town.y)!==undefined&&!(town.entry&&town.entry()),'the holding itself has none: met at its centre or its gate as ever');
  ok(!!bd,'a badge over a building with a door of its own ('+(bd&&bd.k)+')');if(!bd)return;
  // ======== met at the door alone
- const o=bd.picks(),d=o.entry(),stand=(x,y)=>{Kit.goTo(x,y);const a=t.MARCH_ARMIES.get(P);if(a)a.relocate(x,y);L.going.d=null},met=()=>Math.hypot(o.x-P.x,o.y-P.y)<=t.worldBattleReach(o);
+ const o=bd.picks(),d=o.entry(),stand=(x,y)=>{Kit.goTo(x,y);const a=t.MARCH_ARMIES.get(P);if(a)a.relocate(x,y);L.going.d=null},met=()=>Math.hypot(o.x-P.x,o.y-P.y)<=t.chaseReach(o);// (met: as a tap on it and the walk to it ask, march.js chaseReach)
  const b=t.lotBox(lot),back={x:(b.x0+b.x1)/2-d.nx*((b.x1-b.x0)/2+4),y:(b.y0+b.y1)/2-d.ny*((b.y1-b.y0)/2+4)};
  {const q=t.marchMeetAt(o);ok(Math.abs(q.x-d.x)<.01&&Math.abs(q.y-d.y)<.01,'a tap on it walks you to its door')}
  stand(back.x,back.y);ok(!met(),'your hero hard by its back wall: not at it yet');
+ // (the door's rule is the walk's alone: its reach for all else is as it was, whatever the walk to it last asked)
+ {const r=t.worldBattleReach(o);D.on=false;let old;try{old=t.worldBattleReach(o)}finally{D.on=true}ok(r===old&&L.going.d===d,'its reach for all else is as before, and asks nothing of the walk ('+Math.round(r)+' px)')}
  D.on=false;try{const q=t.marchMeetAt(o);ok(o.entry()===null&&L.at(town,lot)===null&&Math.abs(q.x-o.x)<.01&&Math.abs(q.y-o.y)<.01,'LOT_DOOR.on off: no door, walked to and met at its point as before')}finally{D.on=true}
  ok(o.entry()===d,'on again: the same door, kept')
  stand(d.x,d.y);ok(met(),'at its door: met');
@@ -71,10 +73,11 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
    ok(!wet.length,'on land'+(wet.length?' (not: '+wet.slice(0,6)+')':''));ok(!wall.length,'off every footing'+(wall.length?' (in one: '+wall.slice(0,6)+')':''));
    ok(!far.length,'hard by its own door'+(far.length?' (px off: '+far.slice(0,6)+')':''));
    const s=S.filter(s=>s.entry()&&!s.cleared).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0],e=s&&s.entry();ok(!!s,'a site to visit ('+(s&&s.name)+')');
-   if(s){const stand=(x,y)=>{Kit.goTo(x,y);const a=t.MARCH_ARMIES.get(P);if(a)a.relocate(x,y);L.going.d=null},met=()=>Math.hypot(s.x-P.x,s.y-P.y)<=t.worldBattleReach(s);
+   if(s){const stand=(x,y)=>{Kit.goTo(x,y);const a=t.MARCH_ARMIES.get(P);if(a)a.relocate(x,y);L.going.d=null},met=()=>Math.hypot(s.x-P.x,s.y-P.y)<=t.chaseReach(s);
     ok(s.entry()===e,'asked again: the same place (a man standing still by it is told from one walking)');
     {const q=t.marchMeetAt(s);ok(Math.abs(q.x-e.x)<.01&&Math.abs(q.y-e.y)<.01,'a tap on it walks you to its entrance')}
     stand(e.x,e.y);ok(met(),'at its entrance: met');stand(e.x-e.nx*30,e.y-e.ny*30);ok(!met(),'behind it, 30 px from its entrance: not at once');
+    {const r=t.worldBattleReach(s);D.sites=false;let old;try{old=t.worldBattleReach(s)}finally{D.sites=true}ok(r===old&&L.going.d===e,'its reach for all else (the site you left, forgotten as you go) is as before ('+Math.round(r)+' px)')}
     {const T0=t.Time.t;try{let m=false;for(let i=0;i<6;i++){t.Time.t+=D.wait/4;m=met()}D.sites=false;let old;try{old=met()}finally{D.sites=true}ok(m===old,'standing still there, no nearer: as before, where your army reaches its picture ('+(old?'met':'not met')+')')}finally{t.Time.t=T0}}
     D.sites=false;try{const q=t.marchMeetAt(s);ok(s.entry()===null&&Math.abs(q.x-s.x)<.01&&Math.abs(q.y-s.y)<.01,'LOT_DOOR.sites off: no entrance, walked to its point as before')}finally{D.sites=true}}
    {const c=(t.W.sites||[]).find(s=>s instanceof t.Encampment);if(c)ok(c.entry()===null,'a travellers\' camp has none: walked among, its services on their badges');else info('no travellers\' camp in this world')}
