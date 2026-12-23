@@ -62,6 +62,19 @@ The owner, 2026-12-22: "Can you design movement animations to be more fluid? Lik
 - **Sound.** `Soundscape.travel` plays your step as your figure's foot lands (`Soundscape.foot`: a quarter of the way round its step, then each half stride), not at a distance of its own. A landing sooner than `tread.gate` s after the last is left out, so at speed every other foot is heard. `Soundscape.fight` does the same for the hero on foot in a fight, more quietly. A mount's cue is a recorded stretch of hoofbeats and still follows the ground covered. `AUDIO.fxBoost` is 1.5 (was 2): every effect about 2.5 dB quieter, at any saved setting.
 - **Not built:** the 2D view's pictures are unchanged; hoofbeats are not timed to a mount's legs; a beast has one stance at a time, so one struck at a run has no stance for it, only the pitch.
 
+#### Scale and building materials (2026-12-23)
+
+The owner: "Now recheck trees and building portion comparing to units", "Why hero seems to smaller than most of units? Or is it my imagination?", "Check building material textures and shading". Status: built; checks in `tests/scale3d.js`, `tests/footings.js`.
+
+- **Measured.** A man stands 8.2 map px. A house's door was 4.5 px and its ground floor 6, both lower than he is; an oak was 1.6 men.
+- **Buildings** (`WORLD3D.tall`, `tallOf`). The first `floor` px of a holding's building stand `low` times as high, the rest `high` times: one unbroken line, so parts still meet. The ground a building stands on is the same. Its footing in the 3D view counts the raised height (`modelFooting` `up`), so what now stands to a man's knee blocks him.
+- **Trees** are `tree` times as high and `crown` times as wide; the trunk's foot keeps its width, inside the room that blocks.
+- **Your hero** was as tall as his men, but dark, slim and bareheaded among helms and shields. He is drawn `WORLD3D.hero` times as large, and his stride with him.
+- **Side walls** (`sideFace`). The picture draws depth at half, and its texels were stretched to the true depth: stones and windows twice as wide, two windows in one band. A side wall now has a texel each px of its true length, and its windows and doors their own size.
+- **One tone on every side** (`PX.faceTexel`). The picture's fixed light was baked into the walls under the scene's own sun, so east walls stood at 45-70% of west ones, in the morning too. The sun alone lights them now.
+- **A forge's fire** (`Hearths.stand`) stands on its model's own hearth. It was drawn on the lot's card where the picture has it from the south, so with the camera turned it burned on bare ground beside the smithy.
+- **Not changed:** the 2D view (its doors are small too); castle walls, camps, tents, caves and market stalls; the barracks and the stable, which were to a man's scale already.
+
 #### At ease, no moonwalk, two hands (2026-12-23)
 
 The owner: "I found a lot of characters in the world map do a weird jiggle movement or moonwalking. Can you also fix the idle animation or non-combat stance for all characters?", "The spear should be longer and when idle or non combat the pole should touch the ground", "Two handed should have different movement like using both arm". Status: built; checks in `tests/gait3d.js`.

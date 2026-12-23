@@ -44,8 +44,9 @@ const UNIT_BODY={pars:UNIT_GLSL,main:'unitPut();float a=unitD.x;vec3 at=uAt,root
    its move, the joints over his hips from his hips, so any legs go with any arms */
 class UnitStore{
   static W=1024;
-  constructor(V){
-    const Q=WORLD3D.units;this.V=V;this.looks=new WeakMap();this.bodies=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
+  // (Q: its rows, the 3D view's unless said: the bake's own are fewer, gfx/spritebake.js)
+  constructor(V,Q=WORLD3D.units){
+    this.V=V;this.looks=new WeakMap();this.bodies=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
     this.verts=UnitStore.sheet(Q.bodies);this.poses=UnitStore.sheet(Q.stances);
     this.rows=new Int32Array(Q.bodies).fill(-1);this.nPose=0;this.spots=new Float32Array(Math.floor(Q.stances*UnitStore.W/(RIG3D.joints*2))*UNIT_SPOT.size);
     this.U={unitV:{value:this.verts},unitP:{value:this.poses}}
@@ -249,9 +250,11 @@ class Units3D{
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);
     if(L.mount){if(!this.beasts.march(u,L,v,G,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut))return false}
     else{if(!this.put(L,v,n.footX,n.up+act.dy,n.footZ,k,dir,low,lt,high,ht))return false;if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k))}
-    if(torch){const P=this.spot(UNIT_SPOT.flame),M=MARCH_GEAR;W.fires.burn(P.x,P.y,P.z,u.id,G.torch,k*.55);W.fires.light(P.x,P.y,P.z,u.id,M.light,Math.min(M.glow,M.band/G.lit));G.torch=0}
+    if(torch)this.torch(u,G,k);
     return true
   }
+  // (the torch of the man last put, burning in his off hand: its flame and its light the scene's; the picture's is left out)
+  torch(u,G,k){const W=World3D,P=this.spot(UNIT_SPOT.flame),M=MARCH_GEAR;W.fires.burn(P.x,P.y,P.z,u.id,G.torch,k*.55);W.fires.light(P.x,P.y,P.z,u.id,M.light,Math.min(M.glow,M.band/G.lit));G.torch=0}
   // (over an edge or on a slope, by his sprite's pose there (marchdraw.js marchAct): his stance, how far through it, his lean; null, on the level)
   static steep(pose,t){
     return pose>=CRAWL_POSE&&pose<CRAWL_POSE+4?{clip:'climb',t,lean:.75}:pose===JUMP_POSE?{clip:'run',t:.25,lean:0}:pose>=CLIFF_POSE&&pose<CLIFF_POSE+4?{clip:'cliff',t,lean:0}:
@@ -285,10 +288,12 @@ class Units3D{
   }
   // (how far up a model stands the line drawn px up its card)
   line(px){return px/this.V.rise}
+  // (the look a man in a fight is shown in: his own, his side arm's in a melee, his own still when down; the bake's, fewer: spritebake.js)
+  wears(u,down){return down&&!ST[u.type]?.beast?unitLook(u):modelLook(u)}
   /* a man in a fight, on the map or on a field of its own (render.js drawUnitAt): moved and cl (going up or down a slope) as his
      sprite's; hit: struck just now; cut the water up him, figure px */
   fight(u,moved,cl,hit,cut){
-    const L=modelLook(u);if(!this.on||!unitLooks(L))return false;
+    const L=this.wears(u,false);if(!this.on||!unitLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
     const t=(u.walkPhase||0)*UNIT_STEP/this.stride(L,0,1,run)+(u.v||0)*.25,dir=this.faces(u,moved,shoots),hurt=Units3D.hurt(u,dir,rl),pc=L.beast||L.mount?null:this.pace(u,moved,run);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(run?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
@@ -351,7 +356,7 @@ class Units3D{
   }
   // Knocked down, the way he goes (stagger.js), and up again.
   down(u){
-    const L=ST[u.type]?.beast?modelLook(u):unitLook(u);if(!this.on||!unitLooks(L)||!STAGGER.on)return false;
+    const L=this.wears(u,true);if(!this.on||!unitLooks(L)||!STAGGER.on)return false;
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),F=Units3D.floored(u),dir=this.faces(u,false,false);
     const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y;if(L.mount)return this.beasts.down(u,L,x,y,z,k,dir,F);
     if(L.beast){const f=this.store.body(L,0)?.stance.rig.falls;return !!f&&this.beasts.put(L,x,y,z,k,dir,F.lean?UNIT_HURT.clips.hit.front:Beasts3D.fall(f[0],dir),F.lean?BEAST_HURT.hit.peak:F.t)}

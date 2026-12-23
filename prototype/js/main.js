@@ -25,7 +25,9 @@ function paintPriority(){if(!worldPaintActive())return;WorldArt.keepLive();
   const ms=Math.min(FRAME_TIME.task,FrameBudget.left());if(ms>0)FrameBudget.task('missing terrain',t=>WorldArt.prepare(t),ms)}
 // Refinements and other speculative warming share the deadline after the visible frame (a task that gets no frame still runs now
 // and then: FRAME_TIME starve).
-function paintIdle(now){if(worldPaintActive())try{
+// (the figures' pictures taken of their models, on the map and in a fight off it: gfx/spritebake.js, a few ms of every frame that has any to take)
+function paintIdle(now){try{SpriteBake.idle()}catch(e){loopError(e)}
+  if(worldPaintActive())try{
   WorldArt.keepLive();Quality.watch(now);
   FrameBudget.run(now,Time.fps(),[['terrain paint',ms=>WorldArt.idle(ms)],['march sprites',ms=>marchWarm(ms)],['walls',ms=>TownWall.warm(ms)],['buildings',ms=>lotWarm(ms)],['country',ms=>FarView.idle(ms)],['route warmup',ms=>wayWarm(ms)]]);
 }catch(e){loopError(e)}}

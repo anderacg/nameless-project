@@ -1,0 +1,50 @@
+'use strict';
+// Trees, buildings and your hero beside a man in the 3D view, and a building's sides (the owner, 2026-12-23: "recheck trees and
+// building portion comparing to units", "Why hero seems to smaller than most of units?", "Check building material textures and
+// shading"): WORLD3D.tall, tallOf, sideFace (gfx/buildings3d.js), WORLD3D.hero, PX.faceTexel's one tone on every side.
+Kit.suite(({ok,info})=>{
+  const t=T;
+  if(!window.THREE){
+    const req=new XMLHttpRequest();req.open('GET',t.WORLD3D.lib,false);req.send();(0,eval)(req.responseText)
+  }
+  const K=t.WORLD3D.tall,man=16.4*t.WORLD_BATTLE.sprite/t.WORLD_BATTLE.scale,view={scene:new THREE.Scene(),tex:()=>null,veiled:m=>m};
+  // ---- heights: one rising line, so what met still meets
+  {let up=true;for(let z=0;z<60;z+=.25)if(!(t.tallOf(z+.25)>t.tallOf(z)))up=false;
+   ok(up&&t.tallOf(0)===0&&t.tallOf(-2)===-2&&Math.abs(t.tallOf(K.floor)-K.floor*K.low)<1e-9,'a building\'s heights rise in one unbroken line from its foot, what is under the ground left there')}
+  // ---- every people's houses: a door over a man's head, the ground they stand on the same
+  const doors=[],same=[],box=m=>{m.geometry.computeBoundingBox();return m.geometry.boundingBox};
+  for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['cottage','townhouse']){
+    const m=t.PX.buildingModel({culture,type,seed:3,env:'grass',detail:2}),q=.5,n=m.cell*q;
+    for(const f of m.px.F)for(const d of f.dec||[])if(/door/i.test(d.kind)){const top=t.tallOf((d.v0+d.h)*q);if(top<man)doors.push(culture+' '+type+' '+top.toFixed(1))}
+    const a=box(t.modelMesh(view,m,0,0,n)),b=box(t.modelMesh(view,m,0,0,n,undefined,t.Fort3D,t.tallOf));
+    if([a.min.x-b.min.x,a.max.x-b.max.x,a.min.z-b.min.z,a.max.z-b.max.z].some(d=>Math.abs(d)>1e-4)||Math.abs(b.max.y-t.tallOf(a.max.y))>.02)same.push(culture+' '+type)
+  }
+  info('a man '+man.toFixed(1)+' map px');
+  ok(!doors.length,'every house door stands over a man\'s head: '+(doors.join()||'five peoples'));
+  ok(!same.length,'raised, a house keeps its ground: '+(same.join()||'ten houses'));
+  // ---- its sides: windows and doors their own size, stones too, whichever way a wall runs
+  {const m=t.PX.buildingModel({culture:'vale',type:'townhouse',seed:3,env:'grass',detail:2}),D=t.PX.MODEL_CAMERA.depth,F=m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
+   const side=F.filter(f=>f.cls==='wall'&&Math.abs(f.eu[1])>.9&&!f.round),front=F.filter(f=>f.cls==='wall'&&Math.abs(f.eu[0])>.9);
+   ok(side.length&&front.length&&front.every(f=>t.sideFace(f)===f),'a front is laid as its picture has it');
+   ok(side.every(f=>{const g=t.sideFace(f);return g!==f&&Math.abs(g.fw*D-f.fw)<1e-6&&Math.abs(g.su*D-f.su)<1e-9}),'a side wall has a texel each px of its true length');
+   let bad=0,n=0;for(const f of side){const g=t.sideFace(f);(f.dec||[]).forEach((d,i)=>{n++;const e=g.dec[i];if(e.w!==d.w||Math.abs((e.u0+e.w/2)/g.fw-(d.u0+d.w/2)/f.fw)>1/g.fw)bad++})}
+   ok(n>0&&!bad&&side.every(f=>!(f.dec||[]).some(d=>d===t.sideFace(f).dec[0])),'its windows keep their size, and their places along it: '+n)}
+  // ---- its material the same tone on every side: the sun lights it, not the picture's
+  {const light={};for(const culture of ['vale','karn','sylvan','ashgor','league'])for(let seed=1;seed<5;seed++){const m=t.PX.buildingModel({culture,type:'cottage',seed,env:'grass',detail:2});
+     for(const f of m.px.F){if(f.ghost||!f.P||f.cls!=='wall'||f.sh||f.gable||f.round||!f.tn)continue;const e=f.tn[0];if(Math.abs(e)<.7)continue;let s=0,k=0;
+       for(let u=1;u<9;u++)for(let v=1;v<7;v++){const c=t.PX.faceTexel(m,f,u+.5,v+.5);if(c[3]===254)continue;s+=.3*c[0]+.59*c[1]+.11*c[2];k++}
+       if(k){const a=light[culture]||(light[culture]={e:[0,0],w:[0,0]}),b=e>0?a.e:a.w;b[0]+=s/k;b[1]++}}}
+   const bad=[],all=Object.entries(light);for(const [c,{e,w}] of all){const r=(e[0]/e[1])/(w[0]/w[1]);info(c+': an east wall '+r.toFixed(2)+' of a west one');if(!(r>.8&&r<1.25))bad.push(c)}
+   ok(all.length===5&&!bad.length,'east and west walls are painted alike: '+(bad.join()||'five peoples'))}
+  // ---- a forge's fire on its model's own hearth, whichever way the camera looks (it lay on the bare ground beside the smithy)
+  {let n=0;const bad=[],V0=t.World3D.V;try{for(const town of t.TOWNS)for(const l of town.lots||[]){if(l.k!=='smithy'||l.st!=='built')continue;const s=t.lotSprite(town,l),[,,bn]=t.lotDrawBox(l,0,0,l.n*t.TILE),m=t.lotModel(town,l,2);
+     const spot=(q,px,py,w)=>{const Q=t.modelSpot(m,px,py,m.cell/w);return[Q[0],Q[2],t.tallOf(Q[1])]},at=yaw=>{t.World3D.V={yaw};return t.Hearths.stand(town,l,s,bn,{spot})};
+     const a=at(0),b=at(Math.PI);if(!a)continue;n++;const o=t.HEARTHS.out,i=Math.floor(a.py*m.cell)*m.cell+Math.floor(a.px*m.cell),fl=t.PX.MODEL_MAT.indexOf('flame');
+     let near=false;for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)if(m.px.m[i+y*m.cell+x]===fl)near=true;
+     if(!near||Math.abs(a.x-b.x)>1e-6||Math.abs(a.y-b.y-2*o)>1e-6||a.up!==b.up)bad.push(town.name+(near?'':' off its flames'))}}finally{t.World3D.V=V0}
+   ok(n>0&&!bad.length,'a forge\'s fire stands at its hearth on the model, the camera anywhere: '+(bad.join()||n+' smithies'))}
+  // ---- trees and the hero
+  {const trees=new t.Trees3D(view.scene,{...view}),src=String(t.Trees3D.prototype.add);ok(!!trees&&/K\.tree/.test(src)&&K.tree*13>=2*man,'an oak of the usual height stands twice a man or more ('+(K.tree*13/man).toFixed(1)+')')}
+  {const h=Object.create(t.Hero3D.prototype);h.rig={strides:[10,16]};
+   ok(t.WORLD3D.hero>1&&t.WORLD3D.hero<=1.15&&Math.abs(h.stride(0)-10*t.WORLD3D.hero)<1e-9&&Math.abs(h.stride(1)-16*t.WORLD3D.hero)<1e-9,'your hero is a little larger than his men, and his stride with him')}
+});

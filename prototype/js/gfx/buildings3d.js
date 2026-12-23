@@ -266,9 +266,15 @@ class Walls3D{
    lit at night. A few laid a frame */
 // (a building's model as a mesh, its picture n px across with its top left at (x, y) as the 2D map draws it: lit, its windows a glow
 //  by night (glowAt) and lamps (userData.wins: windowsOf); under the veil U)
-function modelMesh(V,m,x,y,n,U,detail=Fort3D){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);
+// (a holding's building's height z px beside a man's: WORLD3D.tall; one line for all of it, so its parts still meet)
+const tallOf=z=>{const K=WORLD3D.tall;return z<=0?z:Math.min(z,K.floor)*K.low+Math.max(0,z-K.floor)*K.high};
+// (a side wall or roof (face f) with a texel each px of its true length: its picture's, drawn at half depth, showed its stones and
+//  windows twice as wide, two windows in one long band; its decals keep their size about their middles)
+function sideFace(f){const D=PX.MODEL_CAMERA.depth;if(D===1||!f.eu||Math.abs(f.eu[1])<.9||f.round||f.vo!=null||f.cls!=='wall'&&f.cls!=='roof'&&f.cls!=='lip')return f;
+  return{...f,su:f.su/D,uo:(f.uo||0)/D,fw:f.fw/D,dec:f.dec&&f.dec.map(d=>({...d,u0:Math.round((d.u0+d.w/2)/D-d.w/2)}))}}
+function modelMesh(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(sideFace);
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
-  const mesh=buildingMesh(V,detail.faces(m,faces),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,(zz+(f.prio||0)*.002)*q,gs*q/D],U);
+  const mesh=buildingMesh(V,detail.faces(m,faces),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,up((zz+(f.prio||0)*.002)*q),gs*q/D],U);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   return mesh}
 function buildingMesh(V,faces,paint,at,U){
@@ -377,11 +383,11 @@ class Lots3D{
       this.V.scene.add(o.mesh);return {...o,key,stage,shop}
     }
     const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
-    const mesh=Worksite3D.building(this.V,m,bx,by,bn,undefined,stage);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}
+    const mesh=Worksite3D.building(this.V,m,bx,by,bn,undefined,stage,tallOf);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}
   // (where px (px, py) of its building's picture, n px wide, stands by its model: [x, y, up], the map px under it and its height
   //  over that ground; null while its building is not laid. For its flag, on its roof's top: gfx/structures.js holdingEnts)
   spot(l,px,py,n){const o=this.lots.get(l);if(!o||!o.mesh||!o.mesh.visible)return null;const key=px+','+py+','+n;let q=o.spots.get(key);
-    if(!q){const k=o.bn/n,Q=modelSpot(o.m,px,py,o.m.cell/n);q=[o.bx+Q[0]*k,o.by+Q[2]*k,Q[1]*k];o.spots.set(key,q)}return q}
+    if(!q){const k=o.bn/n,Q=modelSpot(o.m,px,py,o.m.cell/n);q=[o.bx+Q[0]*k,o.by+Q[2]*k,tallOf(Q[1]*k)];o.spots.set(key,q)}return q}
   night(a){for(const o of this.lots.values())glowAt(o.mesh,a)}
   // (has its building windows that are lamps: its one light before its door is not lit then, world3d.js lamps)
   lit(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible&&o.mesh.userData.wins.length)}
