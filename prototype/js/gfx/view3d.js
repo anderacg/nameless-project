@@ -179,8 +179,12 @@ const WORLD3D={
   // day's ends a man's was over twice his height; View3D manLong, the flat ones and the people's map alike) and long px a px of
   // its height at most; up px over the ground; by night away from the lamps that light
   // its foot where they outshine the moon, lamp: [shortest, longest], the least height a lamp is taken to stand over it,
-  // how near (px) a lamp is its own (a torch in its hand throws no shadow of it), and how many times the moon's their light is
-  // where it is as dark as it gets; foot: only a picture that comes within this
+  // how near (px) a lamp is its own, and how many times the moon's their light is
+  // where it is as dark as it gets; own: a lamp of its own (the torch in its hand) lays a short one away from that hand (the
+  // owner, 2026-12-23: "why player character dont cast shadow?": by night in the wilds, his torch his only light, he threw none
+  // and stood on a lit ground like a cutout): none under own[0] px to the side of its foot (a card's, whose light is at its
+  // middle: its way would be chance), whole from own[1], as long as a lamp own[2] px off would lay, and
+  // own[3] of its weight against the other lamps' (a brazier's or another man's torch beside him still lays his, the long one); foot: only a picture that comes within this
   // many px of its foot lays one (Sheet3D end); small: and none a picture under this many px a side (a butterfly, a bird, a hare); least: the darkest it makes the ground (of what was there);
   // hue: how much of the colour its light took it keeps (the rest as dark, its own colour left: the owner, 2026-12-20: a lamp's
   // shadow by night took the fire's warm light and left the ground olive);
@@ -205,7 +209,7 @@ const WORLD3D={
   // move slack), square and laid where it falls, not a square 1.4 times the screen's long side about its middle (the owner,
   // 2026-12-20: "Shall we enhance and optimize them?": a sixth of the map's px fell on the screen, and a phone's 512 lost thin
   // shadows); kept while what the view sees stays in it, a step of grow larger at most. on false: as before
-  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}},fit:{on:true,lo:24,hi:64,pad:16}},
+  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}},fit:{on:true,lo:24,hi:64,pad:16}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -470,7 +474,8 @@ class View3D{
      however many lie over each other (the stencil), and nothing where the sun's map already shades the ground. A lamp's (the owner, 2026-12-16: "Shadow also weird when dark and
      interact with light source"): away from where the lamps' light on its foot comes from on the whole (it was the strongest one's,
      and snapped round as a man walked from one lamp toward another), as dark as they agree (between two, none), and in by degrees
-     as that outshines the moon. tilt: the ground
+     as that outshines the moon. Its own lamp (nearer than lamp[3] px: the torch in its hand) counts by how far to the side of its
+     foot it is held (WORLD3D.shade.men.own), so it lays a short one away from that hand. tilt: the ground
      under its foot (groundTilt): laid on its lean, as long as it falls on a slope (shorter uphill), and no farther from the
      foot than its reach (0: as far as it falls). A lamp whose light something stops (lampOpen) lays none. With the people's
      own map drawn (menOn: men), the sun's and the moon's are that map's, and only a lamp's is laid here.
@@ -484,7 +489,7 @@ class View3D{
       'void main(){'+(body?body.main:'float a=fade;vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;')+'\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(root.x,root.z-root.y)-knownR.xy)/knownR.zw).r);\n#endif\nvFade=a;if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}'+
       'vec3 p=root,sum=vec3(0.),far=vec3(0.);vec2 pull=vec2(0.);float fl=0.,fh=0.,fy=0.;'+
       'for(int i=0;i<LAMPS;i++){if(i>=lampN)break;vec3 d=lampP[i].xyz-p;float dd=dot(d,d),q=dd/(lampP[i].w*lampP[i].w);if(q>=1.)continue;float g=(1.-q)*(1.-q);vec3 W=lampD[i];if(dot(W,W)>.5)g*=smoothstep('+C.map(f).join()+',-dot(W,d)*inversesqrt(dd+.0001));'+
-      'g*=lampOpen(i,d,lampP[i].w);vec3 c=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g;sum+=c;float l=c.r+c.g+c.b,h2=dot(d.xz,d.xz);if(h2>'+f(S.lamp[3]*S.lamp[3])+'){float h=sqrt(h2);far+=c;fl+=l;pull+=l*d.xz/h;fh+=l*h;fy+=l*d.y;}}'+
+      'g*=lampOpen(i,d,lampP[i].w);vec3 c=lampC[i]*mix(vec3('+L.rim.map(f).join()+'),vec3(1.),g)*g;sum+=c;float h2=dot(d.xz,d.xz),h=sqrt(h2),o=1.,k=1.,hh=h;if(h2<='+f(S.lamp[3]*S.lamp[3])+'){o=smoothstep('+f(S.own[0])+','+f(S.own[1])+',h);hh='+f(S.own[2])+';k='+f(S.own[3])+';}if(o>0.){c*=o;float l=(c.r+c.g+c.b)*k;far+=c;fl+=l;pull+=l*d.xz/h;fh+=l*hh;fy+=l*d.y;}}'+
       'vec3 lit=light+sum,dark=shade+sum,sp=light-shade;vec2 way=sunW.xy;float len=sunW.z;vBy=1.;'+
       'float net=length(pull),moon=sp.r+sp.g+sp.b;if(net>moon){way=-pull/net;len=clamp(fh/max(fy,fl*'+f(S.lamp[2])+'),'+f(S.lamp[0])+','+f(S.lamp[1])+');dark=lit-far*(net/fl)*smoothstep(1.,'+f(S.lamp[4])+',net/max(moon,.0001));vBy=0.;}if(vBy>.5&&menOn>.5){gl_Position=vec4(2.,2.,2.,1.);return;}if(vBy>.5)dark-=shade*'+f(S.deep)+';len/=clamp(1.+len*dot(tilt.xy,way),.5,2.5);'+
       'vMul=pow(clamp(dark/max(lit,vec3(.0001)),0.,1.),vec3(.4545));vMul=max(mix(vec3(dot(vMul,vec3(.299,.587,.114))),vMul,'+f(S.hue)+'),vec3('+f(S.least)+'));vec2 A=vec2(-way.y,way.x);if(dot(A,vec2(viewMatrix[0][0],viewMatrix[2][0]))<0.)A=-A;'+
