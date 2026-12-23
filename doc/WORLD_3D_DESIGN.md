@@ -75,6 +75,21 @@ The owner: "Now recheck trees and building portion comparing to units", "Why her
 - **A forge's fire** (`Hearths.stand`) stands on its model's own hearth. It was drawn on the lot's card where the picture has it from the south, so with the camera turned it burned on bare ground beside the smithy.
 - **Not changed:** the 2D view (its doors are small too); castle walls, camps, tents, caves and market stalls; the barracks and the stable, which were to a man's scale already.
 
+#### Round and slanted parts (2026-12-23)
+
+The owner: "Fix some building that has a weird blocky looking for circle or arch e.g. wheels, windmill". Status: built; checks in `tests/rounds3d.js`.
+
+- **Why they were blocky.** The building model is made of upright boxes, for the 2D picture. A wheel was rows of 1 px cubes, a slanted beam a box a step, a barrel roof six flat strips, an archway steps of paint on the wall.
+- **`Round3D`** (`gfx/rounds3d.js`, numbers in `ROUNDS`) goes over a model's faces last, in `modelMesh`, and lays those parts as what they stand for. `Plan#wheel` and `Plan#beam` mark their boxes (`sm`), so the model, its 2D pictures and its footing are unchanged.
+  - **Wheel:** a true rim, spokes and hub; one on the ground stands on it. A grindstone is solid.
+  - **Beam:** one straight timber from the first step to the last (crane jibs, trestles, braces, the ropes over a yurt).
+  - **Barrel roof:** each strip as three on the same curve, its ends too.
+  - **Archway on a flat wall:** a dark opening in a ring of stones, a gate with its bars, lower where a balcony hangs over it.
+- **On a building site** wheels and beams go up last, whole (`Worksite3D`).
+- **Market carts and siege engines** have wheels of twice the sides.
+- **The start screen's windmill** has its own small drawing (`menuart.js` `millTower`, `sailsAt`). The engine's model was used there, and its broad sails hid the mill.
+- **Not changed:** the 2D view; small round windows and arches painted on round towers. No holding has a windmill or a watermill, so the 3D view does not draw a mill's sails.
+
 #### At ease, no moonwalk, two hands (2026-12-23)
 
 The owner: "I found a lot of characters in the world map do a weird jiggle movement or moonwalking. Can you also fix the idle animation or non-combat stance for all characters?", "The spear should be longer and when idle or non combat the pole should touch the ground", "Two handed should have different movement like using both arm". Status: built; checks in `tests/gait3d.js`.

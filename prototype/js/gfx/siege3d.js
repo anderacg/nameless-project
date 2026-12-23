@@ -7,8 +7,8 @@ class SiegeModel3D extends TimberModel3D{
     const [dark,oak,gold]=this.wood;
     this.box(0,2.25,0,2*x+4,2.2,2*z-2,dark);
     for(const u of [-x,x])for(const s of [-1,1]){
-      const rim=d=>Array.from({length:10},(_,i)=>{
-        const a=i*Math.PI/5;return [u+3.12*Math.cos(a),3+3.12*Math.sin(a),s*(z+d)]
+      const rim=d=>Array.from({length:20},(_,i)=>{
+        const a=i*Math.PI/10;return [u+3.12*Math.cos(a),3+3.12*Math.sin(a),s*(z+d)]
       });
       const a=rim(-1),b=rim(1);
       this.belt(a,b,[this.iron]);this.face(oak,a);this.face(gold,b.reverse());

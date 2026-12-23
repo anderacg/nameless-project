@@ -274,7 +274,8 @@ function sideFace(f){const D=PX.MODEL_CAMERA.depth;if(D===1||!f.eu||Math.abs(f.e
   return{...f,su:f.su/D,uo:(f.uo||0)/D,fw:f.fw/D,dec:f.dec&&f.dec.map(d=>({...d,u0:Math.round((d.u0+d.w/2)/D-d.w/2)}))}}
 function modelMesh(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(sideFace);
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
-  const mesh=buildingMesh(V,detail.faces(m,faces),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,up((zz+(f.prio||0)*.002)*q),gs*q/D],U);
+  // (its round and slanted parts last, round and straight: gfx/rounds3d.js, at their true height already)
+  const mesh=buildingMesh(V,Round3D.faces(m,detail.faces(m,faces),z=>up(z*q)/q),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],U);
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   return mesh}
 function buildingMesh(V,faces,paint,at,U){
