@@ -130,7 +130,7 @@ function clickAt(wx,wy){
 // (what you clicked on, or picked Approach for on its ring (ui/input.js worldApproach): met if you are touching it, else chased;
 // townsfolk too: walked to, then met where they stand, never their holding's window (the owner, 2026-11-15: "should not bring up
 // the city menu"; 2026-12-05: "you cannot interact with person if you are far away"))
-function approach(o){if(o instanceof WorldFigure){if(!o.here())return false;if(Math.hypot(o.x-P.x,o.y-P.y)<=worldBattleReach(o))return interact(o);G.chase=o;P.tx=o.x;P.ty=o.y;P.stuck=0;return false}if(o.mapKind==='critter'&&o.wild&&o.inView(vis()))return hunt(o);if(Math.hypot(o.x-P.x,o.y-P.y)<=worldBattleReach(o))return interact(o);G.chase=o;{const q=marchMeetAt(o);P.tx=q.x;P.ty=q.y}P.stuck=0;return false}
+function approach(o){if(o instanceof WorldFigure){if(!o.here())return false;if(Math.hypot(o.x-P.x,o.y-P.y)<=worldBattleReach(o))return interact(o);G.chase=o;P.tx=o.x;P.ty=o.y;P.stuck=0;return false}if(o.mapKind==='critter'&&o.wild&&o.inView(vis()))return hunt(o);if(Math.hypot(o.x-P.x,o.y-P.y)<=chaseReach(o))return interact(o);G.chase=o;{const q=marchMeetAt(o);P.tx=q.x;P.ty=q.y}P.stuck=0;return false}
 /* ---------- Follow (the owner, 2026-10-23: "add new Action called 'Follow' which can be used when you click at the other unit in
    the world map"): your band shadows a party, keeping after it at a distance, never closing in to meet or fight it (a chase,
    G.chase, does). G.follow: {o: the party, crumbs: where it has walked, a point each FOLLOW.crumb px, the oldest FOLLOW.trail tiles
@@ -366,7 +366,7 @@ function marchStep(d){
   if(G.follow)followStep();
   if(G.chase){const o=G.chase;if(!objKind(o)||!o.chaseable())G.chase=null;else{const q=marchMeetAt(o);P.tx=q.x;P.ty=q.y;// (its near edge: march.js)
 
-    if(Math.hypot(o.x-P.x,o.y-P.y)<=worldBattleReach(o)&&!G.modal&&(G.encCool<=0||o.meetsAnyTime)){interact(o);return true}}}
+    if(Math.hypot(o.x-P.x,o.y-P.y)<=chaseReach(o)&&!G.modal&&(G.encCool<=0||o.meetsAnyTime)){interact(o);return true}}}
   if(P.tx!=null){
     const aim=marchAim(P.tx,P.ty),dx=aim.x-P.x,dy=aim.y-P.y,dist=Math.hypot(dx,dy);// (your army's head on your goal: march.js)
     if(dist<2){if(!G.follow&&marchArrived(aim.x,aim.y)){P.tx=null;G.byRoad=null;campArrive()}}// (your army there: march.js marchArrived)// (the clear ground you walked to: your band pitches there, supply.js)

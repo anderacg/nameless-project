@@ -28,8 +28,8 @@ try{
  ok(rl==='Attack,Follow,Look'&&m1==='world'&&!t.ActionRing.now&&G.mode==='dialog'&&(G.enc&&G.enc.ref===b||G.par&&G.par.o===b),'clicking bandits you just fled opens their ring ('+rl+'), a double click re-opens the encounter (or, cornered, their offer to talk) ('+G.mode+' '+(G.enc&&G.enc.kind)+' P.tx '+P.tx+' ptr '+JSON.stringify(G.mouse)+')');t.act('flee');
  // a monster
  reset();t.bandits.length=0;const m={id:'boar',x:P.x+12,y:P.y,hx:P.x,hy:P.y,lv:1,n:2,t:0,a:0,cool:5};W.monsters=[m];click(m.x,m.y-6);ok(G.enc&&G.enc.kind==='monster','clicking a monster beside you starts the fight');t.act('flee');
- // a site you are standing on
- reset();W.monsters=[];const s=W.sites.find(x=>x.type==='shrine');s.seen=true;P.x=s.x+6;P.y=s.y;G.lastSite=s;t.updateWorld(.01);ok(G.mode==='world','standing on a site you left does not reopen it');
+ // a site you are standing on (at its entrance: world/lotdoors.js LotDoors site)
+ reset();W.monsters=[];const s=W.sites.find(x=>x.type==='shrine');s.seen=true;{const e=s.entry()||{x:s.x+6,y:s.y};P.x=e.x;P.y=e.y}G.lastSite=s;t.updateWorld(.01);ok(G.mode==='world','standing on a site you left does not reopen it');
  click(s.x,s.y-4);ok(G.mode==='site'&&G.site===s,'clicking it opens the shrine again');t.act('site-leave');
  // a herd
  reset();const h={crit:true,id:'deer',x:P.x+10,y:P.y,hx:P.x,hy:P.y,n:3,t:0,a:0,dir:1,tire:0,cool:4};W.critters=[h];click(h.x,h.y-4);{const b=t.B;// (a hunt is a world battle of your whole army round the herd, begun by the click: no hunting area to choose, the owner 2026-11-12)

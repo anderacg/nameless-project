@@ -144,6 +144,8 @@ class Site extends WorldObject{
   // (its door: where its own come out to a fight on the map that catches you scouting or searching it (worldbattle.js DoorOut): its
   // point, a cave's mouth)
   door(){return{x:this.x,y:this.y}}
+  // (where you stand to enter it: at that door, or out from it where something stands there: world/lotdoors.js LotDoors site)
+  entry(){return LotDoors.site(this)}
   // its beasts beaten (engage.js ON_WIN.cave): its chest, and it lies empty; withdrawn from or beaten by them: nothing kept
   lairWon(){const x=siteChest(this);clearPlace(this,this.T.respawn);return x}
   lairLost(e){}

@@ -122,9 +122,9 @@ class WorldObject{
   get meetsAnyTime(){return false}
   // how far it reaches from its point toward your army, its footprint's (march.js ringReach, boxReach): a thing of no footprint, REACH
   reachRadius(){return REACH}
-  // where it is entered, a building's: the ground before its door, world px (world/lotdoors.js LotDoors at): walked to and met there
-  // alone (march.js marchMeetAt, ringReach); null: met where your army reaches it
-  door(){return null}
+  // where it is entered: the ground before a building's door or a site's entrance, world px (world/lotdoors.js LotDoors at, site):
+  // walked to and met there alone (march.js marchMeetAt, chaseReach); null: met where your army reaches it
+  entry(){return null}
   tip(){return ''}
   draw(ents,cam,V){}
   mapDot(V){return null}
