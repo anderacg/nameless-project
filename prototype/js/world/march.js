@@ -54,8 +54,9 @@ const marchInteractRadius=(o,r=marchOuter(o))=>r+WORLD_BATTLE.interaction;
 const worldBattleReach=o=>{if(o instanceof WorldFigure)return WORLD_BATTLE.interaction+marchInteractRadius(P);if(!WORLD_BATTLE.on||!o||o===P)return REACH;const b=marchLive(o),g=b&&marchGap(o,b);
   return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:o instanceof Party?marchInteractRadius(P)+marchInteractRadius(o):ringReach(o)};
 // Use the target’s reach radius for interactions with places.
-// (a building entered by its door (WorldObject door): met with your hero at it, whichever of its walls your army reaches first)
-function ringReach(o){const d=o.door&&o.door();if(d)return Math.hypot(o.x-P.x,o.y-P.y)-LotDoors.gap(d);const r=o.reachRadius?o.reachRadius():REACH;if(r==null||!Number.isFinite(r))return REACH;const g=marchPlaceGap(o,r);return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:marchInteractRadius(P)+r}
+// (a building entered by its door (WorldObject door): met with your hero at it, whichever of its walls your army reaches first;
+// with no way to its door (LotDoors gap null), as one with none)
+function ringReach(o){const d=o.door&&o.door(),dg=d&&LotDoors.gap(d);if(dg!=null)return Math.hypot(o.x-P.x,o.y-P.y)-dg;const r=o.reachRadius?o.reachRadius():REACH;if(r==null||!Number.isFinite(r))return REACH;const g=marchPlaceGap(o,r);return g!=null?Math.hypot(o.x-P.x,o.y-P.y)-g:marchInteractRadius(P)+r}
 // (an army marched man by man now: its MarchArmy with men, not left behind by a leap, yours not in camp or a holding; null with
 // MARCH_RING.meet off: the circles. Its men stand where they did, carried by how far its middle went since it last stepped)
 function marchLive(o){const a=MARCH_RING.meet&&MARCH_ARMIES.get(o);return a&&a.units.length&&Math.hypot(o.x-a.x,o.y-a.y)<=MARCH_MOVE.teleport&&!(o===P&&(P.stay||P.camp))?a:null}

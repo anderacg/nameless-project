@@ -17,7 +17,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
   ok(!wet.length,'on land'+(wet.length?' (not: '+wet.slice(0,6)+')':''));
   ok(!wall.length,'off every footing'+(wall.length?' (in one: '+wall.slice(0,6)+')':''));
   ok(!far.length,'at its own lot'+(far.length?' (px out: '+far.slice(0,6)+')':''));
-  ok(front>=n*.9,'on its front: '+front+' of '+n);ok(model>=n*.6,'read off its model\'s own door: '+model+' of '+n)}
+  ok(front>=n*.8,'on its front, the rest at a side (a wall or a strait lane before it): '+front+' of '+n);ok(model>=n*.6,'read off its model\'s own door: '+model+' of '+n)}
  // ======== a building whose door looks north: before its north wall, wherever its lot's point is
  const town=t.TOWNS.filter(h=>h.kind==='town'&&!t.foeAt(h)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
  ok(!!town,'a town to visit ('+(town&&town.name)+')');if(!town)return;
@@ -41,11 +41,13 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
  ok(o.door()===d,'on again: the same door, kept')
  stand(d.x,d.y);ok(met(),'at its door: met');
  stand(d.x+d.ny*(D.reach+2),d.y+d.nx*(D.reach+2));ok(!met(),'a few px off it: not yet');
- // ======== as near as the ground lets him: within LOT_DOOR.near of it and no nearer for LOT_DOOR.wait s
- {const T0=t.Time.t;try{stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));let m=met();for(let i=0;i<3&&!m;i++){t.Time.t+=D.wait/4;m=met()}ok(!m,'stopped short of it: not at once');
-   for(let i=0;i<3;i++){t.Time.t+=D.wait/4;m=met()}ok(m,'no nearer for '+D.wait+' s: as near as he gets, met');
-   stand(d.x+d.nx*(D.near+3),d.y+d.ny*(D.near+3));m=false;for(let i=0;i<12;i++){t.Time.t+=D.wait/4;m=m||met()}ok(!m,'further off than '+D.near+' px: never');
-   stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));met();t.Time.t+=D.wait*4;ok(!met(),'asked again after a while: a new walk, not at once')}finally{t.Time.t=T0}}
+ // ======== as near as the ground lets him: standing still within LOT_DOOR.near of it; further off, no way to it: met as one with no door
+ {const T0=t.Time.t,tick=n=>{let m;for(let i=0;i<n;i++){t.Time.t+=D.wait/4;m=met()}return m};try{
+   stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));ok(!met()&&!tick(2),'stopped short of it: not at once');ok(tick(3),'still there after '+D.wait+' s: as near as he gets, met');
+   stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));met();t.Time.t+=D.wait*4;ok(!met(),'asked again after a while: a new walk, not at once');
+   stand(d.x+d.nx*(D.near-1),d.y+d.ny*(D.near-1));let m=false;for(let i=0;i<8;i++){t.Time.t+=D.wait/4;stand(P.x+d.ny*D.gain*(i%2?-2:2),P.y+d.nx*D.gain*(i%2?-2:2));L.going.d=d;m=m||met()}ok(!m,'while he still moves: not yet');
+   stand(d.x+d.nx*(D.near+3),d.y+d.ny*(D.near+3));ok(L.gap(d)>0,'further off than '+D.near+' px, walking: px yet to go');tick(4);ok(L.gap(d)===null,'standing still there: no way to its door (met as before, where your army reaches it)');
+   stand(back.x,back.y);met();t.Time.t+=D.wait/4;const was=met();tick(4);D.on=false;let old;try{old=met()}finally{D.on=true}ok(!was&&met()===old,'at its back wall with no way round: as with no door ('+(old?'met there':'not met')+')')}finally{t.Time.t=T0}}
  // ======== walked: from behind it, round to its front, the place opened with your hero at its door
  {const speed=t.CHEAT.speed;try{t.CHEAT.speed=1;stand(back.x-d.nx*24,back.y-d.ny*24);G.paused=false;G.mode='world';t.approach(o);
    ok(G.chase===o&&Math.abs(P.tx-d.x)<.01&&Math.abs(P.ty-d.y)<.01,'tapped from behind it: you make for its door');

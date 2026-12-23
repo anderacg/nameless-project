@@ -33,7 +33,8 @@ class LotDoors{
   /* where your hero stands at lot l's door: {x, y: world px, nx, ny: the way it looks, model: read off its model's own door}. Out
      from it past whatever stands before it within its lot (a market's stalls, a yard's sheds: the last footing that bars its
      way), LOT_DOOR.out px on, or the middle of the room left there before the next thing that bars it (a lane's far side); with
-     less than LOT_DOOR.least px of room before its front (a wall hard by it), or no land, its next side's door or middle (ways).
+     less than LOT_DOOR.least px of room before its front (a wall hard by it, a lane too strait to walk: march.js MARCH_MOVE.slit),
+     or no land, its next side's door or middle (ways).
      Kept on the lot with the footing it was made from (lotFooting: a new one with its picture, its place or the view). null: off,
      a ruin, or no ground to stand on at any side of it (it is met as before, where your army reaches it) */
   static at(t,l){const D=LOT_DOOR;if(!D.on||!t||!l||l.st==='ruined')return null;const F=lotFooting(t,l);if(l._drF===F)return l._dr;l._drF=F;
@@ -45,12 +46,13 @@ class LotDoors{
     return l._dr=null}
   // (your hero on the map: his own man where your army marches man by man, else your point)
   static hero(){const a=marchLive(P),u=a&&a.units.find(u=>u.type==='hero'&&!u.dead);return u?{x:u.x+P.x-a.x,y:u.y+P.y-a.y}:P}
-  /* px your hero has yet to go to stand at door d: nought once he is within LOT_DOOR.reach px of it, or, come within LOT_DOOR.near px
-     of it, has got no nearer for LOT_DOOR.wait s (the map's time): as near as the ground lets him stand (a lane too strait for his
-     body's room, a cart before it). going: the door he makes for, the nearest he has been to it, when he last came nearer and when
-     this was last asked (each frame of his walk there: asked again after a while, a new walk) */
-  static going={d:null,best:Infinity,t:0,seen:0};
+  /* px your hero has yet to go to stand at door d: nought once he is within LOT_DOOR.reach px of it, or stands still within
+     LOT_DOOR.near px of it: as near as the ground lets him (a cart before it, a lane too strait for his body's room). null:
+     standing still further off than that, no way to it (its building is met as before, where your army reaches it: march.js
+     ringReach). Still: not moved LOT_DOOR.gain px for LOT_DOOR.wait s of the map's time. going: the door he makes for, where he
+     last stood, since when, and when this was last asked (each frame of his walk there: asked again after a while, a new walk) */
+  static going={d:null,x:0,y:0,t:0,seen:0};
   static gap(d){const D=LOT_DOOR,N=LotDoors.going,T=Time.t,h=LotDoors.hero(),g=Math.hypot(h.x-d.x,h.y-d.y);
-    if(N.d!==d||g<N.best-D.gain||!(Math.abs(T-N.seen)<D.wait/2)){N.d=d;N.best=g;N.t=T}N.seen=T;
-    return g<=D.reach||g<=D.near&&T-N.t>=D.wait?0:g-D.reach}
+    if(N.d!==d||!(Math.abs(T-N.seen)<D.wait)||Math.hypot(h.x-N.x,h.y-N.y)>=D.gain){N.d=d;N.x=h.x;N.y=h.y;N.t=T}N.seen=T;
+    const still=T-N.t>=D.wait;return g<=D.reach||still&&g<=D.near?0:still?null:g-D.reach}
 }
