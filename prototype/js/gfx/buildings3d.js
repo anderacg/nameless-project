@@ -9,6 +9,10 @@ function cullBy(I){if(typeof I.computeBoundingSphere==='function'){I.computeBoun
    (windowsOf), none where no texel is a window's} */
 // (facesMeshSteps: the same a step at a time, some STEP_TEXELS of its sheet each, a generator (engine/model.js PX.runSteps): gfx/stillbake.js)
 const STEP_TEXELS=1500;
+// (is face f's outline laid so that its mesh would look inward: a round tower's, a roof's; its shadow then starts inside it, and it
+//  stood in its own shade by day: the owner, 2026-12-24, "Why this tower is not the same material or color with wall")
+function facesIn({P,n}){if(!n)return false;const [a,b,c]=P,u=[0,1,2].map(i=>b[i]-a[i]),v=[0,1,2].map(i=>c[i]-a[i]);
+  return(u[1]*v[2]-u[2]*v[1])*n[0]+(u[2]*v[0]-u[0]*v[2])*n[1]+(u[0]*v[1]-u[1]*v[0])*n[2]>1e-9}
 function facesMesh(...a){return PX.runSteps(facesMeshSteps(...a))}
 function* facesMeshSteps(faces,col,at,dress){const T=THREE;
   const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
@@ -20,8 +24,8 @@ function* facesMeshSteps(faces,col,at,dress){const T=THREE;
     D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}if(due(r))yield}
   if(dress)for(const r of rects){dress([r],D,S,H);if(due(r))yield}// (a building's relief and shade: gfx/build3d.js)
   const pos=[],uv=[],idx=[];
-  for(const r of rects){const f=r.f,first=pos.length/3;
-    f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
+  for(const r of rects){const f=r.f,first=pos.length/3,back=facesIn(f);
+    f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)back?idx.push(first,first+i,first+i-1):idx.push(first,first+i-1,first+i)})}
   const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   return{geo,sheet,wm,wins:lit?windowsOf(rects,at,pos):[]}}
@@ -248,11 +252,23 @@ class Walls3D{
   // (a module's mesh: its faces, at a game px two of its picture's each way; its texels as painted where its picture shows that face)
   //  (a cut corner's (aslant) its own parts only, the d's: not the walls it joins for its outline's sake; one with a part fallen
   //   (own: what of it stands, defenceart.js DefenceArt strips') its own mesh, not kept, its texels elsewhere none)
+  //  (a face turned from the picture's front (a round tower's, a cut corner's, a cone's) is painted there half in light and half in shade:
+  //   its stone in one tone here, as the wall's is, what else is on it (a door, snow) as painted: the owner, 2026-12-24, "Why this
+  //   tower is not the same material or color with wall")
+  static turned(f){return(f.cls==='wall'||f.cls==='roof')&&!!f.eu&&Math.abs(f.eu[1])>=.05}
+  // (every material's tones: which of them a colour is painted in, if any)
+  static tones(){
+    if(this.toned)return this.toned;const M=this.toned=new Map();
+    for(const k of PX.MODEL_MAT)for(const [r,g,b] of PX.modelTones(k)){const c=r<<16|g<<8|b;(M.get(c)||M.set(c,new Set()).get(c)).add(k)}
+    return M
+  }
+  // (is a turned face's colour c what else is on it, not its own stone, lit or shaded)
+  static other(f,c){const M=this.tones().get(c);return!!M&&!M.has(f.mat)}
   mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(R.damage&&R.damage.cut(f,Q))return[0,0,0,0];
       if(own&&!own(Math.floor(Q[0]),Math.round(Q[1]),Q[2]))return[0,0,0,0];
-      if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f.source||f)&&D[i*4+3])return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
+      if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f.source||f)&&D[i*4+3]&&(!Walls3D.turned(f.source||f)||Walls3D.other(f,D[i*4]<<16|D[i*4+1]<<8|D[i*4+2])))return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
     const cap=Fort3D.cap(faces);
     const body=Fort3D.batter(faces),parts=R.damage?R.damage.faces(body):Portal3D.faces(R,body);
     const {geo,sheet}=facesMesh(parts,col,(P,f)=>{

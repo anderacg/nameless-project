@@ -18,13 +18,16 @@
    device's second ink against its first; fold: a flown cloth's folds, lit and dark past at of its wave's slope; faces: a cloth's two sides, px each
    stands off its middle and its normal's up and out; turn: rad a planted flag stands off the wind by its seed; veer, veerT: rad it swings
    about that and the seconds of a swing; show: the least share of its width a cloth shows the camera (0: flown as it falls);
+   worn: a carried flag's pole (the owner, 2026-12-24: "Can you reduce the pole size of the flag holding or attached to the unit"): w its
+   thickness of a planted one's, thin the least of it; clear: the px his cloth's foot flies over his shoulders, his pole no longer than
+   that asks; spear: the share a flag spear keeps of what the 2D view draws it longer by;
    thin: the least a pole is across, of its own px; held: a flag spear in a marcher's hand, lean rad forward, grip the share of it under
    his hand, head px its cloth hangs under its point */
 const FLAGS3D={on:true,frames:8,beat:.11,
   pole:{r:.5,sides:6,foot:3,knob:[[0,.6],[.5,1],[1.3,.8],[2,.1]],head:[[0,.55],[.6,.85],[3,.05]],bar:.7},
   wave:{amp:1.5,waves:1.1,sag:1.2,lift:.35},swing:.9,
   shade:{top:0xf4f1ee,field:0xdcd8d4,foot:0xb6b0ab,ink2:0xc8bca8},fold:{at:.45,lit:1.08,dark:.84},faces:[.03,.94,.34],
-  turn:.45,veer:.16,veerT:5.5,show:.55,thin:.8,held:{lean:.5,grip:.3,head:4}};
+  turn:.45,veer:.16,veerT:5.5,show:.55,thin:.8,worn:{w:.55,thin:.45,clear:5,spear:.5},held:{lean:.5,grip:.3,head:4}};
 
 // A flag's parts, each about its own hanging point: a pole from its foot, a cloth from its top corner at the pole (+X its fly).
 class FlagModel3D extends TimberModel3D{
@@ -110,7 +113,11 @@ class Flags3D extends PropInstances3D{
     return Math.atan2(-(p*rz+q*rx),p*rx-q*rz)
   }
   // (a pole's part, never thinner than FLAGS3D.thin of itself: a map marcher's is half a px across, lost between the picture's px)
-  post(key,x,y,z,k,a){this.add(key,x,y,z,Math.max(k,FLAGS3D.thin),a,k)}
+  post(key,x,y,z,k,a,w=Math.max(k,FLAGS3D.thin)){this.add(key,x,y,z,w,a,k)}
+  // (how thick a carried flag's pole is, its man k px a px)
+  static worn(k){const W=FLAGS3D.worn;return Math.max(k*W.w,W.thin)}
+  // (how tall a back flag's pole stands, its cloth ch px)
+  static back(Q,ch,hung){const {h,up}=Q.back;return Math.min(h,Math.ceil(up+1+(hung?1+FLAGS3D.pole.bar:0)+ch+FLAGS3D.worn.clear))}
   // (a cloth of shape s, its top corner hung at (x, y, z), k px a px, flown to a)
   cloth(s,col,x,y,z,k,a){
     const c=this.ink(col),K=s.keys[this.f]||(s.keys[this.f]=[0,1,2].map(p=>p+'|'+s.key+'|'+this.f));
@@ -131,13 +138,13 @@ class Flags3D extends PropInstances3D{
     this.add('bar|'+Q.hang.w,x,up,z,k,a,k);
     this.cloth(this.shape(b,Q,true),b.col,x,up-FLAGS3D.pole.bar*k,z,k,a)
   }
-  // (a flag at a man's back, his shoulders at (x, y, z), he k px a px and facing dir: its pole up from under them (Q.back), a
+  // (a flag at a man's back, his shoulders at (x, y, z), he k px a px and facing dir: its pole up from under them (Q.back, back), a
   //  realm's banner hung from a crossbar (Q.hang), any other flown behind him; the px its top stands over his shoulders)
   carry(b,Q,x,y,z,k,dir){
-    const {h,up}=Q.back,a=this.shown(Math.PI-dir),y0=y-up*k,hung=b.k==='banner'&&Q.hang.on;
-    this.post('pole|'+h,x,y0,z,k,a);
+    const {up}=Q.back,a=this.shown(Math.PI-dir),y0=y-up*k,hung=b.k==='banner'&&Q.hang.on,s=this.shape(b,Q,hung),h=Flags3D.back(Q,s.S.ch,hung);
+    this.post('pole|'+h,x,y0,z,k,a,Flags3D.worn(k));
     if(hung)this.add('bar|'+Q.hang.w,x,y0+(h-1)*k,z,k,a,k);
-    this.cloth(this.shape(b,Q,hung),b.col,x,y0+(h-1)*k-(hung?FLAGS3D.pole.bar*k:0),z,k,a);
+    this.cloth(s,b.col,x,y0+(h-1)*k-(hung?FLAGS3D.pole.bar*k:0),z,k,a);
     return(h-up+2)*k
   }
   // (a flag on a spear of its own, len px long, in a marcher's hand at (x, y, z): leaned forward, its cloth under its head and
@@ -145,7 +152,7 @@ class Flags3D extends PropInstances3D{
   hold(b,Q,x,y,z,k,dir,len,foot=null){
     // (foot: it stands on the ground there, upright, his hand on it: rig3d.js plant)
     const H=FLAGS3D.held,lean=foot==null?H.lean:0,y0=y;if(foot!=null)y=foot+len*H.grip*k;
-    const a=Math.PI-dir,up=len*(1-H.grip),c=Math.cos(lean),s=Math.sin(lean),at=(up-H.head)*k,w=Math.max(k,FLAGS3D.thin);
+    const a=Math.PI-dir,up=len*(1-H.grip),c=Math.cos(lean),s=Math.sin(lean),at=(up-H.head)*k,w=Flags3D.worn(k);
     this.matrix.makeRotationY(a).multiply(this.tilt.makeRotationZ(lean)).scale(this.scale.set(w,k,w)).setPosition(x,y,z);
     this.put('spear|'+len);
     this.cloth(this.shape(b,Q),b.col,x+Math.cos(dir)*s*at,y+c*at,z+Math.sin(dir)*s*at,k,this.shown(a));
