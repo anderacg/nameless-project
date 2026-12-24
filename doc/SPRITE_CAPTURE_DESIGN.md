@@ -1,6 +1,6 @@
 # 2D pictures captured from the 3D models: design
 
-Status: **wave 1 built, off as shipped** (2026-12-23). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. **People redone 2026-12-24** (the owner: "Fix people"; §5 "People made stouter"). Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
+Status: **waves 1, 2 and 5 built, off as shipped** (people and beasts 2026-12-23; buildings and trees 2026-12-24, §7). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. **People redone 2026-12-24** (the owner: "Fix people"; §5 "People made stouter"). Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
 
 The owner, 2026-12-23: "For 2d, why dont we just capture 3d models and turn into 2d?" and "we can just use everything in 3d and captured in 2d".
 
@@ -51,7 +51,7 @@ Not covered, so still sprites: any figure another painter draws (corpses, the pi
 
 `BakeView.shot(jobs)` knows nothing of soldiers. A job is `{stand(view, x, y), done(pic), wide}`: `stand` puts the job's model in the view's scene with its foot at `(x, y)` and returns whether it could; `done` is handed the cut picture (`pic.ax`, `pic.ay`: its foot in it; `pic.res`: its px a figure px; `pic.edge`: it ran out of its cell). `BakeCache` keeps any picture by a key. A later wave adds its own kind of job and its own "who asks" function beside `marcher` and `fighter`; the budget, the readback, the cut, the rim and the cache are shared.
 
-What a later wave must add of its own: a cell size for big things (a building is far wider than 96 figure px: its own sheet, or the wide path made general), and its own light if the 2D art it replaces is lit otherwise.
+What stands still (a building, a tree) has a job of its own, `StillJob` (§7): any size, packed in rows on the same sheet through `BakeView.expose`, in its own light.
 
 ## 5. What was found
 
@@ -98,14 +98,25 @@ Measured in headless Chromium with software graphics on 4 cores, where the whole
 
 ## 7. Later waves
 
-Not started. Each is a new kind of job on the same core (§4).
+### Buildings and trees (waves 2 and 5, built 2026-12-24; the owner: "Ok go for the buildings and trees")
+
+`gfx/stillbake.js` (`STILL_BAKE`, `StillJob`, `Stills`). One picture each, no frames, taken after the figures that wait, in the same share of the frame, under the same switch.
+
+- **A building** is the 3D view's mesh of its model, seen by a camera that lays the ground at half depth and keeps a height a px, as the painted picture does. So its picture fits the painted one's own frame px for px, and the flag, door, chimney smoke, lit windows, shadow, footing and pointer all stay as they are. It keeps the painted heights, not the 3D view's taller ones. It also has the yard's hedges, gardens and trees (`px.D`), which the 3D view leaves out. A burnt house is charred as before; a frost house lies under snow.
+- **A tree** is the 3D forest's model of its kind, as tall as the painted one, on the same foot, swaying with the wind. Six looks a kind. No rim. Where nearer ground hides part of a painted tree, the capture is cut too (`cutUp`, `Stills.hide`). On a battle's own field it is taken as sharp as the men there; the field's cone "pine" is taken of the fir.
+- **Cost** (this container, no graphics chip): a village 62 pictures, .24 MB, 1 to 3 ms each. A building's model is made in steps, most under 12 ms; a city's great hall has one first step of 40 ms or so, once.
+- **Still painted:** town walls and towers, sites (camps, ruins, outposts), a building going up, bushes, stumps and boulders, the far zoomed-out map, and a battle's woods seen from far off.
+
+### What is left
+
+Each is a new kind of job on the same core (§4).
 
 | Wave | What | Notes |
 |---|---|---|
-| 2 | Buildings and shops | `engine/buildmodels.js` and the culture files; today's 2D pictures are drawn from the same data by `gfx/structures.js`. Big: needs its own cell size. One picture each, no frames. |
+| 2 | Town walls and towers | The buildings are built (above); the walls are drawn in pieces by `gfx/defenceart.js`. |
 | 3 | Sites and camps | Hideouts, ruins, tents, fires (`world/sites.js`, `campsite.js`). |
 | 4 | Props | Carts, crates, fences, siege engines. |
-| 5 | Trees and plants | Very many on screen; a few pictures each, shared. Check first where the 2D view draws them: what its workers paint into the ground's tiles cannot be a capture. |
+| 5 | Bushes and stones | The trees are built (above). What the workers paint into the ground's tiles cannot be a capture. |
 | 6 | Animals of the wild | The beasts' code already goes through the core (`Beasts3D`): mostly "who asks". |
 | 7 | Effects | Flames, arrows, blood: animated and lit; likely the last to be worth it. |
 
@@ -123,4 +134,5 @@ Not started. Each is a new kind of job on the same core (§4).
 - `prototype/js/gfx/spritebake.js`: `SPRITE_BAKE` (the one table), `Lib3D`, `BakeView`, `BakeCache`, `BakeStore`, `BakeUnits`, `BakedFigure`, `SpriteBake`.
 - `gfx/marchdraw.js` (`drawMarcherAt`, `drawMountAt`, `wadeDraw`, `drawWading`), `gfx/render.js` (`drawUnitAt`, `drawUnitBaked`, `drawDownBaked`), `main.js` (`paintIdle`).
 - `gfx/unit3d.js`: `UnitStore`'s rows can be given, `Units3D#torch` and `Units3D#wears` are methods of their own so the bake can change them. `gfx/world3d.js`: the library is fetched through `Lib3D`. The 3D view is unchanged.
-- `prototype/tests/spritebake.js`: 30 checks.
+- `gfx/stillbake.js`: `STILL_BAKE`, `StillJob`, `Stills`, `STILL_GLSL`. Asked by `gfx/structures.js` (`drawLot`), `gfx/worldterrain.js` (`stillTree`), `gfx/render.js` (`drawProp`) and `gfx/sprites.js` (`drawObstacle`). `gfx/buildings3d.js`: `modelMeshSteps`, `facesMeshSteps` (the same meshes, a step at a time).
+- `prototype/tests/spritebake.js`: 30 checks. `prototype/tests/stillbake.js`: 19 checks.

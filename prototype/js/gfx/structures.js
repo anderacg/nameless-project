@@ -47,7 +47,7 @@ function lotPicBox(t,l){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l
 function lotPicHit(t,l,wx,wy){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),sl=LOT_PICK.slack;if(wx<bx-sl||wy<by-sl||wx>=bx+bn+sl||wy>=by+bn+sl)return false;
   const s=lotSprite(t,l),w=s.width,h=s.height,q=w/bn,A=lotAlpha(s),r=Math.ceil(sl*q),cx=Math.floor((wx-bx)*q),cy=Math.floor((wy-by)*q);
   for(let y=Math.max(0,cy-r);y<=Math.min(h-1,cy+r);y++)for(let x=Math.max(0,cx-r);x<=Math.min(w-1,cx+r);x++)if(A[y*w+x])return true;return false}
-function drawLot(t,l,s,X,Y,n){const r=sceneRes(),N=s.width;n=n||N;if(r>1&&s._f&&s._fr===r&&(n===N||s._f.width===n*r))ctx.drawImage(s._f,X,Y,n,n);else ctx.drawImage(s,X,Y,n,n)}
+function drawLot(t,l,s,X,Y,n){const r=sceneRes(),N=s.width;n=n||N;const c=r>1&&s._f&&s._fr===r?Stills.house(t,l,s,n):null;/* (its picture taken of its 3D model: gfx/stillbake.js) */if(c)ctx.drawImage(c,X,Y,n,n);else if(r>1&&s._f&&s._fr===r&&(n===N||s._f.width===n*r))ctx.drawImage(s._f,X,Y,n,n);else ctx.drawImage(s,X,Y,n,n)}
 // (a picture taken down to k of its size, for what reads game px (the depth overdraw, the shadows): kept on it)
 const scaledPic=(s,k)=>k===1||!s?s:(s._k&&s._kk===k?s._k:(s._kk=k,s._k=mkc(Math.max(1,Math.round(s.width*k)),Math.max(1,Math.round(s.height*k)),g=>{g.imageSmoothingEnabled=false;g.drawImage(s,0,0,s.width*k,s.height*k)})));
 /* a building's rotors over its picture at (X, Y), its corner (the owner, 2026-11-08: "draw mills separately from the building to

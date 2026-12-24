@@ -85,6 +85,10 @@ function* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,WB){
     for(let y=Math.max(0,sy0);y<Math.min(WB.H2,sy0+h0)&&!any;y++)for(let x=Math.max(0,sx0);x<Math.min(W2,sx0+w0);x++)if(D[y*W2+x]>lim){any=true;break}
     if(!any)return img;const c=mkcv(w0,h0),g=c.getContext('2d');g.drawImage(img,0,0);const d=g.getImageData(0,0,w0,h0),A=d.data;
     for(let y=0;y<h0;y++){const yy=sy0+y;if(yy<0||yy>=WB.H2)continue;for(let x=0;x<w0;x++){const xx=sx0+x;if(xx>=0&&xx<W2&&D[yy*W2+xx]>lim)A[(y*w0+x)*4+3]=0}}g.putImageData(d,0,0);return c};
+  // (the same for a tree's picture taken of its 3D model, another shape (stillTree): how far up its foot each column from -R to R px of
+  //  it is hidden; null: nowhere)
+  const cutUp=(o,jx,jy)=>{const R=o.img.width,sy=jy-WB.lfAt(jx,jy)-Y*r,lim=jy-Y*r+r,D=WB.DEPF,W2=WB.W2,up=[];let any=false;
+    for(let i=-R;i<=R;i++){const x=jx-X*r+i;let u=0;if(x>=0&&x<W2)for(let y=Math.max(0,sy-o.ay-4);y<=Math.min(WB.H2-1,sy);y++)if(D[y*W2+x]>lim){u=sy-y+1;any=true;break}up.push(u)}return any?up:null};
   const pickOf=(mix,h)=>{let tot=0,sp=null;for(const q in mix)tot+=mix[q];let q=h*tot;for(const k in mix){sp=k;if((q-=mix[k])<0)break}return sp};
   const CVp=caveRocks(X,Y,w,h);
   // Another suspended chunk can change the shared sprite material between steps.
@@ -100,7 +104,7 @@ function* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,WB){
       const bush=pal=>put(FL.bushPic(v,pal),'bush',false,{plant:{v,pal,snow:FL.cap}});
       const tree=size=>{
         const sp=pickOf(mix[zone],hs(fx,fy,405)),snow=cl==='frost'||e>=WORLD_TERRAIN.snow-3;
-        put(FL.treePic(sp,v%6,size,snow),'tree',false,{tree:{sp,v:v%6,snow}})
+        const o=FL.treePic(sp,v%6,size,snow),T={sp,v:v%6,snow},n=out.length;put(o,'tree',false,{tree:T});if(out.length>n&&out[n].s!==o.img){const up=cutUp(o,jx,jy);if(up)T.cut=up}
       };
       look(cl);let q=q0;
       // (the swamp's pools, the lab's: lily pads on them, reeds round their edges)
@@ -280,12 +284,16 @@ function terrainEnts(ents,cam){const r=sceneRes();if(!TGRASS.stand)Wind.read(cam
   //  context saved round it: liftDraw)
   //  (a flat one laid into the chunk's picture (bake) is drawn with it; each other's entry made once and kept with it, the camera read
   //  as it draws: TER_CAM)
-  const px0=cam.x,px1=cam.x+VW;TER_CAM=cam;
+  const wide=SpriteBake.live()?STILL_BAKE.trees.pad:0,px0=cam.x-wide,px1=cam.x+VW+wide;TER_CAM=cam;
   for(const c of recs)for(const p of c.props){if(p.bake)continue;const X=p.x-p.ax/r,Y=p.y-p.ay/r;if(X>px1||X+p.s.width/r<px0||p.y<y0||Y>y1||!vs(p.x,p.y))continue;if(vs(p.x,p.y)===2)Leaves.seen(p);// (a tree in your sight may let a leaf go: gfx/wind.js)
     ents.push(p._e&&p._e.r===r?p._e:(p._e=propEnt(p,r)))}}
 let TER_CAM={x:0,y:0};
+// (a tree's picture taken of its 3D model (gfx/stillbake.js) in its painted one's place, on the same foot, cut where that one is:
+//  false, none to draw)
+function stillTree(p,r,L){let k=Stills.tree(p.tree,p.ay);if(!k)return false;if(p.tree.cut){if(p._sk!==k){p._sk=k;p._sc=Stills.hide(k,p.tree.cut)}k=p._sc}const c=TER_CAM,sx=Math.round((p.x-k.ax/r-c.x)*r)/r,sy=Math.round((p.y-k.ay/r-c.y)*r)/r;
+  Wind.lay(k,sx,sy-L,k.width/r,k.height/r,r,Wind.shift(p));depthPic(terrainHalf(k,r),sx,sy,k.ay/r,true);return true}
 // (a prop's entry among what stands: drawn at its lift by fl (liftDraw), what is not flat in the depth's pictures)
-function propEnt(p,r){const X=p.x-p.ax/r,Y=p.y-p.ay/r,w=p.s.width/r,h=p.s.height/r,fl=L=>{const c=TER_CAM,sx=Math.round((X-c.x)*r)/r,sy=Math.round((Y-c.y)*r)/r;Wind.lay(p.s,sx,sy-L,w,h,r,p.low?0:Wind.shift(p));if(!p.low)depthPic(terrainHalf(p.s,r),sx,sy,p.ay/r,true)};// (its crown by the wind: gfx/wind.js)
+function propEnt(p,r){const X=p.x-p.ax/r,Y=p.y-p.ay/r,w=p.s.width/r,h=p.s.height/r,fl=L=>{if(p.tree&&stillTree(p,r,L))return;const c=TER_CAM,sx=Math.round((X-c.x)*r)/r,sy=Math.round((Y-c.y)*r)/r;Wind.lay(p.s,sx,sy-L,w,h,r,p.low?0:Wind.shift(p));if(!p.low)depthPic(terrainHalf(p.s,r),sx,sy,p.ay/r,true)};// (its crown by the wind: gfx/wind.js)
   return {st:true,x:p.x,y:p.y,r,fl,f:()=>fl(0)}}
 
 // (how deep the tundra's snow lies in its drifts at fine px (fx, fy), 0 to 1, eased: the open frost's ground, its grass clumps thinned under it)
