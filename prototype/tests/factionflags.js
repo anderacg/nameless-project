@@ -19,6 +19,11 @@ Kit.suite(({ok})=>{
  z.owner='player';{const b=check(z);ok(!b.length&&want(z).dev===t.armyFlag().dev,'a holding of yours: your flag, its colour and its device'+(b.length?': '+b.join('; '):''))}
  {const a=t.watchArmy(z);z.owner=o0;ok(is(a.banner(),want(z)),'its holder changed, its men fly the new one\'s at once')}
  z.owner=null;{const b=check(z);ok(!b.length&&want(z).dev===null,'a free holding\'s men: grey, no device, never the bandits\' rag'+(b.length?': '+b.join('; '):''))}z.owner=o0;
+ // ---- in a real fight: its guards attacked where they stand, a realm's and free folk's
+ {const GF=t.GuardFigure,TW=t.TownWatch,L=held.filter(z=>z.lots&&t.wallOf(z)<=0&&(z.gar|0)>3&&z.owner!==t.P.fac).slice(0,2),far=[];let n=0;
+  L.forEach((z,i)=>{const o=z.owner;if(i)z.owner=null;try{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.encCool=0;Kit.goTo(z.x+12,z.y+30);TW.of.clear();for(let k=0;k<6;k++)TW.step(.1);const f=GF.all().find(f=>f.t===z);if(!f){far.push(z.name+' no guard out');return}
+    t.GuardTalk.attack(f);if(!t.B)t.startBattle({enemies:G.enc.list});const w=want(z);for(const u of t.B.units.filter(u=>u.team!==0)){n++;if(u.worldTint!==w.col||!is(u.sourceArmy.banner(),w))far.push(z.name+' '+u.worldTint+' '+JSON.stringify(u.sourceArmy.banner()))}}finally{if(t.B)t.BattleSetup.undo();G.mode='world';G.enc=null;z.owner=o}});
+  ok(L.length===2&&n>1&&!far.length,'attacked at their posts, a realm\'s guards and free folk\'s fight in their own colours under their own flag ('+n+' men)'+(far.length?': '+far.slice(0,3).join('; '):''))}
  // ---- on the map: the men of a watch march for it
  {const TW=t.TownWatch,s=held.find(z=>z.lots&&t.wallOf(z)<=0&&(z.gar|0)>3);Kit.goTo(s.x+12,s.y+30);TW.of.clear();for(let i=0;i<4;i++)TW.step(.1);const w=TW.of.get(s);ok(w&&is(w.o.banner(),want(s)),'the watch in the streets of '+s.name+' marches under it')}
  // ---- an outpost
