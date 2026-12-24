@@ -174,11 +174,11 @@ function run(r){
   // ---- every place a flag flies has the one flag (the owner, 2026-12-24: "Make sure that all flags are correctly generated or in the correct new models. I saw a weird big green flag in bandit camps")
   {const L=['goblins','bandits','bog'].map(b=>Object.assign(Object.create((b==='goblins'?GoblinCamp:Hideout).prototype),{type:b==='goblins'?'goblins':'hideout',band:b,seed:7,x:800,y:800,tx:50,ty:50})),cv=L.map(s=>lairSprite(s,'grass'));
    r.ok(cv.every(c=>c.flag&&c.gr&&!c.rest)&&new Set(L.map(s=>s.flag().col)).size===3&&L.every(s=>s.flag().k==='rag'),'a dug-in lair flies its band\'s own flag at its mark, none painted on it: '+L.map(s=>s.band+' '+s.flag().col));}
-  {const w0=TOWN_WALL.on;TOWN_WALL.on=true;WorldArt.ensure();const t=TOWNS.find(t=>!t.gone&&TownWall.of(t)&&TownWall.art(t,TownWall.of(t)).some(q=>q.fly)),got=[],was=World3D.flagAt,dr=window.drawFlag;let drawn=0;
-   try{World3D.flagAt=(...a)=>(got.push(a),true);window.drawFlag=()=>drawn++;const q=TownWall.art(t,TownWall.of(t)).filter(q=>q.fly);for(const p of q)TownWall.flag(p,{x:0,y:0});
+  {const w0=TOWN_WALL.on;TOWN_WALL.on=true;WorldArt.ensure();const t=TOWNS.find(t=>!t.gone&&TownWall.of(t)&&TownWall.art(t,TownWall.of(t)).some(q=>q.fly)),got=[],was=World3D.flagAt,wf=World3D.flag;let drawn=0;
+   try{World3D.flagAt=(...a)=>(got.push(a),true);World3D.flag=()=>(drawn++,true);const q=TownWall.art(t,TownWall.of(t)).filter(q=>q.fly);for(const p of q)TownWall.flag(p,{x:0,y:0});
     r.ok(got.length===q.length&&!drawn&&q.every((p,i)=>!p.solid&&got[i][0].dev===facDev(t.owner)&&got[i][5]===HOLD_FLAG.pole&&got[i][6]===p.up+p.fly.z&&p.fly.z>8),'a tower\'s flag a model on its top, its holder\'s, a hall\'s size: '+t.name+' '+q.length);
     World3D.flagAt=()=>false;TownWall.flag(q[0],{x:0,y:0});r.ok(drawn===1,'in the 2D view flown as a hall\'s')}
-   finally{World3D.flagAt=was;window.drawFlag=dr;TOWN_WALL.on=w0}}
+   finally{World3D.flagAt=was;World3D.flag=wf;TOWN_WALL.on=w0}}
   {const B0=B,S=SKILL_FX.banner,b=[{x:100,y:50,team:0,t:9,dur:10},{x:200,y:50,team:1,t:9,dur:10}],put=[],G={stand:(...a)=>put.push(a)};
    try{B={banners:b};for(const q of b)BANNER_AT.set(q,performance.now()/1000-1);warBanners3D(G,(x,y)=>[x,0,y,1]);FLAGS3D.on=false;warBanners3D(G,(x,y)=>[x,0,y,1]);FLAGS3D.on=true;
     r.ok(put.length===2&&put[0][0].col!==put[1][0].col&&put[0][0].dev===armyFlag().dev&&put.every(p=>p[2]===S.h&&Math.abs(p[4])<S.h),'a War Banner each side a model in its colour, yours with your device')}

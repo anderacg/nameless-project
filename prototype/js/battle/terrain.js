@@ -1216,15 +1216,23 @@ class FieldWays{
 // between them (steerTo: a city's ring on the map, 2026-12-06: 130 men under a wall searched 5 million cells a second, nine in
 // ten of the searches given up at the field's limit)
 const ROUTE_UNIT={every:.5,min:.25,reach:10,r:3,clear:.5,half:24,n:0,lead:40,wait:3,big:9,cells:2e5};
-// (a soldier's grid: big, mounted or foot; s: his stats)
-const routeWho=s=>s.big?'big':s.mounted?'mounted':'foot';
+// (a soldier's kind of ground: big, mounted or foot; s: his stats)
+const groundWho=s=>s.big?'big':s.mounted?'mounted':'foot';
+/* who keeps out of deep water (the owner, 2026-12-24: "Make sure some units or siege weapons cannot cross the water"): men in heavy
+   armour, on foot or on a horse, as on the map (map.js heroSwims); a bear, a troll and the light wade as ever. T.wet: the cells shut
+   to them, a fight on the map's (worldbattle.js worldGrid: water waist deep or more; ringworks.js: a moat), none on a field of its
+   own, whose fords are fords. They go by a bridge, a ford, a bank or the dry way round (their own grids, T.route's heavy and
+   heavyRider); one who stands in it as the fight begins walks out; one broken or called off throws down what drags him and goes through */
+const deepShy=s=>!s.big&&!s.beast&&tagsOf(s).includes('heavy');
+// (a soldier's grid; and a group's, below: its heavy men's when they are half of it)
+const routeWho=s=>typeof B!=='undefined'&&B&&B.terrain&&B.terrain.wet&&deepShy(s)?s.mounted?'heavyRider':'heavy':groundWho(s);
 // (the half-width a soldier's straight way keeps clear: PATHS.clear, his body's half (battle.js bodyOf; a big one's ROUTE_UNIT.big; on the map's
 // battles × the sprite's scale, as roomOf), the room he keeps off rock, water, walls and cliffs (route.js routeNeed); else ROUTE_UNIT.r)
 const routeBody=u=>PATHS.clear?(u.s.big?ROUTE_UNIT.big:bodyOf(u)/2)*(B&&B.world?WORLD_BATTLE.sprite:1):ROUTE_UNIT.r;
 // (the room a soldier's search keeps: his body's half with PATHS.clear, else none (route.js routePath need))
 const routeNeedOf=u=>PATHS.clear?routeBody(u):0;
 // (a group's grid: its slowest kind's: a big one's, else riders' when most ride)
-const groupWho=m=>m.some(u=>u.s.big)?'big':m.filter(u=>u.s.mounted).length*2>m.length?'mounted':'foot';
+const groupWho=m=>{if(m.some(u=>u.s.big))return'big';const r=m.filter(u=>u.s.mounted).length*2>m.length,T=B&&B.terrain;return T&&T.wet&&m.filter(u=>deepShy(u.s)).length*2>=m.length?r?'heavyRider':'heavy':r?'mounted':'foot'};
 // (the way a soldier goes on ground that blocks, as a unit vector (steerDir); an advancing group's place walking on (wayOn): reused)
 const STEER=[0,0];
 const WAYON=[0,0];
@@ -1244,9 +1252,10 @@ class TerrainRoutes{
     const T=this.T;
     if(top==null){top=T.rows?T.rows[0]:FIELD_EDGE.top;bot=T.rows?T.rows[1]:BH-FIELD_EDGE.bot}const cs=T.cs,C=T.C,R=T.R,N=C*R,wade=T.wade??TERRAIN.wade,so=new Uint8Array(N),ps=new Uint8Array(N);
     for(let i=0;i<N;i++){const k=T.kind[i],Gd=TGROUND[k];if(Gd&&Gd.solid||k===TKIND.deep&&!wade||T.built&&T.built[i]===1)so[i]=1;else ps[i]=1}
-    T.wade=wade;T.rows=[top,bot];T.solid=so;T.blocky=!!(T.wall&&T.wall.some(v=>v))||so.includes(1)||!!T.steep;T.step={cs,C,R,cost:ps,wall:T.wall||new Uint8Array(N)};
+    T.wade=wade;T.rows=[top,bot];T.solid=so;const wet=T.wet&&T.wet.includes(1)?T.wet:T.wet=null;T.blocky=!!(T.wall&&T.wall.some(v=>v))||so.includes(1)||!!T.steep||!!wet;T.step={cs,C,R,cost:ps,wall:T.wall||new Uint8Array(N)};
     const shut=g=>{for(let r=0;r<R;r++)if((r+1)*cs<=top||r*cs>=bot)g.cost.fill(0,r*C,r*C+C);return g};
-    T.route={foot:shut(routeGridOf(T,{deep:!wade,who:'foot'})),mounted:shut(routeGridOf(T,{deep:!wade,who:'mounted'})),big:shut(routeGridOf(T,{deep:!wade,who:'big'}))};return T}
+    T.route={foot:shut(routeGridOf(T,{deep:!wade,who:'foot'})),mounted:shut(routeGridOf(T,{deep:!wade,who:'mounted'})),big:shut(routeGridOf(T,{deep:!wade,who:'big'}))};
+    if(wet){T.stepDry={...T.step,cost:ps.map((v,i)=>wet[i]?0:v)};T.route.heavy=shut(routeGridOf(T,{deep:!wade,who:'foot',shut:wet}));T.route.heavyRider=shut(routeGridOf(T,{deep:!wade,who:'mounted',shut:wet}))}return T}
   // (may one step straight from (ax,ay) to (bx,by): no cell entered that no one may enter, no cliff crossed its blocked way, no
   // corner cut; one standing in such a cell steps out freely)
   stepOk(ax,ay,bx,by){const T=this.T,i=tIx(T,ax,ay);return i===tIx(T,bx,by)||T.solid[i]===1||routeWalk(T.step,ax,ay,bx,by,255)}
@@ -1260,6 +1269,7 @@ class TerrainRoutes{
   ownStep(u){u.oX=u.x;u.oY=u.y;u.oT=B.t}
   holdOk(u,ax,ay,x,y){
     const T=this.T;
+    if(T.wet&&deepShy(u.s)&&!u.rout&&!withdrawing(u)&&!T.wet[tIx(T,ax,ay)]&&!routeWalk(T.stepDry,ax,ay,x,y,255)&&T.solid[tIx(T,ax,ay)]!==1)return false;// (a heavy man at the water's edge: deepShy)
     return this.stepOk(ax,ay,x,y)&&(T.solid[tIx(T,ax,ay)]===1||this.stepOk(x,y,ax,ay)||u.rout||withdrawing(u)||u.hero&&MANUAL_HERO||u.oT===B.t&&!this.stepOk(u.oX,u.oY,ax,ay))}
   hold(was){
     const room=PATHS.slide&&PATHS.clear;

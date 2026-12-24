@@ -160,8 +160,9 @@ function gradedAt(x,y){const t=terrAt(x,y);return t===T_FORD||t===T_ROAD||typeof
 function riseAt(x,y,hx,hy,J=GRADE){if(!(hx||hy)||!WM||typeof atlasHeight!=='function'||gradedAt(x,y))return 0;const F=atlasHeight(WM);return F(x+hx*J.ahead,y+hy*J.ahead)-F(x-hx*J.back,y-hy*J.back)}
 function headingRise(x,y,tx,ty){if(tx==null||ty==null)return 0;const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy);return l<1?0:riseAt(x,y,dx/l,dy/l)}
 function gradeMul(r,W=LAB_WALK){const [a,b,c]=GRADE.rise,u=Math.abs(r),s=r>0?W.up:W.down,t=r>0?W.steep:W.steepDown;return u<=a?1:u<b?1+(s-1)*(u-a)/(b-a):u<c?s+(t-s)*(u-b)/(c-b):t}
-function heroSwims(){if(typeof P==='undefined'||!P)return true;if(P.bsta!=null&&P.bsta<=0)return false;let h=0,n=0;
-  for(const k in P.troops||{}){const c=P.troops[k];if(!(c>0))continue;n+=c;if(ST[k]&&tagsOf(ST[k]).includes('heavy'))h+=c}return !(n&&h/n>=.5)}
+function heroSwims(){if(typeof P==='undefined'||!P)return true;return !(P.bsta!=null&&P.bsta<=0)&&armySwims(P)}
+// (an army's: a lord's too, brains.js LordBrain)
+function armySwims(o){let h=0,n=0;const T=o.tc||o.troops||{};for(const k in T){const c=T[k];if(!(c>0))continue;n+=c;if(ST[k]&&tagsOf(ST[k]).includes('heavy'))h+=c}return !(n&&h/n>=.5)}
 const walkAt=(x,y)=>{const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);return tx>=0&&ty>=0&&tx<MW&&ty<MH&&walkTile(ty*MW+tx)};
 const CLIMMUL={grass:1,frost:.85,desert:.88,swamp:.75};
 const tAt=(tx,ty)=>(tx<0||ty<0||tx>=MW||ty>=MH)?T_WATER:tiles[ty*MW+tx];

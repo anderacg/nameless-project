@@ -2,6 +2,8 @@
 
 Status: **stage 1 built** (2026-12-15: the bed, R1, and the bridges' ramp ends, B1; the owner: "Ok go"). Stages 2 to 4 are design only. The hump on a stone bridge and the route (§7, 3 and 4) still wait on the owner. First written 2026-12-15 (the owner: "Can you plan on how the road should be built more realistic? The same goes for bridges").
 
+**The surface, looked at again 2026-12-24** (the owner: "Recheck road textures"): soft tones along the road, loose stones by material, no knobs where a line stepped back on itself; still no wheel ruts. `wayRoad`, `dropRoadSpurs`; suite `roadlook`.
+
 **Readers:** the owner, and the agents who will build it in the stages of §6.
 
 **Words used here:**

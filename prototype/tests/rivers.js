@@ -52,6 +52,15 @@ try{
  say('nav',nav+' navigable rivers ('+rap+' rapids): navigable from where they are 2 wide to their end, but at their rapids; streams never');
  ok(deltas.length&&deltas.every(d=>d[2]>=8&&d[2]<=16),deltas.length+' deltas, their mouths fanning over 8-16 tiles ('+deltas.map(d=>d[0]+' '+(d[1]+1)+' channels over '+d[2]).join('; ')+')');
  say('brook','every brook ends in water: it runs on into another brook or into water (a stream, river, lake or the sea)');
+ // the streams as one net (worldgen.js GEN_STREAM, genStreams; the owner, 2026-12-24: "Make it realistic streams that link to another
+ // water sources"): done, it finds nothing more to do; no stream shorter than side tiles but out of still water; it moves the flow alone
+ {const again=[],stub=[],moved=[];let heads=0,fromWater=0;for(const [n,m] of worlds){const F=m.flow.slice(),h=[m.kind,m.river,m.elev,m.feat].map(a=>a.slice());
+   for(let i=0;i<F.length;i++){if(!t.genBrook(m,i)||t.genFed(m,i))continue;heads++;let lake=false;for(let k=0;k<8;k++){const j=t.genStep(m,i,k);if(j>=0&&m.kind[j]===t.T_WATER)lake=true}if(lake){fromWater++;continue}
+    let s=0,q=i;while(q>=0&&t.genBrook(m,q)&&s<99){s++;q=t.genStep(m,q,m.flow[q]>>5)}if(s<t.GEN_STREAM.side)stub.push(n+' '+(i%m.w)+','+((i/m.w)|0)+' '+s)}
+   const d=t.genStreamPass(m,hold.get(m));if(Object.values(d).some(v=>v))again.push(n+' '+JSON.stringify(d));if([m.kind,m.river,m.elev,m.feat].some((a,k)=>a.some((v,i)=>v!==h[k][i])))moved.push(n);m.flow.set(F)}
+  ok(!again.length,'the streams joined, their ponds and lakes tied in: a second pass changes nothing'+(again.length?': '+again.join('; '):''));
+  ok(!stub.length&&fromWater>50,heads+' streams rise, '+fromWater+' of them out of a pond, a lake or a river; no stub of under '+t.GEN_STREAM.side+' tiles on dry land'+(stub.length?': '+stub.slice(0,5).join('; '):''));
+  ok(!moved.length,'joining them moves the flow alone, no land, river or height'+(moved.length?': '+moved.join(', '):''))}
  // the rivers' check (genRiverCheck) as stage 4 leaves Normal 1: nothing wrong, then a brook made to end dry on open land found
  {const row=t.GEN_STAGES.find(s=>s.id==='rivers'),run=row.run;let m=null;
   try{row.run=function*(g){const v=yield* run(g);m=g.map;return v};for(const st of t.genWorldSteps({preset:'normal',seed:'1'}).slice(0,4)){const it=st.run();while(!it.next().done);}}finally{row.run=run}

@@ -10,11 +10,12 @@
 const SIEGE_WALL={lv:[0,1,2,2],hp:[0,260,480,720],ram:12,ramR:26,cover:.5};
 /* SIEGE_ENGINE, the siege engines (the owner, 2026-11-10: "wall collapse from siege weapons"): your camp's trebuchets (world/siege.js:
    the first after days of the siege, one more each more days, most at most), gap px apart, each hp0 strong, loosing a stone every
-   every s (its first at first s) at its mark: the stretch you clicked, else the weakest standing; a stone flies flight s, hits its
+   every s (its first at first s), on dry ground, no water within dry px (the owner, 2026-12-24: "Make sure some units or siege weapons cannot
+   cross the water"), at its mark: the stretch you clicked, else the weakest standing; a stone flies flight s, hits its
    stretch by hit (else lands miss px off), takes dmg from it and hurts men within splash px by hurt. Each stretch hp[walls] strong;
    one at nothing collapses into a rubble slope (rubble levels), its men falling, hurt by fall. def: behind walls of lv or more the
    defenders' mangonel on the tower nearest you, a stone at one of your engines every every s, by hit, dmg of its hp */
-const SIEGE_ENGINE={on:true,days:6,more:3,most:3,gap:90,every:[8,11],first:[3,6],flight:1.8,hit:.7,miss:[26,60],dmg:[85,125],splash:22,hurt:[18,34],
+const SIEGE_ENGINE={on:true,days:6,more:3,most:3,gap:90,dry:20,every:[8,11],first:[3,6],flight:1.8,hit:.7,miss:[26,60],dmg:[85,125],splash:22,hurt:[18,34],
   hp:[0,220,380,520],rubble:1,fall:[16,32],hp0:200,def:{lv:2,every:[10,13],first:[6,9],hit:.45,dmg:[60,90]}};
 /* SIEGE_FIGHT, the fight at the wall (the owner, 2026-11-10: "improve the walls and ladders and siege details"). ladder: a defender
    on the walk within reach px of a ladder's top, none of yours up there and one of yours on it or at its foot, they throw it down by
@@ -22,12 +23,12 @@ const SIEGE_ENGINE={on:true,days:6,more:3,most:3,gap:90,every:[8,11],first:[3,6]
    for raise s, and level s more for each level of land its wall stands over its foot (rise: a revetment's height, doc/CASTLE_LINES_LEVELS_DESIGN.md
    §3.4); none stands against sheer levels or more (battle/ringworks.js RingWorks#rise). pitch: while the ram works the gate's defenders pour pitch (a palisade's, stones) on its crew within r px of the gate,
    every every s (the first after first), each man hurt by hurt; mach: over a gate with machicolations (its row's mach,
-   data/defences.js; doc/CASTLE_PARTS_DESIGN.md §3.2) it reaches r px and hurts hurt times as much. mantlet: your camp's n wooden mantlets stand out px from the wall, gap
+   data/defences.js; doc/CASTLE_PARTS_DESIGN.md §3.2) it reaches r px and hurts hurt times as much. mantlet: your camp's n wooden mantlets stand out px from the wall (before a moat: on its bank, up to bank px farther, or none), gap
    px apart (gate: the ram's gate's); a man of yours behind one (within back px of it, half px of its middle) takes cover of the harm of
    a shot from the wall's side. flag: the lord's standard in the holding's court, its court px about it kept clear; held by yours alone
    within r px of it for hold s (lost again at decay a second while theirs alone stand there), it is taken and every defender breaks */
 const SIEGE_FIGHT={flag:{on:true,court:62,r:44,hold:8,decay:.5,k:2},ladder:{on:true,look:1.2,reach:26,odds:.3,foot:34,raise:5,fall:[10,20],level:2,sheer:2},pitch:{on:true,every:[8,11],first:[4,6],hurt:[6,12],r:28,mach:{r:36,hurt:1.5}},
-  mantlet:{on:true,n:[3,5],out:60,gap:70,gate:40,back:20,half:12,cover:.5}};
+  mantlet:{on:true,n:[3,5],out:60,bank:150,gap:70,gate:40,back:20,half:12,cover:.5}};
 const sRand=([a,b])=>a+Math.random()*(b-a);// (a draw between a and b: the battle's, Math.random)
 /* ---------- the rules of a wall under assault, whatever its shape (doc/HOLDING_VARIANTS_DESIGN.md §6: the wall's rules "asked of
    a face ... instead of a column") ----------

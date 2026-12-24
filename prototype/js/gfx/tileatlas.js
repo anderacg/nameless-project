@@ -259,7 +259,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         //  its colour into still water's shallows: no cut where a stream meets a wide river, a lake or the sea)
         if(wet!==2){const q2=dro+gx,dd=DD[q2],eR=1-sstep(Math.min(1,DRW[q2]/TW.mouth)),eS=1-sstep(Math.min(1,DSW[q2]/TW.mouth));let d=dp*(1-qq*qq)+.04;if(eR>0)d+=(Math.min(1.4,dd*.14)-d)*eR;
           wcol(ci,true,d,to,false);if(eS>0){const s0=cl[0],s1=cl[1],s2=cl[2];wcol(ci,false,dd*.09,to,ci===CLIM.frost);cl[0]=s0+(cl[0]-s0)*eS;cl[1]=s1+(cl[1]-s1)*eS;cl[2]=s2+(cl[2]-s2)*eS}
-          if(-rs<RIM*r*.6&&NT[nrow+((ax*3)&NM)]>.55){const fm=PAL[ci].foam;cl[0]+=(fm[0]-cl[0])*.5;cl[1]+=(fm[1]-cl[1])*.5;cl[2]+=(fm[2]-cl[2])*.5}
+          if(-rs<RIM*r*.6&&NT[nrow+((ax*3)&NM)]>(BK[sg]?BB.foam:.55)){const fm=PAL[ci].foam;cl[0]+=(fm[0]-cl[0])*.5;cl[1]+=(fm[1]-cl[1])*.5;cl[2]+=(fm[2]-cl[2])*.5}
           if(BK[sg]&&!wet&&ds>=0&&ds<BB.mouth[0]*r&&WY.RM[DF.Q[fi]]>=BB.paved){const m=BB.mouth[1]+(1-BB.mouth[1])*ds/(BB.mouth[0]*r);cl[0]*=m;cl[1]*=m;cl[2]*=m}
           O[o]=cl[0];O[o+1]=cl[1];O[o+2]=cl[2];O[o+3]=255;WK[fi]=2;continue}}
       // (still water and a wide river's by its depth (a game px's: WDc, and how much of a river's it is, WRc): near the land its
@@ -286,7 +286,11 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
       //  TileSet.col lays them)
       if(drift){const k=(gy-Y)*w+gx;let a=DR[k];if(a<0){a=DR[k]=snowDrift((X+gx)*r,gy*r);if(a>0){const sd=wnoise2((X+gx)*r/SP.shade,gy*r/SP.shade,366),M0=FQ.meadow,c=sd<.45?tmix(M0[2],M0[0],sd/.45):tmix(M0[0],M0[1],Math.min(1,(sd-.45)/.4));DRC[k*3]=c[0];DRC[k*3+1]=c[1];DRC[k*3+2]=c[2]}}
         if(a>0){const g=Math.max(0,Math.min(1,a+(hs(ax,ay,365)-.5)*SP.grain*4));if(g>0)lay(o,DRC[k*3],DRC[k*3+1],DRC[k*3+2],g)}}
-      if(rs<bankF){const tb=rs/bankF,mt=mud[ci];lay(o,mt[to],mt[to+1],mt[to+2],.14+.86*(tb<.45?1-tb/.45:0))}
+      if(rs<bankF){const tb=rs/bankF,mt=mud[ci],bk=BK[RF.Q[fi]],a=.14+.86*(tb<.45?1-tb/.45:0),nb=bk?wnoise2(ax/(7*k2),ay/(7*k2),547):1;
+        // (a brook's bank bare earth here and there, grass to its edge elsewhere; stones in it by their chance)
+        lay(o,mt[to],mt[to+1],mt[to+2],bk?a*sstep((nb-.25)/.45):a);
+        if(bk&&tb<BB.stones[0]){const C=BB.stones[2]*k2,cx=Math.floor(ax/C),cy=Math.floor(ay/C);if(hs(cx,cy,548)<BB.stones[1]*nb*2){const dx=ax+.5-(cx+.3+hs(cx,cy,549)*.4)*C,dy=ay+.5-(cy+.3+hs(cx,cy,550)*.4)*C,R=C*(.22+hs(cx,cy,558)*.2),d=dx*dx+dy*dy*1.5;
+          if(d<R*R){const st=WAY_COL.stone[dx+dy<-R*.3?0:dy>R*.35?2:1];lay(o,st[0],st[1],st[2],1)}else if(dy>0&&d<R*R*2.2)lay(o,40,38,30,.3)}}}
       // (what the game painted over it (yards, trampled patches), as today's painter lays it: its colours blurred (FB), feathered in
       //  from its edge (OA: how far in, a share of over.feather), the ground's own kept in it (over.keep), dithered, a grain)
       if(ov){const k=(gy-Y)*w+gx,a=OA[k]<0?(OA[k]=ovIn(gx,gy-Y)):OA[k];if(hs(ax,ay,587)<a*1.3){const gr=1+(hs(ax,ay,588)-.5)*T.over.grain;lay(o,FB[0][k]*gr,FB[1][k]*gr,FB[2][k]*gr,(1-T.over.keep)*Math.min(1,a*1.6))}}
@@ -298,7 +302,10 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         const hv=hwR*(1+WV.road.vary*(wnoise2(along/(30*k2),.5,534)-.5)*2)*(.35+.65*fe),sd=ds+hwR;
         if(ds+hwR-hv-(wnoise2(ax/(13*k2),ay/(13*k2),533)-.5)*2*edgeF<0){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
-          let rc=tmix(wayRoad(roadSample,ax,ay,sd,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]),lc,BM.mix[ci]);if(!roadSample.paved&&wnoise2(ax/(9*k2),ay/(9*k2),538)>BM.patch[ci])rc=tmix(rc,lc,.75);
+          const tE=DF.T[fi],cap=tE<=0&&!(WY.RL[sg]>0)||tE>=1&&!(WY.RL[sg+1]>0),
+            side=(RA[o6+2]-RA[o6])*((ay+.5)/r-RA[o6+1])<(RA[o6+3]-RA[o6+1])*((ax+.5)/r-RA[o6])?-sd:sd;let rc=tmix(wayRoad(roadSample,ax,ay,side,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]*(fe<1?fe*fe:1),cap,ci===CLIM.grass||ci===CLIM.swamp),lc,BM.mix[ci]);
+          // (the land lying over it, sand or snow or grass: soft patches from its sides in, a thin veil in its middle)
+          if(!roadSample.paved){const n=wnoise2(ax/(11*k2),ay/(11*k2),538)*.7+wnoise2(ax/(4*k2),ay/(4*k2),536)*.3,q=sstep((n+(sd/hv-.62)*.55-(1-BM.patch[ci]))/BM.soft);if(q>0)rc=tmix(rc,lc,q*.85)}
           if(under&&WY.RM[sg]<BB.paved){wcol(ci,true,BB.wade[1],to,false);rc=tmix(rc,cl,BB.wade[0])}
           if(fe>=1||hs(ax,ay,539)<=fe*1.3-.12){if(fe<1)rc=tmix(lc,rc,.35+.65*fe);O[o]=rc[0];O[o+1]=rc[1];O[o+2]=rc[2];O[o+3]=255}}}}}yield}
     yield}

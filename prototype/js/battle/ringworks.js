@@ -147,7 +147,7 @@ class RingWorks extends WallRules{
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
     // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall;
     // a dry ditch's earth (a hillfort's, TOWN_WALL.ditch) crossed as a marsh is, slow, its foot dry ground for a ladder)
-    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w),k=p.moat.dry?TKIND.marsh:TKIND.ford;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=k;T.built[c]=0;T.road[c]=0}})}}
+    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w),k=p.moat.dry?TKIND.marsh:TKIND.ford;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=k;T.built[c]=0;T.road[c]=0;if(T.wet)T.wet[c]=p.moat.dry?0:1}})}}
   // (is half tile (hx, hy) in its moat's water or fill, or a moated one's in the world's water by it, a river's ford (all of it
   // water since 2026-12-10, TownWall.moats: Ashford's ladders went to its river before its moat))
   wet(hx,hy){const m=this.plan.moat,v=this.plan.tile(hx,hy);return!!m&&(!m.dry&&(m.water.includes(v)||m.fill.includes(v))||tiles[v]===T_WATER||tiles[v]===T_FORD)}
@@ -406,12 +406,14 @@ class RingWorks extends WallRules{
   /* ---- the engines (SIEGE_ENGINE): the stormers' in a file behind their army, RING_FIGHT.engines px of the map back from it, across the
      way to the ring; the defenders' mangonel on the tower nearest you, behind walls of SIEGE_ENGINE.def.lv or more */
   placeEngines(){const E=SIEGE_ENGINE,a=this.a,n=E.on?this.nEngines:0,you=this.you,dx=a.cx-you.x,dy=a.cy-you.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,back=RING_FIGHT.engines*a.scale,gap=E.gap*this.k*.5;this.engines=[];
-    for(let i=0;i<n;i++){const o=(i-(n-1)/2)*gap,p=a.openPoint({x:you.x-ux*back-uy*o,y:you.y-uy*back+ux*o},this.T);this.engines.push({x:p.x,y:p.y,hp:E.hp0,hp0:E.hp0,cool:sRand(E.first),shotT:-9})}
+    for(let i=0;i<n;i++){const o=(i-(n-1)/2)*gap,p=a.openPoint({x:you.x-ux*back-uy*o,y:you.y-uy*back+ux*o},this.T,E.dry*this.k);this.engines.push({x:p.x,y:p.y,hp:E.hp0,hp0:E.hp0,cool:sRand(E.first),shotT:-9})}
     const tw=this.w>=E.def.lv&&E.on?this.plan.towers.map(q=>this.mid(q.x,q.y)).sort((p,q)=>Math.hypot(p.x-you.x,p.y-you.y)-Math.hypot(q.x-you.x,q.y-you.y))[0]:null;
     this.mangonel=tw?{x:tw.x,y:tw.y,cool:sRand(E.def.first),shotT:-9,lost:false}:null}
   // (the stormers' mantlets (SIEGE_FIGHT.mantlet): one out before each ladder and the gate the ram works, then one beside each in turn)
   placeMantlets(){const M=SIEGE_FIGHT.mantlet,k=this.k;this.mantlets=[];if(!M.on)return;const n=Math.round(sRand(M.n)),g=this.gateBy(this.you,true),at=[...this.lad,...(g?[g]:[])];if(!at.length)return;
-    for(let i=0;i<n;i++){const f=at[i%at.length],o=Math.floor(i/at.length),s=(o+1>>1)*(o&1?1:-1)*M.gap*k*.5+(f===g?M.gate*k:0);this.mantlets.push({x:f.x+f.nx*M.out*k-f.ny*s,y:f.y+f.ny*M.out*k+f.nx*s,nx:f.nx,ny:f.ny})}}
+    for(let i=0;i<n;i++){const f=at[i%at.length],o=Math.floor(i/at.length),s=(o+1>>1)*(o&1?1:-1)*M.gap*k*.5+(f===g?M.gate*k:0);const q=this.dryOut(f,s,M.out*k,M.bank*k);if(q)this.mantlets.push({...q,nx:f.nx,ny:f.ny})}}
+  // (the first dry spot d px or more out from face f, s px along it, up to far px farther: a moat's bank; null: none)
+  dryOut(f,s,d,far){const T=this.T;for(let o=d;o<=d+far;o+=T.cs/2){const x=f.x+f.nx*o-f.ny*s,y=f.y+f.ny*o+f.nx*s,K=T.kind[tIx(T,x,y)];if(K!==TKIND.ford&&K!==TKIND.deep)return{x,y}}return null}
   // (a click on the wall, on its ground or on its walk as drawn: the stretch there your engines' mark; true: taken)
   aimAt(x,y){if(this.atk||!this.engines.some(e=>e.hp>0))return false;const s=[this.secOn(x,y),this.secOn(x,y+this.z*this.k)].find(q=>q&&q!==this.top&&!q.down&&!q.ward);if(!s)return false;this.aim=s;toast('Your engines aim at that stretch of wall.');return true}
   draw(){RingFightArt.draw(this)}

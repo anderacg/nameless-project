@@ -29,7 +29,9 @@ class LordBrain extends Brain{
   // again there cut across the land, off the road); a shorter one as the land goes)
   way(l,tx,ty,t){const T=TRAVEL_STYLES;let k=LORD_TRIPS.get(l);if(!k||k.x!==tx||k.y!==ty)LORD_TRIPS.set(l,k={x:tx,y:ty,long:Math.hypot(tx-l.x,ty-l.y)>T.long});
     return{x:tx,y:ty,tw:t,road:k.long&&T.lordKeep}}
-  think(l,d){
+  // (an army half in heavy armour swims no river, as yours: map.js armySwims, WAY_NOSWIM)
+  think(l,d){const s0=WAY_NOSWIM;WAY_NOSWIM=!armySwims(l);try{return this.act(l,d)}finally{WAY_NOSWIM=s0}}
+  act(l,d){
     if(l.dead)return false;if(l.follow||l.with){Host.lordStep(l,d,this);return false}// (he follows you, or his marshal: his place in the column, hosts.js)
     this.cool(l,d);
     if((l.defend||LandDefence.lordPasses(l))&&LandDefence.lordDefends(l,d))return false;

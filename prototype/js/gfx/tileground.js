@@ -163,4 +163,4 @@ TileSet.prototype.bufs=function(n,m,rec){const P=this.pool||(this.pool=[]),live=
 // (the road's stored colours: 0 its packed crown, 1 its loose sides and gravel)
 TileSet.prototype.road=function(kind){const key=900+kind;let t=this.tex.get(key);if(t)return t;const C=WAY_COL,RR=WORLD_WAYS.road;
   t=this.seam((x,y)=>{if(kind===0){let c=C.crown[wnoise2(x/5,y/5,523)>.5?0:1];const p=wnoise2(x/6,y/6,522);if(p>.6)c=C.pack[p>.72?0:1];return c}
-    let c=C.loose[Math.floor(wnoise2(x/3,y/3,525)*2.99)];if(hs(x,y,526)<RR.gravel)c=C.gravel[Math.floor(hs(x,y,527)*3)];return c},1700+kind);this.tex.set(key,t);return t};
+    let c=C.loose[Math.floor(wnoise2(x/3,y/3,525)*2.99)];if(hs(x,y,526)<RR.earth.stone[1][0])c=C.gravel[Math.floor(hs(x,y,527)*3)];return c},1700+kind);this.tex.set(key,t);return t};
