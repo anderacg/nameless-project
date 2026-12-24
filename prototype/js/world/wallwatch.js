@@ -37,7 +37,7 @@ class WallWatch{
   /* (a moment: laid out again only when what it shows changed (W14): its pictures, day or night, its garrison, its holder, its
      siege (its camp found then); then each man's step) */
   step(d,r){const p=r.plan,t=this.t;if(!p.art)TownWall.art(t,r);if(!p.art)return;
-    const night=Clock.isNight,gar=(t.gar|0)+GuardTalk.empty(t)/64,own=t.owner||null,sg=this.sieger();let re=false;
+    const night=Clock.isNight,gar=(t.gar|0)+GuardTalk.empty(t,true)/64,own=t.owner||null,sg=this.sieger();let re=false;
     if(sg!==this.sg){this.sg=sg;this.camp=sg?TownWall.camp(t,sg===P.siege?P:sg)||{x:t.x,y:t.y}:null;re=true}
     if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.lines||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
@@ -56,8 +56,8 @@ class WallWatch{
       if(o.length<n)short=true;out.push(...o)});this.short=short;
     // (the men: each post's kept, its new ones of the garrison's own kinds, archers its shooters (W3, W6))
     const list=garList(t),rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),sh=list.filter(k=>rng.has(k)),ft=list.filter(k=>!rng.has(k)&&!mg.has(k)),c0=RACES[(t.races||[])[0]]||{},old=new Map(this.men.map(m=>[m.key,m]));
-    let a=0,b=0;this.men=out.filter(s=>camp||!GuardTalk.vacant(t,s.key)).map((s,i)=>{const kind=s.k==='top'?'archer':s.k==='beat'?'sentry':s.k==='door'?'warden':'guard',m=old.get(s.key),ty=kind==='archer'?sh[a++%Math.max(1,sh.length)]||c0.ranged||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia';
-      return m&&m.kind===kind?m.post(s,this,camp,night):new WallMan(s.key,kind,ty,((t.seed|0)*131+i*7919+1)>>>0).post(s,this,camp,night)});
+    let a=0,b=0;this.men=out.map((s,i)=>{const kind=s.k==='top'?'archer':s.k==='beat'?'sentry':s.k==='door'?'warden':'guard',m=old.get(s.key),ty=kind==='archer'?sh[a++%Math.max(1,sh.length)]||c0.ranged||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia';if(!camp&&GuardTalk.vacant(t,s.key))return null;
+      return m&&m.kind===kind?m.post(s,this,camp,night):new WallMan(s.key,kind,ty,((t.seed|0)*131+i*7919+1)>>>0).post(s,this,camp,night)}).filter(Boolean);
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each out of its towers, in your
      sight, through his coming into it and going (SeenFade); up by the height he stands at, by his ground line (W10)) */

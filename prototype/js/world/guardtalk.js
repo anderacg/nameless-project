@@ -15,7 +15,11 @@
    a while and every realm thinking less of you (siege.js provokeFolk); the barracks' sentry (gfx/barracks3d.js) and the captain of the
    watch who gives work (world/giverfigure.js) as well (the owner, 2026-12-24: "These guards or garrison should be able to attacked by
    player right?"). A holding that wants you (a crime) has them ask its fine first; your own fief's
-   speak as your men. The men themselves stay art (never saved): only what you do with them is the world's ---------- */
+   speak as your men. Turned on, they are your foes in deed (the owner, 2026-12-24: "Attacking guards or garrison still not hostile.
+   Also they keep respawn at the same position without any penalty from previous fight or dead"): while the holding is your foe its
+   watch and its estates' guards who see you leave their posts and come at you (roused, TownWatch.chase, fallOn), its garrison
+   sallies at you (defence.js atYou), and each fight more with them costs you honour and hostility anew; each man's own post stands
+   empty by how he fared, slain or fled (fell). The men themselves stay art (never saved): only what you do with them is the world's ---------- */
 class GuardFigure extends WorldObject{
   constructor(m,t){super();this.m=m;this.t=t}
   // (where he shows: up on a wall, over his ground by its height)
@@ -76,12 +80,12 @@ class GuardTalk{
   //  can attack them as well it's the same as 1 unit"))
   static party(f){return this.men(f).map(m=>m.type)}
   static men(f){const t=f.t,m0=f.m,X=GUARD_TALK;if(f.up())return [m0];
-    const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[]),GuardFigure.sentry(t)].filter(m=>m&&m!==m0&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=X.near);
+    const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[]),GuardFigure.sentry(t)].filter(m=>m&&m!==m0&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=(m0.off&&m.off?X.chase.see:X.near));// (those after you with him too)
     ms.sort((a,b)=>Math.hypot(a.x-m0.x,a.y-m0.y)-Math.hypot(b.x-m0.x,b.y-m0.y));return [m0,...ms].slice(0,X.most)}
   // (where each of them starts the fight on the map (worldbattle.js WorldBattleArea place): where he stands; a man up on a wall
   //  comes down to you, down px before you at its foot)
-  static posts(f){const X=GUARD_TALK;if(!f.up())return this.men(f).map(m=>({x:m.x,y:m.y,type:m.type}));
-    const m=f.m,d=Math.hypot(m.x-P.x,m.y-P.y)||1,k=Math.min(X.down,d)/d;return [{x:P.x+(m.x-P.x)*k,y:P.y+(m.y-P.y)*k,type:m.type}]}
+  static posts(f){const X=GUARD_TALK;if(!f.up())return this.men(f).map(m=>({x:m.x,y:m.y,type:m.type,key:m.key}));
+    const m=f.m,d=Math.hypot(m.x-P.x,m.y-P.y)||1,k=Math.min(X.down,d)/d;return [{x:P.x+(m.x-P.x)*k,y:P.y+(m.y-P.y)*k,type:m.type,key:m.key}]}
   // (the guards who come out beside you against a threat: a sortie of its garrison (fights.js garrisonForce), its fallen its own)
   // (they come out of a door (worldbattle.js DoorOut.gate), never made among its houses, where a man may stand walled in by them and
   //  never reach the fight (the owner, 2026-12-21: "The defenders seem to stuck and not attack enemy"): its gate nearest the fight,
@@ -99,25 +103,46 @@ class GuardTalk{
       return approach(T.o)}
     if(a==='gd-attack')return this.attack(f)}
   // (turned on: hostile, and fought where they stand)
-  static attack(f){const t=f.t;if(!this.foes(t))return;const L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est})),was=foeAt(t);G.gd=null;closeDialog();
-    if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
-    return startEncounter({kind:'guards',mine:true,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men},list:L,word:'guards',title:'The guards of '+t.name})}
-  /* the fallen of fight e (slain: their kinds): each off his garrison, an estate's own off its guards (estates.js guardsFell), his post
-     empty GUARD_TALK.empty days (t.gp, kept in the save); {n: of them, gar: of its garrison} */
-  static fell(e,slain){const t=townBy(e.ref.town),L=e.ref.men.slice(),N={n:0,gar:0},E={};
-    for(const k of slain||[]){const i=L.findIndex(m=>m.type===k);if(i<0)continue;const m=L.splice(i,1)[0];N.n++;if(m.est)E[m.est]=(E[m.est]||0)+1;else{N.gar++;Timed.of(t,'gp').extend(m.key,GUARD_TALK.empty)}}
-    for(const k in E)estateOf(t,k).guardsFell(E[k]);t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
-  // (whether post key of holding t's watch stands empty, its man slain; how many do)
-  static vacant(t,key){return !!t.gp&&t.gp[key]>G.day}
-  static empty(t){let n=0;if(t.gp)for(const k in t.gp)if(t.gp[k]>G.day)n++;return n}
-  // (what the holding holds against you for it: conduct.js wrong, and its watch's fine)
-  static price(t){const s=wrong(t,{rep:GUARD_TALK.rep}),c=crimeAt(t);return cap1(s)+(c?'; its watch wants '+c.fine+' gold of you':'')}
+  static attack(f){if(this.foes(f.t))return this.fight(f,true)}
+  // (whether t's guards come at you now: you its foe (foeAt), out on the map and free to be met, no siege nor raid of yours on)
+  static roused(t){return GUARD_TALK.on&&GUARD_TALK.chase.on&&G.mode==='world'&&!G.modal&&!G.dead&&!B&&!P.stay&&!(G.encCool>0)&&t.owner!=='player'&&foeAt(t)&&!besieged(t)&&!mySiege(t)&&!myRaid(t)&&!t.ruined()}
+  // (one of its watch come at you has reached you)
+  static fallOn(m){const t=m.w.t;log('The guards of '+t.name+' fall on you.','bad','war');return this.fight(GuardFigure.fig(m,t),false)}
+  static said=new WeakMap();
+  // (his shout as they see you: coming at you, or holding their ground)
+  static shout(m,t,dare){const n=performance.now()/1000;if(n-(this.said.get(t)??-1e9)<GUARD_TALK.chase.shout)return;this.said.set(t,n);Speech.say(GuardFigure.fig(m,t),this.say(dare?'arms':'hostile',t))}
+  // (mine: you turned on them; else they fell on you)
+  static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est})),was=foeAt(t);G.gd=null;closeDialog();
+    if(!mine);else if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
+    return startEncounter({kind:'guards',mine,again:mine&&was,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men},list:L,word:'guards',title:'The guards of '+t.name})}
+  /* what fight e with them (slain: the kinds slain) leaves at their posts (t.gp, kept in the save), each man's own by how he fared
+     (e.fates: battle/resolution.js postFates; settled by chance, the slain by their kinds, the rest fled): a slain one off the
+     garrison, an estate's own off its guards (estates.js guardsFell), his post empty GUARD_TALK.empty days, each more slain a day
+     longer; won, one who ran, his empty GUARD_TALK.fled days ('~' before a post's key: no man fewer in the garrison for it); not
+     won, he walks back to it from where he was (homeward). {n: slain, gar: of them of its garrison} */
+  static fell(e,slain,won){const t=townBy(e.ref.town),X=GUARD_TALK,S=(slain||[]).slice(),V=Timed.of(t,'gp'),N={n:0,gar:0},back={};
+    const fate=e.fates?new Map(e.fates.map(f=>[f.key,f])):null,dead=m=>{if(fate)return !!fate.get(m.key)?.slain;const i=S.indexOf(m.type);if(i>=0)S.splice(i,1);return i>=0};
+    let last=G.day+X.empty-1;for(const k in t.gp||{})if(k[0]!=='~'&&t.gp[k]>G.day)last=Math.max(last,t.gp[k]);
+    for(const m of e.ref.men){if(dead(m)){N.n++;if(m.est){estateOf(t,m.est).guardsFell(1);V.set('~'+m.key,t.gd[m.est][t.gd[m.est].length-1]-G.day)}else{N.gar++;V.set(m.key,++last-G.day)}}
+      else if(won)V.extend('~'+m.key,X.fled);else if(fate?.get(m.key))back[m.key]=fate.get(m.key)}
+    this.away.set(t,back);t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
+  static away=new WeakMap();
+  // (man m of t's watch made afresh after a fight he came out of: from where he stood at its end, on his way back to his post)
+  static homeward(t,m){const L=this.away.get(t),q=L&&L[m.key];if(q){delete L[m.key];m.x=q.x;m.y=q.y;m.off=true}return m}
+  // (whether post key of holding t's watch stands empty, its man slain or fled; how many do, their men off the garrison; all: any)
+  static vacant(t,key){return !!t.gp&&(t.gp[key]>G.day||t.gp['~'+key]>G.day)}
+  static empty(t,all){let n=0;if(t.gp)for(const k in t.gp)if((all||k[0]!=='~')&&t.gp[k]>G.day)n++;return n}
+  /* (what the holding holds against you for fight e, n of them slain: conduct.js wrong, its watch's fine, and its realm's honour;
+     turned on when already your foe, its hostility runs anew. They fell on you: the slain alone) */
+  static price(t,e,n){const X=GUARD_TALK,A=e.again?X.again:null,s=wrong(t,{rep:(e.mine?X.rep:0)+X.slain.rep*n,honor:X.slain.honor*n+(A?A.honor:0)}),c=crimeAt(t);
+    if(A){if(t.owner)realmOf(t.owner).hostility.extend(t.owner,A.days);else t.angry=G.day+FREE_FOE.days}
+    return s?' '+cap1(s)+(c?'; its watch wants '+c.fine+' gold of you':'')+'.':''}
   // won (engage.js ON_WIN.guards)
-  static won(e,slain){const t=townBy(e.ref.town);if(!t)return '';const N=this.fell(e,slain);
-    return ' The guards of '+t.name+' are cut down'+(N.gar?': its garrison is '+N.gar+' fewer, '+t.gar+' left':N.n?': '+N.n+' dead':'')+'. '+this.price(t)+'.'}
+  static won(e,slain){const t=townBy(e.ref.town);if(!t)return '';const N=this.fell(e,slain,true),ran=e.ref.men.length-N.n;
+    return ' The guards of '+t.name+(N.n?' are cut down':' are driven off')+(N.gar?': its garrison is '+N.gar+' fewer, '+t.gar+' left':N.n?': '+N.n+' dead':'')+(ran&&N.n?', '+ran+' fled':'')+'.'+this.price(t,e,N.n)}
   // withdrawn or beaten: those you slew stay dead, and the holding wants you all the same
-  static lost(e,slain){const t=townBy(e.ref.town);if(!t)return;const N=this.fell(e,slain);
-    log('The guards of '+t.name+' hold their ground'+(N.n?', '+N.n+' of them dead'+(N.gar?' ('+t.gar+' left in its garrison)':''):'')+'. '+this.price(t)+'.','bad','war')}
+  static lost(e,slain){const t=townBy(e.ref.town);if(!t)return;const N=this.fell(e,slain,false);
+    log('The guards of '+t.name+' hold their ground'+(N.n?', '+N.n+' of them dead'+(N.gar?' ('+t.gar+' left in its garrison)':''):'')+'.'+this.price(t,e,N.n),'bad','war')}
 }
 onAct('gd-',a=>GuardTalk.act(a));
 onWorld(()=>{if(typeof G!=='undefined'){G.gd=null;G.aid=null}GuardFigure.shown.clear()});

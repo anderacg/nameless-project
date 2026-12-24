@@ -36,8 +36,15 @@ const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town
    foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; down: px before you a man
    up on a wall comes down to, attacked (the fight on the map: GuardTalk.posts); threat: tiles from the
    holding a battle (fight) or a band or a beast (foe) is its threat; rep: what attacking them costs you there (conduct.js wrong,
-   with its fine: PATROL); empty: days the post of a man you slew stands empty; say: their words, {t} the holding, {n} the threat, {f} its realm */
-const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},rep:8,empty:3,
+   with its fine: PATROL); slain: what each of them you slew costs you more; again: turned on when already your foe, honour with
+   its realm and its days of hostility anew; empty: days the post of a man you slew stands empty, each one more slain a day longer
+   (one place filled a day), fled: of one beaten who ran; chase: a foe of theirs, they come at you (GuardTalk.roused, TownWatch
+   chase): see, px one sees you (in a wood cover of it); leash, px from his post he follows; close: px you come to one and he falls
+   on you however few they are (else only a match for you: engage.js stance), but not when you make for its hall or stand within
+   hall px of it (they fight with its militia there); gait; look: s between looks; shout: s between shouts;
+   say: their words, {t} the holding, {n} the threat, {f} its realm */
+const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},rep:8,slain:{rep:2,honor:1},again:{honor:5,days:20},empty:5,fled:2,
+  chase:{on:true,see:110,cover:.55,leash:170,close:26,hall:11,gait:'run',look:.3,shout:12},
   say:{quiet:['All quiet. Move along, traveller.','Keep your blade sheathed within the bounds of {t}.','Nothing to report. Long watch, short pay.','We keep the peace of {t}. Mind you keep it too.'],
-    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
+    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',arms:'To arms! An enemy of the {f}!',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
     fight:'There is fighting by {t}! Our men are in it. Will you lend us your swords?',foe:'{n} prowl close to {t}. Ride at them and we ride with you.',siege:'{n} lays siege to {t}. Strike them from outside and the garrison sallies to meet you!'}};
