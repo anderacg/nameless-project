@@ -10,7 +10,7 @@
 // the fight becomes your battle, everyone in it fighting beside you or against you.
 const uidOf=o=>o.uid||(o.uid='u'+(++W.uidN));
 // every party that can fight on the map, by uid (a beast too: monsters.js)
-function partyBy(u){return cparties().find(o=>o.uid===u)||W.lords.find(o=>o.uid===u&&!o.dead)||bandits.find(o=>o.uid===u)||W.patrols.find(o=>o.uid===u&&!o.gone)||W.caravans.find(o=>o.uid===u&&!o.gone)||asMonster(W.monsters.find(o=>o.uid===u))||null}
+function partyBy(u){return cparties().find(o=>o.uid===u)||W.lords.find(o=>o.uid===u&&!o.dead)||bandits.find(o=>o.uid===u)||W.patrols.find(o=>o.uid===u&&!o.gone)||W.caravans.find(o=>o.uid===u&&!o.gone)||asMonster(W.monsters.find(o=>o.uid===u))||SiteLife.forceBy(u)||null}// (a site's own people: world/sitelife.js)
 // (each says for itself what it is, mapKind; its name, label(); its realm, faction; its fighters, troops: a caravan's are its
 // guards, CaravanParty: parties.js; how strong it is, power(), and in a fight here, fightPower(): its fighters, at its level for
 // a beast; and how it takes a blow there, takeLoss: a party loses one fighter, a beast is wounded and loses one of its pack when
@@ -49,6 +49,7 @@ function sideFor(f,o){
 // a party out of the fight: routed and gone, its goods to the winners if it was a caravan
 function routParty(o,winners){
   const k=o.mapKind,near=Math.hypot(o.x-P.x,o.y-P.y)<vis()*1.5;o.fight=null;
+  if(o.residentSite)return SiteLife.routed(o.residentSite,winners);// (a site's own people: they stay at it, world/sitelife.js)
   if(k==='cparty'){const c=P.comps[o.cid];if(c){c.party=null;c.hurt=G.day+3;log(COMPS[o.cid].short+'’s party is broken. '+COMPS[o.cid].short+' limps back to you, wounded for 3 days.','bad','war')}return}
   if(k==='lord'){if(o.state==='siege'&&townBy(o.tgt))worldEmit('siege:broken',{town:townBy(o.tgt),lord:o});worldEmit('lord:routed',{lord:o});
     // (routed by a lord at war with his realm: taken to its prison, half the time: world/prisons.js)
