@@ -231,7 +231,7 @@ function lotDress(t){
 //  3D view, which stands its goods and its fence as models of their own (drawLotGround), its standing cards' foot and theirs)
 function dressFooting(d){const z=LOT_DRESS.z,at=r=>({x:d.x+r.x,y:d.y+r.y,w:r.w,h:r.h});if(footView()!==3)return picFooting(d.cv.stand,z).map(at);
   const out=picFooting(d.cv.up,z).map(at);for(const p of d.cv.goods||[])out.push(...Market3D.footing(p.kind,d.x+p.x,d.y+p.z,d.lot+p.x*2,p.k??.74));
-  for(const [k,x,y,s] of d.cv.plants||[])if(k==='hedge'||k==='bush')out.push({x:d.x+x-2*s,y:d.y+y-2*s,w:4*s,h:4*s});
+  for(const [k,x,y,s] of d.cv.plants||[])if(k==='bush')out.push({x:d.x+x-2*s,y:d.y+y-2*s,w:4*s,h:4*s});
   const f=d.cv.fence;if(f){const x=d.x+f[0],y=d.y+f[1],X=d.x+f[2],Y=d.y+f[3];out.push({x,y,w:X-x,h:1},{x,y:Y-1,w:X-x,h:1},{x,y,w:1,h:Y-y},{x:X-1,y,w:1,h:Y-y})}
   return out}
 // (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
@@ -251,7 +251,7 @@ function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),st=mkcv(W,H),gl=lie
       (goods??=[]).push({kind,x:x/LOT_DRESS.z,z:y/LOT_DRESS.z,k});
       return [ink,shade]
     };
-    // (a plant or a hedge's piece, crops3d.js's kind, k its size, a its turn: the picture's own, painted by what this gives)
+    // (a plant, crops3d.js's kind, k its size, a its turn: the picture's own, painted by what this gives)
     f.plant=(kind,x,y,k=.62,a)=>{(plants??=[]).push([kind,x/LOT_DRESS.z,y/LOT_DRESS.z,k,a]);return ink};
     f.ink=ink;
     f.good=(kind,x,y,paint)=>{
@@ -279,7 +279,7 @@ function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;re
   const x0=3,x1=W-4,y0=6,y1=H-4,fl=h(6,1)<L.flower[rank],hg=!P.dry&&h(7,1)<L.hedge;lie(()=>f(L.soil[1],x0,y0,x1-x0+1,y1-y0+1));
   for(let y=y0+2,r=0;y<y1-1;y+=4,r++){const bloom=fl&&r%2===0;lie(()=>f(L.soil[0],x0+1,y+2,x1-x0-1,1));const fb=q=>Math.floor(h(r,8)*5+(q>.85?1:0))%5;for(let x=x0+2;x<x1-1;x++){const q=h(x,y);if((x-x0-2+r%2*2)%5===1)f.plant(bloom?'herb:'+fb(q):['cabbage','leek','carrot'][(r+Math.floor(h(9,1)*3))%3],x,y+2,bloom?.6:.52);if(q<.15)continue;f.ink(L.crop[q<.5?0:1],x,y,1,2);
     if(bloom&&q>.55)f.ink(L.bloom[fb(q)],x,y,1,1);else if(!bloom&&q>.8)f.ink(L.crop[1],x,y-1,1,1)}}
-  if(hg){const c=L.hedge;dressHedge(f,x0-.5,y0-1,x1+1.5,y1+1);f=f.ink;for(const [a,b,w,hh] of [[x0-2,y0-3,x1-x0+5,4],[x0-2,y0,3,y1-y0+3],[x1,y0,3,y1-y0+3]]){f(c[0],a,b,w,hh);f(c[1],a,b,w,hh-1);for(let i=0;i<w;i++)if(h(a+i,b+9)<.5)f(c[2],a+i,b,1,1);sh(a,b+hh,w,1)}
+  if(hg){const c=L.hedge;for(const [a,b,w,hh] of [[x0-2,y0-3,x1-x0+5,4],[x0-2,y0,3,y1-y0+3],[x1,y0,3,y1-y0+3]]){f(c[0],a,b,w,hh);f(c[1],a,b,w,hh-1);for(let i=0;i<w;i++)if(h(a+i,b+9)<.5)f(c[2],a+i,b,1,1);sh(a,b+hh,w,1)}
     for(const a of [x0-2,x1])for(let b=y0;b<y1;b++)if(h(a,b+3)<.3)f(c[2],a+1,b,1,1);f(c[0],x0-2,y1+1,3,2);f(c[0],x1,y1+1,3,2);return}
   const F=PEN_FENCE,mid=(x0+x1)>>1;
   [f,sh]=f.fence((x0-1)/z,(y0-1)/z,(x1+1)/z,(y1+1)/z);
@@ -287,9 +287,6 @@ function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;re
   for(const a of [x0-1,x1+1]){f(F.rail[0],a,y0-1,1,y1-y0+3);f(F.rail[1],a+1,y0,1,y1-y0+2)}
   for(let a=x0-1;a<=x1+1;a+=F.post)for(const b of [y0-1,y1+1])if(b===y0-1||a<mid-3||a>mid+3){f(F.posts[0],a,b-2,1,4);f(F.posts[1],a+1,b-2,1,4);f(F.cap,a,b-2,2,1)}
   for(const a of [x0-1,x1+1])for(let b=y0-1;b<=y1+1;b+=F.post){f(F.posts[0],a,b-2,1,4);f(F.cap,a,b-2,2,1)}})}
-// (a hedge round a bed for the 3D view, open to the front: its pieces along three sides, fine px (crops3d.js hedge); f.hedge: its box)
-function dressHedge(f,x0,y0,x1,y1){const z=LOT_DRESS.z,k=.6,s=4*k*z,run=(a,b,X,Y)=>{const n=Math.max(1,Math.round(Math.hypot(X-a,Y-b)/s));for(let i=0;i<n;i++)f.plant('hedge',a+(X-a)*(i+.5)/n,b+(Y-b)*(i+.5)/n,k,X>a?0:Math.PI/2)};
-  run(x0,y0,x1,y0);run(x0,y0,x0,y1);run(x1,y0,x1,y1)}
 // (a culture's own dressing picture, as dressPic: DRESS_ART[culture][kind](f, sh, W, H, P, h, rank, C its colours); in the frost
 // (P.snow) its colours with its snow's (C.snow: the beds' soil, the walls', blocks' and roofs' tops white))
 function dressArt(cu,P,h,rank){const L=LOT_DRESS,C=P.snow&&L[cu].snow?Object.assign({},L[cu],L[cu].snow):L[cu],z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;

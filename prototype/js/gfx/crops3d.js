@@ -159,10 +159,6 @@ class CropModel3D extends LeafModel3D{
     for(let i=0;i<4;i++)this.face(c[i],[[-l/2-.04,P[i][1],P[i][0]],[l/2+.04,P[i][1],P[i][0]],[l/2+.04,P[i+1][1],P[i+1][0]],[-l/2-.04,P[i+1][1],P[i+1][0]]])
   }
   bush(){this.ball(0,-.2,0,1.25,2.5,[0x24563a,0x3a7e52,0x4f9862,0x62ac70],7)}
-  hedge(){
-    const c=[0x2c5224,0x447a30,0x5c8f3c,0x68a044];
-    for(const [x,z,r,h] of [[-1.3,.2,1.4,3.5],[.1,-.2,1.5,3.9],[1.4,.15,1.4,3.6]])this.ball(x,-.2,z,r,h,c,6)
-  }
 }
 
 class Crops3D extends PropInstances3D{
@@ -197,7 +193,7 @@ class Crops3D extends PropInstances3D{
     this.was=A.slice();super.begin();
     for(const bed of A)for(const [key,x,y,z,k,a,h,r,g,b] of bed)this.add(key,x,y,z,k,a,h,r,g,b);
     super.end();
-    for(const [key,g] of this.groups)g.mesh.castShadow=/^(vine|grapes|hedge|bush|post)/.test(key)
+    for(const [key,g] of this.groups)g.mesh.castShadow=/^(vine|grapes|bush|post)/.test(key)
   }
   plot(p){if(!PX.CROP_PLANTS[p.kind])return false;this.show(p,()=>this.bed(p));return true}
   bed(p){

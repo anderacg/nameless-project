@@ -53,8 +53,6 @@ Kit.suite(({ok,info})=>{
       for(const [key,x,y] of L){kindsOf.add(key.split(':')[0]);if(x<-1||y<-1||x>d.w+1||y>d.h+1)miss.push(town.name+' '+key+' '+x+','+y)}
     }
     ok(gardens>10&&!miss.length&&[...kindsOf].every(k=>typeof t.CropModel3D.prototype[k]==='function'),gardens+' gardens, '+plants+' plants, each a model on its own plot'+(miss.length?': '+miss.slice(0,5).join('; '):''));
-    const pic=t.dressPic({kind:'garden',w:32,h:16},(a,b)=>a===7?0:.5,0),foot=t.dressFooting;
-    ok(pic.plants.some(p=>p[0]==='hedge')&&typeof foot==='function','a clipped hedge stands as a model')
   }
   ok(!ERR.length,'no runtime errors')
 });
