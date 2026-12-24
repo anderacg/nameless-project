@@ -45,8 +45,8 @@ function roadMud(n){n%=3;const k='rpMud'+n;if(spr[k])return spr[k];const E=ENC_I
 // (a building or an object: its model (engine/buildmodels.js) in the climate there, made ENC_FINE times finer (its detail), its
 // shadow under it, the frost's snow on it; sd: its seed, which of its looks)
 function roadBld(type,e,sd=e.seed%4){const c=climAt(e.x,e.y),k='rb'+type+sd+c;if(spr[k])return spr[k];
-  const b=PX.buildingModel({type,seed:sd,env:c,snow:c==='frost'?1:0,glow:'#7fd8e8',detail:ENC_FINE});
-  return spr[k]=encPic(b.img.width,b.img.height,g=>{g.globalAlpha=SHADOW.a;g.drawImage(b.shadow,0,0);g.globalAlpha=1;g.drawImage(b.img,0,0);if(b.snow)g.drawImage(b.snow.img,0,0)})}
+  const mk=d=>PX.buildingModel({type,seed:sd,env:c,snow:c==='frost'?1:0,glow:'#7fd8e8',detail:d}),b=mk(ENC_FINE);// (mk: its model, stood in its place in the 3D view)
+  return spr[k]=Object.assign(encPic(b.img.width,b.img.height,g=>{g.globalAlpha=SHADOW.a;g.drawImage(b.shadow,0,0);g.globalAlpha=1;g.drawImage(b.img,0,0);if(b.snow)g.drawImage(b.snow.img,0,0)}),{mk})}
 const roadProp=(t,e,n)=>roadBld(t,e,n%3+1);
 // (a fire's ring of stones, two logs crossed in its coals: its flame drawn live over it (drawFire))
 function roadFire(n){n%=2;const k='rpFire'+n;return spr[k]||(spr[k]=encPic(18,8,g=>encRing(g,()=>{rect(g,ENC_INK.coal,5,3,8,3);encLog(g,4+n,12,3);encLog(g,6,13-n,2)})))}
@@ -116,9 +116,10 @@ const ROAD_RUSTLE=[[-7,-14,'#a6c85a'],[-5,-16,'#c4dc78'],[-2,-18,'#8ab84a'],[-1,
   [0,-22,'#a6c85a'],[1,-23,'#c4dc78'],[-4,-10,'#6e9a42'],[-3,-12,'#8ab84a'],[5,-9,'#6e9a42'],[-8,-17,'#6e9a42']];
 class EncounterScene{
   // its pieces now: {k, w (of whom or what), s (the picture, null for one drawn live), x, y (its feet on the map), face, a, o}; still: standing (the banner)
+  // (n: which variant of its kind, encVar)
   lay(e,still){const m=e.dir<0?-1:1,go=!still&&mapStepping(e),f=go?frameOf(e,WALK.foot,WALK.n):0,out=[];
     for(const [k,w,dx,dy,o={}] of roadPieces(e)){const fr=go&&!o.at?(f+(o.v||0)*3)%WALK.n:0;
-      out.push({k,w,s:ROAD_LIVE.includes(k)?null:dressedIn(dressClimAt(e.x,e.y),()=>this.pic(k,w,e,o,fr,go&&!o.at,encVar(e,dx,dy))),x:o.at?o.at[0]:e.x+dx*m,y:o.at?o.at[1]:e.y+dy,face:(o.face||1)*(o.at?1:m),a:o.a??1,o})}
+      const n=encVar(e,dx,dy);out.push({k,w,n,s:ROAD_LIVE.includes(k)?null:dressedIn(dressClimAt(e.x,e.y),()=>this.pic(k,w,e,o,fr,go&&!o.at,n)),x:o.at?o.at[0]:e.x+dx*m,y:o.at?o.at[1]:e.y+dy,face:(o.face||1)*(o.at?1:m),a:o.a??1,o})}
     return out}
   pic(k,w,e,o,f,go,n=0){const r=e.race||'human',v=o.v||0;
     {const s=this.fig(k,w,r,v,o,figPose(f,go));if(s)return s}
@@ -134,18 +135,33 @@ class EncounterScene{
   // onto the frame's list, each piece by its feet (a trace fading over its last six hours)
   draw(e,ents,cam){const fade=e.trace?clamp((e.end-roadNow())/6,0,1):1,t=performance.now()/1000,rm=reducedMotion();
     for(const p of this.lay(e,false))ents.push({x:p.x,y:p.y,top:p.k==='rustle',f:()=>{if(!p.o.at)subT(e);const X=Math.round(p.x-cam.x),Y=Math.round(p.y-cam.y);ctx.globalAlpha=p.a*fade;
-      if(ROAD_LIVE.includes(p.k)){ctx.save();ctx.translate(X,Y);ctx.scale(1/ENC_FINE,1/ENC_FINE);this.live(p,e,t,rm);ctx.restore()}
-      else if(ROAD_ART.includes(p.k)&&typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99){
-        World3D.wagons.encounter(e,p,World3D.harbor)
-      }else if(p.k==='fire'&&typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99){
-        const f=World3D.fires;f.pit(p.x,World3D.now.up,p.y,0);f.camp(p.x,World3D.now.up+1.2,p.y,e.seed)
-      }else if(p.k==='carcass'&&ctx.__tape?.units?.lain(e,{type:wildTroop(p.w),team:1,v:0,id:e.seed|0,face:p.face})){// (its body a model, its blood under it)
-        const q=poolSprite(9,(e.seed|0)&3),z=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;ctx.drawImage(q,X-q.width*z/2,Y-q.height*z/2,q.width*z,q.height*z)
+      if(typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99&&this.stood(e,p,X,Y)){// (a model of it in the 3D view, or laid on its ground)
+      }else if(ROAD_LIVE.includes(p.k)){ctx.save();ctx.translate(X,Y);ctx.scale(1/ENC_FINE,1/ENC_FINE);this.live(p,e,t,rm);ctx.restore()}
+      else if(p.k==='carcass'&&ctx.__tape?.units?.lain(e,{type:wildTroop(p.w),team:1,v:0,id:e.seed|0,face:p.face})){// (its body a model, its blood under it)
+        this.blood(e,X,Y)
       }else if(p.k==='down'&&this.lain(e,p,X,Y)||p.k==='beast'&&this.beast(e,p)){// (a model of it in the 3D view)
       }else{const s=p.s,w=ROAD_WADE.includes(p.k)?wadeAt(p.x,p.y):0;if(!w&&['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k)&&!(s.who&&ctx.__tape?.units?.on))drawFig(encShadow(),X,Y,1);// (a model's shadow the 3D view's own)
         if(ROAD_ART.includes(p.k))drawCaravanArt(s,X,Y,p.face);else if(s.dense)drawFig(s,X,Y,p.face,1,w,p.x,p.y,p.o.v||0,p.k==='walk');else{ctx.save();ctx.translate(X,Y);if(p.face<0)ctx.scale(-1,1);ctx.drawImage(s,-(s.width>>1),1-s.height);ctx.restore()}
         if(p.k==='fire'){drawFire(X,Y-1,e.seed);if(!FLAMES.on)LIGHTQ.push({x:X,y:Y-3,r:22})}}// (as it burns, the fire queues its own light: fire.js fireCamp)
       ctx.globalAlpha=1}})}
+  /* (a thing of the scene in the 3D view (the owner, 2026-12-24: "Can you check whether the encounter and all other sprites are in
+     3d?"): the caravan's cart, a fire, burning or burnt low, and smoke the fires' own (gfx/fire3d.js); a tent, a mine's head
+     their models (roadBld mk); a woodpile, barrels, a bedroll, a basket, a barrier theirs (gfx/roadside3d.js); mud and a dicers' cloth laid
+     on the ground; a fight's dust in the air, its blades still over it. False: its picture. What has no body stays drawn: a bog's
+     lights, music, leaves shaking) */
+  stood(e,p,X,Y){const W=World3D,up=W.now.up,f=W.fires,s=p.s;
+    if(ROAD_ART.includes(p.k)){W.wagons.encounter(e,p,W.harbor);return true}
+    switch(p.k){
+      case'fire':f.pit(p.x,up,p.y,0);f.camp(p.x,up+1.2,p.y,e.seed);return true;
+      case'embers':f.ashes(p.x,up,p.y,e.seed);return true;
+      case'smoke':f.smoulder(p.x,up+1,p.y,e.seed);return true;
+      case'dust':f.dust(p.x,up,p.y,e.seed);return false;
+      case'bld':{const k=figK();return W.model(s,X-s.width*k/2,Y+1-s.height*k,k)}
+      case'mud':case'cloth':return this.flat(s,X,Y+1-s.height*figK()/2);
+      default:return W.roadside.stand(e,p,up,p.n)}}
+  // (a picture lying on the ground about (X, Y): on the land itself in the 3D view (World3D yard))
+  flat(s,X,Y){const k=figK(),w=s.width*k,h=s.height*k,x=X-w/2,y=Y-h/2;if(typeof World3D!=='undefined'&&World3D.now&&ctx.globalAlpha>=.99&&World3D.yard(s,x,y,w,h))return true;ctx.drawImage(s,x,y,w,h);return true}
+  blood(e,X,Y){this.flat(poolSprite(9,(e.seed|0)&3),X,Y)}
   /* (one lying, a model in the 3D view (people.js figLain; the owner, 2026-12-24: "I see some scavenger or people that still in 2d
      sprite when playing in 3d"): the wounded alive, a trace's dead as he fell, the mourners' dead borne among them the way they go;
      his blood a pool under him. False: his picture) */
@@ -153,7 +169,7 @@ class EncounterScene{
     // (fading, a trace's last hours: his model's own fade, marchdraw.js SeenFade)
     const f=T.fade,borne=p.w==='shroud',s=p.o.blood?this.fig('down',p.w,e.race||'human',p.o.v||0,{},0):p.s;if(T.fades)T.fade=f*a;
     const ok=figLain(s,X,Y,p.face,p.x,p.y,p.o.v||0,borne?'lie:borne':e.trace?'fall:back':'lie',borne?(p.face<0?Math.PI:0):undefined);T.fade=f;if(!ok)return false;
-    if(p.o.blood){const q=poolSprite(9,(e.seed|0)&3),z=figK();ctx.drawImage(q,X-q.width*z/2,Y-q.height*z/2,q.width*z,q.height*z)}return true}
+    if(p.o.blood)this.blood(e,X,Y);return true}
   // (one of its animals a model there, as a herd's (gfx/beast3d.js critterModel): kept by which of the scene's it is, for its going)
   beast(e,p){if(!ctx.__tape?.units?.on)return false;let H=ROAD_HERD.get(e);if(!H)ROAD_HERD.set(e,H={});const k=p.w+(p.o.v||0),w=H[k]||(H[k]={go:false});w.go=!p.o.at&&mapStepping(e);
     return critterModel(w,p.w,p.o.v||0,w,0,p.face,null,0,0,p.x,p.y)}
@@ -163,7 +179,7 @@ class EncounterScene{
       g.addColorStop(0,'rgba(170,255,235,.55)');g.addColorStop(1,'rgba(120,230,220,0)');ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(x-14,y-14,28,28);ctx.restore();
       rect(ctx,'rgba(200,255,240,.6)',x-2,y-1,5,3);rect(ctx,'rgba(200,255,240,.6)',x-1,y-2,3,5);rect(ctx,'#c8fff0',x-1,y-1,3,3);rect(ctx,'#ffffff',x,y-1);
       if(!rm){const q=(t*.8+ph)%1;ctx.globalAlpha*=1-q;rect(ctx,'#c8fff0',x-Math.round(Math.sin(t*.9+ph)*3),y+3+Math.round(q*5))}}
-    else if(p.k==='dust'){encDust(t,7,10,4,-8,.42);ctx.drawImage(encBlades(),-7,-39);// (crossed blades over it, as a fight on the map has)
+    else if(p.k==='dust'){if(!(typeof World3D!=='undefined'&&World3D.now))encDust(t,7,10,4,-8,.42);ctx.drawImage(encBlades(),-7,-39);// (crossed blades over it, as a fight on the map has)
       if(Math.floor(t*8)%3===0)encSpark(Math.round(Math.sin(t*13)*10),-12-Math.round((1+Math.sin(t*7))*6))}
     else if(p.k==='notes'){const a=ctx.globalAlpha;for(let i=0;i<2;i++){const q=((rm?0:t*.6)+i/2)%1;ctx.globalAlpha=a*(1-q);encNote(-7+i*10+Math.round(Math.sin(q*6.3+i)*4),-30-Math.round(q*18),i===1)}}
     else if(p.k==='rustle'){const ph=e.seed%7*.13,sh=!rm&&(t*.6+ph)%1<.45;

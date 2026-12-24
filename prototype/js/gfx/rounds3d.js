@@ -17,9 +17,10 @@ class Round3D extends Site3D{
   //  height already: f.tall. The boxes of one sm are one thing, made by k + 'Of': here, or gfx/yard3d.js Yard3D)
   static faces(m,faces,h){
     const sm=new Map(),vaults=new Map(),out=[];
-    // (a part the model left no room for has faces of no points: passed on as they are)
+    // (a part the model left no room for has faces of no points: passed on as they are; so is one with no maker here, a tree's crown
+    //  in a picture taken of its building: buildings3d.js V.dress)
     for(const f of faces){
-      if(f.sm&&f.P.length>2){let g=sm.get(f.sm);if(!g)sm.set(f.sm,g=[]);g.push(f);continue}
+      if(f.sm&&f.P.length>2&&this.prototype[f.sm.k+'Of']){let g=sm.get(f.sm);if(!g)sm.set(f.sm,g=[]);g.push(f);continue}
       if(f.cls==='roof'&&f.rf?.form==='vault'&&f.P.length===4){let g=vaults.get(f.part);if(!g)vaults.set(f.part,g=[]);g.push(f);continue}
       out.push(f)
     }

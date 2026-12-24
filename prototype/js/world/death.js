@@ -362,7 +362,7 @@ class Grave extends Remains{
     ents.push({x:g.x,ly:g.y,y:g.y-1e5,st:true,f:()=>GraveArt.put(S,S.ground,Math.round(g.x-cam.x),Math.round(g.y-cam.y))});
     ents.push({x:g.x,y:g.y,st:true,f:()=>{const x=Math.round(g.x-cam.x),y=Math.round(g.y-cam.y),q=WORLD_VIEW.build,I=X.idle,pulse=.5+.5*Math.sin(t*I.breathe),lit=g.glows();ctx.save();
       if(lit){const [gw,gh]=X.art.groundOf[g.kind]||[13,6];ctx.globalAlpha=.14+.12*pulse;ctx.fillStyle=C.glow;ctx.beginPath();ctx.ellipse(x,y-2,gw*.8+pulse*2,gh*.8+pulse,0,0,6.283);ctx.fill();ctx.globalAlpha=1}
-      GraveArt.put(S,S.cv,x,y);GraveArt.live(g,x,y,t,night);
+      GraveArt.put(S,S.cv,x,y,g);GraveArt.live(g,x,y,t,night);
       if(lit){const top=y-({cairn:17,grave:15,small:9,remains:5,stone:12,tomb:28}[g.kind]||12);
         const col=ctx.createLinearGradient(0,top-I.h,0,top+2);col.addColorStop(0,'rgba(255,231,160,0)');col.addColorStop(1,'rgba(255,231,160,'+(.1+.08*pulse).toFixed(2)+')');ctx.fillStyle=col;ctx.fillRect(x-2,top-I.h,5,I.h+2);
         for(let i=0;i<I.motes;i++){const p=(t*I.rise+i/I.motes)%1,mx=x+Math.sin(t*1.7+i*2.1)*6*(1-p),my=top-p*I.h;
