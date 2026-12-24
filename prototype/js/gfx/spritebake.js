@@ -61,7 +61,7 @@ const Lib3D={
 
 /* the camera and its sheet: a renderer of its own on a canvas never shown, a scene, a camera looking north and down (pitch) that
    keeps heights a px a px, and a sheet of cells drawn into and read back. A cell's foot is at (cell x, cell y) of the scene: what
-   is to be taken stands there. Later waves' models (a building, a prop) stand in the same scene: shot(jobs) asks each job to stand
+   is to be taken stands there. Buildings and trees are taken on the same sheet (stillbake.js): shot(jobs) asks each job to stand
    (job.stand(view, x, y), false: it cannot now) and hands it its picture (job.done(pic)) */
 class BakeView{
   constructor(){
@@ -94,13 +94,19 @@ class BakeView{
     const N=wide?1:Math.min(jobs.length,this.cols*this.rows),n=wide?2:1,on=[];
     for(let i=0;i<jobs.length;i++){const j=jobs[i];if(i<N&&j.stand(this,this.cellX(i)+(n-1)*this.fw/2/this.u,this.cellY(i)))on.push(i);else j.done(null)}
     if(!on.length)return 0;
-    const r=this.r,gl=this.gl,h=wide?2*this.ch:(Math.floor(on[on.length-1]/this.cols)+1)*this.ch;
-    if(before)before();r.setRenderTarget(this.rt);r.clear();r.render(this.scene,this.cam);
+    this.expose(this.scene,this.cam,wide?2*this.ch:(Math.floor(on[on.length-1]/this.cols)+1)*this.ch,
+      on.map(i=>({j:jobs[i],x:i%this.cols*this.cw,y:Math.floor(i/this.cols)*this.ch,w:this.cw*n,h:this.ch*n})),before,after);return on.length
+  }
+  /* a scene drawn on the sheet as cam sees it, its lowest h px of rows read back; cells: whose px lie where (j its job; x, y its box's
+     lower left px, w, h its size), each cut by its job (cut(px, the sheet's width, cell)) or as a figure is (cut below) */
+  expose(scene,cam,h,cells,before,after){
+    const r=this.r,gl=this.gl;
+    if(before)before();r.setRenderTarget(this.rt);r.clear();r.render(scene,cam);
     // (a buffer of its own each shot: one written again before the browser's copy of it was read is copied for nothing, and it says so)
     this.pbo=gl.createBuffer();gl.bindBuffer(gl.PIXEL_PACK_BUFFER,this.pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,this.W*h*4,gl.STREAM_READ);
     gl.readPixels(0,0,this.W,h,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);
     this.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();r.setRenderTarget(null);if(after)after();
-    this.shots++;this.held={jobs,on,n,h,i:0,read:false,age:0};return on.length
+    this.shots++;this.held={cells,h,i:0,read:false,age:0}
   }
   /* the held shot's px read once the chip has them (late frames on, or now: waited for), then its cells cut and handed over while
      the clock says so, one a call at least: true, nothing is held any more */
@@ -110,9 +116,9 @@ class BakeView{
       if(gl.clientWaitSync(this.sync,0,0)===gl.TIMEOUT_EXPIRED&&!now&&++H.age<SPRITE_BAKE.late)return false;
       gl.deleteSync(this.sync);this.sync=null;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,this.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,this.px,0,this.W*H.h*4);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteBuffer(this.pbo);this.pbo=null;H.read=true
     }
-    for(let first=true;H.i<H.on.length;first=false){
+    for(let first=true;H.i<H.cells.length;first=false){
       if(!first&&performance.now()>=until)return false;
-      const i=H.on[H.i++];H.jobs[i].done(this.cut(i%this.cols*this.cw,Math.floor(i/this.cols)*this.ch,this.cw*H.n,this.ch*H.n))
+      const c=H.cells[H.i++];c.j.done(c.j.cut?c.j.cut(this.px,this.W,c):this.cut(c.x,c.y,c.w,c.h))
     }
     this.held=null;return true
   }
@@ -129,7 +135,7 @@ class BakeView{
       g.putImageData(im,0,0)});
     pic.ax=w/2-x0+1;pic.ay=y1+2-Q.foot*this.res;pic.res=this.res;pic.edge=x0<=0||y0<=0||x1>=w-1||y1>=h-1;return pic
   }
-  dispose(){try{if(this.held)for(const i of this.held.on.slice(this.held.i))this.held.jobs[i].done(null);this.held=null;if(this.sync)this.gl.deleteSync(this.sync);if(this.pbo)this.gl.deleteBuffer(this.pbo);this.rt.dispose();this.r.dispose();this.r.forceContextLoss?.()}catch(e){}}
+  dispose(){try{if(this.held)for(const c of this.held.cells.slice(this.held.i))c.j.done(null);this.held=null;if(this.sync)this.gl.deleteSync(this.sync);if(this.pbo)this.gl.deleteBuffer(this.pbo);this.rt.dispose();this.r.dispose();this.r.forceContextLoss?.()}catch(e){}}
 }
 
 /* a picture at half its px, for a view zoomed out (pic.low, made when first asked for): each px the colour most of its four have
@@ -334,7 +340,7 @@ const SpriteBake={
   /* (the first shot's own cost (the textures sent, the shader's first use) paid as soon as the renderer stands, at the menu or while
      the game loads, on any man: not at the first frame of the map) */
   warm(){this.warmed=true;try{const k=Object.keys(ST).find(k=>!ST[k].beast&&!ST[k].mounted&&!ST[k].wildlife),L=k&&lookOf(k,0,false,0);if(unitLooks(L))this.figure(M=>M.put(L,0,0,0,0,1,0,'idle',0,'idle',0),0,0,2)}catch(e){}},
-  drop(){if(this.view)this.view.dispose();this.view=null;this.units=null;this.ready=false;this.cache.clear();this.first.clear();this.rest.clear();this.out.clear()},
+  drop(){if(this.view)this.view.dispose();this.view=null;this.units=null;this.ready=false;this.cache.clear();Stills.drop();this.first.clear();this.rest.clear();this.out.clear()},
   /* a frame's share of the work, ms of it at most: the renderer made, the bodies and stances asked for made, the last shot's
      pictures cut once its px are there (one a frame at least), then the figures waiting stood for the next shot, a sheet of them;
      those with no picture at all first. now: nothing is waited for (a test, a sheet of pictures: flush) */
@@ -345,15 +351,16 @@ const SpriteBake={
     // (the pictures and the models turn about for the frame's first place, so neither waits on the other in a frame with little time)
     const pics=()=>{
       const held=!!V.held;if(!V.take(until,now)||held&&performance.now()>=until)return;
-      const n=this.first.size+this.rest.size;if(!n)return;
+      const n=this.first.size+this.rest.size;if(!n){Stills.shoot(V);return}
       if(!now&&!this.first.size&&n<Q.batch){const j=this.rest.values().next().value;if(this.frame-j.born<Q.gather)return}
       this.shoot(Q.batch)
     };
-    if(this.frame&1){pics();if(performance.now()<until)M.store.work(until)}else{M.store.work(until);if(performance.now()<until||now)pics()}
+    const work=()=>{if(!M.store.work(until)&&(now||performance.now()<until))Stills.work(V,until)};
+    if(this.frame&1){pics();if(performance.now()<until)work()}else{work();if(performance.now()<until||now)pics()}
     const d=performance.now()-t0;S.ms+=d;if(d>S.worst)S.worst=d;S.per=S.pics?S.ms/S.pics:0
   },
   // (all that waits made now, however long it takes: tests and sheets of pictures, never the game)
-  flush(){for(let i=0;i<4000&&this.wanted()&&!this.dead;i++){this.step(1e9,true);if(this.ready&&!this.view.held&&!this.first.size&&!this.rest.size&&!this.units.store.wantB.size&&!this.units.store.wantC.size)break}},
+  flush(){for(let i=0;i<4000&&this.wanted()&&!this.dead;i++){this.step(1e9,true);if(this.ready&&!this.view.held&&!this.first.size&&!this.rest.size&&!this.units.store.wantB.size&&!this.units.store.wantC.size&&!Stills.want.size)break}},
   // (the frame's call (main.js paintIdle): what is left of the frame's time, the table's ms at most, least of it in a late frame;
   //  in the 3D view, where no one asks for a picture, its renderer is not made at all)
   idle(){const Q=SPRITE_BAKE;if(!this.wanted()||!this.view&&WORLD3D.on){this.frame++;return}const ms=Math.max(Q.least,Math.min(Q.ms,FrameBudget.left()));FrameBudget.task('figure captures',t=>this.step(t),ms)},

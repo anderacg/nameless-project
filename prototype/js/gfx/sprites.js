@@ -456,7 +456,7 @@ function obstacleGround(){
     if(!men)men=B.units.filter(u=>u.hp>0&&u.team===0);let cov=false;
     for(const u of men){const s=u.s.big?2:1;if(u.y<o.y&&u.x+5*s>=bx+b[0]&&u.x-5*s<=bx+b[2]&&u.y-1>=by+b[1]&&u.y-15*s<=by+b[3]){cov=true;break}}
     const to=cov?PROPFADE.a:1,a=OBFADE.has(o)?OBFADE.get(o):1;OBFADE.set(o,a<to?Math.min(to,a+st):Math.max(to,a-st))}}
-function drawObstacle(o){const k=obstacleLook(o),a=OBFADE.has(o)?OBFADE.get(o):1;if(a<1)ctx.globalAlpha=a;ctx.drawImage(k.s,Math.round(o.x)-k.ax,Math.round(o.y)-k.ay);if(a<1)ctx.globalAlpha=1}
+function drawObstacle(o){const k=obstacleLook(o),a=OBFADE.has(o)?OBFADE.get(o):1;if(a<1)ctx.globalAlpha=a;if(!Stills.field(k.s.tree,Math.round(o.x),Math.round(o.y)))ctx.drawImage(k.s,Math.round(o.x)-k.ax,Math.round(o.y)-k.ay);if(a<1)ctx.globalAlpha=1}
 /* inventory icons: 16x16, one shape per icon kind, tinted by the item's color */
 const shade=(hex,f)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0')).join('');
 function itemIcon(def){const k='ic'+def.icon+def.col;return spr[k]||(spr[k]=mkc(16,16,g=>{

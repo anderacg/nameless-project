@@ -889,7 +889,7 @@ function propsInView(out,v0,v1,v2,v3){
       for(let gy=ga;gy<=gb&&!cov;gy++){const o=gy*gw;for(let gx=ha;gx<=hb;gx++)if(PF[o+gx]<p.y){cov=true;break}}}
     const to=cov?PROPFADE.a:1,a=p.al==null?1:p.al;p.al=a<to?Math.min(to,a+st):Math.max(to,a-st);out.push(p)}}
 // one standing prop: a tree, or a section of a cliff face (faded by propsInView)
-function drawProp(o){const a=(o.al==null?1:o.al)*(o.dk===1?TREE_A:1);if(a<1)ctx.globalAlpha=a;ctx.drawImage(o.s,o.dx,o.dy);if(a<1)ctx.globalAlpha=1}
+function drawProp(o){const a=(o.al==null?1:o.al)*(o.dk===1?TREE_A:1);if(a<1)ctx.globalAlpha=a;if(!(o.dk===1&&Stills.field(o.s.tree,o.x,o.y)))ctx.drawImage(o.s,o.dx,o.dy);if(a<1)ctx.globalAlpha=1}
 // what stands on the field, in the order it is drawn (by feet): obstacles and the living; with terrain the trees and cliff faces
 // in view sorted in too, and of the enemy only those your side sees (terrain.js seenBy: woods, rises, the fog). Only those in view
 // (ENT_PAD px round it for their bodies; a big field zoomed in leaves most of them out)
