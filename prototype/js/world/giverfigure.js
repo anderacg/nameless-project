@@ -25,8 +25,8 @@ class GiverFigure extends WorldObject{
     return L.art==='melee'?unitSprite(RACES[r]?.melee||'hum_foot',0,false,this.v%6,0,false,false,FACS[this.t.owner]?.col||'#bda882'):personSprite(L.look||'folk',r,this.v,0)}
   // ---- a holding's givers on the map, kept while its lots and the day are the same
   static cache=new Map();
-  static of(t){const k=(t.lots||[]).length+'|'+G.day,c=this.cache.get(t);if(c&&c.k===k)return c.L;
-    const at=new Map(),L=Givers.of(t).map(g=>{const l=this.lot(t,g),i=at.get(l)||0;at.set(l,i+1);const p=this.spot(t,l,i);return new GiverFigure(g,t,p.x,p.y)});
+  static of(t){const gone=GuardTalk.vacant(t,'captain'),k=(t.lots||[]).length+'|'+G.day+'|'+gone,c=this.cache.get(t);if(c&&c.k===k)return c.L;
+    const at=new Map(),L=Givers.of(t).map(g=>{const l=this.lot(t,g),i=at.get(l)||0;at.set(l,i+1);const p=this.spot(t,l,i);return new GiverFigure(g,t,p.x,p.y)}).filter(f=>!gone||f.g.role!=='captain');// (the captain slain or driven off, as any of its guards: guardtalk.js fell)
     this.cache.set(t,{k,L});return L}
   // (the building whose door they stand by: their trade's place or estate, else the hall)
   static lot(t,g){const k=GIVERS[g.role]?.stand;return k&&HoldSpots.lotOf(t,k)||lotCentre(t)||null}

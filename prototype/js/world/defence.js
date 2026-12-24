@@ -135,6 +135,7 @@ const LandDefence={
   look(d){
     this.grid=Spatial.index(this.threats(),64);
     if((this.check-=d)>0)return;this.check=DEFEND.look;
+    for(const t of TOWNS)if(this.atYou(t)&&GuardTalk.roused(t)&&!((this.rest.get(t)||0)>worldTime()))this.sally(t,P);
     const lords=W.lords.filter(l=>this.lordAtHome(l));
     for(const o of this.threats()){const t=landHold(o.x,o.y);if(!t||!t.owner||ruined(t)||besieged(t))continue;const hd=this.homeDist(t,o.x,o.y);
       this.watchAt(t,o,hd);worldEmit('land:threat',{town:t,foe:o});// (talk of it: the bus, news.js)
@@ -147,6 +148,12 @@ const LandDefence={
     if(!SALLY.on||besieged(t))return null;const l=W.lords.find(l=>l.inside===t.name&&!l.dead&&!SALLY.busy.includes(l.state)&&!l.fight&&!l.defend&&!l.aid&&l.fac===t.owner&&!((l.defT||0)>worldTime())&&this.canBeat(l.power(),o));
     if(l)l.defWild=true;return l||null;
   },
+  // (you, a foe of holding t's, in sight of its homes: what brings its garrison out at you (sally: p.you) and keeps it after you
+  //  (PatrolBrain); rest: when each may ride at you again)
+  rest:new WeakMap(),
+  atYou(t){
+    return !!t.owner&&t.owner!=='player'&&!P.stay&&hostileTo(t.owner)&&Math.hypot(t.x-P.x,t.y-P.y)<DEFEND.leash*3&&this.homeDist(t,P.x,P.y)<DEFEND.see*(hiddenAt(P.x,P.y)?.55:1);
+  },
   /* (a sortie of t's garrison after o (SALLY): none while one is out, nor while its watch out can beat it; the fewest men of its
      garrison who can, out of its gate as its watch goes, set on o (p.hunt); home when o is beaten or gone, its men back in the
      garrison and none lost to the watch (Watches back: p.sally)) */
@@ -155,14 +162,14 @@ const LandDefence={
     const w=t.watch,p=w.out();if(p&&!p.fight&&this.canBeat(this.sidePower(p.power(),o),o))return;
     const most=Math.min(Math.floor(t.gar*X.share),t.gar-Math.max(X.keep,t.T.patrol.keep));let list=null;
     for(let n=Math.min(X.min,most);n>0&&n<=most;n=n>=most?most+1:Math.min(most,n+X.step)){const L=garList({...t,gar:n});if(this.canBeat(this.sidePower(rating(L),o),o)){list=L;break}}
-    if(!list)return;t.gar-=list.length;
-    const q=asParty({pt:true,sally:true,watch:watchNow(),home:t.name,fac:t.owner,troops:list,sent:list.length,x:t.x+rint(-6,6),y:t.y+14,wx:null,wy:null,cool:0,dir:1,hunt:uidOf(o)});
+    if(!list)return;t.gar-=list.length;const you=o===P;if(you)this.rest.set(t,worldTime()+X.again);
+    const q=asParty({pt:true,sally:true,watch:watchNow(),home:t.name,fac:t.owner,troops:list,sent:list.length,x:t.x+rint(-6,6),y:t.y+14,wx:null,wy:null,cool:0,dir:1,...(you?{you}:{hunt:uidOf(o)})});
     W.patrols.push(q);GateFile.out(q,t);// (out of the gate, a man after another: gatefile.js)
-    worldEvent({text:'The garrison of '+t.name+' sallies out against the '+o.label().toLowerCase()+'.',x:t.x,y:t.y,fac:[t.owner],towns:[t],post:false,kind:'',
+    worldEvent({text:'The garrison of '+t.name+' sallies out against '+(you?'you':'the '+o.label().toLowerCase())+'.',x:t.x,y:t.y,fac:[t.owner],towns:[t],post:false,kind:'',
       was:t.owner===P.fac||t.owner==='player'||Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5});
   }
 };
-onWorld(()=>{LandDefence.check=0;LandDefence.grid=null});
+onWorld(()=>{LandDefence.check=0;LandDefence.grid=null;LandDefence.rest=new WeakMap()});
 // the old names
 const isThreat=o=>LandDefence.isThreat(o);
 const threats=()=>LandDefence.threats();

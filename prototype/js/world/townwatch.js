@@ -25,19 +25,27 @@ class TownWatch{
   guards(k){const t=this.t,lv=bldLv(t,k);if(!lv||t.ruined())return 0;return Math.min(TOWN_WATCH.estate.most,Math.max(0,GUARDS.base+GUARDS.per*lv-estatePick(t,k).guardsDown()))}
   // (a moment: laid out again only when what it shows changed (its lots, day or night, its garrison, its holder, its estates'
   //  guards), then each man's step)
-  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t),t.owner,wallOf(t)>0,t.ruined(),...E.map(l=>l.k+this.guards(l.k))].join();
+  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t,true),t.owner,wallOf(t)>0,t.ruined(),...E.map(l=>l.k+this.guards(l.k))].join();
     if(key!==this.key){this.key=key;if(!this.ground||this.ground.n!==L.length)this.ground=new WatchPosts(t);this.roster(night,E)}
-    for(const m of this.men)m.step(d,this)}
+    const F=this.chase(d);for(const m of this.men)if(!m.after(d,F))m.step(d,this)}
+  /* (you its foe, out near it (GuardTalk.roused): who of its men comes at you now, {L: one of them sees you: all whose posts are
+     near enough to you, dare: they are a match for you (engage.js stance), else only one you come close to, and none
+     (yield) when you make for its hall: they fight there with its militia (siege.js), one fight}; null: none. Looked at every GUARD_TALK.chase.look s) */
+  chase(d){const X=GUARD_TALK.chase,t=this.t;if(!GuardTalk.roused(t))return this.foe=null;if(this.foe&&(this.look-=d)>0)return this.foe;this.look=X.look;
+    const see=X.see*(hiddenAt(P.x,P.y)?X.cover:1),S=this.men.find(m=>Math.hypot(m.x-P.x,m.y-P.y)<see),L=S?this.men.filter(m=>Math.hypot(m.px-P.x,m.py-P.y)<X.leash):[],dare=L.length>0&&stance(rating(L.map(m=>m.type)))!=='afraid';
+    if(L.length)GuardTalk.shout(S,t,dare);
+    return this.foe={L,dare,yield:G.chase===t||Math.hypot(P.x-t.x,P.y-t.y)<X.hall}}
   /* (who stands where: its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix (each kind's own list in its order), then each estate's
      guards; a post whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
   roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,n=this.count(night),out=[];
     this.o=watchArmy(t);
     const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
-    for(const l of E){const g=this.guards(l.k),S=Gd.estate(l);for(let i=0;i<g&&i<S.length;i++)out.push({...S[i],key:'e'+l.k+i,est:l.k,i})}
+    // (an estate's: its posts but those whose men fell or fled, as many as it has guards)
+    for(const l of E){const g=this.guards(l.k),S=Gd.estate(l),N=Math.min(S.length,X.estate.most,GUARDS.base+GUARDS.per*bldLv(t,l.k));for(let i=0,k=0;i<N&&k<g;i++){const key='e'+l.k+i;if(!GuardTalk.vacant(t,key)){out.push({...S[i],key,est:l.k,i});k++}}}
     const rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),ft=garList(t).filter(k=>!rng.has(k)&&!mg.has(k)),c0=rc[0]||{},old=new Map(this.men.map(m=>[m.key,m]));
-    let b=0;this.men=out.filter(s=>!GuardTalk.vacant(t,s.key)).map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia',m=old.get(s.key);
-      return (m&&m.type===ty?m:new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0)).post(s,this,night)});
+    let b=0;this.men=out.map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia',m=old.get(s.key);if(GuardTalk.vacant(t,s.key))return null;
+      return (m&&m.type===ty?m:GuardTalk.homeward(t,new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each on the screen and in your
      sight, through his coming into it and going (SeenFade); drawn as the wall watch's (WallWatch.draw)) */
@@ -87,17 +95,28 @@ class WatchPosts{
 }
 /* ---------- one man of the watch: his post (a pair's place, a beat, an estate's door), where he is and what he does ---------- */
 class TownMan{
-  constructor(key,type,id){Object.assign(this,{key,kind:'guard',type,id,x:0,y:0,z:0,dz:0,dir:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,b:null,s:0,v:1,wait:0,post0:null});
+  constructor(key,type,id){Object.assign(this,{key,kind:'guard',type,id,x:0,y:0,z:0,dz:0,dir:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,b:null,s:0,v:1,wait:0,post0:null,px:0,py:0,off:false});
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream), the rest where it stands, facing its way)
-  post(s,w,night){this.w=w;this.post0=s;this.kind=s.k;this.torch=night;
+  // (px, py: his post; off: away from it, after you or on his way back: he keeps where he is)
+  post(s,w,night){const x=this.x,y=this.y;this.stand(s,w,night);this.px=this.x;this.py=this.y;if(this.off){this.x=x;this.y=y}return this}
+  stand(s,w,night){this.w=w;this.post0=s;this.kind=s.k;this.torch=night;
     if(s.k==='beat'||s.k==='round'){const b=s;if(this.b!==b||!this.b){this.b=b;b.L=b.L||b.pts.reduce((a,q,i)=>(a.push(i?a[i-1]+Math.hypot(q.x-b.pts[i-1].x,q.y-b.pts[i-1].y):0),a),[]);b.len=b.L[b.L.length-1];this.s=w.R()*b.len;this.v=b.loop||w.R()<.5?1:-1;this.wait=0}this.at();return this}
     this.b=null;this.walking=false;this.x=s.x;this.y=s.y;this.dir=s.face;return this}
   // (where he is on his beat at s)
   at(){const b=this.b,L=b.L;let k=0;while(k<L.length-2&&this.s>L[k+1])k++;const A=b.pts[k],C=b.pts[k+1],u=L[k+1]>L[k]?Math.max(0,Math.min(1,(this.s-L[k])/(L[k+1]-L[k]))):0;
-    this.x=A.x+(C.x-A.x)*u;this.y=A.y+(C.y-A.y)*u;if(this.v&&Math.hypot(C.x-A.x,C.y-A.y)>.5)this.dir=Math.atan2((C.y-A.y)*this.v,(C.x-A.x)*this.v)}
+    this.x=A.x+(C.x-A.x)*u;this.y=A.y+(C.y-A.y)*u;this.px=this.x;this.py=this.y;if(this.v&&Math.hypot(C.x-A.x,C.y-A.y)>.5)this.dir=Math.atan2((C.y-A.y)*this.v,(C.x-A.x)*this.v)}
   // (a moment of d world seconds: a sentry on along his beat at the stroll, standing a while at each end before he turns; on his
   //  rounds on along the loop the one way, standing a while at each of its stops)
+  /* (off his post: F (TownWatch.chase) after you while he sees you, he dares and his post is within reach, and on you where he meets
+     you (GuardTalk.fallOn); then back to it, on his feet all the way; a foe he does not dare, he stands and faces. true: his moment gone) */
+  after(d,F){const X=GUARD_TALK.chase,dx=P.x-this.x,dy=P.y-this.y,l=Math.hypot(dx,dy),on=!!F&&F.L.includes(this);
+    if(on&&(F.dare||!F.yield&&l<X.close)){this.off=true;if(l<=WORLD_BATTLE.interaction+marchInteractRadius(P)){GuardTalk.fallOn(this);return true}this.go(P,footStep(X.gait,d));return true}
+    if(this.off){const st=footStep(TOWN_WATCH.gait,d)*1.6,g={x:this.px,y:this.py};if(Math.hypot(g.x-this.x,g.y-this.y)>Math.max(2,st)&&this.go(g,st))return true;this.x=g.x;this.y=g.y;this.off=false;if(!this.b)this.dir=this.post0.face;return false}
+    if(on&&!this.b){this.walking=false;this.dir=Math.atan2(dy,dx);return true}return false}
+  // (st px of his way to g, facing as he goes; false: no way)
+  go(g,st){const x=this.x,y=this.y,ok=Router.travel(this,{x:g.x,y:g.y},st)||walk(this,g.x-x,g.y-y,Math.min(st,Math.hypot(g.x-x,g.y-y))),l=Math.hypot(this.x-x,this.y-y);
+    this.walk+=l;this.walking=l>1e-3;if(this.walking)this.dir=Math.atan2(this.y-y,this.x-x);return ok}
   step(d,w){const X=TOWN_WATCH,b=this.b;if(!b){this.walking=false;return}
     if(this.wait>0){this.wait=Math.max(0,this.wait-d);this.walking=false;return}
     const st=footStep(X.gait,d);this.s+=this.v*st;this.walk+=st;this.walking=true;

@@ -13,7 +13,8 @@ class Brain{
   // how far it sees you: its eyes, less when you are hidden, nothing while you stay inside a holding
   sight(base){return P.stay?0:base*(hiddenAt(P.x,P.y)?.55:1)}
   // close enough to meet you, and free to (in the grace after a fight, G.encCool, nothing meets you: hunters keep GRACE_GAP off)
-  canMeet(o,dist){return dist<(WORLD_BATTLE.on?worldBattleReach(o):10)&&o.cool<=0&&G.encCool<=0&&!G.modal&&(G.chase===o||TravelAwareness.sees(o))}
+  // (told: it knows where you are without seeing you itself)
+  canMeet(o,dist,told){return dist<(WORLD_BATTLE.on?worldBattleReach(o):10)&&o.cool<=0&&G.encCool<=0&&!G.modal&&(told||G.chase===o||TravelAwareness.sees(o))}
   // which way it faces after moving from ox
   face(o,ox){if(Math.abs(o.x-ox)>.01)o.dir=o.x>ox?1:-1}
   think(o,d){return false}
@@ -187,12 +188,13 @@ class PatrolBrain extends Brain{
     if(inFight(p))return false;
     this.cool(p,d);const sp=moveStep(partySpeed(p,p.troops)*.75,d),ox=p.x;
     const threat=W.lords.find(l=>!l.dead&&!l.inside&&atWar(l.fac,p.fac)&&Math.hypot(l.x-p.x,l.y-p.y)<PATROL.see);
-    const home=besieged(t)||!p.sally&&(watchOf(p)!==watchNow()||p.troops.length<t.T.patrol.size/2)||threat&&threat.power()>p.power()||p.sally&&!LandDefence.prey(p);// (a sortie: home once what it rode at is beaten or gone, defence.js sally)
-    const v=this.look(p),pd=v.d,hostile=hostileTo(p.fac),wanted=!!crimeAt(t)&&p.fac!=='player',sees=TravelAwareness.sees(p);
+    const told=!!p.you&&LandDefence.atYou(t);// (a sortie at you: its holding's walls see you, and it knows where you are)
+    const home=besieged(t)||!p.sally&&(watchOf(p)!==watchNow()||p.troops.length<t.T.patrol.size/2)||threat&&threat.power()>p.power()||p.sally&&!told&&!LandDefence.prey(p);// (a sortie: home once what it rode at is beaten or gone, defence.js sally)
+    const v=this.look(p),pd=v.d,hostile=hostileTo(p.fac),wanted=!!crimeAt(t)&&p.fac!=='player',sees=told||TravelAwareness.sees(p);
     const afraid=hostile&&stance(p.power(),p)==='afraid',fear=afraid&&fearOf(p,'afraid');
     if(sees&&(hostile||wanted)&&!home&&!afraid&&p.cool<=0){const st=G.encCool>0?Math.min(sp,pd-GRACE_GAP):sp;// (in the grace, no step into the gap)
       if(st>0)Router.travel(p,{x:p.x+v.dx,y:p.y+v.dy},st)||walk(p,v.dx,v.dy,Math.min(pd,st));
-      if(this.canMeet(p,pd)){patrolMeet(p);return true}}
+      if(this.canMeet(p,pd,told)){patrolMeet(p);return true}}
     // (afraid of you, in its sight or remembered: home and in, unless your army is at its gate or across its way there: then away from it)
     else if(fear){const g=gateGoal(t);if(!safeRefuge(p,g,fear))Router.flee(p,fear,sp);else{EscapeStamina.run(p,P,sp,n=>Router.travel(p,g,n),true);if(Math.hypot(t.x-p.x,t.y+12-p.y)<8)t.watch.back(p)}}
     else if(threat&&!home&&Math.hypot(threat.x-p.x,threat.y-p.y)<16)startFight([p],[threat]);
