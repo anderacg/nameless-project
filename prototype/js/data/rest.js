@@ -16,10 +16,14 @@
    most: s the longest walk in takes: farther, they all go quicker for it, up to quick times a walk; those still about after
    last s go in at the nearest door;
    while you stay (world/quarters.js): every: s between looks at who is inside; about: how many of your men are about, day and
-   night, by px from the door, near px from a mount, seen or gone over show s;
+   night, by px from the door (at: the places tried, that many times it along the wall and out from it), near px from a mount, seen or gone over show s;
    out: they come out where they rest and walk to their places in the march: gap: s between two at one door; most, quick: as going
    in; again: s and px before one looks for his way anew, his place having moved; last: s after which one still on his way fades out
    and is in his place, over fade s;
+   ways: men whose way is looked for in one frame, going in; ready: px off a holding from which its doors are made ready;
+   ease: what a man at rest is at (a stance of gfx/rig3d.js RIG_CLIPS, '' on his feet, his weapon in hand; the 2D view lets him down
+   on his legs): fire: those round a camp's fire, each in turn; tent: those by its tents; door: your man seated by the barracks'
+   door; mount: the one who sees to a horse; the watch by night is on his feet always;
    camp: in a camp (world/picket.js) its riders are on foot and their mounts at its edge, line of each place's: stable: the picket
    line, a rope between two stakes, mounts to both sides of it, off px from it, row px apart; pack: a line of its own across the camp;
    wild: loose on open ground, loose px apart; r: px from the fire a line is looked for, from, to and by; ways: the ways round tried;
@@ -29,6 +33,7 @@ const REST={on:true,
   beds:{barracks:40,houses:12},spare:2,yard:5,line:8,
   mounts:{horse:'stable',ram:'stable',stag:'stable',wolf:'pack',warg:'pack'},
   side:48,row:9,deep:18,look:15,off:4,down:.5,in:6,fade:6,stay:3,most:12,quick:3,last:30,
-  every:.5,about:{day:3,night:1,by:9,near:7,show:1},
+  ways:2,ready:420,ease:{fire:['rest:cross','rest','rest:warm','rest:cross'],tent:['','rest','crouch',''],door:'rest',mount:'tend'},
+  every:.5,about:{day:3,night:1,by:9,at:[[1,0],[-1,0],[2,0],[-2,0],[1,1],[-1,1],[3,0],[-3,0],[2,2],[-2,2],[4,0],[-4,0],[5,1],[-5,1]],near:7,show:1},
   out:{gap:.12,most:6,quick:3,again:[.6,16],ways:4,last:14,fade:.8},
   camp:{line:{stable:8,pack:4,wild:2},off:9,row:9,loose:22,r:[30,140,10],ways:12,clear:17,tent:26,need:.6}};

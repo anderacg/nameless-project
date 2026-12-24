@@ -22,7 +22,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,R=t.REST,GF=t.GateFile,H=t.H
    ok(yard.length===R.yard&&line.length>0&&line.length<=R.line&&m.length===yard.length+line.length,'of 21 mounts '+yard.length+' stand in the yard (limit '+R.yard+') and '+line.length+' on the line (limit '+R.line+')');
    ok(yard.every(u=>pens.some(p=>Math.hypot(p.x-u.x,p.y-u.y)<1))&&new Set(yard.map(u=>u.x+','+u.y)).size===yard.length,'each in the yard at a place of its own');ok(Q.mounted(v),'the stable\'s own horse makes room for them');
    ok(of().men.length===R.about.day&&of().men.every(u=>u.seen===1&&u.afoot),'by day '+of().men.length+' of your men are about, on foot');
-   G.clock=night;step(R.about.show+.1);ok(of().men.filter(u=>u.seen>0).length===R.about.night,'by night '+R.about.night+' keeps watch');G.clock=t.DAY*.4;step(R.about.show+.1);
+   // (step 4, the owner, 2026-12-24: "Go step 4": what they are at, and clear of the mounts and each other)
+   {const [a,b,c]=of().men,gap=Math.min(...[a,b].flatMap(u=>[...m,u===a?b:a].map(o=>Math.hypot(o.x-u.x,o.y-u.y))));ok(a.stance===''&&b.stance===R.ease.door&&c.stance===R.ease.mount&&m.some(o=>Math.hypot(o.x-c.x,o.y-c.y)<R.about.near+1),'one stands by the barracks\' door, one sits by it, one sees to a mount');
+    ok(gap>=R.about.near,'the two by the door '+gap.toFixed(1)+' px clear of the mounts and each other')}
+   {const q=line.flatMap((a,i)=>line.slice(i+1).map(b=>Math.hypot(a.x-b.x,a.y-b.y)));ok(!q.length||Math.min(...q)>=R.row-.1,'the tied ones a row\'s step apart ('+(q.length?Math.min(...q).toFixed(1):'one')+' px)')}
+   G.clock=night;step(R.about.show+.1);ok(of().men.filter(u=>u.seen>0).length===R.about.night,'by night '+R.about.night+' keeps watch');ok(of().men.find(u=>u.seen>0)?.stance==='','on his feet, his weapon with him');G.clock=t.DAY*.4;step(R.about.show+.1);
    const E=[];let err='';try{Q.draw(E,{x:v.x-200,y:v.y-150});for(const e of E)e.f()}catch(e){err=e.message}ok(!err&&E.length>0,'drawn: '+E.length+' figures'+(err?' ('+err+')':''));
    // (a game loaded while you stay: nothing kept, laid out again)
    const was=m.length;Q.of.clear();GF.list=[];step(R.every+.1);ok(of()&&of().mounts.length===was,'found again after a load: '+(of()?.mounts.length)+' mounts');

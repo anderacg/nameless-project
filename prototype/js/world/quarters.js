@@ -1,7 +1,8 @@
 'use strict';
 /* ---------- an army at rest inside a holding (the owner, 2026-12-23: "Ok go for step 2"; doc/UNIT_REST_DESIGN.md) ----------
    While you stay, or a lord or a companion rests inside, near you: its mounts stand in the stable's yard or tied (world/billets.js),
-   a few of your men are about: two by the barracks' door and one at a mount by day, one on watch by night. Handed over by the file that
+   a few of your men are about: one on his feet and one seated by the barracks' door and one seeing to a mount by day, the first of them
+   on watch by night (REST.ease). Handed over by the file that
    went in (world/gatefile.js keep), or laid out as you come near, a game is loaded, its men change or the view does. Coming out,
    they start from here. Drawn only, never saved, no chance drawn; numbers: data/rest.js REST ---------- */
 class Quarters{
@@ -19,13 +20,15 @@ class Quarters{
   static make(o,t){const U=MarchArmy.of(o).units.filter(u=>!u.dead);if(!U.length)return;const b=new Billets(o,t,U,gateGoal(t)),L=[];
     for(const u of U.slice(0,GATE_FILE.most)){const q=b.from(u);if(q.place)L.push(GateFile.left(o,u,q))}
     this.put(o,t,b,L)}
-  // (your men about, each where he is by day; the first of them the watch)
-  static about(q,b){const A=REST.about,men=MarchArmy.of(P).units.filter(u=>!u.dead&&u.type!=='hero'&&!ST[u.type]?.beast&&!u.character),d=b.doors('barracks').find(d=>b.ok(d))||{...gateGoal(q.t),nx:0,ny:1},m=q.mounts[0];
-    const at=[A.by,-A.by].map(a=>({x:d.x-d.ny*a,y:d.y+d.nx*a,dir:Math.atan2(d.ny,d.nx)}));if(m)at.push({x:m.x+Math.sin(m.dir)*A.near,y:m.y-Math.cos(m.dir)*A.near,dir:m.dir+Math.PI/2,own:m.place==='yard'});
-    at.forEach((p,i)=>{const u=men[i];if(!u)return;const s=p.own?p:b.nav.snap(p,b.reach);if(s)q.men.push({...u,...p,x:s.x,y:s.y,afoot:true,walking:false,gateAt:0,out:false,seen:0})})}
+  // (your men about, each where he is by day; the first of them the watch. The two by the door: at the first
+  // places of REST.about.at clear of the mounts)
+  static about(q,b){const X=REST,A=X.about,men=MarchArmy.of(P).units.filter(u=>!u.dead&&u.type!=='hero'&&!ST[u.type]?.beast&&!u.character),d=b.doors('barracks').find(d=>b.ok(d))||{...gateGoal(q.t),nx:0,ny:1},m=q.mounts[0];
+    const put=(p,s)=>{const u=men[q.men.length];if(u&&s)q.men.push({...u,...p,x:s.x,y:s.y,afoot:true,walking:false,gateAt:0,out:false,seen:0})},clear=s=>s&&![...q.mounts,...q.men].some(m=>Math.hypot(m.x-s.x,m.y-s.y)<A.near);
+    for(const stance of ['',X.ease.door])for(const [a,o] of A.at){const s=b.nav.snap({x:d.x-d.ny*A.by*a+d.nx*A.by*o,y:d.y+d.nx*A.by*a+d.ny*A.by*o},b.reach);if(!clear(s))continue;put({dir:Math.atan2(d.ny,d.nx),stance},s);break}
+    if(m)put({dir:m.dir+Math.PI/2,stance:X.ease.mount},{x:m.x+Math.sin(m.dir)*A.near,y:m.y-Math.cos(m.dir)*A.near})}
   static drop(o){const q=this.of.get(o);this.of.delete(o);return q}
   static step(d){const X=REST;for(const q of this.of.values())if(q.men.length){const n=darkness()>.5?X.about.night:X.about.day;q.men.forEach((u,i)=>{u.seen=clamp(u.seen+(i<n?d:-d)/X.about.show,0,1)})}
-    if((this.wait-=d)>0)return;this.wait=X.every;let one=false;
+    if((this.wait-=d)>0)return;this.wait=X.every;if(X.on)Billets.ready();let one=false;
     for(const q of [...this.of.values()])if(this.place(q.o)!==q.t||q.view!==footView()||q.rows!==marchRows(q.o))this.of.delete(q.o);
     for(const o of [P,...W.parties]){if(one||this.of.has(o))continue;const t=this.place(o);if(t&&!GateFile.list.some(f=>f.o===o)){one=true;this.make(o,t)}}}
   static draw(ents,cam){for(const q of this.of.values())if(!fightHolds(q.o))for(const u of [...q.mounts,...q.men])if(u.seen!==0&&inSight(u.x,u.y))ents.push(GateFile.figure(u,q.o,cam,u.seen??1))}

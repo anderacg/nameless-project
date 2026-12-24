@@ -65,11 +65,12 @@ class GateFile{
   // (u goes s px on along the points w)
   static walk(u,w,s){while(w.length&&s>0){const dx=w[0].x-u.x,dy=w[0].y-u.y,l=Math.hypot(dx,dy),k=Math.min(l,s);if(l<.5){w.shift();continue}
       u.walking=true;u.x+=dx/l*k;u.y+=dy/l*k;u.walk=(u.walk||0)+k;u.dir=Math.atan2(dy,dx);s-=k}}
-  static step(d){const X=GATE_FILE,R=REST;
+  static step(d){const X=GATE_FILE,R=REST;let ways=R.ways;
     for(const f of this.list){f.t+=d;if(f.a){this.outStep(f,d);f.men=f.men.filter(u=>!u.gone);continue}if(f.nav&&!f.late&&f.t>R.last){f.late=true;this.late(f)}
       const s0=footStep(X.gait,d)*f.quick;
       for(const u of f.men){if(f.t<u.wait||u.tied)continue;if(u.down>0){u.down-=d;if(u.down<=0){u.down=0;this.arrive(f,u,u.legs[0])}continue}
-        const q=u.legs[0],w=u.way||(u.way=this.way(f,u,q));
+        // (REST.ways of them at most looked for in a frame, the rest in the next)
+        const q=u.legs[0];if(!u.way){if(f.nav&&ways--<=0)continue;u.way=this.way(f,u,q)}const w=u.way;
         const x=u.x;this.walk(u,w,s0);if(f.fig){f.o.x=u.x;f.o.y=u.y;if(Math.abs(u.x-x)>.01)f.o.dir=u.x>x?1:-1}
         if(!w.length)this.arrive(f,u,q)}
       f.men=f.men.filter(u=>!u.gone);if(f.men.every(u=>u.tied)){if(f.b){f.men=Quarters.keep(f);f.b=null}f.rest+=d}}
