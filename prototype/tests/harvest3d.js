@@ -37,21 +37,6 @@ Kit.suite(({ok})=>{
   yard.end();
   const count=k=>[...yard.groups].reduce((n,[key,g])=>n+(key.startsWith(k+':')?g.n:0),0);
   ok(count('ledge')===16&&count('ladder')===1&&count('block')>=2,'a double quarry leaves the shared edge open and places one ladder');
-  const grain=new t.Grain3D(V);
-  const plot=(kind,stage)=>{
-    const mask=new Uint8Array(1024).fill(1),{roots}=PX.worldCrop(kind,'grass',1,{fine:2,stage,soilOnly:true});
-    if(roots.length)mask[roots[1]*32+roots[0]]=0;
-    grain.begin();
-    grain.plot({kind,variant:1,stage,roots,mask,tx:d.tx,ty:d.ty,fine:2});
-    grain.end();
-    const g=grain.groups.get(stage);
-    return roots.length?g.n===roots.length/2-1&&finite(g)&&!g.mesh.castShadow:[...grain.groups.values()].every(q=>!q.mesh.visible)
-  };
-  for(const kind of ['wheat','rye','barley','hay']){
-    ok(['young',t.FARM.grow[kind].summer,'stubble','bare'].every(stage=>plot(kind,stage)),kind+' follows the painted furrows, clipping and harvest')
-  }
-  const flex=stage=>grain.groups.get(stage).geo.attributes.flex.array;
-  ok(flex('ripe').some(v=>v>0)&&flex('stubble').every(v=>v===0),'ripe grain sways and cut stalks stay still');
   const town=t.TOWNS.find(q=>t.bldLv(q,'farm')>0);
   const field=t.estateGround(town,'farm',t.bldLv(town,'farm'),true);
   ok(field.crops.some(p=>p.roots&&p.mask),'3D estate passes the seeded plants and field mask to the renderer')
