@@ -104,7 +104,7 @@ function encNote(x,y,two){const L='#fff2c8',D='#c8a868',sh='rgba(30,20,10,.5)',p
 // (the caravan's cart without its ox and drover (caravans.js caravanSprite): left behind, its shafts on the ground, or, burnt, the
 // burnt wagon: charred, its cover gone to its hoops; with the caravan's own, drawn at its guards' size (ROAD_ART: drawCaravanArt)
 const roadCart=burnt=>caravanSprite('#8a7a5a',0,0,burnt?'burnt':'left');
-const ROAD_FLIP=new WeakMap(),roadFlip=s=>{let c=ROAD_FLIP.get(s);if(!c){c=mkc(s.width,s.height,g=>{g.scale(-1,1);g.drawImage(s,-s.width,0)});ROAD_FLIP.set(s,c)}return c};
+const ROAD_HERD=new WeakMap(),ROAD_FLIP=new WeakMap(),roadFlip=s=>{let c=ROAD_FLIP.get(s);if(!c){c=mkc(s.width,s.height,g=>{g.scale(-1,1);g.drawImage(s,-s.width,0)});ROAD_FLIP.set(s,c)}return c};
 const ROAD_LIVE=['wisp','dust','smoke','notes','rustle'],ROAD_ART=['cart','oldcart','wreck'];
 // (who of its people stands in the map's water as a marcher does, wading (people.js drawFig, marchdraw.js wadeAt))
 const ROAD_WADE=['walk','stand','kneel','soldier','refugee','worker','rider','horse'];
@@ -141,10 +141,22 @@ class EncounterScene{
         const f=World3D.fires;f.pit(p.x,World3D.now.up,p.y,0);f.camp(p.x,World3D.now.up+1.2,p.y,e.seed)
       }else if(p.k==='carcass'&&ctx.__tape?.units?.lain(e,{type:wildTroop(p.w),team:1,v:0,id:e.seed|0,face:p.face})){// (its body a model, its blood under it)
         const q=poolSprite(9,(e.seed|0)&3),z=WORLD_BATTLE.sprite/WORLD_BATTLE.scale;ctx.drawImage(q,X-q.width*z/2,Y-q.height*z/2,q.width*z,q.height*z)
-      }else{const s=p.s,w=ROAD_WADE.includes(p.k)?wadeAt(p.x,p.y):0;if(!w&&['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k))drawFig(encShadow(),X,Y,1);
+      }else if(p.k==='down'&&this.lain(e,p,X,Y)||p.k==='beast'&&this.beast(e,p)){// (a model of it in the 3D view)
+      }else{const s=p.s,w=ROAD_WADE.includes(p.k)?wadeAt(p.x,p.y):0;if(!w&&['walk','stand','kneel','soldier','refugee','worker','beast'].includes(p.k)&&!(s.who&&ctx.__tape?.units?.on))drawFig(encShadow(),X,Y,1);// (a model's shadow the 3D view's own)
         if(ROAD_ART.includes(p.k))drawCaravanArt(s,X,Y,p.face);else if(s.dense)drawFig(s,X,Y,p.face,1,w,p.x,p.y,p.o.v||0,p.k==='walk');else{ctx.save();ctx.translate(X,Y);if(p.face<0)ctx.scale(-1,1);ctx.drawImage(s,-(s.width>>1),1-s.height);ctx.restore()}
         if(p.k==='fire'){drawFire(X,Y-1,e.seed);if(!FLAMES.on)LIGHTQ.push({x:X,y:Y-3,r:22})}}// (as it burns, the fire queues its own light: fire.js fireCamp)
       ctx.globalAlpha=1}})}
+  /* (one lying, a model in the 3D view (people.js figLain; the owner, 2026-12-24: "I see some scavenger or people that still in 2d
+     sprite when playing in 3d"): the wounded alive, a trace's dead as he fell, the mourners' dead borne among them the way they go;
+     his blood a pool under him. False: his picture) */
+  lain(e,p,X,Y){const T=ctx.__tape,a=ctx.globalAlpha;if(!T?.units?.on||a<.99&&!T.fades)return false;
+    // (fading, a trace's last hours: his model's own fade, marchdraw.js SeenFade)
+    const f=T.fade,borne=p.w==='shroud',s=p.o.blood?this.fig('down',p.w,e.race||'human',p.o.v||0,{},0):p.s;if(T.fades)T.fade=f*a;
+    const ok=figLain(s,X,Y,p.face,p.x,p.y,p.o.v||0,borne?'lie:borne':e.trace?'fall:back':'lie',borne?(p.face<0?Math.PI:0):undefined);T.fade=f;if(!ok)return false;
+    if(p.o.blood){const q=poolSprite(9,(e.seed|0)&3),z=figK();ctx.drawImage(q,X-q.width*z/2,Y-q.height*z/2,q.width*z,q.height*z)}return true}
+  // (one of its animals a model there, as a herd's (gfx/beast3d.js critterModel): kept by which of the scene's it is, for its going)
+  beast(e,p){if(!ctx.__tape?.units?.on)return false;let H=ROAD_HERD.get(e);if(!H)ROAD_HERD.set(e,H={});const k=p.w+(p.o.v||0),w=H[k]||(H[k]={go:false});w.go=!p.o.at&&mapStepping(e);
+    return critterModel(w,p.w,p.o.v||0,w,0,p.face,null,0,0,p.x,p.y)}
   // (a piece drawn live, in fine px about its feet: a bog's lights, a fight's dust and blades, music, a rustle, smoke)
   live(p,e,t,rm){const v=p.o.v||0;
     if(p.k==='wisp'){const ph=e.seed%7+v*2.1,x=rm?0:Math.round(Math.sin(t*.9+ph)*6),y=-12+(rm?0:Math.round(Math.sin(t*1.7+ph)*4)),g=ctx.createRadialGradient(x,y,0,x,y,14);

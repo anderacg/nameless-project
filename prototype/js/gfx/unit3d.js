@@ -21,6 +21,9 @@ const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',kn
 const UNIT_HURT={hit:.3,reel:.5,lean:.2,clips:{hit:{front:'hit:front',back:'hit:back',left:'hit:left',right:'hit:right'},reel:{front:'reel:front',back:'reel:back',left:'reel:left',right:'reel:right'}}};
 // (his step's stances as he sets off and pulls up, a share of a step each and the last the whole of it: rig3d.js GAIT.ease)
 const UNIT_PACE=['walk','run'].map(c=>Array.from({length:GAIT.ease.n},(_,i)=>i<GAIT.ease.n-1?c+':'+(i+1):c));
+/* the map's people at their rest and their work (figure: a sprite's own act, or one asked for; rig3d.js rests, crouches, plays,
+   lies): s to a round of each; atk: a chore's blow (a chop, a hammer's, a spade's), again and again; none: done, its last picture */
+const UNIT_LOOP={rest:9,crouch:2.6,'crouch:pray':8,'crouch:search':5,play:2.4,lie:6,atk:1};
 // (a sprite's look with a body of its own: one of the peoples, on foot or on a mount that has one too (beast3d.js), or a beast)
 const unitLooks=L=>!!L&&(!!L.beast||!!L.race&&(!L.mount||mountLooks(L)));
 // (the rig a look is built with: a person's, a beast's)
@@ -245,6 +248,8 @@ class Units3D{
     const E=Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
     if(E){low=E.clip;high=pole&&pose<=26?arms:low;lt=ht=E.t;tip=E.lean}
     else if(pc){low=pc;high=arms==='walk'?pc:arms;lt=ht=t}
+    // (a band at the fallen it came for, searching them (world/carcasses.js seek): two of three down at it, the third on his feet)
+    else if(o.corpse&&o.idle&&!cut&&!L.beast&&!L.mount&&(u.id||0)%3){low=high='crouch:search';lt=ht=Units3D.loop(low,u.id)}
     if(reducedMotion()&&!go)lt=ht=0;
     const dir=u.dir??marchFacing(o);
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);
@@ -276,6 +281,8 @@ class Units3D{
   }
   // (how far through his round at ease one is, each his own: rig3d.js STAND)
   static idle(id){return reducedMotion()?0:(B?B.t:Time.t)/STAND.t+(id||0)*.37}
+  // (and through a stance of the map's own, UNIT_LOOP: 0 to 1, round and round; one with no round: done)
+  static loop(clip,id){const s=UNIT_LOOP[clip]||UNIT_LOOP[clip.split(':')[0]];if(!s)return 1;if(reducedMotion())return 0;const t=(B?B.t:Time.t)/s+(id||0)*.37;return t-Math.floor(t)}
   // (a sword or an axe is not in his hand on the map: marchgear.js SHEATH)
   static sheathed(w){return w&&SHEATH.on&&!SHEATH.show&&SHEATH.kinds.includes(w)?UNIT_UNARMED:0}
   // One of a holding's watch, on its walls or before its houses (world/wallwatch.js draw), at night with his torch.
@@ -389,14 +396,17 @@ class Units3D{
   }
   /* one of the map's people (people.js drawFig): s his picture (whose it is and his pose on it: peopleSprite), drawn at (X, Y) by the
      entry the figures are drawing, sc his size, cut the water up him; (mx, my) his foot on the map: an entry before it (one at his
-     work in a yard, townfolk.js: drawn after his yard) has him stand there, as much higher as his picture is, or his yard hides him */
-  figure(s,X,Y,face,sc,cut,mx,my,id){
+     work in a yard, townfolk.js: drawn after his yard) has him stand there, as much higher as his picture is, or his yard hides him.
+     act: what he is at, a stance of the map's own (UNIT_LOOP; else his picture's: its act, its pose; a lute in his hand, standing, he
+     plays it); dir: the way he faces at it (rad on the map: a fire he sits at), else his picture's side */
+  figure(s,X,Y,face,sc,cut,mx,my,id,act,dir){
     const L=s.who,n=World3D.now,T=ctx.__tape,m=T?.m;if(!L||!n||!this.on||!unitLooks(L)||m[1]||m[2])return false;
     const b=this.store.body(L,0);if(!b||L.mount&&!this.store.body(mountLook(L),0))return false;
-    const k=figK()*sc*Math.abs(m[0]),dx=m[0]*X+m[4],dz=m[3]*Y+m[5],p=s.pose||0,walk=p>=2&&p<=5,blow=p>=6&&p<=14,yard=my!=null&&dz<-1.5,right=face*(m[0]<0?-1:1)>0,rise=this.V.rise,
-      clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:s.act||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:s.act?1:Units3D.idle(id||X*.013+Y*.017),
+    const k=figK()*sc*Math.abs(m[0]),dx=m[0]*X+m[4],dz=m[3]*Y+m[5],p=s.pose||0,walk=!act&&p>=2&&p<=5,blow=!act&&p>=6&&p<=14,yard=my!=null&&dz<-1.5,right=face*(m[0]<0?-1:1)>0,rise=this.V.rise,
+      own=walk||blow?null:act||s.act||(L.weapon==='lute'&&!L.mount?'play':null),
+      clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:own||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:own?Units3D.loop(own,id):Units3D.idle(id||X*.013+Y*.017),
       x=n.footX+dx,z=n.footZ+(yard?0:dz),y=n.up+(yard?-dz*Math.sqrt(1-rise*rise)/rise:Math.abs(dx)+Math.abs(dz)>2?this.up(x,z)-this.up(n.footX,n.footZ):0);
-    const dir=this.goes(b,mx??x,my??z,right,walk);
+    dir=this.goes(b,mx??x,my??z,right,walk,dir);
     // (a horse, or one riding: its stride by the ground it covers)
     if(L.mount||L.beast){
       const step=BEASTS3D[L.mount?mountKind(L):L.beast].step,f=this.crowd[this.nc-1],go=walk?f.pace>.5*k?['trot',f.go/(step[1]*k)]:['walk',f.go/(step[0]*k)]:[L.beast&&s.act||'idle',reducedMotion()?0:Time.t*.3+(id||0)*.37+mx*.11];
@@ -408,12 +418,12 @@ class Units3D{
     if(cut)this.wade(this.line(cut*k));return true
   }
   /* the way one of the map's people faces: the way he has walked since the last frame's nearest of his body (b); standing, to the side
-     his picture faces, half turned to you. go: how far he has gone, pace: px a frame */
-  goes(b,x,z,right,walk){
-    const was=this.folk||(this.folk=[]),now=this.crowd||(this.crowd=[]),side=right?.4:Math.PI-.4;let o=null,e=5;
+     his picture faces, half turned to you, or the way asked (to, rad). go: how far he has gone, pace: px a frame */
+  goes(b,x,z,right,walk,to){
+    const was=this.folk||(this.folk=[]),now=this.crowd||(this.crowd=[]),side=to??(right?.4:Math.PI-.4);let o=null,e=5;
     for(let i=0;i<this.nf;i++){const f=was[i],d=Math.abs(f.x-x)+Math.abs(f.z-z);if(f.b===b&&d<e){e=d;o=f}}
     const f=now[this.nc]||(now[this.nc]={});this.nc++;f.b=b;f.x=o?o.x:x;f.z=o?o.z:z;f.d=o?o.d:side;f.w=o?o.w:side;const far=o?Math.hypot(x-o.px,z-o.pz):0;f.go=(o?o.go:0)+far;f.pace=o?o.pace+(far-o.pace)*.1:0;f.px=x;f.pz=z;
-    if(!walk)f.w=Math.cos(f.d)*Math.cos(side)<-.2?side:f.w;else if(Math.hypot(x-f.x,z-f.z)>.7){f.w=Math.atan2(z-f.z,x-f.x);f.x=x;f.z=z}
+    if(!walk)f.w=to!=null||Math.cos(f.d)*Math.cos(side)<-.2?side:f.w;else if(Math.hypot(x-f.x,z-f.z)>.7){f.w=Math.atan2(z-f.z,x-f.x);f.x=x;f.z=z}
     let a=(f.w-f.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;const m=Math.min(.3,WORLD3D.units.turn*this.dt);return f.d+=Math.max(-m,Math.min(m,a))
   }
   // (the flag of the man last put, a model by him (gfx/flags3d.js): b his army's banner in sizes Q (marchgear.js BATTLE_BANNER,

@@ -122,5 +122,12 @@ Kit.suite(({ok,info})=>{
   {G.mode='world';t.saveGame();const snap=JSON.stringify(camps().map(x=>[x.kind,x.pop,x.race||'']));W.sites=[];t.act('load');
    ok(JSON.stringify(camps().map(x=>[x.kind,x.pop,x.race||'']))===snap,'their kinds and people survive a reload');
    const old=t.siteOf({i:999,type:'travelers',kind:4,tx:5,ty:5,x:88,y:88,seed:3,seen:false,cleared:false,back:0,stock:{},until:9});ok(old.pop===11&&old.folkRace==='human','an older save’s camp: its people the middle of its kind’s ('+old.pop+')')}
+  // ---- in the 3D view: what each one's model is at (the owner, 2026-12-24: "sit, etc that still have ani 3d model or animation")
+  {const s={x:100,y:100},p=o=>({i:0,x:113,y:103,R:{},...o}),m=(o,act,low,blow)=>{const a=t.CampFolk.model3(s,p(o),act,low,blow);return a&&[a[0],a[1]]},R=F.rest;
+   const sat=[0,1,2,3].map(i=>m({i,mode:'seat'},null,true,0)),west=m({i:0,x:87,mode:'seat'},null,true,0);
+   ok(sat.every((a,i)=>a[0]===R[i%R.length]&&Math.abs(a[1]-Math.PI)<1e-9)&&Math.abs(west[1])<1e-9&&new Set(R).size>=3,'seated, each sits his own way ('+[...new Set(R)].join(', ')+') turned to the fire');
+   ok(m({kneel:true},null,true,0)[0]==='crouch:pray'&&m({},'kneel',true,0)[0]==='crouch'&&m({kneel:true},null,true,0)[1]===undefined,'kneeling: at his prayer, or at his chore, faced as his picture');
+   ok(m({},'chop',false,t.ATK_BASE.overhead)[0]==='atk:overhead'&&m({},'work',false,t.ATK_BASE.swing)[0]==='atk:swing','chopping and hammering: the blow itself, one after another');
+   ok(m({play:true,mode:'seat'},null,false,0)[0]==='play'&&m({moving:true,play:true},null,false,0)===null&&m({},null,false,0)===null,'at the music he plays; walking or standing, as his picture')}
  }
 });

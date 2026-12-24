@@ -67,6 +67,11 @@ function run(r){
   {const pic=unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0');World3D.now={x:0,y:0,up:0,L:0,footX:0,footZ:0,mine:false,foe:false};
     const tp=new Tape();tp.units=M;tp.begin(0,0);ctx=tp.ctx;M.begin(1);const a=M.figure(pic,0,0,1,1,0),b=M.figure({width:3},0,0,1,1,0);
     r.ok(a&&!b&&M.n===1,'one of the map\'s people by his picture\'s own look; a picture of no one stays one');
+    // (at his rest or his work, a stance of the map's own, facing the way asked: the owner, 2026-12-24, "sit, etc")
+    {const has=c=>[...S.stances.values()].some(s=>s.clips.has(c)),was=Time.t;M.begin(1);const sat=M.figure(pic,40,0,1,1,0,undefined,undefined,3,'rest:cross',1.2),f=M.crowd[M.nc-1],kn=M.figure(figKneel('pilgrim','human',1),-40,0,1,1,0),lain=figLain(figDown('traveller','human',0),0,30,1,undefined,undefined,0,'lie'),no=figLain(pic,0,30,1);
+      r.ok(sat&&has('rest:cross')&&f.d===1.2&&f.w===1.2,'asked to sit, he sits, turned the way asked (a fire)');r.ok(kn&&has('crouch:pray'),'a kneeling pilgrim\'s picture: a model at his prayer');r.ok(lain&&has('lie')&&!no,'one lying: a model on his back; a picture of one standing is not taken for him');
+      const P=UNIT_LOOP,l0=Units3D.loop('rest',0);Time.t+=P.rest/4;const l1=Units3D.loop('rest',0),d=((l1-l0)%1+1)%1;Time.t=was;
+      r.ok(Math.abs(d-.25)<1e-6&&l0>=0&&l0<1&&Units3D.loop('rest:cross',2)>=0&&Units3D.loop('kneel',0)===1&&Units3D.loop('atk:overhead',1)<1,'each goes round in its own time ('+P.rest+' s seated, '+P.atk+' s a blow); a stance with no round is its last picture')}
     M.begin(1);const m={id:3,z:9,dir:0,walk:0,walking:false,torch:false,type:'hum_guard',row:'g1',w:{o:{look:()=>({col:'#3a6ac0'})},torches:1}};const g=M.watch(m),up=M.data[1],i=M.watch({...m,inside:true});
     r.ok(g&&up>9&&!i,'a wall\'s guard stands up on it, one at a slit stays a shape in it')}
 
