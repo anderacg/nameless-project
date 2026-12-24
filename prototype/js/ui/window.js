@@ -95,9 +95,11 @@ const RAIL_SCREEN=new RailScreen();
    spec), msg, body, acts, note (railKeyActions), back, close}; drawn again with the same key, it keeps its scroll.
    banner(b): the place as it stands on the map, its ground and what grows round it cropped from the painted world round its
    point, its own pictures stamped on (pageBanner), the width of the window at a whole scale (×4; ×2 on a small screen: style.css),
-   never smoothed; no frame, no words */
+   never smoothed; no frame, no words. In the 3D view a picture taken of the scene there, in the same strip (gfx/placepics.js
+   PlacePic: the owner, 2026-12-24, "The picture of site or locations should captured from 3d or 2d based on setting"); the
+   painted one till it is taken, and whenever it cannot be */
 class PageScreen extends RailScreen{
-  banner(b){const k=pageBanner(b);return '<div class="pg-banner" role="img" aria-label="'+htmlText(b.alt||'')+'" data-pk="'+htmlText(k)+'" style="--bw:'+PAGE_BANNER.w+';--bh:'+PAGE_BANNER.h+';background-image:url('+BANNERS[k]+')"></div>'}
+  banner(b){const k=pageBanner(b);return '<div class="pg-banner" role="img" aria-label="'+htmlText(b.alt||'')+'" data-pk="'+htmlText(k)+'" style="--bw:'+PAGE_BANNER.w+';--bh:'+PAGE_BANNER.h+';background-image:url('+(PlacePic.url(b)||BANNERS[k])+')"></div>'}
   show(o,key){const old=panel.querySelector('.rwbody'),keep=old&&panel.dataset.page===key?old.scrollTop:0;
     showPanel('<section class="rwin"><div class="top"><span class="rh-flag">'+icon(o.ico,22)+'</span><div class="rw-h"><h2>'+o.title+'</h2>'+(o.sub?'<span class="muted">'+o.sub+'</span>':'')+'</div><span class="gold rw-gold">'+icon('gold',14)+' '+P.gold+' gold</span></div>'+
       '<div class="rwbody">'+(o.banner?this.banner(o.banner):'')+(o.msg?'<p class="gold pg-msg">'+o.msg+'</p>':'')+(o.body||'')+railKeyActions(o.acts||[],o.note,o.keys)+'</div>'+nav(o.back,o.close)+'</section>');
