@@ -29,9 +29,10 @@ try{
  t.patrolMeet(n);const pn=panel();ok(/<h2>Night watch of /.test(pn)&&pn.includes('Captain '+ws.night.cap)&&t.WATCH.night.say.quiet.concat(t.WATCH.night.say.band).some(s=>pn.includes(s)),'its captain is wary of the dark');
  ok(pd.replace(/Day|day/g,'')!==pn.replace(/Night|night/g,''),'the two talk differently');world();
  // banners
- {const bd=d.banner(),bn=n.banner(),cd=t.bannerSprite(bd,0),cn=t.bannerSprite(bn,0);
-  ok(bd.k==='pennant'&&bd.col===t.FACS[h.owner].col&&bn.k==='pennant'&&bn.dev==='lantern'&&bn.col===t.WATCH.night.pennant,'the day watch flies the realm’s pennant, the night watch a dark one with a lantern');
-  const px=c=>{const k=document.createElement('canvas');k.width=c.width;k.height=c.height;k.getContext('2d', { willReadFrequently: true }).drawImage(c,0,0);return k.toDataURL()};ok(px(cd)!==px(cn),'and they look different')}
+ {const bd=d.banner(),bn=n.banner();
+  // (both the realm's; the owner, 2026-12-24: "Recheck guards, patrols, garrison unit flag whether they are corresponding with their faction")
+  ok([bd,bn].every(b=>b.k==='pennant'&&b.col===t.FACS[h.owner].col&&b.dev===h.owner),'the day watch and the night watch both fly the realm’s pennant');
+  ok(!d.look().torch&&n.look().torch,'the night watch known by its torches');}
  t.drawWorld();ok(!ERR.length,'both draw');
  // beat the night watch: only it keeps in, short of its fallen
  {const g0=h.gar;P.x=n.x+30;P.y=n.y;P.tx=null;G.encCool=0;t.patrolMeet(n);t.act('pt-attack');const r=Math.random;Math.random=()=>0;const tr0=P.troops;P.troops={hum_knight:40};t.act('auto');Math.random=r;

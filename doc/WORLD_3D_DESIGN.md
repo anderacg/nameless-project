@@ -20,7 +20,7 @@ The hero rides as a model too (`Hero3D.mounted`, "Mounts and beasts" below). The
 
 Everyone on foot but the hero is a model too (2026-12-22, the owner: "Also please work on 3d unit models"): marching armies and bands, both sides of a fight on the map or on a field of its own, those knocked down and the fallen, townsfolk, children, workers, and the watch on the walls. `prototype/js/gfx/unit3d.js`; the numbers are in `WORLD3D.units`; the check is `tests/unit3d.js`.
 
-- **One draw for all.** `UnitStore` keeps two textures for the view: bodies (each look's corners, built once by `Rig3D`) and stances (each clip's poses, a turn and a move for every joint). `Units3D` is one instanced mesh a scene. A man is 20 numbers: his place, facing, body, legs' and arms' stance, fade, whose he is, lean, wash and tilt. So 150 men in 40 looks cost the same draws as one man.
+- **One draw for all.** `UnitStore` keeps two textures for the view: bodies (each look's corners, built once by `Rig3D`) and stances (each clip's poses, a turn and a move for every joint). `Units3D` is one instanced mesh a scene. A man is 21 numbers: his place, facing, body, legs' and arms' stance, fade, whose he is, lean, wash, tilt and his trunk's turn on his hips. So 150 men in 40 looks cost the same draws as one man.
 - **Legs and arms apart.** A man can run and strike at once: his legs take one clip, what is above his hips another. The times are the sprites' own (`ATK_ANIM`, `Defence`, `Stagger`); nothing here changes the simulation.
 - **What is still drawn over him.** Flags, health squares, plates, arrows, effects and the rings of the water he wades in are drawn on his card as before, only without his body (`washes` takes a place of its own when his card is empty).
 - **Still pictures:** a skeleton come apart, and a look not built yet (`make` a frame, so his first frame or two).
@@ -130,6 +130,17 @@ The owner: "Can you redesign the 3d building to have a proper structures and por
 - **Also these:** the shops', barracks' and stables' own models take the relief and the light (`buildingMesh`); sites' models (camps, ruins) take the parts where their walls are flat.
 - **Footing:** a kerb or a bed 2 px up now stands 2.4, not 3.4: it still blocks (over `MARCH_FOOT.low`), and `tests/footings.js` counts it as nothing drawn there (under its lowest cut, 2.5), so its limit for that is 15%, was 12%.
 - **Not changed:** the 2D view; a building's footprint and collision; castle walls and towers; decals on round and gable walls.
+
+#### Legs one way, eyes another (2026-12-24)
+
+The owner: "Make sure units are not moonwalking in world map and when battle. Especially when targetting at something". Status: built; checks in `tests/footing3d.js`.
+
+- **What was wrong.** In a fight a man faced his foe with his whole body and played his step forward whichever way he moved. Measured in a fight with groups ordered about beside the foe, 12% of the ground men on foot covered was walked backward and 12% sideways; riders 32% and 15%.
+- **Now** (`Units3D#footing`, numbers in `FOOTING`): his legs go the way he goes; his trunk, arms and weapon turn on his hips to his foe, 1.15 rad at most, a rider's 1.35. Past 1.75 rad off his way he steps backward, his strides counted back (`tread`). Running from a foe with no blow struck he turns and goes. A mount and a beast at a run go the way they run. All is turned, never snapped.
+- **How.** One more number a man (`UNIT_AT.twist`), turned in the shader about his hips for every joint above his legs. What hangs on him (flag, torch, weapon's point) turns with it. The hero's rig turns its trunk bone the same.
+- **After**, the same measure: on foot 0.8% and 1.5%, riders 0.5% and 0.2%, beasts and hero 0 to 0.3%. On the world map marchers, watches, townsfolk and wildlife were already within 1%, but for a band turning sharply about.
+- **The 2D view.** A sprite looks left or right only, so one going against the way he looks plays his steps backward (`BackStep` in `render.js`): about 10% of the ground slid the wrong way before, under 3% after, the half step it takes to tell.
+- **Not done:** captured 2D pictures (`?bake=1`) are of one way, so a man on foot there does not turn at the waist.
 
 #### At ease, no moonwalk, two hands (2026-12-23)
 

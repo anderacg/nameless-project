@@ -32,7 +32,7 @@ class Beasts3D{
   gait(who,K,x,z,k,moved){
     let s=this.going.get(who);const now=performance.now()/1000;if(!s)this.going.set(who,s={x,z,t:now,v:0,p:(Beasts3D.beat(who)*.37)%1,g:0,tip:0});
     const d=Math.hypot(x-s.x,z-s.z)/k,dt=now-s.t;
-    if(d>.001||dt>.25){if(d<BEAST3D.slip&&dt>0){const v=d/Math.max(dt,.008);s.v=s.g?s.v+(v-s.v)*Math.min(1,dt*BEAST3D.ease):v;const n=v=>v>K.from[1]?3:v>K.from[0]?2:1,up=n(s.v),low=n(s.v/BEAST3D.hold);s.g=!s.g?up:up>s.g?up:low<s.g?low:s.g;s.p=(s.p+d/K.step[s.g-1])%1}s.x=x;s.z=z;s.t=now}
+    if(d>.001||dt>.25){if(d<BEAST3D.slip&&dt>0){const v=d/Math.max(dt,.008);s.v=s.g?s.v+(v-s.v)*Math.min(1,dt*BEAST3D.ease):v;const n=v=>v>K.from[1]?3:v>K.from[0]?2:1,up=n(s.v),low=n(s.v/BEAST3D.hold);s.g=!s.g?up:up>s.g?up:low<s.g?low:s.g;s.p=(s.p+(B&&this.men.way.get(who)?.back?1-d/K.step[s.g-1]%1:d/K.step[s.g-1]))%1}s.x=x;s.z=z;s.t=now}
     s.dt=Math.min(.1,dt);if(!moved){s.g=0;s.v=0;return this.stand(who)}
     this.G=this.G||{};this.G.clip=s.g===3?'run':s.g===2?'trot':'walk';this.G.t=s.p;return this.G
   }

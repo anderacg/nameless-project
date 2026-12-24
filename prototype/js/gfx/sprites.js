@@ -131,6 +131,8 @@ const BEAST_POSES=PX.BEAST_POSES;
 const beastPoseOf=(type,p)=>type==='tiger'?p:p>=PX.BEAST_DEAD?p:PX.onWing(p)?(PX.flies(type)?(p>=PX.BEAST_FLY_BREATH&&type!=='dragon'?p-4:p):15+((p-PX.BEAST_FLY)&3)):p>=PX.BEAST_GRAZE&&p<=PX.BEAST_REST?p:p>=19?2+(p-19)%4:p>=12&&p<=14?p-6:p>=9&&p<=11&&type!=='dragon'?p-3:p;
 function beastSprite(type,team,v,pose){v=(v||0)%3;pose=beastPoseOf(type,pose||0);const k='bst'+type+(team?1:0)+v+'p'+pose;
   return spr[k]||(spr[k]=cellOf(PX.beast(type,{v,pose,team:team?1:0})))}
+// (his legs' phase in a fight: by the ground he has covered, counted back where he backed off: render.js BackStep)
+const legPhase=u=>u.legs??u.walkPhase;
 // a beast's pose now: striking (or breathing fire, winding up a spit), running or walking as it moves, leaping (a pounce), breathing
 function beastPose(u,moved){
   if(u.type==='tiger'&&PX.tiger)return PX.tiger.live(u,B.t,moved,ATK_ANIM);
@@ -141,7 +143,7 @@ function beastPose(u,moved){
   if(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)return 6+Math.min(2,Math.floor((B.t-u.atkAt)/ATK_ANIM*3));
   if(u.shot)return 6;
   if((u.z||0)>1)return wing?PX.BEAST_FLY+Math.floor(B.t*8+(u.id||0))%4:16;// (on the wing: world/flight.js)
-  if(moved){const phase=u.walkPhase!=null?u.walkPhase+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*12+(u.v||0))%4:2+Math.floor(phase??B.t*8+(u.v||0))%4}
+  if(moved){const phase=u.walkPhase!=null?legPhase(u)+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*12+(u.v||0))%4:2+Math.floor(phase??B.t*8+(u.v||0))%4}
   return (B.t*.8+((u.id||0)*.37)%1)%1<.45?1:0}
 // a monster on the world map (engine/beasts.js PX.beastMap): the dragon on the wing (its own small figure in a 32 cell, wings up,
 // then level: it should look huge: f 0-1); the rest their own small figures in a 16 cell, f their step (PX.MAP_STEPS of them to a
@@ -339,7 +341,7 @@ function procPose(u,moved){
   if(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)return (ATK_BASE[u.atkStyle]||6)+Math.min(2,Math.floor((B.t-u.atkAt)/ATK_ANIM*3));
   if(u.s.range&&!u.inMelee&&u.cd>0&&u.atkAt!=null&&!moved)return ATK_BASE.overhead+Math.floor((B.t-u.atkAt)*5)%3;
   // (running: the run, faster; walking: the walk)
-  if(moved){const phase=u.walkPhase!=null?u.walkPhase+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*14+(u.v||0))%4:2+Math.floor(phase??B.t*9+(u.v||0))%4}
+  if(moved){const phase=u.walkPhase!=null?legPhase(u)+(u.v||0):null;return u.spdNow>u.s.spd*.75?15+Math.floor(phase??B.t*14+(u.v||0))%4:2+Math.floor(phase??B.t*9+(u.v||0))%4}
   // (standing near a foe, his weapon toward him (weapons.js holdOf: nearW): behind his shield raised before him, or braced with both
   //  hands on a pole, or gripping a great weapon in both)
   if(u.nearW&&!u.s.range){const L=unitLook(u),k=heldWeapon(L);if(k&&!L.mount){if(shieldLook(L))return DEF_POSE;if(POLE(k)&&k!=='lance')return BRACE_POSE;if(k==='great'||k==='bigaxe'||k==='hammer')return GRIP_POSE}}
@@ -352,12 +354,11 @@ function procPose(u,moved){
    (Party.banner): k, the shape: 'banner' a swallow-tailed standard (a realm's lords, you, your companions), 'pennant' a tapering
    pennant (a holding's guards), 'trade' a small pennant on a short pole (a caravan), 'rag' a tattered standard (bandits, desert
    raiders, bog raiders); col its field, dev its device (BANNER_DEV: a realm's emblem by its id, a crown for you, a star for a
-   companion, a skull, a coin, a lit lantern (a night watch's pennant: gilt, its flame pale)). The cloth in the field's ramp (engine
+   companion, a skull, a coin). The cloth in the field's ramp (engine
    PX.ramp: light, the colour, shade, deep), lit from the top left: its folds run down it, each column lit as its fold turns to the
    light and in shade as it turns away (BANNER.fold), the hem along its top lit and its foot in shade; its fly end waves (the
    device's columns stay flat, so it reads); the device in the middle of the field, light on a dark field and dark on a light one,
-   flat, no ring round it (a pennant's the device in small: BANNER_DEV's every other row
-   and column); outlined inside as every figure is (people.js poutline, the edge kept). f: the flutter (0, 1), the folds half a fold along.
+   flat, no ring round it (a pennant's the device in small: pennantDev); outlined inside as every figure is (people.js poutline, the edge kept). f: the flutter (0, 1), the folds half a fold along.
    BANNER: the grid (w, h), the cloth's top and the pole's foot (rows; a caravan's top: trade), each shape's cloth [w, h], the folds
    across it (fold) and where its fly end begins to wave (fly, columns) */
 // (the owner, 2026-11-10: "May need a bit more area at the end?": a banner 13 long, its device dev columns from the pole with plain
@@ -376,7 +377,11 @@ const BANNER_DEV={vale:['..w..','..w..','wwwww','..x..','..x..'],karn:['wwwww','
   lozenge:['..w..','.www.','ww.ww','.www.','..w..'],flame:['..w..','.ww..','.www.','ww.ww','.www.'],horseshoe:['.www.','w...w','w...w','w...w','x...x'],
   ring:['.www.','w...w','w...w','w...w','.www.'],paw:['w.w.w','.....','.www.','wwwww','.www.'],axe:['w.x.w','wwxww','w.x.w','..x..','..x..'],
   bars:['wwwww','.....','wwwww','.....','wwwww'],
-  skull:['.www.','wxwxw','.www.','.w.w.','.....'],coin:['ww','wx'],lantern:['.g.','gfg','gfg','.g.']};
+  skull:['.www.','wxwxw','.www.','.w.w.','.....'],coin:['ww','wx']};
+// (a device in small on a pennant, 3 x 3: its every other row and column; those that lose their shape so (your crown a bar, a chevron
+// nothing) drawn apart)
+const PENNANT_DEV={crown:['w.w','www','xxx'],star:['.w.','www','.w.'],chevron:['.w.','w.w','...'],moon:['.ww','w..','.ww'],eye:['www','w.w','www']};
+const pennantDev=k=>PENNANT_DEV[k]||[0,2,4].map(y=>[0,2,4].map(x=>BANNER_DEV[k][y][x]).join(''));
 // (a device placed in a box w x h: its drawn part's own middle on the box's middle, so one with empty rows or columns sits as
 // centred as one that fills its 5 x 5 (the owner, 2026-11-26: "Make flag emblem aligned"); [dx, dy] from the box's corner)
 const devFit=(T,w,h)=>{let x0=99,x1=-1,y0=99,y1=-1;T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.'){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}));
@@ -402,7 +407,7 @@ function bannerRows(k,i,cw,ch,f,notch){if(k==='pennant'||k==='trade'){const t=Ma
   const n=i-(cw-(notch||3)),m=(ch-1)>>1;return n<0?[[0,ch-1]]:[[0,m-1-n],[m+1+n,ch-1]]}
 // (its device on that cloth: T its pattern's rows, (i0, r0) its first column and row, C its inks by its pattern's marks; null: none)
 function bannerDevice(b,cw,ch,o){const G=PPAL.gold,trade=b.k==='trade',pen=b.k==='pennant'||trade;let T=BANNER_DEV[b.dev];if(!T)return null;
-  if(pen&&!trade&&b.dev!=='lantern')T=[0,2,4].map(y=>[0,2,4].map(x=>T[y][x]).join(''));
+  if(pen&&!trade)T=pennantDev(b.dev);
   const {D}=devInk(b.col),F=pen?[0,0]:devFit(T,o.dev!=null?T[0].length:cw,ch);
   return{T,i0:trade?1:pen?1:(o.dev!=null?o.dev:0)+F[0],r0:trade?0:pen?Math.min(2,ch-T.length):F[1],C:{w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'}}}
 // (a device alone on a square of its field, n px: the flag window's choices (ui/names.js deviceUrl), large enough to read)

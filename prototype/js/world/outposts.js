@@ -93,7 +93,7 @@ class Outpost extends Site{
     if(this.residents){if(SiteLife.inBattle(this))return;const S=yourSight(V),o=SiteLife.force(this);for(const p of SiteLife.fighters(this)){const a=SeenFade.of(p,p.mode!=='sleep'&&S.sees(p.x,p.y,1.2));if(a>0)ents.push({x:p.x,y:p.y,f:SeenFade.wrap(a,()=>drawMarcher(p,o,cam))})}return}const w=OutpostWatch.of.get(this);if(!w||!this.realm||!FACS[this.realm]||B&&B.world||!yourSight(V).sees(this.x,this.y,1))return;
     const o=this.sentryOwner();for(const u of w.men)ents.push({x:u.x,y:u.y,f:()=>drawMarcher(u,o,cam)})}
   // (who the sentries march for, as drawMarcher reads an army: its realm's colours, where it stands)
-  sentryOwner(){const f=this.realm,col=FACS[f].col;return{x:this.x,y:this.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})}}
+  sentryOwner(){const f=this.realm,col=FACS[f].col;return{x:this.x,y:this.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>this.banner()}}
   // (its beat: the posts round the flag, each outpost's turned by its seed; its tower's door, where a sentry goes in to rest, or the
   // flag's foot with no tower standing)
   // (its beat's posts: an arc in front of it (the map draws its sentries over the outpost, so none may stand behind the flag or the

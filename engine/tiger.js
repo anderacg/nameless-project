@@ -44,7 +44,7 @@
     if(age>=0&&age<attackTime)return pose((u.id||0)%2?'swipe':'bite',Math.floor(age/attackTime*8));
     const hit=u.hitAt==null?Infinity:time-u.hitAt;
     if(hit>=0&&hit<.3)return pose('hurt',Math.floor(hit/.3*4));
-    if(moved)return sample(u.spdNow>u.s.spd*.75?'run':u.spdNow<u.s.spd*.45?'stalk':'walk',u.walkPhase==null?phase:u.walkPhase*.1);
+    if(moved)return sample(u.spdNow>u.s.spd*.75?'run':u.spdNow<u.s.spd*.45?'stalk':'walk',u.walkPhase==null?phase:(u.legs??u.walkPhase)*.1);
     if(phase%20>=10&&phase%20<11.04)return pose('roar',Math.floor((phase%20-10)/1.04*8));
     return sample('idle',phase);
   }

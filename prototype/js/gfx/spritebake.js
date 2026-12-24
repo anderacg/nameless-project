@@ -247,6 +247,7 @@ class BakeUnits extends Units3D{
   end(){}
   torch(){}
   wade(){}
+  twist(){}
   wash(){}
   // (his lean in the table's steps; his place moved: where his picture is drawn, not his body)
   lean(v){const s=SPRITE_BAKE.lean,q=s>0?Math.round(v/s):0;this.data[this.j+14]=q*s;if(!this.replay&&this.rec.n)this.rec.parts[this.rec.n-1].lean=q}
@@ -260,8 +261,8 @@ class BakeUnits extends Units3D{
     if(!P){const k=(u.v||0)%n+'|'+rigKey({...L,skin:'',hair:'',beard:'',shortHair:''})+'|'+(L.mount||'')+'|'+(L.barded?L.bard||1:'');P=this.kinds.get(k);if(!P)this.kinds.set(k,P=L);this.kin.set(L,P)}
     return P
   }
-  // (your hero faces where you aim)
-  faces(u,moved,shoots){return u.hero&&B&&Number.isFinite(B.aim)?B.aim:super.faces(u,moved,shoots)}
+  // (your hero faces where you aim; and a picture is of one way: who looks one way and goes another is taken as he looks, a mount as it goes)
+  footing(u,moved,shoots,four,aim,deed){const s=super.footing(u,moved,shoots,four,aim??(u.hero&&B&&Number.isFinite(B.aim)?B.aim:null),deed);if(!four){s.r=s.t=0;s.l=s.d}return s}
   // (a stance's time on the table's frames: [t, its frame])
   snap(C,clip,t,most=99){
     const Q=SPRITE_BAKE,k=clip.split(':')[0],c=C[k]||[1,0],m=Math.max(1,Math.min(c[0],this.fights&&Q.fight[k]||Q.frames[k]||Q.other,most)),S=this.sn||(this.sn=[0,0]);

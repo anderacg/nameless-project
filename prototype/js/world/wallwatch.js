@@ -46,7 +46,7 @@ class WallWatch{
      (the door wards among them), then the gatehouses and, under siege only (WALL_WATCH.alone), the second guards and the second
      sentries: one man to a post in peace; the men kept by their post, the rest made afresh) */
   roster(r,night,camp){const X=WALL_WATCH,t=this.t,N=this.counts(r,night,!!camp),near=q=>camp?Math.hypot(q.x-camp.x,q.y-camp.y):0,out=[];let short=false;// (short: a ground with fewer posts than men for it)
-    const col=facCol(t),f=t.owner;this.o={x:t.x,y:t.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})};
+    this.o=watchArmy(t);
     const by=a=>camp?a.slice().sort((u,v)=>near(u.mid)-near(v.mid)):a,mix=X.mix[camp?'siege':night?'night':'day'];
     [this.geo,...this.wards].forEach((G0,gi)=>{const n=gi?N.w[gi-1]:N.c;if(!G0||!n)return;const pre=gi?'w'+gi:'',beats=by(G0.beats),tops=by(G0.tops),gates=by(G0.gates),first={gate:[],beat:[],top:[],door:[]},then={gate:[],beat:[],top:[],door:[]},o=[];
       for(const g of gates)first.gate.push({k:'gate',g,i:0,key:pre+'g'+g.n+'.0'});for(const b of beats)first.beat.push({k:'beat',b,i:0,key:pre+'b'+b.n+'.0'});for(const q of tops)first.top.push({k:'top',q,key:pre+'t'+q.n});
