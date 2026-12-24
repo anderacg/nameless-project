@@ -176,7 +176,8 @@ const World3D={
     Water3D.tick(performance.now());Build3D.tick(performance.now(),Weather.sample((x0+x1)/2,(y0+y1)/2,this.wxMix||(this.wxMix=new Float64Array(WEATHER_KINDS.length))));
     T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.moats.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
-    T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);V.render()});
+    // (a place's window just opened: its picture taken of the scene as it stands, before the frame's own: gfx/placepics.js)
+    T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);PlacePic.frame(V,all);V.render()});
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     T('names and marks',()=>{this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});

@@ -342,6 +342,7 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `street3d.js` | Seating, troughs, tables, planters and local goods |
 | `harvest3d.js` | Ore seams, mine carts, quarry cuts and seasonal grain |
 | `outposts3d.js` | Claim posts, watch platforms, stone towers, field ladders and ruins |
+| `placepics.js` | A place's window's picture taken of the scene (after `world3d.js`) |
 | `flags3d.js` | Flags as models: planted poles, carried flags, waving cloth; a fight's standards and a pack's marker |
 | `terrain3d.js` | Heightmap, chunk visibility, shoreline foam, ripples and fog |
 | `buildings3d.js` | Building meshes, lots and town walls |
@@ -593,7 +594,29 @@ One raft follows the player's active ferry leg, or a visible nearby traveler whe
 
 `World3D.figures` passes the outpost batch through `WorldFrame.everyone`. Known outposts inside the padded view share meshes for the plinth, standard, heraldry, defences and ruins. Colours are per instance. The sentries remain ordinary residents. A tap tests the camera ray against the separate model bounds so the flag, hut and tower answer from any angle.
 
-`Outpost.footing()` locates both the pole and the deck. During a fight the field supplies the deck height and ladder side. Only the parapet facing the ladder has an opening, and `OutpostTower.draw` skips a ladder already placed in 3D. A broken tower has neither a deck nor a ladder. The 2D map and site panel keep the existing pictures.
+`Outpost.footing()` locates both the pole and the deck. During a fight the field supplies the deck height and ladder side. Only the parapet facing the ladder has an opening, and `OutpostTower.draw` skips a ladder already placed in 3D. A broken tower has neither a deck nor a ladder. The 2D map keeps the existing pictures. The site window's picture is the painted one in the 2D view and one taken of the scene in the 3D view ("A place's picture").
+
+### A place's picture (2026-12-24)
+
+The owner, with a picture of an outpost's window in the 3D view, its picture still the flat painting: "The picture of site or locations should captured from 3d or 2d based on setting".
+
+- **What:** the picture on top of a place's window (`PageScreen.banner`, `ui/window.js`) follows the view.
+  - **2D view:** the painted picture, exactly as before (`pageBanner`).
+  - **3D view:** a picture taken of the scene there: the place's models on their ground, the light of the hour, fires, flags, the land round it under your sight, and whoever stands there (its guards, your own band).
+- **Which windows:** every window with such a picture goes through `PageScreen.banner`: a site's page (outposts, caves and tombs, ruins, shrines, bandit camps and hideouts, goblin camps, resting places), a road encounter's page, a house's page. Towns, estates and the travellers' camps have a rail and no picture; a crypt's, a letter's, a gathering's and the other pages have none either. Nothing changed there.
+- **How** (`gfx/placepics.js` `PlacePic`, `PLACE_PIC`):
+  - The window opens with the painted picture and asks for one of the scene. The next 3D frame takes it, after the scene is laid and before the frame's own picture is drawn (`World3D.frame`), and puts it in the painted one's place. So it shows the place as it is now (cleared, grown, taken).
+  - It uses the view's own renderer and canvas: a camera with the map camera's turn and tilt, aimed at the place, draws a strip in the canvas's corner; the strip is copied to a small canvas; the frame's picture is then drawn over it. No second context, no new shaders, the map's own colours. The sun's shadow map is not drawn again for it.
+  - The frame is the painted one's strip (`PAGE_BANNER` 420 × 40), showing a little more land (`zoom` .8, the place's foot `foot` 32 px down), so a tall place and the people before it are whole. The window's layout is unchanged.
+  - Up to `res` 4 px a px of the banner (1680 × 160). A canvas narrower than that is drawn in at most `tiles` 2 strips; narrower still, the picture has fewer px.
+- **Kept:** one picture a place and state (the painted one's key), fresh for the hour and the camera's turn and tilt, the last `keep` 12 places. A window drawn again after an action takes none. When the hour or the camera has changed, the last picture stands in for the one frame till the new one.
+- **Cost:** one or two extra draws of the scene at the strip's size (a fifth to a third of a frame's px) and one PNG, once a window, never every frame.
+- **Falls back to the painted picture:** the 3D view off, afar (the paper map) or its context lost; the place outside the land the frame drew (the camera dragged away: taken when it comes back, while the window is open); an error while taking it.
+- **Checked:** `tests/placepics.js` (19 checks: both views, the sizes and draws, drawn again, an hour on, the camera turned, off the land, closed, an error, a road encounter, a house, the view lost). By eye, headless: an outpost, a cave, a bandit camp, ruins, a road encounter and a house in the 3D view on a desktop page, the outpost on an upright phone's page, the outpost in the 2D view.
+- **Not done:**
+  - Your own band is in the picture. Hiding it needs your hero's model, your men among the instanced units and their shadows taken out for that one draw.
+  - Rain and snow falling are drawn on the map's other canvas and are not in the picture; the wet or white ground is.
+  - Not measured on a phone.
 
 ### Resource deposits and harvesting sites
 
