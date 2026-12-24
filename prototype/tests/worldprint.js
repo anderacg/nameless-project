@@ -1394,7 +1394,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  - W7 d79ab2ea to 37bbf0a0, W8 d33ad14d to 47ed9868, B2 1e789fb9 to 9d067f71: the game played and saved on that world;
 //  - the sums the generator makes (each world's flow): classic 51548fe9 to 73cda06e, Normal s1 9391ec19 to 2f5f4542, Normal s2 42501781 to 33bb674e, Normal s3 afd4e6e9 to c7797890, Large s1 dd93782c to c388b498.
 //  Checked: with GEN_STREAM.passes 0 and all else of the batch in, only W5 and W6 differ from before (the look). Measured twice, the same.)
-const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'435adebd',W6:'2b53d592',W7:'37bbf0a0',W8:'47ed9868',B2:'9d067f71'};
+// (re-recorded 2026-12-24, on purpose: the owner, "Please fix this", at the board before a village hall's door. The Vale's and the
+//  League's village centre (engine/build-vale.js village): its civic marker stands on the green, clear of the door and the windows, a
+//  desert village's two jars by the wall. The look alone: W5 435adebd to 4adec7a5, W6 2b53d592 to eb2901e0; W1 to W4, W7, W8 and B2 held;
+//  e60af7e0, with the marker before the door, gives both as before)
+const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'4adec7a5',W6:'eb2901e0',W7:'37bbf0a0',W8:'47ed9868',B2:'9d067f71'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

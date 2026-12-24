@@ -75,7 +75,12 @@ function run(r){
    r.ok(h===B.back.h-B.back.up+2&&n('pole|'+B.back.h)===1&&near(at('pole|'+B.back.h),[10,20-B.back.up,30])&&n('bar|'+B.hang.w)===1&&n(hung.keys[0][0])===1&&n(hung.keys[0][2])===1,
      'a realm\'s banner at a man\'s back: its pole from under his shoulders, a crossbar, its cloth hung, '+h+' px over him');
    F.begin(0);const h2=F.carry(p,B,10,20,30,.5,0);F.end();
-   r.ok(h2===h/2&&!n('bar|'+B.hang.w)&&n(pen.keys[0][0])===1,'a pennant is flown, no crossbar; half the px, half the height');
+   const low=Flags3D.back(B,B.cloth.pennant[1],false);
+   r.ok(h2===(low-B.back.up+2)/2&&low<B.back.h&&!n('bar|'+B.hang.w)&&n(pen.keys[0][0])===1,'a pennant is flown, no crossbar, its pole no taller than it asks ('+low+' of '+B.back.h+' px); half the px, half the height');
+   // (the owner, 2026-12-24: "Can you reduce the pole size of the flag holding or attached to the unit")
+   {const Z=F3.worn,wide=(key,k)=>{const g=F.groups.get(key);g.mesh.getMatrixAt(0,M4);return v.setFromMatrixColumn(M4,0).length()},Q=MARCH_BANNER,th=Flags3D.back(Q,Q.hang.h,true);
+    F.begin(0);F.carry(b,Q,0,0,0,.5,0);F.end();const worn=wide('pole|'+th);F.begin(0);F.plant(b,BANNER,18,0,0,0,1,.5);F.end();const set=wide('pole|18');
+    r.ok(th<Q.back.h&&th-Q.back.up-1-Q.hang.h>=Z.clear&&Math.abs(worn-Math.max(.5*Z.w,Z.thin))<1e-6&&worn<set*.65,'a marcher\'s banner pole is thinner than a planted one ('+worn.toFixed(2)+' against '+set.toFixed(2)+') and shorter ('+th+' of '+Q.back.h+' px), its cloth still over his shoulders')}
    F.begin(0);const len=40,up=F.hold(p,MARCH_BANNER,0,10,0,1,0,len);F.end();const H=F3.held,c=at(F.shape(p,MARCH_BANNER).keys[0][0]);
    r.ok(n('spear|'+len)===1&&Math.abs(up-Math.cos(H.lean)*len*(1-H.grip))<1e-6&&c[0]>0&&c[1]>10&&c[1]<10+up&&Math.abs(c[2])<1e-6,'a flag spear in a marcher\'s hand: leaned the way he faces, its cloth under its head ('+up.toFixed(1)+' px up)')}
 
@@ -83,11 +88,11 @@ function run(r){
   {const Q=WORLD3D.units,M=new Units3D(V,scene,null,()=>0,cam),L={...unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0').who},b={k:'pennant',col:'#3a6ac0',dev:null};
    Q.on=true;Q.make=1e3;Q.cards=0;Q.plain=0;M.begin(1);
    if(!M.put(L,0,0,0,0,1,0,'idle',0,'idle',0))r.info('no body for a guard here: a man\'s flag not checked');
-   else{const back=M.onCard(UNIT_SPOT.back).slice(),P=M.spot(UNIT_SPOT.back),p0=[P.x,P.y,P.z],C=M.flag(b,BATTLE_BANNER),G=M.flags,B=BATTLE_BANNER;M.end();
-    G.groups.get('pole|'+B.back.h).mesh.getMatrixAt(0,M4);const q=v.setFromMatrixPosition(M4).toArray();
-    r.ok(G.groups.get('pole|'+B.back.h).n===1&&near(q,[p0[0],p0[1]-B.back.up,p0[2]],1e-4)&&Math.abs(C[1]-back[1]-(B.back.h-B.back.up+2)*V.rise)<1e-6&&C[0]===back[0],'a flag man\'s flag stands at his back; its top on his card for his army\'s mark');
+   else{const back=M.onCard(UNIT_SPOT.back).slice(),P=M.spot(UNIT_SPOT.back),p0=[P.x,P.y,P.z],C=M.flag(b,BATTLE_BANNER),G=M.flags,B=BATTLE_BANNER,tall=Flags3D.back(B,B.cloth.pennant[1],false);M.end();
+    G.groups.get('pole|'+tall).mesh.getMatrixAt(0,M4);const q=v.setFromMatrixPosition(M4).toArray();
+    r.ok(G.groups.get('pole|'+tall).n===1&&near(q,[p0[0],p0[1]-B.back.up,p0[2]],1e-4)&&Math.abs(C[1]-back[1]-(tall-B.back.up+2)*V.rise)<1e-6&&C[0]===back[0],'a flag man\'s flag stands at his back; its top on his card for his army\'s mark');
     M.begin(1);M.put(L,0,0,0,0,1,0,'idle',0,'idle',0);const hand=M.onCard(UNIT_SPOT.hand).slice(),C2=M.flag(b,MARCH_BANNER,'spear');M.end();
-    r.ok([...G.groups.keys()].some(k=>k.startsWith('spear|')&&G.groups.get(k).n===1)&&!G.groups.get('pole|'+B.back.h).n&&C2[1]>hand[1],'a marching spearman holds his on a spear of its own; the back pole gone with it');
+    r.ok([...G.groups.keys()].some(k=>k.startsWith('spear|')&&G.groups.get(k).n===1)&&!G.groups.get('pole|'+tall).n&&C2[1]>hand[1],'a marching spearman holds his on a spear of its own; the back pole gone with it');
     M.begin(1);M.end();r.ok([...G.groups.values()].every(g=>!g.n&&!g.mesh.visible),'no men, no flags')}}
 
   // ---- the pictures' drawers hand over in the 3D view only

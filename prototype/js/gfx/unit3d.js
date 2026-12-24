@@ -454,7 +454,7 @@ class Units3D{
   //  picture's card ([across, up]: onCard), for the mark over it)
   flag(b,Q,pole,stands){
     const w=pole?UNIT_SPOT.hand:UNIT_SPOT.back,P=this.spot(w),dir=Math.atan2(this.c,this.s),F=this.flags;
-    const h=pole?F.hold(b,Q,P.x,P.y,P.z,this.k,dir,WPN[(MARCH_GEAR.pole[pole]||['spear'])[0]][0]+Q.pole,stands?this.data[this.j+1]:null):F.carry(b,Q,P.x,P.y,P.z,this.k,dir),C=this.onCard(w);
+    const h=pole?F.hold(b,Q,P.x,P.y,P.z,this.k,dir,WPN[(MARCH_GEAR.pole[pole]||['spear'])[0]][0]+Math.round(Q.pole*FLAGS3D.worn.spear),stands?this.data[this.j+1]:null):F.carry(b,Q,P.x,P.y,P.z,this.k,dir),C=this.onCard(w);
     C[1]+=h*this.V.rise;return C
   }
 }

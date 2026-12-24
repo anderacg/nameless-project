@@ -1268,7 +1268,23 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
            cul+' round tower replaces four wall tiles and keeps both walks at sill height');
          ok(faces.some(f=>f.part==='tw')&&!body.some(f=>f.part==='tw')&&!!foot.length===!!w.batter&&
            foot.every(([x,y,z])=>z?Math.hypot(x-16,y-16)<=radius:Math.hypot(x-16,y-16)>radius),
-           cul+' round tower leaves rectangular joins in the sprite and tapers the stone foot into the shaft')
+           cul+' round tower leaves rectangular joins in the sprite and tapers the stone foot into the shaft');
+         // (the owner, 2026-12-24, "Why this tower is not the same material or color with wall": its shaft looks outward, so its shadow
+         //  falls behind it, and is one tone all round, the wall's: the picture's lit and shaded halves are the sun's to give)
+         let sheet=null;const own=new t.Walls3D({tex:im=>(sheet=im,null),veiled:m=>m}),light=(Q,shaft)=>{
+           const M=own.mod(Q),{position:P,uv:V}=M.geo.attributes,I=M.geo.index,W=sheet.width,H=sheet.height,px=sheet.getContext('2d').getImageData(0,0,W,H).data,sides=[[0,0],[0,0]];let inward=0,n=0;
+           for(let i=0;i<I.count;i+=3){
+             const a=[0,1,2].map(j=>I.getX(i+j)),p=a.map(k=>new T3.Vector3().fromBufferAttribute(P,k)),q=a.map(k=>new T3.Vector2().fromBufferAttribute(V,k)),
+               m=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize(),c=p[0].clone().add(p[1]).add(p[2]).divideScalar(3),x=c.x-8,z=c.z-8;
+             if(Math.abs(m.y)>.02||shaft&&(c.y<8||c.y>14||Math.hypot(x,z)<6||Math.abs(m.x)<.05||Math.abs(m.z)<.05))continue;
+             n++;if(shaft&&m.x*x+m.z*z<=0)inward++;
+             for(const [u,v] of [[.2,.2],[.6,.2],[.2,.6],[.33,.33],[.1,.45],[.45,.1]]){const s=q[0].clone().multiplyScalar(1-u-v).addScaledVector(q[1],u).addScaledVector(q[2],v),o=(Math.min(H-1,Math.floor((1-s.y)*H))*W+Math.floor(s.x*W))*4;
+               if(px[o+3]){const e=sides[x>0?1:0];e[0]+=px[o]+px[o+1]+px[o+2];e[1]++}}
+           }
+           return{n,inward,west:sides[0][0]/sides[0][1],east:sides[1][0]/sides[1][1],all:(sides[0][0]+sides[1][0])/(sides[0][1]+sides[1][1])}
+         },T0=light(R,true),W0=light(pieces.find(p=>p.piece!=='tower').mod.R),mid=T0.all,wall0=W0.all;
+         ok(T0.n>=20&&!T0.inward&&Math.abs(T0.west-T0.east)<mid*.1&&Math.abs(mid-wall0)<wall0*.12,
+           cul+' round tower: its stone looks outward, one tone all round and the wall\'s ('+[T0.west,T0.east,wall0].map(Math.round)+', '+T0.inward+' of '+T0.n+' inward)')
        }
        for(const kind of ['stone','mantle','great']){
          const row=t.Defences.styled('vale','wall',kind);

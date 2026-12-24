@@ -229,12 +229,13 @@
       if(L.flat)for(const s of [-1,1])palm(Q,'pm'+s,s*22*k,-4*k,9,o.seed+s)},
     // a gatehouse: the generic, the culture's banners on its towers
     gatehouse(Q,o,base){base(Q,o);for(const s of [-1,1])Q.dec('t'+s+'.S',o.look.banner,.5,1)},
-    // a village's centre: the generic (its hall by look.village), and the green's civic marker; then by look.green: wheat (the Vale: a
+    // a village's centre: the generic (its hall by look.village), and on the green the civic marker, clear of
+    // the hall's door and windows (the owner, 2026-12-24: "Please fix this"; it stood before the door); then by look.green: wheat (the Vale: a
     // raised grain bin, fields in rows; palms and jars in the desert) or harbour (the League: boats drawn up, nets, amphorae)
-    village(Q,o,base){base(Q,o);const L=o.look;marker(Q,'mk',5,1);
+    village(Q,o,base){base(Q,o);const L=o.look;marker(Q,'mk',-11,10);
       if(L.green==='harbour'){boat(Q,'b0',-22,-1,10,false);boat(Q,'b1',22,6,10,false);Q.prop('nets',[-21,14],0,2);amphorae(Q,'am',20,-4);return}
       bin(Q,'gb',22,-1,o.roofMat);for(const s of [-1,1])for(let v=16;v<25;v+=4)Q.bed(s<0?[-27,-17]:[18,27],[v,v+2.5],'crop');
-      if(L.flat){palm(Q,'p0',-23,2,10,o.seed);jar(Q,'j0',-4,10);jar(Q,'j1',-2,12)}else Q.bed([-27,-19],[-3,6],'crop')}
+      if(L.flat){palm(Q,'p0',-23,2,10,o.seed);jar(Q,'j0',9,1);jar(Q,'j1',12,0)}else Q.bed([-27,-19],[-3,6],'crop')}
   };
 
   /* the Vale's clusters (the League's where it has none of its own) */

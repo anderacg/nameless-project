@@ -825,6 +825,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     for(const dc of f.dec||[]){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];break}}}
     if(!mat)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,m.seed|0,2);if(mat==='glass'||mat==='fire')return[23,35,49,254];
     return(f.alt&&mat===f.mat&&ALTR(mat,f.alt)||ramps()[mat])[Math.min(3,Math.max(0,t))]};
+  // (the four tones a material is painted in)
+  PX.modelTones=mat=>ramps()[mat];
   PX.modelSeason=(m,kind,amount)=>{const q=QS(amount);if(!q||!PX.MODEL_SEASONS[kind])return null;const k=kind+q.toFixed(2);return m.season[k]||(m.season[k]=PX.MODEL_SEASONS[kind](m,q))};
   // snow, by a: a dusting (1/3: the ridges, the top of each slope), patchy (2/3: most of each slope, bare patches, sills, drifts
   // starting), full (1: every slope but the steepest's foot, icicles under the eaves, drifts against the walls on the windward
