@@ -153,7 +153,7 @@ const WORLD_FLORA={step:9,
    the noise over which its edge runs white, stone the share of cell fine px cells with a stepping stone); how far it wanders off its tiles' line (meander, px, never out of them); its last
    stretch into the sea or a lake mouth times wider (its water easing into the still water's: WORLD_TERRAIN.water); a river rising
    from tarn.lv levels up rises from a tarn (its head tarn.w times wide); its surface stepped step levels at a time, a fall at each
-   (the lab's; 0: smooth). A brook rises from a spring, a pool spring times its width at its head. A brook into the sea or a lake runs on to its water as drawn (the owner, 2026-12-21: "they should always connect to water sources": its last tile's middle lay on the beach the painter drew there, so it stopped short): along its heading over its last inlet.back game px, to inlet.in px past the shore's line (the painter's ragged beach strays from it), when the water lies within inlet.reach px. A river's line simplified within simp of a tile of
+   (the lab's; 0: smooth). A brook (run; the owner, 2026-12-24: "Make it realistic streams that link to another water sources") rises from a pool spring game px round, or out of the pond, lake or river beside its head; thin of its width there, whole after grow tiles, wide [game px, share] uneven along it; it wanders in bends bend game px long, wriggle of the short ones on the long, never farther than off game px from its tiles' middles less its half-width, nor half of meander. A brook into the sea or a lake runs on to its water as drawn (the owner, 2026-12-21: "they should always connect to water sources": its last tile's middle lay on the beach the painter drew there, so it stopped short): along its heading over its last inlet.back game px, to inlet.in px past the shore's line (the painter's ragged beach strays from it), when the water lies within inlet.reach px. A river's line simplified within simp of a tile of
    its tiles' middles, then wandering in bends meanderL px long, up to meanderBig px off it (a brook's 26 long, meander off), so no river runs
    dead straight along a row of its tiles. Its current (flow, the owner: "make a water effect like water"): streaks running down it,
    len px long every period px along lanes lane px apart across it, at speed px a second; a lane's streaks only where noise gate px
@@ -165,15 +165,18 @@ const WORLD_FLORA={step:9,
    weird": a wide river's long white streaks in most of its lanes read as rain on the water: fewer, shorter, fainter now).
    stride: a chunk's flow record's numbers a px. road: the lab's (LAB.road, the owner: "why the road scale not match with the lab?"):
    half-widths (a track, a road: both the lab's 13, 26 wide), its width wandering vary of it along it, its corners rounded (bend
-   more cuts of its line); its worn look: a packed crown in
-   patches, no wheel ruts (the bands' tracks are drawn: world/tracks.js; track: the wear down a bridge's deck), gravel, puddles past puddle, a ragged edge of edge px, shoulders sh px,
+   more cuts of its line); its worn look: soft tones
+   drawn out along it, a paler trodden middle, no wheel ruts (the bands' tracks are drawn: world/tracks.js; track: the wear down a bridge's deck), puddles past puddle on a dirt road in
+   the green lands and the swamp, a ragged edge of edge px, shoulders sh px; a run that goes out and back on itself within spur px dropped (it left a round knob); earth (the owner, 2026-12-24:
+   "Recheck road textures"): how strong its tones (tone), the long ones (broad), the fine (fine), its darker sides (side), its grain; the verge's tufts verge px in;
+   stone, by material (worn, dirt, gravel, stone): the chance of a loose stone, its cell px, its size,
    a stone wall only on faces within wall px of its edge (the lab's; its shoulders' faces earth or rock).
    road pave: its look by material (world/roadband.js ROAD_MATS; the owner, 2026-12-13: "make a road variety? Like different
    materials, stone road etc."): a stone road's setts sett [along, across] lab px, a kerb kerb lab px wide of stones twice as long,
-   mortar their seams' shade, vary their tones, gone the share of setts missing; a gravel road's gravel in clumps over grit of it.
+   mortar their seams' shade, vary their tones, gone the share of setts missing; a gravel road's gravel its close stones (earth.stone).
    road grade: levels a game px it climbs at most (the lab's 1 in 34 lab px), its shoulders cut or banked to it.
    Its look by the land it runs through (biome, the climates' order: grass, frost, desert, swamp; the owner: "make it blend more
-   naturally with biomes"): mix of the ground's colour in it, and the ground over it in patches where its noise passes patch (snow,
+   naturally with biomes"): mix of the ground's colour in it, and the ground over it in patches where its noise passes patch, eased in over soft, less in its trodden middle (snow,
    sand drifts, mud); at a dead end (worldways.js roadEnds) it narrows and fades into the land over fade game px (18; it was 36,
    never seen: the road stopped short of its holding's yard).
    bridge: its deck at its higher bank's level (the owner, 2026-12-01: "the bridge require same level land to be no stair"; worldways.js
@@ -187,19 +190,22 @@ const WORLD_FLORA={step:9,
    where a brook runs under a road's band (a ford's or any crossing no bridge took) the road lies over it (the owner, 2026-12-13: "Can
    you fix a small streams above the road as well?": the brook's water was painted over the road): a road of brook.paved or better
    (ROAD_MATS: gravel, stone) dry over it, the water shaded at its edges as it goes under (mouth [game px, its shade]), a worn or
-   dirt one washed by it, wade [its share, the water's depth] (tileatlas.js);
+   dirt one washed by it, wade [its share, the water's depth]; foam: the noise over which its edge foams (a river's .55); stones [how far out on its
+   bank, a share of river.bank; their chance; lab px apart] (tileatlas.js);
    a stone deck's flagstones flag.w by flag.h lab px, staggered, mortar their seams' shade, a kerb kerb lab px along each side, vary
    their tones; a bridge running north and south: its piers cutwaters out cut.out lab px past its sides, cut.half lab px half-wide;
    its ends run on past the water as drawn to dry ground (reach game px at most), its deck at the higher bank, a ramp falling to the
    lower at slope (fine px a fine px) over a stone abutment; where its river runs on a slant (within diag radians
    of the diagonal), it is turned to cross it square, on the slant; walked only inside its rails, walk game px in from each side (world/router.js
    deckLane) */
-const WORLD_WAYS={river:{step:1,spring:2.4,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:6,mouth:1.6,tarn:{lv:3,w:3.2},inlet:{reach:40,in:8,back:6},
+const WORLD_WAYS={river:{step:1,spring:5,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:22,run:{bend:[62,21],wriggle:.7,off:13,wide:[17,.3],thin:.5,grow:9},mouth:1.6,tarn:{lv:3,w:3.2},inlet:{reach:40,in:8,back:6},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
-  road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:18,biome:{mix:[.1,.3,.35,.22],patch:[.72,.56,.58,.6]},track:.42,wander:1.3,gravel:.07,puddle:.74,edge:3,wall:5,
-    pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03,grit:.42}},
-  bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
+  road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:18,spur:20,biome:{mix:[.06,.14,.2,.16],patch:[.4,.6,.58,.45],soft:.34},track:.42,wander:1.3,puddle:.8,edge:3,
+    earth:{tone:[[[128,104,72],[158,134,98]],[[126,98,64],[164,132,90]],[[132,120,98],[166,152,126]],[[132,120,98],[166,152,126]]],broad:1.1,fine:.5,side:.38,grain:.1,verge:6,
+      stone:[[.03,3,.8],[.05,3,.85],[.5,2.4,.75],[.4,2.6,.75]]},wall:5,
+    pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03}},
+  bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62],foam:.78,stones:[.5,.16,3]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
 /* a road's bed (the owner, 2026-12-15: "Can you plan on how the road should be built more realistic? The same goes for bridges";
    doc/ROADS_DESIGN.md R1, B1): where a road climbs a step of the land, or a step's edge runs in its width, the land is shaped to

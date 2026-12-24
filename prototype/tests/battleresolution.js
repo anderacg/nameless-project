@@ -308,7 +308,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  62be73bb to bfeb8413; siege_loss f87f9ab6 to 03c55cc6; lord_win 4a872fe4 to 09ab6c2c; lord_loss b2e447b5 to 4b718356;
   //  monster_win 8e958746 to 428f1f8c; auto_win 411308f8 to 2b33bbeb; auto_loss 1eff687e to 188855fa; auto_resolve 1e3cc82a to
   //  0342a370.)
-  const REC={field_win:'cfb0c7ec',field_loss:'4b85b5c3',retreat_away:'ad7dcaee',retreat_caught:'46a4a693',carried_retreat:'bf380b41',tournament_win:'5d64d885',tournament_loss:'f4b9a9f9',siege_win:'bfeb8413',siege_loss:'03c55cc6',lord_win:'09ab6c2c'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'4b718356',monster_win:'428f1f8c',auto_win:'2b33bbeb',auto_loss:'188855fa',auto_resolve:'0342a370'};
+  // (re-recorded 2026-12-24, on purpose, on Linux Chromium, none for a battle rule: the streams as one net (the owner, 2026-12-24: "Recheck
+  //  small streams/river generation. Make it realistic streams that link to another water sources"; world/worldgen.js genStreams). The world
+  //  moves with what was asked, and these fights begin on that world: what begin draws before the game's number. Checked: with
+  //  GEN_STREAM.passes 0 and all else of the batch in (the roads' look, heavy men kept from deep water) every case gives its value as
+  //  recorded before. Measured twice, the same. Each, old to new: field_win cfb0c7ec to ed1c586f; retreat_caught 46a4a693 to 7506186f; lord_win 09ab6c2c to c3b747a8; auto_win 2b33bbeb to ff2f2f39;
+  //  auto_loss 188855fa to 90b1bef9; auto_resolve 0342a370 to a0b105d9.)
+  const REC={field_win:'ed1c586f',field_loss:'4b85b5c3',retreat_away:'ad7dcaee',retreat_caught:'7506186f',carried_retreat:'bf380b41',tournament_win:'5d64d885',tournament_loss:'f4b9a9f9',siege_win:'bfeb8413',siege_loss:'03c55cc6',lord_win:'c3b747a8'/* (re-recorded 2026-11-01, on purpose: a lord you do not know changes his mind quietly (relations.js Relations.change; the owner: "I randomly get to know lords that I'm not even met yet"), so the beaten lord's “thinks less of you” is no longer in the log. Proof: that guard taken out gives fd9d15a9 again. Was fd9d15a9) */,lord_loss:'4b718356',monster_win:'428f1f8c',auto_win:'ff2f2f39',auto_loss:'90b1bef9',auto_resolve:'a0b105d9'};
   // (field_loss and auto_loss re-recorded 2026-11-11, on purpose: a band strips you as it takes you (world/captivity.js CAPTIVITY.band.strip,
   //  ca9d60c; the owner: "when you captured by bandits normally you'll lose all your golds or inventories"): your gold in these two is the
   //  quarter you hid, 50 of 200, the rest and your spare gear taken (took). Were field_loss e6c2d381, auto_loss 918cfb3d; checked: with

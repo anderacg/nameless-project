@@ -149,9 +149,9 @@ const GraveArt={
     else if(o.kind==='grave'){const F=A.fence,sy=y-2;
       // (two candles at its foot)
       for(const dx of [-5,5])this.candle(x+dx,sy,t);
-      // (the heir's banner on its pole, waving)
-      const bx=(F.w/2-4)*2,by=(-F.h/2-14)*2,W=this.ramp(C.wood);f(bx,by,1,28,W[0]);f(bx+1,by,1,28,W[2]);f(bx,by-1,2,1,C.guard);
-      cloth(bx+2,by+2,10,8,o.fac&&FACS[o.fac]?FACS[o.fac].col:C.cloth,.15,4)}
+      // (the heir's banner on its pole at the fence's back corner: a camp's flag (structures.js CAMP_FLAG), a model in the 3D view)
+      const bx=F.w/2-4,by=-F.h/2,L=o.fac&&FACS[o.fac],b={k:'banner',col:L?L.col:C.cloth,dev:L?facDev(o.fac):null};
+      if(typeof World3D==='undefined'||!World3D.flagAt(b,o.x+bx,o.y+by,o.seed,flagSizes(CAMP_FLAG),CAMP_FLAG.pole))drawPoleBanner(b,x+bx,y+by,o.seed)}
     else if(o.kind==='tomb'){const R=A.rail;for(const [dx,dy] of [[-R.w/2+2,-R.h/2+1],[R.w/2-2,-R.h/2+1],[-R.w/2+2,R.h/2-2],[R.w/2-2,R.h/2-2]])this.candle(x+dx,y+dy,t)}
     // (fireflies by night, round its ground)
     if(night)for(let i=0;i<A.flies;i++){const a=t*.4+i*2.4,fx=x+Math.cos(a*1.3+i)*A.ground[0]*.9,fy=y-3+Math.sin(a+i*1.7)*A.ground[1]*.9-Math.abs(Math.sin(a*2))*3,on=.5+.5*Math.sin(t*3+i*1.9);

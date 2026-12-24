@@ -105,7 +105,7 @@ function lotWarmOne(t,rs,ms){const W=LOT_WARM;let j=W.job;
   return true}
 const FINE_Q=new Set();
 function fineOf(cv,r){if(r<=1||!cv.mk)return null;if(cv._f&&cv._fr===r)return cv._f;cv._want=r;FINE_Q.add(cv);return null}
-function buildFine(cv,r){const m=cv.mk(r),N=m.cell;cv._f=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0);if(cv.deco){g.scale(r,r);cv.deco(g,cv.width)}});if(cv.gr)cv._fg=siteYard(m,r);cv._fr=r}
+function buildFine(cv,r){const m=cv.mk(r),N=m.cell;cv._f=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});if(cv.gr)cv._fg=siteYard(m,r,cv.deco);cv._fr=r}
 // (k times its size: under 1 its own picture taken down; else made k times finer again (a whole k), drawn k times its size)
 function drawFine(cv,X,Y,k=1){if(k<1){ctx.drawImage(cv,X,Y,cv.width*k,cv.height*k);return}const f=fineOf(cv,sceneRes()*Math.round(k));if(f)ctx.drawImage(f,X,Y,cv.width*k,cv.height*k);else ctx.drawImage(cv,X,Y,cv.width*k,cv.height*k)}
 // burnt: every pixel darkened toward soot, a scatter of ash and the last embers (still whole pixels, never half-see-through)
@@ -710,13 +710,13 @@ function sitePicBox(o,sp){const k=siteK(o),b=opaqueBox(sp)||[0,0,sp.width-1,sp.h
 // (a site's yard: its model's ground, the frost's snow on it, its own shadow shaded into it, its edge frayed into the land round it over
 // SITE_YARD.fray game px (r px a game px: a chamfer distance from its bare px, dithered by its hash: whole px, no square patch))
 const SITE_YARD={fray:3,grain:.7};
-function siteYard(m,r){const N=m.cell,c=mkc(N,N,g=>{g.drawImage(m.ground,0,0);if(m.snow)g.drawImage(m.snow.ground,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=SHADOW.a;g.drawImage(m.shadow,0,0)}),
+function siteYard(m,r,deco){const N=m.cell,c=mkc(N,N,g=>{g.drawImage(m.ground,0,0);if(m.snow)g.drawImage(m.snow.ground,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=SHADOW.a;g.drawImage(m.shadow,0,0)}),
     g=c.getContext('2d',{willReadFrequently:true}),d=g.getImageData(0,0,N,N),A=d.data,D=new Float32Array(N*N),F=SITE_YARD.fray*r,at=(x,y)=>x<0||y<0||x>=N||y>=N?0:D[y*N+x];
   for(let i=0;i<N*N;i++)D[i]=A[i*4+3]?1e9:0;
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(D[i])D[i]=Math.min(D[i],at(x-1,y)+1,at(x,y-1)+1,at(x-1,y-1)+1.41,at(x+1,y-1)+1.41)}
   for(let y=N-1;y>=0;y--)for(let x=N-1;x>=0;x--){const i=y*N+x;if(D[i])D[i]=Math.min(D[i],at(x+1,y)+1,at(x,y+1)+1,at(x+1,y+1)+1.41,at(x-1,y+1)+1.41)}
   for(let i=0;i<N*N;i++){if(!A[i*4+3]||D[i]>=F)continue;const f=D[i]/F+(hash(i%N,(i/N)|0,977)-.5)*SITE_YARD.grain;if(hash(i%N,(i/N)|0,978)>f)A[i*4+3]=0}
-  g.putImageData(d,0,0);return c}
+  g.putImageData(d,0,0);if(deco){g.save();g.scale(r,r);deco(g,N/r);g.restore()}return c}
 /* (a site's shadow as the buildings' fall (the models' light, engine/model.js: a px of height sun[0] px right, sun[1] down): each
    opaque px of its picture its height over its column's foot, laid on the ground along the light, off the picture, on a canvas
    with room for it; with the model's own. A site's model fills its cell, so the model's shadow, kept within the cell, was all but
@@ -727,27 +727,24 @@ function siteCast(cv,own){const N=cv.width,H=cv.height,S=SITE_SHADOW,W=N+S.room[
   for(let x=0;x<N;x++){let f=-1;for(let y=H-1;y>=0;y--)if(op(x,y)){f=y;break}if(f<0)continue;
     for(let y=0;y<=f;y++){if(!op(x,y))continue;const z=f-y,X=Math.round(x+z*S.sun[0]),Y=Math.round(f+z*S.sun[1]);for(const [u,v] of [[X,Y],[X+1,Y]]){if(u>=W||v>=Hh||u<N&&v<H&&op(u,v))continue;const i=(v*W+u)*4;o[i]=20;o[i+1]=24;o[i+2]=12;o[i+3]=255}}}
   return mkc(W,Hh,g=>{g.putImageData(new ImageData(o,W,Hh),0,0);if(own){g.globalCompositeOperation='destination-over';g.drawImage(own,0,0);g.globalCompositeOperation='source-over'}})}
-function siteCanvas(m,ax,ay,mk,deco){const N=m.cell,cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0);if(deco)deco(g,N)});cv.ax=ax;cv.ay=ay;cv.sh=siteCast(cv,m.shadow);cv.mk=mk;cv.deco=deco;
-  // (what of its picture is not its model, alone: drawn beside the model in the 3D view, sites.js siteEnt)
-  if(deco)cv.rest=mkc(N,N,g=>deco(g,N));
-  cv.gr=siteYard(m,1);
+// (deco: what lies on its yard besides, painted on it (a lair's bones), in both views)
+function siteCanvas(m,ax,ay,mk,deco){const N=m.cell,cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});cv.ax=ax;cv.ay=ay;cv.sh=siteCast(cv,m.shadow);cv.mk=mk;cv.deco=deco;
+  cv.gr=siteYard(m,1,deco);
   cv.fire=m.marks&&m.marks.fire||null;cv.flag=m.flag||(cv.fire&&[cv.fire[0]+7,cv.fire[1]+1]);return cv}
 // a camp of kind (bandit, hideout, travelers) and seed i, in climate c (the grass unless said), n tents (a hideout's: sites.js Lair tents)
 function campSprite(i,kind,c,tents){c=c||'grass';const k='camp'+i+(kind||'')+c+(tents?'t'+tents:'');if(spr[k])return spr[k];
   const mk=d=>PX.clusterModel({kind:SITE_KIND[kind||'bandit'],culture:SITE_CULTURE[kind],seed:i*131+7,env:c,snow:c==='frost'?1:0,detail:d,tents:tents||0}),m=mk(1),n=m.cell/TILE;return spr[k]=siteCanvas(m,TILE/2+TILE*((n>>1)-1),m.cell,mk)}
-// (a bandit lair: a cave's outcrop round its mouth, or on open ground their dugout (engine/buildmodels.js lairhole; sites.js Hideout lairLook), bones before it and the band's banner on a pole, on its tile as a hideout stands;
-// the banner the band's (lairCol: [cloth, its shade]; a goblin warren's green), else the bandits' red)
-const LAIR_COL=['#8a2a22','#5a1a16'];
+// (a bandit lair: a cave's outcrop round its mouth, or on open ground their dugout (engine/buildmodels.js lairhole; sites.js Hideout lairLook), bones before it, on its tile as a hideout stands; its band's flag planted
+// beside it (cv.flag: flown by siteEnt as every camp's is, CAMP_FLAG's size, its own colour; the owner, 2026-12-24: "I saw a weird big green flag in
+// bandit camps": it had a flat banner of its own painted on it, 18 px tall, a goblin warren's green, a bog lair's the bandits' red)
 // (a hideout's place round it (sites.js Hideout layout, LAIR_SPREAD): its own little picture, two tiles square, its foot at its
 // tiles' bottom edge, in the climate where it stands)
 function lairPlaceSprite(s,k){const q=s.layout().find(o=>o.k===k),c=climAt(q.x,q.y),key='lairp'+k+s.seed+c;if(spr[key])return spr[key];
   const mk=d=>PX.clusterModel({kind:LAIR_SPREAD.kinds[k],seed:s.seed*13+k.length,env:c,snow:c==='frost'?1:0,detail:d}),m=mk(1);return spr[key]=siteCanvas(m,m.cell/2,m.cell,mk)}
-function lairSprite(s,c){const look=s.lairLook,L=s.lairCol||LAIR_COL,k='lair'+look+s.seed+c+L[0];if(spr[k])return spr[k];
+function lairSprite(s,c){const look=s.lairLook,k='lair'+look+s.seed+c;if(spr[k])return spr[k];
   const mk=d=>PX.buildingModel({type:look==='cave'?'cave':'lairhole',seed:s.seed,env:c,snow:c==='frost'?1:0,detail:d}),m=mk(1);
-  // (its banner on a pole and the bones before it, drawn over the model at its own size)
-  const deco=(g,N)=>{const x=Math.round(N*.78),y=N-4;g.fillStyle='#3a2a1a';g.fillRect(x,y-18,2,18);g.fillStyle=L[0];g.fillRect(x+2,y-18,8,6);g.fillStyle=L[1];g.fillRect(x+2,y-12,8,1);
-    g.fillStyle='#d8d0bc';g.fillRect(Math.round(N*.3),y-2,4,1);g.fillRect(Math.round(N*.36),y-1,2,2)};
-  const cv=siteCanvas(m,m.cell/2,m.cell,mk,deco);cv.flag=null;return spr[k]=cv}
+  const deco=(g,N)=>{const y=N-4;g.fillStyle='#d8d0bc';g.fillRect(Math.round(N*.3),y-2,4,1);g.fillRect(Math.round(N*.36),y-1,2,2)};
+  const cv=siteCanvas(m,m.cell/2,m.cell,mk,deco);cv.flag=[Math.round(m.cell*.78),m.cell-4];return spr[k]=cv}
 function siteSprite(s){s=siteOf(s);// (plain data too)
   if(s.type==='rest')return s.picture();// (a resting place: its finest grave's picture, world/lineage.js RestSite)
   if(s.type===OUTPOST_TYPE)return s.sprite();// (a realm's outpost and its tower: world/outposts.js outpostSprite)
@@ -755,7 +752,7 @@ function siteSprite(s){s=siteOf(s);// (plain data too)
   // (sites.js Lair tents, LAIR_LIFE)
   const c=climAt(s.x,s.y);if(s instanceof BanditCamp)return campSprite(s.seed,'bandit',c,s.tents);
   if(SITE_KIND[s.type]&&!s.tunnel)return campSprite(s.seed,s.type,c,s instanceof Lair?s.tents:0);
-  if(s.tunnel)return lairSprite(s,c);// (a bandit lair: their dugout's mouth, their banner by it)
+  if(s.tunnel)return lairSprite(s,c);// (a bandit lair: their dugout's mouth, their flag by it)
   // (its foot on its tile's bottom edge, 8 below the site's point (the tile's middle); a cave's point is its mouth, in front of its
   // tile (CAVE_MOUTH below the tile's bottom edge). A site of 32 px (a cave, ruins) its middle over its tile's, half a tile over each
   // side; where a road or a building is there, on whole tiles instead: its own and the one beside it with fewer (the right first),

@@ -147,7 +147,7 @@ class RingWorks extends WallRules{
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
     // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall;
     // a dry ditch's earth (a hillfort's, TOWN_WALL.ditch) crossed as a marsh is, slow, its foot dry ground for a ladder)
-    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w),k=p.moat.dry?TKIND.marsh:TKIND.ford;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=k;T.built[c]=0;T.road[c]=0}})}}
+    if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w),k=p.moat.dry?TKIND.marsh:TKIND.ford;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=k;T.built[c]=0;T.road[c]=0;if(T.wet)T.wet[c]=p.moat.dry?0:1}})}}
   // (is half tile (hx, hy) in its moat's water or fill, or a moated one's in the world's water by it, a river's ford (all of it
   // water since 2026-12-10, TownWall.moats: Ashford's ladders went to its river before its moat))
   wet(hx,hy){const m=this.plan.moat,v=this.plan.tile(hx,hy);return!!m&&(!m.dry&&(m.water.includes(v)||m.fill.includes(v))||tiles[v]===T_WATER||tiles[v]===T_FORD)}
@@ -235,6 +235,8 @@ class RingWorks extends WallRules{
   // (a gate you defend (world/wallstand.js WALL_STAND): his ram slower, and no more than its crew counted at it)
   ramMen(n){return this.atk?Math.min(n,WALL_STAND.crew):n}
   // (the banner of a holding you defend: his men hold it WALL_STAND.banner times as long to take it, time for you to come to it)
+  // (whose banner flies in the court: its holder's; taken, who took it)
+  flagRealm(){return this.flag.taken?(this.atk?forceRealm(this.a.defend):'player'):this.t.owner}
   flagHold(){return SIEGE_FIGHT.flag.hold*(this.atk?WALL_STAND.banner:1)}
   // (a defence gone still: no blow struck in WALL_STAND.lull s, no ram at work on a gate, none of his up on the walk or over the wall)
   stalled(){const X=WALL_STAND,A=this.atk;return !!A&&B.t-(B.lastHit||0)>X.lull&&!this.gates.some(g=>!g.open&&B.t-(g.ramT??-99)<X.lull)&&!B.units.some(u=>u.team===A&&u.hp>0&&!u.left&&!u.rout&&(this.high(u.x,u.y)||this.within(u)))}
@@ -404,12 +406,14 @@ class RingWorks extends WallRules{
   /* ---- the engines (SIEGE_ENGINE): the stormers' in a file behind their army, RING_FIGHT.engines px of the map back from it, across the
      way to the ring; the defenders' mangonel on the tower nearest you, behind walls of SIEGE_ENGINE.def.lv or more */
   placeEngines(){const E=SIEGE_ENGINE,a=this.a,n=E.on?this.nEngines:0,you=this.you,dx=a.cx-you.x,dy=a.cy-you.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,back=RING_FIGHT.engines*a.scale,gap=E.gap*this.k*.5;this.engines=[];
-    for(let i=0;i<n;i++){const o=(i-(n-1)/2)*gap,p=a.openPoint({x:you.x-ux*back-uy*o,y:you.y-uy*back+ux*o},this.T);this.engines.push({x:p.x,y:p.y,hp:E.hp0,hp0:E.hp0,cool:sRand(E.first),shotT:-9})}
+    for(let i=0;i<n;i++){const o=(i-(n-1)/2)*gap,p=a.openPoint({x:you.x-ux*back-uy*o,y:you.y-uy*back+ux*o},this.T,E.dry*this.k);this.engines.push({x:p.x,y:p.y,hp:E.hp0,hp0:E.hp0,cool:sRand(E.first),shotT:-9})}
     const tw=this.w>=E.def.lv&&E.on?this.plan.towers.map(q=>this.mid(q.x,q.y)).sort((p,q)=>Math.hypot(p.x-you.x,p.y-you.y)-Math.hypot(q.x-you.x,q.y-you.y))[0]:null;
     this.mangonel=tw?{x:tw.x,y:tw.y,cool:sRand(E.def.first),shotT:-9,lost:false}:null}
   // (the stormers' mantlets (SIEGE_FIGHT.mantlet): one out before each ladder and the gate the ram works, then one beside each in turn)
   placeMantlets(){const M=SIEGE_FIGHT.mantlet,k=this.k;this.mantlets=[];if(!M.on)return;const n=Math.round(sRand(M.n)),g=this.gateBy(this.you,true),at=[...this.lad,...(g?[g]:[])];if(!at.length)return;
-    for(let i=0;i<n;i++){const f=at[i%at.length],o=Math.floor(i/at.length),s=(o+1>>1)*(o&1?1:-1)*M.gap*k*.5+(f===g?M.gate*k:0);this.mantlets.push({x:f.x+f.nx*M.out*k-f.ny*s,y:f.y+f.ny*M.out*k+f.nx*s,nx:f.nx,ny:f.ny})}}
+    for(let i=0;i<n;i++){const f=at[i%at.length],o=Math.floor(i/at.length),s=(o+1>>1)*(o&1?1:-1)*M.gap*k*.5+(f===g?M.gate*k:0);const q=this.dryOut(f,s,M.out*k,M.bank*k);if(q)this.mantlets.push({...q,nx:f.nx,ny:f.ny})}}
+  // (the first dry spot, no rock, d px or more out from face f, s px along it, up to far px farther: a moat's bank; null: none)
+  dryOut(f,s,d,far){const T=this.T;for(let o=d;o<=d+far;o+=T.cs/2){const x=f.x+f.nx*o-f.ny*s,y=f.y+f.ny*o+f.nx*s,K=T.kind[tIx(T,x,y)];if(K!==TKIND.ford&&K!==TKIND.deep&&K!==TKIND.rock)return{x,y}}return null}
   // (a click on the wall, on its ground or on its walk as drawn: the stretch there your engines' mark; true: taken)
   aimAt(x,y){if(this.atk||!this.engines.some(e=>e.hp>0))return false;const s=[this.secOn(x,y),this.secOn(x,y+this.z*this.k)].find(q=>q&&q!==this.top&&!q.down&&!q.ward);if(!s)return false;this.aim=s;toast('Your engines aim at that stretch of wall.');return true}
   draw(){RingFightArt.draw(this)}
@@ -426,7 +430,7 @@ const RingFightArt={
     const solid=typeof World3D!=='undefined'&&World3D.laying&&World3D.siege?.battle===w;
     try{
       if(!solid)this.bars(w,k,wood);
-      this.posts(w,k);this.slits(w,k);this.flag(w,k);
+      this.posts(w,k);this.slits(w,k);this.flag(w,k,solid);
       if(solid)return;
       for(const m of w.mantlets)this.at(m.x,m.y,k,m.nx,m.ny,c=>this.mantlet(c,wood));this.ladders(w,k);this.ram(w,k,now);
       for(const e of w.engines)this.at(e.x,e.y,k,0,0,c=>this.trebuchet(c,{...e,x:0,y:0},now,wood));this.stones(w,k)}finally{ctx.restore()}},
@@ -468,10 +472,11 @@ const RingFightArt={
   // (stones in flight: high in their arc, their shadow on the ground under them)
   stones(w,k){for(const q of w.shots){const t=q.t/q.T,x=q.fx+(q.tx-q.fx)*t,y=q.fy+(q.ty-q.fy)*t,h=Math.sin(Math.PI*t)*Math.min(160*k,Math.hypot(q.tx-q.fx,q.ty-q.fy)*.35);
     rect(ctx,'rgba(10,12,18,.25)',Math.round(x-2*k),Math.round(y),4*k,2*k);rect(ctx,'#6e665e',Math.round(x-2*k),Math.round(y-h-3*k),5*k,5*k);rect(ctx,'#9a9286',Math.round(x-2*k),Math.round(y-h-3*k),3*k,2*k)}},
-  // (the lord's banner in the court (its holder's; taken, yours), the ground it is taken on a faint ring, its taking an arc of your colour)
-  flag(w,k){const f=w.flag,F=SIEGE_FIGHT.flag;if(!f||!F.on||typeof outpostSprite!=='function')return;const r=F.r*k,own=f.taken?(w.atk?forceRealm(w.a.defend):'player'):w.t.owner,s=F.k*k;
+  // (the lord's banner in the court (its holder's; taken, yours), the ground it is taken on a faint ring, its taking an arc of your colour;
+  //  in the 3D view (solid) an outpost's standard stands there: gfx/outposts3d.js court)
+  flag(w,k,solid){const f=w.flag,F=SIEGE_FIGHT.flag;if(!f||!F.on||typeof outpostSprite!=='function')return;const r=F.r*k,own=w.flagRealm(),s=F.k*k;
     if(!f.taken){ctx.save();ctx.strokeStyle='rgba(255,240,200,.3)';ctx.lineWidth=k;ctx.setLineDash([4*k,4*k]);ctx.beginPath();ctx.arc(f.x,f.y,r,0,6.283);ctx.stroke();ctx.setLineDash([]);
       if(f.prog>0){ctx.strokeStyle=w.atk?'rgba(255,120,100,.85)':'rgba(110,170,255,.85)';ctx.lineWidth=3*k;ctx.beginPath();ctx.arc(f.x,f.y,r,-Math.PI/2,-Math.PI/2+6.283*f.prog/w.flagHold());ctx.stroke()}ctx.restore()}
-    if(f.of!==own){f.of=own;f.pic=outpostSprite({realm:own,band:false,col:()=>(FACS[own]&&FACS[own].col)||'#9a9a9a',lv:1,seed:w.seed,broken:false})}
+    if(solid)return;if(f.of!==own){f.of=own;f.pic=outpostSprite({realm:own,band:false,col:()=>(FACS[own]&&FACS[own].col)||'#9a9a9a',lv:1,seed:w.seed,broken:false})}
     const sp=f.pic;ctx.drawImage(sp,Math.round(f.x-sp.ax*s),Math.round(f.y-sp.ay*s),sp.width*s,sp.height*s)}
 };

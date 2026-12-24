@@ -12,7 +12,7 @@
      nova: shards of ice burst out of the ground round him (shards, life s), rime left on it (rime life s), the slowed frosted;
      heal: a column of light on him (beam w × h px), a rune round his feet, motes rising from each he mends (motes);
      cry: his shout, arcs out the way he faces (waves), and a flare over each he heartens (flare s);
-     banner: the War Banner itself, planted where he stood (h px its pole, cloth px its flag, wave its flutter, drop s to plant), its
+     banner: the War Banner itself, planted where he stood (h px its pole, cloth px its flag, hang px it hung from its crossbar in the 3D view, wave its flutter, drop s to plant), its
        reach a ring on the ground (was a flat disc in the HUD's frame, off the field on the map).
    With them: a glow over a reach (a nova's) at areaGlow of its strength, and the after-images of a leap or a dash in the man's side's
    colour, not white (vfx.js), so the men in them are not whited out.
@@ -29,7 +29,7 @@ const SKILL_FX={on:true,areaGlow:.4,
   nova:{shards:16,life:1,rime:{life:3.2}},
   heal:{beam:{w:6,h:36,life:.9},rune:1.1,motes:4},
   cry:{waves:3,life:.7,flare:.9},
-  banner:{h:26,cloth:[11,8],wave:1.2,drop:.2,back:6,trim:'#e8b94a'},
+  banner:{h:26,cloth:[11,8],hang:{w:9,h:12},wave:1.2,drop:.2,back:6,trim:'#e8b94a'},
   wake:{core:.2,wisps:4,fan:1.1,wl:24,amp:.45,run:14,motes:6,drift:1.5},
   chant:{bar:[14,2],runes:12,ring:10,motes:8,reach:14,spin:1.5,col:{}}};
 // (particles of these kinds are drawn by solid paint, the rest by light added)
@@ -161,7 +161,13 @@ function skillChantAir(){for(let i=CHANTS.length-1;i>=0;i--){const E=CHANTS[i];i
     ctx.globalCompositeOperation='source-over';const w=Math.round(fxUp(S.bar[0])),h=Math.max(1,Math.round(fxUp(S.bar[1])/2)),x=Math.round(u.x-w/2),y=Math.round(bodyY(u,1.18));
     ctx.fillStyle='rgba(10,12,18,.65)';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='rgb('+col+')';ctx.fillRect(x,y,Math.round(w*q),h);if(q>0){ctx.fillStyle='#fff';ctx.fillRect(x+Math.max(0,Math.round(w*q)-1),y,1,h)}}
   ctx.restore()}
-function skillBannerAir(){for(const b of B.banners||[])bannerAir(b)}
+// (in the 3D view (map or field) each stands as a model instead: a hung banner on a tall pole, gold-trimmed, in its side's colour, yours with your
+//  device (gfx/flags3d.js); G the scene's flags, at(x, y) a fight's point there, [x, y, z, k a px of it]; dropped in, gone down as it fades)
+function warBanners3D(G,at){if(!B?.banners||!FLAGS3D.on)return;const S=SKILL_FX.banner;
+  for(const b of B.banners){const [s,f]=bannerNow(b),side=sideKey({team:b.team}),[x,y,z,k]=at(b.x-fxUp(S.back),b.y-fxUp(2)),drop=s<S.drop?(1-s/S.drop)*24:0;
+    G.stand({k:'banner',col:(SIDE[side]||SIDE.own).plate[0],dev:side==='own'?armyFlag().dev:null},{hang:S.hang},S.h,x,y+(drop-(1-f)*S.h)*k,z,k)}}
+const bannerSolid=()=>typeof World3D!=='undefined'&&FLAGS3D.on&&!!World3D.fightP();
+function skillBannerAir(){if(!bannerSolid())for(const b of B.banners||[])bannerAir(b)}
 function bannerAir(b){const [s,f]=bannerNow(b),S=SKILL_FX.banner,k=worldEffectScale(),drop=s<S.drop?Math.round((1-s/S.drop)*24):0,[cw,ch]=S.cloth,H=S.h,pl=(SIDE[sideKey({team:b.team})]||SIDE.own).plate,still=reducedMotion(),bx=b.x-fxUp(S.back),by=b.y-fxUp(2);
   ctx.save();ctx.globalAlpha=f;ctx.translate(Math.round(bx),Math.round(by-fieldLift(bx,by)));ctx.scale(k,k);ctx.translate(0,-drop);
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(-2,0,5,1);ctx.fillStyle='#4a3018';ctx.fillRect(0,-H,1,H+1);ctx.fillStyle='#7a5430';ctx.fillRect(-1,-H,1,H-2);

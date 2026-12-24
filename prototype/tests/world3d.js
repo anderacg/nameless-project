@@ -1462,7 +1462,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
         O.broken=true;const b=O.sprite();ok(!b.piece&&!b.rest,'a broken tower stays its picture');
         O.lv=1;O.broken=false;ok(!O.sprite().piece,'an outpost with no tower: its standard alone')}
        finally{O.lv=was[0];O.broken=was[1];t.OUTPOST_PICS.clear()}}else info('no outpost in this world')}
-    const lair=t.W.sites.find(s=>s.tunnel);if(lair){const lc=t.siteSprite(lair);ok(lc.mk&&lc.deco&&lc.rest&&lc.rest.width===lc.width,'a tunnel lair\'s pole and bones: the rest of its picture')}
+    const lair=t.W.sites.find(s=>s.tunnel);if(lair){const lc=t.siteSprite(lair);ok(lc.mk&&lc.deco&&lc.gr&&lc.flag&&!lc.rest,'a tunnel lair\'s bones on its yard, its flag flown at its mark')}
    }
    V.scene=new T3.Scene();V.cam=C;V.yaw=-.6;V.pitch=K.start.pitch;
    const hill=new T3.Mesh(t.relief(0,0,128,128,4,()=>12),new T3.MeshBasicMaterial());hill.userData.ground=true;V.scene.add(hill);

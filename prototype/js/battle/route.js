@@ -54,6 +54,7 @@ function routeGridOf(T,o={}){
   // (World Phase 2b: what stands by the fight: a building closed, crop rows and a fence by their speed (TERRAIN_BUILT))
   if(T.built){const Bt=T.built;for(let i=0;i<Bt.length;i++){const b=TBUILT[Bt[i]];if(!b||!g.cost[i])continue;g.cost[i]=b.solid?0:Math.min(255,Math.max(g.cost[i],Math.round(U/(b.spd[w]||b.spd.foot))))}}
   if(T.steep){const S=T.steep,c=Math.min(255,Math.round(U*STEEP.route[w]));for(let i=0;i<S.length;i++)if(S[i]&2&&g.cost[i])g.cost[i]=Math.max(g.cost[i],c);g.wcap=Math.round(U*Math.min(...Object.values(STEEP.route)))-1}
+  if(o.shut)for(let i=0;i<g.cost.length;i++)if(o.shut[i])g.cost[i]=0;// (shut to these alone: deep water to heavy men, terrain.js deepShy)
   if(T.wall)g.wall.set(T.wall);return g}
 // (cell c,r's cost: 0 impassable)
 function routeCell(g,c,r,k){g.cost[r*g.C+c]=k;g.v++}

@@ -11,6 +11,24 @@ const wsm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 // Merge adjacent stream tiles into the wide channel to avoid a thin strip of land between them.
 function riverWide(i){const Rv=WM.river,w=Rv[i]&3;if(w>=2)return true;if(!w||tiles[i]!==T_WATER)return false;const x=i%MW,y=(i-x)/MW;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&(Rv[v*MW+u]&3)>=2&&tiles[v*MW+u]===T_WATER)return true}return false}
+// A line that steps out to a tile and straight back leaves a round knob beside the road: that step is dropped (spur: the
+// longest one dropped, game px; a longer one is a way of its own). Returns the line's points, one alone when nothing is left.
+function dropRoadSpurs(points, spur) {
+  const p = points.slice();
+  for (let i = 2; i + 3 < p.length; ) {
+    const ax = p[i] - p[i - 2],
+      ay = p[i + 1] - p[i - 1],
+      bx = p[i + 2] - p[i],
+      by = p[i + 3] - p[i + 1],
+      a = Math.hypot(ax, ay),
+      b = Math.hypot(bx, by);
+    if (!a || !b || (Math.min(a, b) <= spur && ax * bx + ay * by < -0.7 * a * b)) {
+      p.splice(i, 2);
+      if (i > 2) i -= 2;
+    } else i += 2;
+  }
+  return p.length === 4 && p[0] === p[2] && p[1] === p[3] ? p.slice(0, 2) : p;
+}
 // A material boundary is a fixed endpoint even when both roads meet at exactly the same pixel.
 function smoothRoadRuns(source, estateFlags, passes) {
   const segments = [], estates = [];
@@ -24,6 +42,7 @@ function smoothRoadRuns(source, estateFlags, passes) {
     }
     let points = [source[start], source[start + 1]];
     for (let i = start; i < end; i += 5) points.push(source[i + 2], source[i + 3]);
+    points = dropRoadSpurs(points, WORLD_WAYS.road.spur);
     if (points.length > 4) points = smoothRoadLine(points, passes);
     for (let i = 2; i < points.length; i += 2) {
       segments.push(points[i - 2], points[i - 1], points[i], points[i + 1], kind);
@@ -34,6 +53,8 @@ function smoothRoadRuns(source, estateFlags, passes) {
   return {segments, estates};
 }
 
+// (a brook's wander L px along it, -1 to 1: long uneven bends, some reaches nearly straight, a short wriggle on them)
+function brookBend(L,id){const R=WORLD_WAYS.river.run;return (wnoise1(L/R.bend[0],id*3.7,501)-.5)*2.4*(.3+.7*wnoise1(L/(R.bend[0]*2.5),id*1.9,502))+(wnoise1(L/R.bend[1],id*2.3,503)-.5)*R.wriggle}
 function waysOf(P){if(P.ways)return P.ways;
   const V=WORLD_WAYS.river,Rv=WM.river,LV=WM.lv||(WM.lv=reliefOf(WM)),N=MW*MH,X=[],Y=[],HW=[],LL=[],DP=[],SP=[],SA=[];
   // Smooth the river centreline while retaining its width, depth and elevation.
@@ -41,13 +62,13 @@ function waysOf(P){if(P.ways)return P.ways;
     while(st.length){const [a,b]=st.pop(),ax=pts[a][0],ay=pts[a][1],dx=pts[b][0]-ax,dy=pts[b][1]-ay,l=Math.hypot(dx,dy)||1;let m=-1,md=eps;
       for(let k=a+1;k<b;k++){const d=Math.abs((pts[k][0]-ax)*dy-(pts[k][1]-ay)*dx)/l;if(d>md){md=d;m=k}}if(m>=0){keep[m]=1;st.push([a,m],[m,b])}}
     return pts.filter((_,k)=>keep[k])};
-  const curve=(pts,id,big)=>{let p=big?simplify(pts,V.simp*TILE):pts;if(p.length<2)return;
+  const bw=V.brook[1]*WAY_LP,curve=(pts,id,big)=>{let p=big?simplify(pts,V.simp*TILE):pts;if(p.length<2)return;
     for(let it=0;it<3;it++){const o=[p[0]];for(let k=0;k+1<p.length;k++){const a=p[k],b=p[k+1];o.push(a.map((v,j)=>j===3?a[3]:v*.75+b[j]*.25),a.map((v,j)=>j===3?b[3]:v*.25+b[j]*.75))}o.push(p[p.length-1]);p=o}
     const n=p.length,k0=X.length;let L=0;
     // (its meanders by the one-lattice noise, wnoise1: the river's course as it always ran, its crossings' bridges laid to it)
     for(let k=0;k<n;k++){if(k)L+=Math.hypot(p[k][0]-p[k-1][0],p[k][1]-p[k-1][1]);const a=p[Math.max(0,k-1)],b=p[Math.min(n-1,k+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,
-        f=Math.min(1,k/10,(n-1-k)/10),o=(big?((wnoise1(L/V.meanderL,id*3.7,501)-.5)*2*(.2+.8*wnoise1(L/(V.meanderL*3),id*1.9,502))+(wnoise1(L/(V.meanderL*.35),id*2.3,503)-.5)*.9):(wnoise1(L/26,id*3.7,501)-.5)*2)*Math.max(0,Math.min((big?V.meanderBig:V.meander)*WAY_LP,p[k][5]))*f;
-      X.push(p[k][0]-dy/l*o);Y.push(p[k][1]+dx/l*o);HW.push(p[k][2]);LL.push(p[k][3]);DP.push(p[k][4])}
+        f=Math.min(1,k/10,(n-1-k)/10),o=(big?((wnoise1(L/V.meanderL,id*3.7,501)-.5)*2*(.2+.8*wnoise1(L/(V.meanderL*3),id*1.9,502))+(wnoise1(L/(V.meanderL*.35),id*2.3,503)-.5)*.9):brookBend(L,id))*Math.max(0,Math.min((big?V.meanderBig:V.meander)*WAY_LP,p[k][5]))*f;
+      X.push(p[k][0]-dy/l*o);Y.push(p[k][1]+dx/l*o);HW.push(big||p[k][2]>bw?p[k][2]:Math.min(bw,p[k][2]*(1+(wnoise1(L/V.run.wide[0],id*1.3,505)-.5)*2*V.run.wide[1])));LL.push(p[k][3]);DP.push(p[k][4])}
     for(let k=k0;k+1<X.length;k++){SP.push(k);SA.push(X[k],Y[k],X[k+1],Y[k+1],HW[k],HW[k+1])}};
   // (a tile's point: its middle, a river two tiles wide the middle of its 2 x 2)
   const sea=i=>tiles[i]===T_WATER&&!(Rv[i]&3),mid=(i,w)=>{const x=i%MW,y=(i-x)/MW,o=w===2?16:8;return [x*TILE+o,y*TILE+o]};
@@ -81,12 +102,15 @@ function waysOf(P){if(P.ways)return P.ways;
   const B=GEN_RIVER.brook,F=WM.flow,isB=i=>{const t=tiles[i];return t!==T_WATER&&t!==T_MOUNT&&!(Rv[i]&3)&&(F[i]&31)>=B},
     down=i=>{const [dx,dy]=DIR8[F[i]>>5]||[0,1],x=i%MW+dx,y=((i/MW)|0)+dy;return x>=0&&y>=0&&x<MW&&y<MH?y*MW+x:-1};
   const fed=new Uint8Array(N),seen=new Uint8Array(N);for(let i=0;i<N;i++)if(isB(i)){const j=down(i);if(j>=0)fed[j]=1}
-  let bid=1000;
+  let bid=1000;const byRoad=(x,y,d)=>{for(let q=0;q<P.segs.length;q+=5){const x1=P.segs[q],y1=P.segs[q+1],dx=P.segs[q+2]-x1,dy=P.segs[q+3]-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-x1-dx*t,y-y1-dy*t)<d)return true}return false};
   for(let h=0;h<N;h++){if(!isB(h)||fed[h])continue;const pts=[];let i=h,lv=1e9;
     while(i>=0){const b=isB(i),own=Rv[i]&3,[x,y]=mid(i,own&&!sea(i)?own:1),q=Math.max(0,Math.min(1,((F[i]&31)-B)/2)),hw=(V.brook[0]+(V.brook[1]-V.brook[0])*q)*WAY_LP;
-      lv=Math.min(lv,LV[i]);pts.push([x,y,b?hw:pts.length?pts[pts.length-1][2]:hw,lv,V.depth[0],8-hw]);if(!b||seen[i])break;seen[i]=1;i=down(i)}
-    // Widen the source into a small pool.
-    if(pts.length>2){pts[0][2]*=V.spring;pts[1][2]*=(1+V.spring)/2}
+      lv=Math.min(lv,LV[i]);pts.push([x,y,b?hw:pts.length?pts[pts.length-1][2]:hw,lv,V.depth[0],V.run.off-hw]);if(!b||seen[i])break;seen[i]=1;i=down(i)}
+    // (narrow from its source, whole after run.grow tiles; the source a pool of its own, or the pond, lake or river it comes out of: its line begun in that water)
+    {const from=[...DIR8.keys()].map(k=>genStep(WM,h,k)).find(j=>j>=0&&tiles[j]===T_WATER&&(WM.feat[j]&2)>0&&j!==i),R=V.run;
+      for(let k=0;k<pts.length&&k<R.grow;k++)pts[k][2]*=R.thin+(1-R.thin)*k/R.grow;
+      if(from!==undefined&&pts.length>1){const [x,y]=mid(from,1);pts.unshift([x,y,pts[0][2],Math.max(pts[0][3],LV[from]),V.depth[0],0])}
+      else if(pts.length>2&&!byRoad(pts[0][0],pts[0][1],V.spring*2+WORLD_WAYS.road.hw[1]*WAY_LP)){const [a,b]=pts,at=(u,w)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,w,...a.slice(3)];a[2]=V.spring;pts.splice(1,0,at(.3,V.spring),at(.55,b[2]))}}
     if(i>=0&&sea(i))runOn(pts);
     curve(pts,bid++)}
   const RW = WORLD_WAYS.road.hw;
@@ -234,7 +258,8 @@ const WAY_COL={pack:[[176,148,104],[168,140,98]],groove:[118,94,66],crown:[[150,
   plank:[[154,112,70],[138,98,60],[166,124,80]],beam:[[92,64,40],[70,48,30]],lit:[204,170,120],stone:[[176,170,156],[150,144,132],[118,114,106]],cap:[206,200,186],
   sett:[[160,154,140],[140,134,122],[176,170,156]],reed:[[120,150,64],[96,124,52],[150,118,72]],foam:[236,244,246]};
 // Reuse one sample per chunk. Paving blocks the atlas's grass overlay.
-function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0) {
+// (cap: past its line's end, no kerb round it; puddle: may one lie on it)
+function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap = false, puddle = true) {
   const RR = WORLD_WAYS.road,
     C = WAY_COL,
     a = Math.abs(sd);
@@ -245,7 +270,8 @@ function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0) {
       SL = PV.sett[0] * k,
       SW = PV.sett[1] * k,
       mw = Math.min(0.8, SW * 0.3);
-    if (a >= hw - PV.kerb * k) {
+    if (cap) pv *= Math.max(0, 1 - a / hw);
+    if (!cap && a >= hw - PV.kerb * k) {
       const KL = SL * 2,
         q = Math.floor(t / KL);
       if (hs(q, sd > 0 ? 1 : 0, 551) < pv) {
@@ -267,32 +293,42 @@ function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0) {
       }
     }
   }
-  // Moving parties leave their own tracks.
-  if (a < hw * 0.72) {
-    c = C.crown[wnoise2(fx / 5, fy / 5, 523) > 0.5 ? 0 : 1];
-    const p = wnoise2(fx / (6 * k), fy / (6 * k), 522);
-    if (p > 0.6) c = C.pack[p > 0.72 ? 0 : 1];
-    if (flat && wnoise2(fx / 4, fy / 4, 524) > 0.6) c = tmix(c, land, 0.6);
-  } else {
-    c = C.loose[Math.floor(wnoise2(fx / 3, fy / 3, 525) * 2.99)];
-    if (hs(fx, fy, 526) < RR.gravel) c = C.gravel[Math.floor(hs(fx, fy, 527) * 3)];
-  }
-  if (mat === 2 && wnoise2(fx / (2 * k), fy / (2 * k), 556) < RR.pave.grit)
-    c = C.gravel[Math.floor(hs(fx, fy, 557) * 2.99)];
-  if (flat && a < hw * 0.72) {
-    const p = wnoise2(fx / 14 / k, fy / 14 / k, 528) * 0.6 + wnoise2(fx / 5 / k, fy / 5 / k, 529) * 0.4;
-    if (p > RR.puddle) {
-      c =
-        p - RR.puddle < 0.02
-          ? C.soil
-          : tmix(tmix(C.puddle, C.soil, 0.4), C.sky, hs(fx >> 1, fy, 530) < 0.15 ? 0.45 : 0.1);
+  // (packed earth, no wheel ruts: moving parties leave their own tracks) One tone in broad soft patches and a finer grain, both
+  // drawn out along the road; its trodden middle paler, its loose sides darker.
+  const E = RR.earth,
+    u = a / hw,
+    broad = wnoise2(t / (26 * k), sd / (9 * k), 522),
+    fine = wnoise2(t / (5 * k), sd / (1.8 * k), 523),
+    [lo, hi] = E.tone[mat];
+  c = tmix(lo, hi, Math.max(0, Math.min(1, 0.55 + (broad - 0.5) * E.broad + (fine - 0.5) * E.fine - u * u * E.side)));
+  c = tmul(c, 1 + (hs(fx, fy, 526) - 0.5) * E.grain);
+  // (its stones: a gravel road's laid close, a few loose ones elsewhere, more at the sides; each lit above, shaded under)
+  {
+    const S = E.stone[mat],
+      cs = S[1] * k,
+      cx = Math.floor(fx / cs),
+      cy = Math.floor(fy / cs);
+    if (hs(cx, cy, 527) < S[0] * (0.6 + 0.8 * u)) {
+      const R = cs * (0.24 + 0.24 * hs(cx, cy, 557)),
+        dx = fx + 0.5 - (cx + 0.35 + hs(cx, cy, 524) * 0.3) * cs,
+        dy = fy + 0.5 - (cy + 0.35 + hs(cx, cy, 525) * 0.3) * cs,
+        d = dx * dx + dy * dy * 1.3;
+      if (d < R * R) c = tmix(c, C.gravel[dx + dy < -R * 0.35 ? 0 : dy > R * 0.3 ? 2 : 1], S[2]);
+      else if (dy > 0 && d < R * R * 2.4) c = tmul(c, 0.86);
     }
   }
-  // (the verge: the grass creeping in, dithered, the trodden soil inside it)
-  const v = Math.abs(sd) - (hw - 3.5 * k);
+  // (a puddle now and then in the middle of a flat dirt road: dark wet earth round it, the sky faint in it)
+  if (flat && mat === 1 && puddle && u < 0.6) {
+    const p = wnoise2(fx / 14 / k, fy / 14 / k, 528) * 0.6 + wnoise2(fx / 5 / k, fy / 5 / k, 529) * 0.4 - u * 0.06;
+    if (p > RR.puddle) c = tmix(tmix(C.puddle, C.soil, 0.6), C.sky, hs(fx >> 1, fy, 530) < 0.12 ? 0.25 : 0.05);
+    else if (p > RR.puddle - 0.09) c = tmix(c, C.soil, ((p - RR.puddle + 0.09) / 0.09) * 0.75);
+  }
+  // (the verge: the land coming in from both sides, in tufts, the trodden soil inside it)
+  const v = a - (hw - E.verge * k);
   if (v > 0) {
-    if (hs(fx, fy, 531) < (v / (3.5 * k)) * 0.9 + (wnoise2(fx / 3, fy / 3, 532) - 0.5) * 0.5) c = land;
-    else if (v < 1.2 * k) c = tmix(c, C.soil, 0.5);
+    const q = v / (E.verge * k);
+    if (hs(fx, fy, 531) * 0.45 + wnoise2(fx / (2.2 * k), fy / (2.2 * k), 532) * 0.55 < q * 0.95) c = land;
+    else c = tmix(c, C.soil, 0.28 * (1 - Math.abs(q - 0.4)));
   }
   return c;
 }

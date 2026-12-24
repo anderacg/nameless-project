@@ -190,14 +190,23 @@ class Outposts3D extends PropInstances3D{
     else m[part]();
     return {geo:m.geometry(),mat:this.solid}
   }
-  flag(s,x,y,z){
-    const f=s.flag(),c=this.tint.set(f.col),k=.74,h=.91;
+  // (f its flag, size times an outpost's own)
+  flag(f,x,y,z,size=1){
+    const c=this.tint.set(f.col),k=.74*size,h=.91*size;
     this.add('standard',x,y,z,k,0,h);
     this.add(f.dev?'cloth':'cloth:rag',x,y,z,k,0,h,c.r,c.g,c.b);
     if(f.dev&&BANNER_DEV[f.dev]){
       c.set(devInk(f.col).D[0]);
       this.add('device:'+f.dev,x,y,z,k,0,h,c.r,c.g,c.b)
     }
+  }
+  // (the lord's banner in a siege's court: battle/ringworks.js RingFightArt flag)
+  court(w){
+    const F=SIEGE_FIGHT.flag;
+    if(!w.flag||!F.on)return;
+    const own=w.flagRealm(),p=w.a.world(w.flag);
+    const f=FACS[own]?{k:'banner',col:FACS[own].col,dev:facDev(own)}:{k:'rag',col:OUTPOST_ART.rag,dev:null};
+    this.flag(f,p.x,up3(p.x,p.y),p.y,F.k*w.k/w.a.scale)
   }
   end(){
     super.end();
@@ -222,7 +231,7 @@ class Outposts3D extends PropInstances3D{
     if(s.x<b.x-12||s.x>b.x+b.w+44||s.y<b.y-18||s.y>b.y+b.h+26)return;
     this.visible.add(s);
     const [plinth,foot]=s.footing(),z0=plinth.y+plinth.h/2;
-    this.flag(s,s.x,up3(s.x,z0),z0);
+    this.flag(s.flag(),s.x,up3(s.x,z0),z0);
     if(!foot)return;
     const x=foot.x+foot.w/2,z=foot.y+foot.h/2,y=up3(x,z),stone=s.lv>=3;
     const w=this.battle?.terrain?.towers?.find(t=>t.s===s);

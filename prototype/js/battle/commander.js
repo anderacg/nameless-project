@@ -378,7 +378,7 @@ class Commander{
      path"): its attacker's foot (yours under the AI; the lord's who storms a holding you defend, world/wallstand.js) work the ram (while the wall stands whole) and climb the ladders, the only ways over a shut gate's wall: the
      nearest SIEGE_AI.ram share of its foot groups to the gate's face, in SIEGE_AI.files files so every man of them is at the ram;
      the rest spread over the breaches (twice) and the ladders, each to the foot of its own (SIEGE_AI.foot px out from the wall), then
-     at the nearest foe up or through it; its shooters as ever (their places along the way, pathPlace). The gate down and no breach:
+     at the nearest foe up or through it, each only by one it can reach (heavy men wade no moat: terrain.js deepShy; none: at the gate, over its bridge); its shooters as ever (their places along the way, pathPlace). The gate down and no breach:
      every group as ever, through it */
   siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==w.atk||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
@@ -399,7 +399,7 @@ class Commander{
       if(i<nRam){if(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4)g.standAt(ram.x,ram.y);if((g.files||0)!==SIEGE_AI.files)g.setForm(g.form,{files:SIEGE_AI.files});return}
       // (the rest at the breaches first, each worth two of the ladders, then the ladders)
       // (its way kept while it stands, g.ladAt: by its turn alone it changed ladders as often as the groups' order by the ram did, walking between them and climbing none)
-      const ways=[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const at=g.ladAt&&ways.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||ways[(i-nRam)%ways.length];g.ladAt=at;
+      let ways=[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const who=groupWho(live(o.id));if(who.startsWith('heavy')){ways=ways.filter(p=>canReach(o.C,p,who));if(!ways.length){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4))g.standAt(ram.x,ram.y);return}}const at=g.ladAt&&ways.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||ways[(i-nRam)%ways.length];g.ladAt=at;
       if(d2(o.C,at)>SIEGE_AI.near*K){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4))g.standAt(at.x,at.y)}
       else if(!g.hasTarget&&foes.length){const e=foes.reduce((a,u)=>d2(u,at)<d2(a,at)?u:a);g.attack(e)}})}
   // (of points P, the one nearest p: the army's middle on ground it stands on, not between two groups in the rock)

@@ -229,7 +229,7 @@ const World3D={
     this.harbor.begin(this.lots.ports,this.fires.t);
     this.harbor.ferries.draw(this.harbor,bounds);this.wagons.begin();this.siege.begin();this.outposts.begin(bounds,B);
     const works=RingWorks.live();
-    if(works&&B.world===works.a)this.siege.fight(works,B.t);
+    if(works&&B.world===works.a){this.siege.fight(works,B.t);this.outposts.court(works)}
     try{bridgeEnts(ents,cam);F.everyone(this.harbor,this.outposts);estateEnts(ents,cam,F.V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;
       if(B?.world)this.fight(ents,cam)}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
@@ -263,7 +263,7 @@ const World3D={
     const V=this.V,e=V.cam.matrixWorld.elements,dx=(m[0]*x+m[4])*V.flip.value;T.units.flags.plant(b,Q,pole,n.footX+dx*e[0],n.up-(m[3]*y+m[5])/V.rise,n.footZ+dx*e[2],seed,m[0]);return true},
   // (a flag about to be drawn by that entry on a pole of its own at the map's (x, y), another place than the entry's foot (a
   //  camp's banner by its first tent, drawn with its fire: world/campsite.js): planted there on its own ground, true)
-  flagAt(b,x,y,seed,Q,pole){const T=this.now&&ctx.__tape;if(!T||!FLAGS3D.on||!T.units||ctx.globalAlpha<.99||T.fade<.99)return false;T.units.flags.plant(b,Q,pole,x,liftAt(x,y)||0,y,seed,1);return true},
+  flagAt(b,x,y,seed,Q,pole,up=liftAt(x,y)||0){const T=this.now&&ctx.__tape;if(!T||!FLAGS3D.on||!T.units||ctx.globalAlpha<.99||T.fade<.99)return false;T.units.flags.plant(b,Q,pole,x,up,y,seed,1);return true},
   // (where the point (x, y) drawn now, of the mark being laid (sprites3d.js layUp, layAt: one with a point of its own), will show
   //  on the view, and the px a px of its drawing is there: what a model stood in a mark's place is put by; null off a tape or a mark)
   markAt(x,y){const T=ctx.__tape,L=LAY_UP,m=T&&T.m;if(!m||!L||!L.p||!this.live())return null;const P=this.laying&&this.layP||((X,Y)=>this.V.P(X+G.cam.x,Y+G.cam.y)),q=P(L.p[0],L.p[1]+L.u);
@@ -287,7 +287,8 @@ const World3D={
     for(;i<Q.length;i++){const p=Q[i];p.x=(p.x/k-F.fx)*s;p.y=(p.y/k-F.fy)*s;p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}},
   // (its men drawn whatever your sight of the map (own); yours (mine) and the foes you see (foe) shown where trees or land hide
   //  them, each in its tint (Sheet3D xray); the fallen and what stands on the field not)
-  fight(ents,cam){const w=B.world,k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
+  fight(ents,cam){const w=B.world,G=this.tape.units.flags;warBanners3D(G,(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,worldEffectScale()/w.scale]});
+    const k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
     for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse;ents.push({x:e.wx,y:e.y,lift:e.up,own:true,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };
 // (booted with the page: the library loading while the world is made; the game's page once its files have run, core/boot.js)

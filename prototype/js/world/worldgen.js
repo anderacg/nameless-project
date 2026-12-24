@@ -1028,8 +1028,51 @@ function* genRegions(g){g.map.region.fill(0);g.map.regions=[];yield 1}
 // Phase 2 wave 2's), then the checksum; the result (tidied: the tiles each tidying moved, the brooks' tiles cut by the holdings)
 function* genGraph(g){const m=g.map;g.tidied=g.tidied||{ponds:0,graph:0,brooks:0};g.tidied.graph=yield* genPatchTidy(g,[T_OPEN,T_FOREST,T_HILL,T_MOUNT],[T_OPEN,T_FOREST,T_HILL]);
   g.tidied.brooks=genHoldBrooks(m,g.holdings);genMountMark(g);
-  for(let i=0;i<m.w*m.h;i++)if(genBrook(m,i)&&!genFed(m,i)&&!genSourced(m,i))genCutBrook(m,i);g.tidied.dead=genDeadBrooks(m);m.graph=buildWayGraph(g);yield .5;m.sum=m.checksum(g.holdings);g.work=null;
+  for(let i=0;i<m.w*m.h;i++)if(genBrook(m,i)&&!genFed(m,i)&&!genSourced(m,i))genCutBrook(m,i);g.tidied.dead=genDeadBrooks(m);
+  g.tidied.streams=genStreams(m,g.holdings);yield .3;m.graph=buildWayGraph(g);yield .5;m.sum=m.checksum(g.holdings);g.work=null;
   return{map:m,holdings:g.holdings,camps:g.camps,lords:g.lords,hamlets:g.holdings.filter(h=>!h.realm).map(h=>h.name),sacred:[],lair:null,regions:m.regions,rivers:m.rivers,crossings:m.crossings,graph:m.graph,tries:g.tries,relaxed:g.relaxed,tidied:g.tidied}}
+/* the streams as one net of water (the owner, 2026-12-24: "Make it realistic streams that link to another water sources"), last of
+   all, so no holding, road or camp moves for it. In turn:
+   pond: a pond with no stream of its own given one, down to a stream or water at most reach tiles off;
+   head: a stream rising within reach tiles under a lake or a pond led up to it;
+   join: a stream passing another within reach tiles, the two yet to run apart for apart tiles and more, runs into it there (its old
+     bed below dry), so none run side by side;
+   least: a stream shorter than this many tiles cut, unless it comes out of water; one that joins another, side tiles.
+   New beds only over open ground, woods and hills, never rising (a pond lies in a hollow: its stream may cut through ground rise of
+   elev higher than it), off the roads, the desert and the holdings (hold tiles past their
+   ring). Done again till it changes nothing, passes times at most (a stream led into another may leave a third too short) */
+const GEN_STREAM={passes:4,pond:14,rise:6,head:5,join:3,apart:7,least:7,side:4,hold:3};
+function genStreams(m,Hd){const n={ponds:0,heads:0,joins:0,cut:0};for(let k=0;k<GEN_STREAM.passes;k++){const d=genStreamPass(m,Hd);let c=0;for(const q in d){n[q]+=d[q];c+=d[q]}if(!c)break}return n}
+function genStreamPass(m,Hd){const W=m.w,N=W*m.h,F=m.flow,K=m.kind,E=m.elev,T=GEN_STREAM,B=GEN_RIVER.brook,n={ponds:0,heads:0,joins:0,cut:0};
+  const down=i=>genStep(m,i,F[i]>>5),lake=i=>K[i]===T_WATER&&(m.feat[i]&2)>0,wet=i=>K[i]===T_WATER||(m.river[i]&3)>0,held=new Uint8Array(N);
+  for(const h of Hd){const r=HOLDING_TYPES[h.kind].ring+T.hold;for(let y=h.ty-1-r;y<=h.ty-1+r;y++)for(let x=h.tx-r;x<=h.tx+r;x++)if(m.has(x,y)&&(x-h.tx)*(x-h.tx)+(y-h.ty+1)*(y-h.ty+1)<=r*r)held[y*W+x]=1}
+  const free=i=>(K[i]===T_OPEN||K[i]===T_FOREST||K[i]===T_HILL)&&!held[i]&&!genBrook(m,i)&&!(m.river[i]&3)&&m.clim[i]!==CLIM.desert;
+  // (the shortest way over free ground from tile a to one that is a goal, reach steps at most, falling all the way (up: rising; cut: through ground
+  //  this much higher than a): its tiles, both ends in; null: none)
+  const way=(a,goal,reach,up,cut=0)=>{const from=new Map([[a,-1]]);let q=[a];
+    for(let s=0;s<reach&&q.length;s++){const o=[];for(const i of q)for(let k=0;k<8;k++){const j=genStep(m,i,k);if(j<0||from.has(j)||(up?E[j]<E[i]:cut?E[j]>E[a]+(goal(j)?0:cut):E[j]>E[i]))continue;
+        if(goal(j)){const p=[j];for(let c=i;c>=0;c=from.get(c))p.push(c);return p.reverse()}
+        if(free(j)){from.set(j,i);o.push(j)}}q=o}
+    return null};
+  // (a bed laid down the way p, from its first tile that is no water to the one before its last)
+  const lay=(p,f)=>{const dir=(a,b)=>DIR8.findIndex((_,k)=>genStep(m,a,k)===b);for(let k=0;k+1<p.length;k++)if(!wet(p[k]))F[p[k]]=dir(p[k],p[k+1])<<5|Math.max(f,genBrook(m,p[k])?F[p[k]]&31:0)};
+  const dry=c=>{while(c>=0&&genBrook(m,c)&&!genFed(m,c)){const d=down(c);F[c]=F[c]&~31|(B-1);n.cut++;c=d}};
+  const by=(i,f)=>{for(let k=0;k<8;k++){const j=genStep(m,i,k);if(j>=0&&f(j))return true}return false};
+  for(const p of m.ponds){const S=new Set(p.tiles);if(p.tiles.some(i=>by(i,j=>!S.has(j)&&(genBrook(m,j)||wet(j)))))continue;
+    let best=null;for(const i of p.tiles){const w=way(i,j=>!S.has(j)&&(genBrook(m,j)||wet(j)),T.pond,false,T.rise);if(w&&w.length>2&&(!best||w.length<best.length))best=w}
+    if(best){lay(best,B);n.ponds++}}
+  const heads=()=>{const l=[];for(let i=0;i<N;i++)if(genBrook(m,i)&&!genFed(m,i))l.push(i);return l};
+  for(const h of heads()){if(by(h,lake))continue;const w=way(h,lake,T.head,true);if(w){lay(w.reverse(),B);n.heads++}}
+  for(const h of heads()){const line=[];for(let c=h;c>=0&&genBrook(m,c);c=down(c))line.push(c);const at=new Map(line.map((c,k)=>[c,k]));
+    // (how far j runs before it meets the line or its water: the line's own index there, or its end)
+    const meets=j=>{let s=0;while(j>=0&&genBrook(m,j)&&!at.has(j)){j=down(j);s++}return [s,at.has(j)?at.get(j):line.length]};
+    for(let k=2;k<line.length-T.apart;k++){const i=line[k],w=way(i,j=>genBrook(m,j)&&!at.has(j)&&(F[j]&31)>=(F[i]&31)&&(([s,e])=>s>=T.apart&&e-k>=T.apart)(meets(j)),T.join);
+      if(!w)continue;const old=down(i);lay(w,F[i]&31);dry(old);n.joins++;break}}
+  for(let r=0;r<4;r++){let c=0;for(const h of heads()){if(by(h,lake))continue;let s=1,i=h;for(let d=down(i);d>=0&&genBrook(m,d)&&s<T.least;d=down(d)){let f=0;for(let k=0;k<8;k++){const j=genStep(m,d,k);if(j>=0&&genBrook(m,j)&&down(j)===d)f++}if(f>1){s=s<T.side?0:T.least;break}s++}
+      if(s<T.least){genCutBrook(m,h);c++}}
+    n.cut+=c;if(!c)break}
+  for(let i=0;i<N;i++)if(genBrook(m,i)&&!genFed(m,i)&&!genSourced(m,i))genCutBrook(m,i);genDeadBrooks(m);
+  return n}
 /* (the brooks through the holdings (the owner's play-test, 2026-10-22: "small streams should not cross a holding or an estate"):
    each brook tile within a holding's ring and GEN_HOLD_BROOK.margin more (HOLDING_TYPES' ring, from the middle of its centre's
    front, as lots.js lays its houses) cut, and with it every brook upstream of it, back to their springs outside: its line ends

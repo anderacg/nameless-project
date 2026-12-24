@@ -55,7 +55,7 @@ const TRAITS={
   charge:{kind:'trait',n:'Cavalry charge',has:s=>unitClass(s)==='cav',d:()=>'Its first blow after a full run hits '+Math.round(CHARGE.cav*100)+'% harder, knocks the one it hits back and shakes their morale.'},
   runcharge:{kind:'trait',n:'Running charge',has:s=>unitClass(s)==='foot'&&!s.range,d:()=>'Running in, its first blow hits up to '+Math.round(CHARGE.foot*100)+'% harder.'},
   shield:{kind:'trait',n:'Shield',has:s=>tagsOf(s).includes('shield')&&!s.mounted,d:'Takes 30% less from arrows, bolts and javelins that hit it from the front (not from spells).'},
-  heavy:{kind:'trait',n:'Heavy armour',has:s=>tagsOf(s).includes('heavy'),d:'Plate armour: slashing blows and arrows do little; crushing blows, armour-piercing ones and magic still bite.'},
+  heavy:{kind:'trait',n:'Heavy armour',has:s=>tagsOf(s).includes('heavy'),d:'Plate armour: slashing blows and arrows do little; crushing blows, armour-piercing ones and magic still bite. Too heavy to swim or wade deep water: they cross by a bridge or a ford.'},
   pierce:{kind:'trait',n:'Armour-piercing',has:s=>tagsOf(s).includes('pierce'),d:'Armour stops only half as much of its blows (heavy armour, hides and scales included).'},
   shock:{kind:'trait',n:'Shock troops',has:s=>tagsOf(s).includes('shock'),d:'+40% against archers and casters.'},
   mobile:{kind:'trait',n:'Shoots on the move',has:s=>!!s.range&&!s.magic&&(tagsOf(s).includes('mobile')||s.race==='elf'),d:'Draws and looses while moving, skirmishing or marching; other shooters must stand still to shoot.'},

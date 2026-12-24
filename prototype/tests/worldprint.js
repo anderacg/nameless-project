@@ -1384,7 +1384,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  Its values: W8 5c958f89 to d33ad14d, W7 6d1925bc to d79ab2ea. W1-W6, B2 and the generator's sums held. Checked: with that one
 //  line as it was (ahead by its face) and the rest of this work in (route.js routeSearch, trunkHold's nav, LotDoors.gap), all are
 //  as before)
-const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e40',W6:'51398425',W7:'d79ab2ea',W8:'d33ad14d',B2:'1e789fb9'};
+// (re-recorded 2026-12-24, on purpose, on Linux Chromium: the owner, 2026-12-24, "Recheck road textures. Recheck small streams/river
+//  generation. Make it realistic streams that link to another water sources". worldgen.js genStreams, last of the generator, moves the flow
+//  alone: no holding, road, river, camp, height or kind of ground (compared layer by layer on the show world: 319 tiles of flow, nothing else;
+//  21 of 273 buildings, laid after it, stand elsewhere to keep off a new stream).
+//  - W1 8ed84ea7 to 641b29dd: the tiles (the estates' tracks and yards beside those);
+//  - W3 be75240a to c4284d66: the holdings (their lots); W4 dd8f6d5d to 1535fb25: the land claimed; W2 held;
+//  - W5 7fdb1e40 to 435adebd, W6 51398425 to 2b53d592: the painted world and the three views (the roads' surface, the streams' bends, springs and banks);
+//  - W7 d79ab2ea to 37bbf0a0, W8 d33ad14d to 47ed9868, B2 1e789fb9 to 9d067f71: the game played and saved on that world;
+//  - the sums the generator makes (each world's flow): classic 51548fe9 to 73cda06e, Normal s1 9391ec19 to 2f5f4542, Normal s2 42501781 to 33bb674e, Normal s3 afd4e6e9 to c7797890, Large s1 dd93782c to c388b498.
+//  Checked: with GEN_STREAM.passes 0 and all else of the batch in, only W5 and W6 differ from before (the look). Measured twice, the same.)
+const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'435adebd',W6:'2b53d592',W7:'37bbf0a0',W8:'47ed9868',B2:'9d067f71'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
@@ -1576,7 +1586,8 @@ const EXPECT={W1:'8ed84ea7',W2:'4a7a3193',W3:'be75240a',W4:'dd8f6d5d',W5:'7fdb1e
 //  generator makes: classic fc4adabc to 55ee02aa, Normal s1 e4081e8d to 80302d6e, Normal s2 36d9bdb3 to 9f25f7e0, Normal s3
 //  e74a73d3 to fd6c303e, Large s1 fa2945f6 to 23e50f08. Measured twice, the same, and as before with PLACE_DRY.on false)
 // (re-recorded 2026-12-12: levels in the land, the note over EXPECT)
-const SUMS={classic:'51548fe9','Normal s1':'9391ec19','Normal s2':'42501781','Normal s3':'afd4e6e9','Large s1':'dd93782c'};
+// (re-recorded 2026-12-24: the streams as one net, the note over EXPECT)
+const SUMS={classic:'73cda06e','Normal s1':'2f5f4542','Normal s2':'33bb674e','Normal s3':'c7797890','Large s1':'c388b498'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

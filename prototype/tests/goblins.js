@@ -39,7 +39,7 @@ Kit.suite(({ok,info})=>{
  {const Wr=C.concat(made||[]).filter(s=>s.tunnel),Cp=C.filter(s=>!s.tunnel),I0=t.INTERIOR.on;t.INTERIOR.on=true;// (the harness has interiors off)
   ok(Wr.length>0&&Cp.length>0&&Wr.every(s=>s.hilly&&s.lairLook==='cave'&&s.T.n==='Goblin warren'&&!/ Camp$/.test(s.name)&&t.Interior.on({kind:'camp',ref:s}))&&Cp.every(s=>!s.hilly&&!/ Warren$/.test(s.name)&&!t.Interior.on({kind:'camp',ref:s})),
    'among hills a warren ('+Wr.length+': '+Wr.slice(0,2).map(s=>s.name).join(', ')+'), a cave in the hillside stormed inside; elsewhere a camp of yurts ('+Cp.length+'), fought in the open');t.INTERIOR.on=I0;
-  const s=Wr[0];ok(s&&t.lairSprite(s,'grass')&&s.lairCol===GB.warren.banner,'its banner by its mouth the goblins\u2019 green')}
+  const s=Wr[0];ok(s&&t.lairSprite(s,'grass')&&t.lairSprite(s,'grass').flag&&s.flag().col===GB.col,'its flag by its mouth the goblins\u2019 green')}
  {const s=C.find(s=>!s.tunnel)||C[0],c=t.climAt(s.x,s.y),m=t.PX.clusterModel({kind:'hideout',culture:'ashgor',seed:s.seed*131+7,env:c,snow:c==='frost'?1:0}),sp=t.siteSprite(s),hd=t.campSprite(s.seed,'hideout',c);
   const px=v=>v.getContext('2d').getImageData(0,0,v.width,v.height).data,same=(a,b)=>{const x=px(a),y=px(b);if(x.length!==y.length)return false;for(let i=0;i<x.length;i++)if(x[i]!==y[i])return false;return true};
   ok(m.culture==='ashgor'&&t.SITE_CULTURE.goblins==='ashgor'&&sp===t.campSprite(s.seed,'goblins',c,s.tents)&&!same(sp,hd),'a camp is drawn as the Ashgor Horde builds (its yurts in a ring of stakes), not as a bandit hideout')}

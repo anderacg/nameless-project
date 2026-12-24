@@ -111,7 +111,7 @@ class BattleBystanders{
    but the ring being stormed (ring), which lays its own walks, towers and gates (battle/ringworks.js) */
 function worldGrid(x0,y0,W,H,s,env,ring=null){
   const cs=TERRAIN.cs,C=Math.ceil(W/cs),R=Math.ceil(H/cs),N=C*R,T=new BattleTerrain({cs,C,R,kind:new Uint8Array(N),lvl:new Uint8Array(N),up:new Int8Array(N).fill(-1)});
-  T.c0=CLIMS.indexOf(env.c);T.mix={c0:env.c,c:env.c,t:env.t,w:[]};T.clim=new Uint8Array(N);T.road=new Uint8Array(N);T.wall=new Uint8Array(N);T.built=new Uint8Array(N);
+  T.c0=CLIMS.indexOf(env.c);T.mix={c0:env.c,c:env.c,t:env.t,w:[]};T.clim=new Uint8Array(N);T.road=new Uint8Array(N);T.wall=new Uint8Array(N);T.built=new Uint8Array(N);T.wet=new Uint8Array(N);
   const shut=new Set();for(const [t,k] of HOLD_SHUT.ring)if(k&&t!==ring)for(const i of k.tiles)shut.add(i);// (a cell its tile's, as its kind: a gate keeps its whole width)
   for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c,p={x:x0+(c+.5)*cs/s,y:y0+(r+.5)*cs/s},tx=Math.floor(p.x/TILE),ty=Math.floor(p.y/TILE),j=ty*MW+tx,k=tAt(tx,ty);
     // (the water as the map walks it, by its drawn depth there (worldterrain.js drawnDepth, map.js WATER): ankle to waist deep a ford's
@@ -119,18 +119,21 @@ function worldGrid(x0,y0,W,H,s,env,ring=null){
     //  the fight in two, the owner, 2026-11-17: "Fighting across river or stream is bugged")
     const dd=typeof drawnDepth==='function'?drawnDepth(p.x,p.y):(k===T_WATER?1:0),wet=dd>0?(depthBand(dd)>=4?TKIND.deep:TKIND.ford):-1;
     T.kind[i]=k===T_MOUNT?TKIND.rock:k===T_FORD?TKIND.ford:wet>=0?wet:k===T_FOREST?TKIND.wood:climAt(p.x,p.y)==='swamp'?TKIND.marsh:TKIND.open;
-    if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}T.clim[i]=WM.climAt(tx,ty);if(shut.has(j))T.built[i]=1;
+    if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}else if(k!==T_FORD&&depthBand(dd)>=3)T.wet[i]=1;/* (no way for heavy men: terrain.js deepShy) */T.clim[i]=WM.climAt(tx,ty);if(shut.has(j))T.built[i]=1;
     if(WM.has(tx,ty)){T.lvl[i]=Math.max(0,Math.min(3,(WM.elev[j]-64)>>5));const edge=WM.edge[j];if(p.x%TILE<cs/s&&edge&4)T.wall[i]|=4;if(p.x%TILE>TILE-cs/s&&edge&1)T.wall[i]|=1;if(p.y%TILE<cs/s&&edge&8)T.wall[i]|=8;if(p.y%TILE>TILE-cs/s&&edge&2)T.wall[i]|=2}
   }
   for(const box of (PATHS.footing?marchFootings:marchFootprints)(x0,y0,x0+W/s,y0+H/s)){
     for(let r=Math.max(0,Math.floor((box.y-y0)*s/cs));r<Math.min(R,Math.ceil((box.y+box.h-y0)*s/cs));r++)for(let c=Math.max(0,Math.floor((box.x-x0)*s/cs));c<Math.min(C,Math.ceil((box.x+box.w-x0)*s/cs));c++)T.built[r*C+c]=1;
   }
   return T}
+// (men made for a fight as one army, for the room they need: a garrison and a visiting lord's men can be of more kinds than an army has
+// groups (ARMY_LIMIT), and their holding could not be stormed; the kinds past it measured as the first)
+const marchMade=l=>{const K=[...new Set(l)].slice(0,ARMY_LIMIT);return asParty({troops:l.map(k=>K.includes(k)?k:K[0])})};
 class WorldBattleArea{
   constructor(e){
     const other=e.ref?.src||e.ref,a={x:P.x,y:P.y,facing:marchFacing(P)},at0=other&&Number.isFinite(other.x)&&Number.isFinite(other.y)?other:{x:P.x+worldBattleReach(other),y:P.y};
     this.fight=e.fight||(e.kind==='field'?e.ref:null);const made=!(other instanceof Party)&&!this.fight&&!other?.ws&&!other?.postsAt;// (its men made for the fight: clearOf; not men with posts of their own, who start on them: place)
-    const r0=Math.max(marchOuter(P),MarchArmy.spread(P)),r1=other instanceof Party?Math.max(marchOuter(other),MarchArmy.spread(other)):Math.max(WORLD_BATTLE.outer,...(other?.ws||other?.postsAt||[]).map(f=>Math.hypot(f.x-at0.x,f.y-at0.y)+3),made?marchOuter(asParty({troops:(e.list||[]).slice()})):0);
+    const r0=Math.max(marchOuter(P),MarchArmy.spread(P)),r1=other instanceof Party?Math.max(marchOuter(other),MarchArmy.spread(other)):Math.max(WORLD_BATTLE.outer,...(other?.ws||other?.postsAt||[]).map(f=>Math.hypot(f.x-at0.x,f.y-at0.y)+3),made?marchOuter(marchMade(e.list||[])):0);
     const b=made?WorldBattleArea.clearOf(a,at0,r0+r1+WORLD_BATTLE.clear):at0,d=Math.hypot(a.x-b.x,a.y-b.y),r=Math.max(r0,r1,(d+r0+r1)/2),at=d>0?(r-r0)/d:0;
     this.initial=new Set([P,...(this.fight?[...this.fight.sides.flatMap((_,i)=>sideParties(this.fight,i))]:other?[other]:[])]);
     this.sightRadius=Math.max(vis(),WORLD_SCALE.sight[other?.mapKind==='lord'?'lord':other?.mapKind==='monster'?'monster':'band']);this.fighters=P.fighters+(this.fight?[...this.initial].filter(o=>o!==P).reduce((n,o)=>n+(o.fighters??o.troops.length),0):other instanceof Party?other.fighters:e.list?encounterMainFighters(e):e.n||0);
@@ -175,8 +178,9 @@ class WorldBattleArea{
   }
   // (its ways on the grid T: the field's own to flee by (escapeRoutes), and those its men walk, nothing past its ring; made again when its ground changes: a gate broken, a wall down, battle/ringworks.js)
   routes(T){T.routes.build(8,BH-8);this.escapeRoutes=T.route;this.fields=null;T.route=Object.fromEntries(Object.entries(T.route).map(([who,g])=>{const cost=g.cost.slice();for(let i=0;i<cost.length;i++)if(!this.inside({x:(i%g.C+.5)*g.cs,y:(Math.floor(i/g.C)+.5)*g.cs},4))cost[i]=0;return[who,{...g,cost,pv:0,mv:null,off:null,memo:new Map(),dm:new Map()}]}))}
-  openPoint(p,T=B?.terrain){
-    const a=this.constrain(p,12),ok=q=>!T||!T.solid[tIx(T,q.x,q.y)];if(ok(a))return a;
+  // (the nearest open ground to p; dry: a place for an engine, no water within dry px of it)
+  openPoint(p,T=B?.terrain,dry=0){
+    const wet=q=>{const k=T.kind[tIx(T,q.x,q.y)];return k===TKIND.ford||k===TKIND.deep},a=this.constrain(p,12),ok=q=>!T||!T.solid[tIx(T,q.x,q.y)]&&!(dry&&[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>wet({x:q.x+i*dry,y:q.y+j*dry})));if(ok(a))return a;
     for(let r=16;r<this.radius*2;r+=16)for(let k=0;k<16;k++){const q={x:a.x+Math.cos(k*Math.PI/8)*r,y:a.y+Math.sin(k*Math.PI/8)*r};if(this.inside(q,12)&&ok(q))return q}return a;
   }
   place(g,units,anchor,offset,owner=anchor,initial=false){
@@ -273,7 +277,7 @@ class WorldBattleArea{
   //  met it once the world's roads moved a lord's fight). One readied before is read as it was)
   nearestOf(g,kind,u){let s=routeIx(g,u.x,u.y);if(!g.cost[s]&&!(g.mv||routePrep(g).mv)[s])s=routeNear(g,s);return s<0?-1:this.nearestField(g,kind).S[s]}
   escapePlan(u){
-    const g=this.escapeRoutes?.[routeWho(u.s)];if(!g)return null;const old=u.worldEscape;if(old&&old.g===g&&old.v===g.v)return old;
+    const g=this.escapeRoutes?.[groundWho(u.s)];if(!g)return null;const old=u.worldEscape;if(old&&old.g===g&&old.v===g.v)return old;
     const at=this.nearestOf(g,'out',u);
     const to=at<0?this.exit(u,2*g.cs):{x:(at%g.C+.5)*g.cs,y:(Math.floor(at/g.C)+.5)*g.cs},p=routePath(g,u.x,u.y,to.x,to.y,{budget:g.cost.length});
     return u.worldEscape={g,v:g.v,to,p,i:0};
@@ -284,7 +288,7 @@ class WorldBattleArea{
   }
   // Re-enter on the same terrain grid used to escape, through the nearest reachable point inside the ring.
   returnPlan(u){
-    const g=this.escapeRoutes?.[routeWho(u.s)];if(!g)return null;
+    const g=this.escapeRoutes?.[groundWho(u.s)];if(!g)return null;
     const at=this.nearestOf(g,'in',u);
     if(at<0)return null;const to={x:(at%g.C+.5)*g.cs,y:(Math.floor(at/g.C)+.5)*g.cs},p=routePath(g,u.x,u.y,to.x,to.y,{budget:g.cost.length});
     return{g,v:g.v,to,p,i:0};

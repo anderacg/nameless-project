@@ -191,7 +191,8 @@ The owner, 2026-12-22: "Can you make flag 3d?". Status: built. `prototype/js/gfx
   - **A monster pack's marker** on the map is a plate with a thickness on a pin (`render.js` `bandMarker3D`).
   - **A camp's banner** by its first tent is a planted flag like any other (`World3D.flagAt`, `world/campsite.js`).
   - **What goes over them.** The men's health squares, damage numbers and name plates are on the 2D layer, so they draw over a standard. `STANDARDS3D.on` off: the pictures again.
-- **Stay pictures:** the banners painted on walls. An outpost's standard was a model already (`outposts3d.js`).
+- **Everywhere else a flag flew flat** (2026-12-24, the owner: "Make sure that all flags are correctly generated or in the correct new models"): a walled holding's tower flags (`TownWall.flag`, by `World3D.flagAt` at the tower's top), a dug-in lair's or a goblin warren's flag (`lairSprite`'s mark), the lord's banner in a siege's court (an outpost's standard, `Outposts3D` `court`), the War Banner (`warBanners3D`, `Flags3D.stand`: a hung cloth on a planted pole) and an heir's banner on a grave.
+- **Stay pictures:** the banners painted on walls and roofs (a culture's decoration), and icons in windows and on the country map. An outpost's standard was a model already (`outposts3d.js`).
 
 ## Mounts and beasts
 
