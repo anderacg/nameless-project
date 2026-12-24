@@ -5,11 +5,11 @@
    to reach them (rig3d.js limb), so his feet stay where they stand while his weight moves, both his hands keep a two-handed
    weapon, and its point stays out of the ground. Its numbers are in arm's and leg's lengths, so one motion fits every build.
    A motion: {s: how long it lasts, s; back: from this far through it he comes back to how he stood (else from its last key, or
-   .7); k: its keys in order, each [how far through (0 to 1), how he comes to it, what it is]}: 'in' faster and faster (a strike),
+   .7); all: channels every key of it has; k: its keys in order, each [how far through (0 to 1), how he comes to it, what it is]}: 'in' faster and faster (a strike),
    'out' slowing (a follow-through), 'io' both, 'lin' evenly; what it is, channels over how he stands ready for his hold.
    The blows are such motions (blows3d.js); another kind (a parry, a dodge, a spell's cast, a cheer) is a table of its own, played
    by Motion3D.play as theirs are (blows3d.js act; rig3d.js act for a soldier's baked clip). MOTION3D.shots are such: a spell's
-   cast and a javelin's throw; MOTION3D.hit and reel: a man struck, and one rocked back on his feet.
+   cast and a javelin's throw; MOTION3D.hit, reel and dodge: a man struck, one rocked back on his feet, one out of a blow's way.
    A key's channels (MOTION3D.stand.all names them all):
    rx ry rz  his right hand from its shoulder, in arm's lengths: out from his side, up, before him
    wt wh ws  his weapon: tilted from upright (a quarter turn level), turned to his left, spun about itself (its edge)
@@ -20,6 +20,8 @@
    fl fr fw  his feet: the left and the right before him (leg's lengths), how far apart; ul ur: lifted
    nod       his head bowed (it keeps to his foe as his trunk turns)
    ---------- */
+// (his trunk square to the way he faces, as his guard has it: one struck is not turned by it)
+const SQUARE={by:0};
 const MOTION3D={
   // (a weapon's striking face, spun from a blade's: a hammer's head is across it)
   edge:{hammer:1.57},
@@ -38,33 +40,51 @@ const MOTION3D={
   /* a shot that is no bow's, in two motions (rig3d.js act): aim, held at its end while he aims, and loose, from there. staff: a
      spell cast, his staff raised and then thrown forward at his foe, his open hand before him; throw: a javelin (an axe, a knife)
      drawn back by his ear, his other hand at his mark, and hurled with his whole body */
-  /* struck (the owner, 2026-12-22: "add animation such as being hit or knockback (without turning entire body)"): he keeps the way
-     he faces and his feet, and his trunk, his head and his arms take it, by the way the blow went against the way he faces. hit: a
-     blow that hurts him, his trunk and head thrown the way it went, his arms flung wide, a foot set to brace; reel: one that rocks
-     him back on his feet (a stagger, a throw that does not fell him), a step and another the way it went, his arms out for his
-     balance. front: from before him, thrown back; back: from behind, pitched forward; left, right: thrown to that side of him */
+  /* struck (the owner, 2026-12-22: "add animation such as being hit or knockback (without turning entire body)"; 2026-12-24: "Make
+     units animation when getting hit like shaking or dodging or something rather than turn a whole body"): he keeps the way he faces
+     (unit3d.js footing) and his feet, his trunk not turned either (SQUARE), and his trunk, his head and his arms take it, by the way
+     the blow went against the way he faces. hit: a blow that hurts him: jolted the way it went, then shaken, to and fro and less each
+     time; hunch: another way to take one from before him, ducked behind his arms, shaking; reel: one that rocks him back on his feet
+     (a stagger, a throw that does not fell him), a step and another the way it went, his arms out for his balance; dodge: a blow
+     let go by, his hips and his trunk swayed clear of it, down on his knees, a foot out to bear him. front: from before him, thrown
+     back; back: from behind, pitched forward; left, right: thrown (or swayed) to that side of him */
   hit:{
-    front:{s:.3,back:.6,k:[[.22,'out',{bx:-.3,by:-.12,bz:.05,nod:-.28,hd:.1,hf:-.1,rx:.3,ry:-.32,rz:.3,wt:1.15,lx:.34,ly:-.4,lz:.2,fr:-.36,ur:.05}],
-      [.5,'io',{bx:-.16,by:-.2,nod:.08,hd:.12,hf:-.08,rx:.2,ry:-.42,rz:.4,wt:1,lx:.24,ly:-.6,lz:.26,fr:-.34}]]},
-    back:{s:.3,back:.6,k:[[.22,'out',{bx:.42,by:-.1,nod:.3,hd:.12,hf:.12,rx:.2,ry:-.55,rz:.6,wt:1.2,lx:.26,ly:-.6,lz:.55,fl:.42,ul:.05}],
-      [.5,'io',{bx:.3,nod:.15,hd:.14,hf:.1,rz:.55,lz:.45,fl:.4}]]},
-    left:{s:.3,back:.6,k:[[.22,'out',{bz:-.3,by:-.05,nod:-.05,hs:.12,hd:.1,rx:.34,ry:-.3,rz:.35,wt:1.1,lx:.4,ly:-.4,lz:.2,fw:2,ul:.05}],
-      [.5,'io',{bz:-.15,hs:.1,hd:.12,fw:1.9}]]},
-    right:{s:.3,back:.6,k:[[.22,'out',{bz:.3,by:-.5,nod:-.05,hs:-.12,hd:.1,rx:.4,ry:-.3,rz:.3,wt:1.1,lx:.34,ly:-.4,lz:.25,fw:2,ur:.05}],
-      [.5,'io',{bz:.15,hs:-.1,hd:.12,fw:1.9}]]}
+    front:{s:.42,back:.8,all:SQUARE,k:[[.12,'out',{bx:-.34,bz:.05,nod:-.3,hd:.1,hf:-.12,rx:.3,ry:-.32,rz:.3,wt:1.15,lx:.34,ly:-.4,lz:.2,fr:-.36,ur:.05}],
+      [.3,'io',{bx:.24,bz:-.09,nod:.22,hd:.15,hf:-.05,rx:.2,ry:-.42,rz:.4,wt:1,lx:.24,ly:-.5,lz:.3,fr:-.36}],
+      [.47,'io',{bx:-.1,bz:.08,nod:-.12,hd:.13,hf:-.08,rx:.2,ry:-.42,rz:.4,wt:1,lx:.24,ly:-.6,lz:.26,fr:-.34}],
+      [.64,'io',{bx:.17,bz:-.04,nod:.1,hd:.1,rx:.16,ry:-.46,rz:.44,lx:.2,ly:-.66,lz:.28,fr:-.3}]]},
+    hunch:{s:.42,back:.8,all:SQUARE,k:[[.13,'out',{bx:.34,bz:-.12,nod:.42,hd:.24,hf:-.14,rx:.1,ry:-.2,rz:.45,wt:.5,lx:.1,ly:-.12,lz:.5,fr:-.4}],
+      [.29,'io',{bx:.28,bz:.13,nod:.36,hd:.22,hf:-.12,hs:.05,rx:.1,ry:-.24,rz:.45,wt:.55,lx:.1,ly:-.16,lz:.5,fr:-.4}],
+      [.45,'io',{bx:.32,bz:-.09,nod:.3,hd:.2,hf:-.1,hs:-.04,rx:.1,ry:-.3,rz:.46,wt:.6,lx:.1,ly:-.26,lz:.48,fr:-.38}],
+      [.62,'io',{bx:.22,bz:.05,nod:.16,hd:.14,hf:-.05,rx:.1,ry:-.4,rz:.48,wt:.7,lx:.12,ly:-.45,lz:.4,fr:-.3}]]},
+    back:{s:.42,back:.8,all:SQUARE,k:[[.12,'out',{bx:.46,nod:.32,hd:.12,hf:.12,rx:.2,ry:-.55,rz:.6,wt:1.2,lx:.26,ly:-.6,lz:.55,fl:.42,ul:.05}],
+      [.3,'io',{bx:-.06,bz:.09,nod:-.2,hd:.15,hf:.06,rz:.5,lz:.4,fl:.42}],
+      [.47,'io',{bx:.3,bz:-.07,nod:.16,hd:.14,hf:.09,rz:.55,lz:.45,fl:.4}],
+      [.64,'io',{bx:.04,bz:.04,nod:-.06,hd:.1,rz:.5,lz:.34,fl:.32}]]},
+    left:{s:.42,back:.8,all:SQUARE,k:[[.12,'out',{bz:-.32,nod:-.05,hs:.12,hd:.1,rx:.34,ry:-.3,rz:.35,wt:1.1,lx:.4,ly:-.4,lz:.2,fw:2,ul:.05}],
+      [.3,'io',{bx:.16,bz:.2,nod:.1,hs:.04,hd:.14,rx:.2,lx:.25,fw:2}],
+      [.47,'io',{bz:-.15,hs:.1,hd:.12,fw:1.95}],[.64,'io',{bz:.08,hs:.04,hd:.1,fw:1.8}]]},
+    right:{s:.42,back:.8,all:SQUARE,k:[[.12,'out',{bz:.32,nod:-.05,hs:-.12,hd:.1,rx:.4,ry:-.3,rz:.3,wt:1.1,lx:.34,ly:-.4,lz:.25,fw:2,ur:.05}],
+      [.3,'io',{bx:.16,bz:-.2,nod:.1,hs:-.04,hd:.14,rx:.2,lx:.25,fw:2}],
+      [.47,'io',{bz:.15,hs:-.1,hd:.12,fw:1.95}],[.64,'io',{bz:-.08,hs:-.04,hd:.1,fw:1.8}]]}
+  },
+  dodge:{
+    back:{s:.3,back:.62,all:SQUARE,k:[[.34,'out',{bx:-.42,nod:.24,hd:.2,hf:-.36,rx:.3,ry:-.4,rz:.35,wt:1,lx:.34,ly:-.4,lz:.3,fr:-.62}],[.56,'io',{bx:-.3,nod:.2,hd:.22,hf:-.3,rx:.24,ry:-.42,rz:.4,lx:.28,ly:-.45,lz:.32,fr:-.6}]]},
+    left:{s:.3,back:.62,all:SQUARE,k:[[.34,'out',{bx:.2,bz:-.4,nod:.1,hs:.38,hd:.26,rx:.2,ry:-.4,rz:.4,lx:.4,ly:-.35,lz:.2,fw:2.7}],[.56,'io',{bx:.22,bz:-.3,nod:.1,hs:.34,hd:.24,rx:.18,ry:-.42,rz:.42,lx:.34,ly:-.42,lz:.24,fw:2.6}]]},
+    right:{s:.3,back:.62,all:SQUARE,k:[[.34,'out',{bx:.2,bz:.4,nod:.1,hs:-.38,hd:.26,rx:.4,ry:-.35,rz:.3,lx:.2,ly:-.4,lz:.34,fw:2.7}],[.56,'io',{bx:.22,bz:.3,nod:.1,hs:-.34,hd:.24,rx:.34,ry:-.42,rz:.34,lx:.2,ly:-.44,lz:.34,fw:2.6}]]}
   },
   reel:{
-    front:{s:.5,back:.72,k:[[.14,'out',{bx:-.4,by:-.1,nod:-.3,hd:.08,hf:-.16,rx:.4,ry:-.15,rz:.15,wt:1.3,lx:.42,ly:-.15,lz:.1,fr:-.5,ur:.1}],
+    front:{s:.5,back:.72,all:SQUARE,k:[[.14,'out',{bx:-.4,nod:-.3,hd:.08,hf:-.16,rx:.4,ry:-.15,rz:.15,wt:1.3,lx:.42,ly:-.15,lz:.1,fr:-.5,ur:.1}],
       [.34,'io',{bx:-.3,nod:-.1,hd:.14,hf:-.3,rx:.42,ry:0,rz:.2,wt:1.2,lx:.45,ly:-.05,lz:.15,fr:-.55,fl:-.12,ul:.12}],
       [.56,'io',{bx:-.06,nod:.14,hd:.18,hf:-.24,rx:.25,ry:-.4,rz:.4,lx:.25,ly:-.6,lz:.3,fr:-.5,fl:-.08}]]},
-    back:{s:.5,back:.72,k:[[.14,'out',{bx:.5,nod:.3,hd:.1,hf:.16,rx:.2,ry:-.4,rz:.7,wt:1.3,lx:.3,ly:-.4,lz:.7,fl:.5,ul:.1}],
+    back:{s:.5,back:.72,all:SQUARE,k:[[.14,'out',{bx:.5,nod:.3,hd:.1,hf:.16,rx:.2,ry:-.4,rz:.7,wt:1.3,lx:.3,ly:-.4,lz:.7,fl:.5,ul:.1}],
       [.34,'io',{bx:.42,nod:.2,hd:.16,hf:.3,rx:.25,ry:-.3,rz:.6,lx:.3,ly:-.3,lz:.6,fl:.55,fr:.1,ur:.12}],
       [.56,'io',{bx:.2,nod:.1,hd:.18,hf:.24,fl:.5,fr:.08}]]},
-    left:{s:.5,back:.72,k:[[.14,'out',{bz:-.4,nod:-.1,hs:.16,hd:.08,rx:.45,ry:-.1,rz:.3,wt:1.2,lx:.5,ly:-.1,lz:.2,fw:2.2,ul:.1}],
+    left:{s:.5,back:.72,all:SQUARE,k:[[.14,'out',{bz:-.4,nod:-.1,hs:.16,hd:.08,rx:.45,ry:-.1,rz:.3,wt:1.2,lx:.5,ly:-.1,lz:.2,fw:2.2,ul:.1}],
       [.34,'io',{bz:-.3,hs:.28,hd:.14,rx:.4,ry:0,rz:.3,lx:.45,ly:0,lz:.2,fw:2.4,ur:.1}],
       [.56,'io',{bz:-.08,hs:.22,hd:.18,fw:2.2}]]},
-    right:{s:.5,back:.72,k:[[.14,'out',{bz:.4,by:-.5,nod:-.1,hs:-.16,hd:.08,rx:.5,ry:-.1,rz:.2,wt:1.2,lx:.45,ly:-.1,lz:.3,fw:2.2,ur:.1}],
-      [.34,'io',{bz:.3,by:-.45,hs:-.28,hd:.14,rx:.45,ry:0,rz:.2,lx:.4,ly:0,lz:.3,fw:2.4,ul:.1}],
+    right:{s:.5,back:.72,all:SQUARE,k:[[.14,'out',{bz:.4,nod:-.1,hs:-.16,hd:.08,rx:.5,ry:-.1,rz:.2,wt:1.2,lx:.45,ly:-.1,lz:.3,fw:2.2,ur:.1}],
+      [.34,'io',{bz:.3,hs:-.28,hd:.14,rx:.45,ry:0,rz:.2,lx:.4,ly:0,lz:.3,fw:2.4,ul:.1}],
       [.56,'io',{bz:.08,hs:-.22,hd:.18,fw:2.2}]]}
   },
   shots:{
@@ -130,7 +150,7 @@ class Motion3D{
   // (a motion's keys for a body: each every channel, over how he stands ready)
   static keys(r,D){
     const key=Motion3D.hold(r)+(r.shield?'s':''),A=Motion3D.made||(Motion3D.made=new WeakMap());let M=A.get(D);if(!M)A.set(D,M=new Map());let K=M.get(key);
-    if(!K){const S=Motion3D.stand(r);M.set(key,K=D.k.map(([t,e,...parts])=>({t,e:Motion3D.ease[e],P:Object.assign({},S,...parts)})))}
+    if(!K){const S=Motion3D.stand(r);M.set(key,K=D.k.map(([t,e,...parts])=>({t,e:Motion3D.ease[e],P:Object.assign({},S,D.all,...parts)})))}
     return K
   }
   // (where a motion is at t, into P: before its first key, that key; past its last, the last)

@@ -40,7 +40,7 @@
      since is still made; near: while a picture is not made yet, the nearest of his made ones stands in (false: his sprite).
    store: the models' own rows (unit3d.js UnitStore) */
 const SPRITE_BAKE={on:false,test:false,small:.95,res:2,size:.88,field:[96,64],foot:18,grid:[4,4],pitch:.3,sole:.5,facings:8,mirror:true,turn:.6,
-  frames:{idle:4,guard:4,walk:8,run:6,march:8,climb:8,down:8,cliff:4,trot:6,seat:8,stun:3,graze:4,rest:2,fly:6,flyfire:6,atk:6,hit:3,reel:3,fall:6},other:4,under:2,lean:0,
+  frames:{idle:4,guard:4,walk:8,run:6,march:8,climb:8,down:8,cliff:4,trot:6,seat:8,stun:3,graze:4,rest:2,fly:6,flyfire:6,atk:6,hit:6,reel:3,fall:6},other:4,under:2,lean:0,
   fight:{on:true,walk:4,run:4,trot:4,seat:4,march:4,atk:4,looks:2},
   light:{sun:[0,.8,.6],dark:.5,bright:.95,tones:3},ink:[22,18,16,.9,.5],
   bold:{leg:[1.28,.94,1.25],body:[1.16,1,1.4],head:[1.3,1.24,1.3],arm:[1.3,1,1.3],gear:[1.3,1,1.15],haft:1.25,eyes:[14.5,.4,.62,.48]},rich:1.2,crease:[1.5,.7],

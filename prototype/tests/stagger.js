@@ -1,18 +1,27 @@
 'use strict';
 // Staggering (gfx/stagger.js, physics.js physReel; the owner, 2026-11-03: a charge's impact "like stagger in more realistic way
-// with slight push back", "at least 3-4 or more variations based on the unit"): knocked down, one of six ways by his build and his
+// with slight push back", "at least 3-4 or more variations based on the unit"): knocked down, one of its ways by his build and his
 // id; rocked by a throw that does not fell him, a lean back and a step back. All drawn only.
 window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),random=Math.random;try{
  const S=t.STAGGER,St=t.Stagger;
  L.start({leftGroups:[{type:'militia',count:2}],rightGroups:[{type:'hum_guard',count:2}],morale:false,deploy:false,paused:true,ai:false,seed:4});const B=t.B,u=B.units[0],h=B.units.find(x=>x.type==='hum_guard');
- ok(S.on&&Object.values(S.ways).every(w=>Object.keys(w).length>=4),'each build its ways, four or more: '+Object.entries(S.ways).map(([k,w])=>k+' '+Object.keys(w).length).join(', '));
+ ok(S.on&&Object.values(S.ways).every(w=>Object.keys(w).length>=4&&!w.spin),'each build its ways, four or more, none of them spun round: '+Object.entries(S.ways).map(([k,w])=>k+' '+Object.keys(w).length).join(', '));
  // ======== the way he goes down: by build and id, kept for the one down, another next time
  {const pick=(x,n)=>{const r=new Set();for(let i=0;i<n;i++){x.id=1000+i;x.stgWay=null;x.downFor=1;x.down=1;r.add(St.way(x))}return r},id=u.id;
   const lw=pick(u,60),hw=pick(h,60);u.id=id;
   ok(lw.size>=4&&hw.size>=3,'militia go down '+lw.size+' ways ('+[...lw].join(', ')+'), plate guards '+hw.size+' ('+[...hw].join(', ')+')');
-  ok([...hw].every(w=>w in S.ways.heavy)&&!hw.has('spin'),'the heavy never spun off their feet');
+  ok([...hw].every(w=>w in S.ways.heavy)&&!hw.has('spin')&&!lw.has('spin'),'none spun off their feet (the owner, 2026-12-24: "rather than turn a whole body")');
   u.stgWay=null;u.downFor=u.down=1;const w0=St.way(u);B.t+=.3;u.down=.7;ok(St.way(u)===w0,'the same way all through one down');
   const seen=new Set([w0]);for(let i=0;i<12;i++){B.t+=2;u.downFor=u.down=1;seen.add(St.way(u))}ok(seen.size>=2,'and not always the same the next time ('+[...seen].join(', ')+')');u.down=0}
+ // ======== struck: held as he stands, eased back; his sprite keeps its side and is shaken
+ {const Q=S.struck,m={id:7,s:{},face:1,hitAt:B.t,vel:0},T0=B.t;Math.random=()=>{throw new Error('random')};
+  ok(St.face(m,1)===1&&St.turn(m,'turn')===Q.turn&&St.turn(m,'go')===Q.go&&Q.go<.2,'struck, he hardly turns');
+  m.face=-1;ok(St.face(m,-1)===1,'his sprite keeps the side it looks to');
+  const sh=[];for(let i=0;i<20;i++){B.t=T0+i*Q.s/20;sh.push(St.shake(m))}ok(sh[0]<-1&&Math.max(...sh)>.5&&sh.filter((v,i)=>i&&v*sh[i-1]<0).length>=3&&Math.abs(sh[19])<.3,'shaken to and fro, less and less: '+sh.filter((v,i)=>!(i%4)).map(v=>v.toFixed(1)).join(', ')+' px');
+  B.t=T0+Q.hold+Q.ease/2;const half=St.turn(m,'turn');B.t=T0+Q.hold+Q.ease+.01;ok(half>Q.turn&&half<1&&St.turn(m,'turn')===1&&St.face(m,-1)===-1&&St.shake(m)===0,'then he comes round, eased, and stands steady');
+  const n={id:8,s:{},face:1,hitAt:B.t};St.since(n);let held=0;const t1=B.t;for(let i=0;i<100;i++){B.t=t1+i*.01;if(!(i%20))n.hitAt=B.t;if(St.turn(n,'turn')===Q.turn)held++}ok(held<=Math.round(Q.hold*100)+1,'blow on blow hold him no longer than the first: '+held/100+' of 1 s');
+  ok(St.turn({id:9,s:{},down:.5},'go')===0&&St.shoved({kx:80,ky:0,vel:5})&&!St.shoved({kx:80,ky:0,vel:120})&&!St.shoved({vel:0}),'lying he does not turn; thrown is not walking');
+  Math.random=random;B.t=T0}
  // ======== a throw: rocked back, a step back, then steady
  {Math.random=()=>{throw new Error('random')};const a=u.face<0?0:Math.PI;u.kx=u.ky=0;t.physThrow(u,a,t.PHYSICS.hit.down*t.physMass(u)*.8,false);Math.random=random;
   ok(u.reelAt===B.t&&u.reelK>.7,'a hard throw that does not fell him rocks him, no random draw');

@@ -808,8 +808,8 @@ class Rig3D extends RigParts{
       if(this.shield)this.reach(L,low?.55:1.25,-.35,low?.75:.95);
       if(k!=='none'&&!/bow$/.test(k))arm(low?.55:1.25,-.35,low?.6:1,low?2:.5,0,low?.3:1.15);else if(k==='none'){this.reach(R,1.3,-.3,1.7);this.reach(L,1.3,-.3,1.7)}
       if(twice)this.both(-Math.abs(CARRY[twice].guard[6]))
-    // (struck, or thrown back on his feet: from his guard and back to it, by the way it throws him, motion3d.js MOTION3D.hurt, reel)
-    }else if(what==='hit'||what==='reel'){guard();const M=MOTION3D[what];Motion3D.play(this,M[how]||M.front,t)}
+    // (struck, thrown back on his feet, or dodging: from his guard and back to it, by the way it goes, motion3d.js MOTION3D.hit, reel, dodge)
+    }else if(what==='hit'||what==='reel'||what==='dodge'){guard();const M=MOTION3D[what];Motion3D.play(this,M[how]||M.front||M.back,t)}
     else if(what==='stun'){const w=Math.sin(turn);B.x=.32;B.z=.12*w;this.head.rotation.set(.3,.2*w,.15*w);this.reach(L,.5,.2,1.6);if(k!=='none')arm(.1,.2,.2,2.4)}
     else if(what==='climb'){B.x+=.34;this.head.rotation.x-=.25;this.reach(L,.7+.4*wave,.1,.7);for(const l of this.legs){const u=Math.max(0,l.s*Math.cos(turn));l.thigh.rotation.x-=.35*u+.1;l.shin.rotation.x+=.45*u;l.foot.rotation.x-=.1*u}}
     else if(what==='down'){B.x-=.2;this.head.rotation.x+=.2;for(const l of this.legs){l.thigh.rotation.x-=.16;l.shin.rotation.x+=.22;l.foot.rotation.x-=.06}this.hip.position.y-=.12}
@@ -858,7 +858,7 @@ const CARRY={
   pole:{guard:[.35,.1,1.05,1.5,0,0,3.4,0],walk:[.3,.12,1.1,.62,.75,0,3.2,.06],run:[.2,.16,1.1,1.32,.12,0,3.4,.1],march:[.42,-.05,1.75,-.62,0,.05,-3,.04]}
 };
 /* his stances: each how many pictures it is baked in and whether it goes round (a step, a breath). atk: a blow's, by its style; aim,
-   loose and load: a shooter's; hit and reel: struck, and thrown back on his feet, by the way it throws him; fall: struck down, by
+   loose and load: a shooter's; hit, reel and dodge: struck, thrown back on his feet, out of a blow's way, by the way it goes; fall: struck down, by
    the way he goes; rest, crouch, play, tend and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays,
    tends, lies) */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};

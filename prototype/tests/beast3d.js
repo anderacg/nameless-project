@@ -114,7 +114,7 @@ function run(r){
       st=(R.act('hit:front',0),R.hip.updateMatrixWorld(true),R.legs.map(l=>l.low.matrixWorld.elements[13])),hf=feet('hit:front'),rf=feet('reel:front'),rb=feet('reel:back');
     r.ok(far('reel:front',BEAST_HURT.reel.peak)>far('hit:front',BEAST_HURT.hit.peak)*1.4,'thrown back is more than struck');
     r.ok(hf.every((y,i)=>Math.abs(y-st[i])<.35)&&rf[0]>st[0]+1&&rf[1]>st[1]+.5&&Math.abs(rf[2]-st[2])<.5&&rb[2]>st[2]+1&&rb[2]>rb[3]+.5&&Math.abs(rb[0]-st[0])<.5,'struck, its feet stay where they stand; thrown hard from the front its forefeet leave the ground, from behind a hind foot kicks up: '+[st,hf,rf,rb].map(v=>v.map(y=>y.toFixed(2)).join('/')).join(' '));
-    r.ok(BEAST_CLIPS.hit[0]<=8&&BEAST_CLIPS.reel[0]<=10&&!BEAST_CLIPS.hit[1]&&!BEAST_CLIPS.reel[1],'a few pictures each, played once');
+    r.ok(BEAST_CLIPS.hit[0]<=10&&BEAST_CLIPS.reel[0]<=10&&!BEAST_CLIPS.hit[1]&&!BEAST_CLIPS.reel[1],'a few pictures each, played once');
     const h=(kind,way,t=.5)=>({kind,way,t,clip:UNIT_HURT.clips[kind][way]}),g=(...a)=>{const G=A.takes(...a);return G&&G.clip+'@'+G.t};
     r.ok(g(h('hit','left'),false)==='hit:left@0.5'&&g(h('hit','left'),true)===null&&g(h('reel','back'),true)==='reel:back@0.5'&&g(null,false)===null,'struck standing, or thrown back, it takes it in a stance of its own; struck at a run it keeps its stride');
     r.ok(g(h('reel','front'),false,{lean:-STAGGER.reel.lean/2})==='rear@0.5'&&g(h('reel','left'),false,{lean:.1})==='reel:left@0.5','a mount thrown from the front rears; from a side it is swayed');
