@@ -145,7 +145,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  GEN_RELIEF.rampN 0, PLACE_FORT.tier 0, PLACE_TIERS.most 0 and CASTLE_PLANS.fit high, step and spread 0 every case gives its
   //  value as recorded before. Measured twice, the same. rts on seeds 1, 2 and 44 held. Each, old to new: attack 745436ae to
   //  81dc4a30; orders 6dc42f85 to 658f711c.)
-  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"81dc4a30","own_icon":"10e06120","orders":"658f711c","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
+  // (re-recorded 2026-12-24, on purpose, on Linux Chromium, none for a battle rule: the streams as one net (the owner, 2026-12-24: "Recheck
+  //  small streams/river generation. Make it realistic streams that link to another water sources"; world/worldgen.js genStreams). The world
+  //  moves with what was asked, and these fights begin on that world: what begin draws before the game's number. Checked: with
+  //  GEN_STREAM.passes 0 and all else of the batch in (the roads' look, heavy men kept from deep water) every case gives its value as
+  //  recorded before. Measured twice, the same. Each, old to new: attack 81dc4a30 to 4e2b2245; orders 658f711c to 20a8d706.)
+  const expected={"pick":"723f5db6","select":"2b845867","boxes":"ee514f7a","control_groups":"e621bf86","move":"6f0f21e3","queue":"bfed0aaf","attack":"4e2b2245","own_icon":"10e06120","orders":"20a8d706","flags":"9037748f","formations":"598705cc","line_drag":"10a5c3fc","deployment":"6d667ed5","empty":"b7f1987a","pointer_select":"9699bae8","pointer_orders":"2d1c35c9","pointer_line":"05c3e722","touch":"afb8f28e","keyboard":"b5056072"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const methods=['moveTo','attack','queueTo','hold','withdraw','setWalk','setFlag','setForm','setRun'],original={},calls=[];

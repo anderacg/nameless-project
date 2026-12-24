@@ -296,7 +296,16 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  dd527113 to b72803d7; cease_fire 6eacd0ca to 17cd2026; regeneration 520810df to b17e4ec1; pounce 9ab13c33 to 58be6fc9;
  //  pounce_range ccab137c to 05ef95ba; manual_movement 2226a3f9 to 418ed799; frame_dispatch 8733bb24 to ed716cbc; frame_gates
  //  d262ebfc to 45a3a816.)
- const expected={"nearest":"e9953206","shooter_target":"50c502ce","range_fallback":"3c1c3f13","firing_arcs":"3e8a30d9","shot_cycle":"30df4dd4","held_draw":"9cc1d112","moving_draw":"f09a9972","stunned":"151d1961","rout":"a680c47a","withdraw":"6a3bc96e","ordered_target":"69e34dc4","firm_hold":"7d2c5ff4","relocation":"3c47ad75","tired_movement":"8f32990f","crowding":"44191da5","melee_mode":"b72803d7","cease_fire":"17cd2026","regeneration":"b17e4ec1","pounce":"58be6fc9","pounce_range":"05ef95ba","manual_movement":"418ed799","frame_dispatch":"ed716cbc","frame_gates":"45a3a816"};
+ // (re-recorded 2026-12-24, on purpose, on Linux Chromium, none for a battle rule: the streams as one net (the owner, 2026-12-24: "Recheck
+ //  small streams/river generation. Make it realistic streams that link to another water sources"; world/worldgen.js genStreams). The world
+ //  moves with what was asked, and these fights begin on that world: what begin draws before the game's number. Checked: with
+ //  GEN_STREAM.passes 0 and all else of the batch in (the roads' look, heavy men kept from deep water) every case gives its value as
+ //  recorded before. Measured twice, the same. Each, old to new: nearest e9953206 to bcdb604a; shooter_target 50c502ce to 29787430; range_fallback 3c1c3f13 to 9793c959; firing_arcs 3e8a30d9 to
+ //  56992141; shot_cycle 30df4dd4 to cef1da04; held_draw 9cc1d112 to e576a2ec; moving_draw f09a9972 to ac241f54; ordered_target 69e34dc4 to
+ //  9826202e; firm_hold 7d2c5ff4 to baeb0474; relocation 3c47ad75 to 5d236f1d; tired_movement 8f32990f to 81a79409; crowding 44191da5 to
+ //  2cbe5105; regeneration b17e4ec1 to 3a30e1d1; pounce 58be6fc9 to edc004d9; manual_movement 418ed799 to f6575309; frame_dispatch ed716cbc
+ //  to 3c7ce778; frame_gates 45a3a816 to 20fb049e.)
+ const expected={"nearest":"bcdb604a","shooter_target":"29787430","range_fallback":"9793c959","firing_arcs":"56992141","shot_cycle":"cef1da04","held_draw":"e576a2ec","moving_draw":"ac241f54","stunned":"151d1961","rout":"a680c47a","withdraw":"6a3bc96e","ordered_target":"9826202e","firm_hold":"baeb0474","relocation":"5d236f1d","tired_movement":"81a79409","crowding":"2cbe5105","melee_mode":"b72803d7","cease_fire":"17cd2026","regeneration":"3a30e1d1","pounce":"edc004d9","pounce_range":"05ef95ba","manual_movement":"f6575309","frame_dispatch":"3c7ce778","frame_gates":"20fb049e"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

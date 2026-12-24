@@ -1971,6 +1971,7 @@ The prints are at the figures' scale (the owner, 2026-11-01: "make it realistic 
   - Light men, bears, trolls and the wolves wade as before. A field of its own (a ford there is a ford) is unchanged.
   - **Trebuchets** stand on dry ground, no water within `SIEGE_ENGINE.dry` px (two of them stood in a moat before). **Mantlets** before a moat stand on its outer bank, or none.
   - **The storm** (`commander.js` `siege`): heavy groups take only ladders and breaches they can reach dry; if none, they wait at the gate, over its bridge.
+  - A holding defended by men of more than ten kinds (its garrison and a lord's) could not be stormed: the fight failed to open (`worldbattle.js` `marchMade`).
   - **On the map** a lord's army half in heavy armour swims no river, as yours could not (`map.js` `armySwims`); caravans' carts never did.
 
 ## Battle feedback
@@ -2562,7 +2563,7 @@ Everything is drawn by code (`js/gfx/sprites.js`, `js/gfx/worldart.js`); nothing
 
 **Roads and streams looked at again** (2026-12-24, the owner: "Recheck road textures. Recheck small streams/river generation. Make it realistic streams that link to another water sources"; suites `roadlook`, `rivers`):
 - **Roads** (`gfx/worldways.js` `wayRoad`, `dropRoadSpurs`; `WORLD_WAYS.road.earth`, `spur`). The surface was hard-edged blotches; now soft tones drawn out along the road, a paler trodden middle, loose stones by its material, a tufted verge, puddles only on dirt roads in green or swamp land. Snow, sand and mud lie over it softly. A road's line that stepped a tile out and back left a round stone knob with a kerb ring: such steps are dropped. No wheel ruts.
-- **Streams, where they run** (`world/worldgen.js` `genStreams`, `GEN_STREAM`; the last thing the generator does, so no holding, road or camp moves). A pond with no stream gets one down to other water; a stream rising near a lake or pond is led up to it; two that ran side by side join; short stubs on dry land are gone.
+- **Streams, where they run** (`world/worldgen.js` `genStreams`, `GEN_STREAM`; the last thing the generator does, so no holding, road, river or camp moves; a town's buildings and fields keep off a stream, so a few stand elsewhere: 21 of 273, in 7 of 24 holdings, in the show world. Saves of before are another world's and are refused). A pond with no stream gets one down to other water; a stream rising near a lake or pond is led up to it; two that ran side by side join; short stubs on dry land are gone.
 - **Streams, how they look** (`WORLD_WAYS.river.run`, `spring`; `brookBend`). Uneven long bends with small wriggles, a width that swells and narrows, thin at the source; each starts out of its pond or from a small spring pool. Less foam, bare earth in patches and small stones on the banks.
 
 The world has its own water and roads (`worldart.js`, doc/WORLD_DESIGN.md §12.1): water with curved shores, shaded by width, banks with reeds and stones, fords with stepping stones, stone and wooden bridges, ferries, rapids, brooks along the flow (painted by `worldnature.js`), sand rims and shallows on the coasts, and roads painted along their smoothed lines at any angle. `tests/visual/rivers.js` shows every piece for approval (a page of crops: screenshot it at 1400 x 2200).

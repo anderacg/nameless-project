@@ -8,9 +8,9 @@ Kit.suite(({ok,info})=>{
  const t=T,RR=t.WORLD_WAYS.road,D=t.dropRoadSpurs,eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  ok(eq(D([0,0,16,0,32,0,32,16,32,0,48,0],20),[0,0,16,0,32,0,48,0]),'a tile out and back is dropped, the road runs on');
  ok(eq(D([0,0,16,0,16,16,32,16],20),[0,0,16,0,16,16,32,16])&&eq(D([0,0,40,0,40,60,40,0,80,0],20),[0,0,40,0,40,60,40,0,80,0]),'a corner stays, and a way of its own out and back');
- // (every road of this world, as drawn: no step back on itself within spur px)
- {Kit.begin('soldier',1);const WY=t.waysOf(t.WorldArt.ensure()),A=WY.RA,n=A.length/6;let back=0;for(let k=1;k<n;k++){const o=k*6;if(!(WY.RL[k]>0))continue;const ax=A[o-4]-A[o-6],ay=A[o-3]-A[o-5],bx=A[o+2]-A[o],by=A[o+3]-A[o+1],l=Math.hypot(ax,ay)*Math.hypot(bx,by);if(l>0&&ax*bx+ay*by<-.7*l)back++}
-  ok(n>1000&&!back,'the world\'s roads as drawn: '+n+' pieces, '+back+' doubling back')}
+ // (every road of this world, as drawn: no step back on itself; one shorter than half its width lies under it, unseen)
+ {Kit.begin('soldier',1);const WY=t.waysOf(t.WorldArt.ensure()),A=WY.RA,n=A.length/6;let back=0;const at=[];for(let k=1;k<n;k++){const o=k*6;if(!(WY.RL[k]>0))continue;const ax=A[o-4]-A[o-6],ay=A[o-3]-A[o-5],bx=A[o+2]-A[o],by=A[o+3]-A[o+1],l=Math.hypot(ax,ay)*Math.hypot(bx,by);if(l>0&&ax*bx+ay*by<-.7*l&&Math.min(Math.hypot(ax,ay),Math.hypot(bx,by))>A[o+4]){back++;at.push([...A.slice(o-12,o+18)].map(v=>+v.toFixed(1)).join(' '))}}
+  ok(n>1000&&!back,'the world\'s roads as drawn: '+n+' pieces, '+back+' doubling back'+(at.length?': '+at.slice(0,3).join('; '):''))}
  const hw=RR.hw[1],sm=()=>({c:new Float64Array(3)}),land=[90,130,70],lum=c=>c[0]*.3+c[1]*.59+c[2]*.11,px=(x,y,sd,mat,pv,cap,pud)=>{const s=sm();const c=t.wayRoad(s,x,y,sd,hw,y,1,land,1,mat,pv,cap,pud);return c&&[c[0],c[1],c[2]]};
  let bad=0,diff=0;const row=mat=>{const M=[];for(let sd=-hw+1;sd<hw;sd++){let s=0,n=0;for(let y=0;y<400;y++){const c=px(300+sd,y,sd,mat,0,false,false);if(!c)continue;if(!c.every(Number.isFinite))bad++;else{s+=lum(c);n++}if(!eq(c,px(300+sd,y,sd,mat,0,false,false)))diff++}M.push(n?s/n:0)}return M};
  const rows=[0,1,2].map(row);ok(!bad&&!diff,'worn, dirt and gravel: a colour at every px, the same painted twice ('+bad+', '+diff+')');

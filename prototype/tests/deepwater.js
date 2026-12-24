@@ -38,6 +38,9 @@ Kit.suite(({ok,info})=>{
     const go=(a,z)=>t.holdOk(T3,u,...xy(a),...xy(z));u.rout=false;const inn=go(dj,di),out=go(di,dj);u.rout=1;const run=go(dj,di);u.rout=false;
     ok(!inn&&out&&run,'knocked at the water he is held on the bank ('+inn+'), out of it he may step ('+out+'), broken he goes through it ('+run+')')}
    done()}
+  // ---- a garrison and a lord's men of more kinds than an army has groups: measured whole, so their holding can be stormed (found here, 2026-12-24)
+  {const K=Object.keys(t.ST).filter(k=>t.ST[k].n&&!t.ST[k].big&&!t.ST[k].beast).slice(0,14),l=K.flatMap(k=>[k,k]);let r=0;try{r=t.marchOuter(t.marchMade(l))}catch(e){r=e.message}
+   ok(K.length===14&&r>0&&t.marchMade(l).troops.length===28&&t.marchOuter(t.marchMade(K.slice(0,9)))===t.marchOuter(t.asParty({troops:K.slice(0,9)})),'defenders of 14 kinds have their room ('+(r>0?r.toFixed(0)+' px':r)+'), those of 9 as ever')}
   // ---- a river in a fight in the open
   {const m=t.WM;let q=null;const own=t.TOWNS;for(let i=0;i<m.kind.length&&!q;i++){if(m.kind[i]!==t.T_WATER||t.waterBand(i)<3||!(m.river[i]&3))continue;const x=(i%t.MW+.5)*t.TILE,y=(Math.floor(i/t.MW)+.5)*t.TILE;if(own.some(o=>Math.hypot(o.x-x,o.y-y)<240))continue;
     for(const [dx,dy] of [[1,0],[0,1]])if([-4,-3,3,4].every(k=>{const j=i+k*(dx+dy*t.MW);return m.kind[j]===t.T_OPEN}))q=[x-dx*3.5*t.TILE,y-dy*3.5*t.TILE,x+dx*3.5*t.TILE,y+dy*3.5*t.TILE]}

@@ -412,8 +412,8 @@ class RingWorks extends WallRules{
   // (the stormers' mantlets (SIEGE_FIGHT.mantlet): one out before each ladder and the gate the ram works, then one beside each in turn)
   placeMantlets(){const M=SIEGE_FIGHT.mantlet,k=this.k;this.mantlets=[];if(!M.on)return;const n=Math.round(sRand(M.n)),g=this.gateBy(this.you,true),at=[...this.lad,...(g?[g]:[])];if(!at.length)return;
     for(let i=0;i<n;i++){const f=at[i%at.length],o=Math.floor(i/at.length),s=(o+1>>1)*(o&1?1:-1)*M.gap*k*.5+(f===g?M.gate*k:0);const q=this.dryOut(f,s,M.out*k,M.bank*k);if(q)this.mantlets.push({...q,nx:f.nx,ny:f.ny})}}
-  // (the first dry spot d px or more out from face f, s px along it, up to far px farther: a moat's bank; null: none)
-  dryOut(f,s,d,far){const T=this.T;for(let o=d;o<=d+far;o+=T.cs/2){const x=f.x+f.nx*o-f.ny*s,y=f.y+f.ny*o+f.nx*s,K=T.kind[tIx(T,x,y)];if(K!==TKIND.ford&&K!==TKIND.deep)return{x,y}}return null}
+  // (the first dry spot, no rock, d px or more out from face f, s px along it, up to far px farther: a moat's bank; null: none)
+  dryOut(f,s,d,far){const T=this.T;for(let o=d;o<=d+far;o+=T.cs/2){const x=f.x+f.nx*o-f.ny*s,y=f.y+f.ny*o+f.nx*s,K=T.kind[tIx(T,x,y)];if(K!==TKIND.ford&&K!==TKIND.deep&&K!==TKIND.rock)return{x,y}}return null}
   // (a click on the wall, on its ground or on its walk as drawn: the stretch there your engines' mark; true: taken)
   aimAt(x,y){if(this.atk||!this.engines.some(e=>e.hp>0))return false;const s=[this.secOn(x,y),this.secOn(x,y+this.z*this.k)].find(q=>q&&q!==this.top&&!q.down&&!q.ward);if(!s)return false;this.aim=s;toast('Your engines aim at that stretch of wall.');return true}
   draw(){RingFightArt.draw(this)}

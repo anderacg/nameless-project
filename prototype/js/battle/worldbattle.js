@@ -126,11 +126,14 @@ function worldGrid(x0,y0,W,H,s,env,ring=null){
     for(let r=Math.max(0,Math.floor((box.y-y0)*s/cs));r<Math.min(R,Math.ceil((box.y+box.h-y0)*s/cs));r++)for(let c=Math.max(0,Math.floor((box.x-x0)*s/cs));c<Math.min(C,Math.ceil((box.x+box.w-x0)*s/cs));c++)T.built[r*C+c]=1;
   }
   return T}
+// (men made for a fight as one army, for the room they need: a garrison and a visiting lord's men can be of more kinds than an army has
+// groups (ARMY_LIMIT), and their holding could not be stormed; the kinds past it measured as the first)
+const marchMade=l=>{const K=[...new Set(l)].slice(0,ARMY_LIMIT);return asParty({troops:l.map(k=>K.includes(k)?k:K[0])})};
 class WorldBattleArea{
   constructor(e){
     const other=e.ref?.src||e.ref,a={x:P.x,y:P.y,facing:marchFacing(P)},at0=other&&Number.isFinite(other.x)&&Number.isFinite(other.y)?other:{x:P.x+worldBattleReach(other),y:P.y};
     this.fight=e.fight||(e.kind==='field'?e.ref:null);const made=!(other instanceof Party)&&!this.fight&&!other?.ws&&!other?.postsAt;// (its men made for the fight: clearOf; not men with posts of their own, who start on them: place)
-    const r0=Math.max(marchOuter(P),MarchArmy.spread(P)),r1=other instanceof Party?Math.max(marchOuter(other),MarchArmy.spread(other)):Math.max(WORLD_BATTLE.outer,...(other?.ws||other?.postsAt||[]).map(f=>Math.hypot(f.x-at0.x,f.y-at0.y)+3),made?marchOuter(asParty({troops:(e.list||[]).slice()})):0);
+    const r0=Math.max(marchOuter(P),MarchArmy.spread(P)),r1=other instanceof Party?Math.max(marchOuter(other),MarchArmy.spread(other)):Math.max(WORLD_BATTLE.outer,...(other?.ws||other?.postsAt||[]).map(f=>Math.hypot(f.x-at0.x,f.y-at0.y)+3),made?marchOuter(marchMade(e.list||[])):0);
     const b=made?WorldBattleArea.clearOf(a,at0,r0+r1+WORLD_BATTLE.clear):at0,d=Math.hypot(a.x-b.x,a.y-b.y),r=Math.max(r0,r1,(d+r0+r1)/2),at=d>0?(r-r0)/d:0;
     this.initial=new Set([P,...(this.fight?[...this.fight.sides.flatMap((_,i)=>sideParties(this.fight,i))]:other?[other]:[])]);
     this.sightRadius=Math.max(vis(),WORLD_SCALE.sight[other?.mapKind==='lord'?'lord':other?.mapKind==='monster'?'monster':'band']);this.fighters=P.fighters+(this.fight?[...this.initial].filter(o=>o!==P).reduce((n,o)=>n+(o.fighters??o.troops.length),0):other instanceof Party?other.fighters:e.list?encounterMainFighters(e):e.n||0);
