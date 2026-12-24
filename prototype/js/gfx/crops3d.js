@@ -25,7 +25,7 @@ class CropModel3D extends LeafModel3D{
     this.of=CROPS3D[of]||null;this.flower=CROPS3D.bloom[of]||0;
     this.bend=[1,0,true];this[name]()
   }
-  // Thin leaves take their light from above and outward, whichever side shows (Crops3D.lit), so a stand is lit as the ground under it.
+  // Thin leaves take their light from above and outward, whichever side shows (Wind3D.thin), so a stand is lit as the ground under it.
   geometry(){
     const g=super.geometry(),N=g.attributes.normal,p=this.pos;
     for(let i=0;i<N.count;i++){
@@ -164,17 +164,7 @@ class CropModel3D extends LeafModel3D{
 class Crops3D extends PropInstances3D{
   static VEG=['cabbage','leek','carrot'];
   static HERBS=['herb:5','sage','herb:6','herb:3'];
-  constructor(V){super(V);Crops3D.lit(Wind3D.of(V).material(this.solid));this.shown=[];this.was=[]}
-  // (a leaf's back lit as its front: no normal turned about)
-  static lit(m){
-    const compile=m.onBeforeCompile,key=m.customProgramCacheKey();
-    m.customProgramCacheKey=()=>key+'-crop';
-    m.onBeforeCompile=(s,r)=>{
-      compile.call(m,s,r);
-      s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0','1.0'))
-    };
-    return m
-  }
+  constructor(V){super(V);Wind3D.thin(Wind3D.of(V).material(this.solid));this.shown=[];this.was=[]}
   build(key){return {geo:new CropModel3D(key).geometry(),mat:this.solid}}
   // (a crop's model at stage in its painted row r; null: bare earth)
   static model(kind,stage,r=0){

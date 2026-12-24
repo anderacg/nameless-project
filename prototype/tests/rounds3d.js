@@ -21,20 +21,31 @@ Kit.suite(({ok,info})=>{
   }
   // ---- buildings with slanted timbers: straight ones, ends where the steps ended
   // (and the yard's things and the ornaments: every kind met on some building, none left as steps, none grown past its steps by more
-  //  than a curl's tip or a wheel's foot (2.2 model px); a part the model left no room for, of no points, is passed on)
-  {const seen={},bad=[],kinds=['wheel','beam','horn','crossed','skull','pole','bone','curl','lantern','anchor','anvil','logs','barrel','coal','finial'];
+  //  than a curl's tip or a wheel's foot (2.2 model px); a part the model left no room for, of no points, is passed on;
+  //  the elves' needles and crystals (2026-12-24) are drawn taller than their steps on purpose: measured below;
+  //  a living tree is laid before them, by gfx/crowns3d.js)
+  {const seen={},bad=[],TALL=['needle','crystal'],kinds=['wheel','beam','horn','crossed','skull','pole','bone','needle','portal','crystal','anchor','anvil','logs','barrel','coal','finial'];
    for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['crane','minehead','smithy','forge','granary','stable','lumbershed','citadel','hidehall','elfhall','yurt','cart','woodpile','barrels','cottage'])for(const seed of [1,2,3]){
      let m;try{m=t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){continue}
-     const F=m.px.F,sm=new Set(F.filter(f=>f.sm&&f.P.length>2).map(f=>f.sm));if(!sm.size)continue;for(const s of sm)seen[s.k]=(seen[s.k]||0)+1;
+     const F=m.px.F.filter(f=>!(f.sm&&f.sm.k==='crown')),sm=new Set(F.filter(f=>f.sm&&f.P.length>2).map(f=>f.sm));if(!sm.size)continue;for(const s of sm)seen[s.k]=(seen[s.k]||0)+1;
      let R;try{R=t.Yard3D.faces(m,F,id)}catch(e){bad.push(culture+' '+type+' '+seed+' '+e.message);continue}
      if(R.some(f=>f.sm&&f.P.length>2))bad.push(culture+' '+type+' steps left');
-     const ext=(L,k)=>{const v=L.flatMap(f=>f.P.map(p=>p[k]));return[Math.min(...v),Math.max(...v)]};
-     for(const k of [0,1,2]){const a=ext(F,k),b=ext(R,k);if(Math.abs(a[0]-b[0])>2.2||Math.abs(a[1]-b[1])>2.2)bad.push(culture+' '+type+' '+k+' '+[a,b].flat().map(v=>v.toFixed(1)))}
+     const S=t.Yard3D.faces(m,F.filter(f=>!TALL.includes(f.sm&&f.sm.k)),id),ext=(L,k)=>{const v=L.flatMap(f=>f.P.map(p=>p[k]));return[Math.min(...v),Math.max(...v)]};
+     for(const k of [0,1,2]){const a=ext(F.filter(f=>!TALL.includes(f.sm&&f.sm.k)),k),b=ext(S,k);if(Math.abs(a[0]-b[0])>2.2||Math.abs(a[1]-b[1])>2.2)bad.push(culture+' '+type+' '+k+' '+[a,b].flat().map(v=>v.toFixed(1)))}
      if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(culture+' '+type+' no number')
    }
    info(JSON.stringify(seen));const none=kinds.filter(k=>!seen[k]);
    ok(!none.length&&!bad.length,'wheels, slanted beams, yard things and ornaments of the peoples\' buildings laid whole, within what their steps took up ('+[...none.map(k=>'no '+k),...bad.slice(0,4)].join('; ')+')');
    ok(kinds.every(k=>typeof t.Yard3D.prototype[k+'Of']==='function'),'a maker for each kind of round part')}
+  // ---- the elves' (2026-12-24, "redesign the elves buildings"): a needle a slim gilded point far over its bead, a crystal a gem in gold on
+  // its stem, a portal two shafts and a pointed arch in one piece, open between them
+  {const m=t.PX.buildingModel({culture:'sylvan',type:'tavern',seed:1,env:'grass',detail:2}),F=m.px.F,of=k=>{const sm=(F.find(f=>f.sm&&f.sm.k===k&&f.P.length>2)||{}).sm,G=F.filter(f=>f.sm===sm&&f.P.length>2);return{G,R:t.Yard3D.faces(m,G,id)}},
+     ext=(L,k)=>{const v=L.flatMap(f=>f.P.map(p=>p[k]));return[Math.min(...v),Math.max(...v)]},size=(L,k)=>{const e=ext(L,k);return e[1]-e[0]},
+     N=of('needle'),C=of('crystal'),P=of('portal'),wide=(L,z)=>{const x=L.flatMap(f=>f.P).filter(p=>Math.abs(p[2]-z)<.4).map(p=>p[0]);return Math.max(...x)-Math.min(...x)};
+   ok(size(N.R,2)>size(N.G,2)*1.5&&size(N.R,2)>size(N.R,0)*3&&wide(N.R,ext(N.R,2)[1])<.3,'an elf roof\'s needle: '+size(N.R,2).toFixed(1)+' px high, '+size(N.R,0).toFixed(1)+' wide, to a point');
+   ok(['gold','crystal'].every(k=>C.R.some(f=>f.mat===k))&&Math.abs(ext(C.R,2)[0]-ext(C.G,2)[0])<.6&&wide(C.R,ext(C.R,2)[1])<.4,'an elf lantern: a crystal cut to a point, held in gold, its stem on the ground');
+   const mid=(ext(P.R,0)[0]+ext(P.R,0)[1])/2,low=ext(P.R,2)[0]+size(P.R,2)*.3;
+   ok(P.R.length>40&&!P.R.some(f=>f.P.every(p=>p[2]<low)&&f.P.some(p=>Math.abs(p[0]-mid)<size(P.R,0)*.25))&&size(P.R,0)<size(P.G,0)+2,'an elf door\'s portal: shafts and a pointed arch, the way through it open ('+P.R.length+' faces)')}
   // ---- a barrel: round, bellied in the middle, standing where its box stood; a log pile's ends are log ends
   {const of=type=>{const m=t.PX.buildingModel({culture:'vale',type,seed:1,env:'grass',detail:2}),F=m.px.F;return{F,R:t.Yard3D.faces(m,F,id)}},
      B=of('barrels'),P=B.R.filter(f=>f.mat!=='iron').flatMap(f=>f.P.map(flat)),zs=P.map(p=>p[2]),lo=Math.min(...zs),hi=Math.max(...zs),

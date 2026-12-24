@@ -96,12 +96,15 @@ Kit.suite(({ok,info})=>{
   // (march off: the army walks through, the fights' half untouched)
   X.march=false;const u=men[0];u.x=at[0][0]+.3;u.y=at[0][1];u.lx=u.x;u.ly=u.y;a.step(1/30);ok(near(u.x,u.y)<r-.05,'the march\'s switch off: an army\'s men are not held (a fight\'s soldiers still are)')}finally{X.march=marched}
 
- // --- the 3D view's trees: each stands on the foot that blocks ---
+ // --- the 3D view's trees: each stands on the foot that blocks (its trunk where it
+ // meets the ground: its roots run on under it, and the low heap of earth and the grass round it are ground to walk on) ---
  if(!window.THREE){const req=new XMLHttpRequest();req.open('GET',t.WORLD3D.lib,false);req.send();(0,eval)(req.responseText)}
  {const scene=new THREE.Scene(),V={scene,tex:k=>new THREE.CanvasTexture(k),veiled:m=>m},F=new t.Trees3D(V),some=feet.slice(0,300),fr=c.fr||1;F.begin();for(const o of some)F.add(o.tree,o.x,o.y,0,(o.ay-2)/fr,1,false);F.end();
-  const m4=new THREE.Matrix4(),v=new THREE.Vector3(),want=new Set(some.map(o=>o.x+','+o.y));let n=0,offFoot=0,trunkOut=0,widest=0,crown=0;
+  const m4=new THREE.Matrix4(),v=new THREE.Vector3(),u=new THREE.Vector3(),want=new Set(some.map(o=>o.x+','+o.y));let n=0,offFoot=0,trunkOut=0,widest=0,crown=0;
   for(const g of F.groups.values()){const pos=g.mesh.geometry.attributes.position;for(let i=0;i<g.mesh.count;i++){g.mesh.getMatrixAt(i,m4);const e=m4.elements,x=e[12],y=e[14];n++;if(!want.has(x+','+y))offFoot++;let reach=0;
-    for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k);const low=v.y<=.01;v.applyMatrix4(m4);const d=Math.hypot(v.x-x,v.z-y);if(low){widest=Math.max(widest,d);if(d>r)trunkOut++}reach=Math.max(reach,d)}crown+=reach}}
+    const ix=g.mesh.geometry.index,at=k=>u.fromBufferAttribute(pos,ix?ix.getX(k):k).clone(),cnt=ix?ix.count:pos.count;
+    for(let k=0;k<cnt;k+=3){const P=[at(k),at(k+1),at(k+2)];for(let q=0;q<3;q++){const a=P[q],b=P[(q+1)%3];if(a.y<-.01&&b.y>0||b.y<-.01&&a.y>0){v.copy(a).lerp(b,a.y/(a.y-b.y)).applyMatrix4(m4);const d=Math.hypot(v.x-x,v.z-y);widest=Math.max(widest,d);if(d>r)trunkOut++}}}
+    for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k).applyMatrix4(m4);reach=Math.max(reach,Math.hypot(v.x-x,v.z-y))}crown+=reach}}
   ok(n===some.length&&!offFoot,'the 3D view stands each tree on its foot, where it blocks ('+n+' trees)');
   ok(!trunkOut&&widest>.2,'its trunk at the ground is inside the room that blocks (the widest '+widest.toFixed(2)+' of '+r+' px)');
   ok(crown/n>2*r,'and its crown reaches well past it (some '+(crown/n).toFixed(1)+' px from the foot): the block is the trunk, not the tree');

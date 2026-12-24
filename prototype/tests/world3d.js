@@ -828,9 +828,26 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},trees=new t.Trees3D(view);
     for(const sp of types)for(const snow of [false,true])trees.add({sp,snow,v:0},4,7,2,16);
     trees.end();
+    // (the owner, 2026-12-24: "make tree more realistic": sprays of leaves over a crown's dark masses, cut out, so some 200 to 450
+    //  triangles where three smooth lumps took up to 160; zoomed out at most 250)
+    const far=new t.Trees3D(view);for(const sp of types)far.add({sp,v:0},4,7,2,16,1,true);far.end();
+    const tris=q=>Math.max(...[...q.groups.values()].map(g=>g.geo.index.count/3));
     ok(trees.groups.size===2*types.size&&[...trees.groups.values()].every(({geo,mesh})=>
-      mesh.isInstancedMesh&&!mesh.material.transparent&&geo.index.count<=480&&geo.attributes.position.array.every(Number.isFinite)),
-      'all '+types.size+' tree species have solid low-poly models in both climates');
+      mesh.isInstancedMesh&&!mesh.material.transparent&&mesh.material.alphaTest>0&&geo.attributes.position.array.every(Number.isFinite))&&tris(trees)<=460&&tris(far)<=250,
+      'all '+types.size+' tree species have solid models of leaves in both climates (at most '+tris(trees)+' triangles, '+tris(far)+' zoomed out)');
+    // (and "blend with biomes": a tree takes a little of its ground's hue, its foot the ground's colour; a snowy one stays white)
+    {const q=new t.Trees3D(view),sand=new T3.Color(.6,.4,.15),moss=new T3.Color(.15,.4,.2);
+     for(const land of [sand,moss])q.add({sp:'oak',v:0},4,7,2,16,1,false,land);
+     for(let i=0;i<9;i++)q.add({sp:'fir',v:0,snow:true},4+5*i,7,2,16,1,false,new T3.Color(.6,.6,.6));q.end();
+     const oaks=q.groups.get('oak'),k=oaks.mesh.instanceColor,so=oaks.geo.attributes.soil,w=q.groups.get('fir*').mesh.instanceColor,ratio=(c,i)=>c.getX(i)/c.getZ(i);
+     ok(ratio(k,0)>ratio(k,1)*1.1&&Math.abs(so.getX(0)-.6)<1e-6&&Math.abs(so.getY(1)-.4)<1e-6&&Array.from({length:9},(_,i)=>ratio(w,i)).every(v=>Math.abs(v-1)<.08),
+       'a tree leans to its ground\'s hue and stands in its colour, snow stays white')}
+    // (a building's own trees, the same as the forest's: "Check tree house")
+    {const PX=t.PX,m=PX.buildingModel({type:'treehouse',culture:'sylvan',people:'elf',seed:1,detail:2}),F=m.px.F,[own,ts]=t.Crowns3D.part(F),
+      hall=PX.buildingModel({type:'church',culture:'sylvan',people:'elf',seed:1,detail:2}),at=P=>[P[0],P[2],P[1]],mesh=t.Crowns3D.mesh(view,{},ts,[],at,false);
+     ok(ts.length>0&&own.length<F.length&&!own.some(f=>f.mat==='canopy')&&mesh.isInstancedMesh&&mesh.geometry.index.count>600&&!t.Crowns3D.part(hall.px.F)[0].some(f=>f.sm?.k==='crown'),
+       'a tree house stands in the forest\'s own trees ('+ts.length+'), none of the picture\'s flat crown left')
+    }
     const oak={sp:'oak',v:0},group=trees.groups.get('oak'),first=group.mesh.instanceMatrix.array.slice(0,16);
     const crown=new t.TreeModel3D('oak',false),start=crown.pos.length/3;
     crown.crown(0,0,0,1,1,3,5);
@@ -904,7 +921,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    }
    {const view={scene:new T3.Scene(),tex:()=>new T3.Texture(),veiled:m=>m},ground=new t.Ground3D(view),fog=t.CHEAT.noFog,Z=t.MAPZOOM,near=Z.near;
     const forest=['oak','spruce','dead'].map((sp,i)=>({tree:{sp,v:1},x:6+i,y:7,ay:20})),box={x:0,y:0,w:24,h:24};
-    ground.planes.set(1,{seen:true,rec:{fr:1},forest});
+    const box0={X:0,Y:0,w:24,h:24};ground.planes.set(1,{seen:true,rec:{fr:1},forest,R:box0,fill:t.Ground3D.fill(new Uint8Array([90,120,60,255]),1,1)});
     try{
       t.CHEAT.noFog=true;Z.near=t.VS;ground.forest(box,true);
       const groups=ground.trees.groups,nearby=[...groups.values()];

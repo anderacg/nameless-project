@@ -42,7 +42,7 @@ Kit.suite(({ok,info})=>{
    ok(want.every(x=>seen[x]),c+': the kit\'s parts all seen among them: '+want.filter(x=>!seen[x]).join(', ')+' missing; seen '+Object.keys(seen).join(', '));
    ok(sb.S>=sb.B*2&&sb.B>0,c+': the culture\'s shutters the windows\' main read, a flower box only an accent ('+(sb.S|0)+' windows with shutters alone, '+(sb.B|0)+' with a box too)')}
   // ---- the Clans', the Horde's and the elves' kit parts, each its own; their own windows, doors and bands kept (no other's kit)
-  {const SIGN={karn:/^WinKarn/,ashgor:/^(DoorAsh|WinAsh|BandAsh)/,sylvan:/^(WinLeaf|DoorLeaf)/},FORMS={karn:/^(gable|hip)$/,ashgor:/^(gable|hip|vault)$/,sylvan:/^(gable|hip|leaf)$/},
+  {const SIGN={karn:/^WinKarn/,ashgor:/^(DoorAsh|WinAsh|BandAsh)/,sylvan:/^(WinElf|DoorElf)/},FORMS={karn:/^(gable|hip)$/,ashgor:/^(gable|hip|vault)$/,sylvan:/^(gable|hip|leaf)$/},
      PART={karn:{crossGable:/(^|\.)xg$/,vent:/(^|\.)kv$/,leanTo:/(^|\.)ws$/},ashgor:{porch:/(^|\.)kp$/,store:/(^|\.)yw$/,rack:/(^|\.)kd/,trophy:/(^|\.)kt$/},
        sylvan:{wing:/(^|\.)xw$/,hedge:/(^|\.)kh\d+_\d+$/,tree:/(^|\.)ktt0$/,planter:/(^|\.)kp-?1$/,lantern:/(^|\.)kl$/}};
    for(const c of ['karn','ashgor','sylvan']){const seen={},bad=[];let own=0,n=0;

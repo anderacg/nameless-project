@@ -267,7 +267,9 @@ class Walls3D{
       if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f.source||f)&&D[i*4+3]&&(!Walls3D.turned(f.source||f)||Walls3D.other(f,D[i*4]<<16|D[i*4+1]<<8|D[i*4+2])))return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
     const cap=Fort3D.cap(faces);
     const body=Fort3D.batter(faces),parts=R.damage?R.damage.faces(body):Portal3D.faces(R,body);
-    const {geo,sheet}=facesMesh(parts,col,(P,f)=>{
+    // (its spire's needle, on its tip as the cap has it: gfx/yard3d.js)
+    const tip=cap&&parts.filter(f=>f.sm?.k==='needle').map(f=>({...f,rf:null,P:f.P.map(cap)}));
+    const {geo,sheet}=facesMesh(tip?.length?parts.filter(f=>f.sm?.k!=='needle').concat(Yard3D.faces({},tip,z=>z)):parts,col,(P,f)=>{
       const [x,y,z]=cap&&f.rf?cap(P):P;
       return [x/2,(z+(f.prio||0)*.002)/2,y/2]
     });
@@ -288,15 +290,23 @@ const tallOf=z=>{const K=WORLD3D.tall;return z<=0?z:Math.min(z,K.floor)*K.low+Ma
 //  windows twice as wide, two windows in one long band; its decals keep their size about their middles)
 function sideFace(f){const D=PX.MODEL_CAMERA.depth;if(D===1||!f.eu||Math.abs(f.eu[1])<.9||f.round||f.vo!=null||f.cls!=='wall'&&f.cls!=='roof'&&f.cls!=='lip')return f;
   return{...f,su:f.su/D,uo:(f.uo||0)/D,fw:f.fw/D,dec:f.dec&&f.dec.map(d=>({...d,u0:Math.round((d.u0+d.w/2)/D-d.w/2)}))}}
+// (a spire's face, f.tz [z, k]: k times as high over z here; the picture's cell has no room for it: engine/model.js loft)
+const loftZ=(tz,z)=>tz&&z>tz[0]?tz[0]+(z-tz[0])*tz[1]:z;
+function lofty(f){const t=f.tz;if(!t)return f;const e=f.ev&&[f.ev[0],f.ev[1],f.ev[2]*t[1]],l=e&&Math.hypot(...e)||1,at=([x,y,z])=>[x,y,loftZ(t,z)];
+  return{...f,P:f.P.map(at),O:f.O&&at(f.O),ev:e&&e.map(v=>v/l)}}
 // (modelMeshSteps: a step at a time, facesMeshSteps'; V.dress: with the dressing beside it (px.D: a hedge, a garden, a yard's tree),
 //  which the 2D map draws and the 3D view does not: gfx/stillbake.js)
 function modelMesh(...a){return PX.runSteps(modelMeshSteps(...a))}
-function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=(V.dress?F.concat(m.px.D||[]):F).filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(sideFace);
+function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=(V.dress?F.concat(m.px.D||[]):F).filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(f=>lofty(sideFace(f)));
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
   // (its round and slanted parts last, round and straight: gfx/rounds3d.js, at their true height already)
-  const laid=Build3D.faces(m,Yard3D.faces(m,detail.faces(m,faces),z=>up(z*q)/q),z=>up(z*q)/q),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
+  // (its spires as high as they are to stand: lofty)
+  // (its living trees apart: gfx/crowns3d.js; painted as the plan has them under V.dress)
+  const [own,trees,bushes]=V.dress?[detail.faces(m,faces),[],[]]:Crowns3D.part(detail.faces(m,faces));
+  const laid=Build3D.faces(m,Yard3D.faces(m,own,z=>up(z*q)/q),z=>up(z*q)/q),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
   mesh.userData.hearths=Build3D.hearthsOf(laid,at);// (its fires' beds: gfx/hearths.js burn)
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
+  if(trees.length||bushes.length)Crowns3D.stand(mesh,Crowns3D.mesh(V,U,trees,bushes,at,!!m.snow));
   return mesh}
 // (snow: how much lies on it whatever the weather, a house in the frost's)
 function buildingMesh(...a){return PX.runSteps(buildingMeshSteps(...a))}
@@ -305,14 +315,14 @@ function* buildingMeshSteps(V,faces,paint,at,U,snow=0){
   const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=new T.Mesh(geo,mat);
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
-function dropMesh(mesh){mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
+function dropMesh(mesh){const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
 /* (where picture px (px, py) of model m's picture is in the model: [x, ground, up] on the face it shows there (the nearest that
    shows one within r px, under it first: a flag by its pole's top), else on the ground. For what a picture marks on itself (its
    fire, its flag: gfx/structures.js siteCanvas) stood at its own place by its model) */
 function modelPoint(m,px,py,r=3){const off=modelOffset(m),I=m.px,N=m.cell;if(!off)return null;const [ex,ey]=off,a=px-ex,b=py-ey;
   for(let d=0;d<=r;d++)for(let j=d;j>=-d;j--)for(let i=-d;i<=d;i++){if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;const X=Math.floor(px)+i,Y=Math.floor(py)+j;if(X<0||Y<0||X>=N||Y>=N)continue;
     const f=I.F[I.fi[Y*N+X]];if(!f||!f.P||f.P.length<3)continue;const [p,q,s]=f.P,u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[s[0]-p[0],s[1]-p[1],s[2]-p[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dn=n[1]+n[2];
-    if(Math.abs(dn)<1e-6)continue;const up=(n[1]*(p[1]-b)+n[2]*p[2]-n[0]*(a-p[0]))/dn;return[a,up+b,Math.max(0,up)]}
+    if(Math.abs(dn)<1e-6)continue;const up=(n[1]*(p[1]-b)+n[2]*p[2]-n[0]*(a-p[0]))/dn;return[a,up+b,loftZ(f.tz,Math.max(0,up))]}
   return[a,b,0]}
 // (the same for a picture s model px a px, from its picture's corner: [east, up, south] px of the picture)
 function modelSpot(m,px,py,s){const Q=modelPoint(m,px*s,py*s,3*s),[ex,ey]=modelOffset(m),D=PX.MODEL_CAMERA.depth,N=m.cell;return[(ex+Q[0])/s,Q[2]/s,(N-(N-ey)/D+Q[1]/D)/s]}
@@ -328,14 +338,14 @@ class Stood3D{
   // (picture cv's model: {m, geo, mat, ox, oz, s, n}: its mesh's parts, its corner's place by its picture's, its px a picture px;
   //  null where it has no faces, undefined while it waits its turn)
   proto(cv){let p=this.protos.get(cv);if(p)return p;if(this.none.has(cv))return null;if(this.made>=WORLD3D.stood.make)return undefined;this.made++;let m=null,M=null;try{m=cv.mk(2);M=modelMesh(this.V,m,0,0,cv.width,undefined,Site3D)}catch(e){}
-    if(!M){this.none.add(cv);return null}p={m,geo:M.geometry,mat:M.material,ox:M.position.x,oz:M.position.z,s:m.cell/cv.width,n:0,spots:new Map(),wins:M.userData.wins};this.protos.set(cv,p);return p}
+    if(!M){this.none.add(cv);return null}p={m,geo:M.geometry,mat:M.material,ox:M.position.x,oz:M.position.z,s:m.cell/cv.width,crown:M.userData.crown,n:0,spots:new Map(),wins:M.userData.wins};this.protos.set(cv,p);return p}
   at(cv,x,y,k){return this.list.find(o=>o.cv===cv&&o.k===k&&Math.abs(o.x-x)<1.5&&Math.abs(o.y-y)<1.5)}
   // (is picture cv's model standing with its corner at map px (x, y): drawn the frame before)
   has(cv,x,y,k){const o=this.at(cv,x,y,k);return !!o&&o.t>=this.tick-1}
   // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
   //  cleared site's half): true once it stands, its picture not to be drawn then)
   put(cv,x,y,k,up,a=1,rise=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
-    if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
+    if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);if(p.crown)mesh.add(Crowns3D.copy(p.crown));this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
     o.t=this.tick;o.mesh.visible=true;o.mesh.scale.y=k*rise;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
     o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null
@@ -343,7 +353,7 @@ class Stood3D{
   spot(cv,px,py){const p=this.protos.get(cv);if(!p)return null;const key=px+','+py;let q=p.spots.get(key);
     if(!q){q=modelSpot(p.m,px,py,p.s);p.spots.set(key,q)}return q}
   end(){const K=WORLD3D.stood.keep;this.list=this.list.filter(o=>{if(o.t===this.tick)return true;o.mesh.visible=false;if(this.tick-o.t<K)return true;this.V.scene.remove(o.mesh);if(--o.p.n<=0)this.free(o.cv);return false})}
-  free(cv){const p=this.protos.get(cv);if(!p)return;p.geo.dispose();p.mat.map?.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose();p.dim?.dispose();this.protos.delete(cv)}
+  free(cv){const p=this.protos.get(cv);if(!p)return;p.geo.dispose();p.crown?.geometry.dispose();p.mat.map?.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose();p.dim?.dispose();this.protos.delete(cv)}
   night(a){for(const p of this.protos.values())if(p.mat.emissiveMap)p.mat.emissiveIntensity=a*WORLD3D.light.glow}
   // (the windows of those standing this frame, in your sight, as lamps: windowLamps)
   lamps(out,n,a){for(const o of this.list){const w=o.p.wins,h=o.cv.width*o.k/2;if(o.t!==this.tick||!w.length||!inSight(o.x+h,o.y+h))continue;n=windowLamps(out,n,w,o.mesh.position,o.k,a,o.x*31+o.y)}return n}

@@ -111,13 +111,13 @@ const EXPECT={
  //  recorded the same day, on purpose, here and in every culture's block: the owner, "also please add the tent variety": each tent
  //  varies by its seed (its size, its door, a porch, bands, a store yurt, gear before it), and three styles more)
  camp_ridge:'9e2dad29', camp_bell:'fb3b8c81', camp_tepee:'0fc54ad5', camp_yurt:'5b6d09af', camp_pavilion:'28c02d94', camp_leanto:'42179eac', camp_pup:'b5f5a085',camp_marquee:'313b738a',camp_porch:'b39d8f48',camp_hut:'d4c46cfd', camp_barrels:'cec81734', camp_crates:'84e17250', camp_sacks:'5febf2a9', camp_logs:'b16ade54', camp_wagon:'9391e40d', camp_cart:'8ac8a896', camp_stall:'0c1ad435', camp_shrine:'07407116', camp_rack:'a3051e89', camp_mound:'0d7d2e27',
- cottage:'a5022f94',townhouse:'8a6f52bc',fisherhut:'e1adb44d',chapel:'0847f206',stall:'053e7f69',tower:'4c5f600d',yurt:'7517b405',
- longhouse:'cfad1e45',tavern:'cac1fe20',smithy:'2fb85f0e',church:'e1a690e1',barn:'eeff4544',granary:'b1f3646c',windmill:'8888ce25',
- watermill:'c5abe84a',warehouse:'ad9f7f5f',gatehouse:'a9795e16',hidehall:'edabac6e',watchtower:'b03cd757',treehouse:'2ffe961f',
- elfhall:'d6aa4907',spire:'ea2fa251',stonehall:'6a0395fe',forge:'fd4da92d',keep:'81e2dae3',citadel:'50340137',well:'aac3269f',firepit:'4dfdc935',
- tent:'c48a3be5',wagon:'35128b10',minehead:'2ae3ee18',lumbershed:'d5547283',crane:'6bf08366',village:'53b68767',signpost:'fd1436d2',
- cart:'8bad0a8a',haystack:'562c7dd6',woodpile:'d9385d53',fence:'4ccfec38',crates:'753d393b',barrels:'e2b5f4f3',chiefyurt:'441d0fb5',
- warcamp:'56cd5fce',horselines:'299f3e58',ruins:'8c7a0a62',shrine:'4c19edc0',cave:'707d29c6',crypt:'b46b1d8d',lairhole:'04553797','cluster:row':'4dd61771',
+ cottage:'820fb0a3',townhouse:'6efa313d',fisherhut:'85f1a8b4',chapel:'c6a4f1d0',stall:'d1c02366',tower:'7022a17a',yurt:'a0bf30b0',
+ longhouse:'b4adfb5a',tavern:'f26cf94e',smithy:'44bde52c',church:'b794af07',barn:'a21fab23',granary:'80084c10',windmill:'515f1fd9',
+ watermill:'2790aee1',warehouse:'7db1de14',gatehouse:'1cfcb709',hidehall:'1a927e6f',watchtower:'0eaa4573',treehouse:'e29cc6e1',
+ elfhall:'8962b389',spire:'14110cdb',stonehall:'e7100b82',forge:'560ed137',keep:'7ada0a0b',citadel:'cf194e49',well:'29170608',firepit:'4dfdc935',
+ tent:'0d331115',wagon:'35128b10',minehead:'b0540fc9',lumbershed:'2fd96fae',crane:'bc4cd246',village:'87b19622',signpost:'fd1436d2',
+ cart:'8bad0a8a',haystack:'562c7dd6',woodpile:'d9385d53',fence:'4ccfec38',crates:'753d393b',barrels:'e2b5f4f3',chiefyurt:'8c265cec',
+ warcamp:'477f812d',horselines:'4a8851ed',ruins:'d365d21f',shrine:'035a1194',cave:'707d29c6',crypt:'f6dd49b0',lairhole:'04553797','cluster:row':'4dd61771',
  'cluster:yard':'debf68d4','cluster:farmstead':'59359af0','cluster:smithy':'7505e870','cluster:inn':'44639446',
  'cluster:chapel':'7d98cebb','cluster:market':'679022e7','cluster:mill':'e5755a7d','cluster:lumber':'faf50e59',
  'cluster:mine':'4e87ed22','cluster:quarry':'57818b5d','cluster:fishery':'d4d1564e','cluster:pasture':'8105d3f2',
@@ -168,6 +168,9 @@ const EXPECT={
 // (2026-12-24, on purpose: the owner, "Please fix this", at the board before a village hall's door: the Vale's and the League's village
 //  marker stands on the green, clear of the door (build-vale.js village): vale and league village and the general block's village
 //  re-recorded; every other value held)
+// (2026-12-24, on purpose: the owner, "Can you redesign the elves buildings?" (doc/BUILDINGS_DESIGN.md 2.6): the sylvan block, every
+//  building and cluster the elves build, and the general block's types, each of which has an elf's among its peoples; the general
+//  block's clusters (humans') and every other culture's block held)
 const EXPECT_CULTURE={
  // vale (build-vale.js)
  vale:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'51c90a4b',townhouse:'2c28e4ec',fisherhut:'27934d6c',chapel:'df24800d',stall:'79ec8928',tower:'ca2f0ec4',
@@ -223,17 +226,17 @@ const EXPECT_CULTURE={
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
  // sylvan (build-sylvan.js). 2026-12-13, elfhall and village re-recorded: no hedge in the desert (the owner: "Dont let them spawn
  // in desert"), the elfhall's desert houses a palm or a lantern beside them, the fortified village's desert ring a low adobe wall
- sylvan:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'6805b708',townhouse:'c6fee01e',fisherhut:'d4767664',chapel:'f19d66ba',stall:'429679a2',tower:'78c5a9d5',
-  longhouse:'6dc4b27e',tavern:'2f69d7b9',smithy:'0736e355',church:'8ce25b2a',barn:'437ba212',granary:'09f49bcb',windmill:'0c5cd19a',
-  watermill:'c6c8094e',warehouse:'ead8c106',gatehouse:'32cddb31',treehouse:'86cd7d89',elfhall:'fd0fe305',spire:'67c33428',
-  keep:'9aa83b72',citadel:'4a579d85',well:'ce07d8d3',firepit:'0a002a6b',tent:'a176abf9',wagon:'cfc60c62',minehead:'5cbebaa9',lumbershed:'e4135103',
-  crane:'6f0cd7ef',village:'c936e1e1',signpost:'12fffc9c',cart:'f691810a',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',
-  crates:'b74cafea',barrels:'24824d32',ruins:'7696af79',shrine:'b231e913',cave:'14ac40a6',crypt:'3e2b8840',lairhole:'82342164','cluster:row':'da41b5cf',
-  'cluster:yard':'926889c7','cluster:farmstead':'c4bcc355','cluster:smithy':'5663e7d9','cluster:inn':'9c906ceb',
-  'cluster:chapel':'555d9ebd','cluster:market':'f5f9a19c','cluster:mill':'5c33cf08','cluster:lumber':'0b18098a',
-  'cluster:mine':'df799c0a','cluster:quarry':'4290061b','cluster:fishery':'0c741c0d','cluster:pasture':'2f8aabcd',
-  'cluster:brewery':'134aa8d7','cluster:granary':'4fe6d40d','cluster:workshop':'3607eb9e','cluster:quarter':'65ec08cd',
-  'cluster:camp':'307194b4','cluster:hideout':'38b30ff5','cluster:travelers':'e18e9f60','cluster:townhall':'d10ea1cb','cluster:fort':'14592f69',
+ sylvan:{camp_ridge:'33ecb29d', camp_bell:'169a1df0', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'6687eef9',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'70b6e715',townhouse:'34f9d620',fisherhut:'445ce50e',chapel:'cd8c99d5',stall:'0d5b3867',tower:'291d50c4',
+  longhouse:'d39e4ef6',tavern:'eb8d74c4',smithy:'7cb362cf',church:'f11f9822',barn:'0db56f76',granary:'4d104f38',windmill:'efb2f558',
+  watermill:'9858d97c',warehouse:'2327707f',gatehouse:'b59b64ee',treehouse:'5401d985',elfhall:'65cc7437',spire:'c3e8c6bd',
+  keep:'970b0631',citadel:'fffaca2c',well:'b5e97cc5',firepit:'0a002a6b',tent:'96b793b9',wagon:'cfc60c62',minehead:'d29680e6',lumbershed:'53f021bb',
+  crane:'c463d5b3',village:'7f50749c',signpost:'b8e4f1cb',cart:'f691810a',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',
+  crates:'b74cafea',barrels:'24824d32',ruins:'ce55bd49',shrine:'6fe2b930',cave:'14ac40a6',crypt:'2a513c44',lairhole:'82342164','cluster:row':'61ffd454',
+  'cluster:yard':'00a26861','cluster:farmstead':'987d69e1','cluster:smithy':'46699d19','cluster:inn':'7cf56ce0',
+  'cluster:chapel':'58a6964f','cluster:market':'d6c3267c','cluster:mill':'57121ba3','cluster:lumber':'b8ca9cad',
+  'cluster:mine':'fc1c5388','cluster:quarry':'34ed5da0','cluster:fishery':'3f1e7b09','cluster:pasture':'7e22df2a',
+  'cluster:brewery':'49b00a35','cluster:granary':'058191a0','cluster:workshop':'56b526c5','cluster:quarter':'2e9e6ac5',
+  'cluster:camp':'e6d66298','cluster:hideout':'30fb4490','cluster:travelers':'9bdc6605','cluster:townhall':'02ba3887','cluster:fort':'50ccf4bf',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'acda7164'}
 };
 try{
@@ -312,19 +315,20 @@ try{
   ok(!b.length&&r.households>=6&&q.households>r.households*3,'the households: each building\'s from the table, a house at least 2 (a cottage 2, a townhouse 3, a longhouse 4); a town row '+r.households+', a quarter '+q.households+(b.length?': '+b.join(', '):''))}
  // the peoples' roofs, the same whoever holds the place
  // (a culture's other colours of its roof, its own materials of the roof's texture (the Horde's hides by look, B2): that roof)
- {const R={human:['tile','thatch'],dwarf:['slate'],elf:['leaf'],orc:['hide']},TEXOF=PX.MODEL_EXTRA.textures||{},b=[];
+ {const R={human:['tile','thatch'],dwarf:['slate'],elf:['leaf','copper'],orc:['hide']},TEXOF=PX.MODEL_EXTRA.textures||{},b=[];
   for(const people of P)for(const type of ['cottage','townhouse','tavern','church','keep','village']){const s=PX.buildingModelSpec({type,people,seed:1,fort:1});
-   const mats=s.parts.filter(p=>p.k==='roof'&&!p.keep&&!/canvas|awning|linen/.test(p.mat)&&p.form!=='flat').map(p=>p.mat).concat(s.parts.filter(p=>p.k==='tower'&&!p.free&&p.roof&&p.roof.form==='cone').map(p=>p.roof.mat));// (not the detail kit's hedges of bushes: free)
+   const mats=s.parts.filter(p=>p.k==='roof'&&!p.keep&&!/canvas|awning|linen/.test(p.mat)&&p.form!=='flat').map(p=>p.mat).concat(s.parts.filter(p=>p.k==='tower'&&!p.free&&p.roof&&p.roof.form==='cone'&&p.roof.mat!=='blossom').map(p=>p.roof.mat));// (not the detail kit's hedges of bushes: free; nor the crown of a living tree: blossom)
    if(!mats.length||mats.some(m=>!R[people].includes(TEXOF[m]||m)))b.push(people+' '+type+' '+mats.join('/'))}
-  ok(!b.length,'each people its own roof: humans tile (thatch in the country), dwarves slate, elves leaf, orcs hide'+(b.length?': '+b.slice(0,6).join(', '):''))}
+  ok(!b.length,'each people its own roof: humans tile (thatch in the country), dwarves slate, elves copper gone green (a hut of leaves), orcs hide'+(b.length?': '+b.slice(0,6).join(', '):''))}
  // (W5) the elves' hall without trees, in their own language: no tree's parts (a crown of leaves, a trunk) in its plan or its picture,
- // whoever holds it; the elves' a leaf roof, pale living wood and moon lavender in every facing, an arched door
+ // whoever holds it; the elves' a swept roof of green copper, dressed pale stone and gold in every facing, a carved arched door (2026-12-24,
+ // the owner: "redesign the elves buildings": it was leaves, living wood and lavender)
  {const b=[],MAT=PX.MODEL_MAT;for(const people of P)for(const seed of [1,2]){const s=PX.buildingModelSpec({type:'elfhall',people,seed}),mats=s.parts.flatMap(p=>[p.wall,p.topMat,p.roof&&p.roof.mat]);
    if(s.parts.some(p=>p.rough||p.wall==='log')||mats.some(m=>m==='canopy'||m==='autumn'))b.push(people+'/'+seed+' plan');
-   if(people==='elf'&&(!s.parts.some(p=>p.k==='roof'&&p.form==='leaf')||!s.decals.some(d=>d.kind==='DoorLeaf')))b.push('elf/'+seed+' its roof and door');
+   if(people==='elf'&&(!s.parts.some(p=>p.k==='roof'&&p.form==='leaf')||!s.decals.some(d=>/^DoorElf/.test(d.kind))))b.push('elf/'+seed+' its roof and door');
    for(const yaw of PX.MODEL_YAWS){const m=PX.buildingModel({type:'elfhall',people,seed,yaw}),N=m.cell,seen=new Set();for(let i=0;i<N*N;i++)if(m.mask[i]===1)seen.add(MAT[m.px.m[i]]);
-     if(seen.has('canopy')||seen.has('autumn'))b.push(people+'/'+seed+'/'+yaw+' a crown');if(people==='elf'&&!['leaf','elfwood','moon'].every(k=>seen.has(k)))b.push('elf/'+seed+'/'+yaw+' '+[...seen].join('/'))}}
-  ok(!b.length,'the elves\' hall stands without trees (no crown or trunk in its plan or picture), in the elves\' language: a leaf roof, pale living wood and moon lavender in every facing, an arched door'+(b.length?': '+b.slice(0,6).join(', '):''))}
+     if(seen.has('canopy')||seen.has('autumn'))b.push(people+'/'+seed+'/'+yaw+' a crown');if(people==='elf'&&!['verdigris','sylvanStone','gold'].every(k=>seen.has(k)))b.push('elf/'+seed+'/'+yaw+' '+[...seen].join('/'))}}
+  ok(!b.length,'the elves\' hall stands without trees (no crown or trunk in its plan or picture), in the elves\' language: a swept roof of green copper, pale stone and gold in every facing, a carved arched door'+(b.length?': '+b.slice(0,6).join(', '):''))}
  // clusters and camps: turned whole, at near full scale and the same in every facing, their buildings each a kind, a role, a door
  {bad.edge=[];bad.rim=[];bad.cell=[];const bc=[],sc=[],tu=[];let nc=0;for(const kind of PX.CLUSTER_MODELS)for(const people of ['human','orc']){const ss=new Set();for(const yaw of PX.MODEL_YAWS){const b=PX.clusterModel({kind,people,seed:2,yaw}),B=b.buildings||[],id=kind+'/'+yaw+'/'+people;nc++;
     look(b,id,PX.MODEL_SIZES.clusters[kind]);if(!b.role||!B.length||B.some(d=>!d.kind||!d.role||!(d.area>0)||!d.door))bc.push(id+' ('+B.length+')');if(Math.min(b.scale.u,b.scale.v)<.85||b.scale.z<.8)sc.push(id+' '+[b.scale.u,b.scale.v,b.scale.z].join('/'));ss.add([b.scale.u,b.scale.v,b.scale.z].join())}

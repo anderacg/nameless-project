@@ -108,7 +108,7 @@ const Stills={
   // (the scene they stand in, a px of it a px of the sheet: heights and the ground as the painted ones show them)
   scene(V){
     if(this.kit?.V===V)return this.kit;const T=THREE,a=Math.atan(BAKE_TAN),W=V.W/2,H=V.H/2,h=H*Math.cos(a),cam=new T.OrthographicCamera(-W,W,h,-h,1,4000);
-    cam.position.set(0,H+Math.sin(a)*2000,Math.cos(a)*2000);cam.lookAt(0,H,0);cam.updateMatrixWorld(true);return this.kit={V,cam,scene:new T.Scene(),mats:new Map(),leaves:View3D.prototype.tex(PropArt3D.sheet())}
+    cam.position.set(0,H+Math.sin(a)*2000,Math.cos(a)*2000);cam.lookAt(0,H,0);cam.updateMatrixWorld(true);return this.kit={V,cam,scene:new T.Scene(),mats:new Map(),leaves:View3D.prototype.tex(TreeArt3D.sheet())}
   },
   // (the material of the i-th on the sheet: a tree's (plant) or a building's)
   mat(i,plant){
@@ -148,8 +148,8 @@ onWorld(()=>{for(const j of Stills.want.values())j.free();Stills.want.clear();St
 /* the shader: a face's own colours (its sheet's; a tree's by its corners' too) in the table's light, in the screen's colours; how near
    it is in the alpha (cut) */
 const STILL_GLSL={
-  vert:()=>{const [k,a,b]=STILL_BAKE.trees.low,f=v=>v.toFixed(3);return 'uniform float tall;varying vec2 vU;varying vec3 vN,vK,vW;varying float vD;void main(){vU=uv;vN=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;vK=vec3(1.);\n#ifdef PLANT\nvK=color*mix('+f(k**2.2)+',1.,smoothstep('+f(a)+','+f(b)+',position.y/tall))*vec3('+STILL_BAKE.trees.hue.map(v=>f(v**2.2))+');\n#endif\n'+
-    'vW=(modelMatrix*vec4(position,1.)).xyz;vec4 p=modelViewMatrix*vec4(position,1.);vD=p.z-modelViewMatrix[3].z;gl_Position=projectionMatrix*p;}'},
+  vert:()=>{const [k,a,b]=STILL_BAKE.trees.low,f=v=>v.toFixed(3);return 'uniform float tall;\n#ifdef PLANT\nattribute vec2 leafy;\n#endif\nvarying vec2 vU;varying vec3 vN,vK,vW;varying float vD;void main(){vU=uv;vN=(vec4(normalMatrix*normal,0.)*viewMatrix).xyz;vK=vec3(1.);\n#ifdef PLANT\nvK=color*mix('+f(k**2.2)+',1.,smoothstep('+f(a)+','+f(b)+',position.y/tall))*vec3('+STILL_BAKE.trees.hue.map(v=>f(v**2.2))+');\n#endif\n'+
+    'vW=(modelMatrix*vec4(position,1.)).xyz;vec4 p=modelViewMatrix*vec4(position,1.);vD=p.z-modelViewMatrix[3].z;gl_Position=projectionMatrix*p;\n#ifdef PLANT\nif(leafy.y>.99)gl_Position=vec4(2.,2.,2.,1.);\n#endif\n}'},
   frag:()=>'uniform sampler2D map,wm;uniform float hasWm,snow,tint,rich;uniform vec4 glass;uniform vec2 lie;uniform vec3 white,cold,sun;uniform vec4 lit;varying vec2 vU;varying vec3 vN,vK,vW;varying float vD;\n'+
     'float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n'+
     'void main(){vec4 t=texture2D(map,vU);if(t.a<.5)discard;vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;vec3 c=pow(t.rgb*vK,vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,rich)*tint;\n'+

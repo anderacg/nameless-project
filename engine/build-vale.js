@@ -46,9 +46,9 @@
     for(const u of [u0,u1-1.5])Q.box(n+'p'+u,[u,u+1.5],[v+dp-1.5,v+dp],[0,z],'timber',{top:true})};
   // a water jar of fired clay; a palm (its trunk, a ragged crown); a grain stack (a sheaf cone); a fruit tree (orchards)
   const jar=(Q,n,u,v)=>Q.round(n,[u,v],1.3,[0,3],'valeClay',{form:'lid',mat:'dark'});
-  const palm=(Q,n,u,v,h,rs)=>{Q.round(n+'t',[u,v],1,[0,h],'log',null);Q.round(n+'c',[u,v],4.5,[h,h+1],'canopy',{form:'cone',rise:2,mat:'canopy',o:1,lip:0},{rough:.7,rs})};
+  const palm=(Q,n,u,v,h,rs)=>{const sm={k:'crown',sp:'palm'};Q.round(n+'t',[u,v],1,[0,h],'log',null,{sm});Q.round(n+'c',[u,v],4.5,[h,h+1],'canopy',{form:'cone',rise:2,mat:'canopy',o:1,lip:0},{rough:.7,rs,sm})};
   const stack=(Q,n,u,v,r)=>Q.round(n,[u,v],r||2.5,[0,3],'thatch',{form:'cone',rise:4,mat:'thatch',o:0});
-  const tree=(Q,n,u,v,rs)=>{Q.round(n+'t',[u,v],1,[0,4],'log',null);Q.round(n+'c',[u,v],3.2,[4,6],'canopy',{form:'cone',rise:3,mat:'canopy',o:0,lip:0},{rough:.5,rs})};
+  const tree=(Q,n,u,v,rs)=>{const sm={k:'crown',sp:'apple'};Q.round(n+'t',[u,v],1,[0,4],'log',null,{sm});Q.round(n+'c',[u,v],3.2,[4,6],'canopy',{form:'cone',rise:3,mat:'canopy',o:0,lip:0},{rough:.5,rs,sm})};
   // a raised grain bin: a planked bin on four posts under a little pyramid of the roof, its hatch
   const bin=(Q,n,u,v,mat)=>{for(const [a,b] of [[-3.5,-3.5],[2,-3.5],[-3.5,2],[2,2]])Q.box(n+'l'+a+b,[u+a,u+a+1.5],[v+b,v+b+1.5],[0,4],'timber',{top:true});
     Q.box(n,[u-3.5,u+3.5],[v-3.5,v+3.5],[4,10],'plank',{frame:'timber'});Q.roof(n,'hip','u',4,mat,{o:1});Q.dec(n+'.S','Hatch',.5,1)};

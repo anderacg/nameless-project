@@ -2,9 +2,11 @@
 
 // One 32 px house plot, with the street at +y. Stock, furnishings and walls share one texture sheet.
 class Shop3D extends Site3D{
-  static roofs={vale:0xa94b32,karn:0x535c73,league:0x397078,sylvan:0x237962,ashgor:0x905337};
+  static roofs={vale:0xa94b32,karn:0x535c73,league:0x397078,sylvan:0x6ab39d,ashgor:0x905337};
   static colors={oak:0x885034,cut:0xcc9456,beam:0x54332b,iron:0x403844,blade:0xbcc6cf,brass:0xebb853,
     glass:0xe9aa5c,dark:0x2c2326,straw:0xdfab56,white:0xf4e4ba,red:0xbb3927,dirt:0x96724d};
+  // The elves' own: dressed pale stone where others have posts and plaster, living wood, copper gone green (engine/build-sylvan.js).
+  static elf={oak:0xcdbf9c,cut:0xe6dcc0,beam:0xb9b4a4,base:0x8f8c82,stone:0xd6d3c8,plaster:0xe6e3d9};
   constructor(t,l,live){
     super(l,[]);
     this.tier=t.T.fort?2:t.T.rural?0:1;
@@ -14,6 +16,8 @@ class Shop3D extends Site3D{
     this.colors={...Shop3D.colors,cloth:parseInt(this.col.slice(1),16),
       roof:Shop3D.roofs[cul]||Shop3D.roofs.vale,base:0x74675c,stone:cul==='karn'?0x78737a:0xad9e87,
       plaster:cul==='sylvan'?0xe0d6ac:0xdab580,ink:parseInt(devInk(this.col).D[0].slice(1),16)};
+    this.elf=cul==='sylvan';
+    if(this.elf)Object.assign(this.colors,Shop3D.elf);
     const angle=(l.yaw||0)*Math.PI/4;
     this.c=Math.round(Math.cos(angle));this.s=Math.round(Math.sin(angle))
   }
@@ -22,7 +26,11 @@ class Shop3D extends Site3D{
   paint(f,u,v){
     const m=f.mat,col=this.colors[m],x=Math.floor(u/2),y=Math.floor(v/2);
     let k=.95+.09*hs(x,y,this.seed);
-    if(m==='stone'||m==='roof'){
+    if(m==='roof'&&this.elf){
+      const i=Math.floor(u/8),e=u-8*i;
+      k*=.86+.22*hs(i,Math.floor(v/13),this.seed);
+      k*=e<1.3?1.32:e>6.9?.74:1
+    }else if(m==='stone'||m==='roof'){
       const row=Math.floor(v/4),step=m==='stone'?9:5,i=Math.floor((u+row*step*.5)/step);
       k*=.83+.31*hs(i,row,this.seed);
       if(Math.floor(v)%4===0||Math.floor(u+row*step*.5)%step===0)k*=m==='stone'?.72:.8
@@ -59,7 +67,15 @@ class Shop3D extends Site3D{
       this.face([[x,-14.7,h-.4],[x,2.7,h-.4],[x,-6,h+rise]],'oak');
       this.box(x-.41,x+.41,-6.4,-5.6,h-.15,h+rise-.1,'beam')
     }
-    this.box(left-.36,right+.36,-6.47,-5.53,h+rise-.3,h+rise+.54,'cut')
+    this.box(left-.36,right+.36,-6.47,-5.53,h+rise-.3,h+rise+.54,'cut');
+    if(this.elf)for(const x of [left,right])this.needle(x,-6,h+rise+.5)
+  }
+  needle(x,y,h){
+    const ring=(r,z)=>Array.from({length:5},(_,i)=>[x+r*Math.cos(i*1.257),y+r*Math.sin(i*1.257),z]);
+    const rings=[[.5,h],[.68,h+.8],[.24,h+1.7],[.36,h+2.2],[.03,h+5.4]].map(r=>ring(...r));
+    for(let j=1;j<rings.length;j++)for(let i=0;i<5;i++){
+      const k=(i+1)%5;this.face([rings[j-1][i],rings[j-1][k],rings[j][k],rings[j][i]],'brass')
+    }
   }
   banner(x,y,h,w,d,side=1){
     const r=w/2;

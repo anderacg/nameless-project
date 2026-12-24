@@ -73,6 +73,9 @@
 //   eave tips, its ridge swept up to its ends, its verges of r.vmat, each slope a great leaf's veins) and a tower's leaf cone
 //   (roof.leaf: the same arch round, its leaves in rows); materials moon (lavender), elfwood (pale living wood) and bark; decals
 //   DoorLeaf (a pointed arch door), WinLeaf, WinRound (moon glass, a warm glint), LampLeaf (a lantern), Banner.
+// The elves' buildings again (2026-12-24, the owner: "Can you redesign the elves buildings?"): a leaf roof's or a cone's line (prof:
+//   'sweep' | 'spire' | 'dome', LEAF_PROF), a gilded needle on it (needle, its px nh, its mat nmat), tall: that many times as high
+//   in the 3D view, whose sky has no cell to fit; a round part of n sides; textures copper (standing seams) and ashlar (dressed stone).
 (function(PX){
   const NAVY='#1a1c26',R2=Math.SQRT2;
   const hx=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
@@ -188,7 +191,7 @@
       // along the arch at each end (r.vmat: a board of that). Its facets keep their texture in step (uo along and ul its length, vo up
       // from the eave; arc the eave to the ridge)
       const m=6,hw=(B1-B0)/2,S=G.Z(r.sweep==null?2:r.sweep),Am=(A0+A1)/2,La=(A1-A0)/2+ov,sw=a=>S*((a-Am)/La)*((a-Am)/La),pt=(a,[b,h])=>P(a,Bm+b,zt+h+sw(a)*h/R);
-      const half=leafArch(R,hw,hw+o,r.curl==null?1:r.curl),pr=half.slice(1).reverse().map(([b,h])=>[-b,h]).concat(half),r0=half.length-1,N=pr.length-1,h1=half[LEAF_N][1];
+      const i0=F.length,half=leafArch(R,hw,hw+o,r.curl==null?1:r.curl,r.prof),pr=half.slice(1).reverse().map(([b,h])=>[-b,h]).concat(half),r0=half.length-1,N=pr.length-1,h1=half[half.wall][1];
       const as=Array.from({length:m+1},(_,k)=>A0-ov+(A1-A0+2*ov)*k/m),dst=(p,q)=>Math.hypot(...sub(p,q)),L=pr.map((q,j)=>j?dst(pt(Am,q),pt(Am,pr[j-1])):0),sum=(i,j)=>L.slice(i,j).reduce((x,y)=>x+y,0);
       const arc=sum(2,r0+1),up=j=>j<r0?sum(2,j+1):sum(j+2,N);
       for(let j=0;j<N;j++){let uo=0;const lo=j<r0?pr[j]:pr[j+1],ul=as.slice(1).reduce((x,a,k)=>x+dst(pt(a,lo),pt(as[k],lo)),0)/G.step;for(let k=0;k<m;k++){const O=pt(as[k],lo),E=pt(as[k+1],lo),pts=[pt(as[k],pr[j]),pt(as[k+1],pr[j]),pt(as[k+1],pr[j+1]),pt(as[k],pr[j+1])];
@@ -204,7 +207,9 @@
       const aw=[A0,...as.filter(a=>a>A0+.01&&a<A1-.01),A1];
       for(const [b,s] of [[-hw,'b0'],[hw,'b1']])for(let k=0;k+1<aw.length;k++)face(F,[P(aw[k],Bm+b,zt),P(aw[k+1],Bm+b,zt),pt(aw[k+1],[b,h1]),pt(aw[k],[b,h1])],
         Object.assign({},wallOf(s),{out:D(0,s==='b0'?-1:1),gable:true}));
-      return}
+      // (r.needle: a gilded needle on its ridge's ends ('b' both, 'f' the front's or the east's alone))
+      if(r.needle)for(const a of r.needle==='b'?[as[0]+1,as[m]-1]:[as[m]-1]){const q=P(a,Bm,zt+R+S);needle(F,q[0],q[1],q[2],bp.name,r)}
+      loft(F,i0,zt,r.tall);return}
     const hip=r.form==='hip',ins=hip?Math.min((B1-B0)/2+o,(A1-A0)/2+o):0;
     // the two long slopes (b1 toward the front, b0 away), the ends (gable walls or hips), the lips along every edge
     const f0=P(A0-ov,B1+o,zt),f1=P(A1+ov,B1+o,zt),k0=P(A1+ov,B0-o,zt),k1=P(A0-ov,B0-o,zt),r0=P(A0-ov+ins,Bm,zt+R),r1=P(A1+ov-ins,Bm,zt+R);
@@ -217,11 +222,17 @@
       if(e)for(const [a,s] of [[A0-ov,-1],[A1+ov,1]])for(const bb of [B1+o,B0-o]){const lo=P(a,bb,zt),hi=P(a,Bm,zt+R);
         face(F,[sub(lo,[0,0,e]),sub(hi,[0,0,e]),hi,lo],Object.assign({cls:'lip',out:D(s,0),O:lo,eu:nrm(sub(hi,lo)),su:1,ev:[0,0,1],prio:3},sd))}}
   }
+  // a roof's needle, its foot at (x, y, z): a slim gilded box in the picture, turned thin and tall in the 3D view (sm: gfx/yard3d.js)
+  function needle(F,x,y,z,n,r){const i0=F.length;box(F,{W:(u,v,w)=>[u,v,w],dir:(a,b)=>[a,b,0],step:1,sc:{u:1,v:1,z:1,o:1},Z:v=>v},{name:n+'.nd',wall:r.nmat||'gold',top:true,fine:true},{U0:x-1,U1:x+1,V0:y-1,V1:y+1,Z0:z-1,Z1:z+(r.nh||3)});const sm={k:'needle'};for(let i=i0;i<F.length;i++)Object.assign(F[i],{sm,rf:r})}
+  // (faces from i0 on stand k times as high over height z in the 3D view, whose sky has no picture's edge: gfx/buildings3d.js lofty)
+  const loft=(F,i0,z,k)=>{if(k)for(let i=i0;i<F.length;i++)F[i].tz=[z,k]};
   // (W5) the leaf roof's profile (a ridge's or a cone's), from its ridge (b 0, height R) out: a pointed arch over the walls (to hw; a
   // little full), then flatter over the overhang to the eave (W, height 0), its tip curled out and up by cu: [[b, h], ...]; LEAF_N
-  // facets over the walls
-  const LEAF_N=3,leafArch=(R,hw,W,cu)=>{const h1=W>hw+.01?Math.min(R*.25,(W-hw)*.7):0,out=[];
-    for(let i=0;i<=LEAF_N;i++){const t=i/LEAF_N;out.push([hw*t,h1+(R-h1)*(.85*(1-t)+.15*(1-t*t))])}if(h1)out.push([W,0]);out.push([W+cu,cu]);return out};
+  // facets over the walls. Or another line over them (prof: LEAF_PROF, the elves' of 2026-12-24): sweep, steep at its ridge and
+  // easing out to its eaves; spire, a slender needle of a cone; dome, round with a point drawn up from it
+  const LEAF_N=3,LEAF_PROF={sweep:[4,t=>.6*(1-t)**1.7+.4*(1-t)],spire:[5,t=>.7*(1-t)**2+.3*(1-t)],dome:[6,t=>.8*Math.sqrt(1-t*t)+.2*(1-t)**3]},
+    leafArch=(R,hw,W,cu,prof)=>{const h1=W>hw+.01?Math.min(R*.25,(W-hw)*.7):0,out=[],[n,f]=LEAF_PROF[prof]||[LEAF_N,t=>.85*(1-t)+.15*(1-t*t)];
+      for(let i=0;i<=n;i++){const t=i/n;out.push([hw*t,h1+(R-h1)*f(t)])}out.wall=n;if(h1)out.push([W,0]);out.push([W+cu,cu]);return out};
   /* a round tower's crown (the owner, 2026-12-06: "But the circle tower is still not correct right?"; the Corner Tower on the
      owner's boards, the round towers of their Ashford): a paved floor at the drum's top in a ring parapet as thick as its wall's
      (rf.t), standing a px proud of the drum (rf.o), merlons on it, each two facets of the ring, one at its front (rf: ph, t, ml,
@@ -256,10 +267,10 @@
     // (a square one's p.dv the same (its box): a plan's square tower 2, its foot on the ground's front line (the owner, 2026-12-06: "fix any
     // tower that not reach the ground"; it was half as deep as wide, its front face ending above its wall's foot))
     const sk=Math.min(G.sc.u,G.sc.v),cw=rf.form==='crown',r=p.r*sk,kq=cw?Math.max(6,Math.round(2*Math.PI*r/((rf.ml+rf.gap)*sk))):0,
-      c=G.W(G.U(cu),G.V(cv),0),cx=c[0],cy=c[1],n=cw?4*kq:p.rough?(p.r>6?14:10):p.r>5?24:16,a0=cw?Math.PI/2-2*Math.PI/n:0,hn=[...p.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,p.rs|0),
+      c=G.W(G.U(cu),G.V(cv),0),cx=c[0],cy=c[1],n=p.n||(cw?4*kq:p.rough?(p.r>6?14:10):p.r>5?24:16),a0=cw?Math.PI/2-2*Math.PI/n:0,hn=[...p.name].reduce((a,ch)=>a*31+ch.charCodeAt(0)|0,p.rs|0),
       jr=i=>p.rough?1+p.rough*(H(i%n,hn,7)-.5)*.9:1,ring=(rr,z)=>Array.from({length:n},(_,i)=>{const a=a0+i/n*Math.PI*2+(p.rough?(H(i,hn,8)-.5)*.5:0),k=jr(i);return[cx+Math.cos(a)*rr*k,cy+Math.sin(a)*rr*k*G.K*(p.dv||1),z]});
     const PH=cw?G.Z(rf.ph):0,lo=ring(r,Z0),hi=ring(r,Z1),ch=2*Math.PI*r/n;
-    for(let i=0;i<n;i++){const j=(i+1)%n,a=lo[i],b=lo[j],m=nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]);face(F,[a,b,hi[j],hi[i]],{cls:'wall',mat:p.wall,name:p.name+'.'+i,out:m,O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:ch,fh:Z1-Z0,uo:i*ch,hz:Z1-Z0,part:p.name,round:true})}
+    for(let i=0;i<n;i++){const j=(i+1)%n,a=lo[i],b=lo[j],m=nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]);face(F,[a,b,hi[j],hi[i]],{cls:'wall',mat:p.wall,alt:p.alt,name:p.name+'.'+i,out:m,O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:ch,fh:Z1-Z0,uo:i*ch,hz:Z1-Z0,part:p.name,round:true})}
     if(cw)crownRing(F,G,p,rf,{cx,cy,r,ri:r-rf.t*sk,n,ring,Z1,PH,MH:G.Z(rf.mh)});
     if(rf.form==='lid')face(F,hi.slice().reverse(),{cls:'top',mat:rf.mat,out:[0,0,1],O:hi[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name});// (a barrel's lid)
     // (water in its ring (a well, a fountain, a pool; the owner, 2026-12-13: "make them more realistic like water"): a stone lip round
@@ -272,12 +283,13 @@
       const g=ring(ri*WATER_RING.glint,Zw+.01).map(([x,y,z])=>[x-ri*.28,y-ri*.22*G.K,z]);face(F,g.slice().reverse(),{cls:'top',mat:'water',out:[0,0,1],O:g[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name})}
     if(rf.form==='cone'&&rf.leaf){// (W5: an elves' leaf cone) rings up the leaf roof's arch to its tip, the eave's tips curled out and up
       // (a lip), its shingles in step from ring to ring (uo, vo, arc as the leaf roof's)
-      const rg=leafArch(R,r,r+(rf.o==null?1:rf.o)*G.sc.o,rf.curl==null?1:rf.curl).reverse(),k=rg.length-1,at=([d,h],i)=>{const a=i/n*Math.PI*2;return[cx+Math.cos(a)*d,cy+Math.sin(a)*d*G.K,Z1+h]};
+      const i0=F.length,rg=leafArch(R,r,r+(rf.o==null?1:rf.o)*G.sc.o,rf.curl==null?1:rf.curl,rf.prof).reverse(),k=rg.length-1,at=([d,h],i)=>{const a=i/n*Math.PI*2;return[cx+Math.cos(a)*d,cy+Math.sin(a)*d*G.K,Z1+h]};
       const L=rg.map((q,j)=>j?Math.hypot(q[0]-rg[j-1][0],q[1]-rg[j-1][1]):0),arc=L.slice(2).reduce((x,y)=>x+y,0);
       for(let j=0;j<k;j++){const vo=L.slice(2,j+1).reduce((x,y)=>x+y,0),ch=2*Math.PI*rg[j][0]/n;
         for(let i=0;i<n;i++){const a=at(rg[j],i),b=at(rg[j],i+1),pts=j===k-1?[a,b,at(rg[k],0)]:[a,b,at(rg[j+1],i+1),at(rg[j+1],i)];
-          if(!j){face(F,pts,{cls:'lip',mat:rf.mat,out:[0,0,1],O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],prio:3,rf,part:p.name});if(rf.lip!==0)face(F,[sub(a,[0,0,1]),sub(b,[0,0,1]),b,a],{cls:'lip',mat:rf.mat,out:nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]),O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],prio:3,rf,part:p.name})}
-          else face(F,pts,{cls:'roof',mat:rf.mat,out:[0,0,1],O:a,eu:nrm(sub(b,a)),su:1,ev:null,prio:2,rf,part:p.name,uo:i*ch,vo,arc,ridge:j===k-1})}}}
+          if(!j){face(F,pts,{cls:'lip',mat:rf.mat,alt:rf.alt,out:[0,0,1],O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],prio:3,rf,part:p.name});if(rf.lip!==0)face(F,[sub(a,[0,0,1]),sub(b,[0,0,1]),b,a],{cls:'lip',mat:rf.mat,alt:rf.alt,out:nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]),O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],prio:3,rf,part:p.name})}
+          else face(F,pts,{cls:'roof',mat:rf.mat,alt:rf.alt,out:[0,0,1],O:a,eu:nrm(sub(b,a)),su:1,ev:null,prio:2,rf,part:p.name,uo:i*ch,ut:ch,vo,arc,ridge:j===k-1})}}
+      if(rf.needle)needle(F,cx,cy,Z1+R,p.name,rf);loft(F,i0,Z1,rf.tall)}
     else if(rf.form==='cone'){const rr=r+(rf.o==null?1:rf.o)*G.sc.o,base=ring(rr,Z1),ap=p.rough?[cx+(H(1,hn,9)-.5)*r*.5,cy+(H(2,hn,9)-.5)*r*.4*G.K,Z1+R*(.85+.3*H(3,hn,9))]:[cx,cy,Z1+R];
       for(let i=0;i<n;i++){const j=(i+1)%n,a=base[i],b=base[j],m=nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,rr/Math.max(1,R)]);
         face(F,[a,b,ap],{cls:'roof',mat:rf.mat,out:m,O:a,eu:nrm(sub(b,a)),su:1,ev:null,prio:2,rf,part:p.name});if(rf.lip!==0)face(F,[sub(a,[0,0,1]),sub(b,[0,0,1]),b,a],{cls:'lip',mat:rf.mat,out:[m[0],m[1],0],O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],prio:3,rf,part:p.name})}}
@@ -329,18 +341,27 @@
       case 'shingle':{const [x,r,k]=pieceAt(iu,iv,T.shingle[0],T.shingle[1],sd+3);if(r===T.shingle[1]-1)return[m,cl(b+1+(k<.3?1:0))];if(!x&&k<.75)return[m,cl(b+1)];return[m,cl(b+(k<.25?1:0)-(h>.95?1:0))]}
       case 'thatch':{const c=Math.floor(iv/T.thatch),r=iv-c*T.thatch;if(r===T.thatch-1&&H(iu,c,sd+2)<.75)return[m,cl(b+1)];if(r===0&&H(iu>>1,c,sd+5)<.5)return[m,cl(b-1)];return[m,cl(b+(H(iu,c,sd)<.22?1:0)-(h>.93?1:0))]}
       default:return null}}
+  // sheet copper gone green (the elves' roofs, 2026-12-24): standing seams from eave to ridge, their lit side pale (a cone's one a facet, so
+  // they run on up to its tip), sheets lapped across now and then, the weather's streaks down it, brown metal bare here and there
+  function copper(m,f,u,iu,iv,b,sd,h){const P=f.ut?f.ut:6,x=u-Math.floor(u/P+1e-6)*P,k=Math.floor(u/P+1e-6),lap=(iv+k*5)%13===0,streak=H(iu,iv>>4,sd+f.sd%97+3)<.2;
+    if(x<1)return[m,cl(b-1)];if(x>=P-1&&P>2.5)return[m,cl(b+1)];
+    return[m,cl(b+(lap?1:0)+(streak?1:0)-(h>.96?1:0))]}
   // (a wall's at grain 2; wx: its foot's weathering; null: the coarse one's)
+  const v0=f=>!f.gable&&f.O&&f.O[2]<4;
   function wallFine(tx,m,f,u,iu,iv,b,sd,wx,h){const T=GRAIN;
     switch(tx){
       case 'stone':{const [bw,bh]=T.stone,[x,r,k]=pieceAt(iu,iv,bw,bh,sd+7),q=(Math.floor(iv/bh)&1)?5:3;
         if(!f.round&&(u<q||u>=f.fw-q))return[m,r===0?cl(b+1):cl(b-1)];if(r===0||x===0||!f.round&&(iu===q||iu===Math.ceil(f.fw)-q-1))return[m,cl(b+1)];
         return[m,cl(b+(k<.22?1:0)-(r===bh-1&&k>.75?1:0)+wx)]}
+      // (dressed stone, the elves': great smooth blocks, their joints fine and here and there lost, moss creeping up from its foot)
+      case 'ashlar':{const [x,r,k]=pieceAt(iu,iv,12,6,sd+7),j=r===0?H(iu>>1,iv,sd+9)<.8:x===0&&k>.25;if(v0(f)&&iv<4&&H(iu>>1,iv>>1,sd+19)<.3-iv*.07)return['moss',cl(b+(h<.5?0:1))];
+        return[m,cl(b+(j?1:0)+(k<.14?1:0)-(r===5&&k>.8?1:0))]}
       case 'plank':return[m,cl(b+(iu%T.plank===T.plank-1?1:0)+(h<.05?1:0)+wx)];
       case 'log':{const r=iv%T.log;if((u<1||u>=f.fw-1)&&r>0&&r<T.log-1)return[m,cl(b-1)];return[m,cl(b+(r===0?1:0)-(r===T.log-1?1:0))]}
       case 'stakes':{const x=iu%3;return['log',cl(b+(x===2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
       default:return null}}
   // (a deck's flagstones: a stone top big enough to stand on, a shade under its merlons' tops)
-  const STONY={stone:1,darkstone:1,sandstone:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
+  const STONY={ashlar:1,stone:1,darkstone:1,sandstone:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
   const flag=(m,iu,iv,b,sd)=>{const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3?1:0))]};
   /* timber framing patterns (the detail kit, buildmodels.js PX.detailKit; the owner, 2026-12-09: "improve the holding building styles
      and details", half-timbered with dark beams on pale plaster): a framed wall's part.fpat, in each bay between its posts (x across
@@ -361,6 +382,7 @@
       // (W5: a leaf roof, from its eave up: each slope one great leaf, its midrib down its middle and its veins in chevrons from it, light
       // on the blade (a ridge's facets, f.ul their length along it); a cone's leaves laid in staggered rows, each 4 x 3, dark between
       // their tips, lit at their middles; moss low down here and there)
+      if(f.vo!=null&&TEX[m]==='copper')return copper(m,f,u,iu,iv,b,sd,h);
       if(f.vo!=null&&m==='leaf'){if(v<f.arc*.45&&H(iu>>1,iv>>1,sd+29+f.sd)<.05)return['moss',cl(b+(h<.5?0:1))];
         if(f.ul){const du=Math.abs(u-f.ul/2);return[m,du<.5||Math.floor(v+du*.6)%4===0?Math.max(0,b-1):cl(b+(b?0:1)+(h<.08?1:0))]}
         const r=Math.floor(v/3),x=((iu+(r%2)*2)%4+4)%4,y=iv-r*3;return[m,cl(b+(y===0&&(x===0||x===3)?1:0)-(y===1&&(x===1||x===2)&&b>0?1:0))]}
@@ -413,6 +435,7 @@
         if(q&&!f.round)return[m,mort?cl(b+1):row%2?0:cl(b-1)];return[m,cl(b+(mort||j?1:0)+(!mort&&H((iu+(row%2)*2)/5|0,row,sd+7)<.25?1:0)+wx)]}// courses, quoins
       case 'plank':return[m,cl(b+(iu%3===2?1:0)+(h<.05?1:0)+wx)];
       case 'log':return[m,cl(b+(iv%2===1?1:0)-((u<1||u>=f.fw-1)&&iv%2===0?1:0))];
+      case 'ashlar':{const c=Math.floor(iv/4);return[m,cl(b+(iv%4===3||(iu+(c%2)*4)%8===7&&h<.7?1:0)+wx)]}
       case 'adobe':return[m,cl(b+(v<1?1:0)+sp+wx)];
       case 'rock':case 'sandrock':case 'darkrock':{const c=H(iu>>1,iv>>1,sd);return[m,cl(b+(c<.2?1:0)+(H(iu>>2,iv>>2,sd+1)>.85?1:0))]}
       case 'bone':return[m,cl(b+(iv%3===0?1:0))];
@@ -824,7 +847,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   PX.faceTexel=(m,f,u,v)=>{const b=Math.min(3,1+(f.sh|0));let mat,t;
     for(const dc of f.dec||[]){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];break}}}
     if(!mat)[mat,t]=texel(f,u,f.vo?v+f.vo:v,b,m.seed|0,2);if(mat==='glass'||mat==='fire')return[23,35,49,254];
-    return(f.alt&&mat===f.mat&&ALTR(mat,f.alt)||ramps()[mat])[Math.min(3,Math.max(0,t))]};
+    // (an elves' pane of crystal keeps its own blue, lit at night)
+    const c=(f.alt&&mat===f.mat&&ALTR(mat,f.alt)||ramps()[mat])[Math.min(3,Math.max(0,t))];return mat==='crystal'?[c[0],c[1],c[2],254]:c};
   // (the four tones a material is painted in)
   PX.modelTones=mat=>ramps()[mat];
   PX.modelSeason=(m,kind,amount)=>{const q=QS(amount);if(!q||!PX.MODEL_SEASONS[kind])return null;const k=kind+q.toFixed(2);return m.season[k]||(m.season[k]=PX.MODEL_SEASONS[kind](m,q))};
