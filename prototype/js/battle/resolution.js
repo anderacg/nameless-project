@@ -16,6 +16,13 @@ function armyDown(b){return !!b&&!b.units.some(u=>u.team===0&&(u.hero||u.sourceA
 const takesAlive=e=>P.quests.some(q=>Quest.as(q).takesAlive?.(e));
 const noneTake=(b,e)=>armyDown(b)&&!takesAlive(e);
 const NONE_TAKEN=' With none of your army left standing, no prisoners are taken.';
+// (the men of the army you met who fell in fight b, their kinds: none of a helper's; what a place loses, won or not (engage.js ON_WIN,
+// siege.js siegeFallen): e.felled)
+function ownFallen(b,e){const r=b.sides?.byOwner.get(armySource(e?.ref)),own=r?u=>r.groups.includes(u.grp):u=>String(u.grp||'').startsWith('e0_');
+  return b.units.filter(u=>u.team!==0&&u.hp<=0&&!u.left&&!u.leader&&own(u)).map(u=>u.type)}
+// (won: what it brought and cost, told in the log and the chronicle (the owner, 2026-12-24: "The guard or garrison consequences is not
+// recorded after battle"): a fight on the map closes with no window, worldcombat.js WorldCombat.complete)
+function tellWon(b,O,say){const s=O.tell&&b&&WorldCombat.live(b)?String(say||'').replace(/<[^>]+>/g,'').trim():'';if(s)log(s,undefined,'war');return say||''}
 const getsAway=n=>' '+cap1(n)+' gets away while your men lie on the field.';
 function takePrisoners(slain){
   let n=0;const pool=slain.filter(k=>ST[k].tier<4&&!ST[k].beast&&!ST[k].special&&!ST[k].undead),want=Math.round(pool.length*.35);
@@ -90,7 +97,7 @@ class BattleResolution{
       .filter(x=>x.kills||x.damage).sort((x,y)=>y.kills-x.kills||y.damage-x.damage)[0]||null}
     const armies=o.tournament?null:new ArmyReport(b);// (read off the field before it goes)
     const fell=Carcass.from(b);// (the foes fallen on the map, laid there once the fight is settled: world/carcasses.js)
-    this.wallsFell=b.units.filter(u=>u.team===1&&u.hp<=0&&!u.left&&!u.leader&&String(u.grp||'').startsWith('e0_')).length;// (the walls' own men slain: siege.js siegeFallen)
+    const own=ownFallen(b,G.enc);if(G.enc&&!o.tournament)G.enc.felled=own;this.wallsFell=own.length;// (the walls' own men slain: siege.js siegeFallen)
     B=null;fieldDone();updateHint();// (the field back to today's height: setup.js)
     if(o.tournament){
       let html;if(win){P.gold+=45;P.renown+=6;gainXp(25,'tourney');if(G.town)addRep(G.town.ref.name,8);html='<h2>Champion</h2><p>The crowd chants your name. You take <strong class="gold">45 gold</strong> and gain renown.</p>';log('You win the tournament.','good')}
@@ -120,7 +127,7 @@ class BattleResolution{
       if(drop&&!invAdd('gear',drop,1))log(BAG_FULL+'. You leave a '+ITEMS[drop].n+' behind.','bad');
       bounty+=spoilsWon(e);// (valuables: a lord's or chieftain's purse, a camp's plunder: captives.js)
       {const c=(e.kind==='party'||e.kind==='camp')&&e.ref&&e.ref.ld;if(c&&down){chiefEscapes(c);e.ref.ld=null;bounty+=getsAway(chiefLabel(c))}else if(c){captureChief(c);e.ref.ld=null;bounty+=' You take '+chiefLabel(c)+' captive: hand '+pr(c).him+' over for '+bountyOf(c)+' gold, or let '+pr(c).him+' go (Hero, Party).'}}
-      bounty=(O.won(e,slain,res)||'')+Bosses.spoils(e)+bounty;// (a boss's piece: battle/bosses.js)
+      bounty=tellWon(this.battle,O,O.won(e,slain,res))+Bosses.spoils(e)+bounty;// (a boss's piece: battle/bosses.js)
       bounty+=reinfCut(e,res,this.battle?.sides);// (the lords and watches beside you take their share of the gold, and of the renown: engage.js)
       P.gold+=res.gold;
       const fame=res.fame==null?Math.max(2,Math.round(kills/2)):res.fame;if(fame)repNear(P.x,P.y,fame);

@@ -17,25 +17,26 @@ class TownWatch{
   // (the men of holding t's watch now: kind 'way' | 'centre' | 'beat' | 'estate', and an estate's its kind)
   static men(t){const w=this.of.get(t);return w?w.men:[]}
   constructor(t){Object.assign(this,{t,R:seeded(((t.seed|0)*2246822519^0x7a7c4)>>>0),men:[],key:null,ground:null,o:null,torches:0})}
-  // (how many of its garrison stand watch now: none behind walls (theirs are on them), sacked or with no garrison)
-  count(night){const X=TOWN_WATCH,t=this.t,g=t.gar|0;if(g<=0||wallOf(t)>0||t.ruined())return 0;
+  // (how many of its garrison stand watch now: none behind walls (theirs are on them), sacked or with no garrison; those slain at
+  //  their posts counted still: their posts are left empty, roster)
+  count(night){const X=TOWN_WATCH,t=this.t,g=(t.gar|0)+GuardTalk.empty(t);if((t.gar|0)<=0||wallOf(t)>0||t.ruined())return 0;
     return Math.min(X.most[t.kind]||X.most.other,Math.max(1,Math.round(g*X.share[night?'night':'day'])))}
   // (an estate's guards shown: its own posts standing (none for one not built, or sacked), to TOWN_WATCH.estate.most)
   guards(k){const t=this.t,lv=bldLv(t,k);if(!lv||t.ruined())return 0;return Math.min(TOWN_WATCH.estate.most,Math.max(0,GUARDS.base+GUARDS.per*lv-estatePick(t,k).guardsDown()))}
   // (a moment: laid out again only when what it shows changed (its lots, day or night, its garrison, its holder, its estates'
   //  guards), then each man's step)
-  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,t.owner,wallOf(t)>0,t.ruined(),...E.map(l=>l.k+this.guards(l.k))].join();
+  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t),t.owner,wallOf(t)>0,t.ruined(),...E.map(l=>l.k+this.guards(l.k))].join();
     if(key!==this.key){this.key=key;if(!this.ground||this.ground.n!==L.length)this.ground=new WatchPosts(t);this.roster(night,E)}
     for(const m of this.men)m.step(d,this)}
   /* (who stands where: its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix (each kind's own list in its order), then each estate's
-     guards; the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
+     guards; a post whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
   roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,n=this.count(night),out=[];
     this.o=watchArmy(t);
     const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     for(const l of E){const g=this.guards(l.k),S=Gd.estate(l);for(let i=0;i<g&&i<S.length;i++)out.push({...S[i],key:'e'+l.k+i,est:l.k,i})}
     const rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),ft=garList(t).filter(k=>!rng.has(k)&&!mg.has(k)),c0=rc[0]||{},old=new Map(this.men.map(m=>[m.key,m]));
-    let b=0;this.men=out.map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia',m=old.get(s.key);
+    let b=0;this.men=out.filter(s=>!GuardTalk.vacant(t,s.key)).map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia',m=old.get(s.key);
       return (m&&m.type===ty?m:new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0)).post(s,this,night)});
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each on the screen and in your

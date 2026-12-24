@@ -71,11 +71,13 @@ class Estate extends WorldObject{
     return a}
   // beaten (or fled the field): the guards there are gone, their own posts filled again one a day after GUARDS.refill days, the
   // garrison's men lost from the garrison
-  guardsBeaten(){
-    const t=this.#t,k=this.k,lv=bldLv(t,k),down=this.guardsDown(),own=Math.max(0,GUARDS.base+GUARDS.per*lv-down),near=this.nearWalls();
+  guardsBeaten(){this.guardsFell(Infinity)}
+  // (n of them slain, its own first, then the garrison's who stood with them)
+  guardsFell(n){
+    const t=this.#t,k=this.k,lv=bldLv(t,k),down=this.guardsDown(),has=Math.max(0,GUARDS.base+GUARDS.per*lv-down),own=Math.min(n,has),near=this.nearWalls();
     t.gd=t.gd||{};const L=(t.gd[k]||[]).filter(d=>d>G.day),last=L.length?Math.max(...L):G.day+GUARDS.refill-1;for(let i=1;i<=own;i++)L.push(last+i);t.gd[k]=L;
     t.pop=Math.max(10,(t.pop||0)-own);// (the dead are the holding's people)
-    if(near)t.gar=Math.max(0,(t.gar||0)-Math.min(GUARDS.gar,t.gar||0))}
+    if(near)t.gar=Math.max(0,(t.gar||0)-Math.min(n-own,GUARDS.gar,t.gar||0))}
   // a new day: each post whose time has come is filled from the holding's people (one person each); too few people left
   // (GUARDS.minPop) and it waits another day
   refillGuards(){
@@ -141,6 +143,10 @@ function estateWon(e){
     worldEvent({involved:true,was:false,heard:['raid',bldSpots(t)[r.k]||t]})}// (your own burning: news to the world, never told back to you as a rumour: worldlog.js)
   return ' You '+(r.burn?'burn the '+ESTATES[r.k].n.toLowerCase()+' of '+t.name+' (now level '+bldLv(t,r.k)+')':'plunder the '+ESTATES[r.k].n.toLowerCase()+' of '+t.name)+': '+(got.length?got.join(', ')+' and ':'')+gold+' gold. Its workers flee and '+t.name+' grows poorer ('+cost+').';
 }
+
+// withdrawn from it or beaten there: the guards you slew stay dead (engage.js ON_WIN.estate lost)
+function estateHeld(e,slain){const t=townBy(e.ref.town),n=slain.length;if(!t||!n)return;estateOf(t,e.ref.k).guardsFell(n);
+  log('The '+ESTATES[e.ref.k].n.toLowerCase()+' of '+t.name+' holds, '+n+' of its guards dead.',undefined,'war')}
 
 /* drawn with every other placed building (structures.js: drawLotGround, lotEnts) */
 const drawEstates=(cam,V)=>drawLotGround(cam,V);
