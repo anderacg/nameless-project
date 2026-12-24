@@ -148,11 +148,20 @@ class TownWall{
   // (on a moat's bridge deck at map px (x, y), as drawn (gfx/defenceart.js MoatArt.bridges): who stands there stands on it, not in the
   //  water under it (gfx/marchdraw.js wadeAt; the 3D view's decks, gfx/bridges3d.js MoatDecks3D). Only over a moat's water tile; each
   //  ring's decks kept with its drawing (MOAT_DECKS))
-  static deckAt(x,y){if(!TOWN_WALL.on||!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return false;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(TownWall.moats().at[ty*MW+tx]!==1)return false;
+  static deckAt(x,y){return !!TownWall.deckOf(x,y,0)}
+  // (the deck whose box holds (x, y), or out px about it: [x0, y0, x1, y1], null none)
+  static deckOf(x,y,out){if(!TOWN_WALL.on||!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return null;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(TownWall.moats().at[ty*MW+tx]!==1)return null;
     for(const t of TOWNS){const r=TownWall.of(t),b=r&&r.plan.moat&&r.plan.box;if(!b||tx<b.x0-4||tx>b.x1+4||ty<b.y0-4||ty>b.y1+4)continue;const A=TownWall.art(t,r);
       let D=MOAT_DECKS.get(A);if(!D)MOAT_DECKS.set(A,D=A.filter(q=>q.part==='bridge'&&Math.min(q.w,q.h)>3).map(q=>[q.x,q.y,q.x+q.w,q.y+q.h]));
-      for(const d of D)if(x>=d[0]&&x<=d[2]&&y>=d[1]&&y<=d[3])return true}
-    return false}
+      for(const d of D)if(x>=d[0]-out&&x<=d[2]+out&&y>=d[1]-out&&y<=d[3]+out)return d}
+    return null}
+  /* (a moat's deck is narrower than its way's tile: over the water beside it nobody walks (the owner, 2026-12-24: "Recheck bridge
+     collision"). offDeck: (x, y) on such a way's tile, past its deck's sides less a body's room; onDeck: moved back on, or null; its
+     ends open. Its long way is its crossing) */
+  static offDeck(x,y){return !!TownWall.onDeck(x,y)}
+  static onDeck(x,y){const k=Math.floor(y/TILE)*MW+Math.floor(x/TILE);if(TownWall.mo?.at[k]!==1||!walkTile(k))return null;const d=TownWall.deckOf(x,y,TILE/2);if(!d)return null;
+    const w=d[2]-d[0],h=d[3]-d[1],lie=w>h,c=lie?(d[1]+d[3])/2:(d[0]+d[2])/2,r=Math.max(1,Math.min(w,h)/2-WORLD_WAYS.bridge.body),q=(lie?y:x)-c;if(Math.abs(q)<=r||Math.abs(q)>TILE/2)return null;
+    const p=c+Math.sign(q)*r;return lie?[x,p]:[p,y]}
   /* (the tiles where a step of the land under a stone wall shows as its revetment (doc/CASTLE_LINES_LEVELS_DESIGN.md §3.3; gfx/
      tileatlas.js draws its face in courses, TileSet.faceOf kind 4): each stone ring's curtain and its wards' own walls, and the
      tiles beside them (the step may lie a tile off); a timber ring has none. Kept while the rings are the same) */

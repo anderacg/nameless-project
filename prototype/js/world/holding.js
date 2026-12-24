@@ -148,14 +148,14 @@ class Holding extends HoldingObject{
     if(t.fence!=null)x.fe=t.fence;// (its fence, once set: world/townwalls.js)
     if(Scars.of(t))x.sc=t.scar;if(t.def&&Object.keys(t.def).length)x.df=t.def;// (what an assault left on it, till it is mended: world/scars.js Scars)
     if(t.angry>G.day)x.an=t.angry;{const sb=Object.entries(t.sab||{}).filter(([k,d])=>d>G.day);if(sb.length)x.sb=Object.fromEntries(sb)}if(t.paid&&Object.keys(t.paid).length)x.pd=t.paid;if(t.garKinds&&Object.keys(t.garKinds).length)x.gk=t.garKinds;// (the free folk's anger at you, siege.js foeAt; a sabotage's days, estates.js: a load forgave them)
-    {const m=Object.entries(t.mem||{}).filter(([k,d])=>d>G.day);if(m.length)x.m=Object.fromEntries(m)}
+    {const m=Object.entries(t.mem||{}).filter(([k,d])=>d>G.day);if(m.length)x.m=Object.fromEntries(m)}{const p=Object.entries(t.gp||{}).filter(([k,d])=>d>G.day);if(p.length)x.gp=Object.fromEntries(p)}// (its watch's posts empty, their men slain: guardtalk.js GuardTalk.fell)
     {const g=Object.entries(t.gd||{}).map(([k,L])=>[k,L.filter(d=>d>G.day)]).filter(([k,L])=>L.length);if(g.length)x.gd=Object.fromEntries(g)}// (its estates' fallen guards, estates.js guardsBeaten: only while a post is empty)// (its people's memory of you, folk.js remembers: only while someone remembers)
     if(!d){x.base={realm:HOME[t.name]};for(const k of HOLDING_DATA)if(t[k]!==undefined)x.base[k]=t[k]}else if(t.kind!==d.kind)x.kind=t.kind;
     return [t.owner,t.gar,t.name,x]}
   // its state from its record (on the holding as the world first stood: useWorld)
   loadRec(o){const t=this,x=o[3];if(x.kind)holdingOf(t,x.kind);t.owner=o[0];t.gar=o[1];t.lastOwner=t.owner;
     t.sacked=x.s;t.raided=x.r;t.turmoil=x.u;t.grow=x.g;t.fear=x.f;t.crime=x.cr;if(x.wa)t.watches=x.wa;else delete t.watches;
-    t.bld=x.b;t.wall=x.w;t.work=x.k;t.lots=x.l;if(x.fe!=null)t.fence=x.fe;else delete t.fence;if(x.sc)t.scar=x.sc;else delete t.scar;if(x.df)t.def=x.df;else delete t.def;if(x.an)t.angry=x.an;else delete t.angry;if(x.sb)t.sab=x.sb;else delete t.sab;if(x.pd)t.paid=x.pd;else delete t.paid;if(x.gk)t.garKinds=x.gk;else delete t.garKinds;if(x.m)t.mem=x.m;else delete t.mem;if(x.gd)t.gd=x.gd;else delete t.gd;
+    t.bld=x.b;t.wall=x.w;t.work=x.k;t.lots=x.l;if(x.fe!=null)t.fence=x.fe;else delete t.fence;if(x.sc)t.scar=x.sc;else delete t.scar;if(x.df)t.def=x.df;else delete t.def;if(x.an)t.angry=x.an;else delete t.angry;if(x.sb)t.sab=x.sb;else delete t.sab;if(x.pd)t.paid=x.pd;else delete t.paid;if(x.gk)t.garKinds=x.gk;else delete t.garKinds;if(x.m)t.mem=x.m;else delete t.mem;if(x.gd)t.gd=x.gd;else delete t.gd;if(x.gp)t.gp=x.gp;else delete t.gp;
     const e=x.e;if(e){t.stock=e.st;t.pop=e.pop;t.pros=e.pros;t.tax=e.tax;t.vol=e.vol;t.popF=e.pf}return t}
   // a founded holding made again from its record
   static fromRec(o){return makeHolding(o[3].base).loadRec(o)}

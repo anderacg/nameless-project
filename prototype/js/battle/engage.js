@@ -303,31 +303,33 @@ function lossText(lost){const k=Object.keys(lost).filter(x=>lost[x]>0);return k.
    big: a hard-won fight (more gold, renown and XP); drop: rolls a piece of gear; fame: reputation it earns at the nearest holding
    (0 for fights against a holding's own people; unset: by the number slain); won(e, slain, res) settles the rest, may add to
    res.gold or set res.fame, and returns a line for the victory panel; lost(e), if it has one: what fleeing or losing it costs
-   or leaves behind (encLost: fled before the first blow, withdrawn or beaten: resolution.js) */
+   or leaves behind (encLost: fled before the first blow, withdrawn or beaten: resolution.js). place: its men stand at a place, no
+   army of their own: their fall is its won, in a fight of more than two armies as well (sides.js); tell: won's line is told in the
+   log after a fight on the map (resolution.js tellWon) */
 const gearTop=()=>Math.min(MATERIALS.length-1,1+Math.floor(G.day/20));
 const clearPlace=(o,days)=>{o.cleared=true;o.back=G.day+days;pacify(o.x,o.y)};
 const ON_WIN={
   party:{drop:()=>Math.random()<.3?randomGear(0,gearTop()):null,won:e=>{worldEmit('band:beaten',{band:e.ref});bandits=bandits.filter(x=>x!==e.ref);return ''}},
-  camp:{big:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
+  camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
-  outpost:{fame:4,won:e=>e.ref.beaten(),lost:(e,slain)=>e.ref.held(slain)},
+  outpost:{fame:4,place:true,tell:true,won:e=>e.ref.beaten(),lost:(e,slain)=>e.ref.held(slain)},
   cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon()},lost:e=>e.ref.lairLost(e)},
   lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);return lordWon(e.ref,res,!res.down)}},
-  caravan:{fame:0,won:e=>e.seize?e.ref.seize():e.ref.loot()},
-  estate:{fame:0,won:e=>estateWon(e)},
-  patrol:{fame:0,won:(e,slain)=>patrolWon(e,slain)},
-  guards:{fame:0,won:(e,slain)=>GuardTalk.won(e,slain),lost:e=>GuardTalk.lost(e)},// (a holding's guards you attacked where they stand: world/guardtalk.js)
+  caravan:{fame:0,tell:true,won:e=>e.seize?e.ref.seize():e.ref.loot()},
+  estate:{fame:0,place:true,tell:true,won:e=>estateWon(e),lost:(e,slain)=>estateHeld(e,slain)},
+  patrol:{fame:0,tell:true,won:(e,slain)=>patrolWon(e,slain)},
+  guards:{fame:0,place:true,tell:true,won:(e,slain)=>GuardTalk.won(e,e.felled||slain),lost:(e,slain)=>GuardTalk.lost(e,slain)},// (a holding's guards you attacked where they stand: world/guardtalk.js)
   field:{won:e=>fieldWon(e)+(e.spoils||'')},
   siege:{big:true,fame:0,won:e=>siegeWon(e)},
   raid:{fame:0,won:e=>siegeWon(e)},
-  villagers:{fame:0,won:e=>villagersWon(e),lost:e=>villagersLost(e)},
-  ruin:{drop:()=>Math.random()<RUIN.drop?randomGear(0,gearTop()):null,won:e=>e.ref.occWon(e)}
+  villagers:{fame:0,place:true,tell:true,won:e=>villagersWon(e),lost:(e,slain)=>villagersLost(e,slain)},
+  ruin:{place:true,tell:true,drop:()=>Math.random()<RUIN.drop?randomGear(0,gearTop()):null,won:e=>e.ref.occWon(e)}
 };
-const encLost=(e,slain)=>{const L=ON_WIN[e.kind]&&ON_WIN[e.kind].lost;if(L)L(e,slain||[])};// (slain: those of theirs who fell)
+const encLost=(e,slain)=>{const L=ON_WIN[e.kind]&&ON_WIN[e.kind].lost;const own=e.felled||slain||[];delete e.felled;if(L)L(e,own)};// (slain: those of theirs who fell, none of a helper's: resolution.js ownFallen)
 function autoResolve(){
   const e=G.enc;if(!e||e.ref?.campaignStage)return;
   const inside=Interior.on(e)&&e.inside,pl=inside?Interior.list(inside):playerList(),al=e.allies||[],fl=e.foes||[],pp=(power(pl)+power(lordTroops(al)))*(.8+Math.random()*.4)*(1+.05*skill('tact')),ep=(power(e.list)*lvPow(e.lv)+power(lordTroops(fl)))*(e.kind==='lord'?lordTac([e.ref,...fl]):lordTac(fl))*(.8+Math.random()*.4),win=pp>ep;
-  const loser=win?ep/pp:pp/ep,frac=win?clamp(.1+.6*loser*loser,.05,.8):1,lost=inside?Interior.losses(inside,frac):partyRoster(P).losses(frac);e.fell=win?1:clamp(.1+.6*loser*loser,.05,.5);// (their share fallen: a siege's walls, resolution.js)
+  const loser=win?ep/pp:pp/ep,frac=win?clamp(.1+.6*loser*loser,.05,.8):1,lost=inside?Interior.losses(inside,frac):partyRoster(P).losses(frac);e.fell=win?1:clamp(.1+.6*loser*loser,.05,.5);e.felled=win?e.list.slice():e.list.slice(0,Math.round(e.list.length*e.fell));// (their share fallen: a siege's walls, resolution.js)
   const helpers=e.kind==='field'&&win?lordTroops(fl).slice():[];
   al.forEach(l=>cull(l,Math.min(frac,.85)));fl.forEach(l=>cull(l,win?.6:clamp(.1+.6*loser*loser,.05,.5)));
   concludeEncounter(win,lost,e.list.length+helpers.length,true,e.list.concat(helpers));

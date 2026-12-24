@@ -1,0 +1,45 @@
+'use strict';
+// What a fight with a holding's guards leaves behind (world/guardtalk.js GuardTalk.fell, won, lost; engage.js ON_WIN place, tell;
+// the owner, 2026-12-24: "The guard or garrison consequences is not recorded after battle"): won, withdrawn from or beaten, with a
+// third army in it or not, the slain are off the garrison (an estate's own off its guards), their posts stand empty a while, the
+// holding wants you, and it is told in the log and the chronicle; kept in the save.
+Kit.suite(({ok,info})=>{
+ const t=T,G=t.G,P=t.P,W=t.W,TW=t.TownWatch,WW=t.WallWatch,GF=t.GuardFigure,GT=t.GuardTalk;
+ const TWL=t.TOWN_WALL,on0=TWL.on,wb0=t.WORLD_BATTLE.on,sm0=t.SEAMLESS.on,log0=window.log;let said=[];TWL.on=true;try{
+ Kit.begin('soldier',3);Kit.clear();Kit.world();t.Router.holdings();G.clock=t.DAY*.4;t.WORLD_BATTLE.on=true;t.SEAMLESS.on=true;
+ window.log=(m,...a)=>{said.push(String(m));return log0(m,...a)};
+ const world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.gd=null;t.Captivity.held=null},step=()=>{for(let i=0;i<4;i++){TW.step(.1);WW.step(.1)}};
+ const near=z=>{Kit.goTo(z.x+12,z.y+30);G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2};TW.of.clear();WW.of.clear();step()};
+ // (the fight ended: n of the guards slain by you; how: won | withdrawn | lost; third: a third army's sides in it)
+ const end=(n,how,third)=>{const b=t.B;if(third)b.sides.activate();const own=b.units.filter(u=>u.team!==0&&String(u.grp).startsWith('e0_'));
+  for(const u of own.slice(0,n)){u.hp=0;if(b.sides.active)b.sides.kill(u,b.hero);else{b.kills++;b.slain.push(u.type)}}
+  b.over=true;b.win=how==='won';if(how==='withdrawn')b.retreat=true;said=[];t.finishBattle();return own.length};
+ const told=re=>said.some(m=>re.test(m))&&(G.msgs||[]).some(m=>re.test(m.m));
+ const open=t.TOWNS.filter(z=>t.wallOf(z)<=0&&z.lots&&!z.ruined()&&z.owner&&z.owner!=='player'&&(z.gar|0)>=5&&z.owner!==P.fac);
+ const calm=z=>{world();delete z.gp;z.crime=null;z.gar=Math.max(z.gar,8);W.patrols=[];for(const l of W.lords){l.x=9;l.y=9;l.inside=null}t.bandits.length=0;W.monsters=[]};
+ const z=open.find(z=>{calm(z);near(z);return GF.all().some(f=>f.t===z&&!f.up()&&!f.m.post0?.est)});ok(!!z,'a holding with its guards out: '+z?.name);
+ const guard=(z,est)=>GF.all().find(f=>f.t===z&&!f.up()&&!!f.m.post0?.est===!!est);
+ for(const [how,third] of [['won'],['withdrawn'],['lost'],['won',true],['withdrawn',true]]){
+  calm(z);near(z);const f=guard(z),g0=z.gar,men0=TW.men(z).filter(m=>!m.post0?.est).length;GT.attack(f);const e=G.enc,L=e.ref.men.filter(m=>!m.est).length,all=e.list.length,n=how==='won'?all:1,rep0=t.repAt(z.name);
+  end(n,how,third);const g1=z.gar,rep1=t.repAt(z.name),lost=how==='won'?L:e.ref.men[0].est?0:1;world();near(z);const men1=TW.men(z).filter(m=>!m.post0?.est).length,name=how+(third?', a third army in it':'');
+  ok(g1===g0-lost,name+': the '+lost+' slain off the garrison of '+z.name+' ('+g0+' to '+g1+')');
+  ok(rep1<rep0&&!!t.crimeAt(z),name+': its people think less of you ('+rep0+' to '+rep1+'), its watch wants '+t.crimeAt(z)?.fine+' gold');
+  ok(told(/guards of .*(garrison|cut down)/),name+': told, in the log and the chronicle: '+(said.find(m=>/guards of/.test(m))||'nothing'));
+  ok(men1===men0-lost&&GT.empty(z)===lost,name+': the posts of the slain stand empty ('+men0+' guards out, now '+men1+')')}
+ {const rec=JSON.parse(JSON.stringify(z.saveRec()));const n=GT.empty(z);delete z.gp;z.loadRec(rec);ok(n>0&&GT.empty(z)===n&&z.gar===rec[1],'kept in the save');
+  const d0=G.day;G.day+=t.GUARD_TALK.empty+1;ok(GT.empty(z)===0,'filled again '+t.GUARD_TALK.empty+' days after');near(z);ok(TW.men(z).filter(m=>!m.post0?.est).length>0,'its guards out again');G.day=d0}
+ // ---- a holding's man up on its wall: the one post empty
+ {const w=t.TOWNS.filter(w=>t.wallOf(w)>0&&w.lots&&w.owner&&w.owner!=='player'&&t.TownWall.of(w)).find(w=>{calm(w);near(w);return GF.all().some(f=>f.t===w&&f.up())});
+  if(w){const f=GF.all().find(f=>f.t===w&&f.up()),k=f.m.key,g0=w.gar;GT.attack(f);end(1,'won');world();near(w);ok(w.gar===g0-1&&GT.vacant(w,k)&&!(WW.of.get(w)?.men||[]).some(m=>m.key===k),'a '+f.m.kind+' of the walls of '+w.name+' slain: his post empty, the garrison one fewer')}else info('no man up on a wall')}
+ // ---- an estate's guard: off its guards, not the garrison
+ {const w=open.find(w=>{calm(w);near(w);return !!guard(w,true)});if(w){const f=guard(w,true),k=f.m.post0.est,E=t.estateOf(w,k),d0=E.guardsDown();GT.attack(f);const ests=G.enc.ref.men.filter(m=>m.est===k).length,gar=G.enc.ref.men.filter(m=>!m.est).length,g0=w.gar;end(99,'won');
+   ok(E.guardsDown()===d0+ests&&w.gar===g0-gar,'the guards of the '+k+' of '+w.name+' slain: '+ests+' of its own posts empty, the garrison '+gar+' fewer');
+   // (the estate itself attacked and left: those slain stay dead)
+   calm(w);w.gd={};const list=t.estateGuards(w,k),o=t.estatePick(w,k);if(list.length>1){t.startEncounter({kind:'estate',mine:true,ref:{town:w.name,k,burn:false,x:o.x,y:o.y,fac:w.owner,cool:0},list,title:'Guards'});end(1,'withdrawn');
+    ok(E.guardsDown()===1&&told(/holds, 1 of its guards dead/),'the '+k+' attacked and left: its one slain stays dead, told')}else info('one guard only at the '+k)}else info('no estate guard out')}
+ // ---- a third army in the fight for an outpost: its fall counts
+ {const o=W.sites.find(s=>s instanceof t.Outpost&&s.guards>0&&s.realm&&s.realm!==P.fac&&s.realm!=='player');if(o){world();Kit.goTo(o.x+10,o.y+30);const list=o.guardList();t.startEncounter({kind:'outpost',ref:o,list,mine:true,word:'guards',title:'Garrison'});
+   if(t.B){const b=t.B;b.sides.activate();for(const u of b.units)if(u.team!==0){u.hp=0;b.sides.kill(u,b.hero)}b.over=true;b.win=true;said=[];t.finishBattle();ok(o.guards===0&&!!o.taking&&told(/raise your banner/),'an outpost won with a third army in it: its garrison beaten, yours to hold, told')}else info('no fight at the outpost')}else info('no outpost held')}
+ ok(!ERR.length,'no runtime errors');
+ }finally{window.log=log0;TWL.on=on0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0}
+});

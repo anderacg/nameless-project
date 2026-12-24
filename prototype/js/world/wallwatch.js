@@ -27,8 +27,8 @@ class WallWatch{
   sieger(){const t=this.t;for(const l of W.lords)if(!l.dead&&l.state==='siege'&&l.tgt===t.name)return l;return mySiege(t)}
   /* (how many of its garrison show (W1, W9, W13, W15): {c: on its curtain, w: on each of its wards'}; a ward's share of them, to
      its caps, the curtain the rest to its own) */
-  counts(r,night,siege){const X=WALL_WATCH,t=this.t,g=t.gar|0,k=(siege?X.siegeMost:1)*X.busy,cap=(n,m)=>Math.min(Math.ceil(n/X.perTile*k),Math.round(m*k));
-    if(g<=0)return{c:0,w:this.wards.map(()=>0)};const n=Math.max(1,Math.round(g*X.share[siege?'siege':night?'night':'day']*X.busy)),
+  counts(r,night,siege){const X=WALL_WATCH,t=this.t,g=(t.gar|0)+GuardTalk.empty(t),k=(siege?X.siegeMost:1)*X.busy,cap=(n,m)=>Math.min(Math.ceil(n/X.perTile*k),Math.round(m*k));
+    if((t.gar|0)<=0)return{c:0,w:this.wards.map(()=>0)};const n=Math.max(1,Math.round(g*X.share[siege?'siege':night?'night':'day']*X.busy)),
       w=this.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-w.reduce((a,b)=>a+b,0);
     return{c:Math.min(left,cap(r.parts.length,X.most[t.kind]||X.most.other)),w}}
   // (its grounds, the curtain's and its wards', as its pictures stand now: changed since they were read)
@@ -37,14 +37,14 @@ class WallWatch{
   /* (a moment: laid out again only when what it shows changed (W14): its pictures, day or night, its garrison, its holder, its
      siege (its camp found then); then each man's step) */
   step(d,r){const p=r.plan,t=this.t;if(!p.art)TownWall.art(t,r);if(!p.art)return;
-    const night=Clock.isNight,gar=t.gar|0,own=t.owner||null,sg=this.sieger();let re=false;
+    const night=Clock.isNight,gar=(t.gar|0)+GuardTalk.empty(t)/64,own=t.owner||null,sg=this.sieger();let re=false;
     if(sg!==this.sg){this.sg=sg;this.camp=sg?TownWall.camp(t,sg===P.siege?P:sg)||{x:t.x,y:t.y}:null;re=true}
     if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.lines||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
     for(const m of this.men)m.step(d,this)}
   /* (who stands where (W2, W12, W13): on each ground, its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
      (the door wards among them), then the gatehouses and, under siege only (WALL_WATCH.alone), the second guards and the second
-     sentries: one man to a post in peace; the men kept by their post, the rest made afresh) */
+     sentries: one man to a post in peace, one whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh) */
   roster(r,night,camp){const X=WALL_WATCH,t=this.t,N=this.counts(r,night,!!camp),near=q=>camp?Math.hypot(q.x-camp.x,q.y-camp.y):0,out=[];let short=false;// (short: a ground with fewer posts than men for it)
     this.o=watchArmy(t);
     const by=a=>camp?a.slice().sort((u,v)=>near(u.mid)-near(v.mid)):a,mix=X.mix[camp?'siege':night?'night':'day'];
@@ -56,7 +56,7 @@ class WallWatch{
       if(o.length<n)short=true;out.push(...o)});this.short=short;
     // (the men: each post's kept, its new ones of the garrison's own kinds, archers its shooters (W3, W6))
     const list=garList(t),rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),sh=list.filter(k=>rng.has(k)),ft=list.filter(k=>!rng.has(k)&&!mg.has(k)),c0=RACES[(t.races||[])[0]]||{},old=new Map(this.men.map(m=>[m.key,m]));
-    let a=0,b=0;this.men=out.map((s,i)=>{const kind=s.k==='top'?'archer':s.k==='beat'?'sentry':s.k==='door'?'warden':'guard',m=old.get(s.key),ty=kind==='archer'?sh[a++%Math.max(1,sh.length)]||c0.ranged||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia';
+    let a=0,b=0;this.men=out.filter(s=>camp||!GuardTalk.vacant(t,s.key)).map((s,i)=>{const kind=s.k==='top'?'archer':s.k==='beat'?'sentry':s.k==='door'?'warden':'guard',m=old.get(s.key),ty=kind==='archer'?sh[a++%Math.max(1,sh.length)]||c0.ranged||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia';
       return m&&m.kind===kind?m.post(s,this,camp,night):new WallMan(s.key,kind,ty,((t.seed|0)*131+i*7919+1)>>>0).post(s,this,camp,night)});
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each out of its towers, in your

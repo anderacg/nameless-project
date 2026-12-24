@@ -9,7 +9,9 @@
    guards come out beside you: a sortie of the garrison, its fallen its own, GuardTalk.sortie). Attack: the guards at his post and
    those beside it (GUARD_TALK.near, most; a man up on a wall alone, one man), his realm hostile, fought on the map where they stand
    (GuardTalk.posts; the owner, 2026-12-22: "Attacking guards or garrison should not open a separated battle map"); won, the fallen
-   are off the garrison and the holding remembers (engage.js ON_WIN.guards). A free folk's guards (no realm) the same, the folk hostile
+   are off the garrison (an estate's own off its guards), their posts empty GUARD_TALK.empty days, and the holding remembers, told in
+   the log and the chronicle, whether you won, withdrew or were beaten (engage.js ON_WIN.guards; the owner, 2026-12-24: "The guard or
+   garrison consequences is not recorded after battle"). A free folk's guards (no realm) the same, the folk hostile
    a while and every realm thinking less of you (siege.js provokeFolk); the barracks' sentry (gfx/barracks3d.js) and the captain of the
    watch who gives work (world/giverfigure.js) as well (the owner, 2026-12-24: "These guards or garrison should be able to attacked by
    player right?"). A holding that wants you (a crime) has them ask its fine first; your own fief's
@@ -40,7 +42,7 @@ class GuardFigure extends WorldObject{
   static show(t,x,y){let m=this.shown.get(t);if(!m)this.shown.set(t,m=this.man(t,'barracks',t.seed|0));m.x=x;m.y=y;m.at=performance.now()}
   static sentry(t){const m=this.shown.get(t);return m&&performance.now()-m.at<500?m:null}
   // (a man of t's foot who is none of its watches': the barracks' sentry, the captain in his talk)
-  static man(t,kind,id){return{kind,id,type:levyOf((t.races||[])[0]),x:0,y:0,z:0,hid:false,inside:false}}
+  static man(t,kind,id){return{key:kind,kind,id,type:levyOf((t.races||[])[0]),x:0,y:0,z:0,hid:false,inside:false}}
 }
 class GuardTalk{
   // (what he guards, in a line)
@@ -97,14 +99,25 @@ class GuardTalk{
       return approach(T.o)}
     if(a==='gd-attack')return this.attack(f)}
   // (turned on: hostile, and fought where they stand)
-  static attack(f){const t=f.t;if(!this.foes(t))return;const L=this.party(f),Q=this.posts(f),was=foeAt(t);G.gd=null;closeDialog();
+  static attack(f){const t=f.t;if(!this.foes(t))return;const L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est})),was=foeAt(t);G.gd=null;closeDialog();
     if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
-    return startEncounter({kind:'guards',mine:true,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q},list:L,word:'guards',title:'The guards of '+t.name})}
-  // won (engage.js ON_WIN.guards): the fallen off the garrison, and the holding remembers
-  static won(e,slain){const t=townBy(e.ref.town);if(!t)return '';const n=Math.min(e.list.length,(slain||[]).length);t.gar=Math.max(0,(t.gar|0)-n);const cost=wrong(t,{rep:GUARD_TALK.rep});
-    return ' The guards of '+t.name+' are cut down'+(n?': its garrison is '+n+' fewer':'')+'. '+cap1(cost)+'.'}
-  // fled or beaten: the holding wants you all the same
-  static lost(e){const t=townBy(e.ref.town);if(t)log('The guards of '+t.name+' drove you off. Word spreads ('+wrong(t,{rep:GUARD_TALK.rep})+').','bad')}
+    return startEncounter({kind:'guards',mine:true,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men},list:L,word:'guards',title:'The guards of '+t.name})}
+  /* the fallen of fight e (slain: their kinds): each off his garrison, an estate's own off its guards (estates.js guardsFell), his post
+     empty GUARD_TALK.empty days (t.gp, kept in the save); {n: of them, gar: of its garrison} */
+  static fell(e,slain){const t=townBy(e.ref.town),L=e.ref.men.slice(),N={n:0,gar:0},E={};
+    for(const k of slain||[]){const i=L.findIndex(m=>m.type===k);if(i<0)continue;const m=L.splice(i,1)[0];N.n++;if(m.est)E[m.est]=(E[m.est]||0)+1;else{N.gar++;Timed.of(t,'gp').extend(m.key,GUARD_TALK.empty)}}
+    for(const k in E)estateOf(t,k).guardsFell(E[k]);t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
+  // (whether post key of holding t's watch stands empty, its man slain; how many do)
+  static vacant(t,key){return !!t.gp&&t.gp[key]>G.day}
+  static empty(t){let n=0;if(t.gp)for(const k in t.gp)if(t.gp[k]>G.day)n++;return n}
+  // (what the holding holds against you for it: conduct.js wrong, and its watch's fine)
+  static price(t){const s=wrong(t,{rep:GUARD_TALK.rep}),c=crimeAt(t);return cap1(s)+(c?'; its watch wants '+c.fine+' gold of you':'')}
+  // won (engage.js ON_WIN.guards)
+  static won(e,slain){const t=townBy(e.ref.town);if(!t)return '';const N=this.fell(e,slain);
+    return ' The guards of '+t.name+' are cut down'+(N.gar?': its garrison is '+N.gar+' fewer, '+t.gar+' left':N.n?': '+N.n+' dead':'')+'. '+this.price(t)+'.'}
+  // withdrawn or beaten: those you slew stay dead, and the holding wants you all the same
+  static lost(e,slain){const t=townBy(e.ref.town);if(!t)return;const N=this.fell(e,slain);
+    log('The guards of '+t.name+' hold their ground'+(N.n?', '+N.n+' of them dead'+(N.gar?' ('+t.gar+' left in its garrison)':''):'')+'. '+this.price(t)+'.','bad','war')}
 }
 onAct('gd-',a=>GuardTalk.act(a));
 onWorld(()=>{if(typeof G!=='undefined'){G.gd=null;G.aid=null}GuardFigure.shown.clear()});

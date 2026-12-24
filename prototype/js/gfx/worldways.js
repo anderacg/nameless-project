@@ -388,7 +388,7 @@ function bridgePic(b,r){const BG=WORLD_WAYS.bridge,C=WAY_COL,lh=WORLD_TERRAIN.lh
     //  none where its bank lies less than a step under it: its banks level, the owner's "same level land to be no stair")
     const ramp=(sg,e0)=>{const n=Math.ceil(DL*BG.stair.tread/BG.stair.rise);for(let e=0;e<=n;e++)if(upAt(sg*(hl+e0+e))>=DL-bridgeFall(e,k)-(e?k:BG.stair.rise*k))return e;return n};
     const rA=ramp(-1,eA),rB=ramp(1,eB),lo=-(hl+eA+rA),hi=hl+eB+rB,LEN=hi-lo,sA=-(hl+eA)-lo,sB=hl+eB-lo,
-      HL=Math.max(-lo,hi),cw=Math.round(hw*BG.stair.cart),pr=b.pr={lo:lo+off,hi:hi+off,sA,sB,DL,r,lA,lB,cw},H=(t,v=0)=>bridgeH(pr,t,v);
+      HL=Math.max(-lo,hi),cw=Math.round(hw*BG.stair.cart),pr=b.pr={lo:lo+off,hi:hi+off,sA,sB,DL,r,lA,lB,cw,v:++RAILS.v},H=(t,v=0)=>bridgeH(pr,t,v);
     const CS=BG.cast,CX=Math.ceil(CS[0]*DL),CY=Math.ceil(CS[1]*DL);// (its shadow's reach from its deck at its highest: cast)
     const ext=Math.abs(ux)*HL+Math.abs(nx)*hw+2,eyt=Math.abs(uy)*HL+Math.abs(ny)*hw+2,bx0=Math.floor(mx-ext),bx1=Math.ceil(mx+ext)+SH+CX,by0=Math.floor(my-eyt),by1=Math.ceil(my+eyt);
     const py0=by0-DL-R-3,PW=bx1-bx0+1,PH=by1+SH+CY+2-py0+1,img=new ImageData(PW,PH),O=img.data;
@@ -551,14 +551,15 @@ function fallDist(WY){const X=WY.X,Y=WY.Y,LV=WY.LV,n=LV.length,FD=new Float32Arr
 let ON_DECK=false;
 // (the bridges whose span (and half its width either side) reaches each tile: a map from the tile's index, kept on the bridges' list,
 // so a mover asks only those by him, not every bridge in the world each frame)
-function bridgeTiles(BR){if(BR._bt)return BR._bt;const M=new Map();for(const b of BR){if(b.ex===undefined)continue;const m=b.hw+3+WORLD_WAYS.bridge.reach+WORLD_WAYS.bridge.stair.run,// (and its run-on and its stairs past its end tiles)
+function bridgeTiles(BR){if(BR._bt)return BR._bt;const M=new Map();for(const b of BR){const brook=b.ex===undefined,hx=b.ux*b.L/2,hy=b.uy*b.L/2,[ex,ey,fx,fy]=brook?[b.mx-hx,b.my-hy,b.mx+hx,b.my+hy]:[b.ex,b.ey,b.fx,b.fy],m=b.hw+3+WORLD_WAYS.bridge.reach+WORLD_WAYS.bridge.stair.run,// (and its run-on and its stairs past its end tiles)
    
-    x0=Math.floor((Math.min(b.ex,b.fx)-m)/TILE),x1=Math.floor((Math.max(b.ex,b.fx)+m)/TILE),y0=Math.floor((Math.min(b.ey,b.fy)-m)/TILE),y1=Math.floor((Math.max(b.ey,b.fy)+m)/TILE);
+    x0=Math.floor((Math.min(ex,fx)-m)/TILE),x1=Math.floor((Math.max(ex,fx)+m)/TILE),y0=Math.floor((Math.min(ey,fy)-m)/TILE),y1=Math.floor((Math.max(ey,fy)+m)/TILE);
     for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const k=ty*MW+tx;let L=M.get(k);if(!L)M.set(k,L=[]);L.push(b)}}
   return BR._bt=M}
 function bridgeShift(x,y,profile){const P0=WorldArt.plan;if(!P0||!P0.ways||!P0.ways.bridges||typeof liftAt!=='function')return null;
   const near=bridgeTiles(P0.ways.bridges).get(Math.floor(y/TILE)*MW+Math.floor(x/TILE));if(!near)return null;
-  for(const b of near){if(!b.pr||b.ex===undefined)continue;const s=(x-b.ex)*b.ax+(y-b.ey)*b.ay,q=(y-b.ey)*b.ax-(x-b.ex)*b.ay;if(Math.abs(q)>b.hw+2)continue;
+  for(const b of near){if(!b.pr)continue;const brook=b.ex===undefined,s=brook?-1:(x-b.ex)*b.ax+(y-b.ey)*b.ay,q=brook?(y-b.my)*b.ux-(x-b.mx)*b.uy:(y-b.ey)*b.ax-(x-b.ex)*b.ay;// (brook: a small bridge on the road over a brook, no end tiles)
+    if(Math.abs(q)>b.hw+2)continue;
     const p=profile?profile(b):b.pr;
     // (past its end tiles but on its run-on or its stairs, a straight one's: on it all the same, at their height: he was drawn on the
     //  ground under its stairs and the bank laid over him)

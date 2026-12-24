@@ -260,7 +260,7 @@ class Grass3D extends Cards3D{
     const n=FL.lean,R=FL.GRASS_KINDS.length*4;this.put(A[i],A[i+1],A[i+2],-5/r,(FL.GW-5)/r,-(FL.GH-9)/r,9/r,(lean+n)/(2*n+1),(lean+n+1)/(2*n+1),1-(row+1)/R,1-row/R)}
 }
 
-/* (pictures packed in rows on one sheet, each kept by its key and sub (a crop's plot and lean): get gives its place, drawing it
+/* (pictures packed in rows on one sheet, each kept by its key and sub (a dressing's cell): get gives its place, drawing it
    there the first time; full, nothing more given until it is cleared, at the next pass's start) */
 class Atlas3D{
   constructor(S){this.cv=mkcv(S,S);this.g=this.cv.getContext('2d');this.clear()}
@@ -271,28 +271,21 @@ class Atlas3D{
     if(!L)this.m.set(key,L=[]);L[sub]=r;this.dirty=true;return r}
 }
 
-/* What stands in the estates' fields and the dressing by the houses, stood up (structures.js drawLotGround, LOT_STAND): each crop's
-   plants row by row, a card for each stretch of a row on the row's foot, leaning as the wind leans them (CropWind); the loose props and trees in solid batches;
+/* What stands in the estates' fields and the dressing by the houses, stood up (structures.js drawLotGround, LOT_STAND): the crops
+   (crops3d.js Crops3D), the loose props and trees in solid batches;
    a dressing's standing part (garden rows, a hedge, a bench) in bands across it, each on its own bottom row. Flat on the sheet they lay like rugs, turned or tilted (the
    owner, 2026-12-14) */
 class Stand3D extends Cards3D{
-  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A;this.trees=new Trees3D(V);this.market=new Market3D(V);this.grain=new Grain3D(V)}
-  begin(){if(this.at.full)this.at.clear();this.market.begin();this.grain.begin();this.trees.begin();super.begin()}
-  end(on){this.market.end();this.grain.end();this.trees.end();if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
+  constructor(V){const A=new Atlas3D(WORLD3D.stand.atlas);super(V,V.tex(A.cv));this.at=A;this.trees=new Trees3D(V);this.market=new Market3D(V);this.crops=new Crops3D(V)}
+  begin(){if(this.at.full)this.at.clear();this.market.begin();this.crops.begin();this.trees.begin();super.begin()}
+  end(on){this.market.end();this.crops.end();this.trees.end();if(this.at.dirty){this.at.dirty=false;this.tex.needsUpdate=true}super.end(on)}
   // (a part sx, sy, w x h of the picture placed at r on the sheet, its foot (fx, fy): picture fine px, z a game px; the picture's
   //  corner at the map's (X, Y))
   part(r,sx,sy,w,h,fx,fy,X,Y,z){const A=this.at.cv,W=A.width,H=A.height;
     this.card(X+fx/z,Y+fy/z,(sx-fx)/z,(sx+w-fx)/z,(fy-sy-h)/z,(fy-sy)/z,(r.x+sx)/W,(r.x+sx+w)/W,1-(r.y+sy+h)/H,1-(r.y+sy)/H)}
   // (an estate's picture s at the map's (X, Y): its crops and the things standing in its fields)
-  estate(s,X,Y){const z=s.z,W=WORLD3D.stand.cut,near=MapCam.band()==='street';
-    for(const p of s.crops||[]){
-      if(near&&this.grain.plot(p))continue;
-      const P=PX.CROP_PLANTS[p.kind],f=p.fine,N=TILE*f,lean=CropWind.leanOf(p);if(!P)continue;
-      const r=this.at.get(p,lean+2,N,N,g=>{const sp=CropWind.sprite(p,lean);g.clip(CropWind.mask(p));g.drawImage(sp,0,0)});if(!r)continue;
-      // (a row's plants stand on its foot (PX.worldCropFine: rows R fine px apart from off); a row from the plot below reaching in
-      //  stands on its own foot under it)
-      const R=P.row,off=(((p.variant|0)%4+4)%4>>1)*3,x0=X+p.tx*TILE-s.x,y0=Y+p.ty*TILE-s.y;
-      for(let b=-1;b*R+off<N;b++){const F=b*R+off+R-1,ya=Math.max(0,F-R+1),yb=Math.min(N-1,F);if(ya>yb)continue;for(let x=0;x<N;x+=W)this.part(r,x,ya,Math.min(W,N-x),yb-ya+1,x+W/2,F+1,x0,y0,f)}}
+  estate(s,X,Y){const z=s.z;
+    for(const p of s.crops||[])this.crops.plot(p);
     if(s.quarry)for(const p of s.quarry)HarvestModel3D.quarry(this.market,p);
     if(s.pens)for(const edge of s.pens)this.market.fences.run(...edge,.8,up3);
     for(const t of s.things||[]){const S=t.S,n=S.width;

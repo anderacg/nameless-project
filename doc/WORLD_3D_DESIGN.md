@@ -352,7 +352,8 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `siege3d.js` | Tent poles, bedrolls, siege equipment and stone flights |
 | `market3d.js` | Stalls, carts, signs, noticeboards and yard placement |
 | `street3d.js` | Seating, troughs, tables, planters and local goods |
-| `harvest3d.js` | Ore seams, mine carts, quarry cuts and seasonal grain |
+| `harvest3d.js` | Ore seams, mine carts and quarry cuts |
+| `crops3d.js` | The fields' and gardens' crops, furrows, trellises and bushes |
 | `outposts3d.js` | Claim posts, watch platforms, stone towers, field ladders and ruins |
 | `placepics.js` | A place's window's picture taken of the scene (after `world3d.js`) |
 | `flags3d.js` | Flags as models: planted poles, carried flags, waving cloth; a fight's standards and a pack's marker |
@@ -636,7 +637,7 @@ The owner, with a picture of an outpost's window in the 3D view, its picture sti
 
 Detailed yards keep their plan's placement, scale and facing. The lumber shed stacks short bundles of round logs. The minehead uses a laden cart and loose spoil. The crane yard has dressed stones. In the quarry, `estateGround` marks exposed edges for `HarvestModel3D`. Low stepped faces frame the painted excavation, leaving adjacent plots open to each other. The floor and routes stay at their existing heights.
 
-At street zoom, `Grain3D` places wheat, rye, barley and hay at the roots saved by `PX.worldCropFine`. The field mask clips the edges. Plants share a mesh per stage, bend with the foliage wind and cast no shadow. Cut stalks stay still. Wider views and other crops use the existing rows. The 2D view keeps its painted props and crops.
+Every field crop is a model (`Crops3D`, 2026-12-24, the owner: "Fix the field models"; before, grain alone had one and the rest were flat pictures). `CROPS3D` holds the numbers. Wheat, barley, rye and hay are sown over the whole plot. The others stand at the roots saved by `PX.worldCropFine`, on raised furrows: cabbages, leeks and carrots, turnips, potatoes, flax, herbs, leafy greens by the desert's channel, and vines on trellises. Each follows its season; a bare field is ploughed earth. The field mask clips the edges. Plants bend with the foliage wind; cut stalks stay still. Only vines and bushes cast a shadow. A leaf's back is lit as its front, so a stand is as bright as the ground under it. A plot is planted once (`beds3`) and the buffers are sent again only when other plots show. The same models stand in the gardens by the houses (`f.plant` in `dressTwo`). The 2D view keeps its painted props and crops, but sheaves now stand only on cut fields, in both views.
 
 ### Town decorations and street furniture
 

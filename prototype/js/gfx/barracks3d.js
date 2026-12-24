@@ -118,7 +118,7 @@ class Barracks3D extends Shop3D{
     this.box(x-.94,x+.94,y-.92,y+.92,6,7.92,'straw')
   }
   static sentry(t,o,ents,cam){
-    if(B||!t.gar||!MapCam.shows('watch')||t.ruined()||t.besieged())return;
+    if(B||!t.gar||GuardTalk.vacant(t,'barracks')||!MapCam.shows('watch')||t.ruined()||t.besieged())return;
     const p=o.mesh.position,x=p.x+o.guard[0],y=p.z+o.guard[2];
     if(!inSight(x,y))return;
     GuardFigure.show(t,x,y);

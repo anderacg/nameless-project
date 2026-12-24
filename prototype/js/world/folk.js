@@ -283,14 +283,14 @@ function robTake(t,f){const L=robLoot(f),[g]=jobGood(t,f.job),n=L.goods[1]?rint(
   const k=n?invAdd('good',g,Math.min(n,Math.max(1,t.stock[g]||0))):0;if(k)t.stock[g]=Math.max(0,(t.stock[g]||0)-k);const gold=rint(L.coins[0],L.coins[1]);P.gold+=gold;
   return (k?k+' '+GOODS[g].n.toLowerCase()+' and ':'')+gold+' coins'}
 function robFight(t,f,o){G.wk=G.wkFrom=null;const who=o.ws.length>1?f.job+'s':f.job;log('The '+who+' of '+t.name+' will not give up what is theirs!','bad');
-  startEncounter({kind:'villagers',mine:true,ref:{town:t.name,k:f.k,f,ws:o.ws,gs:o.gs.length,x:f.x,y:f.y,fac:t.owner,cool:0},list:o.list.slice(),allies:[],foes:[],word:'villagers'+(o.gs.length?' and guards':''),title:'The '+who+' of '+t.name+' fight back'})}
+  startEncounter({kind:'villagers',mine:true,ref:{town:t.name,k:f.k,f,ws:o.ws,gs:o.gs.length,gl:o.gs.slice(),x:f.x,y:f.y,fac:t.owner,cool:0},list:o.list.slice(),allies:[],foes:[],word:'villagers'+(o.gs.length?' and guards':''),title:'The '+who+' of '+t.name+' fight back'})}
 // won (engage.js ON_WIN.villagers): what he carried, and the dead: the estate short of their hands and remembering you
 function villagersWon(e){const r=e.ref,t=townBy(r.town);if(!t)return '';if(r.gs)guardsBeaten(t,r.k);const got=robTake(t,r.f),c=CONDUCT.killWorkers,ws=r.ws.filter(f=>!f.gone),n=ws.length;
   ws.forEach(x=>x.gone=true);W.folk=W.folk.filter(x=>!ws.includes(x));t.pop=Math.max(10,(t.pop||0)-n);t.lost=t.lost||{};t.lost[r.k]=[...(t.lost[r.k]||[]).filter(d=>d>G.day),...ws.map(()=>G.day+REFILL_DAYS)];
   remember(t,r.k,ROB.estate);const cost=wrong(t,{...c,hostile:rint(c.hostile[0],c.hostile[1])});mood('cruel');
   return ' You take '+got+' from the dead. Killing the people of '+t.name+' costs you dearly: '+cost+'. Its '+ESTATES[r.k].n.toLowerCase()+' will remember you.'}
 // fled, or beaten (ON_WIN.villagers lost): nothing taken, word spreads, and the holding's guards want you
-function villagersLost(e){const r=e.ref,t=townBy(r.town);if(!t)return;const cost=wrong(t,CONDUCT.robFailed),c=crimeAt(t);if(c)c.until=Math.max(c.until,G.day+ROB.hostile);
+function villagersLost(e,slain){const r=e.ref,t=townBy(r.town);if(!t)return;{const L=(r.gl||[]).slice();let n=0;for(const k of slain||[]){const i=L.indexOf(k);if(i>=0){L.splice(i,1);n++}}if(n)estateOf(t,r.k).guardsFell(n)}const cost=wrong(t,CONDUCT.robFailed),c=crimeAt(t);if(c)c.until=Math.max(c.until,G.day+ROB.hostile);
   log('The people of '+t.name+' drove you off with nothing. Word spreads ('+cost+'), and its guards want you for '+ROB.hostile+' days.','bad')}
 function workerAct(a,arg){
   const f=G.wk,t=f&&townBy(f.home);if(!t){closeDialog();return}

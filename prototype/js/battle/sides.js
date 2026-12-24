@@ -152,14 +152,19 @@ class BattleSides{
   // experience your army earned, its kills', BATTLE_SPOILS.lostXp of them)
   const down=noneTake(b,e),sh=b.win?this.shares():null,mine=sh?.get(credit)||0,spoils=sh?[...sh.keys()].flatMap(r=>r.kills).filter(k=>!ST[k]?.wildlife):[];gainXp(WorldCombat.remaining(b,kills.length*(b.win?8:BATTLE_SPOILS.lostXp)));
   const F=DROPS.on&&DROPS.loot?BattleDrops.of(b).tally:null;if(F&&e)e.field=F;// (what the field gave already, off the spoils as resolution.js conclude takes it: drops.js)
-  if(b.win){let gold=0;for(const k of spoils)if(!ST[k].beast)gold+=rint(2,6);gold=Math.round(gold*mine*(1+tm('loot')));if(F)gold=Math.max(0,gold-F.gold);P.gold+=gold;P.renown+=Math.round(spoils.length*mine);if(!down)takePrisoners(spoils.slice(0,Math.round(spoils.length*mine)));
+  let placeSay='';if(b.win){let gold=0;for(const k of spoils)if(!ST[k].beast)gold+=rint(2,6);gold=Math.round(gold*mine*(1+tm('loot')));if(F)gold=Math.max(0,gold-F.gold);P.gold+=gold;P.renown+=Math.round(spoils.length*mine);if(!down)takePrisoners(spoils.slice(0,Math.round(spoils.length*mine)));
    for(const r of this.records)if(r.owner.mapKind==='monster'&&r.playerKills.length)monsterLoot(r.owner,r.playerKills)}
   if(b.win)for(const r of this.records){if(r.owner===P||!r.joined||this.survivors(r).length||!r.playerKills.length)continue;const o=r.owner;
    if(o.mapKind==='lord'&&r.playerLeader){spoilsWon({kind:'lord',ref:o});const res={gold:0,fame:0};lordWon(o,res,!down);P.gold+=res.gold||0;r.handled=true}
    else if(o.mapKind==='caravan'&&r.playerKills.length>=r.start/2){if(e.kind==='caravan'&&o===e.ref&&e.seize)o.seize();else o.loot();r.handled=true}
+   else if(o===e.ref&&e.kind==='patrol'){tellWon(b,ON_WIN.patrol,patrolWon(e,e.felled||[]));r.handled=true}
    else if(o.mapKind==='band'&&o.ld&&r.playerLeader){spoilsWon({kind:'party',ref:o});if(down)chiefEscapes(o.ld);else captureChief(o.ld);o.ld=null}
   }
-  this.continueFight();let escaped=false,heading=b.win?'Victory':b.retreat?'Withdrawn':'Defeat',detail=(b.byAllies?'Your army fell, but '+(b.units.some(u=>u.team!==0&&u.hp>0&&this.relation(0,u.team)>0)?'your allies':'the others')+' held the field. ':'')+'Your army defeated '+kills.length+(kills.length===1?' foe. ':' foes. ')+(b.win?'The spoils are shared by each army’s part in the fight: yours '+Math.round(mine*100)+'%.'+(down&&spoils.length?NONE_TAKEN:''):'You keep only what your men learned.');
+  // (a place's own men beaten, no army of their own (a camp, an estate, a holding's guards): what winning brings and costs there, as in
+  // a battle of two: engage.js ON_WIN place; before, a third army in it left the place as it was)
+  {const O=ON_WIN[e?.kind],at=O?.place&&b.win&&this.byOwner.get(armySource(e.ref));if(at?.joined){const res={gold:0,fame:O.fame};placeSay=tellWon(b,O,O.won(e,e.felled||[],res));P.gold+=res.gold||0;
+   if(e.kind==='camp'){spoilsWon(e);const c=e.ref.ld;if(c){if(down)chiefEscapes(c);else captureChief(c);e.ref.ld=null}}}}
+  this.continueFight();let escaped=false,heading=b.win?'Victory':b.retreat?'Withdrawn':'Defeat',detail=(b.byAllies?'Your army fell, but '+(b.units.some(u=>u.team!==0&&u.hp>0&&this.relation(0,u.team)>0)?'your allies':'the others')+' held the field. ':'')+'Your army defeated '+kills.length+(kills.length===1?' foe. ':' foes. ')+(b.win?'The spoils are shared by each army’s part in the fight: yours '+Math.round(mine*100)+'%.'+(down&&spoils.length?NONE_TAKEN:''):'You keep only what your men learned.')+placeSay.replace(/<[^>]+>/g,'');
   if(b.win){this.thanks();
    // (as a battle of two gives (resolution.js conclude, engage.js reinfAfter): the holding near the fight thinks better of you, and a
    // common enemy cleared on a realm's land with its men beside you, that realm more)
@@ -171,7 +176,7 @@ class BattleSides{
    if(ce?.kind==='party')chiefWins(ce.ref,partySize()+1);if(ce?.kind==='lord')lordWins(ce.ref,partySize());if(ce?.kind==='patrol'){const h=townBy(ce.ref.home);if(h)h.crime=null}
    if(ce!==e)detail+=' '+cap1(this.label(b.captor))+' held the field.';detail+=' '+fate.text;log('Defeat. '+fate.text,'bad','war')}
   {const h=!b.win&&(b.captor||this.victor()),q=h?.owner?.mapKind==='monster'&&leaveFieldLoot(b.world.x,b.world.y,kills,h.owner);if(q)detail+=' '+fieldLootLine(q).replace(/<[^>]+>/g,'')}
-  if(!b.win)encLost(e);
+  if(!b.win)encLost(e,e.felled);
   const moodLine=battleMood(b.win?(kills.length?4:0):b.retreat?-8:-15,b.win?'victory':b.retreat?'withdrawal':'defeat');G.enc=null;G.encCool=b.retreat||escaped?ESCAPE_GRACE.world:4;G.mode='dialog';worldEmit('battle:ended',{enc:e,how:b.win?'won':b.retreat?'withdrawn':'lost'});
   const report={groups:groups.map(g=>({id:g.id,type:g.type,name:g.name,start:g.start,fit:g.start-g.count,wounded:g.wounded,killed:g.count-g.wounded,saved:g.saved,rearguard:0})),characters:[]};
   lootShow('<h2>'+heading+'</h2><p>'+detail+' Surviving armies keep their own soldiers; other hostile armies can continue fighting.</p>'+moodLine+rankUpHtml(b.ranksUp||[]),lost,saved,'cont',report);updateHUD(true);
