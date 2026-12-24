@@ -58,17 +58,32 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,L=t.SiteLife,H=t.IndividualH
  g.hp=g.max*.3;sleeper.hp=0;const hurtId=g.resident.id,deadId=sleeper.resident.id;L.finish(b,b.world);
  ok(den.residents.people.find(p=>p.id===hurtId).hp===g.hp&&den.residents.people.find(p=>p.id===deadId).hp===0,'actual combat wounds and deaths write back to the resident records');
  Kit.world();window.eval('B=null');L.active.set(den,L.ensure(den));ok(L.figures().filter(f=>f.site===den).every(f=>f.person.hp>0),'dead camp residents are absent from world interactions');
- // Nearby enemies provoke actual guards, without a player selecting the camp.
+ // Another band come close to a guard fights the camp's own people on the map: a fight you may join, or leave be.
  const defender=L.fighters(camp)[0];Kit.goTo(camp.x+60,camp.y+50);G.encCool=0;defender.x=camp.x+8;defender.y=camp.y+20;defender.mode='watch';
- const intruder=t.asParty({kind:'bandits',x:defender.x+12,y:defender.y,list:['militia','militia'],t:0,a:0,idle:false,cool:0,ld:null});t.bandits.push(intruder);L.defend(camp);
- const defence=t.B;ok(defence?.world&&defence.units.some(u=>u.residentSite===camp&&t.battleEnemy(u,defence.units.find(e=>e.team===1))),'a camp guard starts real combat to defend the camp from an intruder');
+ const clear=(s,p,r)=>{for(let k=0;k<16;k++){const q={x:p.x+Math.cos(k*Math.PI/8)*r,y:p.y+Math.sin(k*Math.PI/8)*r};if(L.fighters(s).every(o=>Math.hypot(o.x-q.x,o.y-q.y)>t.SITE_LIFE.clash+2))return q}return null};
+ const off=clear(camp,defender,t.SITE_LIFE.clash+25),intruder=t.asParty({kind:'bandits',x:off.x,y:off.y,list:['militia','militia'],t:0,a:0,idle:false,cool:0,ld:null});t.bandits.push(intruder);
+ ok(L.detects(camp,defender,intruder),'(the band stands in the guard\'s sight)');L.defend(camp);
+ ok(!t.B&&!t.W.fights.length&&!G.enc,'a band a guard only sees from afar starts no fight, and no battle of yours (SITE_LIFE.clash '+t.SITE_LIFE.clash+' px)');
+ intruder.x=defender.x+12;intruder.y=defender.y;L.defend(camp);const fight=t.W.fights[0],campForce=L.force(camp);
+ ok(!t.B&&!G.enc&&fight&&t.sideParties(fight,0)[0]===campForce&&t.sideParties(fight,1)[0]===intruder&&L.fightOf(camp)===fight,'come close, it fights the camp\'s own people on the map: still no battle of yours');
+ ok(t.partyBy(campForce.uid)===campForce&&L.forceBy('site'+camp.i)===campForce&&!L.forceBy('site-1'),'the fight finds the camp\'s force by its uid');
+ L.defend(camp);ok(t.W.fights.length===1,'a camp in a fight starts no second one');
+ {const p=L.fighters(camp).find(p=>!L.under(camp,p)),x=p.x;L.toFight(camp,p,fight,1);ok(p.mode==='fight'&&(p.x!==x||Math.hypot(p.x-fight.x,p.y-fight.y)<30),'its people go up to the fight\'s line')}
+ t.fightMeet(fight);ok(Kit.panel().includes('Join them')&&Kit.panel().includes('Watch from afar'),'met, the fight offers a side to join and to watch from afar');t.closeDialog();
+ G.fg=fight;t.fightAct('fg-join','0');
+ const defence=t.B;ok(defence?.world&&defence.units.some(u=>u.residentSite===camp&&t.battleEnemy(u,defence.units.find(e=>e.team===1))),'joined on the camp\'s side, its real guards fight beside you');
  ok(defence.units.filter(u=>u.residentSite===camp).length===L.fighters(camp).length&&L.inBattle(camp),'defence uses the real guards once, and their routine figures are suppressed');
  t.HPBARS.on=true;defence.paused=true;t.updateHUD(true);t.frame();ok(!t.iconLayout(0).some(i=>defence.groups[i.g].resident),'individual residents do not each add a full army banner over their health squares');
  const sentinel=defence.units.find(u=>u.residentSite===camp);t.Actor.of(sentinel).wound(100000,1,'slash',defence.units.find(u=>u.team===1),false);const population=camp.pop;
  L.finish(defence,defence.world);L.finish(defence,defence.world);ok(camp.pop===population-1&&sentinel.resident.hp===0,'a guard killed defending its camp reduces its real population exactly once');
  Kit.world();window.eval('B=null');L.active.clear();t.bandits.length=0;Kit.goTo(post.x+60,post.y+40);G.encCool=0;const sentries=L.ensure(post);sentries.forEach(p=>p.mode='watch');const realGuard=sentries.find(p=>p.hp>0);realGuard.x=post.x+8;realGuard.y=post.y+18;
- const raider=t.asParty({kind:'bandits',x:realGuard.x+8,y:realGuard.y,list:['militia'],t:0,a:0,idle:false,cool:0,ld:null});t.bandits.push(raider);L.defend(post);const defence2=t.B;
- ok(defence2?.world&&defence2.units.filter(u=>u.residentSite===post).length===post.guards,'an outpost independently defends with exactly its current garrison');
+ const raider=t.asParty({kind:'bandits',x:realGuard.x+8,y:realGuard.y,list:['militia'],t:0,a:0,idle:false,cool:0,ld:null});t.bandits.push(raider);L.defend(post);const fight2=L.fightOf(post);t.OutpostWatch.step(.1);
+ ok(!t.B&&fight2&&t.fightParties(fight2).includes(L.force(post))&&!t.OutpostWatch.of.get(post),'an outpost fights a band come close on the map, its patrol broken off');
+ {const n=post.guards,book=post.residents;L.force(post).takeLoss(1);ok(post.guards===n-1&&L.fighters(post).length===n-1&&L.force(post).troops.length===n-1,'a blow in that fight fells one of its real men: its guard one fewer');
+  t.routParty(L.force(post),[raider]);const quiet=!L.fightOf(post)&&book.beaten!=null;t.W.fights.length=0;raider.fight=null;L.defend(post);ok(quiet&&!t.W.fights.length,'beaten there, its men who live keep out of the next fight for a while (SITE_LIFE.cower)');delete book.beaten;L.defend(post)}
+ G.fg=L.fightOf(post);t.fightAct('fg-join',String(G.fg.sides.findIndex(S=>S.includes(L.force(post).uid))));const defence2=t.B;
+ ok(defence2?.world&&defence2.units.filter(u=>u.residentSite===post).length===post.guards&&post.guards>0,'joined, an outpost defends with exactly its current garrison');
+ {const men=defence2.units.filter(u=>u.residentSite===post);ok(men.every(u=>u.v===u.resident.id%6),'each of its men in the look he has on the map, by his number (not a new one for the battle)')}
  const sentry=defence2.units.find(u=>u.residentSite===post),count=post.guards;sentry.hp=0;L.finish(defence2,defence2.world);ok(post.guards===count-1&&sentry.resident.hp===0,'outpost casualties in an allied defence update the garrison count');
  t.drawBattle();ok(true,'health overlays render through the actual world battle renderer');
  info('Residents, raids, local alerts, persistent casualties and individual health verified.');

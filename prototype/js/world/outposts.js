@@ -271,7 +271,7 @@ class OutpostWatch{
   static stops(s){return [...s.posts(),s.door()]}
   static step(d){const X=OUTPOST.sentries;
     for(const s of W.sites||[]){if(s.type!==OUTPOST_TYPE)continue;const n=Math.min(X.most,s.guards||0);
-      if(!n||!s.realm||!FACS[s.realm]||B?.world||Math.hypot(s.x-P.x,s.y-P.y)>X.near){this.of.delete(s);continue}
+      if(!n||!s.realm||!FACS[s.realm]||B?.world||s.residents?.fight||Math.hypot(s.x-P.x,s.y-P.y)>X.near){this.of.delete(s);continue}// (in a fight on the map: its men at the fight's line, sitelife.js toFight)
       let w=this.of.get(s);if(!w){const D=s.door(),R=seeded((s.seed||1)*977+13);w={k:this.stops(s).length-1,x:D.x,y:D.y,way:[],wait:R()*X.rest,h:0,look:0,moving:false,men:[],R};this.of.set(s,w)}
       w.men=SiteLife.fighters(s).slice(0,n);this.lead(s,w,d);this.knot(s,w,n,d)}}
   // (its leader: standing out his stand, else on to the next stop, round its plinth (Outpost around); there, a stand (at its door,
