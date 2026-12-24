@@ -172,9 +172,9 @@ class Fort3D{
    puts it (an instance each), as high as its piece's lift. Portal3D makes the openings and frames. Flags and the moat's lap stay
    pictures. A ring made again when its picture is (TownWall art) */
 class Walls3D{
-  constructor(V,U){this.V=V;this.U=U;this.rings=new Map();this.laid=new Set();this.mods=new Map()}
+  constructor(V,U){this.V=V;this.U=U;this.rings=new Map();this.laid=new Set();this.part=new Set();this.mods=new Map()}
   sync(x0,y0,x1,y1){
-    const seen=new Set();this.laid.clear();let made=0;
+    const seen=new Set();this.laid.clear();this.part.clear();let made=0;
     for(const t of TOWNS){
       if(t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;
       const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r)continue;
@@ -187,8 +187,9 @@ class Walls3D{
     }
     for(const t of this.rings.keys())if(!seen.has(t))this.drop(t)
   }
-  // (a moat's bridge is MoatDecks3D's model: its picture not stood up as a card)
-  has(q){return Portal3D.overlay(q)||q.part==='bridge'||this.laid.has(q)}
+  // (a moat's bridge is MoatDecks3D's model: its picture not stood up as a card; nor a cut corner's strips, found in part (part): it
+  //  stands whole once all of it is found)
+  has(q){return Portal3D.overlay(q)||q.part==='bridge'||this.laid.has(q)||this.part.has(q)}
   drop(t){
     const o=this.rings.get(t);if(!o)return;
     for(const {mesh:g,list} of o.batches)if(g){
@@ -227,7 +228,8 @@ class Walls3D{
       let g=batch.mesh,n=0,changed=false;
       for(const q of batch.list){
         const band=bands.get(q);
-        if(band?!band.every(seen):!seen(q))continue;
+        if(band&&!band.every(seen)){for(const p of band)this.part.add(p);continue}
+        if(!band&&!seen(q))continue;
         if(!g){g=batch.mesh=this.batch(batch.list);if(!g)break}
         if(band)for(const p of band)this.laid.add(p);
         else this.laid.add(q);

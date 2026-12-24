@@ -119,9 +119,10 @@ class SmallLife3D{
   constructor(men){this.men=men;this.going=new WeakMap()}
   // (on: they are models at all)
   get on(){return true}
-  // One of them, L its look: true if it stands. dir the way it faces, a how much of it shows, up px over the ground under it, k the scene's px to its own.
+  // One of them, L its look: true if it stands (its picture only from far out (distant), not for a slow frame: the owner, 2026-12-24,
+  // "check whether the encounter and all other sprites are in 3d"). dir the way it faces, a how much of it shows, up px over the ground under it, k the scene's px to its own.
   lay(L,x,y,z,k,dir,clip,t,a=1,up=0){
-    const M=this.men,g=M.sig;if(!M.on||M.plain||!this.on||!M.put(L,0,x,y+up,z,k,dir,clip,t,clip,t))return false;
+    const M=this.men,g=M.sig;if(!M.on||M.distant||!this.on||!M.put(L,0,x,y+up,z,k,dir,clip,t,clip,t))return false;
     // (no shadow of its own: so small and so quick it flickered (WORLD3D.shade.men small); a flyer's soft one on the ground is ambient.js ambientFlat's)
     const d=M.data,j=M.j;d[j+10]=0;d[j+12]*=a;d[j+19]=up;M.sig=g;return true
   }

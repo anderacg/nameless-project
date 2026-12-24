@@ -57,6 +57,6 @@ function run(r){
   {const y=u=>{M.begin(1);Critters3D.put(one('fish'),u);const d=M.data,j=M.j;return[d[j+1],d[j+11]]},a=y(0),b=y(.5),c=y(1);r.ok(b[0]>a[0]+1&&Math.abs(a[0]-c[0])<1e-3&&a[1]>0&&b[1]===0,'a fish leaps up out of the water and goes back into it')}
 
   // ---- the picture instead
-  {M.begin(1);Q.critters=false;r.ok(!all.some(e=>Critters3D.put(e,.5))&&!M.n,'switched off (WORLD3D.units.critters): the pictures');Q.critters=true;M.plain=true;r.ok(!all.some(e=>Critters3D.put(e,.5))&&!M.n,'zoomed far out: the pictures');M.plain=false;
+  {M.begin(1);Q.critters=false;r.ok(!all.some(e=>Critters3D.put(e,.5))&&!M.n,'switched off (WORLD3D.units.critters): the pictures');Q.critters=true;M.distant=true;r.ok(!all.some(e=>Critters3D.put(e,.5))&&!M.n,'zoomed far out: the pictures');M.distant=false;M.begin(1);M.plain=true;r.ok(all.some(e=>Critters3D.put(e,.5))&&M.n>0,'a slow frame up close: models still');M.plain=false;
     World3D.now=null;r.ok(!all.slice(0,-1).some(e=>Critters3D.put(e)),'in the 2D view: the pictures')}
 }

@@ -157,7 +157,9 @@ class Fight extends WorldObject{
   draw(ents,cam,V){if(!this.inView(V)||B?.world?.hides(this))return;const f=this;
     ents.push({x:f.x,ly:f.y,y:f.y+20,f:()=>{subT(f);const sx=Math.round(f.x-cam.x),sy=Math.round(f.y-cam.y),t=performance.now();
       // (at the lab's scale, in fine px about its point (gfx/encounterscene.js): dust kicked up round it, sparks of steel on steel, crossed blades over it)
-      ctx.save();ctx.translate(sx,sy);ctx.scale(1/ENC_FINE,1/ENC_FINE);encDust(t/1000*1.1,9,14,6,0,.34);
+      ctx.save();ctx.translate(sx,sy);ctx.scale(1/ENC_FINE,1/ENC_FINE);
+      // (its dust in the 3D view the fires' own puffs: gfx/fire3d.js)
+      if(typeof World3D!=='undefined'&&World3D.now)World3D.fires.dust(f.x,World3D.now.up,f.y,f.n0|0);else encDust(t/1000*1.1,9,14,6,0,.34);
       if(Math.floor(t/120)%3===0){encSpark(rint(-12,12),-rint(6,20));if(Math.floor(t/360)%2)encSpark(rint(-12,12),-rint(6,20))}
       ctx.drawImage(encBlades(),-7,-35);ctx.restore();
       // the tally: each side's fighters in its colours

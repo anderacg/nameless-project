@@ -42,8 +42,13 @@ const GraveArt={
     if(kind==='grave'){const F=A.fence;for(let i=0;i<4;i++)block(ax-2+((i&1)?2:-2),ay+F.h*s/2+2+i*4,4,2,C.light)}
     g=cv.getContext('2d');this[kind](ax,ay,px,rect,hash,D);
     S={ground:gcv,cv,ax,ay,k:1/s};this.cache.set(key,S);return S},
-  // (one of its pictures, c (S.ground or S.cv), with its foot at screen (x, y): at the lab's scale)
-  put(S,c,x,y){const k=S.k;ctx.drawImage(c,x-S.ax*k,y-S.ay*k,c.width*k,c.height*k);if(c===S.cv&&typeof depthPic==='function')depthPic(scaledPic(c,k),x-S.ax*k,y-S.ay*k,S.ay*k)},
+  // (the 3D view's graves, while it draws: gfx/graves3d.js)
+  in3(){return typeof World3D!=='undefined'&&World3D.now&&World3D.graves||null},
+  // (one of its pictures, c (S.ground or S.cv), with its foot at screen (x, y): at the lab's scale; in the 3D view its ground laid
+  //  on the land and grave o's model in its picture's place, its cloth in colour col)
+  put(S,c,x,y,o,col=o?.cloth||DEATH.grave.col.cloth){const k=S.k,G3=this.in3();if(G3&&c===S.ground&&World3D.yard(c,x-S.ax*k,y-S.ay*k,c.width*k,c.height*k))return;
+    if(G3&&o){G3.stand(o,World3D.now.up,performance.now()/1000,col);return}
+    ctx.drawImage(c,x-S.ax*k,y-S.ay*k,c.width*k,c.height*k);if(c===S.cv&&typeof depthPic==='function')depthPic(scaledPic(c,k),x-S.ax*k,y-S.ay*k,S.ay*k)},
   // (a picture of it at the map's own px, for what lays pictures 1 px a game px (a page's banner: ui/window.js pageBanner))
   half(c){if(c._half)return c._half;const k=WORLD_VIEW.build;return c._half=mkc(Math.round(c.width*k),Math.round(c.height*k),g=>{g.imageSmoothingQuality='high';g.drawImage(c,0,0,c.width*k,c.height*k)})},
   // (remains no one buried: bones in the grass, a skull, ribs, a torn cloak, the sword fallen by them)
@@ -127,7 +132,7 @@ const GraveArt={
     for(const x of [ax-7,ax+6]){rect(x,y1-11,2,11,W[1]);rect(x,y1-11,1,11,W[0]);rect(x-1,y1-12,4,1,W[2])}rect(ax-5,y1-8,1,7,W[2]);rect(ax-4,y1-9,1,7,W[1])},
   // (what moves on it: drawn on the screen in game px, each a fine px (q: WORLD_VIEW.build) of the lab's scale)
   // (a candle, its wax lit to the left, its flame flickering in two tones, a little light round it)
-  candle(x,y,t){const C=DEATH.grave.col,q=WORLD_VIEW.build,fl=Math.sin(t*9+x)*.5+Math.sin(t*13.7+x*2)*.5,f=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+a*q,y+b*q,w*q,h*q)};
+  candle(x,y,t){if(this.in3())return;const C=DEATH.grave.col,q=WORLD_VIEW.build,fl=Math.sin(t*9+x)*.5+Math.sin(t*13.7+x*2)*.5,f=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+a*q,y+b*q,w*q,h*q)};
     f(0,0,2,4,C.wax);f(0,0,1,4,PX.shade(C.wax,1.05));f(1,1,1,3,PX.shade(C.wax,.85));ctx.globalAlpha=.25+.1*fl;ctx.fillStyle=C.glow;ctx.beginPath();ctx.arc(x+.5,y-1,2.5,0,6.283);ctx.fill();
     ctx.globalAlpha=1;const up=fl>.6?1:0,sd=fl<-.5?1:0;f(sd,-2-up,1,2,C.flame);f(sd,-2-up,1,1,fl>.3?C.flame2:C.flame);f(1-sd,-1,1,1,C.flame)},
   // (your family's plot: a low wall of stones round its graves, each lit on top and dark at its foot, its gate to the front under a
@@ -137,15 +142,15 @@ const GraveArt={
     const x0=Math.min(...graves.map(g=>g.x))-M,x1=Math.max(...graves.map(g=>g.x))+M,y0=Math.min(...graves.map(g=>g.y))-M,y1=Math.max(...graves.map(g=>g.y))+M*.7,gx=Math.round((x0+x1)/2);
     const wall=(ax,ay,bx,by)=>{const n=Math.max(1,Math.round(Math.hypot(bx-ax,by-ay)/3));for(let i=0;i<=n;i++){const x=Math.round(ax+(bx-ax)*i/n-cam.x),y=Math.round(ay+(by-ay)*i/n-cam.y),R=i%2?St:St2,w=5+(PX.hash(i,Math.round(ax+ay),7)<.5?1:0);
       f(x,y,-2,-4,w,4,R[1]);f(x,y,-2,-4,w,1,R[0]);f(x,y,-2,-3,1,2,R[0]);f(x,y,w-3,-3,1,3,R[2]);f(x,y,-2,0,w,2,C.dark);if(PX.hash(i,Math.round(bx+by),8)<.2)f(x,y,-1,-4,2,1,C.moss)}};
-    ents.push({x:gx,ly:y1,y:y0-1e5+1,f:()=>{ctx.save();wall(x0,y0,x1,y0);wall(x0,y0,x0,y1);wall(x1,y0,x1,y1);wall(x0,y1,gx-5,y1);wall(gx+5,y1,x1,y1);ctx.restore()}});
-    ents.push({x:gx,y:y1,f:()=>{const x=Math.round(gx-cam.x),y=Math.round(y1-cam.y);ctx.save();for(const a of [-10,8]){f(x,y,a,-18,2,18,W[1]);f(x,y,a,-18,1,18,W[0]);f(x,y,a,-1,2,1,W[3])}
+    ents.push({x:gx,ly:y1,y:y0-1e5+1,st:true,f:()=>{const G3=this.in3();if(G3){for(const L of [[x0,y0,x1,y0],[x0,y0,x0,y1],[x1,y0,x1,y1],[x0,y1,gx-5,y1],[gx+5,y1,x1,y1]])G3.wall(...L);return}ctx.save();wall(x0,y0,x1,y0);wall(x0,y0,x0,y1);wall(x1,y0,x1,y1);wall(x0,y1,gx-5,y1);wall(gx+5,y1,x1,y1);ctx.restore()}});
+    ents.push({x:gx,y:y1,st:true,f:()=>{const G3=this.in3();if(G3){G3.gate(gx,y1);return}const x=Math.round(gx-cam.x),y=Math.round(y1-cam.y);ctx.save();for(const a of [-10,8]){f(x,y,a,-18,2,18,W[1]);f(x,y,a,-18,1,18,W[0]);f(x,y,a,-1,2,1,W[3])}
       f(x,y,-11,-20,22,2,W[1]);f(x,y,-11,-20,22,1,W[0]);f(x,y,-6,-26,14,6,C.wood2);f(x,y,-6,-26,14,1,W[1]);f(x,y,-4,-24,10,1,C.carve);f(x,y,-4,-22,7,1,C.carve);f(x,y,-6,-20,1,2,W[3]);f(x,y,7,-20,1,2,W[3]);ctx.restore()}})},
   // what moves on it this frame (o: the grave; x, y: its foot on the screen; t: seconds; night)
   live(o,x,y,t,night,banner){const C=DEATH.grave.col,A=DEATH.grave.art,q=WORLD_VIEW.build,f=(a,b,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x+a*q,y+b*q,w*q,h*q)},sh=(c,k)=>/^#[0-9a-f]{6}$/i.test(c)?PX.shade(c,k):c;
     // (a cloth of col waving from (a, b) fine px, n wide, h tall: its folds shaded, its top lit)
-    const cloth=(a,b,n,h,col,amp,sp)=>{const lo=sh(col,.78),hi=sh(col,1.15);for(let i=0;i<n;i++){const d=Math.round(Math.sin(t*sp-i*.8)*(i*amp)),dk=Math.sin(t*sp-i*.8+1)>.4;f(a+i,b+d,1,h,dk?lo:col);f(a+i,b+d,1,1,hi);f(a+i,b+d+h-1,1,1,lo)}};
+    const flat=!this.in3(),cloth=(a,b,n,h,col,amp,sp)=>{if(!flat)return;const lo=sh(col,.78),hi=sh(col,1.15);for(let i=0;i<n;i++){const d=Math.round(Math.sin(t*sp-i*.8)*(i*amp)),dk=Math.sin(t*sp-i*.8+1)>.4;f(a+i,b+d,1,h,dk?lo:col);f(a+i,b+d,1,1,hi);f(a+i,b+d+h-1,1,1,lo)}};
     if(o.kind==='crypt'){this.candle(x-5,y-2,t);this.candle(x+5,y-2,t);cloth(-4,-26,8,6,banner||C.cloth,.25,3)}
-    if(o.kind==='cairn'){const top=-(A.rows.length*4+A.blade*2+6),c=o.cloth||C.cloth;for(let i=0;i<8;i++){const d=Math.round(Math.sin(t*5+i*.45)*(i*.5));f(2+i,top+d,1,4-(i>5?1:0),i%3===2?sh(c,.8):c);f(2+i,top+d,1,1,sh(c,1.15))}}
+    if(o.kind==='cairn'&&flat){const top=-(A.rows.length*4+A.blade*2+6),c=o.cloth||C.cloth;for(let i=0;i<8;i++){const d=Math.round(Math.sin(t*5+i*.45)*(i*.5));f(2+i,top+d,1,4-(i>5?1:0),i%3===2?sh(c,.8):c);f(2+i,top+d,1,1,sh(c,1.15))}}
     else if(o.kind==='grave'){const F=A.fence,sy=y-2;
       // (two candles at its foot)
       for(const dx of [-5,5])this.candle(x+dx,sy,t);

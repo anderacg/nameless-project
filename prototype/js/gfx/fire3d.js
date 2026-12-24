@@ -241,6 +241,23 @@ class Fire3D extends PropInstances3D{
     if(v===1||v===2)this.add('spit',x,y,z,1,Math.PI/2);
     if(v===2)this.add('roast',x,y,z)
   }
+  // A fire burnt down: its stones, a charred log or two, coals dying in the ash, a little smoke.
+  ashes(x,y,z,seed){
+    const glow=.3+.3*fireNoise(this.t*.5,seed);
+    this.add('pit',x,y,z,.8);
+    this.add('logs',x,y-.3,z,.62,seed%7,.62,.34);
+    this.add('coals',x,y+.35,z,2,seed,1.3,glow,glow*.72,glow*.6)
+  }
+  // Smoke and nothing else.
+  smoulder(x,y,z,id){this.fume(x,y,z,id,0,1)}
+  // Dust kicked up round a scuffle: low, wide, the ground's colour.
+  dust(x,y,z,id){
+    const [r,g,b]=ENC_INK.dust,still=reducedMotion();
+    for(let i=0;i<9;i++){
+      const p=still?.5:(this.t*.7+hs(i,id,76))%1,a=i*2.4+id,q=5+4*hs(i,id,77)+3*p,c=(.75+.25*p)/255;
+      this.add('smoke',x+Math.cos(a)*q,y+.6+p*5,z+Math.sin(a)*q*.8,.8+2.2*Math.sin(Math.PI*p),a,.5+1.5*Math.sin(Math.PI*p),r*c,g*c,b*c)
+    }
+  }
   burn(x,y,z,id,lit,k=1){
     const t=this.t;
     for(let i=0;i<3;i++){
@@ -248,6 +265,10 @@ class Fire3D extends PropInstances3D{
       this.add('spark',x+Math.cos(a)*1.18*k,y,z+Math.sin(a)*1.18*k,.69*k,a,.36*k,.52+f*.43,.035+f*.09,.009)
     }
     if(lit>0)this.flame(x,y,z,id,lit,k);
+    this.fume(x,y,z,id,lit,k)
+  }
+  fume(x,y,z,id,lit,k){
+    const t=this.t;
     for(let i=0;i<FLAMES.smoke;i++){
       // (dark as it leaves the flame, paler and wider as it climbs, the way the wind blows: fire.js fireSmoke)
       const p=(t/FLAMES.smokeLife+hs(i,id,74))%1,s=(.3+p*1.9)*k*(lit?1:FLAMES.camp.wisp),w=fireWind(),c=.14+.26*p;

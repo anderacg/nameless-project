@@ -351,6 +351,8 @@ The game's 2D pictures (people, sites, walls, flags) are drawn for a camera faci
 | `harbor3d.js` | Piers, boat models and their passage under bridges |
 | `ferry3d.js` | Ferry landings, log rafts, guide ropes and rider positions |
 | `wagons3d.js` | Ox carts, drivers, cargo, wrecks and model picking |
+| `roadside3d.js` | Road encounters' bedrolls, basket, toll barrier, barrels and woodpiles |
+| `graves3d.js` | Cairns, headstones, tombs, crypts, unburied remains and the family plot |
 | `siege3d.js` | Tent poles, bedrolls, siege equipment and stone flights |
 | `market3d.js` | Stalls, carts, signs, noticeboards and yard placement |
 | `street3d.js` | Seating, troughs, tables, planters and local goods |

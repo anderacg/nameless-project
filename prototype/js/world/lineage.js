@@ -144,7 +144,7 @@ class Crypt extends Remains{
     log('You pay your respects at the crypt of '+this.who+'.'+(h&&h.live.length?' Its lords hear of it.':''),'gold')}
   draw(ents,cam,V){if(!this.inView(V))return;const c=this,S=GraveArt.sprite('crypt',1),t=performance.now()/1000,h=this.houseOf;
     ents.push({x:c.x,ly:c.y,y:c.y-1e5,st:true,f:()=>GraveArt.put(S,S.ground,Math.round(c.x-cam.x),Math.round(c.y-cam.y))});
-    ents.push({x:c.x,y:c.y,st:true,f:()=>{const x=Math.round(c.x-cam.x),y=Math.round(c.y-cam.y);ctx.save();GraveArt.put(S,S.cv,x,y);GraveArt.live(c,x,y,t,darkness()>.35,h&&FACS[h.fac]?FACS[h.fac].col:null);ctx.restore()}})}
+    ents.push({x:c.x,y:c.y,st:true,f:()=>{const x=Math.round(c.x-cam.x),y=Math.round(c.y-cam.y),col=h&&FACS[h.fac]?FACS[h.fac].col:undefined;ctx.save();GraveArt.put(S,S.cv,x,y,c,col);GraveArt.live(c,x,y,t,darkness()>.35,col);ctx.restore()}})}
 }
 const asCrypt=asClass(Crypt);
 onWorld(()=>{Houses.list=[];Houses.n=0});
