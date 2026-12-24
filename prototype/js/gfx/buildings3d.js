@@ -276,7 +276,8 @@ function sideFace(f){const D=PX.MODEL_CAMERA.depth;if(D===1||!f.eu||Math.abs(f.e
 function modelMesh(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(sideFace);
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
   // (its round and slanted parts last, round and straight: gfx/rounds3d.js, at their true height already)
-  const mesh=buildingMesh(V,Build3D.faces(m,Round3D.faces(m,detail.faces(m,faces),z=>up(z*q)/q),z=>up(z*q)/q),(f,u,v)=>paint(m,f,u,v),([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],U,m.snow?1:0);
+  const laid=Build3D.faces(m,Yard3D.faces(m,detail.faces(m,faces),z=>up(z*q)/q),z=>up(z*q)/q),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=buildingMesh(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
+  mesh.userData.hearths=Build3D.hearthsOf(laid,at);// (its fires' beds: gfx/hearths.js burn)
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   return mesh}
 // (snow: how much lies on it whatever the weather, a house in the frost's)

@@ -212,7 +212,7 @@
     if(hip){slope([k1,f0,r0],up(-1,0),k1,f0);slope([f1,k0,r1],up(1,0),f1,k0);lip(k1,f0,D(-1,0));lip(f1,k0,D(1,0))}
     else{gableEnd(A0,'a0');gableEnd(A1,'a1');
       // a finial at each end of the ridge (2 px square: a carved post's head, never a 1 px stick)
-      if(r.finial)for(const a of [A0-ov,A1+ov-2]){const bm=Math.round(Bm)-1,q=au?{U0:a,U1:a+2,V0:bm,V1:bm+2}:{U0:bm,U1:bm+2,V0:a,V1:a+2};box(F,G,{name:bp.name+'.fin',wall:r.fmat||'timber',top:true},Object.assign(q,{Z0:zt+R-1,Z1:zt+R+2}))}
+      if(r.finial)for(const a of [A0-ov,A1+ov-2]){const bm=Math.round(Bm)-1,q=au?{U0:a,U1:a+2,V0:bm,V1:bm+2}:{U0:bm,U1:bm+2,V0:a,V1:a+2};const i0=F.length,sm={k:'finial',out:D(a<=A0?-1:1,0)};box(F,G,{name:bp.name+'.fin',wall:r.fmat||'timber',top:true},Object.assign(q,{Z0:zt+R-1,Z1:zt+R+2}));for(let i=i0;i<F.length;i++)F[i].sm=sm}
       // the verges: the roof's edge along each gable, a board as thick as its lip
       if(e)for(const [a,s] of [[A0-ov,-1],[A1+ov,1]])for(const bb of [B1+o,B0-o]){const lo=P(a,bb,zt),hi=P(a,Bm,zt+R);
         face(F,[sub(lo,[0,0,e]),sub(hi,[0,0,e]),hi,lo],Object.assign({cls:'lip',out:D(s,0),O:lo,eu:nrm(sub(hi,lo)),su:1,ev:[0,0,1],prio:3},sd))}}
@@ -493,29 +493,30 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     FINE.set(kind,out);return out}
 
   /* props: small things in a yard or at a wall, each a few parts round its foot (at), turned by face (0-3) */
-  const PROP={barrel:[{k:'tower',round:true,r:1.3,z:[0,3],wall:'plank',roof:{form:'lid',mat:'plank'}}],sacks:[{k:'tower',round:true,r:1.2,z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}},{k:'tower',round:true,r:1.1,c:[2,0],z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}}],
-    crate:[{k:'box',w:2,d:2,z:[0,2],wall:'plank',top:true}],woodpile:[{k:'box',w:5,d:2,z:[0,2],wall:'log',top:true,topMat:'logend'}],bench:[{k:'box',w:4,d:1,z:[0,2],wall:'plank',top:true}],
-    trough:[{k:'box',w:4,d:2,z:[0,2],wall:'plank',top:true,topMat:'water'}],anvil:[{k:'tower',round:true,r:1.1,z:[0,1.5],wall:'log',roof:{form:'lid',mat:'logend'}},{k:'box',w:.9,d:.6,z:[1.5,2.3],wall:'iron',top:true},{k:'box',w:2.6,d:1,z:[2.3,3.1],wall:'iron',top:true,topMat:'steel'},{k:'box',w:1.3,d:.5,c:[1.95,0],z:[2.5,3],wall:'iron',top:true,topMat:'steel'}],headstone:[{k:'box',w:2,d:1,z:[0,3],wall:'stone',top:true}],
-    coal:[{k:'box',w:4,d:3,z:[0,1],wall:'plank',top:true,topMat:'iron'}],hay:[{k:'tower',round:true,r:2.5,z:[0,2],wall:'thatch',roof:{form:'cone',rise:3,mat:'thatch',o:0}}],
+  const PROP={barrel:[{k:'tower',round:true,r:1.3,z:[0,3],wall:'plank',roof:{form:'lid',mat:'plank'},sm:'barrel'}],sacks:[{k:'tower',round:true,r:1.2,z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}},{k:'tower',round:true,r:1.1,c:[2,0],z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}}],
+    crate:[{k:'box',w:2,d:2,z:[0,2],wall:'plank',top:true}],woodpile:[{k:'box',w:5,d:2,z:[0,2],wall:'log',top:true,topMat:'logend',sm:'logs'}],bench:[{k:'box',w:4,d:1,z:[0,2],wall:'plank',top:true}],
+    trough:[{k:'box',w:4,d:2,z:[0,2],wall:'plank',top:true,topMat:'water'}],anvil:[{k:'tower',round:true,r:1.1,z:[0,1.5],wall:'log',roof:{form:'lid',mat:'logend'}},{k:'box',w:.9,d:.6,z:[1.5,2.3],wall:'iron',top:true,sm:'anvil'},{k:'box',w:2.6,d:1,z:[2.3,3.1],wall:'iron',top:true,topMat:'steel',sm:'anvil'},{k:'box',w:1.3,d:.5,c:[1.95,0],z:[2.5,3],wall:'iron',top:true,topMat:'steel',sm:'anvil'}],headstone:[{k:'box',w:2,d:1,z:[0,3],wall:'stone',top:true}],
+    coal:[{k:'box',w:4,d:3,z:[0,1],wall:'plank',top:true,topMat:'iron',sm:'coal'}],hay:[{k:'tower',round:true,r:2.5,z:[0,2],wall:'thatch',roof:{form:'cone',rise:3,mat:'thatch',o:0}}],
     cart:[{k:'box',w:5,d:3,z:[1,3],wall:'plank',top:true},{k:'box',w:1,d:1,c:[-1,2],z:[0,2],wall:'timber',top:true},{k:'box',w:1,d:1,c:[-1,-2],z:[0,2],wall:'timber',top:true}],
     washing:[{k:'box',w:1,d:1,c:[-4,0],z:[0,5],wall:'timber',top:true},{k:'box',w:1,d:1,c:[4,0],z:[0,5],wall:'timber',top:true},{k:'box',w:7,d:1,z:[3,5],wall:'linen',top:true}],
     // (stage 2: a fisher's net on its rack, a stump, a cut stone block, an orcs' totem and a tusk, a fire pit, a mine cart of ore, a
     // spoil heap, a boulder, a lantern on its post, a stack of logs)
     nets:[{k:'box',w:1,d:1,c:[-2,0],z:[0,5],wall:'timber',top:true},{k:'box',w:1,d:1,c:[2,0],z:[0,5],wall:'timber',top:true},{k:'box',w:3,d:1,z:[1,5],wall:'net',top:true,topMat:'timber'}],
     stump:[{k:'tower',round:true,r:1.4,z:[0,2],wall:'log',roof:{form:'lid',mat:'logend'}}],block:[{k:'box',w:3,d:2,z:[0,2],wall:'stone',top:true}],
-    totem:[{k:'box',w:1,d:1,z:[0,7],wall:'timber',top:true},{k:'box',w:3,d:1,z:[5,6],wall:'bone',top:true},{k:'box',w:2,d:2,z:[7,9],wall:'bone',top:true}],tusk:[{k:'box',w:1,d:1,z:[0,4],wall:'bone',top:true}],
+    totem:[{k:'box',w:1,d:1,z:[0,7],wall:'timber',top:true,sm:'pole'},{k:'box',w:3,d:1,z:[5,6],wall:'bone',top:true,sm:'bone'},{k:'box',w:2,d:2,z:[7,9],wall:'bone',top:true,sm:'skull'}],tusk:[{k:'box',w:1,d:1,z:[0,4],wall:'bone',top:true,sm:'horn'}],
     firepit:[{k:'tower',round:true,r:2.2,z:[0,1],wall:'stone',roof:{form:'lid',mat:'ember'}}],minecart:[{k:'box',w:4,d:3,z:[1,3],wall:'iron',top:true,topMat:'rock'}],
     spoil:[{k:'tower',round:true,r:2.6,z:[0,1],wall:'rock',roof:{form:'cone',rise:2,mat:'rock',o:0}}],boulder:[{k:'tower',round:true,r:1.6,z:[0,1],wall:'rock',roof:{form:'cone',rise:2,mat:'rock',o:0}}],
-    lantern:[{k:'box',w:1,d:1,z:[0,6],wall:'timber',top:true},{k:'box',w:1,d:1,z:[5,6],wall:'gold',top:true}],logs:[{k:'box',w:6,d:3,z:[0,3],wall:'log',top:true,topMat:'logend'}]};
+    lantern:[{k:'box',w:1,d:1,z:[0,6],wall:'timber',top:true,sm:'lantern'},{k:'box',w:1,d:1,z:[5,6],wall:'gold',top:true,sm:'lantern'}],logs:[{k:'box',w:6,d:3,z:[0,3],wall:'log',top:true,topMat:'logend',sm:'logs'}]};
   const rotP=(f,[u,v])=>[[u,v],[-v,u],[-u,-v],[v,-u]][((f%4)+4)%4];
   // (stage 3: a prop's s scales it (2 at the 32 px scale, where a figure is a tile tall), its lift raises it (on a cart, a deck))
-  const sized=(q,s,l)=>s===1&&!l?q:Object.assign({},q,{r:q.r&&q.r*s,w:q.w&&q.w*s,d:q.d&&q.d*s,c:q.c&&q.c.map(x=>x*s),z:q.z.map(x=>x*s+l),roof:q.roof&&q.roof.rise?Object.assign({},q.roof,{rise:q.roof.rise*s}):q.roof});
+  const sized=(q,s,l)=>s===1&&!l?Object.assign({},q):Object.assign({},q,{r:q.r&&q.r*s,w:q.w&&q.w*s,d:q.d&&q.d*s,c:q.c&&q.c.map(x=>x*s),z:q.z.map(x=>x*s+l),roof:q.roof&&q.roof.rise?Object.assign({},q.roof,{rise:q.roof.rise*s}):q.roof});
   function expand(parts){const out=[];for(const p of parts){
     // (a rotor (a mill's sails, its wheel): drawn apart by the game, turning (m.rotors); here only its ghost, a disc in its plane the
     // fit counts and nothing draws, so the building is the same size with or without it)
     if(p.k==='rotor'){const [u,v]=p.at,r=p.r,f=(p.face|0)%2,w=p.dv||1;out.push({k:'box',name:p.name+'g',u:f?[u,u+w]:[u-r,u+r],v:f?[v-r,v+r]:[v,v+w],z:[p.z-r,p.z+r],wall:'timber',thin:true,ghost:true});continue}
-    if(p.k!=='prop'){out.push(p);continue}const f=p.face|0,[au,av]=p.at,k0=out.length;
-    PROP[p.type].forEach((q0,i)=>{const q=sized(q0,p.s||1,p.lift||0);const [cu,cv]=rotP(f,q.c||[0,0]),c=[au+cu,av+cv],n=(p.name||'prop')+'.'+i;
+    if(p.k!=='prop'){out.push(p);continue}const f=p.face|0,[au,av]=p.at,k0=out.length,sms={};
+    // (what its pieces stand for (sm: a kind), one for each kind it has: the 3D view lays it as itself, gfx/yard3d.js)
+    PROP[p.type].forEach((q0,i)=>{const q=sized(q0,p.s||1,p.lift||0);if(q.sm)q.sm=sms[q.sm]||(sms[q.sm]={k:q.sm});const [cu,cv]=rotP(f,q.c||[0,0]),c=[au+cu,av+cv],n=(p.name||'prop')+'.'+i;
       if(q.k==='tower')out.push(Object.assign({},q,{name:n,c}));else{const [w,d]=f%2?[q.d,q.w]:[q.w,q.d];out.push(Object.assign({},q,{name:n,u:[c[0]-w/2,c[0]+w/2],v:[c[1]-d/2,c[1]+d/2]}))}});if(p.free)for(let i=k0;i<out.length;i++)out[i].free=p.free}return out}
   // (a part's free group: dressing beside a building (p.free, the detail kit's garden, hedge, goods), drawn but never in the fit, so
   // the building the size it is without it; a group running out of the cell dropped whole. Its key with a cluster's building prefix)

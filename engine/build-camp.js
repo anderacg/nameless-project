@@ -78,14 +78,14 @@
     camp_hut:{cell:32,plan(Q,o){const h=H(o),d=o.d,w=d.pick([6,7.5]);Q.round('t',[0,0],w*.85,[0,2],h,{form:'cone',rise:w*.75+1,mat:h,o:0,lip:0});Q.dec('t.S','Flap',.5,0);
       if(d.chance(.5))Q.box('mr',[w+1,w+3],[0,4],[0,6],'timber',{top:true});gear(Q,o,-w-1.5,3)}},
     // n barrels heaped: a row on the ground, the rest standing on them, hooped in iron
-    camp_barrels:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.round('b'+i,[u,v],2.2,[z,z+5],'plank',{form:'lid',mat:'plank'});Q.dec('b'+i+'.S','Hoop',.5,1);Q.dec('b'+i+'.S','Hoop',.5,3.5)},4.6,5)}},
+    camp_barrels:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.round('b'+i,[u,v],2.2,[z,z+5],'plank',{form:'lid',mat:'plank'},{sm:{k:'barrel'}});Q.dec('b'+i+'.S','Hoop',.5,1);Q.dec('b'+i+'.S','Hoop',.5,3.5)},4.6,5)}},
     // n crates heaped, their planks braced
     camp_crates:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.box('c'+i,[u-2,u+2],[v-2,v+2],[z,z+4],'plank',{top:true});Q.dec('c'+i+'.S','Crate',.5,0)},4.4,4)}},
     // n sacks heaped, a coil of rope by them
     camp_sacks:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.round('s'+i,[u,v],1.9,[z,z+2],'linen',{form:'cone',rise:1.5,mat:'linen',o:0,lip:0})},3.6,2.6);Q.box('rp',[4.5,6.5],[1.5,3.5],[0,1],'rope',{top:true})}},
     // logs stacked, each row shorter than the one under it, longer and higher with more of them, a chopping block
     camp_logs:{cell:16,plan(Q,o){const n=Math.max(1,lvOf(o).n),w=Math.min(6,3+n),rows=Math.min(3,1+(n>>1));
-      for(let r=0;r<rows;r++){const k=w-r*1.5;Q.box('w'+r,[-k,k],[-2.5+r*.6,2.5-r*.6],[r*2,r*2+2],'log',{top:true})}Q.prop('stump',[w+1.2,3.5],0,1);Q.box('ax',[w+.6,w+2.6],[4,6],[2,3],'iron',{top:true})}},
+      for(let r=0;r<rows;r++){const k=w-r*1.5;Q.box('w'+r,[-k,k],[-2.5+r*.6,2.5-r*.6],[r*2,r*2+2],'log',{top:true,sm:{k:'logs'}})}Q.prop('stump',[w+1.2,3.5],0,1);Q.box('ax',[w+.6,w+2.6],[4,6],[2,3],'iron',{top:true})}},
     // a covered wagon: its bed on two wheels a man's waist high, its cloth hood over a man's head, its shaft
     camp_wagon:{cell:32,long:'a wagon is long',plan(Q,o){const c=C(o);Q.box('b',[-8,6],[-3.5,3.5],[3,6],'plank',{top:true});Q.box('cv',[-7.5,5.5],[-3.5,3.5],[6,8],c,{keep:1,thin:true});Q.roof('cv','vault','u',5,c,{o:0,ov:0,lip:1});
       Q.wheel('wf',-5,3.5,3.5,3.5);Q.wheel('wr',3,3.5,3.5,3.5);Q.box('sh',[6,11],[-.75,.75],[3,4],'timber',{top:true});Q.dec('b.W','hatch',.5,0)}},
@@ -101,7 +101,7 @@
       for(const [a,b] of [[-4,3],[4,3.5],[-3.5,-1]])Q.box('fl'+a,[a-.5,a+.5],[b-.5,b+.5],[0,1],'flower',{top:true,fine:true})}},
     // a drying rack: two posts and a bar, hides stretched on it, a skull on a post
     camp_rack:{cell:16,plan(Q,o){for(const a of [-6,4])Q.box('po'+a,[a,a+2],[-1,1],[0,9],'timber',{top:true,fine:true});Q.box('bar',[-6,6],[-1,1],[8,9],'timber',{top:true,fine:true});
-      [[-5,-1.5,'hide'],[-1.5,2,'campH9'],[2,5,'campH10']].forEach(([a,b,m],i)=>Q.box('h'+i,[a,b],[-.2,.2],[2+i%2,8],m,{thin:true,keep:1}));Q.box('sk',[-7,-4.5],[-1,1],[9,11],'bone',{top:true})}},
+      [[-5,-1.5,'hide'],[-1.5,2,'campH9'],[2,5,'campH10']].forEach(([a,b,m],i)=>Q.box('h'+i,[a,b],[-.2,.2],[2+i%2,8],m,{thin:true,keep:1}));Q.box('sk',[-7,-4.5],[-1,1],[9,11],'bone',{top:true,sm:{k:'skull'}})}},
     // a charcoal mound: earth and turf over the stacked wood, its vents glowing, a rake by it
     camp_mound:{cell:16,plan(Q,o){Q.round('m',[0,0],6,[0,1.5],'soil',{form:'cone',rise:4.5,mat:'soil',o:0,lip:0});Q.round('mt',[0,0],6.2,[0,.6],'moss',null);for(const [a,b] of [[-2.5,4],[2,4.3]])Q.box('v'+a,[a-.6,a+.6],[b,b+.6],[1,2],'darkrock',{top:true,topMat:'flame',fine:true});
       Q.box('rk',[6,6.6],[-1,4],[0,1],'timber',{top:true,fine:true})}}

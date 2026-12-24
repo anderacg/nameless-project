@@ -25,6 +25,7 @@ See the roadside upgrade sequence and its relationship to settlement defenses in
 ## 1. What an outpost is
 
 A place on the map of its own kind (`Outpost`, a `WorldObject`), not a holding: no people, market or gates.
+- **A military post** (2026-12-24, the owner: "make sure the outpost is not a site but actually a military buildings and player can attack it even 1 unit"): its window names it "Military post of the {realm}" (`Outpost#under`), says soldiers hold it, and gives its garrison's power against yours with the threat (`Outpost#strength`). "Attack the outpost" is open to a hero alone; the texts say "You" where you have no men (`Outpost#us`).
 - **At level 1:** a flag post alone. A tall pole on a stepped stone plinth, a crossbar with two or three of its realm's banners hung from it (the hanging banner style). Ragged when long unheld, a bandit's rag or a goblin totem when taken.
 - **At level 2:** a wooden watchtower beside it.
 - **At level 3:** a stone tower, a palisade and a guard hut.

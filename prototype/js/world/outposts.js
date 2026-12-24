@@ -118,43 +118,49 @@ class Outpost extends Site{
   footing(){const f=[{x:this.x-8,y:this.y+2,w:16,h:6}];if(this.lv>=2){const tw=outpostCell(this),X=this.x-tw-5;f.push({x:X+tw*.25,y:this.y+10-tw*.45,w:tw*.5,h:tw*.3})}return f}
   pick(at){if(this.pickable()&&!at.outpost?.(this))this.box(at.box,at.camp)}
   box(box,camp){camp(this,this.sprite())}
-  /* its page: whose it is, what stands there, its guards; Attack its guards (an act of war on a realm at peace with you) or, none
+  // (a realm's military post, not a place to explore (the owner, 2026-12-24: "make sure the outpost is not a site but actually a
+  //  military buildings and player can attack it even 1 unit"): its window's line, and what it is)
+  under(r){const f=this.realm,b=this.band;return (f==='player'?'Your military post':f?'Military post of the '+FACS[f].n:b?LAIR_SAY[b]+'\' lair':'Abandoned military post')+', '+r.name}
+  // (who does a deed there: your men, or you alone)
+  us(v){return (partySize()>0?'Your men ':'You ')+v}
+  // (its garrison's strength against yours, as a siege's page says it: ui, world/siege.js showSiege)
+  strength(){const e=rating(this.guardList()),p=partyPower(),r=e/Math.max(1,p);return '<p>Its garrison\'s power <strong>'+e+'</strong> vs yours <strong>'+p+'</strong>, threat <strong>'+(r<.6?'<span class="good">Easy</span>':r<1?'<span class="gold">Even</span>':r<1.5?'<span class="bad">Risky</span>':'<span class="bad">Deadly</span>')+'</strong></p>'}
+  /* its page: whose it is, what stands there, its garrison and how strong it is; Attack the outpost, alone too (an act of war on a realm at peace with you) or, none
      left, raise your banner; while your banner goes up, how long yet; once up, with no realm of your own and no employer, the
      realms near it to hand it to, or no one */
   page(r){const s=this,f=s.ownerName(),facts=pageFacts([f?'<span style="color:'+s.col()+'">held by '+f+'</span>':'held by no one',OUTPOST_LV[s.lv],
-      s.guards?insight(['guards by it',roughly(s.guards)+' guards',s.guards+' guards'],'know how many'):'no guards',s.whyText()]);
+      s.guards?insight(['a garrison',roughly(s.guards)+' soldiers',s.guards+' soldiers'],'know how many'):'no garrison',s.whyText()]);
     const t=s.supplier(),works=!s.realm?'':s.broken?'<p class="muted">Its tower lies broken'+(s.need?': its mending waits on '+s.costText(s.need)+' from '+(t?t.name:'its realm'):', mended in '+Math.max(1,OUTPOST.repair.days-(s.fix||0))+' days')+'.</p>'
       :s.lv<3?'<p class="muted">'+(s.need?'It would grow, but waits on '+s.costText(s.need)+' from '+(t?t.name:'its realm'):'Held in peace, it grows in '+Math.max(1,OUTPOST.grow.days[s.lv]-(G.day-(s.since||0)))+' days, for '+s.costText(OUTPOST.grow.cost[s.lv+1])+' from '+(t?t.name:'its realm'))+'.</p>':'';
-    const body='<p>An outpost '+s.whyText()+': a tall flag pole on a stepped stone plinth, '+(f?'its banners hung from a crossbar':'its banners torn to rags')+'.</p>'+facts+works;
-    if(s.choose)return{title:'Your banner flies',body:body+'<p>Your men hold it. You have no realm of your own and serve no one: hand it to a realm near, or leave it to no one.</p>',
+    const body='<p>'+(s.realm?'Soldiers hold this post '+s.whyText()+' and the land round it. '+OUTPOST_LV[s.lv].replace('a flag post','A flag post')+(s.lv>1?' stand':' stands')+' here'+(s.realm==='player'?', under your colours.':', under the '+FACS[s.realm].n+'\'s colours.'):'A military post '+s.whyText()+', its banners torn to rags.')+'</p>'+facts+works;
+    if(s.choose)return{title:'Your banner flies',body:body+'<p>'+s.us('hold')+' it. You have no realm of your own and serve no one: hand it to a realm near, or leave it to no one.</p>',
       acts:[...s.nearRealms().map(([k,d])=>({icon:'banner',label:'Hand it to the '+FACS[k].n,act:'site-hand',arg:k,facts:['renown +'+OUTPOST.renown,'their thanks',Math.round(d)+' tiles to their nearest holding']})),
         {icon:'truce',label:'Leave it to no one',act:'site-hand',arg:'none',facts:['renown +'+OUTPOST.renown]}]};
     if(s.taking)return{body:body+'<p class="gold">Your banner goes up: '+s.taking.h+' of '+OUTPOST.hold+' hours. Stay by it.</p>'};
     const C=OUTPOST.repair.cost,can=Object.entries(C).every(([g,n])=>goodN(g)>=n),mend=s.broken&&s.realm&&(s.ours||!hostileTo(s.realm))?[{icon:'tools',label:'Mend its tower',act:'site-mend',facts:[s.costText(C)+' from your packs'],why:can?'':'You need '+s.costText(C)}]:[];
     if(s.ours)return{body:body+'<p class="muted">It flies '+(s.realm==='player'?'your own colours':'the colours of the realm you serve')+'.</p>',acts:mend};
     const war=s.realm&&s.realm!=='player'&&!hostileTo(s.realm),fight=s.guards>0,lair=s.band?'<p class="bad">'+LAIR_SAY[s.band]+' have made it their lair: their raiders ride out of it onto the roads round it.</p>':'';
-    return{body:body+lair,acts:[...mend,{icon:'sword',label:fight?(s.band?'Drive them out':'Attack its guards'):'Raise your banner',act:'site-attack',facts:[fight?roughly(s.guards)+' guards':'no guards',war?'an act of war on the '+FACS[s.realm].n:'',OUTPOST.hold+' hours by it'].filter(Boolean),
-      why:partySize()<1&&fight?'You have no men':''}]}}
+    return{body:body+lair+(fight?s.strength():''),acts:[...mend,{icon:'sword',label:fight?(s.band?'Drive them out':'Attack the outpost'):'Raise your banner',act:'site-attack',facts:[fight?roughly(s.guards)+' soldiers':'no garrison',war?'an act of war on the '+FACS[s.realm].n:'',OUTPOST.hold+' hours by it'].filter(Boolean)}]}}
   act(a,arg,done){
     if(a==='site-attack'&&!this.ours&&!this.taking&&!this.choose){const f=this.realm;this.was=f;
       if(f&&f!=='player'&&!hostileTo(f)){const X=OUTPOST.hostile;Timed.of(P,'hostile').extend(f,X.days);addHonor(f,X.honor,true)}
-      if(this.guards>0){G.site=null;const b=this.band;startEncounter({kind:'outpost',ref:this,list:this.guardList(),title:b?LAIR_SAY[b]+' at the '+this.name:'Guards of the '+this.name,word:b?'raiders':'guards',band:b||undefined,mine:true});return true}
-      this.taking={h:0};done('Your men plant your banner by the '+this.name+'. Stay by it '+OUTPOST.hold+' hours.');return true}
+      if(this.guards>0){G.site=null;const b=this.band;startEncounter({kind:'outpost',ref:this,list:this.guardList(),title:b?LAIR_SAY[b]+' at the '+this.name:'Garrison of the '+this.name,word:b?'raiders':'guards',band:b||undefined,mine:true});return true}
+      this.taking={h:0};done(this.us('plant')+' your banner by the '+this.name+'. Stay by it '+OUTPOST.hold+' hours.');return true}
     if(a==='site-hand'&&this.choose){done(this.give(arg==='none'?null:arg));return true}
     // (its tower mended with the timber and stone you carry: at once, the deed a mending job waits on)
     if(a==='site-mend'&&this.broken&&this.realm){const C=OUTPOST.repair.cost;if(!Object.entries(C).every(([g,n])=>goodN(g)>=n))return true;for(const g in C)goodTake(g,C[g]);
-      this.broken=false;this.fix=0;this.need=null;worldEmit('outpost:mended',{outpost:this,by:'you'});done('Your men mend the tower of the '+this.name+'.');return true}
+      this.broken=false;this.fix=0;this.need=null;worldEmit('outpost:mended',{outpost:this,by:'you'});done(this.us('mend')+' the tower of the '+this.name+'.');return true}
     return false}
   // its guards beaten (engage.js ON_WIN.outpost): your banner goes up while you stay by it
   beaten(){const b=this.band;this.guards=0;this.taking={h:0};if(b){this.owner=null;this.ld=null;worldEmit('site:cleared',{site:this})}
-    return (b?' The '+LAIR_SAY[b].toLowerCase()+' are driven out of it.':' Its guards are beaten.')+' Stay by the '+this.name+' '+OUTPOST.hold+' hours to raise your banner.'}
+    return (b?' The '+LAIR_SAY[b].toLowerCase()+' are driven out of it.':' Its garrison is beaten.')+' Stay by the '+this.name+' '+OUTPOST.hold+' hours to raise your banner.'}
   // an hour by it: your banner goes up; gone well off, it is broken off
   hour(){const t=this.taking;if(!t)return;const d=Math.hypot(P.x-this.x,P.y-this.y);
     if(d<=OUTPOST.r){if(++t.h>=OUTPOST.hold)this.raised()}else if(d>OUTPOST.r*3){this.taking=null;log('You leave the '+this.name+': your banner never went up.','bad')}}
   // your banner up: the realm you serve's, yours, or yours to hand on
   raised(){this.taking=null;const who=P.fac&&FACS[P.fac]?P.fac:fiefsOf('player').length?'player':null;
     if(who){log(this.give(who),'good');return}
-    this.choose=true;log('Your men hold the '+this.name+'. Whose banner shall fly over it?','gold');if(G.mode==='world'&&!G.modal){G.site=this;G.siteTab=null;G.mode='site';showSite()}}
+    this.choose=true;log(this.us('hold')+' the '+this.name+'. Whose banner shall fly over it?','gold');if(G.mode==='world'&&!G.modal){G.site=this;G.siteTab=null;G.mode='site';showSite()}}
   // its new holder (none: no one's); your renown and its realm's thanks
   give(f){const was=this.realm;this.owner=f&&(f==='player'||FACS[f])?f:null;this.choose=false;this.taking=null;this.guards=this.realm&&this.realm!=='player'?1:0;
     if(this.lv>=2)this.broken=true;this.fix=0;this.since=G.day;this.need=null;// (its tower broken in the taking: mended slowly, work)

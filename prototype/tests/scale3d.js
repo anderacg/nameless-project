@@ -36,13 +36,15 @@ Kit.suite(({ok,info})=>{
        if(k){const a=light[culture]||(light[culture]={e:[0,0],w:[0,0]}),b=e>0?a.e:a.w;b[0]+=s/k;b[1]++}}}
    const bad=[],all=Object.entries(light);for(const [c,{e,w}] of all){const r=(e[0]/e[1])/(w[0]/w[1]);info(c+': an east wall '+r.toFixed(2)+' of a west one');if(!(r>.8&&r<1.25))bad.push(c)}
    ok(all.length===5&&!bad.length,'east and west walls are painted alike: '+(bad.join()||'five peoples'))}
-  // ---- a forge's fire on its model's own hearth, whichever way the camera looks (it lay on the bare ground beside the smithy)
-  {let n=0;const bad=[],V0=t.World3D.V;try{for(const town of t.TOWNS)for(const l of town.lots||[]){if(l.k!=='smithy'||l.st!=='built')continue;const s=t.lotSprite(town,l),[,,bn]=t.lotDrawBox(l,0,0,l.n*t.TILE),m=t.lotModel(town,l,2);
-     const spot=(q,px,py,w)=>{const Q=t.modelSpot(m,px,py,m.cell/w);return[Q[0],Q[2],t.tallOf(Q[1])]},at=yaw=>{t.World3D.V={yaw};return t.Hearths.stand(town,l,s,bn,{spot})};
-     const a=at(0),b=at(Math.PI);if(!a)continue;n++;const o=t.HEARTHS.out,i=Math.floor(a.py*m.cell)*m.cell+Math.floor(a.px*m.cell),fl=t.PX.MODEL_MAT.indexOf('flame');
-     let near=false;for(let y=-3;y<=3;y++)for(let x=-3;x<=3;x++)if(m.px.m[i+y*m.cell+x]===fl)near=true;
-     if(!near||Math.abs(a.x-b.x)>1e-6||Math.abs(a.y-b.y-2*o)>1e-6||a.up!==b.up)bad.push(town.name+(near?'':' off its flames'))}}finally{t.World3D.V=V0}
-   ok(n>0&&!bad.length,'a forge\'s fire stands at its hearth on the model, the camera anywhere: '+(bad.join()||n+' smithies'))}
+  // ---- a forge's fire burns in its model's own hearth (the owner, 2026-12-23: "can you actually fix blacksmith forge or fire not like
+  //      a flat picture"): a hollow in its wall with a bed of embers, inside the building's own ground, room for a flame over it; the fire
+  //      laid there is coals and a flame, not a card of the painted one
+  {let n=0;const bad=[],q=.5,D=.5,id=z=>z;for(const town of t.TOWNS)for(const l of town.lots||[]){if(!/smithy|forge/.test(l.type)||l.st!=='built')continue;const m=t.lotModel(town,l,2),
+       laid=t.Build3D.faces(m,t.Yard3D.faces(m,m.px.F,id),id),at=([X,gs,zz])=>[X*q,zz*q,gs*q/D],H=t.Build3D.hearthsOf(laid,at),A=laid.flatMap(f=>f.P.map(p=>at(p))),ext=k=>[Math.min(...A.map(p=>p[k])),Math.max(...A.map(p=>p[k]))],[x0,x1]=ext(0),[z0,z1]=ext(2);
+     n++;const h=H.find(h=>isFinite(h.room));// (a brazier's and a fire pit's stand under the sky: no roof over them)
+     if(!h||!(h.w>0&&h.d>0)||h.x<x0||h.x>x1||h.z<z0||h.z>z1||h.y<=.2||!(h.room>.5))bad.push(town.name+' '+l.type+' '+JSON.stringify(h||H))}
+   ok(n>0&&!bad.length,'a forge\'s hearth is a hollow with a bed of embers and room for its flame: '+(bad.slice(0,3).join('; ')||n+' smithies'))}
+  {const src=String(t.Hearths.burn);ok(typeof t.Hearths.burn==='function'&&/hearth\(/.test(src)&&!t.Hearths.stand&&!t.HEARTHS.out&&t.HEARTHS.solid,'its fire in the 3D view: coals and a flame in each hearth of its model (no card stood before its wall)')}
   // ---- trees and the hero
   {const trees=new t.Trees3D(view.scene,{...view}),src=String(t.Trees3D.prototype.add);ok(!!trees&&/K\.tree/.test(src)&&K.tree*13>=2*man,'an oak of the usual height stands twice a man or more ('+(K.tree*13/man).toFixed(1)+')')}
   {const h=Object.create(t.Hero3D.prototype);h.rig={strides:[10,16]};

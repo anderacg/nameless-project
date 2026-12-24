@@ -62,6 +62,19 @@ Kit.suite(({ok,info})=>{
    ok(t.WORLD_BATTLE_KINDS.includes('guards')&&t.seamless(e)&&!b?.world?.made,'no window before it, and none of them made away from his post')}
   const g0=z.gar,line=GT.won(e,e.list.slice(0,2));ok(z.gar===g0-Math.min(2,e.list.length)&&t.crimeAt(z)&&/garrison/.test(line),'won: the fallen off its garrison ('+g0+' → '+z.gar+'), and its guards want you: '+line.trim());
   ok(t.foeFac(e)===fac,'their realm the one you fight');end()}
+ // ---- a free folk's holding (no realm over it) has guards to attack too (the owner, 2026-12-24: "These guards or garrison should
+ //      be able to attacked by player right?"): its folk turn hostile, every realm thinks less of you
+ {const free=t.TOWNS.filter(z=>!z.owner&&z.lots&&!z.ruined()&&(z.gar|0)>=1),fz=free.find(z=>{near(z);return GF.all().some(f=>f.t===z&&!f.up())});
+  if(fz){const f=GF.all().find(f=>f.t===fz&&!f.up()),h0=t.FIDS.map(g=>t.honorWith(g));world();fz.angry=0;f.meet();const h=panel();
+   ok(GT.foes(fz)&&/data-act="gd-attack"/.test(h)&&/free folk turn hostile/.test(h),'the guards of '+fz.name+', no realm\'s: Attack offered, its free folk to turn hostile');
+   t.act('gd-attack');const e=G.enc,b=t.B;
+   ok(e&&e.kind==='guards'&&!!b&&!!b.world&&t.foeAt(fz)&&t.FIDS.every((g,i)=>t.honorWith(g)<=h0[i])&&t.FIDS.some((g,i)=>t.honorWith(g)<h0[i]),'attacked: fought on the map, '+fz.name+' your foe a while, the realms think less of you');
+   end();fz.angry=0}else info('no free holding with a guard out')}
+ // ---- the captain of the watch is one of its guards: his talk offers the attack
+ {const w=walled.find(w=>!t.hostileTo(w.owner)&&w.owner!==P.fac&&t.GiverFigure.of(w).some(f=>f.g.role==='captain'));
+  if(w){near(w);const c=t.GiverFigure.of(w).find(f=>f.g.role==='captain');world();Kit.goTo(c.x+8,c.y+14);c.meet();const h=panel();
+   ok(/data-act="gvt-attack"/.test(h),'the captain of the watch of '+w.name+': Attack in his talk');
+   t.act('gvt-attack');const e=G.enc;ok(e&&e.kind==='guards'&&e.ref.town===w.name&&t.hostileTo(w.owner),'attacked: a fight with the guards about him, his realm hostile');end()}else info('no captain of the watch out')}
  ok(!ERR.length,'no runtime errors');
  }finally{TWL.on=on0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0}
 });

@@ -115,7 +115,7 @@
     // a cut-out standing in the plane v..v+dv (a wheel, sails, a sign, a ladder; dv 1 unless said): rows top to bottom, a material a
     // letter, each run of a row one thin box (u0 its left, z0 its foot); x.alongV stands it in the plane u..u+dv instead, its rows along v;
     // x.top false leaves the runs' tops off (a wheel: its spokes' tops would fill its gaps from above); x.sm: what its boxes stand
-    // for ({k:'wheel'|'beam', mat}), which the 3D view lays as itself, round or straight (gfx/rounds3d.js)
+    // for ({k, mat}), which the 3D view lays as itself: a wheel, a beam (gfx/rounds3d.js), a horn, a skull, a barrel (gfx/yard3d.js)
     cut(name,u0,v,z0,rows,mats,x){const dv=x&&x.dv||1,av=x&&x.alongV,top=!(x&&x.top===false);rows.forEach((r,i)=>{const z=z0+rows.length-1-i;for(let c=0;c<r.length;){const ch=r[c];if(!mats[ch]){c++;continue}let e=c;while(e<r.length&&r[e]===ch)e++;
       this.box(name+i+'_'+c,av?[v,v+dv]:[u0+c,u0+e],av?[u0+c,u0+e]:[v,v+dv],[z,z+1],mats[ch],Object.assign({thin:true,fine:true,top},x&&x.sm&&{sm:x.sm}));c=e}});return this}
     // a beam from a to b ([u, v, z] each), t px square (2 unless said): a box a step along it (a vertical or level run one box), so it
@@ -244,13 +244,13 @@
     haystack(Q,o){Q.round('h',[0,0],5,[0,4],'thatch',{form:'cone',rise:6,mat:'thatch',o:0});Q.round('hb',[0,0],5.3,[0,1],'log',{form:'lid',mat:'log'});Q.prop('hay',[4.5,3],0,1)},
     // a woodpile: split logs stacked lengthwise, a chopping block with its axe (no ends to the front: at the map's size they read as a
     // chequer)
-    woodpile(Q,o){Q.box('w',[-5,5],[-2.5,2.5],[0,5],'log',{top:true,topMat:'logend'});Q.prop('stump',[3,4.5],0,1);Q.box('ax',[2.5,4.5],[4,6],[2,3],'iron',{top:true})},
+    woodpile(Q,o){Q.box('w',[-5,5],[-2.5,2.5],[0,5],'log',{top:true,topMat:'logend',sm:{k:'logs'}});Q.prop('stump',[3,4.5],0,1);Q.box('ax',[2.5,4.5],[4,6],[2,3],'iron',{top:true})},
     // a fence piece: posts and rails, straight, a corner or with a gate
     fence(Q,o){const k=o.d.int(0,2);Q.fence(k===1?[[-7,-4],[6,-4],[6,5]]:[[-7,1],[7,1]],k===2?[[-2,2,0]]:null,5,'plank')},
     // crates stacked, a sack on them
     crates(Q,o){Q.box('c0',[-5,-1],[-2,2],[0,4],'plank',{top:true});Q.box('c1',[0,4],[-1,3],[0,4],'plank',{top:true});Q.box('c2',[-3,1],[-2,1],[4,8],'plank',{top:true});for(const n of ['c0','c1','c2'])Q.dec(n+'.S','Crate',.5,0);Q.prop('sacks',[1.5,1],0,1,4)},
     // barrels, hooped in iron
-    barrels(Q,o){for(const [n,c] of [['b0',[-2.5,-1.5]],['b1',[2.5,-1.5]],['b2',[0,2]]]){Q.round(n,c,2.4,[0,6],'plank',{form:'lid',mat:'plank'});Q.dec(n+'.S','Hoop',.5,1);Q.dec(n+'.S','Hoop',.5,4)}},
+    barrels(Q,o){for(const [n,c] of [['b0',[-2.5,-1.5]],['b1',[2.5,-1.5]],['b2',[0,2]]]){Q.round(n,c,2.4,[0,6],'plank',{form:'lid',mat:'plank'},{sm:{k:'barrel'}});Q.dec(n+'.S','Hoop',.5,1);Q.dec(n+'.S','Hoop',.5,4)}},
 
     // --- 32 px: the smallest buildings ---
     // a cottage: a side gable, a gable to the front or a hip; a chimney; a barrel, a woodpile or a crate by it; better levels a

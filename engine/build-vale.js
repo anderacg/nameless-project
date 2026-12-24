@@ -64,7 +64,7 @@
   const pier=(Q,n,u0,u1,v0,v1)=>{Q.box(n,[u0,u1],[v0,v1],[2,3],'plank',{top:true,thin:true});for(const u of [u0,u1-1.5])for(let v=v0+3;v<v1;v+=6)Q.box(n+'p'+u+'_'+v,[u,u+1.5],[v,v+1.5],[0,4],'log',{top:true})};
   // an anchor standing (iron, 2 px thick); a cargo crane on the quay (a mast, its jib, the rope and a hanging crate)
   const ANCHOR=['..iii..','...i...','.iiiii.','...i...','...i...','i..i..i','ii.i.ii','.iiiii.'];
-  const anchor=(Q,n,u,v)=>Q.cut(n,u-3.5,v,0,ANCHOR,{i:'iron'},{dv:2});
+  const anchor=(Q,n,u,v)=>Q.cut(n,u-3.5,v,0,ANCHOR,{i:'iron'},{dv:2,sm:{k:'anchor'}});
   const crane=(Q,n,u,v)=>{Q.box(n+'b',[u-2.5,u+2.5],[v-2.5,v+2.5],[0,2],'stone',{top:true});Q.beam(n+'m',[u,v,2],[u,v,17],'timber');Q.beam(n+'j',[u,v,14],[u+5,v+6,19],'plank');
     Q.beam(n+'k',[u,v,9],[u+3,v+3,15],'timber');Q.box(n+'r',[u+4.5,u+5.5],[v+5.5,v+6.5],[9,18],'rope',{thin:true});Q.box(n+'c',[u+3.5,u+6.5],[v+4.5,v+7.5],[6,9],'plank',{top:true});Q.dec(n+'c.S','Crate',.5,0)};
   // amphorae stacked (the League's oil and wine)

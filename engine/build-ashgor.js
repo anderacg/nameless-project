@@ -86,12 +86,12 @@
     finOwn=T=>Object.fromEntries(Object.entries(T).map(([k,t])=>[k,Object.assign({},t,{plan:fin(t.plan)})]));
   // the chief's raised crown on a great yurt: a drum of felt over the smoke ring, its own little cone and crown, bone horns
   function raised(Q,o,n,c,y,R){const Y=yd(o),z0=y.top-2,rc=R||3.5;Q.round(n+'d',c,rc,[z0,z0+3],Y.felt||o.wall,{form:'cone',rise:3,mat:o.roofMat,o:1});Q.round(n+'dc',c,1.6,[z0+4,z0+6],'timber',{form:'lid',mat:'dark'});
-    for(const s of [-1,1])Q.cut(n+'h'+s,c[0]+s*(rc+.5)-1,c[1]-1,z0+1,s<0?['b.','bb','.b']:['.b','bb','b.'],{b:'bone'},{dv:2})}
+    for(const s of [-1,1])Q.cut(n+'h'+s,c[0]+s*(rc+.5)-1,c[1]-1,z0+1,s<0?['b.','bb','.b']:['.b','bb','b.'],{b:'bone'},{dv:2,sm:{k:'horn'}})}
   // a pole 2 px square with the clan's banner (oxblood, black stripes, its tail cut) hanging from its crossbar, to side s
   const standard=(Q,n,u,v,h,s)=>{Q.box(n,[u-1,u+1],[v-1,v+1],[0,h],'timber',{top:true,fine:true});
     Q.cut(n+'f',s>0?u+1:u-5,v-.5,h-8,['ttttt','+++++','++=++','+++++','++=++','+++++','+.+.+'].map(r=>s>0?r:r.split('').reverse().join('')),{t:'timber','+':'ashgorOx','=':'ashgorBlack'},{dv:1})};
   // a trophy pole: a post 2 px square, a horned skull of bone on it
-  const trophy=(Q,n,u,v,h)=>{Q.box(n,[u-1,u+1],[v-1,v+1],[0,h],'timber',{top:true,fine:true});Q.cut(n+'s',u-2,v-1,h-1,['b..b','bbbb','.bb.'],{b:'bone'},{dv:2})};
+  const trophy=(Q,n,u,v,h)=>{Q.box(n,[u-1,u+1],[v-1,v+1],[0,h],'timber',{top:true,fine:true,sm:{k:'pole'}});Q.cut(n+'s',u-2,v-1,h-1,['b..b','bbbb','.bb.'],{b:'bone'},{dv:2,sm:{k:'skull'}})};
   // a meeting mat on the ground (oxblood, a black border), flat
   const rug=(Q,n,u,v)=>Q.box(n,u,v,[0,1],'ashgorBlack',{top:true,topMat:'ashgorOx',thin:true,flat:true});
   // an awning of hide on two posts before a wall (u, v its plan, z its front edge's height)
@@ -152,11 +152,11 @@
   // a tanning frame: a square of poles, a hide stretched in it
   const tanning=(Q,n,u,v)=>Q.cut(n,u-4,v,0,['tttttttt','thhhhhht','thhhhhht','thhhhhht','thhhhhht','t......t','t......t'],{t:'timber',h:'hide'},{dv:1});
   // a vat: a great tub of staves hooped, its lid
-  const vat=(Q,n,u,v,r)=>{Q.round(n,[u,v],r,[0,6],'plank',{form:'lid',mat:'plank'});Q.dec(n+'.S','Hoop',.5,1);Q.dec(n+'.S','Hoop',.5,4)};
+  const vat=(Q,n,u,v,r)=>{Q.round(n,[u,v],r,[0,6],'plank',{form:'lid',mat:'plank'},{sm:{k:'barrel'}});Q.dec(n+'.S','Hoop',.5,1);Q.dec(n+'.S','Hoop',.5,4)};
   // a drying rack: two poles, a bar, strips of meat hung from it
   const drying=(Q,n,u,v)=>Q.cut(n,u-4,v,0,['tttttttt','tm.mm.mt','tm.mm.mt','t..m.m.t','t......t','t......t'],{t:'timber',m:'ashgorOx'},{dv:2});
   // crossed poles over a gable's peak (u, v its middle, z their foot), their tips horns of bone
-  const crossed=(Q,n,u,v,z)=>Q.cut(n,u-3.5,v-1,z,['b.....b','bb...bb','.tt.tt.','..ttt..'],{b:'bone',t:'timber'},{dv:2});
+  const crossed=(Q,n,u,v,z)=>Q.cut(n,u-3.5,v-1,z,['b.....b','bb...bb','.tt.tt.','..ttt..'],{b:'bone',t:'timber'},{dv:2,sm:{k:'crossed'}});
   // in a cluster: a plan made in the cluster's own frame; a log fence; a family yurt (two households)
   const here=(C,f)=>made(C,[0,0],0,f),logFence=(C,n,pts,gates)=>C.Q.parts.push({k:'fence',name:n,pts,gates,h:5,mat:'log'});
   const famYurt=(C,at,face,r,x)=>made(C,at,face,Q=>{const dw=Q.home('yurt','home',1,2),y=yurt(Q,Q.o,Object.assign({r,z:12,dw,k:C.n},x||{}));adress(Q,Q.o,y,[0,0],1,dw)});

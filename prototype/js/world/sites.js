@@ -866,7 +866,7 @@ function caveFight(s,lv,inside,out){
    the chosen one's window beside it (G.siteTab; none: its overview, what it is and what is in each area); the last result
    (G.siteMsg) under whichever is open */
 function showSite(){
-  const s=G.site,r=regionAt(s.x,s.y),where=s.T.n+', '+r.name;
+  const s=G.site,r=regionAt(s.x,s.y),where=s.under?.(r)||s.T.n+', '+r.name;
   if(s.screen===PAGE_SCREEN){const p=s.page(r,G.siteTab);return PAGE_SCREEN.show({ico:s.T.ico,title:p.title||s.name,sub:p.title?s.name:where,banner:s.view(),body:p.body,acts:p.acts,note:p.note,msg:p.msg??G.siteMsg,
     back:p.back||null,close:p.close||['site-leave',null,'Leave']},'site:'+s.i+':'+(G.siteTab||''))}
   const ps=s.places(r).filter(Boolean),p=ps.find(x=>x.k===G.siteTab);if(!p)G.siteTab=null;

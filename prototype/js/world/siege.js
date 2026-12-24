@@ -23,6 +23,8 @@ const playerFiefs=()=>TOWNS.filter(t=>t.owner==='player');
 // (whom you fight at holding t: its realm, or, a free folk's (no realm: a hamlet), its folk themselves while they remember you
 // attacked them (t.angry: the day they forgive it); and what its holder is called)
 const FREE_FOE={days:60,honor:3,rep:40};
+// (you turn on a free folk's holding: hostile a while, every realm thinking less of you)
+function provokeFolk(t){t.angry=G.day+FREE_FOE.days;FIDS.forEach(g=>addHonor(g,-FREE_FOE.honor,true));log('You turn your band against the free folk of '+t.name+'. Every realm thinks less of you.','bad','war')}
 const foeAt=t=>t.owner?hostileTo(t.owner):(t.angry||0)>G.day;
 const holderN=t=>t.owner&&FACS[t.owner]?'the '+FACS[t.owner].n:'the free folk of '+t.name;
 const fiefCap=t=>t.garCap();
@@ -114,7 +116,7 @@ function siegeAct(a,arg){
   if((a==='sg-join'||a==='sg-join-auto')&&joinFacs(t).includes(arg)&&troopCount()>=3){
     if(!hostileTo(t.owner)){Timed.of(P,'hostile').extend(t.owner,60);addHonor(t.owner,-20,true);log('You join the '+FACS[arg].n+' against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war')}
     startAssault(t,'siege',a==='sg-join-auto',arg);return true}
-  if(a==='sg-declare'&&!t.owner){t.angry=G.day+FREE_FOE.days;FIDS.forEach(g=>addHonor(g,-FREE_FOE.honor,true));log('You turn your band against the free folk of '+t.name+'. Every realm thinks less of you.','bad','war');showSiege();return true}
+  if(a==='sg-declare'&&!t.owner){provokeFolk(t);showSiege();return true}
   if(a==='sg-declare'&&P.fac!==t.owner){Timed.of(P,'hostile').extend(t.owner,60);addHonor(t.owner,-20);log('You turn your band against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war');showSiege();return true}
   if(!foeAt(t))return true;
   if(a==='sg-camp'&&walled(t)&&troopCount()>=5){P.siege={town:t.name,days:0};log('You make camp outside '+t.name+'. The siege begins.','gold','war');

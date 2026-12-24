@@ -391,9 +391,6 @@ function holdingEnts(t,ents,cam,V){
       //  owner, 2026-12-15: "Can you fix flags like this? It seems weird not correct scale": it stood on a card at its building's front)
       const ex=(l.x+l.n/2)*TILE,ey=(l.y+l.n)*TILE-1,fl=l.k==='centre'&&sm&&sm.flag&&(live?l.st:l._memSt||l.st)!=='ruined',q3=fl&&W3?W3.spot(l,sm.flag[0],sm.flag[1],sm.width):null;
       if(q3)ents.push({x:q3[0],y:q3[1],lx:ex,ly:ey,f:()=>drawFlag(holdingFlag(t,col),q3[0]-cam.x,q3[1]-cam.y-World3D.high(q3[2]),t.seed,HOLD_FLAG)});
-      // (its forge's fire in the 3D view, on its model's own hearth, the same way: hearths.js stand)
-      const h3=live&&W3&&sm?Hearths.stand(t,l,sm,bn,W3):null;
-      if(h3)ents.push({x:h3.x,y:h3.y,lx:ex,ly:ey,f:()=>hearthFire(t,l,sm,h3.x-cam.x-h3.px*bn,h3.y-cam.y-World3D.high(h3.up)-h3.py*bn,bn)});
       const work=lotProject(t,l),site=l.st==='building'||work&&l.st==='built';
       const crew=live&&site&&W3&&W3.crew?.(ents,cam,t,l);
       if(live&&W3&&l.k==='house'){
@@ -407,7 +404,8 @@ function holdingEnts(t,ents,cam,V){
         const s=lotSprite(t,l);l._mem=s;l._memSt=l.st;
         if(l.st!=='building'){drawLot(t,l,s,bx,by,bn);depthPic(scaledPic(s,k),bx,by);drawRotors(s,bx,by,l.seed,false,k)}
         if(site&&!crew)drawSite(s,bx,Y,bn,work?workProg(t):0,l.st==='built',l.seed,t.races?.[0]);
-        if(!h3)hearthFire(t,l,s,bx,by,bn);// (its forge's fire burning: hearths.js)
+        // (its forge's fire burning: hearths.js; its building laid in the 3D view: standing in its hearth)
+        const o3=W3?.lots?.get(l);if(o3?.mesh?.visible)Hearths.burn(l,o3);else hearthFire(t,l,s,bx,by,bn);
         if(l.k!=='nook'||!W3?.small.has(l))nightLot(t,l,s,bx,by,bn,W3&&World3D.now?W3.lots.get(l):null);// (its windows, lantern and braziers at night: nightlights.js)
         if(ESTATES[l.k]&&sabotaged(t,l.k))smokePuffs(X+N/2,Y-N*.6);
         if(l.k==='centre'&&l.st!=='ruined'){if(s.flag&&!q3)drawFlag(holdingFlag(t,col),bx+s.flag[0]*k,by+s.flag[1]*k,t.seed,HOLD_FLAG);holdingLabel(t,cam,bx,Y,bn,s.flag?s.flag[1]*k:0)}}});// (no estate's name under it near you: no words on the map's places, the owner, 2026-11-08; its tip names it)
