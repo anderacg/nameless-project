@@ -197,7 +197,7 @@ const WORLD_FLORA={step:9,
    its ends run on past the water as drawn to dry ground (reach game px at most), its deck at the higher bank, a ramp falling to the
    lower at slope (fine px a fine px) over a stone abutment; where its river runs on a slant (within diag radians
    of the diagonal), it is turned to cross it square, on the slant; walked only inside its rails, walk game px in from each side (world/router.js
-   deckLane) */
+   deckLane), beside them body game px off (railsRead) */
 const WORLD_WAYS={river:{step:1,spring:5,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:22,run:{bend:[62,21],wriggle:.7,off:13,wide:[17,.3],thin:.5,grow:9},mouth:1.6,tarn:{lv:3,w:3.2},inlet:{reach:40,in:8,back:6},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
@@ -206,7 +206,7 @@ const WORLD_WAYS={river:{step:1,spring:5,simp:.45,meanderL:110,meanderBig:18,hw:
       stone:[[.03,3,.8],[.05,3,.85],[.5,2.4,.75],[.4,2.6,.75]]},wall:5,
     pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03}},
   bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62],foam:.78,stones:[.5,.16,3]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
-    flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
+    flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,body:1.3,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
 /* a road's bed (the owner, 2026-12-15: "Can you plan on how the road should be built more realistic? The same goes for bridges";
    doc/ROADS_DESIGN.md R1, B1): where a road climbs a step of the land, or a step's edge runs in its width, the land is shaped to
    it as a road is built: level across it, a ramp through the step along it (grade: game px a game px it climbs through one step;

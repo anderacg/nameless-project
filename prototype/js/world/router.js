@@ -231,7 +231,49 @@ function deckKeep(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0
   // (its rails on both sides, by the water, the bank or another bridge's deck beside it: map.js ledgeOk lets a route onto a deck and
   //  off it only at its two ends)
   const d=q-Math.sign(q)*h;DECK_AT[0]=x+ay*d;DECK_AT[1]=y-ax*d;return DECK_AT}
-const deckOut=(x,y)=>!!deckKeep(x,y);
+const deckOut=(x,y)=>!!deckKeep(x,y)||railBand(x,y)||TownWall.offDeck(x,y);
+/* its rails past its tiles (the owner, 2026-12-24: "Recheck bridge collision"): a bridge as drawn runs on over its banks (gfx/worldways.js
+   bridgePic b.pr; the 3D view's longer ramps, gfx/bridges3d.js BridgeSpan3D), its rails with it, and one walked through them there.
+   Rails: read off the bridges drawn, for the view that draws them (march.js footView), once a frame at most (holdShut), again when one
+   is drawn anew (RAILS.v) or the view changes; a bridge not drawn yet has its tiles' lane alone. at: a tile's runs [a run-on (or a
+   brook's small bridge, whole)], each {x, y: where it starts, ax, ay: along it, out, len, h: its lane's half-width, w: its rails' outer
+   side, open: its sides (0, 1) a road joins it by, no rail there, small}; shut: an end tile's neighbours (8 bits, (dy + 1) * 3 + dx + 1)
+   one reaches it from only through a rail (map.js ledgeOk): onto a bridge by its end alone. One turned aslant keeps to its tiles (its
+   crossing is walked straight, drawn along its deck: bridgeShift) */
+const RAILS={m:null,view:0,v:0,read:-1,sig:'',at:new Map(),shut:new Map()};
+function railsRead(){const R=RAILS,view=footView();if(R.m===WM&&R.view===view&&R.read===R.v)return false;R.m=WM;R.view=view;R.read=R.v;
+  const at=new Map(),shut=new Map(),h=deckHalf(),put=(k,z)=>{const L=at.get(k);if(L)L.push(z);else at.set(k,[z])},sig=[];
+  for(const b of WorldArt.plan?.ways?.bridges||[]){if(!b.pr||b.diag)continue;const p=view===3?BridgeSpan3D.profile(b):b.pr,w=b.hw+WORLD_WAYS.bridge.body,lo=p.lo/p.r,hi=p.hi/p.r;
+    if(b.small){const z={x:b.mx+b.ux*lo,y:b.my+b.uy*lo,ax:b.ux,ay:b.uy,len:hi-lo,h,w:w+1.2,open:[false,false],small:true},ks=new Set();
+      for(let t=0;t<=z.len;t+=2)for(let q=-w;q<=w;q+=2)ks.add(Math.floor((z.y+z.ay*t+z.ax*q)/TILE)*MW+Math.floor((z.x+z.ax*t-z.ay*q)/TILE));for(const k of ks)put(k,z);sig.push(z.x,z.y,z.len);continue}
+    const c=b.c;if(!c||!c.tiles.length||!WM.crossings.includes(c))continue;
+    for(const [e,f] of [[c.i,c.j],[c.j,c.i]]){const ex=e%MW,ey=(e-ex)/MW,ax=Math.sign(ex-f%MW),ay=Math.sign(ey-((f/MW)|0));if(ax&&ay)continue;
+      const x=(ex+.5)*TILE-ax*TILE/2,y=(ey+.5)*TILE-ay*TILE/2,len=Math.min(TILE*3,Math.max(...[lo,hi].map(s=>(b.mx+b.ux*s-x)*ax+(b.my+b.uy*s-y)*ay)));if(len<=1)continue;
+      const road=s=>tAt(ex-ay*s,ey+ax*s)===T_ROAD,z={x,y,ax,ay,len,h,w,open:[road(-1),road(1)],small:false},bits=[];let way=false;
+      // (from each tile it reaches, its end tile first, its middle to each neighbour's: through a rail where it passes the lane's side or the rail's outer side within the run)
+      for(let n=0;n*TILE<len;n++){const tx=ex+n*ax,ty=ey+n*ay;let m=0;
+        for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const dt=i*ax+j*ay,dq=j*ax-i*ay;if(dq&&!z.open[dq>0?1:0]&&(n+.5)*TILE+Math.min(dt*h,dt*w)<len+1)m|=1<<((j+1)*3+i+1);
+          else if(!n&&dt>=0&&tx+i>=0&&ty+j>=0&&tx+i<MW&&ty+j<MH&&walkTile((ty+j)*MW+tx+i))way=true}
+        bits.push([ty*MW+tx,m])}
+      if(!way)continue;// (no way off it but through its rails: left as its tiles are)
+      for(const [k,m] of bits){put(k,z);if(m)shut.set(k,m|(shut.get(k)||0))}sig.push(e,Math.round(len),z.open)}}
+  const s=sig.join();if(s===R.sig&&R.at.size===at.size)return false;for(const k of [...R.shut.keys(),...shut.keys()])if(WM.graph&&k<MW*MH)WM.graph.chunk.delete(wayChunkOf(WM.graph,k));R.sig=s;R.at=at;R.shut=shut;return true}
+onWorld(()=>{RAILS.m=null;RAILS.sig='';RAILS.at=new Map();RAILS.shut=new Map()});
+// (a step from tile i to its neighbour j, or back, through a bridge's rail)
+function railShut(i,j){const S=RAILS.shut;if(!S.size||RAILS.m!==WM)return false;const at=(a,b)=>{const m=S.get(a);if(!m)return false;const dx=b%MW-a%MW,dy=((b/MW)|0)-((a/MW)|0);return !!(m>>((dy+1)*3+dx+1)&1)};return at(i,j)||at(j,i)}
+// ((x, y) on a rail past a bridge's tiles, or in the room a body keeps off it)
+function railBand(x,y){const L=RAILS.at.size&&RAILS.m===WM?RAILS.at.get(Math.floor(y/TILE)*MW+Math.floor(x/TILE)):null;if(!L)return false;
+  for(const z of L){const t=(x-z.x)*z.ax+(y-z.y)*z.ay,q=(y-z.y)*z.ax-(x-z.x)*z.ay,a=Math.abs(q);if(t>0&&t<z.len&&a>z.h&&a<=z.w&&!z.open[q>0?1:0])return true}return false}
+/* a step from (x0, y0) to (x, y) kept off those rails: one on the deck stays inside them, one beside it outside, who comes to its end
+   is let in between them, or goes round its post; the point moved, or null. A brook's small bridge: only one going along it is held, one crossing the road
+   there steps over its low walls (no way is led round them) */
+function railKeep(x,y,x0,y0){const L=RAILS.at.size&&RAILS.m===WM?RAILS.at.get(Math.floor(y/TILE)*MW+Math.floor(x/TILE)):null;if(!L)return null;
+  for(const z of L){const X=x-z.x,Y=y-z.y,t=X*z.ax+Y*z.ay,q=Y*z.ax-X*z.ay,a=Math.abs(q);if(t<=0||t>=z.len||a<=z.h)continue;
+    const X0=x0-z.x,Y0=y0-z.y,t0=X0*z.ax+Y0*z.ay,q0=Y0*z.ax-X0*z.ay,a0=Math.abs(q0),end=t0<=0||t0>=z.len;if(z.open[q>0?1:0]||z.small&&Math.abs(t-t0)<Math.abs(q-q0))continue;
+    if(t0>=z.len&&a>a0&&a<z.w){const d=z.len+.05-t;DECK_AT[0]=x+z.ax*d;DECK_AT[1]=y+z.ay*d;return DECK_AT}
+    const to=a0<=(end?z.w+1.5:(z.h+z.w)/2)?Math.sign(q)*z.h:end?a<z.w?Math.sign(q)*z.w:q:q*q0<0?Math.sign(q0)*z.w:a<z.w?Math.sign(q)*z.w:q;if(to===q)continue;
+    const d=q-to;DECK_AT[0]=x+z.ay*d;DECK_AT[1]=y-z.ax*d;return DECK_AT}
+  return null}
 const wayOpen=i=>walkTile(i)&&!(SHUT&&SHUT[i]);
 // (open but for a holding's walls: the map's march grids, which shut the walls by their footings: march.js MarchGround)
 const wayLand=i=>walkTile(i)&&!(SHUT&&SHUT[i]&5);// (a town's ring of walls shut to them too: world/townwalls.js)
@@ -262,6 +304,7 @@ function holdShut(now){const H=HOLD_SHUT;if(!now&&H.n===WORLD_LOD.n)return;H.n=W
     if(k)for(const [o,q] of H.ring)if(o!==t&&q)for(const i of q.tiles)SHUT[i]|=4;
     if((k&&k.r)!==r)TownWall.repaint(r||k.r);// (its line clear of the woods: world/townwalls.js)
     H.ring.set(t,r?{r,closed:cl,tiles}:null);moved=true}
+  if(railsRead())moved=true;// (its bridges' rails as they are drawn now)
   if(moved){H.held=null;PAIRS.clear();WAYV++}}
 // (every holding's walls read while the game loads, each centre's picture and footing made in turn (cached on its lot: structures.js
 // lotSprite, march.js lotFooting), then holdShut at once: its last step (session.js begin, save.js loadGame), so the first frame on
