@@ -32,8 +32,10 @@ Kit.suite(({ok,info})=>{
    ok(!inside&&!b.gone&&t.bandits.includes(b),'it does not go into its camp');
    ok(gap(b)>d0+8&&near>=d0-.5,'it keeps away from your army, never a step nearer ('+Math.round(d0)+' → '+Math.round(gap(b))+' px, nearest '+Math.round(near)+')')}
   // and over half a minute of the world (its eye and memory of you come and go: it comes back to look, sees you, runs again)
+  // (another refuge away from you is open to it: an outlaws' hideout (sites.js nightCamps), camps alone are shut above (2026-12-24: the world with its new
+  //  streams led it to one 354 px off); the camp you stand on is not)
   {s=spot(c.x,c.y,70);b=lapse(seen(band(4,s.x,s.y)));const d0=gap(b);let near=d0,far=d0,inside=false;
-   for(let k=0;k<600;k++){G.encCool=99;W.patrols=[];G.clock=Math.min(G.clock,t.DAY*.9);t.updateWorld(.05);if(!t.bandits.includes(b)&&!b.gone)break;near=Math.min(near,gap(b));far=Math.max(far,gap(b));inside=inside||!!b.gone}
+   for(let k=0;k<600;k++){G.encCool=99;W.patrols=[];G.clock=Math.min(G.clock,t.DAY*.9);t.updateWorld(.05);if(!t.bandits.includes(b)&&!b.gone)break;near=Math.min(near,gap(b));far=Math.max(far,gap(b));inside=inside||!!b.gone&&((c.bands||[]).includes(b)||gap(b)<d0)}
    ok(!inside&&near>=d0-2,'over 30 s of the world it never goes in nor comes nearer your army ('+Math.round(near)+' to '+Math.round(far)+' px from it; '+Math.round(d0)+' at first)')}
   // a refuge as the band knows it
   {s=spot(c.x,c.y,70);b=lapse(seen(band(4,s.x,s.y)));const f=t.fearOf(b,'afraid'),ux=(b.x-P.x)/gap(b),uy=(b.y-P.y)/gap(b);
