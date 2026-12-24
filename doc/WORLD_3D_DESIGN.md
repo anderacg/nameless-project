@@ -90,6 +90,20 @@ The owner: "Fix some building that has a weird blocky looking for circle or arch
 - **The start screen's windmill** has its own small drawing (`menuart.js` `millTower`, `sailsAt`). The engine's model was used there, and its broad sails hid the mill.
 - **Not changed:** the 2D view; small round windows and arches painted on round towers. No holding has a windmill or a watermill, so the 3D view does not draw a mill's sails.
 
+#### Yard things, ornaments and the forge's fire (2026-12-24)
+
+The owner: "Fix all of them, also can you actually fix blacksmith forge or fire not like a flat picture". Status: built; checks in `tests/rounds3d.js` and `tests/scale3d.js`.
+
+- **What was blocky.** Seven parts were still stacks of cubes in the 3D view: Orc horns, Elf roof curls, Elf lamp posts, the League's anchors and every anvil, Orc skull poles, wood piles, and barrels.
+- **`Yard3D`** (`gfx/yard3d.js`, numbers in `YARD3D`) is `Round3D` with a maker for each of them, marked on the model the same way (`sm`): horn, crossed, skull, pole, bone, curl, lantern, anchor, anvil, logs, barrel, coal and finial.
+  - **Barrel:** round, bellied, with hoops. **Logs:** round logs with their ends showing. **Anvil:** horn, waist and foot.
+  - **Horn and curl:** bent tubes that taper. **Lantern:** a post, a cage and a lit pane. **Anchor:** shank, ring and curved arms.
+  - A part the model had no room for has faces of no points; they are passed on as they are.
+- **The forge's hearth** (`Build3D#hearth`, numbers in `BUILD3D.hearth`): the painted forge mouth on a smithy's wall is cut into a hollow with stones lit warm, an iron table, a bed of embers and an iron hood.
+- **Its fire** (`Hearths.burn`, `Fire3D#hearth`, `Fixture3D#coals`; `HEARTHS.solid`): coals and a flame stand in each bed of embers of the model (`Build3D.hearthsOf`: forges, braziers, fire pits), by day too. The flame is as tall as the hollow has room for, and leaps when the bellows blow. At night the largest gives its light.
+  - Before, the painted fire stood before the wall as a flat card.
+- **Not changed:** the 2D view, the painted models, footings and fingerprints.
+
 #### Buildings: real parts, textures and light (2026-12-23)
 
 The owner: "Can you redesign the 3d building to have a proper structures and portions. As well as textures and shaders?". Status: built; checks in `tests/build3d.js`.

@@ -121,6 +121,7 @@ class Barracks3D extends Shop3D{
     if(B||!t.gar||!MapCam.shows('watch')||t.ruined()||t.besieged())return;
     const p=o.mesh.position,x=p.x+o.guard[0],y=p.z+o.guard[2];
     if(!inSight(x,y))return;
+    GuardFigure.show(t,x,y);
     ents.push({x,y,lift:p.y+.15,top:true,f:()=>{
       const pose=idleLife(t.seed,performance.now()/1000,'foot').pose||0;
       drawFig(figFollower(facCol(t),2,t.races[0],false,pose),x-cam.x,y-cam.y,-1)

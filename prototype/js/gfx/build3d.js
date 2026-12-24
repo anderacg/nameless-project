@@ -2,7 +2,7 @@
 /* A building's real parts in the 3D view (the owner, 2026-12-23: "Can you redesign the 3d building to have a proper structures and
    portions. As well as textures and shaders?"). The model is the 2D picture's: flat walls with doors and windows painted on them.
    Here, over a model's faces (buildings3d.js modelMesh, after Round3D): each door and window on a flat wall is cut into it and set
-   back, its reveal and a sill or a step and a lintel standing out; a house stands on a stone plinth; a pitched roof has its ridge;
+   back, its reveal and a sill or a step and a lintel standing out; a forge's painted fire is hollowed out into a hearth; a house stands on a stone plinth; a pitched roof has its ridge;
    a chimney is slimmer and capped. Then its sheet (relief): joints and courses lit from above, shade at a wall's foot and under its
    eaves. The model, its 2D pictures and its footing are as they were. Lengths in map px as a lot's building is laid (a px of
    the model at its coarsest) */
@@ -11,6 +11,10 @@ const BUILD3D={
   // an opening: how deep it is set back; a window is its panes' box (these materials), a door (kinds) all but its frame's
   // (these); the least share of that box they fill, its least size (texels); a door this near the wall's foot has a step
   open:{deep:1,pane:['glass','dark','moon'],door:/Door|Barn|Hatch/,frame:['stone','timber','log','bark','bone','iron'],fill:.5,min:3,low:2.5},
+  // a forge's mouth (its painted fire's kinds; fire: its flame's letters, in: all that is in the mouth; min: the least width cut, texels): how deep the hearth goes in
+  // and how much of its wall is left behind it, how much narrower its back is (a share), the table it stands on (how far out of the
+  // wall, past the mouth) and the iron hood over it (how far out, how high); how warm the fire lights its stones
+  hearth:{min:4,kinds:/^Forge|^Glow/,fire:/[oOfF]/,in:/[#ioOfF]/,deep:4.5,left:1,splay:.12,table:{out:1.5,past:.8},hood:{out:1,h:1.6,past:.5},warm:1},
   // a window's sill and a door's lintel (how far out, how thick, how far past the opening each side), a door's step
   sill:{out:.55,h:.5,past:.5},lintel:{out:.45,h:.6,past:.6},step:{out:1.3,h:.45,past:.4},
   // their material by the wall's: timber on wooden walls (these), stone on the rest
@@ -41,7 +45,7 @@ class Build3D extends Round3D{
   //  model laid larger has larger parts)
   static faces(m,faces,h){
     if(!BUILD3D.on)return faces;
-    const B=new Build3D(m,[]);B.h=h;B.k=m.detail||1;B.out=[];
+    const B=new Build3D(m,[]);B.h=h;B.k=m.detail||1;B.out=[];B.faces=faces;
     const roofed=new Set(faces.filter(f=>f.cls==='roof'&&f.part).map(f=>f.part));
     for(let f of faces){
       if(Build3D.chimney(f)){B.out.push(...B.slim(f,faces));continue}
@@ -66,6 +70,7 @@ class Build3D extends Round3D{
   }
   // (the part of decal d that is set back, in its wall's texels [u0, v0, u1, v1]: null, it stays paint)
   static hole(d){
+    if(BUILD3D.hearth.kinds.test(d.kind))return Build3D.mouth(d);
     const K=BUILD3D.open,door=K.door.test(d.kind);let a=1e9,b=1e9,A=-1,Bm=-1,n=0;
     const inn=ch=>{if(ch==='.')return false;const mat=PX.decalMat(ch);return door?!K.frame.includes(mat):K.pane.includes(mat)};
     for(let r=0;r<d.h;r++)for(let c=0;c<d.w;c++)if(inn(d.rows[r][c])){a=Math.min(a,c);A=Math.max(A,c);b=Math.min(b,r);Bm=Math.max(Bm,r)}
@@ -73,6 +78,12 @@ class Build3D extends Round3D{
     for(let r=b;r<=Bm;r++)for(let c=a;c<=A;c++)if(inn(d.rows[r][c]))n++;
     const w=A-a+1,hh=Bm-b+1;if(w<K.min||hh<K.min||n<K.fill*w*hh)return null;
     return{u0:d.u0+a,v0:d.v0+d.h-1-Bm,u1:d.u0+A+1,v1:d.v0+d.h-Bm+hh-1,door}
+  }
+  // (a forge's mouth in its decal d: from its lowest flame up to its hood)
+  static mouth(d){
+    const K=BUILD3D.hearth,rows=d.rows.map(r=>[...r].map((c,i)=>K.in.test(c)?i:-1).filter(i=>i>=0)),low=d.rows.findLastIndex(r=>K.fire.test(r)),top=rows.findIndex(r=>r.length);
+    if(low<0)return null;const us=rows.slice(top,low+1).flat(),a=Math.min(...us),b=Math.max(...us)+1;
+    return{u0:d.u0+a,v0:d.v0+d.h-1-low,u1:d.u0+b,v1:d.v0+d.h-top,forge:true}
   }
   tr(P){const D=PX.MODEL_CAMERA.depth;return[P[0],P[1]/D,this.h(P[2])]}
   // (a wall's way out on the true plan, one long)
@@ -89,7 +100,9 @@ class Build3D extends Round3D{
   // A wall: cut round its openings, each set back with its reveal, sill or step and lintel; its plinth.
   wall(f,R){
     const K=BUILD3D,k=this.k,D=PX.MODEL_CAMERA.depth,N=Build3D.way(f),holes=[];
-    for(const d of f.dec||[]){const H=Build3D.hole(d);if(!H||H.u0<R.U0+1||H.u1>R.U1-1||H.v0<R.V0-.01||H.v1>R.V1-1)continue;
+    // (a forge painted wider than a narrow wing's wall: its mouth as wide as the wall has room for)
+    for(const d of f.dec||[]){let H=Build3D.hole(d);if(!H)continue;if(H.forge){H={...H,u0:Math.max(H.u0,R.U0+1),u1:Math.min(H.u1,R.U1-1),v1:Math.min(H.v1,R.V1-1)};if(H.u1-H.u0<K.hearth.min)continue}
+      if(H.u0<R.U0+1||H.u1>R.U1-1||H.v0<R.V0-.01||H.v1>R.V1-1)continue;
       if(!holes.some(o=>H.u0<o.u1&&o.u0<H.u1&&H.v0<o.v1&&o.v0<H.v1))holes.push({...H,d})}
     const wood=K.wood.includes(f.mat),trim=wood?'timber':'stone',a0=this.tr(R.at(R.U0,R.V0)),b0=this.tr(R.at(R.U1,R.V0)),ext={vb:[R.V0,R.V1],low:R.at(R.U0,R.V0)[2]<1.5};
     if(!holes.length)this.out.push({...f,...ext});
@@ -105,6 +118,7 @@ class Build3D extends Round3D{
       const r=K.open.deep*k,sx=N[0]*r,sy=N[1]*r*D;
       for(const o of holes){
         const back=P=>[P[0]-sx,P[1]-sy,P[2]],c=[[o.u0,o.v0],[o.u1,o.v0],[o.u1,o.v1],[o.u0,o.v1]].map(([u,v])=>R.at(u,v));
+        if(o.forge){this.hearth(f,c.map(P=>this.tr(P)),N,a0[2]);continue}
         this.out.push({...f,O:back(f.O),P:c.map(back),dec:[o.d],prio:0,hb:o.v1});
         this.on(this.tr(c[0]),this.tr(c[1]),N);const L=Math.hypot(this.tr(c[1])[0]-this.tr(c[0])[0],this.tr(c[1])[1]-this.tr(c[0])[1]),top=this.h(c[3][2])-this.h(c[0][2]);
         // (its reveal: the two sides and its floor; its head is not seen from above)
@@ -124,6 +138,34 @@ class Build3D extends Round3D{
       for(const [d0,d1] of [...doors,[L+o,L+o]]){if(d0-x>.5*k)this.proud(x,d0,o,0,P.h*k,'stone',wood?0:1);x=d1}
     }
   }
+  /* A forge's hearth (c: its mouth's corners in wall f, N the way out of it, z the wall's foot): hollow, its stones lit by its fire, a
+     bed of coals on a table of stone standing out under it, an iron hood over it. The fire itself burns on the bed (its ember face:
+     hearthsOf): gfx/hearths.js */
+  hearth(f,c,N,z){
+    const K=BUILD3D.hearth,k=this.k,L=this.on(c[0],c[1],N),H=c[3][2]-c[0][2],way=p=>p[0]*N[0]+p[1]*N[1],own=this.faces.filter(g=>g.part===f.part&&g.cls==='wall').flatMap(g=>g.P.map(p=>way(this.tr(p)))),
+      r=Math.max(.5*k,Math.min(K.deep*k,Math.max(...own)-Math.min(...own)-K.left*k)),s=L*K.splay,warm=(P,sh)=>{this.face(P,'stone',sh);this.out.at(-1).warm=K.warm},T=K.table,o=Math.min(T.out*k,r),W=K.hood,p=T.past*k,h=W.past*k,m=Math.min(L*.08,.6*k);
+    warm([[s,-r,0],[L-s,-r,0],[L-s,-r,H],[s,-r,H]],2);warm([[0,0,0],[s,-r,0],[s,-r,H],[0,0,H]],2);warm([[L-s,-r,0],[L,0,0],[L,0,H],[L-s,-r,H]],2);
+    this.face([[0,0,H],[L,0,H],[L-s,-r,H],[s,-r,H]],'iron',3);this.face([[0,0,0],[L,0,0],[L-s,-r,0],[s,-r,0]],'stone',1);
+    // (its table, and its bed of coals from the back of the hollow out onto it)
+    this.proud(-p,L+p,o,z-c[0][2],0,'stone',0);
+    const e=.12*k;this.face([[s+m,-r*.92,e],[L-s-m,-r*.92,e],[L-m*2,o*.55,e],[m*2,o*.55,e]],'ember');Object.assign(this.out.at(-1),{cls:'top',room:H});
+    // (its hood: a sloping sheet of iron, its ends, its lip)
+    const w=W.out*k,u=W.h*k,l=.35*k,a=-h,b=L+h;
+    this.face([[a,w,H+l],[b,w,H+l],[b-u*.4,0,H+u+l],[a+u*.4,0,H+u+l]],'iron');this.face([[a,w,H],[b,w,H],[b,w,H+l],[a,w,H+l]],'iron',1);
+    for(const [x,y] of [[a,a+u*.4],[b,b-u*.4]])this.face([[x,0,H],[x,w,H],[x,w,H+l],[y,0,H+u+l]],'iron',2)
+  }
+  /* Where the fires of a model burn (faces: as laid; at: where a point of one is in its mesh): each bed of embers seen from above (a
+     forge's, a brazier's, a fire pit's). Each {x, y, z: its middle, w, d: half its length and its width, ax, az: the way it is
+     long, room: how high a flame has over it}, the largest first */
+  static hearthsOf(faces,at){
+    return faces.filter(f=>f.mat==='ember'&&f.cls!=='wall').map(f=>{
+      const P=f.P.map(p=>at(p,f)),c=[0,1,2].map(i=>P.reduce((s,p)=>s+p[i],0)/P.length),room=f.room?at([0,0,f.P[0][2]+f.room],f)[1]-c[1]:1/0;
+      if(P.length!==4){const r=Math.max(...P.map(p=>Math.hypot(p[0]-c[0],p[2]-c[2])));return{x:c[0],y:c[1],z:c[2],w:r,d:r,ax:1,az:0,room}}
+      // (a four-sided bed: its two ways, the middles of its sides to those over against them)
+      const way=(a,b,c,d)=>[0,2].map(i=>(P[b][i]-P[a][i]+P[c][i]-P[d][i])/2),[e,g]=[way(0,1,2,3),way(1,2,3,0)].sort((a,b)=>Math.hypot(...b)-Math.hypot(...a)),l=Math.hypot(...e)||1;
+      return{x:c[0],y:c[1],z:c[2],w:l/2,d:Math.hypot(...g)/2,ax:e[0]/l,az:e[1]/l,room}
+    }).sort((a,b)=>b.w*b.d-a.w*a.d)
+  }
   /* A sheet's relief and shade (buildings3d.js facesMesh: rects its faces' boxes of texels, D its px, S its width, H its height):
      each texel beside a joint lit as an edge is from above, a wall darker at its foot and under its eaves, an opening under its
      head. A window's glass is left as it is. */
@@ -139,7 +181,10 @@ class Build3D extends Round3D{
         if(l>24){g+=at(ci,cj+1)<e?K.edge:at(ci,cj-1)<e?-K.edge:0;g+=at(ci-1,cj)<e?K.side:at(ci+1,cj)<e?-K.side:0}
         if(f.vb){if(f.low)g-=K.foot*Math.max(0,1-(v-f.vb[0])/K.footH);if(f.eave)g-=K.eave*Math.max(0,1-(f.vb[1]-v)/K.eaveH)}
         if(f.hb)g-=K.head*Math.max(0,Math.min(1,(v-f.hb+K.headH)/K.headH));
-        if(g===1)continue;const o=((r.ay+j)*S+r.ax+i)*4;for(let c=0;c<3;c++)D[o+c]=Math.max(0,Math.min(255,D[o+c]*g))
+        if(g===1&&!f.warm)continue;const o=((r.ay+j)*S+r.ax+i)*4;
+        // (a hearth's stones in its fire's light, less the higher)
+        if(f.warm){const q=f.warm*(1-cj/h);D[o]=D[o]*(1+.9*q)+70*q;D[o+1]=D[o+1]*(1+.35*q)+22*q;D[o+2]*=1-.25*q}
+        for(let c=0;c<3;c++)D[o+c]=Math.max(0,Math.min(255,D[o+c]*g))
       }
     }
   }

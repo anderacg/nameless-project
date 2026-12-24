@@ -1,7 +1,8 @@
 'use strict';
 // Round and slanted parts in the 3D view (the owner, 2026-12-23: "Fix some building that has a weird blocky looking for circle or
 // arch e.g. wheels, windmill"): Round3D (gfx/rounds3d.js) lays wheels, beams, barrel roofs and archways as themselves; and the start
-// screen's windmill (gfx/menuart.js).
+// screen's windmill (gfx/menuart.js). And the things of a yard and a roof's ornaments (the owner, 2026-12-23: "Fix all of them"): Yard3D
+// (gfx/yard3d.js) lays horns, curls, lanterns, anchors, anvils, skulls, log piles and barrels as themselves.
 Kit.suite(({ok,info})=>{
   const t=T,id=z=>z,flat=t.Round3D.flat;
   if(!window.THREE){
@@ -19,17 +20,28 @@ Kit.suite(({ok,info})=>{
     ok(R.length&&!R.some(f=>f.sm)&&turns.size>=t.ROUNDS.rim&&Math.abs(lo-z0)<.05&&Math.abs((Math.max(...xs)-Math.min(...xs))/2-r)<.1,mat+' wheel: a true circle, '+turns.size+' corners round, standing where it stood ('+lo.toFixed(2)+')')
   }
   // ---- buildings with slanted timbers: straight ones, ends where the steps ended
-  {const seen={wheel:0,beam:0},bad=[];
-   for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['crane','minehead','smithy','granary','stable','lumbershed'])for(const seed of [1,2,3]){
+  // (and the yard's things and the ornaments: every kind met on some building, none left as steps, none grown past its steps by more
+  //  than a curl's tip or a wheel's foot (2.2 model px); a part the model left no room for, of no points, is passed on)
+  {const seen={},bad=[],kinds=['wheel','beam','horn','crossed','skull','pole','bone','curl','lantern','anchor','anvil','logs','barrel','coal','finial'];
+   for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['crane','minehead','smithy','forge','granary','stable','lumbershed','citadel','hidehall','elfhall','yurt','cart','woodpile','barrels','cottage'])for(const seed of [1,2,3]){
      let m;try{m=t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){continue}
-     const F=m.px.F,sm=new Set(F.map(f=>f.sm).filter(Boolean));if(!sm.size)continue;for(const s of sm)seen[s.k]++;
-     const R=t.Round3D.faces(m,F,id);if(R.some(f=>f.sm))bad.push(culture+' '+type+' steps left');
+     const F=m.px.F,sm=new Set(F.filter(f=>f.sm&&f.P.length>2).map(f=>f.sm));if(!sm.size)continue;for(const s of sm)seen[s.k]=(seen[s.k]||0)+1;
+     let R;try{R=t.Yard3D.faces(m,F,id)}catch(e){bad.push(culture+' '+type+' '+seed+' '+e.message);continue}
+     if(R.some(f=>f.sm&&f.P.length>2))bad.push(culture+' '+type+' steps left');
      const ext=(L,k)=>{const v=L.flatMap(f=>f.P.map(p=>p[k]));return[Math.min(...v),Math.max(...v)]};
-     for(const k of [0,1,2]){const a=ext(F,k),b=ext(R,k);if(Math.abs(a[0]-b[0])>1.6||Math.abs(a[1]-b[1])>1.6)bad.push(culture+' '+type+' '+k+' '+[a,b].flat().map(v=>v.toFixed(1)))}
+     for(const k of [0,1,2]){const a=ext(F,k),b=ext(R,k);if(Math.abs(a[0]-b[0])>2.2||Math.abs(a[1]-b[1])>2.2)bad.push(culture+' '+type+' '+k+' '+[a,b].flat().map(v=>v.toFixed(1)))}
      if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(culture+' '+type+' no number')
    }
-   info(JSON.stringify(seen));
-   ok(seen.wheel>0&&seen.beam>0&&!bad.length,'wheels and slanted beams of the peoples\' buildings laid whole, within what their steps took up ('+bad.slice(0,4).join('; ')+')')}
+   info(JSON.stringify(seen));const none=kinds.filter(k=>!seen[k]);
+   ok(!none.length&&!bad.length,'wheels, slanted beams, yard things and ornaments of the peoples\' buildings laid whole, within what their steps took up ('+[...none.map(k=>'no '+k),...bad.slice(0,4)].join('; ')+')');
+   ok(kinds.every(k=>typeof t.Yard3D.prototype[k+'Of']==='function'),'a maker for each kind of round part')}
+  // ---- a barrel: round, bellied in the middle, standing where its box stood; a log pile's ends are log ends
+  {const of=type=>{const m=t.PX.buildingModel({culture:'vale',type,seed:1,env:'grass',detail:2}),F=m.px.F;return{F,R:t.Yard3D.faces(m,F,id)}},
+     B=of('barrels'),P=B.R.filter(f=>f.mat!=='iron').flatMap(f=>f.P.map(flat)),zs=P.map(p=>p[2]),lo=Math.min(...zs),hi=Math.max(...zs),
+     wide=z=>{const x=P.filter(p=>Math.abs(p[2]-z)<(hi-lo)*.08).map(p=>p[0]);return Math.max(...x)-Math.min(...x)},mid=wide((lo+hi)/2),foot=wide(lo),top=wide(hi),
+     z0=Math.min(...B.F.flatMap(f=>f.P.map(p=>p[2])));
+   ok(B.R.length>B.F.length*2&&!B.R.some(f=>f.sm&&f.P.length>2)&&mid>foot+.2&&mid>top+.2&&Math.abs(lo-z0)<.6,'barrels: round and bellied (as wide as '+mid.toFixed(1)+' at the middle, '+foot.toFixed(1)+' at the foot), standing where they stood, '+B.R.length+' faces for '+B.F.length);
+   const L=of('woodpile').R;ok(L.some(f=>f.mat==='logend')&&!L.some(f=>f.sm&&f.P.length>2),'a log pile: round logs with their ends to be seen')}
   // ---- a barrel roof: more strips, every corner on the same half ellipse
   {const {F,R}=laid([{k:'box',name:'h',u:[-8,8],v:[-5,5],z:[0,8],wall:'plank'},{k:'roof',on:'h',form:'vault',ridge:'u',rise:6,mat:'thatch',o:1,ov:1}]),
      strip=L=>L.filter(f=>f.cls==='roof'&&f.rf&&f.rf.form==='vault'&&f.P.length===4),a=strip(F),b=strip(R),
@@ -40,7 +52,7 @@ Kit.suite(({ok,info})=>{
   {let arches=0,left=0,lost=0,plain=0;
    for(const type of ['townhouse','cottage','tavern','warehouse','market'])for(const seed of [1,2,3,4])for(const culture of ['vale','league']){
      let m;try{m=t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){continue}
-     const F=m.px.F,R=t.Round3D.faces(m,F,id),n=(L,on)=>L.reduce((s,f)=>s+(f.cls==='wall'&&!f.round&&!f.gable?(f.dec||[]).filter(d=>t.Round3D.arches.has(d.kind)===on).length:0),0);
+     const F=m.px.F,R=t.Yard3D.faces(m,F,id),n=(L,on)=>L.reduce((s,f)=>s+(f.cls==='wall'&&!f.round&&!f.gable?(f.dec||[]).filter(d=>t.Round3D.arches.has(d.kind)===on).length:0),0);
      arches+=n(F,true);left+=n(R,true);lost+=n(F,false)-n(R,false);if(R===F)plain++
    }
    ok(arches>0&&!left&&!lost,arches+' painted archways cut and framed, none left as paint, nothing else taken off a wall');

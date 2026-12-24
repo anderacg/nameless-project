@@ -1670,8 +1670,9 @@ function drawQuestMarks(cam){
     if(vx<-10||vy<-10||vx>VW+10||vy>VH+10){if(on)questEdgeMark(vx,vy,t);continue}
     if(g.spot&&HoldSpots.drawn(g.spot))continue;// (its badge on the screen: the arrow is over that, questOverBadge)
     if(g.r){ctx.save();ctx.strokeStyle=on?M.on:M.col;ctx.globalAlpha=on?.8:.5;ctx.setLineDash([4,3]);ctx.lineWidth=1/wuiZ();ctx.beginPath();questRing(sx,sy,g.r*TILE);ctx.stroke();ctx.restore();layAt(sx,sy,()=>wuiDrawArrow(sx,sy+2+bob,kind,on?M.on:M.col));continue}
-    layAt(sx,sy,()=>{if(on)questBrackets(sx,sy,t);if(kind!=='home')wuiDrawArrow(sx,sy-22+bob,kind,on?M.on:M.col)})}
-  GiverFigure.marks(cam,bob,at);// (over a giver with work posted, none of yours at them: world/giverfigure.js)
+    const up=g.giver?GIVER_FIG.hi.up:22;// (over a person's head, not a roof's height above them)
+    layAt(sx,sy,()=>{if(on)questBrackets(sx,sy,t);if(kind!=='home')wuiDrawArrow(sx,sy-up+bob,kind,on?M.on:M.col)})}
+  GiverFigure.marks(cam,bob,at,t);// (the people picked out: who a quest points to, whose work you carry, who has work posted: world/giverfigure.js)
   if(guide){
     const x=Math.round(guide.x-cam.x),y=Math.round(liftY(guide.x,guide.y)-cam.y),[vx,vy]=wuiSeen(x,y,cam);
     if(vx<0||vy<0||vx>VW||vy>VH)questEdgeMark(vx,vy,t);else layAt(x,y,()=>{questBrackets(x,y,t);wuiDrawArrow(x,y-14+bob,'stand',M.on)})

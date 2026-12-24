@@ -9,7 +9,7 @@ Kit.suite(({ok,info})=>{
     const req=new XMLHttpRequest();req.open('GET',t.WORLD3D.lib,false);req.send();(0,eval)(req.responseText)
   }
   const made=(culture,type,seed=1)=>{try{return t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){return null}},
-    faces=m=>m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(t.sideFace),laid=m=>t.Build3D.faces(m,t.Round3D.faces(m,faces(m),id),id),
+    faces=m=>m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(t.sideFace),laid=m=>t.Build3D.faces(m,t.Yard3D.faces(m,faces(m),id),id),
     ext=(L,k)=>{const v=L.flatMap(f=>f.P.map(p=>flat(p)[k]));return[Math.min(...v),Math.max(...v)]},
     area=P=>{let a=0;for(let i=1;i<P.length-1;i++){const u=[0,1,2].map(k=>P[i][k]-P[0][k]),v=[0,1,2].map(k=>P[i+1][k]-P[0][k]);a+=Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])/2}return a};
   // ---- one scale: a door, a window and a stone keep their shape; a door still over a man's head
@@ -18,13 +18,14 @@ Kit.suite(({ok,info})=>{
   // ---- every people's houses: openings set back, nothing lost, all within the house's own ground
   {const bad=[],n={models:0,holes:0,doors:0,plinths:0,ridges:0,walls:0};
    for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['cottage','townhouse','tavern','smithy','granary','chapel','warehouse'])for(const seed of [1,2]){
-     const m=made(culture,type,seed);if(!m)continue;n.models++;const F=t.Round3D.faces(m,faces(m),id),R=laid(m),who=culture+' '+type+' '+seed;
+     const m=made(culture,type,seed);if(!m)continue;n.models++;const F=t.Yard3D.faces(m,faces(m),id),R=laid(m),who=culture+' '+type+' '+seed;
      if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(who+' no number');
      // (its walls' glass and doors: as many texels of them painted as before)
      const back=R.filter(f=>f.hb!=null);n.holes+=back.length;n.doors+=back.filter(f=>K.open.door.test(f.dec[0].kind)).length;
      for(const f of back){const d=f.dec[0],H=t.Build3D.hole(d);if(!H||Math.abs(area(f.P)-(H.u1-H.u0)*(H.v1-H.v0)/f.su)>.6)bad.push(who+' '+d.kind+' not its own size')}
      // (a wall cut round them is as large as it was less its openings)
-     const by=L=>{const o=new Map();for(const f of L)if(t.Build3D.plain(f)&&!t.Build3D.chimney(f)&&f.hb==null)o.set(f.name+'|'+f.O.join(),(o.get(f.name+'|'+f.O.join())||0)+area(f.P));return o},a=by(F),b=by(R);
+     // (not a forge's wall: its hearth is a hollow with a table and a hood, gfx/build3d.js hearth: tests/scale3d.js)
+     const forged=f=>(f.dec||[]).some(d=>K.hearth.kinds.test(d.kind)),by=L=>{const o=new Map();for(const f of L)if(t.Build3D.plain(f)&&!t.Build3D.chimney(f)&&f.hb==null&&!forged(f))o.set(f.name+'|'+f.O.join(),(o.get(f.name+'|'+f.O.join())||0)+area(f.P));return o},a=by(F),b=by(R);
      for(const [k,v] of a){const cut=back.filter(f=>f.name===k.split('|')[0]).reduce((s,f)=>s+area(f.P),0);n.walls++;if(Math.abs((b.get(k)||0)+cut-v)>.5&&Math.abs((b.get(k)||0)-v)>.5)bad.push(who+' wall '+k.split('|')[0]+' '+v.toFixed(1)+' to '+(b.get(k)||0).toFixed(1)+' and '+cut.toFixed(1))}
      n.plinths+=R.filter(f=>f.tall&&f.mat==='stone').length?1:0;n.ridges+=R.filter(f=>f.tall&&f.cls==='wall').length?1:0;
      // (what is added stands close to the house: a step, a sill, a plinth, a ridge)
@@ -52,7 +53,7 @@ Kit.suite(({ok,info})=>{
    ok(Math.abs((b[1]-b[0])/(a[1]-a[0])-K.chimney.slim)<.02&&Math.abs((a[0]+a[1])-(b[0]+b[1]))<.02&&tall.some(f=>f.mat==='stone'&&Math.min(...f.P.map(p=>p[2]))>36),'its chimney '+K.chimney.slim+' as wide about its own middle, with a cap');
    ok(ridge.length>=4&&rx[1]-rx[0]>28,'its ridge capped along the roof\'s top ('+(rx[1]-rx[0]).toFixed(0)+' px)');
    // ---- its windows still light at night: the sheet's window texels as before
-   const count=on=>{K.on=on;try{const {wins,wm}=t.facesMesh(on?laid(m):t.Round3D.faces(m,faces(m),id),(f,u,v)=>t.PX.faceTexel(m,f,u,v),p=>p,on?t.Build3D.relief:null);return wm?wins.length:0}finally{K.on=true}},w0=count(false),w1=count(true);
+   const count=on=>{K.on=on;try{const {wins,wm}=t.facesMesh(on?laid(m):t.Yard3D.faces(m,faces(m),id),(f,u,v)=>t.PX.faceTexel(m,f,u,v),p=>p,on?t.Build3D.relief:null);return wm?wins.length:0}finally{K.on=true}},w0=count(false),w1=count(true);
    ok(w0>0&&w1===w0,'its lit windows as many as before ('+w0+', '+w1+')')}
   // ---- the sheet: a joint's edges lit and shaded, a wall's foot and eaves darker, glass left alone
   {const S=16,H=16,img=new Uint8ClampedArray(S*H*4),g=new Uint8Array(8*8),r={f:{mat:'stone',vb:[0,8],low:true,eave:1},w:8,h:8,ax:1,ay:1,v0:0,g},

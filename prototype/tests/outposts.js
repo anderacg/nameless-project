@@ -34,7 +34,9 @@ Kit.suite(({ok,info})=>{
  // ---- taken by you: you serve no one and hold nothing: handed to a realm near
  const strong=()=>{P.troops={hum_knight:40,hum_long:20};P.hp=null;t.vitals()};
  {Kit.world({encCool:0});strong();P.fac=null;const s=A.find(x=>x.guards>0),f0=s.realm,r0=P.renown;P.x=s.x+10;P.y=s.y+12;G.site=s;G.mode='site';t.showSite();
-  ok(/Attack its guards/.test(Kit.panel()),'its page: whose it is and Attack its guards');
+  ok(/Attack the outpost/.test(Kit.panel())&&/Military post of the /.test(Kit.panel())&&/garrison\'s power/.test(Kit.panel()),'its page: a military post, whose it is, its garrison\'s power against yours and Attack the outpost');
+  // (alone too: the owner, 2026-12-24, "player can attack it even 1 unit")
+  {const keep=P.troops;P.troops={};try{t.showSite();const b=[...document.querySelectorAll('#panel [data-act="site-attack"]')][0];ok(t.partySize()===0&&b&&!b.disabled&&!/You have no men/.test(Kit.panel()),'with no men of your own the attack is still yours to make')}finally{P.troops=keep;t.showSite()}}
   t.act('site-attack');ok(G.enc&&G.enc.kind==='outpost'&&G.enc.ref===s&&G.enc.list.length===s.guards&&t.hostileTo(f0),'attacking it: its guards to fight, and its realm hostile to you');
   t.act('auto');ok(s.guards===0&&s.taking&&s.taking.h===0,'its guards beaten: your banner begins to go up');
   G.mode='world';G.modal=false;t.hidePanel();for(let i=0;i<S.hold;i++)t.Outposts.hour();
@@ -46,7 +48,7 @@ Kit.suite(({ok,info})=>{
   ok(/Raise your banner/.test(Kit.panel()),'no guards left: Raise your banner');t.act('site-attack');ok(s.taking,'your banner goes up at once');
   P.x=s.x+S.r*4;t.Outposts.hour();ok(!s.taking&&s.realm!=='karn','walk well off and it is broken off');
   P.x=s.x;t.act('site-attack');for(let i=0;i<S.hold;i++)t.Outposts.hour();ok(s.realm==='karn'&&!s.choose,'stay by it: it flies the colours of the realm you serve');
-  G.site=s;t.showSite();ok(!/Attack its guards|Raise your banner/.test(Kit.panel()),'and yours to keep: no attack on it');P.fac=null}
+  G.site=s;t.showSite();ok(!/Attack the outpost|Raise your banner/.test(Kit.panel()),'and yours to keep: no attack on it');P.fac=null}
  // ---- edge cases: names, their tiles kept from building, a fallen realm's, a fight fought out on the field
  {const names=all().map(s=>s.name);ok(new Set(names).size===names.length,'every outpost its own name');
   ok(all().every(s=>s.tiles().every(([x,y])=>t.occAt(x,y)!==0)),'its tiles (plinth, front, tower) kept from every holding\'s building');

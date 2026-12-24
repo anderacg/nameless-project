@@ -14,18 +14,19 @@ const ROUNDS={
 };
 class Round3D extends Site3D{
   // (faces: the model's as they are to be laid; h: a model height's as it stands (tallOf). What is made here stands at its true
-  //  height already: f.tall)
+  //  height already: f.tall. The boxes of one sm are one thing, made by k + 'Of': here, or gfx/yard3d.js Yard3D)
   static faces(m,faces,h){
     const sm=new Map(),vaults=new Map(),out=[];
+    // (a part the model left no room for has faces of no points: passed on as they are)
     for(const f of faces){
-      if(f.sm){let g=sm.get(f.sm);if(!g)sm.set(f.sm,g=[]);g.push(f);continue}
+      if(f.sm&&f.P.length>2){let g=sm.get(f.sm);if(!g)sm.set(f.sm,g=[]);g.push(f);continue}
       if(f.cls==='roof'&&f.rf?.form==='vault'&&f.P.length===4){let g=vaults.get(f.part);if(!g)vaults.set(f.part,g=[]);g.push(f);continue}
       out.push(f)
     }
     const arched=f=>f.cls==='wall'&&!f.round&&!f.gable&&f.P.length===4&&f.dec?.some(d=>Round3D.arches.has(d.kind));
     if(!sm.size&&!vaults.size&&!out.some(arched))return faces;
-    const R=new Round3D(m,[]);R.h=h;R.out=[];
-    for(const [s,g] of sm)s.k==='wheel'?R.wheelOf(g,s.mat):R.beamOf(g,s.mat);
+    const R=new this(m,[]);R.h=h;R.out=[];
+    for(const [s,g] of sm)R[s.k+'Of'](g,s);
     for(const g of vaults.values())R.vault(g);
     for(const f of out)R.out.push(...(arched(f)?R.archways(f,out):f.gable&&f.P.length>5&&vaults.has(f.part)?[Round3D.gable(f)]:[f]));
     // (the tall ones first, so the sheet's rows waste little)
@@ -45,13 +46,14 @@ class Round3D extends Site3D{
   point(x,y,z){return[x,y,z]}
   // (a group's boxes: its plan's two ways and its middle, half its size along each, its foot and top)
   static box(g){
-    const way=s=>{const f=g.find(f=>f.name?.endsWith(s)),[a,b]=f.P.map(Round3D.flat),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]},
-      A=way('.S'),B=way('.E'),P=g.flatMap(f=>f.P.map(Round3D.flat)),r=e=>{const s=P.map(p=>p[0]*e[0]+p[1]*e[1]);return[Math.min(...s),Math.max(...s)]},
+    // (a side the model left out (hidden against its wall) is square to the other; both out: the model's own two ways)
+    const way=s=>{const f=g.find(f=>f.name?.endsWith(s));if(!f)return null;const [a,b]=f.P.map(Round3D.flat),l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[(b[0]-a[0])/l,(b[1]-a[1])/l]},
+      S=way('.S'),E=way('.E'),A=S||(E?[E[1],-E[0]]:[1,0]),B=E||[-A[1],A[0]],P=g.flatMap(f=>f.P.map(Round3D.flat)),r=e=>{const s=P.map(p=>p[0]*e[0]+p[1]*e[1]);return[Math.min(...s),Math.max(...s)]},
       [a0,a1]=r(A),[b0,b1]=r(B),zs=P.map(p=>p[2]),am=(a0+a1)/2,bm=(b0+b1)/2;
     return{A,B,a:(a1-a0)/2,b:(b1-b0)/2,x:A[0]*am+B[0]*bm,y:A[1]*am+B[1]*bm,z0:Math.min(...zs),z1:Math.max(...zs)}
   }
   // A wheel: its tire, a felloe a side, four spokes through its hub (a grindstone: solid to its hub). One on the ground stands on it.
-  wheelOf(g,mat){
+  wheelOf(g,{mat}){
     const K=ROUNDS,b=Round3D.box(g),[u,v,r,t]=b.a>=b.b?[b.A,b.B,b.a,b.b]:[b.B,b.A,b.b,b.a],n=K.rim,z=b.z0<=.6?this.h(Math.max(0,b.z0))+r:this.h((b.z0+b.z1)/2);
     this.point=(p,q,w)=>[b.x+u[0]*p+v[0]*q,b.y+u[1]*p+v[1]*q,z+w];
     const solid=mat==='stone',w=solid?r*(1-K.hub*.8):Math.max(1,r*K.tire),ring=(R,q)=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI;return[R*Math.cos(a),q,R*Math.sin(a)]}),
@@ -65,7 +67,7 @@ class Round3D extends Site3D{
     for(let i=0;i<h;i++){const j=(i+1)%h;this.face([h0[i],h0[j],h1[j],h1[i]],'iron')}this.face(h0,'iron');this.face(h1,'iron')
   }
   // A beam: from its first box's end to its last's, as thick as they are.
-  beamOf(g,mat){
+  beamOf(g,{mat}){
     const by=new Map();for(const f of g){const i=+f.part.slice(f.part.lastIndexOf('_')+1);if(!by.has(i))by.set(i,[]);by.get(i).push(f)}
     const L=[...by.keys()].sort((a,b)=>a-b).map(i=>Round3D.box(by.get(i))),p=L[0],q=L.at(-1),w=2*Math.min(p.a,p.b,q.a,q.b),t=w/2;
     const up=Math.sign(q.z0+q.z1-p.z0-p.z1),end=(b,s)=>this.h(s>0?b.z1:b.z0)-s*t;

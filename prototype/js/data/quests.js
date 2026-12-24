@@ -44,7 +44,8 @@ const GIVER_REGARD={done:3,left:-4,needs:{}};
    hall's), seen while you are near it (its badges' reach) and it is not your foe's, besieged or ruined. The board names them and walks
    you there; their work taken and reported in their talk. on false: taken and reported at the board as before. mark: the arrow over one
    with work posted (a board read), the quests' colour; say: their words for it ({title}, {text}) */
-const GIVER_FIG={on:true,ring:3,mark:true,say:{offer:'I put up a notice on the board. {text}',taken:'Good. Come back to me when it is done.',none:'No one needs that done any more.',you:'I will do it.'}};
+const GIVER_FIG={on:true,ring:3,mark:true,hi:{rx:5,ry:3,up:10,a:.8,pulse:.2,dim:.6},// (hi: the ring at a marked giver's feet (map px, its glow and pulse), the arrow's tip over their feet (map px: just over their head) and how faint the arrow over one whose work you carry)
+  say:{offer:'I put up a notice on the board. {text}',taken:'Good. Come back to me when it is done.',none:'No one needs that done any more.',you:'I will do it.'}};
 /* carrying word (the owner, 2026-12-04: "some quest has to deliver a message to someone, or have to talk to submit quest";
    world/quests.js MessageQuest): a giver's spoken message for someone elsewhere, given by talking to them yourself. to: whom a
    giver's trade sends word to (a giver of one of those trades at another holding, near tiles from it; a lord as far as lordFar); a lord's message, and a

@@ -38,6 +38,15 @@ Kit.suite(({ok,info})=>{
  take.click();
  ok(P.quests.includes(job)&&!t.jobsAt(home).includes(job)&&said().includes(t.GIVER_FIG.say.taken)&&said().includes('New quest: '+J.title),'taken in the talk: a quest of yours, off the board, their word to come back');
  t.act('gvt-leave');ok(!t.Conversation.now&&G.mode==='world'&&!t.DialogueBox.shown(),'Leave: back to the map');
+ // ---- the quest marks pick them out (the owner, 2026-12-23: "Can you make quest marker also highlight the character givers?"): a ring
+ //      at the feet of the one whose work you carry and an arrow over them; none for one with nothing of yours and nothing posted
+ {const put=window.wuiRing,arrow=window.wuiDrawArrow,cam={x:f.x-t.VW/2,y:f.y-t.VH/2},seen=[];let rings=0;
+  Kit.goTo(f.x+6,f.y+10);const Y=t.GiverFigure.yours(),H=t.GIVER_FIG.hi;
+  try{window.wuiRing=(rx,ry,col)=>{if(rx===H.rx&&ry===H.ry)rings++;return put(rx,ry,col)};window.wuiDrawArrow=(x,y,k)=>{seen.push([Math.round(x+cam.x),Math.round(y+cam.y),k])};
+   t.GiverFigure.marks(cam,0,new Set(),0)}finally{window.wuiRing=put;window.wuiDrawArrow=arrow}
+  const over=seen.filter(a=>Math.abs(a[0]-f.x)<2&&Math.abs(a[1]-(t.liftY(f.x,f.y)-H.up))<2),marked=t.GiverFigure.of(home).filter(x=>Y.has(x.g.key)||t.GiverFigure.posts(x).length).length;
+  ok(Y.has(g.key)&&rings>=1&&over.length===1,'the one whose work you carry is picked out: a ring at their feet, an arrow over their head ('+rings+' rings, '+seen.length+' arrows)');
+  ok(rings===seen.length&&rings<=marked,'and only those in your sight with work of yours or posted work ('+rings+' of '+marked+' such, '+t.GiverFigure.of(home).length+' givers)')}
  // ---- done, it points you back to them; reported to them there
  job.done=true;const gl=J.goal();ok(gl&&gl.giver===g.key&&Math.hypot(gl.x-f.x,gl.y-f.y)<1,'done: it points you to '+g.name+' where they stand ('+(gl&&gl.name)+')');
  t.enterTown(home);t.act('tab','jobs');const rb=q('#panel .qw-ready [data-act="gv-go"]');

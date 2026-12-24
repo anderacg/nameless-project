@@ -19,7 +19,7 @@
   const SY0={wood:'elfwood',vmat:'moon',leaf:'leaf',lamp:'LampLeaf',glow:'moon',shade:null},SY=o=>o.look.sylvan||SY0;
   const CROWN={grass:'oak',frost:'pine',desert:'palm',swamp:'willow'};
   // (W5) a curled leaf standing on a leaf roof's peak (u, v, z), 2 px thick both ways, curling to side s (1 right, -1 left)
-  const curl=(Q,n,u,v,z,s,mat)=>Q.cut(n,u-1.5,v-1,z,s>0?['.ll','ll.','ll.']:['ll.','.ll','.ll'],{l:mat},{dv:2});
+  const curl=(Q,n,u,v,z,s,mat)=>Q.cut(n,u-1.5,v-1,z,s>0?['.ll','ll.','ll.']:['ll.','.ll','.ll'],{l:mat},{dv:2,sm:{k:'curl'}});
   // a pod, the Court's house: pale living wood under a leaf roof (its verge moon lavender), its gable (ax 'v') or its eaves (ax 'u')
   // to the front, a curled leaf on its peak; an arched door, a lantern by it, arched windows of moon glass on every side and a round
   // one in a front gable. s: {n, c, w, d, z, R, ax, sweep, o, wall, roof, dw, door (at, or false), wins (the front's), back (a door),
@@ -50,7 +50,7 @@
   // a curved brace of bark from a (low) to b (high), rising steeply first, then out (a branch)
   const brace=(Q,n,a,b,mat)=>{const m=[a[0]+(b[0]-a[0])*.3,a[1]+(b[1]-a[1])*.3,a[2]+(b[2]-a[2])*.7];Q.beam(n+'a',a,m,mat||'bark');Q.beam(n+'b',m,b,mat||'bark')};
   // a moon lantern on a bark post h high: its light (look.sylvan.glow) under a gold cap
-  const lantern=(Q,o,n,c,h)=>{Q.box(n,[c[0]-1,c[0]+1],[c[1]-1,c[1]+1],[0,h],'bark',{top:true});Q.box(n+'l',[c[0]-1.5,c[0]+1.5],[c[1]-1.5,c[1]+1.5],[h,h+3],SY(o).glow,{top:true,topMat:'gold'})};
+  const lantern=(Q,o,n,c,h)=>{const sm={k:'lantern'};Q.box(n,[c[0]-1,c[0]+1],[c[1]-1,c[1]+1],[0,h],'bark',{top:true,sm});Q.box(n+'l',[c[0]-1.5,c[0]+1.5],[c[1]-1.5,c[1]+1.5],[h,h+3],SY(o).glow,{top:true,topMat:'gold',sm})};
   // roots spread over the ground from a trunk's foot at c (r its trunk's radius): a mossed flare, k roots out to L
   function roots(Q,n,c,r,L,k,rot){Q.round(n+'f',c,r+1.6,[0,1.5],'bark',{form:'lid',mat:'moss'});
     for(let i=0;i<k;i++){const a=(rot||0)+i*2*Math.PI/k+(i%2?.3:-.2),l=L*(i%2?.8:1),ca=Math.cos(a),sa=Math.sin(a);Q.beam(n+i,[c[0]+ca*r*.8,c[1]+sa*r*.8,1],[c[0]+ca*l,c[1]+sa*l*.9,0],'bark')}}

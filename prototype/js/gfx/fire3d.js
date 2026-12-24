@@ -86,6 +86,14 @@ class Fixture3D extends PropBatch3D{
   }
   chip(){this.drum(0,0,0,.74,1,.45,[0xffffff,0xd7d7d7,0xbcbcbc],5)}
   spark(){this.drum(0,0,0,.65,1,.49,[0xffffff])}
+  // A mound of coals a unit across: lumps, dark to white hot at its heart (lit by itself; its instance's colour breathes).
+  coals(){
+    const hot=[0xffd873,0xff9a2e,0xe8561c,0xa9321a,0x4a1d18,0x2c1a1c];
+    for(let i=0;i<13;i++){
+      const a=i*2.4,q=Math.sqrt(i/13),r=.2+.1*hs(i,3,25),k=Math.min(5,Math.floor(q*4.2+hs(i,5,25)*1.7)),y=.3*(1-q*q);
+      this.drum(Math.cos(a)*q*.86,y-.22,Math.sin(a)*q*.86,r,.34+.1*hs(i,7,25),r*.55,[hot[k],hot[Math.min(5,k+1)],hot[k]],5)
+    }
+  }
 }
 
 /* A fire's flame in the 3D view (the owner, 2026-12-20: "redesign the fire effect to be more realistic"): the 2D view's own flame
@@ -158,7 +166,7 @@ class Fire3D extends PropInstances3D{
     if(kind==='flame')return {geo:FlameCards3D.geo(),mat:FlameCards3D.mat(this.V,this.U)};
     const model=new Fixture3D(),fx=kind==='smoke'||kind==='spark';
     if(fx)model.spark();else model[kind]();
-    const mat=kind==='smoke'?this.smoke:fx||kind==='glass'?this.glow:this.solid;
+    const mat=kind==='smoke'?this.smoke:fx||kind==='glass'||kind==='coals'?this.glow:this.solid;
     return {geo:model.geometry(),mat}
   }
   lamp(x,y,z,k,angle,lit,street=false){
@@ -239,19 +247,34 @@ class Fire3D extends PropInstances3D{
       const a=i*2.1+id,f=fireNoise(t*1.4,id+i*31);
       this.add('spark',x+Math.cos(a)*1.18*k,y,z+Math.sin(a)*1.18*k,.69*k,a,.36*k,.52+f*.43,.035+f*.09,.009)
     }
-    if(lit>0){
-      // (its flame: the 2D view's on a card (FlameCards3D), leaned by the wind, the way the wind blows as you look)
-      const S=FlameCards3D.sheet(),L=FLAMES.wind.lean,l=fireLean()*(this.V.flip.value<0?-1:1);
-      this.add('flame',x,y-.3*k,z,S.w*k,0,S.h*k,fireFrameAt(t,id),l+L,Math.min(1,lit));
-      for(let i=0;i<FLAMES.embers;i++){
-        const p=(t/FLAMES.emberLife+hs(i,id,75))%1,a=p*6+i*2.4+id,w=fireWind();
-        this.add('spark',x+k*(Math.cos(a)*p+(w||.3)*p*p*8),y+(2+(p*.55+p*p*.45)*FLAMES.rise)*k,z+k*Math.sin(a)*p,(.48-.35*p)*k,a,.6*k,lit,lit*(1-p)*.6,.03)
-      }
-    }
+    if(lit>0)this.flame(x,y,z,id,lit,k);
     for(let i=0;i<FLAMES.smoke;i++){
       // (dark as it leaves the flame, paler and wider as it climbs, the way the wind blows: fire.js fireSmoke)
       const p=(t/FLAMES.smokeLife+hs(i,id,74))%1,s=(.3+p*1.9)*k*(lit?1:FLAMES.camp.wisp),w=fireWind(),c=.14+.26*p;
       this.add('smoke',x+k*(Math.pow(p,1.3)*FLAMES.drift*(w||.3)+Math.sin(p*5+id)*p),y+((lit?4:1)+p*FLAMES.up*(1-.3*Math.abs(w)))*k,z+k*Math.sin(p*8+i)*p,s,p*5,s,c,c*.92,c*.88)
     }
+  }
+  // A flame at its foot, its embers rising over it.
+  flame(x,y,z,id,lit,k){
+    const t=this.t;
+    // (its flame: the 2D view's on a card (FlameCards3D), leaned by the wind, the way the wind blows as you look)
+    const S=FlameCards3D.sheet(),L=FLAMES.wind.lean,l=fireLean()*(this.V.flip.value<0?-1:1);
+    this.add('flame',x,y-.3*k,z,S.w*k,0,S.h*k,fireFrameAt(t,id),l+L,Math.min(1,lit));
+    for(let i=0;i<FLAMES.embers;i++){
+      const p=(t/FLAMES.emberLife+hs(i,id,75))%1,a=p*6+i*2.4+id,w=fireWind();
+      this.add('spark',x+k*(Math.cos(a)*p+(w||.3)*p*p*8),y+(2+(p*.55+p*p*.45)*FLAMES.rise)*k,z+k*Math.sin(a)*p,(.48-.35*p)*k,a,.6*k,lit,lit*(1-p)*.6,.03)
+    }
+  }
+  /* A building's fire (h: its bed as Build3D.hearthsOf found it, at (x, y, z)): its coals along its bed, glowing brighter and duller, a
+     flame at its middle and a smaller one either side, each in its own time; hot, 0-1: its bellows at work */
+  hearth(x,y,z,h,id,hot=0){
+    const K=HEARTHS.solid,t=this.t,r=Math.min(h.d,h.w),n=Math.max(1,Math.min(4,Math.round(h.w/r))),step=n>1?2*(h.w-r)/(n-1):0;
+    for(let i=0;i<n;i++){
+      const o=(i-(n-1)/2)*step,b=.78+.34*fireNoise(t*K.breathe,id+i*31)+hot*K.flare.glow;
+      this.add('coals',x+h.ax*o,y,z+h.az*o,r*1.05,i*1.7+id,r*K.heap,b,b*(.88+.12*b),b)
+    }
+    const k=Math.min(K.flame.max,Math.max(K.flame.min,Math.min(h.w,h.d*2)*K.flame.k),h.room*K.flame.room/FLAMES.size.camp[1])*(1+hot*K.flare.k);
+    this.flame(x,y+.3,z,id,1,k);
+    if(n>1)for(const s of [-1,1])this.flame(x+h.ax*s*h.w*K.side.at,y+.2,z+h.az*s*h.w*K.side.at,id+s*53,1,k*K.side.k)
   }
 }
