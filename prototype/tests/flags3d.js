@@ -171,6 +171,20 @@ function run(r){
     finally{World3D.now=n0;window.liftAt=lift}}
   }
 
+  // ---- every place a flag flies has the one flag (the owner, 2026-12-24: "Make sure that all flags are correctly generated or in the correct new models. I saw a weird big green flag in bandit camps")
+  {const L=['goblins','bandits','bog'].map(b=>Object.assign(Object.create((b==='goblins'?GoblinCamp:Hideout).prototype),{type:b==='goblins'?'goblins':'hideout',band:b,seed:7,x:800,y:800,tx:50,ty:50})),cv=L.map(s=>lairSprite(s,'grass'));
+   r.ok(cv.every(c=>c.flag&&c.gr&&!c.rest)&&new Set(L.map(s=>s.flag().col)).size===3&&L.every(s=>s.flag().k==='rag'),'a dug-in lair flies its band\'s own flag at its mark, none painted on it: '+L.map(s=>s.band+' '+s.flag().col));}
+  {const t=TOWNS.find(t=>!t.gone&&TownWall.of(t)&&TownWall.art(t,TownWall.of(t)).some(q=>q.fly)),got=[],was=World3D.flagAt,dr=window.drawFlag;let drawn=0;
+   try{World3D.flagAt=(...a)=>(got.push(a),true);window.drawFlag=()=>drawn++;const q=TownWall.art(t,TownWall.of(t)).filter(q=>q.fly);for(const p of q)TownWall.flag(p,{x:0,y:0});
+    r.ok(got.length===q.length&&!drawn&&q.every((p,i)=>!p.solid&&got[i][0].dev===facDev(t.owner)&&got[i][5]===HOLD_FLAG.pole&&got[i][6]===p.up+p.fly.z&&p.fly.z>8),'a tower\'s flag a model on its top, its holder\'s, a hall\'s size: '+t.name+' '+q.length);
+    World3D.flagAt=()=>false;TownWall.flag(q[0],{x:0,y:0});r.ok(drawn===1,'in the 2D view flown as a hall\'s')}
+   finally{World3D.flagAt=was;window.drawFlag=dr}}
+  {const B0=B,S=SKILL_FX.banner,b=[{x:100,y:50,team:0,t:9,dur:10},{x:200,y:50,team:1,t:9,dur:10}],put=[],G={stand:(...a)=>put.push(a)};
+   try{B={banners:b};for(const q of b)BANNER_AT.set(q,performance.now()/1000-1);warBanners3D(G,(x,y)=>[x,0,y,1]);FLAGS3D.on=false;warBanners3D(G,(x,y)=>[x,0,y,1]);FLAGS3D.on=true;
+    r.ok(put.length===2&&put[0][0].col!==put[1][0].col&&put[0][0].dev===armyFlag().dev&&put.every(p=>p[2]===S.h&&Math.abs(p[4])<S.h),'a War Banner each side a model in its colour, yours with your device')}
+   finally{B=B0;FLAGS3D.on=true}
+   F.begin(0);const p0=n('bar|'+S.hang.w);F.stand({k:'banner',col:'#3466c0',dev:null},{hang:S.hang},S.h,1,2,3,1);F.end();r.ok(n('pole|'+S.h)===1&&n('bar|'+S.hang.w)===1,'stood: a pole, its crossbar and a hung cloth')}
+
   // ---- no draw of Math.random (parts made already: Three.js names a new object by one)
   {const R0=Math.random,b={k:'banner',col:'#3466c0',dev:devs[1]},p={k:'pennant',col:'#3466c0',dev:null};let rolls=0;Math.random=()=>{rolls++;return R0()};
    try{F.begin(0);F.plant(b,BANNER,18,1,2,3,4,1);F.carry(b,BATTLE_BANNER,1,2,3,1,.7);F.carry(p,BATTLE_BANNER,1,2,3,1,.7);F.hold(p,MARCH_BANNER,0,10,0,1,2,40);F.end();gl.render(scene,cam)}finally{Math.random=R0}

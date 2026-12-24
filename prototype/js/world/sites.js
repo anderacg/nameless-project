@@ -47,8 +47,8 @@ function campClear(type,tx,ty){const [x0,y0,w,h]=campFoot(type);
    its shadow; its fire and flag (flagOf()) at their own; dim() (cleared): faded, no fire, no flag */
 /* (in the 3D view (the owner, 2026-12-15: "Make sites into 3d") its model stands in its picture's place and its yard lies flat
    (gfx/world3d.js World3D model, yard; buildings3d.js Stood3D). Its fire and its flag are then entries of their own, each where
-   the model has it (Stood3D spot), and what of its picture is not its model (rest: a lair's pole and bones, structures.js
-   siteCanvas; an outpost's standard beside its tower, its piece: world/outposts.js outpostSprite) a picture alone. Until its model
+   the model has it (Stood3D spot), and what of its picture is not its model (rest: an outpost's standard
+   beside its tower, its piece: world/outposts.js outpostSprite) a picture alone. Until its model
    is made, and in 2D, all as before) */
 function siteEnt(ents,cam,pic,x,y,ly,k,dim,flagOf,seed){const sp0=pic(),x0=x-sp0.ax*k,y0=y+8-sp0.ay*k,laid=typeof World3D!=='undefined'&&World3D.laid(sp0,x0,y0,k);
   ents.push({st:true,x,y,ly,sh:sp0.sh?[scaledPic(sp0.sh,k),Math.round(x-cam.x-sp0.ax*k),Math.round(y-cam.y+8-sp0.ay*k)]:null,f:()=>{const sp=pic(),X=Math.round(x-cam.x-sp.ax*k),Y=Math.round(y-cam.y+8-sp.ay*k),d=dim();
@@ -735,7 +735,6 @@ class GoblinCamp extends Hideout{
   get lairLook(){return GOBLINS.warren.on&&this.hilly?'cave':null}
   get life(){return null}// (its goblins rolled at the fight, as ever: goblinList)
   get T(){return this.tunnel?GOBLINS.warren.T:SITE_TYPES[this.type]}
-  get lairCol(){return GOBLINS.warren.banner}
   get tune(){return GOBLINS.camp}
   // (GOBLINS.warren.share of its picks a tile of the wild land among hills, clear for a camp, if one turns up in HIDEOUT_PLACE.draw
   // looks; else a hideout's pick. By the hideouts' pick alone few camps stood by hills, a warren seldom made: 2026-11-17)

@@ -235,6 +235,8 @@ class RingWorks extends WallRules{
   // (a gate you defend (world/wallstand.js WALL_STAND): his ram slower, and no more than its crew counted at it)
   ramMen(n){return this.atk?Math.min(n,WALL_STAND.crew):n}
   // (the banner of a holding you defend: his men hold it WALL_STAND.banner times as long to take it, time for you to come to it)
+  // (whose banner flies in the court: its holder's; taken, who took it)
+  flagRealm(){return this.flag.taken?(this.atk?forceRealm(this.a.defend):'player'):this.t.owner}
   flagHold(){return SIEGE_FIGHT.flag.hold*(this.atk?WALL_STAND.banner:1)}
   // (a defence gone still: no blow struck in WALL_STAND.lull s, no ram at work on a gate, none of his up on the walk or over the wall)
   stalled(){const X=WALL_STAND,A=this.atk;return !!A&&B.t-(B.lastHit||0)>X.lull&&!this.gates.some(g=>!g.open&&B.t-(g.ramT??-99)<X.lull)&&!B.units.some(u=>u.team===A&&u.hp>0&&!u.left&&!u.rout&&(this.high(u.x,u.y)||this.within(u)))}
@@ -426,7 +428,7 @@ const RingFightArt={
     const solid=typeof World3D!=='undefined'&&World3D.laying&&World3D.siege?.battle===w;
     try{
       if(!solid)this.bars(w,k,wood);
-      this.posts(w,k);this.slits(w,k);this.flag(w,k);
+      this.posts(w,k);this.slits(w,k);this.flag(w,k,solid);
       if(solid)return;
       for(const m of w.mantlets)this.at(m.x,m.y,k,m.nx,m.ny,c=>this.mantlet(c,wood));this.ladders(w,k);this.ram(w,k,now);
       for(const e of w.engines)this.at(e.x,e.y,k,0,0,c=>this.trebuchet(c,{...e,x:0,y:0},now,wood));this.stones(w,k)}finally{ctx.restore()}},
@@ -468,10 +470,11 @@ const RingFightArt={
   // (stones in flight: high in their arc, their shadow on the ground under them)
   stones(w,k){for(const q of w.shots){const t=q.t/q.T,x=q.fx+(q.tx-q.fx)*t,y=q.fy+(q.ty-q.fy)*t,h=Math.sin(Math.PI*t)*Math.min(160*k,Math.hypot(q.tx-q.fx,q.ty-q.fy)*.35);
     rect(ctx,'rgba(10,12,18,.25)',Math.round(x-2*k),Math.round(y),4*k,2*k);rect(ctx,'#6e665e',Math.round(x-2*k),Math.round(y-h-3*k),5*k,5*k);rect(ctx,'#9a9286',Math.round(x-2*k),Math.round(y-h-3*k),3*k,2*k)}},
-  // (the lord's banner in the court (its holder's; taken, yours), the ground it is taken on a faint ring, its taking an arc of your colour)
-  flag(w,k){const f=w.flag,F=SIEGE_FIGHT.flag;if(!f||!F.on||typeof outpostSprite!=='function')return;const r=F.r*k,own=f.taken?(w.atk?forceRealm(w.a.defend):'player'):w.t.owner,s=F.k*k;
+  // (the lord's banner in the court (its holder's; taken, yours), the ground it is taken on a faint ring, its taking an arc of your colour;
+  //  in the 3D view (solid) an outpost's standard stands there: gfx/outposts3d.js court)
+  flag(w,k,solid){const f=w.flag,F=SIEGE_FIGHT.flag;if(!f||!F.on||typeof outpostSprite!=='function')return;const r=F.r*k,own=w.flagRealm(),s=F.k*k;
     if(!f.taken){ctx.save();ctx.strokeStyle='rgba(255,240,200,.3)';ctx.lineWidth=k;ctx.setLineDash([4*k,4*k]);ctx.beginPath();ctx.arc(f.x,f.y,r,0,6.283);ctx.stroke();ctx.setLineDash([]);
       if(f.prog>0){ctx.strokeStyle=w.atk?'rgba(255,120,100,.85)':'rgba(110,170,255,.85)';ctx.lineWidth=3*k;ctx.beginPath();ctx.arc(f.x,f.y,r,-Math.PI/2,-Math.PI/2+6.283*f.prog/w.flagHold());ctx.stroke()}ctx.restore()}
-    if(f.of!==own){f.of=own;f.pic=outpostSprite({realm:own,band:false,col:()=>(FACS[own]&&FACS[own].col)||'#9a9a9a',lv:1,seed:w.seed,broken:false})}
+    if(solid)return;if(f.of!==own){f.of=own;f.pic=outpostSprite({realm:own,band:false,col:()=>(FACS[own]&&FACS[own].col)||'#9a9a9a',lv:1,seed:w.seed,broken:false})}
     const sp=f.pic;ctx.drawImage(sp,Math.round(f.x-sp.ax*s),Math.round(f.y-sp.ay*s),sp.width*s,sp.height*s)}
 };

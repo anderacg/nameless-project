@@ -252,10 +252,14 @@ class DefenceArt{
     /* (each tower of eight sides (DefenceArt.octa), by its south side; the dark of its way through behind each doorway toward you,
        under whoever is in it; the holder's standard on its top. And the same cut away at its walk's height, back and front (room
        1, 2: drawn instead of it, room 0, while one of yours stands in it: world/townwalls.js TownWall.ents; never in a holding's streets)) */
+    // (a standard on a tower's top, z px up over (x, y): a holding's flag as its hall flies it (structures.js flagFine, HOLD_FLAG; its picture's px are the
+    //  drawing's), waving on the map and a model in the 3D view (world/townwalls.js TownWall.ents); the owner, 2026-12-24: "Make sure that all flags
+    //  are correctly generated or in the correct new models")
+    const fly=(x,y,z,foot,more)=>{const b={k:'banner',col:S.col,dev:S.dev},s=flagFine(b,0,HOLD_FLAG);this.pieces.push({prop:true,flag:{b,x,y,z},img:s,px:x-s.ax*s.z,py:y-z-s.ay*s.z,y:foot,...more})};
     for(const o of octs){yield;const r=o.row,H=r.z+(r.over||0),foot=o.y+o.a+.2,args=[o,env,face(r),walk(r),cmat(r)],m=DefenceArt.octa(...args,'whole',S.col,S.dev),add=(q,room,y,more)=>{if(q)this.pieces.push({prop:true,img:q.img,px:Math.round(o.x)+q.dx,py:Math.round(o.y)+q.dy,y,oct:o.i,room,mod:q.R?q:null,...more})};
       for(const hl of m&&m.holes||[]){const x0=hl[0].x,w=hl.length,t0=Math.min(...hl.map(q=>q.top)),h=Math.max(...hl.map(q=>q.bot))-t0;this.pieces.push({prop:true,img:DefenceArt.dark(w,h,.9,.75),px:Math.round(o.x)+x0,py:Math.round(o.y)+t0,y:o.y-o.a+.5,part:'floor',oct:o.i,room:0})}
       add(m,0,foot);yield;add(DefenceArt.octa(...args,'back'),1,o.y-o.a+1);yield;add(DefenceArt.octa(...args,'front'),2,foot);
-      if(S.col){const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0);this.pieces.push({prop:true,flag:true,img:b,px:Math.round(o.x)-b.px,py:Math.round(o.y)-H-b.py,y:foot+.1,oct:o.i,room:0})}}
+      if(S.col)fly(Math.round(o.x),Math.round(o.y),H,foot+.1,{oct:o.i,room:0})}
     // (a tile brought down: a heap of its wall's own stones or stakes on it, under whoever stands there (engine/defmodels.js debris))
     for(const i of skip){yield;const x=i%W,y=(i/W)|0,r=rowAt(x,y),v=Math.floor(hs(x,y,S.seed+33)*3),m=DefenceArt.mod([r.key,face(r),env].join()+'|d'+v,96,env,face(r),walk(r),box=>PX.DEFENCE.debris({T,z:r.z,v},box));
       put(damage?damage.rubble(m,r,x,y,v,ring):m,x*T,y*T,y*T+1,null,'rubble')}
@@ -274,10 +278,10 @@ class DefenceArt{
           +'|'+Object.entries(c.land).map(([s,l])=>s+l.k+'x'+l.d+l.kind+l.pt+l.clear.join('.')).join('')+c.doors.map(d=>d.side+d.to+d.x0+(d.band?'b'+d.band[2]:'')).join('')+(c.back!=null?'|o'+Math.round(c.back*4/Math.PI):'');
       put(DefenceArt.mod(base+'|'+(ban?S.col+S.dev:'')+(c.v?c.v.key:'')+(doors?JSON.stringify(doors):''),wide?160:128,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,paint,null,base),c.x*T,c.y*T,feet,D.at(q.x,q.y).name,null,doors);
       if(c.row.flag){
-        const b=bannerSprite({k:'banner',col:S.col,dev:S.dev},0),roof=c.row.roof;
+        const roof=c.row.roof;
         let rise=roof?roof[1]:0;
         if(roof&&DefenceArt.models)rise=Fort3D.rise(rise,c.T+(c.row.look==='legs'?1:2)*c.out,roof[0]==='cone');
-        this.pieces.push({prop:true,flag:true,img:b,px:c.x*T+c.T/2-b.px,py:c.y*T+c.T/2-c.z-rise-b.py,y:feet+.1})
+        fly(c.x*T+c.T/2,c.y*T+c.T/2,c.z+rise,feet+.1)
       }}
     /* (a gate, by its row's recipe, in parts, each drawn by its own ground line (the owner, 2026-12-06: "separated the gate sprite
        into several layers so the gate beam etc can be above player"). floor: its passage's dark, by its far line, so under whoever

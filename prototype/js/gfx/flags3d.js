@@ -124,6 +124,13 @@ class Flags3D extends PropInstances3D{
     this.post('pole|'+pole,x,y,z,k,0);
     this.cloth(this.shape(b,Q),b.col,x,y+(pole-1)*k,z,k,this.shown(down+(hs(seed|0,3,811)-.5)*2*F.turn+veer))
   }
+  // (a banner hung from a crossbar on a pole planted at (x, y, z), its cloth turned to the camera as far as it must be read)
+  stand(b,Q,pole,x,y,z,k=1){
+    const a=this.shown(0),up=y+(pole-1)*k;
+    this.post('pole|'+pole,x,y,z,k,0);
+    this.add('bar|'+Q.hang.w,x,up,z,k,a,k);
+    this.cloth(this.shape(b,Q,true),b.col,x,up-FLAGS3D.pole.bar*k,z,k,a)
+  }
   // (a flag at a man's back, his shoulders at (x, y, z), he k px a px and facing dir: its pole up from under them (Q.back), a
   //  realm's banner hung from a crossbar (Q.hang), any other flown behind him; the px its top stands over his shoulders)
   carry(b,Q,x,y,z,k,dir){
