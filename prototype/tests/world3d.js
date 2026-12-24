@@ -1029,6 +1029,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       {const SG=t.SHADE_GLSL,sp=t.sunPars(),C=T3.ShaderChunk.shadowmap_pars_fragment,sm0=S.smooth;let plain;try{S.smooth=false;plain=t.sunPars()}finally{S.smooth=sm0}
        ok(S.smooth===true&&/uniform float sunN;/.test(SG)&&/float sunSmooth\(vec3 c\)\{if\(sunN<1\.\)return mapLit\(sunMap,c\);/.test(SG)&&/return step\(\.5,mix\(mix\(tapLit\(sunMap,b,c\.z\),tapLit\(sunMap,b\+vec2\(o,0\.\),c\.z\),f\.x\)/.test(SG)&&C.indexOf(t.SUN_TAP)>0&&sp!==C&&sp.indexOf(t.SUN_TAPS)>0&&sp.indexOf(t.SUN_TAP)===sp.indexOf(t.SUN_TAPS)+'if(sunN<1.)'.length&&plain!==C&&plain.indexOf(t.SUN_TAPS)<0&&plain.indexOf(t.SUN_TAP)>0&&sl.fragmentShader.indexOf(t.SUN_TAPS)>0&&sl.fragmentShader.indexOf('#include <shadowmap_pars_fragment>')<0&&/shadow=step\(\.5,mix\(mix\(texture2DCompare\(shadowMap,sb_,shadowCoord\.z\)/.test(t.SUN_TAPS),
          'a shadow\'s edge on the land a straight one: the sun\'s map read between its four px and cut at the half, by the flat sheet and by a lit model\'s own read (three\'s, its one tap changed); the one read when told so (sunN 0) or switched off (shade.smooth)')}
+      // (a point is set off its face towards the sun, whichever way the face was laid: "Why this tower is not the same material or color
+      //  with wall", and the gatehouses beside it)
+      {const C=T3.ShaderChunk.shadowmap_vertex,sv=t.sunVert(),m=new T3.MeshLambertMaterial(),s={uniforms:{},vertexShader:'#include <shadowmap_vertex>',fragmentShader:''};P.veiled.call(V1,m,{});m.onBeforeCompile(s);
+       const cam=new T3.OrthographicCamera(-9,9,9,-9,1,99);cam.position.set(20,40,30);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+       const e=new T3.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).elements,z=new T3.Vector3(e[2],e[6],e[10]);
+       ok(C.split(t.SUN_OFF).length===2&&/shadowNormalBias \* \( dot\( shadowWorldNormal, vec3\( directionalShadowMatrix\[ i \]\[ 0 \]\.z/.test(sv)&&/> 0\. \? -1\. : 1\./.test(sv)&&s.vertexShader.includes(sv)&&z.dot(cam.position)<0,
+         'a face laid looking inward is read in the sun\'s map on its lit side too, not in its own shade')}
       {const sp=t.sunPars(),C=T3.ShaderChunk.shadowmap_pars_fragment;
        ok(C.indexOf(t.SEEN_TEST)>0&&sp.indexOf(t.SEEN_TEST)<0&&sp.indexOf('if ( frustumTest && see_>0. ) {')>0&&sp.indexOf('shadow=mix(1.,shadow,see_);')>sp.indexOf(t.SUN_TAPS)&&sl.fragmentShader.indexOf('frustumTest && see_>0.')>0,
          'a lit model on land out of your sight: three\'s own read of the sun\'s map not made, faded in at your sight\'s rim')}
@@ -1269,22 +1276,21 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
          ok(faces.some(f=>f.part==='tw')&&!body.some(f=>f.part==='tw')&&!!foot.length===!!w.batter&&
            foot.every(([x,y,z])=>z?Math.hypot(x-16,y-16)<=radius:Math.hypot(x-16,y-16)>radius),
            cul+' round tower leaves rectangular joins in the sprite and tapers the stone foot into the shaft');
-         // (the owner, 2026-12-24, "Why this tower is not the same material or color with wall": its shaft looks outward, so its shadow
-         //  falls behind it, and is one tone all round, the wall's: the picture's lit and shaded halves are the sun's to give)
+         // (the owner, 2026-12-24, "Why this tower is not the same material or color with wall": its shaft is one tone all round, the wall's: the picture's lit and shaded halves are the sun's to give)
          let sheet=null;const own=new t.Walls3D({tex:im=>(sheet=im,null),veiled:m=>m}),light=(Q,shaft)=>{
-           const M=own.mod(Q),{position:P,uv:V}=M.geo.attributes,I=M.geo.index,W=sheet.width,H=sheet.height,px=sheet.getContext('2d').getImageData(0,0,W,H).data,sides=[[0,0],[0,0]];let inward=0,n=0;
+           const M=own.mod(Q),{position:P,uv:V}=M.geo.attributes,I=M.geo.index,W=sheet.width,H=sheet.height,px=sheet.getContext('2d').getImageData(0,0,W,H).data,sides=[[0,0],[0,0]];let n=0;
            for(let i=0;i<I.count;i+=3){
              const a=[0,1,2].map(j=>I.getX(i+j)),p=a.map(k=>new T3.Vector3().fromBufferAttribute(P,k)),q=a.map(k=>new T3.Vector2().fromBufferAttribute(V,k)),
                m=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize(),c=p[0].clone().add(p[1]).add(p[2]).divideScalar(3),x=c.x-8,z=c.z-8;
              if(Math.abs(m.y)>.02||shaft&&(c.y<8||c.y>14||Math.hypot(x,z)<6||Math.abs(m.x)<.05||Math.abs(m.z)<.05))continue;
-             n++;if(shaft&&m.x*x+m.z*z<=0)inward++;
+             n++;
              for(const [u,v] of [[.2,.2],[.6,.2],[.2,.6],[.33,.33],[.1,.45],[.45,.1]]){const s=q[0].clone().multiplyScalar(1-u-v).addScaledVector(q[1],u).addScaledVector(q[2],v),o=(Math.min(H-1,Math.floor((1-s.y)*H))*W+Math.floor(s.x*W))*4;
                if(px[o+3]){const e=sides[x>0?1:0];e[0]+=px[o]+px[o+1]+px[o+2];e[1]++}}
            }
-           return{n,inward,west:sides[0][0]/sides[0][1],east:sides[1][0]/sides[1][1],all:(sides[0][0]+sides[1][0])/(sides[0][1]+sides[1][1])}
+           return{n,west:sides[0][0]/sides[0][1],east:sides[1][0]/sides[1][1],all:(sides[0][0]+sides[1][0])/(sides[0][1]+sides[1][1])}
          },T0=light(R,true),W0=light(pieces.find(p=>p.piece!=='tower').mod.R),mid=T0.all,wall0=W0.all;
-         ok(T0.n>=20&&!T0.inward&&Math.abs(T0.west-T0.east)<mid*.1&&Math.abs(mid-wall0)<wall0*.12,
-           cul+' round tower: its stone looks outward, one tone all round and the wall\'s ('+[T0.west,T0.east,wall0].map(Math.round)+', '+T0.inward+' of '+T0.n+' inward)')
+         ok(T0.n>=20&&Math.abs(T0.west-T0.east)<mid*.1&&Math.abs(mid-wall0)<wall0*.12,
+           cul+' round tower: its stone is one tone all round and the wall\'s ('+[T0.west,T0.east,wall0].map(Math.round)+')')
        }
        for(const kind of ['stone','mantle','great']){
          const row=t.Defences.styled('vale','wall',kind);

@@ -9,10 +9,6 @@ function cullBy(I){if(typeof I.computeBoundingSphere==='function'){I.computeBoun
    (windowsOf), none where no texel is a window's} */
 // (facesMeshSteps: the same a step at a time, some STEP_TEXELS of its sheet each, a generator (engine/model.js PX.runSteps): gfx/stillbake.js)
 const STEP_TEXELS=1500;
-// (is face f's outline laid so that its mesh would look inward: a round tower's, a roof's; its shadow then starts inside it, and it
-//  stood in its own shade by day: the owner, 2026-12-24, "Why this tower is not the same material or color with wall")
-function facesIn({P,n}){if(!n)return false;const [a,b,c]=P,u=[0,1,2].map(i=>b[i]-a[i]),v=[0,1,2].map(i=>c[i]-a[i]);
-  return(u[1]*v[2]-u[2]*v[1])*n[0]+(u[2]*v[0]-u[0]*v[2])*n[1]+(u[0]*v[1]-u[1]*v[0])*n[2]>1e-9}
 function facesMesh(...a){return PX.runSteps(facesMeshSteps(...a))}
 function* facesMeshSteps(faces,col,at,dress){const T=THREE;
   const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
@@ -24,8 +20,8 @@ function* facesMeshSteps(faces,col,at,dress){const T=THREE;
     D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}if(due(r))yield}
   if(dress)for(const r of rects){dress([r],D,S,H);if(due(r))yield}// (a building's relief and shade: gfx/build3d.js)
   const pos=[],uv=[],idx=[];
-  for(const r of rects){const f=r.f,first=pos.length/3,back=facesIn(f);
-    f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)back?idx.push(first,first+i,first+i-1):idx.push(first,first+i-1,first+i)})}
+  for(const r of rects){const f=r.f,first=pos.length/3;
+    f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
   const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   return{geo,sheet,wm,wins:lit?windowsOf(rects,at,pos):[]}}
