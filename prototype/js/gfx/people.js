@@ -924,9 +924,10 @@ const figK=()=>WORLD_BATTLE.sprite/WORLD_BATTLE.scale,figPose=(f,go)=>go?2+(f||0
 // one drawn with its feet at (x, y) on the screen, facing face, as a marcher is; its picture at the map's own size (a click, a
 // box, a page's banner: figPic). w: standing in the map's water that deep (marchdraw.js wadeAt, a man's figure px; 0 dry), at map px
 // (mx, my) where its feet are drawn: cut at its line and wading as a marcher (wadeDraw; id, go: its ripple's phase and pace)
-function drawFig(s,x,y,face,sc=1,w=0,mx,my,id=0,go=false){const k=figK()*sc,cut=w&&Math.min(Math.round(w/sc),s.height-4);
+// (act, dir: what his model is at and the way it faces there, in the 3D view alone: unit3d.js figure)
+function drawFig(s,x,y,face,sc=1,w=0,mx,my,id=0,go=false,act,dir){const k=figK()*sc,cut=w&&Math.min(Math.round(w/sc),s.height-4);
   // (in the 3D view a model of him stands there (gfx/unit3d.js), the water about him still drawn)
-  if(s.who&&ctx.__tape?.units?.figure(s,x,y,face,sc,cut,mx,my,id)){if(cut)washed(()=>drawWading(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my,true));return}
+  if(s.who&&ctx.__tape?.units?.figure(s,x,y,face,sc,cut,mx,my,id,act,dir)){if(cut)washed(()=>drawWading(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my,true));return}
   wadeDraw(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my)}
 // (one of the map's people standing at map px (mx, my), drawn by its feet at screen (x, y): its shadow on dry ground, in water none,
 //  wading (drawFig); id, go as drawFig's)
@@ -969,11 +970,17 @@ function figKneel(key,race,v){return figKeep('mrk'+key+race+v,()=>{const L=ENC_L
   // his race: 3 + R + 15)
   if(dollable(L)){let lo=-1;for(let i=0;i<g.p.length;i++)if(g.p[i])lo=Math.max(lo,(i/g.w)|0);const d=3+R+15+DOLL_FIGS.dy-lo;if(lo>=0&&d!==0){if(d>0){g.p.copyWithin(d*g.w,0,g.p.length-d*g.w);g.p.fill(null,0,d*g.w)}else{g.p.copyWithin(0,-d*g.w);g.p.fill(null,g.p.length+d*g.w)}
     if(g.body)g.body=new Set([...g.body].map(i=>i+d*g.w).filter(i=>i<g.p.length));for(const k of FIG_ANCHORS)if(A[k])A[k]=[A[k][0],A[k][1]+d]}}
-  return Object.assign(cellOf(FigureRig.frame(g,R,24,A,16-FIG_KNEEL-sh,false)),{who:L,act:'kneel'})})}// (act: a stance of the map's own: unit3d.js figure)
+  return Object.assign(cellOf(FigureRig.frame(g,R,24,A,16-FIG_KNEEL-sh,false)),{who:L,act:FIG_ACTS[key]||'crouch'})})}// (act: a stance of the map's own: unit3d.js figure)
+// (what one kneeling is at, in the 3D view: at his work on the ground before him, but a pilgrim at his prayer; lying, who he is: figDown)
+const FIG_ACTS={pilgrim:'crouch:pray'},FIG_LAIN=new WeakMap();
 function figDown(key,race,v,blood){return figKeep('mrd'+key+race+v+(blood?'b':''),()=>{
   if(blood){const b=figDown(key,race,v),n=b.width,s=n/16,c=mkc(n,n,g=>{for(const [col,x,y,w,h] of FIG_BLOOD)rect(g,col,x*s,y*s,w*s,h*s);g.drawImage(b,0,-s)});c.cw=b.cw;c.ch=b.ch+s;return c}
-  const g=pgrid(24,20);drawFigure(g,{...ENC_LOOK[key](race,v),weapon:null,load:null},4,3,-1,null,-1);const L=pturn(g);let h=L.h;
-  while(h>1&&!L.p.slice((h-1)*L.w,h*L.w).some(Boolean))h--;L.h=h+1;L.p.length=L.w*L.h;L.p.fill(null,h*L.w);poutline(L);return cellOf(pcanvas(L))})}
+  const who={...ENC_LOOK[key](race,v),weapon:null,load:null},g=pgrid(24,20);drawFigure(g,who,4,3,-1,null,-1);const L=pturn(g);let h=L.h;
+  while(h>1&&!L.p.slice((h-1)*L.w,h*L.w).some(Boolean))h--;L.h=h+1;L.p.length=L.w*L.h;L.p.fill(null,h*L.w);poutline(L);const c=cellOf(pcanvas(L));FIG_LAIN.set(c,{who,pose:0});return c})}
+/* one lying (figDown's own, no blood) as a model in the 3D view (unit3d.js figure): on his back, his head to the side his picture's
+   is (the right, face 1); act: 'lie', alive (his breath, a knee drawn up); 'fall:back', dead as he fell; 'lie:borne', carried, along
+   the way dir (rad). False: his picture is drawn. Kept apart from his picture (FIG_LAIN), so drawFig draws that as it did */
+function figLain(s,x,y,face,mx,my,id,act,dir){const q=FIG_LAIN.get(s),M=q&&ctx.__tape?.units;return !!M&&M.figure(q,x,y,face,1,0,mx,my,id,act,dir??(face<0?-.3:Math.PI+.3))}
 // a sailor at the rail (ships.js): head and shoulders over the side, down to the figure's row FIG_RAIL, its last row the picture's
 // but one (the outline under it); mx: his head's middle
 const FIG_RAIL=8;

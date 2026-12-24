@@ -114,13 +114,31 @@ function run(r){
    r.ok(!bad.length,'standing, walking, running, on guard and blocking, both his hands are on it: '+([...new Set(bad)].slice(0,8).join()||'5 builds, 5 weapons'));r.ok(!low.length,'at ease its point is on the ground before him: '+([...new Set(low)].slice(0,8).join()||'great sword, big axe, hammer'));
    r.ok(!one.twice,'with a shield on his arm he has one hand for it')}
 
+  // ---- the map's people at rest and at work (the owner, 2026-12-24: "I still see some animations like sit, etc that still have ani 3d
+  //      model or animation"): seated, kneeling, at the music, lying; each a round that moves a little and comes back to where it began
+  {const hipY=R.hip.userData.y,pos=(K,b)=>{K.hip.updateMatrixWorld(true);b.getWorldPosition(v);return [v.x,v.y,v.z]},span=(K,c,b)=>{let lo=[9e9,9e9,9e9],hi=[-9e9,-9e9,-9e9];for(let i=0;i<16;i++){K.act(c,i/16);const p=pos(K,b);for(let j=0;j<3;j++){lo[j]=Math.min(lo[j],p[j]);hi[j]=Math.max(hi[j],p[j])}}return Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2])};
+   r.ok(['rest','crouch','play','lie'].every(c=>RIG_CLIPS[c]&&RIG_CLIPS[c][0]>=8&&RIG_CLIPS[c][1]),'seated, kneeling, playing and lying are each a round of several pictures');
+   const bad=[],still=[],open=[];for(const race of ['human','elf','dwarf','orc','goblin'])for(const c of ['rest','rest:cross','rest:warm','crouch','crouch:pray','crouch:search','play','lie','lie:borne']){const K=mk({race,weapon:null}),h=K.hip.userData.y,low=c.startsWith('rest')?.45:c.startsWith('crouch')?.75:c==='lie'?.4:9;
+     for(let i=0;i<8;i++){K.act(c,i/8);const p=pos(K,K.hip),f=K.legs.map(l=>pos(K,l.foot)[1]);if(p[1]>low*h||p.some(x=>x!==x))bad.push(race+' '+c+' hip '+p[1].toFixed(1));if(c!=='lie:borne'&&c!=='lie'&&Math.min(...f)<-.3)bad.push(race+' '+c+' foot '+Math.min(...f).toFixed(2))}
+     K.act(c,0);const a=pos(K,K.head);K.act(c,1);const z=pos(K,K.head);if(Math.hypot(a[0]-z[0],a[1]-z[1],a[2]-z[2])>.01)open.push(race+' '+c);
+     if(c!=='lie:borne'&&span(K,c,K.head)+span(K,c,K.arms[0].hand)<.05)still.push(race+' '+c)}
+   r.ok(!bad.length,'seated or kneeling he is down on the ground, his feet not under it: '+([...new Set(bad)].slice(0,6).join()||'5 builds, 9 stances'));
+   r.ok(!open.length,'each comes round to where it began: '+(open.join()||'no jump at its end'));r.ok(!still.length,'and he moves at each (his breath, his hands, his head): '+(still.join()||'all'));
+   const K=mk({weapon:null}),knee=c=>{K.act(c,0);return Math.abs(pos(K,K.legs[0].shin)[0]-pos(K,K.legs[1].shin)[0])};r.ok(knee('rest:cross')>1.5*knee('rest'),'cross-legged his knees are out to his sides: '+knee('rest:cross').toFixed(1)+' apart, '+knee('rest').toFixed(1)+' with them drawn up');
+   const hands=(c,t)=>{K.act(c,t);const a=pos(K,K.arms[0].hand),b=pos(K,K.arms[1].hand);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])},pr=hands('crouch:pray',.3),hy=pos(K,K.arms[0].hand)[1]-pos(K,K.hip)[1],ea=hands('idle',0);
+   r.ok(pr<.6*ea&&hy>0,'at his prayer his hands are together before him: '+pr.toFixed(2)+' apart ('+ea.toFixed(2)+' at ease), '+hy.toFixed(1)+' over his hips');
+   K.act('lie',.3);const hd=pos(K,K.head)[1];K.act('lie:borne',.3);const up=pos(K,K.head)[1];r.ok(hd<.4*hipY&&up>hipY,'lying, his head is on the ground ('+hd.toFixed(1)+'); borne, at his bearers\' shoulders ('+up.toFixed(1)+')');
+   const A=mk({weapon:'axe'});A.act('idle',0);A.hip.updateMatrixWorld(true);const g0=A.arms[0].hand.getWorldPosition(new T.Vector3()).sub(A.arms[0].upper.getWorldPosition(v)).length();A.act('crouch',.3);A.hip.updateMatrixWorld(true);const g1=A.arms[0].hand.getWorldPosition(new T.Vector3()).sub(A.arms[0].upper.getWorldPosition(v)).length();
+   r.ok(Math.abs(g0-g1)<.5*g0,'a tool in his hand stays in it as he kneels');
+   const L=mk({weapon:'lute'});L.act('play',.2);L.hip.updateMatrixWorld(true);const lg=L.grip.getWorldPosition(new T.Vector3()),lh=pos(L,L.arms[1].hand);r.ok(Math.hypot(lg.x-lh[0],lg.y-lh[1],lg.z-lh[2])<5&&span(L,'play',L.arms[0].hand)>.05,'a lute is held across him in both hands, and strummed')}
+
   // ---- the way he is shown facing on the march: his sidesteps smoothed, a turn made
   {let d=0,far=0,swing=0;for(let i=0;i<120;i++){const to=(i/8|0)%2?.65:0,was=d;d=marchTurn(d,to,1/60*.4);if(i>60)swing=Math.max(swing,Math.abs(d-was))}r.ok(swing<.05,'a sidestep one way and back swings him '+swing.toFixed(3)+' rad a picture, not .65');
    d=3;for(let i=0;i<150;i++)d=marchTurn(d,-3,1/60*.4);far=Math.abs(Math.atan2(Math.sin(d+3),Math.cos(d+3)));r.ok(far<.02&&d>3,'he comes round to the way he goes, by the shorter side');r.ok(marchTurn(undefined,1,.1)===1,'new, he faces as he goes')}
 
   // ---- no draw of Math.random
   {let draws=0;const R0=Math.random,K=mk({weapon:'sword'}),U=new Units3D({scene:new T.Scene(),r:null},new T.Scene(),null,()=>0,null);Math.random=()=>{draws++;return R0()};
-   for(const c of ['walk','run','walk:1','run:1','idle','guard','stun','hit:front','hit:left','reel:back','reel:right'])for(let i=0;i<8;i++)K.act(c,i/8);
+   for(const c of ['walk','run','walk:1','run:1','idle','guard','stun','hit:front','hit:left','reel:back','reel:right','rest','rest:cross','rest:warm','crouch','crouch:pray','crouch:search','play','lie','lie:borne'])for(let i=0;i<8;i++)K.act(c,i/8);
    B={t:5};Units3D.hurt({hitAt:4.9},0,null);B=null;U.clock=1;U.pace({},true,false);Soundscape.foot(3,4);Math.random=R0;
    r.ok(draws===0,'none of it draws from Math.random: '+draws)}
 }

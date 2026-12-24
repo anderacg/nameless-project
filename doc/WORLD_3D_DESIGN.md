@@ -142,6 +142,26 @@ The owner: "I found a lot of characters in the world map do a weird jiggle movem
 - **Two hands** (`Rig3D#twice`, `CARRY`). A great weapon, or a pole with no shield, torch or mount. `CARRY` places the right hand and the weapon for each stance; `both` then puts the left hand on the haft, closer when his arms are short. Walking he has it at the slope, running low before him, on guard across him; at ease a great weapon's point rests on the ground (`prop`).
 - **Not built:** the 2D view's pictures are unchanged, so its spears are the old length; a wagon's driver on foot still uses the old step length.
 
+## At rest and at work on the map
+
+The owner, 2026-12-24: "I still see some animations like sit, etc that still have ani 3d model or animation" (a camp: the people sitting by its fire were flat pictures); "I see some scavenger or people that still in 2d sprite when playing in 3d". Status: built; checks in `tests/gait3d.js`, `tests/unit3d.js`, `tests/encampments.js`. The 2D view is unchanged: everything here is behind `ctx.__tape.units`.
+
+- **Four new stances** (`rig3d.js` `RIG_CLIPS`; each a round that comes back to where it began):
+  - `rest` (`Rig3D#rests`): seated on the ground, knees drawn up and hands on them; `rest:cross` cross-legged (`limbOut`, a leg bent to a side); `rest:warm` hands held out to the fire. He breathes, shifts his weight and looks about.
+  - `crouch` (`crouches`): on one knee, his hands busy on the ground before him; `crouch:pray` hands together and head bowed; `crouch:search` bent low over what he searches, a look over his shoulder. A tool in his hand stays there.
+  - `play` (`plays`): a lute across him, strummed; with none he claps the time.
+  - `lie` (`lies`): on his back, breathing, a knee drawn up; `lie:borne` stiff, at his bearers' shoulders.
+- **How long a round takes:** `UNIT_LOOP` (`unit3d.js`), seconds by stance; `Units3D.loop(clip, id)` gives each one his own moment of it. `atk` is a chore's blow, one a second. With reduced motion they hold still.
+- **`Units3D#figure(…, act, dir)`** takes the stance asked for and the way to face (rad on the map). `drawFig` passes both on. A picture's own `act` still works (`figKneel`: `crouch`, a pilgrim's `crouch:pray`), and anyone standing with a lute plays it.
+- **Who was a flat picture, and is a model now:**
+  - a camp's people seated at the fire (`CampFolk.model3`, `ENCAMP.folk.rest`: three ways of sitting by which one he is, each turned to the fire), kneeling at a chore or at prayer;
+  - a grave-digger from a holding (`world/carcasses.js`): his spade's blows;
+  - one lying in a road scene (`EncounterScene#lain`, `people.js` `figLain`): the wounded traveller (`lie`), a dead one left behind (`fall:back`), the mourners' dead (`lie:borne`); his blood is drawn under him as a pool;
+  - a road scene's sheep (`EncounterScene#beast`, `critterModel`).
+- **Who was a model standing stiff, and moves now:** a camp's players and dancers (`play`, facing the fire; a player has a lute), its choppers and hammerers (the whole blow, not three pictures of it), the road's kneelers (pilgrims, the herbalist), and a band searching the fallen (`Units3D#march`: two of three `crouch:search` while `Carcass.seek` holds it there).
+- **No painted shadow under a model:** the camp's and the road scenes' own shadow is skipped in the 3D view; the view lays its own.
+- **Still flat:** the dead on the map (`gfx/vfx.js` `drawFallen`: pictures made by the battle's death poses), a ship's crew painted into its sprite, and anyone whose body is not made yet or who is too far to be a model (`WORLD3D.units.cards`). Your own camp's men stand; they do not sit yet.
+
 ## Flags
 
 The owner, 2026-12-22: "Can you make flag 3d?". Status: built. `prototype/js/gfx/flags3d.js` (`Flags3D`, `FlagModel3D`, `FLAGS3D`); the check is `tests/flags3d.js`.

@@ -456,10 +456,23 @@ class CampFolk{
         k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||act==='kneel'||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
         // (placed to a part of a px as a marching man is, render.js subT: a camp's people walked a whole map px at a time)
         // (standing in water: wading as the map's folk do, no shadow, people.js drawFig; one sitting or kneeling never there)
-        const wd=low?0:wadeAt(p.x,p.y);if(!wd){ctx.save();subT(p);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.restore()}
-        if(!low){ctx.save();subT(p);drawFig(sp,sx,sy-bob,p.dir,p.R.child?.72:1,wd,p.x,p.y,p.i,p.moving);ctx.restore();return}
+        // (in the 3D view a model of him at what he is at (model3; a player his lute in his hands): no shadow painted under it, the
+        //  view lays its own; not made yet, his picture as ever)
+        const M3=sp.who&&ctx.__tape?.units?.on?this.model3(s,p,act,low,blow):null,sc=p.R.child?.72:1,s3=M3&&M3[0]==='play'&&p.role==='player'?personAt(p.R.look,race,p.v+p.i,0,'lute'):sp;
+        const wd=low?0:wadeAt(p.x,p.y);if(!wd&&!(sp.who&&ctx.__tape?.units?.on)){ctx.save();subT(p);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(sx-2,sy-1,5,2);ctx.restore()}
+        if(!low){ctx.save();subT(p);drawFig(s3,sx,sy-(M3?0:bob),p.dir,sc,wd,p.x,p.y,p.i,p.moving,M3?.[0],M3?.[1]);ctx.restore();return}
+        if(M3){ctx.save();subT(p);const ok=ctx.__tape.units.figure(sp,sx,sy,p.dir,sc,0,p.x,p.y,p.i,M3[0],M3[1]);ctx.restore();if(ok)return}
         ctx.save();subT(p);ctx.translate(sx,sy-bob);ctx.scale(p.dir<0?-k:k,k);const X0=-Math.floor(W2/2),F0=H-1-L;/* (F0: the row his legs begin at, the sprite's last row empty under his feet) */
         ctx.drawImage(sp,0,0,W2,F0,X0,-H+2+L-l,W2,F0);ctx.drawImage(sp,0,F0,W2,L,X0,1-l,W2,l);ctx.restore()}))})}}
+  /* (what his model is at in the 3D view and the way it faces there, [act, dir] (gfx/unit3d.js figure; the owner, 2026-12-24: "I
+     still see some animations like sit, etc that still have ani 3d model or animation"): seated at the fire and turned to it, each
+     his own way of sitting (ENCAMP.folk.rest); kneeling at a chore, or at his prayer; at the music, turned to the fire; a chore's
+     blows one after another; null: as his picture, standing or walking) */
+  static model3(s,p,act,low,blow){const O=this.m3||(this.m3=[null,null]),R=ENCAMP.folk.rest;O[1]=undefined;if(p.moving)return null;
+    if(low){const sits=!p.kneel&&act!=='kneel';O[0]=sits?R[p.i%R.length]:p.kneel?'crouch:pray':'crouch';if(sits)O[1]=Math.atan2(s.y+3-p.y,s.x-p.x);return O}
+    if(blow){O[0]=blow===ATK_BASE.overhead?'atk:overhead':'atk:swing';return O}
+    if(p.play){O[0]='play';O[1]=Math.atan2(s.y+3-p.y,s.x-p.x);return O}
+    return null}
 }
 Systems.add({name:'camp folk',order:{frame:141},frame:d=>CampFolk.step(d)});
 onWorld(()=>CampFolk.of.clear());

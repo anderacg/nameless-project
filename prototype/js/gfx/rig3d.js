@@ -598,6 +598,14 @@ class Rig3D extends RigParts{
     top.rotation.set(Math.atan2(z,y)-Math.atan2(C,-A*Math.cos(g)),0,g);mid.rotation.set(-way*bend,0,0);
     O.x=x;O.y=y;O.z=z;return O
   }
+  // (a limb's end put at (x, y, z) from its top joint as limb puts it, its knee or its elbow out to the side (px, py, pz) of the line to it)
+  limbOut(top,mid,end,x,y,z,px,py,pz){
+    const {h,d,s,q}=this.tools,K=Motion3D.kit,a=mid.position.length(),b=end.position.length();h.set(x,y,z);
+    const n=Math.max(Math.abs(a-b)+.05,Math.min((a+b)*.999,h.length())),f=(a*a-b*b+n*n)/(2*n);h.setLength(n);d.copy(h).normalize();
+    s.set(px,py,pz).addScaledVector(d,-d.x*px-d.y*py-d.z*pz).setLength(Math.sqrt(Math.max(0,a*a-f*f))).addScaledVector(d,f);
+    top.quaternion.setFromUnitVectors(K.y,d.copy(s).normalize().negate());
+    mid.quaternion.setFromUnitVectors(K.y,h.sub(s).normalize().negate().applyQuaternion(q.copy(top.quaternion).invert()))
+  }
   // (how he stands now, kept: his joints' turns and where his hips are; mix: w of the way back to one kept)
   keep(S=[]){this.bones.forEach((b,i)=>(S[i]||(S[i]=new THREE.Quaternion())).copy(b.quaternion));(S.grip||(S.grip=new THREE.Vector3())).copy(this.grip.position);S.hip=(S.hip||new THREE.Vector3()).copy(this.hip.position);return S}
   mix(S,w){if(w<=0)return;this.bones.forEach((b,i)=>b.quaternion.slerp(S[i],w));this.hip.position.lerp(S.hip,w);if(S.grip)this.grip.position.lerp(S.grip,w)}
@@ -670,6 +678,57 @@ class Rig3D extends RigParts{
   }
   // (how he holds what he holds: 'none', 'bow', 'xbow', 'low' (a whip, a sling, a net), 'pole' or weapons.js holdKind)
   get hold3(){const w=this.weapon;return !w?'none':/bow$/.test(w)?w==='xbow'?'xbow':'bow':/^(staff|crook|rod|hoe|pick)$/.test(w)?'pole':/^(whip|net|sling|lute)$/.test(w)?'low':holdKind(w)}
+  /* at his rest or his work on the map, round and round (unit3d.js figure; the owner, 2026-12-24: "I still see some animations like
+     sit, etc that still have ani 3d model or animation"; "I see some scavenger or people that still in 2d sprite when playing in
+     3d"). rests: seated on the ground, his knees up and his arms on them ('cross', his legs crossed; 'warm', his hands out to the
+     fire): his breath, his weight from side to side, a look about him. His feet stay where they are put (limb) */
+  rests(how,turn){
+    const [R,L]=this.arms,B=this.body.rotation,H=this.hip,ankle=this.legs[0].foot.userData.y,leg=H.userData.y-ankle,cross=how==='cross',warm=how==='warm',hy=ankle+leg*(cross?.1:.07),
+      over=a=>Math.tanh(1.8*Math.sin(a))/Math.tanh(1.8),w=over(turn),look=over(turn+1.1),breath=Math.sin(turn*3);
+    H.position.set(0,hy,0);H.rotation.set(0,0,0);
+    for(const {s,thigh,shin,foot} of this.legs){
+      const o=thigh.position.x;thigh.position.z=0;
+      // (crossed: his knees out to his sides, his feet under them before him)
+      if(cross){this.limbOut(thigh,shin,foot,-s*leg*.08-o,ankle-hy+leg*.03,leg*(.3+s*.05),s,-.12,.3);foot.rotation.set(.4,0,0)}
+      else{this.limb(thigh,shin,foot,s*leg*.05,ankle-hy,leg*(.6+s*.04),-1);foot.quaternion.copy(thigh.quaternion).multiply(shin.quaternion).invert()}
+    }
+    B.set((cross?.16:.3)+.025*breath,.07*look,.05*w);this.body.position.y+=.05*breath;
+    this.head.rotation.set(-.14+.03*breath,.42*look,0);this.hem.rotation.x=.3;
+    for(const a of this.arms){
+      if(a===R?this.weapon:this.shield||this.flame)continue;
+      if(warm)this.reach(a,1.12+.05*Math.sin(turn*4+a.s),-.06,.28);else if(cross)this.reach(a,.42+.02*breath,.3,.7);else this.reach(a,.82+.02*breath,.1,.5)
+    }
+  }
+  /* crouches: kneeling at his work, one knee down, his hands busy on the ground before him ('pray': still, his hands together and
+     his head bowed; 'search': rummaging, bent low over it, a look over his shoulder now and then) */
+  crouches(how,turn){
+    const [R,L]=this.arms,[r,l]=this.legs,B=this.body.rotation,pray=how==='pray',search=how==='search',beat=Math.sin(turn*(pray?1:search?4:2)),breath=Math.sin(turn*2),look=search?Math.max(0,Math.sin(turn))**8:0;
+    this.hip.position.y-=3.2;r.thigh.rotation.x=.25;r.shin.rotation.x=1.45;r.foot.rotation.x=.6;l.thigh.rotation.x=-1.45;l.shin.rotation.x=1.5;l.foot.rotation.x=0;
+    const free=!this.weapon,left=!this.shield&&!this.flame;
+    if(pray){B.x+=.2+.02*breath;this.head.rotation.x=.42+.04*breath;if(free)this.reach(R,.95,-.45,1.55);if(left)this.reach(L,.95,-.45,1.55);return}
+    B.x+=(search?.62:.42)+.08*beat-.3*look;B.y=.08*beat;this.head.rotation.set(.3-.4*look,.9*look,0);
+    const far=search?1:.78,by=search?.35:.28;
+    if(free)this.reach(R,far+by*beat,.06,.4-.15*beat);if(left)this.reach(L,far-by*beat,.06,.4+.15*beat)
+  }
+  /* plays: on his feet at the music, swaying to it: his lute across him, his left hand on its neck and his right at its strings;
+     with none, clapping to the tune */
+  plays(turn){
+    const [R,L]=this.arms,beat=Math.sin(turn*4),clap=Math.max(0,beat);
+    this.ease(turn/(2*Math.PI));this.hip.position.y-=.1*Math.abs(beat);this.head.rotation.x+=.07*beat;
+    if(this.weapon==='lute'){this.reach(R,.5,-.22,1.3+.1*beat);this.grip.rotation.set(-.35,0,-1.15);this.reach(L,1.02,-.06,1.25)}
+    else if(!this.weapon&&!this.shield&&!this.flame){this.reach(R,.95,-.18-.24*clap,1.3);this.reach(L,.95,-.18-.24*clap,1.3)}
+  }
+  /* lies: on his back on the ground, alive: his breath, his head from side to side, a knee drawn up, a hand on his hurt; 'borne':
+     carried stiff and straight, at his bearers' shoulders */
+  lies(how,turn){
+    const [R,L]=this.arms,[r,l]=this.legs,H=this.hip,B=this.body.rotation,borne=how==='borne',breath=Math.sin(turn*2),w=borne?0:Math.sin(turn);
+    H.rotation.set(-Math.PI/2,0,0);H.position.set(0,borne?R.upper.userData.y-1:1.25*this.build.body[2],8-H.userData.y);
+    B.set(borne?0:-.05+.03*breath,0,0);this.head.rotation.set(borne?0:-.08,.4*w,0);
+    for(const q of this.legs){q.thigh.position.z=0;q.thigh.rotation.set(0,0,q.s*.05);q.shin.rotation.x=0;q.foot.rotation.set(-.3,0,0)}
+    if(borne){this.reach(R,0,.04,.1);this.reach(L,0,.04,.1);return}
+    l.thigh.rotation.x=-.55-.08*w;l.shin.rotation.x=1+.12*w;r.shin.rotation.x=.12;
+    this.reach(R,.5+.03*breath,-.35,1.5);this.reach(L,.12,.4,.3);this.grip.rotation.set(1.6,0,.6)
+  }
   /* a soldier's stance (unit3d.js bakes them): clip, what he does (RIG_CLIPS), t how far through it (0 to 1; round and round for a
      step). His weapon held by its kind (holdKind), leaning as his sprite holds it (RIG3D.rest) */
   act(clip,t){
@@ -757,7 +816,11 @@ class Rig3D extends RigParts{
       if(sit)for(const q of this.legs){q.thigh.rotation.x=-1.5*u;q.shin.rotation.x=.25*u;q.foot.rotation.x=0}
       else{r.thigh.rotation.x=.25*u;r.shin.rotation.x=1.45*u;r.foot.rotation.x=.6*u;l.thigh.rotation.x=-1.45*u;l.shin.rotation.x=1.5*u;l.foot.rotation.x=0}
       B.x+=.18*u;this.head.rotation.x=.25*u
-    }else if(what==='fall'){
+    }else if(what==='rest')this.rests(how,turn);
+    else if(what==='crouch')this.crouches(how,turn);
+    else if(what==='play')this.plays(turn);
+    else if(what==='lie')this.lies(how,turn);
+    else if(what==='fall'){
       /* (struck down: on his back, on his face, or round and onto his side; from his feet to the ground over the first of it, his
          arms flung out and his knees giving) */
       const u=E(0,.8),v=u*u,way=how==='face'?1:-1,H=this.hip,low=1.25*this.build.body[2];
@@ -783,5 +846,5 @@ const CARRY={
 };
 /* his stances: each how many pictures it is baked in and whether it goes round (a step, a breath). atk: a blow's, by its style; aim,
    loose and load: a shooter's; hit and reel: struck, and thrown back on his feet, by the way it throws him; fall: struck down, by
-   the way he goes */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0]};
+   the way he goes; rest, crouch, play and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays, lies) */
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],lie:[12,1]};
