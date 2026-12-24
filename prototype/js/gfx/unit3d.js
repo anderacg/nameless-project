@@ -23,7 +23,7 @@ const UNIT_HURT={hit:.3,reel:.5,lean:.2,clips:{hit:{front:'hit:front',back:'hit:
 const UNIT_PACE=['walk','run'].map(c=>Array.from({length:GAIT.ease.n},(_,i)=>i<GAIT.ease.n-1?c+':'+(i+1):c));
 /* the map's people at their rest and their work (figure: a sprite's own act, or one asked for; rig3d.js rests, crouches, plays,
    lies): s to a round of each; atk: a chore's blow (a chop, a hammer's, a spade's), again and again; none: done, its last picture */
-const UNIT_LOOP={rest:9,crouch:2.6,'crouch:pray':8,'crouch:search':5,play:2.4,lie:6,atk:1};
+const UNIT_LOOP={rest:9,tend:6,crouch:2.6,'crouch:pray':8,'crouch:search':5,play:2.4,lie:6,atk:1};
 // (a sprite's look with a body of its own: one of the peoples, on foot or on a mount that has one too (beast3d.js), or a beast)
 const unitLooks=L=>!!L&&(!!L.beast||!!L.race&&(!L.mount||mountLooks(L)));
 // (the rig a look is built with: a person's, a beast's)
@@ -250,6 +250,8 @@ class Units3D{
     else if(pc){low=pc;high=arms==='walk'?pc:arms;lt=ht=t}
     // (a band at the fallen it came for, searching them (world/carcasses.js seek): two of three down at it, the third on his feet)
     else if(o.corpse&&o.idle&&!cut&&!L.beast&&!L.mount&&(u.id||0)%3){low=high='crouch:search';lt=ht=Units3D.loop(low,u.id)}
+    // (one at his rest or a chore where his army rests: data/rest.js REST.ease)
+    else if(u.stance&&!go&&!cut&&!L.beast&&!L.mount){low=high=u.stance;lt=ht=Units3D.loop(low,u.id)}
     if(reducedMotion()&&!go)lt=ht=0;
     const dir=u.dir??marchFacing(o);
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);

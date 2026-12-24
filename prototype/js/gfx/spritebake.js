@@ -416,7 +416,7 @@ const SpriteBake={
     return this.figure(M=>M.march(u,o,L,g,BAKE_ACT,pose,0,fl.up),u.x,u.y,e)
   },
   kit:{torch:0,bare:false,lit:1},
-  heroLook(u,o){const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col));return u.afoot?footLook(look):look},
+  heroLook(u,o){const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col));return u.stance?easeLook(look):u.afoot?footLook(look):look},
   // (a mount no one rides, led or tied: marchdraw.js drawMountAt)
   mount(m,L){
     if(!this.live()||!L?.mount||!mountLooks(L))return null;const e=this.scale(WORLD_BATTLE.sprite/WORLD_BATTLE.scale);

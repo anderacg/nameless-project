@@ -718,6 +718,12 @@ class Rig3D extends RigParts{
     if(this.weapon==='lute'){this.reach(R,.5,-.22,1.3+.1*beat);this.grip.rotation.set(-.35,0,-1.15);this.reach(L,1.02,-.06,1.25)}
     else if(!this.weapon&&!this.shield&&!this.flame){this.reach(R,.95,-.18-.24*clap,1.3);this.reach(L,.95,-.18-.24*clap,1.3)}
   }
+  /* tends: on his feet at a horse's side, a hand on it, the other brushing it down, long strokes with a rest between (world/quarters.js) */
+  tends(turn){
+    const [R,L]=this.arms,s=Math.sin(turn*3),rub=Math.min(1,Math.max(0,1.5+2*Math.sin(turn)));
+    this.ease(turn/(2*Math.PI));this.body.rotation.x+=.12+.05*s*rub;this.head.rotation.x+=.1;
+    this.reach(L,1.25,.12,.5);this.reach(R,1.12+.34*s*rub,-.05+.1*s*rub,.62-.2*s*rub)
+  }
   /* lies: on his back on the ground, alive: his breath, his head from side to side, a knee drawn up, a hand on his hurt; 'borne':
      carried stiff and straight, at his bearers' shoulders */
   lies(how,turn){
@@ -819,6 +825,7 @@ class Rig3D extends RigParts{
     }else if(what==='rest')this.rests(how,turn);
     else if(what==='crouch')this.crouches(how,turn);
     else if(what==='play')this.plays(turn);
+    else if(what==='tend')this.tends(turn);
     else if(what==='lie')this.lies(how,turn);
     else if(what==='fall'){
       /* (struck down: on his back, on his face, or round and onto his side; from his feet to the ground over the first of it, his
@@ -846,5 +853,6 @@ const CARRY={
 };
 /* his stances: each how many pictures it is baked in and whether it goes round (a step, a breath). atk: a blow's, by its style; aim,
    loose and load: a shooter's; hit and reel: struck, and thrown back on his feet, by the way it throws him; fall: struck down, by
-   the way he goes; rest, crouch, play and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays, lies) */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],lie:[12,1]};
+   the way he goes; rest, crouch, play, tend and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays,
+   tends, lies) */
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[6,0],reel:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};

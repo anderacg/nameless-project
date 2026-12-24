@@ -53,6 +53,12 @@ Kit.suite(({ok,info})=>{
    X.watch=false;const off=day(()=>caught(true));X.watch=true;ok(off.n===0&&off.up===0&&off.morale===60-S.camp.caught,'CAMP_WAKE.watch off: as before')}
   finally{window.log=log0;X.watch=true}}
 
+ // ---- what they are at (rest, step 4: REST.ease): seated round the fire and turned to it; by night the last on his feet, looking out
+ {const to=(u,c)=>Math.cos(u.dir-Math.atan2(c.y-u.y,c.x-u.x)),of=d=>C.folkOf(d.c,d.L);
+  const d=day(()=>camp({hum_levy:30})),D=of(d),fire=D.slice(0,4).filter(u=>u.stance.startsWith('rest'));
+  ok(D.length>1&&fire.length>0&&fire.every(u=>to(u,d.c)>.7),'by day '+fire.length+' of '+D.length+' sit round the fire, turned to it');
+  const n=night(()=>{const d=camp({hum_levy:30},22);return{c:d.c,N:of(d)}}),w=n.N[n.N.length-1];
+  ok(n.N.length>1&&w.type!=='hero'&&w.stance===''&&to(w,n.c)<0&&n.N.slice(0,-1).every(u=>u.stance),'by night one of the '+n.N.length+' keeps watch on his feet, his back to the fire')}
  // ---- the tents it was pitched with (the owner, 2026-12-03: "make players tents stay the same until upgrades. Tents also increase
  // based on the army numbers which may take longer time if big army"): kept while it stands, more for a bigger band the next time,
  // and the longer to put up

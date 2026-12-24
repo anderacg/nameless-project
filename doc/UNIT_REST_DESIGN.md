@@ -1,6 +1,6 @@
 # Where your men rest: each kind in its own place
 
-Status: **steps 1 to 3, going in, staying, coming out and camps, are built** (2026-12-23; §7 to §9); step 4 is not. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
+Status: **all four steps are built**: going in, staying, coming out and camps (2026-12-23; §7 to §9), the look and speed (2026-12-24; §10). Not yet seen on a real phone. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
 
 **Words used here:** a **holding** is a hamlet, village, town, city, fort or castle; to **stay** is to take lodgings in one (`world/stay.js`); the **picket line** is a rope between stakes that horses are tied to.
 
@@ -117,7 +117,7 @@ The owner, 2026-12-23: "Go with your recommendations first". Both suggestions be
 - **Leaving early:** those still going in turn back from where they are.
 - **Checked:** the test world's holdings in 3D and 2D: a place for mounts in every one, none in a building; all out in 1 to 8 s. By eye: a village by day and night, a hamlet, a city in both views. Suites `quarters`, `billets`, `barracks3d`.
 
-**Not in step 2:** nobody sits or grooms, they stand; not yet seen on a phone.
+**Not in step 2:** nobody sat or groomed, they stood (now they do: §10); not yet seen on a phone.
 
 ## 9. Step 3 as built
 
@@ -134,3 +134,27 @@ The owner, 2026-12-23: "Go with your recommendations first". Both suggestions be
 - **Not changed:** an encampment or a siege camp, which have no men of their own drawn.
 - **Never saved.** Laid out again when the camp, its tents or its men change.
 - **Checked:** by eye in 3D and 2D: your camp by day and night with horses, wolves and a griffin; packing; a lord's camp by a hamlet's gate. Suite `picket`. Not checked: a phone, a companion's camp by eye.
+
+## 10. Step 4 as built
+
+The owner, 2026-12-24: "Go step 4".
+
+- **Where:** what each man is at is `REST.ease` (`data/rest.js`), set by `CampSite.folkOf` and `Quarters.about` as a stance of `gfx/rig3d.js` `RIG_CLIPS`; drawn by `gfx/unit3d.js` and `gfx/hero3d.js` `march`, and in 2D by `gfx/marchdraw.js` `loweredPic`.
+- **Round the fire** you and your men sit, cross-legged, with knees up or warming their hands, each turned to the fire. Those by their tents stand, sit or kneel. Weapons and shields are put by.
+- **The watch** by night is on his feet with his weapon, his back to the fire.
+- **In a holding** one man stands by the barracks' door, one sits by it, and one grooms a horse (`tend`, a new round of the 3D figure). By night only the watch.
+- **In 2D** a seated man is his standing picture let down on its legs, as a camp's folk are.
+- **Room for each:** the two by the door take the first places clear of the mounts (`REST.about.at`), and tied mounts are a row's step (9 px) apart in every holding of the test world. Before, some stood 4 px apart in small places.
+- **Speed on a slow phone:** a few ways a frame are looked for as men go in (`REST.ways`), and a holding's doors are made ready one at a time as you come near (`Billets.ready`, `REST.ready`). The first man in at a city used to hold a frame up for 155 to 245 ms.
+- **Measured** in the 3D view with 146 men, 844×390, the computer slowed 4 times, against the same with `REST.on` off:
+
+| | Middle frame, on | Off | The rest system's worst frame |
+|---|---|---|---|
+| Going into a city | 100 ms | 102 ms | 13 ms, once |
+| Coming out | 112 ms | 99 ms | 6 ms |
+| Your camp | 41 ms | 38 ms | 1 ms |
+
+  This container draws with no graphics chip, so the frames are far slower than a phone's; only the difference between on and off counts, and it varies by some 10 ms from run to run.
+- **Checked by eye:** 3D: a camp by day, dusk and night, a village and a city by day and night, a hamlet by day; 2D: a camp by day and night, a village by day. Suites `quarters`, `campfolk`, `billets`, `gait3d`.
+
+**Not checked:** a real phone; a companion's camp by eye.

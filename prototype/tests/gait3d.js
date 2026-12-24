@@ -127,6 +127,8 @@ function run(r){
    const K=mk({weapon:null}),knee=c=>{K.act(c,0);return Math.abs(pos(K,K.legs[0].shin)[0]-pos(K,K.legs[1].shin)[0])};r.ok(knee('rest:cross')>1.5*knee('rest'),'cross-legged his knees are out to his sides: '+knee('rest:cross').toFixed(1)+' apart, '+knee('rest').toFixed(1)+' with them drawn up');
    const hands=(c,t)=>{K.act(c,t);const a=pos(K,K.arms[0].hand),b=pos(K,K.arms[1].hand);return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])},pr=hands('crouch:pray',.3),hy=pos(K,K.arms[0].hand)[1]-pos(K,K.hip)[1],ea=hands('idle',0);
    r.ok(pr<.6*ea&&hy>0,'at his prayer his hands are together before him: '+pr.toFixed(2)+' apart ('+ea.toFixed(2)+' at ease), '+hy.toFixed(1)+' over his hips');
+   // (the one who sees to a horse: on his feet, his hand going to and fro)
+   K.act('tend',0);const ta=pos(K,K.arms[0].hand),th=pos(K,K.hip)[1];K.act('tend',1);const tb=pos(K,K.arms[0].hand);r.ok(Math.hypot(ta[0]-tb[0],ta[1]-tb[1],ta[2]-tb[2])<.01&&span(K,'tend',K.arms[0].hand)>.3&&th>.85*hipY,'grooming a horse he stands, his hand goes along it and back: '+span(K,'tend',K.arms[0].hand).toFixed(2));
    K.act('lie',.3);const hd=pos(K,K.head)[1];K.act('lie:borne',.3);const up=pos(K,K.head)[1];r.ok(hd<.4*hipY&&up>hipY,'lying, his head is on the ground ('+hd.toFixed(1)+'); borne, at his bearers\' shoulders ('+up.toFixed(1)+')');
    const A=mk({weapon:'axe'});A.act('idle',0);A.hip.updateMatrixWorld(true);const g0=A.arms[0].hand.getWorldPosition(new T.Vector3()).sub(A.arms[0].upper.getWorldPosition(v)).length();A.act('crouch',.3);A.hip.updateMatrixWorld(true);const g1=A.arms[0].hand.getWorldPosition(new T.Vector3()).sub(A.arms[0].upper.getWorldPosition(v)).length();
    r.ok(Math.abs(g0-g1)<.5*g0,'a tool in his hand stays in it as he kneels');
@@ -138,7 +140,7 @@ function run(r){
 
   // ---- no draw of Math.random
   {let draws=0;const R0=Math.random,K=mk({weapon:'sword'}),U=new Units3D({scene:new T.Scene(),r:null},new T.Scene(),null,()=>0,null);Math.random=()=>{draws++;return R0()};
-   for(const c of ['walk','run','walk:1','run:1','idle','guard','stun','hit:front','hit:left','reel:back','reel:right','rest','rest:cross','rest:warm','crouch','crouch:pray','crouch:search','play','lie','lie:borne'])for(let i=0;i<8;i++)K.act(c,i/8);
+   for(const c of ['walk','run','walk:1','run:1','idle','guard','stun','hit:front','hit:left','reel:back','reel:right','rest','rest:cross','rest:warm','crouch','crouch:pray','crouch:search','play','lie','lie:borne','tend'])for(let i=0;i<8;i++)K.act(c,i/8);
    B={t:5};Units3D.hurt({hitAt:4.9},0,null);B=null;U.clock=1;U.pace({},true,false);Soundscape.foot(3,4);Math.random=R0;
    r.ok(draws===0,'none of it draws from Math.random: '+draws)}
 }
