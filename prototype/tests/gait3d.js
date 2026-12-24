@@ -76,12 +76,19 @@ function run(r){
      const dz=m.head.z-g.head.z,dx=m.head.x-g.head.x,want=w==='front'?dz<-.8:w==='back'?dz>.8:w==='left'?dx>.8:dx<-.8;if(!want)bad.push(kind+':'+w+' way '+dx.toFixed(1)+','+dz.toFixed(1));
      if(m.l.y<K.legs[1].foot.userData.y-.05||m.rf.y<K.legs[0].foot.userData.y-.05)bad.push(kind+':'+w+' feet')}
    r.ok(!bad.length,'struck or thrown back, he begins and ends on his guard, his head goes the way the blow went, he is not turned and his feet stay on the ground: '+(bad.join()||'4 ways each'));
+   // (the owner, 2026-12-24: "shaking or dodging or something rather than turn a whole body")
+   {const off=[],tr=(c,t)=>{K.act(c,t);return K.body.rotation.y},all=[['hit',['hunch',...ways]],['reel',ways],['dodge',['back','left','right']]],g0=(K.act('guard',0),K.body.rotation.y);
+    for(const [kind,L] of all)for(const w of L)for(let i=0;i<=20;i++)if(Math.abs(tr(kind+':'+w,i/20)-g0)>.02||Math.abs(K.hip.rotation.y)>1e-6){off.push(kind+':'+w);break}
+    r.ok(!off.length,'struck, thrown back or dodging, his trunk is as square to his foe as on his guard: '+(off.join()||'12 motions'));
+    const turns=w=>{let n=0,last=0,d=0;for(let i=0;i<=40;i++){K.act('hit:'+w,i/40);const v=w==='front'||w==='back'?K.body.rotation.x:K.body.rotation.z;if(i){const e=v-last;if(Math.abs(e)>1e-4){if(d&&Math.sign(e)!==d)n++;d=Math.sign(e)}}last=v}return n};
+    const sh=['hunch',...ways].map(turns);r.ok(sh.every(n=>n>=3),'a blow shakes him: his trunk goes to and fro '+sh.join(', ')+' times');
+    const D=pose('dodge:back',.45),l=pose('dodge:left',.45),q=pose('dodge:right',.45);r.ok(D.head.z<g.head.z-1.5&&l.head.x>g.head.x+1.5&&q.head.x<g.head.x-1.5&&l.head.y<g.head.y,'a dodge sways him back, to his left or to his right, clear of it')}
    const h=pose('hit:front',MOTION3D.hit.front.k[0][0]),rl=pose('reel:front',MOTION3D.reel.front.k[1][0]);
    r.ok(g.head.z-rl.head.z>g.head.z-h.head.z&&MOTION3D.reel.front.s>MOTION3D.hit.front.s,'thrown back is more than struck, and longer');
    // (which way: the blow's own against the way he faces)
    B={t:10};const u={hitAt:10-.05,face:1},way=(a,dir)=>{HIT_WAY.set(u,a);return Units3D.hurt(u,dir,null)?.way};
    r.ok(way(Math.PI,0)==='front'&&way(0,0)==='back'&&way(Math.PI/2,0)==='right'&&way(-Math.PI/2,0)==='left'&&way(0,Math.PI)==='front'&&way(null,0)==='front','a blow against the way he faces throws him back, one from behind forward, one across him to its side');
-   const H=Units3D.hurt(u,0,null);r.ok(H.kind==='hit'&&H.clip===UNIT_HURT.clips.hit[H.way]&&Math.abs(H.t-.05/UNIT_HURT.hit)<1e-9,'it is his stance for as long as it lasts ('+UNIT_HURT.hit+' s)');
+   const H=Units3D.hurt(u,0,null);r.ok(H.kind==='hit'&&H.clip===UNIT_HURT.clips.hit[H.how]&&Math.abs(H.t-.05/UNIT_HURT.hit)<1e-9,'it is his stance for as long as it lasts ('+UNIT_HURT.hit+' s)');
    u.hitAt=10-UNIT_HURT.hit-.01;r.ok(Units3D.hurt(u,0,null)===null,'and then he stands as he did');
    u.stagAt=10-.1;HIT_WAY.set(u,Math.PI);const G=Units3D.hurt(u,0,null);r.ok(G.kind==='reel'&&G.way==='front'&&G.clip==='reel:front','a blow that staggers him rocks him back on his feet');
    r.ok(Units3D.hurt(u,0,{e:.5,lean:.2,dx:2}).kind==='reel'&&Units3D.hurt(u,0,{e:.5,lean:.2,dx:2}).t===.5,'so does a throw, by how far through it he is');

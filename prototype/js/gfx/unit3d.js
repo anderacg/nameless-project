@@ -24,8 +24,9 @@ const UNIT_STEP=WALK.foot*WALK.step*WALK.field;
 // (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
 const UNIT_DOWN={back:'fall:back',face:'fall:face',spin:'fall:side',sit:'sit',knee:'kneel',reel:'stun'},UNIT_FALL={back:'fall:back',over:'fall:face',knees:'fall:side'};
 /* struck (hit s) or thrown back on his feet (reel s): the stances it is, by the way it throws him (rig3d.js act, motion3d.js
-   MOTION3D.hit, reel); lean: the share of a thrown man's lean all of him keeps (the rest is his trunk's own, in his stance) */
-const UNIT_HURT={hit:.3,reel:.5,lean:.2,clips:{hit:{front:'hit:front',back:'hit:back',left:'hit:left',right:'hit:right'},reel:{front:'reel:front',back:'reel:back',left:'reel:left',right:'reel:right'}}};
+   MOTION3D.hit, reel; every third blow from before him taken hunched), or dodging one (dodge, by how: Defence); lean: the share of a thrown man's lean all of him keeps (the rest is his trunk's own, in his stance); jar: rad he is shaken
+   while his arms are at a blow of his own */
+const UNIT_HURT={hit:.42,reel:.5,lean:.2,jar:.09,dodge:{back:'dodge:back',left:'dodge:left',right:'dodge:right'},clips:{hit:{hunch:'hit:hunch',front:'hit:front',back:'hit:back',left:'hit:left',right:'hit:right'},reel:{front:'reel:front',back:'reel:back',left:'reel:left',right:'reel:right'}}};
 // (his step's stances as he sets off and pulls up, a share of a step each and the last the whole of it: rig3d.js GAIT.ease)
 const UNIT_PACE=['walk','run'].map(c=>Array.from({length:GAIT.ease.n},(_,i)=>i<GAIT.ease.n-1?c+':'+(i+1):c));
 /* the map's people at their rest and their work (figure: a sprite's own act, or one asked for; rig3d.js rests, crouches, plays,
@@ -312,18 +313,20 @@ class Units3D{
      sprite's; hit: struck just now; cut the water up him, figure px */
   fight(u,moved,cl,hit,cut){
     const L=this.wears(u,false);if(!this.on||!unitLooks(L))return false;
+    if(moved&&Stagger.shoved(u))moved=false;// (thrown: his feet brace under him, they do not walk it)
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
     const four=!!(L.beast||L.mount),F=this.footing(u,moved,shoots,four),dir=F.l,fast=run&&!F.back,t=this.tread(F,u,this.stride(L,0,1,fast))+(u.v||0)*.25,hurt=Units3D.hurt(u,L.beast?dir:F.d,rl),pc=four?null:this.pace(u,moved,fast);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(fast?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
-    else if(dk){high=dk==='dodge'?'guard':u.defH==='low'?'block:low':'block:high';const s=Math.sin((B.t-u.defAt)/DEFENCE.anim*Math.PI);if(dk==='dodge'&&u.defV!=='side'){tip-=.18*s;dx-=2*s}else if(dk==='dodge')side=(u.id&1?2:-2)*s;else if(u.defV==='push')dx-=2*s}
+    else if(dk){const s=(B.t-u.defAt)/DEFENCE.anim,w=Math.sin(s*Math.PI);high=dk==='dodge'?UNIT_HURT.dodge[Units3D.sways(u)]:u.defH==='low'?'block:low':'block:high';if(dk==='dodge')ht=s;if(dk==='dodge'?u.defV!=='side':u.defV==='push')dx-=2*w;else if(dk==='dodge')side=(u.id&1?2:-2)*w}
     else if(shoots&&age<ATK_ANIM)high='loose',ht=age/ATK_ANIM;
     // (a blow struck or wound up: its own clip, as long as it lasts, blows3d.js; a big one's an overhead one)
     else if(!shoots&&!L.beast&&(bd=this.store.body(L,0))&&(bl=Blow3D.of(u,bd.stance.rig,L.size?'overhead':null)))high='atk:'+bl.id,ht=bl.t;
     else if(hurt)high=hurt.clip,ht=hurt.t;
     else if(shoots&&u.cd>0&&u.atkAt!=null&&!moved){high='load';ht=(age-ATK_ANIM)*1.1%1}
     else if(!moved&&this.near(u))high='guard',ht=lt;
+    if(hurt&&high!==hurt.clip&&!L.beast)tip+=UNIT_HURT.jar*Math.sin(hurt.t*18.8)*(1-hurt.t);
     if(high===null){high=low;ht=lt}
     // (standing, his legs go with his arms: a blow's stride, a guard's; not while he pulls up, his legs his step's last)
     if(!moved&&!pc){low=high;lt=ht}
@@ -344,14 +347,18 @@ class Units3D{
     const dt=Math.min(.1,Math.max(0,now-s.t));s.t=now;if(moved)s.run=run;s.k=Math.max(0,Math.min(1,s.k+(moved?dt:-dt)/E.t));
     const n=reducedMotion()?moved?E.n:0:Math.max(moved?1:0,Math.round(s.k*E.n));return n?UNIT_PACE[s.run?1:0][n-1]:null
   }
-  /* struck, or thrown back on his feet (stagger.js reel; a blow that staggers him, duel.js): how he takes it, {kind, way, clip, t},
+  /* struck, or thrown back on his feet (stagger.js reel; a blow that staggers him, duel.js): how he takes it, {kind, way, how (the way, or hunch), clip, t},
      thrown the way the blow went (attacks.js HIT_WAY, a throw's u.reelA) against the way he faces (dir), his feet where they are. null: neither */
   static hurt(u,dir,rl=Stagger.reel(u)){
     const H=UNIT_HURT,O=Units3D.hurting||(Units3D.hurting={});let kind,t,a=HIT_WAY.get(u);
     if(rl){kind='reel';t=rl.e;a=u.reelA}else if(u.stagAt!=null&&B.t-u.stagAt<H.reel){kind='reel';t=(B.t-u.stagAt)/H.reel}else if(u.hitAt!=null&&B.t-u.hitAt<H.hit){kind='hit';t=(B.t-u.hitAt)/H.hit}else return null;
     const c=a==null?-1:Math.cos(a-dir),s=a==null?0:Math.sin(a-dir);
-    O.kind=kind;O.way=c<-.5?'front':c>.5?'back':s>0?'right':'left';O.clip=H.clips[kind][O.way];O.t=Math.max(0,Math.min(1,t));return O
+    O.kind=kind;O.way=c<-.5?'front':c>.5?'back':s>0?'right':'left';O.how=kind==='hit'&&O.way==='front'&&Units3D.hunched(u)?'hunch':O.way;O.clip=H.clips[kind][O.how];O.t=Math.max(0,Math.min(1,t));return O
   }
+  // (which way he sways clear of one)
+  static sways(u){return u.defV!=='side'?'back':u.id&1?'right':'left'}
+  // (a blow from before him taken ducked behind his arms, by who he is and when it came: every third)
+  static hunched(u){return (Math.floor((u.hitAt||0)*7)+(u.id||0))%3===0}
   // (his lean into his run or back from a stop, eased: physics.js physLean)
   bend(u){const s=this.way.get(u),w=physLean(u);if(!s)return w;const b=s.b??w;return s.b=b+(w-b)*Math.min(1,Math.max(0,B.t-(s.bt??B.t))*8),s.bt=B.t,s.b}
   // (a foe at hand: his guard up, with room before it drops; weapons.js holdOf's own rule, asked by his sprite alone)
@@ -360,12 +367,13 @@ class Units3D{
      (to the side his sprite faces till he has done either); l the way his legs are, the way he goes, or its opposite when he backs off
      (back); t his trunk's turn on them. Turned, never snapped (WORLD3D.units.turn rad a second). Running from a foe with no blow struck he
      turns and goes; a mount, a beast (four) goes the way it runs, whatever its rider looks at. aim, deed: where your hero aims, and that
-     he strikes or guards there (hero3d.js) */
+     he strikes or guards there (hero3d.js). Struck, he keeps the way he stands,
+     and where he is thrown is no way he goes (stagger.js turn, shoved) */
   footing(u,moved,shoots,four=false,aim=null,deed=false){
     const Q=FOOTING,x=u.x,y=u.y,turn=a=>Math.atan2(Math.sin(a),Math.cos(a));let s=this.way.get(u);
     if(!s||s.b0!==B){const d=u.face<0?Math.PI-.4:.4;this.way.set(u,s={b0:B,x,y,d,l:d,r:0,t:0,at:B.t,vx:0,vy:0,ph:null,wp:0,back:false,left:false,aim,aimAt:-9,new:true})}
-    const dt=Math.max(0,B.t-s.at),m=WORLD3D.units.turn*dt;s.at=B.t;if(aim!==s.aim){s.aim=aim;s.aimAt=B.t}
-    if(dt>0){const e=s.vx||s.vy?Math.min(1,dt*Q.ease):1,dx=x-s.x,dy=y-s.y,go=Math.abs(dx)+Math.abs(dy)<Q.slip;if(go){s.vx+=(dx/dt-s.vx)*e;s.vy+=(dy/dt-s.vy)*e}s.x=x;s.y=y}
+    const dt=Math.max(0,B.t-s.at),on=moved&&!Stagger.shoved(u),w=WORLD3D.units.turn*dt,m=w*Stagger.turn(u,on?four?'ride':'go':'turn'),ml=four||!on?m:w*Stagger.turn(u,'legs');s.at=B.t;if(aim!==s.aim){s.aim=aim;s.aimAt=B.t}
+    if(dt>0){const e=s.vx||s.vy?Math.min(1,dt*Q.ease):1,dx=x-s.x-(u.kx||0)*dt,dy=y-s.y-(u.ky||0)*dt,go=Math.abs(dx)+Math.abs(dy)<Q.slip;if(go){s.vx+=(dx/dt-s.vx)*e;s.vy+=(dy/dt-s.vy)*e}s.x=x;s.y=y}
     const g=u.tgt,live=g&&g.hp>0,to=aim??(live?Math.atan2(g.y-y,g.x-x):null),going=moved&&Math.hypot(s.vx,s.vy)>Q.least,way=going?Math.atan2(s.vy,s.vx):0,fast=u.spdNow>Q.leave*u.s.spd;
     deed=deed||live&&!!(u.shot||u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM||Defence.now(u));
     let look=to!=null&&(deed||!!u.nearW||(aim==null?live&&shoots:B.t-s.aimAt<Q.look)&&!moved);
@@ -373,7 +381,7 @@ class Units3D{
     const d=look?to:going?way:s.d,first=s.new&&(look||going),near=(a,b,q)=>a+Math.max(-q,Math.min(q,turn(b-a)));if(first)s.new=false;s.d=near(s.d,d,first?9:m);
     // (his legs under him: with the way he goes, off the way he looks)
     let r=look&&going?turn(way-s.d):0;s.back=look&&going&&!(four&&fast)&&Math.abs(r)>Q.back[s.back?1:0];if(s.back)r=turn(r+Math.PI);
-    if(first)s.r=r,s.l=s.d+r;else if(four){s.l=near(s.l,s.d+r,m);s.r=turn(s.l-s.d)}else{s.r+=Math.max(-m,Math.min(m,r-s.r));s.l=s.d+s.r}
+    if(first)s.r=r,s.l=s.d+r;else if(four){s.l=near(s.l,s.d+r,m);s.r=turn(s.l-s.d)}else{s.r+=Math.max(-ml,Math.min(ml,r-s.r));s.l=s.d+s.r}
     const most=four?Q.seat:Q.twist;s.t=Math.max(-most,Math.min(most,-s.r));return s
   }
   // (how far through his strides he is by the ground he covers (render.js walkPhase), far a stride of his: backward as he backs off)

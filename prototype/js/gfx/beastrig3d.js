@@ -107,13 +107,13 @@ for(const K of Object.values(BEASTS3D))if(K.trunk)beastWhole(K);
 // (a beast's gait: how much of a stride a foot is down, how high it swings, each foot's share of the stride it is behind (fore left, right, hind left, right))
 const BEAST_GAIT={walk:[.62,1.5,[.25,.75,0,.5]],trot:[.46,2.4,[.5,0,0,.5]],run:[.3,3.4,[.45,.57,0,.12]]};
 // (its clips, as rig3d.js RIG_CLIPS: how many pictures, whether it goes round. fall: the way it lies)
-const BEAST_CLIPS={idle:[10,1],walk:[14,1],trot:[12,1],run:[14,1],hit:[6,0],reel:[8,0],rear:[8,0],graze:[10,1],rest:[6,1],bow:[6,0],sink:[6,0],atk:[12,0],breath:[12,0],leap:[1,0],fly:[12,1],flyfire:[6,1],fall:[10,0]};
+const BEAST_CLIPS={idle:[10,1],walk:[14,1],trot:[12,1],run:[14,1],hit:[10,0],reel:[10,0],rear:[8,0],graze:[10,1],rest:[6,1],bow:[6,0],sink:[6,0],atk:[12,0],breath:[12,0],leap:[1,0],fly:[12,1],flyfire:[6,1],fall:[10,0]};
 
 /* struck (hit) and thrown back on its feet (reel), as a man is (motion3d.js MOTION3D.hit, reel; the owner, 2026-12-22: "Apply the hit
    reactions to beasts and mounts too"): thrown the way the blow went, its feet where they stand, and back as it stood. k: how hard;
    peak: how far through it it is thrown its most; ways: the blow's way in its own frame [to its left, forward]; lift: thrown harder
-   than this, its feet come off the ground; sway: how far a blow from a side moves its trunk over its feet (of a horse's, rig px) */
-const BEAST_HURT={hit:{k:.55,peak:.22},reel:{k:1,peak:.3},ways:{front:[0,-1],back:[0,1],left:[1,0],right:[-1,0]},lift:.6,sway:2.2};
+   than this, its feet come off the ground; shake: how far it is shaken aside, and how fast; sway: how far a blow from a side moves its trunk over its feet (of a horse's, rig px) */
+const BEAST_HURT={hit:{k:.55,peak:.22},reel:{k:1,peak:.3},ways:{front:[0,-1],back:[0,1],left:[1,0],right:[-1,0]},lift:.6,sway:2.2,shake:[.5,17]};
 // a beast's look, what its body is built from: its kind, its coat, its side's colour, its saddle or its barding
 const beastKey=L=>[L.beast,L.coat,L.team,L.saddled?1:0,L.barded?JSON.stringify(L.bard||BARD_DEFAULT):0,L.v||0,L.band||0].join('|');
 
@@ -145,8 +145,8 @@ class BeastBody extends RigParts{
   inks(a,b){a=a??b;return Array.isArray(a)?a.map(v=>this.ink(v)):this.ink(a)}
   get stanceKey(){return 'beast '+this.L.beast}
   get clips(){return BEAST_CLIPS}
-  // (struck or thrown back, t of it, the way the blow went (BEAST_HURT): out fast and back slower, each kind taking it its own way (hurt))
-  thrown(what,how,t){const H=BEAST_HURT,Q=H[what],[x,z]=H.ways[how]||H.ways.front,u=t<Q.peak?t/Q.peak:(1-t)/(1-Q.peak);this.hurt(Q.k*(t<Q.peak?u*(2-u):u*u*(3-2*u)),x,z)}
+  // (struck or thrown back, t of it, the way the blow went (BEAST_HURT): out fast and back slower, shaken from side to side as it comes back, each kind taking it its own way (hurt))
+  thrown(what,how,t){const H=BEAST_HURT,Q=H[what],[x,z]=H.ways[how]||H.ways.front,u=t<Q.peak?t/Q.peak:(1-t)/(1-Q.peak),[w,f]=H.shake;this.hurt(Q.k*(t<Q.peak?u*(2-u):u*u*(3-2*u)),x+(t>Q.peak?w*Math.sin((t-Q.peak)*f):0),z)}
   // (its places: its rider's seat or its middle, its head's top, how it pitches and rolls)
   marks(S,k){for(const b of [this.seat||this.hip,this.head||this.hip]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}S[k++]=this.hip.rotation.x;S[k++]=this.hip.rotation.z;S[k]=this.hip.position.y-this.hip.userData.y}
 }

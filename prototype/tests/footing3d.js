@@ -31,6 +31,13 @@ function run(r){
   // ---- a mount, a beast at a run: the way it goes, whatever is looked at
   {const bad=[];for(const way of [0,.9,1.6,2.4,3.1,-1.9]){const {s,steps}=go(way,{spd:36,four:true,o:{shot:{t:0,aim:1}}});if(off(s.l,way)>.05||s.back||steps<0||Math.abs(s.t)>Q.seat+1e-9)bad.push(way+' '+s.l.toFixed(2))}
    r.ok(!bad.length,'a mount runs the way it goes, its rider turned to his foe in the saddle, no further than he can sit'+(bad.length?': '+bad.join(', '):''))}
+  // ---- struck (the owner, 2026-12-24: "shaking or dodging or something rather than turn a whole body")
+  {const S=STAGGER.struck,hit=(kx,ky,o={})=>{const {u,s}=go(0,{spd:0});const d=s.d;let w=0,l=0;u.hitAt=B.t;u.kx=kx;u.ky=ky;u.vel=0;Object.assign(u,o);
+     for(let i=0;i<S.hold/.02;i++){B.t+=.02;u.x+=u.kx*.02;u.y+=u.ky*.02;const q=M.footing(u,true,false);w=Math.max(w,off(q.d,d));l=Math.max(l,off(q.l,d))}return{w,l,u,d}};
+   const A=[[90,0],[0,90],[-90,0],[0,-90]].map(k=>hit(...k));r.ok(A.every(a=>a.w<.3&&a.l<.3),'thrown any way, he keeps the way he stands, and his legs with him: '+Math.max(...A.map(a=>Math.max(a.w,a.l))).toFixed(2)+' rad at most');
+   const n=hit(0,0,{tgt:{hp:9,x:-30,y:0}});r.ok(n.w<.45,'struck as he turns to a foe behind him, he takes the blow first: '+n.w.toFixed(2)+' rad');
+   for(let i=0;i<60;i++){B.t+=.02;n.u.tgt.x=n.u.x-30;n.u.tgt.y=n.u.y;var z=M.footing(n.u,false,false)}r.ok(off(z.d,Math.PI)<.05,'and comes round to him after');
+   const f=hit(0,0,{down:.9,tgt:{hp:9,x:-30,y:0}});r.ok(f.w<1e-9&&f.l<1e-9,'lying, he is not turned on the ground')}
   // ---- turned, never snapped
   {const {s,u}=go(0);let w=0,l=s.l;for(let i=0;i<60;i++){B.t+=.02;u.y+=.3;u.tgt.x=u.x;u.tgt.y=u.y-30;const q=M.footing(u,true,false);w=Math.max(w,off(q.l,l));l=q.l}r.ok(w<=2*WORLD3D.units.turn*.02+1e-6,'his legs and his look turned, never snapped: '+w.toFixed(2)+' rad a picture at most')}
   // ---- the figure: the trunk's turn its own number, the rest of him as before

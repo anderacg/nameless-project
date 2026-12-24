@@ -14,7 +14,8 @@
    reel.cap) ---------- */
 const STAGGER={on:true,
   // the ways' weights by build: light under light of mass, heavy at heavy and over (mail, plate, heavy troops)
-  ways:{light:{back:3,spin:2,sit:2,reel:1,knee:1,face:1},foot:{back:2,reel:2,knee:2,face:1,spin:1,sit:1},heavy:{reel:3,knee:3,back:1,sit:1}},light:1.15,heavy:1.3,
+  // (none spun round: the owner, 2026-12-24: "rather than turn a whole body"; spin: is there for one who wants it)
+  ways:{light:{back:3,sit:3,reel:2,knee:1,face:1},foot:{back:2,reel:2,knee:2,face:1,sit:2},heavy:{reel:3,knee:3,back:1,sit:1}},light:1.15,heavy:1.3,
   // a throw that does not fell him: from min of what would (a share of it, 0-1); t s at full strength (half as long at the
   // least), lean rad back, back px, steps (1 to steps, by his id)
   // least), lean rad back (its top px at most leanPx: a tall one sways less), back px, steps (1 to steps, by his id); cap: the
@@ -24,10 +25,27 @@ const STAGGER={on:true,
   // a beast's ways by weight (physMass: under light, light; heavy and over, heavy); skid px back, low its height pressed to
   beasts:{light:{roll:2,tumble:2,skid:1,low:1},mid:{skid:2,low:2,tumble:1,roll:1},heavy:{skid:3,low:1,tumble:1}},beastLight:1.2,beastHeavy:3,
   beast:{skid:5,low:.6},
+  // struck (the owner, 2026-12-24: "Make units animation when getting hit like shaking or dodging or something rather than turn a
+  // whole body"): for hold s from the blow (a dodge too) he does not come round to another way (turn, or go on his way, of his pace; a mount
+  // or a beast on its way, ride; his legs, on his way, legs), and over ease s after at his own again; blows on blows within again s hold him no longer than the first; a sprite
+  // shaken px to and fro, beat rad a second, for s s, less and less
+  struck:{hold:.4,turn:.06,go:.1,ride:.18,legs:.5,ease:.35,again:1,px:1.5,beat:44,s:.32},
   // going down: fall s (at most half his time down) to hit the ground, pre the share of it stumbling (lean rad, back px), rise s
   // to get up (at most a third); crouch px a knee drops him, sit px his seat; wob rad, a reel's sway; bounce px landing
   fall:{t:.34,pre:.45,lean:.45,back:4,rise:.3,crouch:4,sit:5,wob:.12,bounce:1}};
+const STRUCK=new WeakMap();// (when the blow he is taking began: kept beside him, drawn only)
 const Stagger={ez:v=>v*v*(3-2*v),
+  // (s since he began to take a blow or to dodge one, as again has it; lying, 0)
+  since(u){const S=STAGGER.struck,h=Math.max(u.hitAt??-1e9,u.stagAt??-1e9,u.reelAt??-1e9,u.defK==='dodge'?u.defAt??-1e9:-1e9);let r=STRUCK.get(u);
+    if(!r||r.b!==B)STRUCK.set(u,r={b:B,t:-1e9,f:0});if(u.down>0)r.t=B.t;else if(h-r.t>S.again)r.t=h;return B.t-r.t},
+  // (the share of his turning he has: held as he is struck, eased back; how: turn, go, ride or legs)
+  turn(u,how){const S=STAGGER.struck,q=this.since(u)-S.hold,a=u.down>0?0:S[how];return q<0?a:Math.min(1,a+(1-a)*q/S.ease)},
+  // (the side his sprite looks to, f: as it did till he has taken the blow)
+  face(u,f){const q=this.since(u),r=STRUCK.get(u);if(!(q<STAGGER.struck.hold)||!r.f)r.f=f;return r.f},
+  // (how far a sprite is shaken, px, and which way)
+  shake(u){const S=STAGGER.struck,q=u.hitAt==null?1e9:B.t-u.hitAt;return q<S.s&&!reducedMotion()?-S.px*Math.cos(q*S.beat)*(1-q/S.s):0},
+  // (shoved: he goes by the blow, not by his own feet)
+  shoved(u){const v=Math.hypot(u.kx||0,u.ky||0);return v>12&&v>(u.vel||0)},
   // (which way he goes down this time: kept on him till the next down, by when it began)
   way(u){const s0=B.t-((u.downFor||0)-(u.down||0));if(u.stgWay&&Math.abs(s0-u.stgS)<.05)return u.stgWay;
     const m=physMass(u),S=STAGGER,W=u.s.beast?S.beasts[m<S.beastLight?'light':m>=S.beastHeavy?'heavy':'mid']:S.ways[m<S.light?'light':m>=S.heavy?'heavy':'foot'];u.stgN=(u.stgN||0)+1;u.stgS=s0;return u.stgWay=deathPick(u.id,W,4421+u.stgN)},
