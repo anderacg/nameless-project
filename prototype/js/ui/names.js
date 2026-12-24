@@ -21,8 +21,9 @@ function randomBandName(race){const W=BAND_WORDS,pl=W.place[race]||W.place.human
    none, so the world's fingerprint W7 holds), else ARMY_FLAG.def. Its colour is the Free Banner's wherever yours shows
    (FACS.player.col: the map's land, your holdings, parties, caravans and patrols), its device on every banner of yours (facDev) */
 const armyFlag=()=>typeof P!=='undefined'&&P&&P.flag||ARMY_FLAG.def;
-// (a realm's device on its banners: yours, your flag's; another's, its own)
-const facDev=f=>f==='player'?armyFlag().dev:f;
+// (a realm's device on its banners: yours, your flag's; another's, its own; one broken off a realm (crown.js rebel) keeps that realm's, in
+//  its own colour)
+const facDev=f=>f==='player'?armyFlag().dev:FACS[f]?.rebelOf?facDev(FACS[f].rebelOf):f;
 // (your flag put in force: as a game starts or loads (session.js resetSession, nameStart) and when changed (saveNames); the land's
 //  colours reckoned again when its colour changed, world/territory.js landVer)
 function applyArmyFlag(){const c=armyFlag().col;if(FACS.player.col===c)return;FACS.player.col=c;if(typeof landVer!=='undefined')landVer++}

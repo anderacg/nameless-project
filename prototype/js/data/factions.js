@@ -27,12 +27,12 @@ const PATROL={days:2,see:110,speed:24,fine:3,wanted:5,rest:1};// rest: days a be
 // drawn from its mix (seeded by the holding; 'spear' is its people's second footman), by the holding's peoples in turn; beat:
 // what it is about; say: its words when it stops you (quiet: one by the day; band: bandits on its land; mine: your own fief's).
 // The day watch rides the roads (riders and archers among its foot), the night watch keeps close by torchlight (spearmen and
-// shield foot) under a dark pennant with a lantern (pennant). refill: men a day a watch takes back from the garrison for its fallen
+// shield foot), both under their realm's pennant (parties.js PatrolParty banner). refill: men a day a watch takes back from the garrison for its fallen
 const WATCH={refill:1,
   day:{n:'Day watch',lead:['horse','ranged'],mix:['melee','shield','horse','melee','ranged','shield'],beat:'riding the roads of',
     say:{quiet:['Roads are clear to the next milestone. Keep to them and keep moving.','Carts, drovers, pilgrims: all on the move, and all of it ours to watch. On your way.','Clear and dry. Ride on while the light lasts.'],
       band:'Bandits on our roads. We will have them by noon; keep your blade loose till then.',mine:'The roads are clear, my {you.lord}. Nothing moves on them we have not seen.'}},
-  night:{n:'Night watch',lead:['spear','shield'],mix:['spear','shield','melee'],beat:'keeping the dark round of',pennant:'#1c2238',
+  night:{n:'Night watch',lead:['spear','shield'],mix:['spear','shield','melee'],beat:'keeping the dark round of',
     say:{quiet:['Who goes there? ... Hm. Keep to the lit lanes, stranger, and be quick about it.','Nothing honest walks about this late. Say your business, then get indoors.','Quiet tonight. Too quiet. Keep your torch where we can see it.'],
       band:'There are cutthroats out past the fields tonight. Stay in the light.',mine:'The gates are shut and the lanes are lit, my {you.lord}. All quiet.'}}};
 // battles on the map between parties (world/fights.js) take time, so you (and others nearby) can join: one lasts about

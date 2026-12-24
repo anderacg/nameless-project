@@ -29,8 +29,8 @@ class TownWatch{
     for(const m of this.men)m.step(d,this)}
   /* (who stands where: its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix (each kind's own list in its order), then each estate's
      guards; the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
-  roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,n=this.count(night),out=[],col=facCol(t),f=t.owner;
-    this.o={x:t.x,y:t.y,fac:f,faction:f,mapKind:'patrol',look:()=>({col,dir:1}),banner:()=>({k:'banner',col,dev:f})};
+  roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,n=this.count(night),out=[];
+    this.o=watchArmy(t);
     const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     for(const l of E){const g=this.guards(l.k),S=Gd.estate(l);for(let i=0;i<g&&i<S.length;i++)out.push({...S[i],key:'e'+l.k+i,est:l.k,i})}

@@ -22,7 +22,7 @@ window.RUN=()=>{const o=[],t=T,P=t.P;
   add('the map\'s people',map);
   // (the map's banners: each realm's standard, yours, a companion's, a guard's pennant and the night watch's, a band's rag, a caravan's)
   const bn=[...Object.keys(t.FACS).filter(k=>t.BANNER_DEV[k]).map(k=>({k:'banner',col:t.FACS[k].col,dev:k})),{k:'banner',col:t.FACS.player.col,dev:'crown'},{k:'banner',col:t.FACS.player.col,dev:'star'},
-    {k:'pennant',col:t.FACS.vale.col,dev:'vale'},{k:'pennant',col:t.WATCH.night.pennant,dev:'lantern'},{k:'rag',col:t.BAND_FLAG.bandits,dev:'skull'},{k:'trade',col:'#c74453',dev:'coin'}];
+    {k:'pennant',col:t.FACS.vale.col,dev:'vale'},{k:'pennant',col:t.FACS.player.col,dev:'crown'},{k:'rag',col:t.BAND_FLAG.bandits,dev:'skull'},{k:'trade',col:'#c74453',dev:'coin'}];
   add('banners',bn.flatMap(b=>[t.bannerSprite(b,0),t.bannerSprite(b,1)]));
   const W=Math.max(...rows.map(([l,L])=>L.reduce((a,s)=>a+s.width+4,0))),H=rows.reduce((a,[l,L])=>a+Math.max(...L.map(s=>s.height))+6,0),cv=document.createElement('canvas');cv.width=(W+90)*K;cv.height=H*K;
   const g=cv.getContext('2d');g.imageSmoothingEnabled=false;g.fillStyle='#6f8a5a';g.fillRect(0,0,cv.width,cv.height);let y=0;

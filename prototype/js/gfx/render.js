@@ -213,7 +213,7 @@ function bannerFine(b,f,r){f=f?1:0;const key='bnf'+b.k+b.col+b.dev+f+r;if(spr[ke
     for(const [r0,r1] of rows(i)){if(r1<r0)continue;for(let j=r0;j<=r1;j++){const y=top+j+wave(i),k=tone(j);at.set(i+','+j,y);s(x0+i,y,R[j===r0?Math.max(0,k-1):j===r1?Math.min(3,k+1):k])}
       if(b.k==='banner'&&i<cut&&r1===ch-1&&!(i&1))s(x0+i,top+ch+wave(i),G[(i>>1)%2?1:2])}}
   // (the device in the middle of the field, r px a dot of its pattern, flat; a pennant's small)
-  let T=BANNER_DEV[b.dev];if(T&&pen&&!trade&&b.dev!=='lantern')T=[0,2,4].map(y=>[0,2,4].map(x=>T[y][x]).join(''));
+  let T=BANNER_DEV[b.dev];if(T&&pen&&!trade)T=pennantDev(b.dev);
   if(T){const {D}=devInk(b.col),C={w:trade?G[0]:D[0],x:trade?G[2]:D[1],g:G[1],f:'#fff2a0'},F=pen?[0,0]:devFit(T,N.dev!=null?T[0].length:c0,h0),
       i0=(trade?1:pen?1:(N.dev!=null?N.dev:0)+F[0])*r,j0=(trade?0:pen?Math.min(2,h0-T.length):F[1])*r,dev=new Map();
     T.forEach((row,y)=>[...row].forEach((c,x)=>{if(c!=='.')for(let v=0;v<r;v++)for(let u=0;u<r;u++)dev.set((i0+x*r+u)+','+(j0+y*r+v),C[c])}));
@@ -724,6 +724,25 @@ function bowAim(u){const t=u.tgt;if(!t||t.hp<=0)return 0;const d=Math.hypot(t.x-
 // (in a battle on the map, a man up by his ground's lift, as everyone on it: worldterrain.js liftAt; up on a ring's wall or tower
 // (battle/ringworks.js RingWorks#high) its line's, as its picture is (world/townwalls.js TownWall.liftOn); the field's px B.world.scale a game px)
 function drawUnit(u){if(B.world){const p=B.world.world(u),R=B.works&&B.works.high?B.works:null,L=(R&&R.high(u.x,u.y)?TownWall.liftOn(p.x,p.y):standCap(p.x,p.y,liftAt(p.x,p.y)))*B.world.scale;if(!L)return reduced(()=>drawUnitAt(u));ctx.save();ctx.translate(0,-L);try{return reduced(()=>drawUnitAt(u))}finally{ctx.restore()}}return drawUnitAt(u)}
+/* Backing off in the 2D view (the owner, 2026-12-24: "Make sure units are not moonwalking in world map and when battle. Especially
+   when targetting at something"): his sprite looks left or right, at his foe, so one who gives ground or is pushed back plays his
+   steps backward. of: is he going against the way he looks, by his last ground covered (over: figure px it is weighed on; on, off:
+   its share against him when he starts to, and till he stops); a leap or a throw of slip px is no step. tread: his legs' phase
+   (u.legs), far of it backward; u.walkPhase, all he has covered, stays his footfalls' (soundscape.js). Drawn only.
+   In the 3D view: unit3d.js FOOTING */
+const BACKSTEP={over:2,on:.35,off:.1,slip:20};
+const BackStep={
+  seen:new WeakMap(),
+  of(u,far){
+    let s=this.seen.get(u);if(!s||s.b!==B)this.seen.set(u,s={b:B,q:0,on:false});
+    const Q=BACKSTEP,k=B.world?WORLD_BATTLE.sprite:1,look=(Defence.now(u)?u.defFace:u.face)<0?-1:1;
+    if(far>.02&&far<Q.slip*k){const w=Math.min(1,far/(Q.over*k));s.q+=((u.x-u.plx)/far-s.q)*w}
+    s.on=-s.q*look>(s.on?Q.off:Q.on);
+    return s.on
+  },
+  // (4096: a whole count of steps, so his frames run on as they were and never fall under 0)
+  tread(u,back){const s=this.seen.get(u);if(back)s.back=(s.back||0)+back;u.legs=s.back?u.walkPhase+4096-2*s.back:undefined}
+};
 // (how far up him the map's water stands where unit u is in a fight on the map, figure px: as a marcher's there (marchdraw.js wadeAt))
 function unitWade(u){const p=B.world.world(u);return wadeAt(p.x,p.y)}
 function drawUnitAt(u){
@@ -747,9 +766,9 @@ function drawUnitAt(u){
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
   // (stopped, those frames show the pass, his legs under him, not a stride frozen wide: the owner, "leg stuck before going to idle")
   // (knocked down: over, lying, up again, physics.js)
-  const dq=physDownPose(u);if(dq!=null){if(!(solid&&M3.down(u)||hero3&&hero3.down(u)||!ctx.__tape&&drawDownBaked(u,x,y-z)))drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;{const dt=Math.max(0,B.t-(u.wpT??B.t));u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(u.walkPhase+(u.v||0))&1))u.walkPhase+=1;const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
+  const dq=physDownPose(u);if(dq!=null){if(!(solid&&M3.down(u)||hero3&&hero3.down(u)||!ctx.__tape&&drawDownBaked(u,x,y-z)))drawDowned(u,x,y-z,dq);u.plx=u.x;u.ply=u.y}else{const distance=u.plx!=null?Math.hypot(u.x-u.plx,u.y-u.ply):0,step=distance>.02;const backs=BackStep.of(u,distance);{const dt=Math.max(0,B.t-(u.wpT??B.t)),far=Math.min(distance/(WALK.foot*WALK.step*(B.world?B.world.scale:WALK.field)),dt*WALK.cap);u.wpT=B.t;u.walkPhase=(u.walkPhase||0)+far;BackStep.tread(u,backs?far:0)}u.plx=u.x;u.ply=u.y;u.movF=step?6:Math.max(0,(u.movF||0)-(B.paused?0:1));if(!step&&u.movF>0&&!(Math.floor(legPhase(u)+(u.v||0))&1)){u.walkPhase+=1;BackStep.tread(u,0)}const moved=u.movF>0;if(u.hero)BattleFlight.skim(u,moved);const beast=!!(ST[u.type]&&ST[u.type].beast),cl=moved&&typeof climbState==='function'?climbState(u):null;let pose=beast?beastPose(u,moved):procPose(u,moved);
     // (on a hill's slope (the ground's climbState): walking or running up, bent forward on short slow steps; down, leaning on long ones)
-    if(cl&&!beast&&((pose>=2&&pose<=5)||(pose>=15&&pose<=18)))pose=cl==='up'?19+Math.floor(B.t*5+(u.v||0))%4:23+Math.floor(B.t*9+(u.v||0))%4;
+    if(cl&&!beast&&((pose>=2&&pose<=5)||(pose>=15&&pose<=18))){const f=Math.floor(B.t*(cl==='up'?5:9)+(u.v||0))%4;pose=(cl==='up'?19:23)+(backs?3-f:f)}
     // (rocked by a throw: leaning back from it, a step or two back, flinching; a mount rearing on its hocks: gfx/stagger.js)
     const rl=Stagger.reel(u);
     // (struck, a flinch; standing about, now and then a glance back or the weight shifted: from his id and the battle's time, drawn only)

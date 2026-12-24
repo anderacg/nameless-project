@@ -71,7 +71,7 @@ class LordParty extends Party{
   tip(){return '<b>'+htmlText(lordName(this))+' <span class="muted">Lv '+lordStats(this).lv+'</span></b><small>'+tipFac(this.fac)+', '+this.fighters+' fighters, including the leader'+tipOdds(this.power())+paceVs(lordSpeed(this))+'</small>'+Houses.tagOf(this)+'<span class="act">Click: actions, double-click: '+(hostileTo(this.fac)?'fight':'talk')+'</span>'}
   get brain(){return BRAINS.lord}
   shelterWhy(t){return t&&t.owner!==this.fac?'Not a holding of '+pr(this).his+' realm':super.shelterWhy(t)}
-  banner(){return{k:'banner',col:FACS[this.fac].col,dev:this.fac}}
+  banner(){return{k:'banner',col:FACS[this.fac].col,dev:facDev(this.fac)}}
   look(){const col=FACS[this.fac].col,still=this.state==='rest'||this.state==='siege';return{col,race:FACS[this.fac].races[0],rider:'horse',dir:faceDir(this),moving:!still,seed:this.id.length*31+this.name.length,label:String(this.fighters),labelCol:hostileTo(this.fac)?STANCE_COL[stance(this.power())]:col}}
 }
 class CompanionParty extends Party{
@@ -100,8 +100,8 @@ class PatrolParty extends Party{
   tip(){return '<b>'+watchName(this)+'</b><small>'+tipFac(this.fac)+', '+this.fighters+' fighters'+(hostileTo(this.fac)?tipOdds(this.power()):'')+'</small><span class="act">Click: actions, double-click: meet</span>'}
   mapDot(V){return yourSight(V).sees(this.x,this.y)?[this.fac==='player'?FACS.player.col:FACS[this.fac].col,1]:null}
   get brain(){return BRAINS.patrol}
-  banner(){return watchOf(this)==='night'?{k:'pennant',col:WATCH.night.pennant,dev:'lantern'}:{k:'pennant',col:this.fac==='player'?FACS.player.col:FACS[this.fac].col,dev:this.fac}}// (the day watch: its holding's realm's pennant; the night watch: a dark one with a lantern)
-  look(){const col=this.fac==='player'?FACS.player.col:FACS[this.fac].col,near=Math.hypot(this.x-P.x,this.y-P.y)<120;
+  banner(){return{k:'pennant',col:FACS[this.fac].col,dev:facDev(this.fac)}}// (its holding's realm's pennant, by day and by night: the night watch known by its torches; the owner, 2026-12-24)
+  look(){const col=FACS[this.fac].col,near=Math.hypot(this.x-P.x,this.y-P.y)<120;
     return{col,race:this.fac==='player'?P.race:FACS[this.fac].races[0],dir:this.dir||1,moving:true,seed:this.home.length*13,torch:watchOf(this)==='night',label:near?String(this.size):'',labelCol:hostileTo(this.fac)?STANCE_COL[stance(this.power())]:crimeAt(townBy(this.home))&&this.fac!=='player'?'#ff9a90':col}}
 }
 // a bandit band: n (how many it shows) follows its troops; its power is kept (pw) until they change or its chieftain grows
@@ -143,6 +143,10 @@ class GarrisonParty extends Party{
   banner(){const t=this.town;return t?holdingFlag(t,facCol(t)):null}
   look(){const t=this.town;return{col:t?facCol(t):'#98a0ba',dir:-1,moving:false,seed:0,label:String(this.size)}}
 }
+/* whom the men of holding t's watch about it march for (its walls' wallwatch.js, its streets' townwatch.js), as drawMarcher reads an
+   army: where it stands, its realm's colour and flag as they are now (the owner, 2026-12-24: "Recheck guards, patrols, garrison unit
+   flag whether they are corresponding with their faction") */
+const watchArmy=t=>({x:t.x,y:t.y,fac:t.owner,faction:t.owner,mapKind:'patrol',look:()=>({col:facCol(t),dir:1}),banner:()=>holdingFlag(t,facCol(t))});
 // your own band: its counts are P.troops, as they always were (read everywhere as counts), and it changes the way every party
 // does (P.add, P.remove, P.size...). Its own troops shadow the list view; its list is built on asking. You are its brain.
 class PlayerParty extends Party{
@@ -268,7 +272,11 @@ const partyClassOf=o=>o.gar?GarrisonParty:o.cid?CompanionParty:o.pt?PatrolParty:
    a band its own rag; else its kind's. Its kind otherwise as before (partyClassOf), made once a kind */
 const FORCE_KINDS=new Map();
 function forceKindOf(C){let F=FORCE_KINDS.get(C);if(F)return F;
-  F=class extends C{banner(){const s=this.src||townBy(this.town);return typeof s?.banner==='function'?s.banner():s&&TOWNS.includes(s)?holdingFlag(s,facCol(s)):super.banner()}};
+  F=class extends C{
+    // (the holding they are of: their source itself, or the one it names: guards attacked at their post, guardtalk.js)
+    get hold(){const s=this.src;return TOWNS.includes(s)?s:townBy(s?.town||this.town)}
+    banner(){const s=this.src,t=this.hold;return typeof s?.banner==='function'?s.banner():t?holdingFlag(t,facCol(t)):super.banner()}
+    look(){const t=this.hold;return t?{col:facCol(t),dir:-1,moving:false,seed:0,label:String(this.size)}:super.look()}};
   FORCE_KINDS.set(C,F);return F}
 // make a party one of its kind: its own list of soldiers (or a save's counts) becomes its counts; a band with only its number
 // (n) musters its fighters here, once
