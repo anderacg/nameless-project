@@ -152,7 +152,7 @@ class Ground3D{
           (this.stumps??=new Market3D(this.V)).place('stump',x,up3(x,y),y,seed,(1.6+hs(seed,0,49)*.6)/r*g,seed%8);
           continue
         }
-        trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r,1,coarse)
+        trees.add(o.tree,x,y,up3(x,y),(o.ay-2)/r,1,coarse,o.land??=Ground3D.land(p,x,y))
       }
     }
     trees.end();this.stumps?.end();this.plants?.end()
@@ -194,6 +194,15 @@ class Ground3D{
   static fill(d,w,h){
     const T=THREE,t=new T.DataTexture(d,w,h);
     t.magFilter=t.minFilter=T.LinearFilter;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t
+  }
+  // (the ground's own colour round (x, y) in chunk p: its fill's (laid), the mean of a few px about it)
+  static land(p,x,y){
+    const {data:d,width:w,height:h}=p.fill.image,R=p.R,k=TREE3D.soil.ring,q=[0,0,0];
+    for(let i=0;i<9;i++){
+      const a=i*2.4,l=i?k*Math.sqrt(i/8):0,u=Math.max(0,Math.min(w-1,Math.floor((x+l*Math.cos(a)-R.X)/R.w*w))),v=Math.max(0,Math.min(h-1,Math.floor((y+l*Math.sin(a)-R.Y)/R.h*h)));
+      for(let c=0;c<3;c++)q[c]+=d[4*(v*w+u)+c]
+    }
+    return new THREE.Color().setRGB(q[0]/2295,q[1]/2295,q[2]/2295,THREE.SRGBColorSpace)
   }
   static solid(rec,o){return o.s&&(o.kind==='rock'||o.kind==='log'&&(!o.bake||rec.logGround))}
   scenery(p,all){

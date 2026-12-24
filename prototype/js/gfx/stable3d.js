@@ -14,7 +14,7 @@ class Stable3D extends Shop3D{
       const col=(worn?this.pen.b:this.pen.a)[turf+grain*.38>.67?1:0];
       return [...col.map(c=>c*(.88+.24*grain)),255]
     }
-    if(this.tier||f.mat!=='roof')return super.paint(f,u,v);
+    if(this.tier||this.elf||f.mat!=='roof')return super.paint(f,u,v);
     const grain=hs(Math.floor(u/2),Math.floor(v/9),this.seed);
     const k=.76+.31*grain+.07*Math.sin(v);
     return [213*k,163*k,85*k,255]

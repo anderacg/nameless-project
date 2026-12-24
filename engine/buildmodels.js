@@ -119,9 +119,9 @@
     cut(name,u0,v,z0,rows,mats,x){const dv=x&&x.dv||1,av=x&&x.alongV,top=!(x&&x.top===false);rows.forEach((r,i)=>{const z=z0+rows.length-1-i;for(let c=0;c<r.length;){const ch=r[c];if(!mats[ch]){c++;continue}let e=c;while(e<r.length&&r[e]===ch)e++;
       this.box(name+i+'_'+c,av?[v,v+dv]:[u0+c,u0+e],av?[u0+c,u0+e]:[v,v+dv],[z,z+1],mats[ch],Object.assign({thin:true,fine:true,top},x&&x.sm&&{sm:x.sm}));c=e}});return this}
     // a beam from a to b ([u, v, z] each), t px square (2 unless said): a box a step along it (a vertical or level run one box), so it
-    // reads from every side (a headframe's legs, a crane's jib, braces)
-    beam(name,a,b,mat,t){t=t||2;const h=t/2,sm={k:'beam',mat},d=[0,1,2].map(k=>b[k]-a[k]),n=Math.max(1,Math.ceil(Math.max(...d.map(Math.abs)))),level=d.filter(x=>Math.abs(x)>.01).length<=1,pt=i=>[0,1,2].map(k=>Math.round(a[k]+d[k]*i/n)),bx=(p,q)=>
-        this.box(name+'_'+this.parts.length,[Math.min(p[0],q[0])-h,Math.max(p[0],q[0])+h],[Math.min(p[1],q[1])-h,Math.max(p[1],q[1])+h],[Math.min(p[2],q[2]),Math.max(p[2],q[2])+t],mat,Object.assign({top:true,fine:true},level?null:{sm}));
+    // reads from every side (a headframe's legs, a crane's jib, braces); own: what else it is part of (sm)
+    beam(name,a,b,mat,t,own){t=t||2;const h=t/2,sm=own||{k:'beam',mat},d=[0,1,2].map(k=>b[k]-a[k]),n=Math.max(1,Math.ceil(Math.max(...d.map(Math.abs)))),level=d.filter(x=>Math.abs(x)>.01).length<=1,pt=i=>[0,1,2].map(k=>Math.round(a[k]+d[k]*i/n)),bx=(p,q)=>
+        this.box(name+'_'+this.parts.length,[Math.min(p[0],q[0])-h,Math.max(p[0],q[0])+h],[Math.min(p[1],q[1])-h,Math.max(p[1],q[1])+h],[Math.min(p[2],q[2]),Math.max(p[2],q[2])+t],mat,Object.assign({top:true,fine:true},level&&!own?null:{sm}));
       if(level)return bx(pt(0),pt(n));
       let s=pt(0),l=s;for(let i=1;i<=n;i++){const p=pt(i);if(p[0]===s[0]&&p[1]===s[1]){l=p;continue}bx(s,l);s=l=p}bx(s,l);return this}
     // a wheel standing in the plane v..v+dv round (u, z): its rim (mat), dark spokes and an iron hub
@@ -138,13 +138,13 @@
   // a house: its walls, roof, chimney, a door and windows on every wall (a row a storey), on a stone footing unless of stone or
   // adobe. s: {n, c, w, d, st (storeys) or z, form ('gable' along its front, 'front' its gable to the front, 'hip', 'shed', 'vault'),
   // rise, wall, roof, frame, dw, door (at), doorKind, chim (true, false or [u, v]), lip, finial, fmat, back ('door'), wins, pick, win
-  // (the ends' and the back's window), vmat (a leaf roof's verges)}; the door and windows the culture's (look.door, look.win)
+  // (the ends' and the back's window), vmat (a leaf roof's verges), prof (its line: model.js LEAF_PROF)}; the door and windows the culture's (look.door, look.win)
   // unless said
   function house(Q,s){const o=Q.o,n=s.n||'h',[cu,cv]=s.c||[0,0],w=s.w,d=s.d,st=s.st||1,z=s.z||RULE.storey[st],wall=s.wall||o.wall,roof=s.roof||o.roofMat,form=s.form||'gable',
       rise=s.rise||RULE.rise(form==='front'?w:d),u=[cu-w/2,cu+w/2],v=[cv-d/2,cv+d/2];
     const frame=s.frame!==undefined?s.frame:(wall==='daub'||wall==='whitewash')?o.look.frame:null;
     Q.box(n,u,v,[0,z],wall,{dw:s.dw,frame,foot:wall==='stone'||wall==='adobe'||s.foot===false?null:'stone',rail:st>=2});
-    Q.roof(n,form==='front'?'gable':form,form==='front'||(form==='hip'&&d>w)?'v':'u',rise,roof,Object.assign({lip:s.lip||(roof==='thatch'||roof==='hide'?2:1),finial:s.finial,fmat:s.fmat,o:s.o,ov:s.ov!=null?s.ov:1,hi:s.hi},s.vmat?{vmat:s.vmat}:null));
+    Q.roof(n,form==='front'?'gable':form,form==='front'||(form==='hip'&&d>w)?'v':'u',rise,roof,Object.assign({lip:s.lip||(roof==='thatch'||roof==='hide'?2:1),finial:s.finial,fmat:s.fmat,o:s.o,ov:s.ov!=null?s.ov:1,hi:s.hi},s.vmat?{vmat:s.vmat}:null,s.prof?{prof:s.prof,needle:'b'}:null));
     if(s.chim!==false&&(s.chim||o.d.chance(.6))){const at=Array.isArray(s.chim)?s.chim:form==='front'?[cu+w/2-3,cv-d/2+3]:[cu+w/2-4,cv-1];Q.chim(at,z-1,z+rise+2,3)}
     // the front: the door, windows either side clear of it, a row more a storey up; the back a door or a window; the ends a window a storey
     const at=s.door==null?.5:s.door,dk=s.doorKind||o.look.door,nw=s.wins!=null?s.wins:w>=40?4:w>=24?3:2,xs=[[],[at<.5?.78:.22],[.2,.8],[.15,.5,.85],[.12,.36,.64,.88]][nw];
@@ -374,7 +374,7 @@
     // goods; fortified, a palisade of stakes round it all, its gate at the front
     village(Q,o){const f=(o.fort|0)>0,V=o.look.village,dw=Q.home('village','hall',1);Q.flag=true;
       house(Q,{n:'hl',w:32,d:16,c:[0,-14],z:12,rise:V.rise,form:V.form,dw,finial:1,fmat:V.fmat||o.look.finial,door:.5,doorKind:V.door,wins:4,wall:V.wall||o.wall,
-        chim:Array.isArray(V.chim)?V.chim.slice():V.chim,foot:V.foot,pick:V.pick,win:V.win,vmat:V.vmat});
+        chim:Array.isArray(V.chim)?V.chim.slice():V.chim,foot:V.foot,pick:V.pick,win:V.win,vmat:V.vmat,prof:V.prof});
       if(V.lamp)Q.dec('hl.S',...V.lamp);
 
       const g=V.goods;Q.prop(g[0],[12,8]);Q.prop(g[1],[16,14]);

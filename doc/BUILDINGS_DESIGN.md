@@ -154,7 +154,24 @@ roofs' and walls' colours by look, the eaves' shade, the rise by look, and its o
 - **Sylvan** (`build-sylvan.js`): leaf roofs jade, teal or amber by look, thatch brown, elfwood moonlit or honey; pods of
   different rise (`grow`), a smaller pod as a wing on cottages and the hall, a living hedge with a lantern or a young tree in a moss
   ring at the side, planters with flowers by the door (`sdress`). Hedges on; no signs, jetty or chimneys. A townhouse has the
-  planters only (its cell has no room for more).
+  planters only (its cell has no room for more). (Its roofs, walls and shapes were redesigned 2026-12-24: §2.6.)
+
+### 2.6 The elves' buildings, redesigned (2026-12-24)
+
+The owner: "Can you redesign the elves buildings?", with a picture for the mood (tall, slender, pale stone, green roofs, crystal). The
+designs are our own, on the Sylvan Court High board's words. All in `build-sylvan.js`; every other culture's pictures held.
+
+- **Walls** of pale dressed stone (`sylvanStone`, texture `ashlar`); living wood for the stores and the tree houses.
+- **Roofs** of copper gone green, in standing seams (`verdigris`, texture `copper`), steep at the ridge and easing out to the eaves
+  (`prof:'sweep'`); teal, sage or blue-green by look. Round parts have a tall spire (`spire`) or a dome drawn to a point (`dome`).
+- **A gilded needle** on each peak, gold along the verges, pinnacles at the corners of the greater halls (`pinnacle`).
+- **Doors** carved and arched, the greater ones in a portal of two shafts and a pointed arch (`portal`); tall lancets of blue
+  crystal, a rose in a front gable; crystal lanterns on stems of stone (`lantern`), lit at night.
+- **Living trees** stand with the houses and carry the tree house and the tree hall (`tree`, `roots`; blossom on the great ones).
+- **By land:** canvas shades in the desert and no green hedges; living wood on stilts in the swamp; ice lanterns in the frost.
+- **Taller in 3D** (`tall`): a roof can stand up to half as high again in the 3D view. The 2D picture must fit its cell; the 3D sky has
+  no edge. The plan, the footing and the room that blocks are the 2D picture's.
+- **The barracks and stables** (`shops3d.js` `Shop3D.elf`) take the same stone, copper and needles.
 
 ## 3. The lots' dressing
 
@@ -183,5 +200,6 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
 - Built (B2, 2026-12-09): Karn, Ashgor and Sylvan (§2.5), their map dressing (§3), tested in `tests/buildings.js` beside the
   Vale and the League (the "untouched" check now a switch-off check: with `BUILD_DETAIL.on` false no culture's plans carry any of
   it). First paint of each culture's biggest holding within 1.1x of without the kit. Picture: the scratchpad's `b2-cmp.png`.
+- Built (2026-12-24): the elves' redesign (§2.6); tests in `buildmodels`, `buildings`, `rounds3d`, `world3d`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

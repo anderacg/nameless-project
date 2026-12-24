@@ -1,19 +1,18 @@
 'use strict';
 /* The yard things and ornaments of a building's model, laid in 3D as what they stand for (the owner, 2026-12-23: "Is there any blocky
-   look in buildings?", "Fix all of them"). The picture's model makes them of small upright boxes: a horn two cubes, a lantern a cube
+   look in buildings?", "Fix all of them"). The picture's model makes them of small upright boxes: a horn two cubes, a lamp a cube
    on a post, a stack of logs one striped box. A part that is one of them says so (sm: {k}, engine/buildmodels.js cut, engine/model.js
    PROP); all the boxes that share an sm are one thing, and its maker here (k + 'Of') lays it in the room they took up. The model
    itself, its 2D pictures and its footing are as they were. Shares are of the thing's own size */
 const YARD3D={
-  sides:{horn:6,barrel:10,log:7,post:6},
+  sides:{horn:6,barrel:10,log:7,post:6,needle:5,rib:5,crystal:6},
   // a barrel: its staves' width at its ends beside its middle; its hoops' feet and tops (shares of its height), how far they stand out
   barrel:{end:.82,hoops:[[.08,.17],[.27,.34],[.66,.73],[.83,.92]],out:1.05,staves:[0,.25,.5,.75,1]},
   // a horn: its thickness by its length, how far it bows out, how much longer than its steps
   horn:{thick:.15,bow:.75,long:1.3},
-  // an elf's curl: its size by its steps', its stem's thickness, how far round it turns, its steps
-  curl:{size:1.5,thick:.1,turn:1.45,n:10},
-  // a lantern's post beside its box, its lamp's half width at least (px of the post's), its cap's rise
-  lantern:{post:.55,lamp:1.15,cap:.75},
+  // the elves' (2026-12-24): a needle's height and width by its box's; a portal's ribs, by its box's px, how high their point, in how
+  // many lengths; a crystal's stem, width and height
+  needle:{tall:2.4,w:.62},portal:{thick:.8,rise:1.1,n:5},crystal:{post:.5,w:1,tall:1.7},
   // a woodpile: rows in a stack this high for its width or higher, else one; its logs' ends in and out
   logs:{rows:3,stack:.6,jut:.06},
   skull:1.1,                    // a skull's size by its steps' half width
@@ -73,21 +72,27 @@ class Yard3D extends Round3D{
     const b=Round3D.box(g),H=this.stand(b),L=Math.max(b.a,b.b),z=H/2,e=b.a>=b.b?x=>[x,0,z]:x=>[0,x,z],r=Math.min(b.a,b.b)*.5;
     this.tube([-1,-.86,-.7,.7,.86,1].map(x=>e(x*L)),[.7,1.25,.7,.7,1.25,.7].map(v=>v*r),g[0].mat,6)
   }
-  // An elf's curl: a stem that winds in on itself, a bud at its heart.
-  curlOf(g){
-    const K=YARD3D.curl,L=Yard3D.parts(g),b=Round3D.box(g),H=this.stand(b)*K.size,s=Math.sign(Yard3D.along(b,L.at(-1))-Yard3D.along(b,L[0]))||1,mat=g[0].mat,P=[[-s*.1*H,0,-.22*H]],r=[K.thick*H];
-    for(let i=0;i<=K.n;i++){const t=i/K.n,a=Math.PI*(1.12-t*2*K.turn),q=(.36-.27*t)*H;P.push([s*(.1*H+q*Math.cos(a)),0,.52*H+q*Math.sin(a)]);r.push(K.thick*H*(1-.5*t))}
-    this.tube(P,r,mat,5);
-    this.loft([[-.09,.03],[0,.1],[.1,.02]].map(([z,w])=>[.52*H+z*H,w*H]),'gold',5,{at:[s*.1*H,0]})
+  // A roof's needle: a bulb, a slim gilded point far over it, a smaller bead on it.
+  needleOf(g){
+    const K=YARD3D.needle,b=Round3D.box(g),H=this.stand(b)*K.tall,w=Math.max(b.a,b.b)*K.w;
+    this.loft([[-.12,.9],[.04,1],[.13,1.05],[.22,.5],[.34,.32],[.4,.6],[.46,.3],[1,.03]].map(([z,r])=>[z*H,r*w]),g[0].mat,YARD3D.sides.needle,{lid:null})
   }
-  // A lamp on a slim post, a pointed cap over it.
-  lanternOf(g){
-    const K=YARD3D.lantern,[p,l]=Yard3D.parts(g);if(!l){this.out.push(...g);return}
-    const y=this.stand(p),z=Math.min(y,this.h(l.z0)-this.h(p.z0)),r=Math.max(.55,p.a*K.post),w=Math.max(p.a*K.lamp,l.a*.95),h=Math.max(w*1.6,this.h(l.z1)-this.h(l.z0));
-    this.loft([[0,r*1.9],[h*.22,r*1.3],[h*.5,r],[z-h*.12,r*.85]],p.mat,YARD3D.sides.post,{lid:null});
-    this.loft([[z-h*.14,r],[z,w*.8],[z+h*.08,w*.8]],'gold',YARD3D.sides.post);
-    this.loft([[z+h*.08,w*.62],[z+h*.45,w],[z+h*.9,w*.7]],l.mat,YARD3D.sides.post,{lid:null});
-    this.loft([[z+h*.88,w*1.2],[z+h*1.02,w*1.05],[z+h*(1+K.cap*.7),w*.28],[z+h*(1+K.cap),w*.06]],'gold',YARD3D.sides.post)
+  // A carved portal: two slim shafts, two ribs that meet over them in a point, a bud on it (w: its door's width, z: its shafts' share).
+  portalOf(g,{w,z}){
+    const K=YARD3D.portal,b=Round3D.box(g),H=this.stand(b),r=b.a*(w+1)/(w+2),q=b.b,t=b.a/(w+2)*K.thick,s=H*z/(z+Math.ceil(w/2)),rise=(H-s)*K.rise,c=(r*r+rise*rise)/(2*r),mat=g[0].mat,A=Math.asin(Math.min(1,rise/c));
+    const a=rise>r?A:Math.PI-A;
+    for(const e of [-1,1]){
+      this.loft([[0,t*1.7],[H*.05,t*1.7],[H*.07,t],[s-t*1.2,t],[s-t*.4,t*1.6],[s+t*.3,t*1.6]],mat,YARD3D.sides.post,{at:[e*r,0]});
+      this.tube(Array.from({length:K.n+1},(_,i)=>{const o=a*i/K.n;return[e*(r-c+c*Math.cos(o)),0,s+c*Math.sin(o)]}),Array(K.n+1).fill(t),mat,YARD3D.sides.rib,0,null)}
+    this.loft([[-t,t*1.1],[t*.6,t*1.3],[t*1.4,t*.5],[t*4.5,t*.08]].map(([h,v])=>[s+rise+h,v]),'gold',YARD3D.sides.rib,{lid:null})
+  }
+  // A crystal held in gold on a slender stem of stone (the elves' lantern).
+  crystalOf(g){
+    const K=YARD3D.crystal,[p,l]=Yard3D.parts(g);if(!l){this.out.push(...g);return}
+    const z=this.stand(p),r=Math.max(.5,p.a*K.post),w=l.a*K.w,h=(this.h(l.z1)-this.h(l.z0))*K.tall,n=YARD3D.sides.crystal;
+    this.loft([[0,r*2.2],[z*.08,r*2],[z*.16,r],[z*.9,r*.7]],p.mat,n,{lid:null});
+    this.loft([[z*.88,r*.8],[z*.97,w*.95],[z*1.03,w*.95]],'gold',n);
+    this.loft([[z,w*.45],[z+h*.38,w],[z+h*.62,w*.85],[z+h,w*.05]],l.mat,n,{lid:null})
   }
   // An anchor: its ring, its stock across its shank, its two arms swept up to their flukes.
   anchorOf(g){
