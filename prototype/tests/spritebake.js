@@ -43,6 +43,17 @@ function run(r){
   {const d=a.pic.getContext('2d').getImageData(0,0,a.pic.width,a.pic.height).data;let solid=0,rim=0,ink=0;for(let i=0;i<d.length;i+=4){if(d[i+3]===255)solid++;else if(d[i+3]){rim++;if(d[i]===Q.ink[0]&&d[i+1]===Q.ink[1])ink++}}
    r.ok(solid>120&&rim>40&&ink===rim,'his body solid, rimmed in the table\'s ink ('+solid+' px, '+rim+' of rim)')}
 
+  // ---- stouter for a small picture (SPRITE_BAKE.bold), the 3D view's own bodies as they are
+  {const wide=(L,o,j=0)=>{const R=unitRig(L,{detail:1,bare:true,...o});let m=0;for(let i=j;i<R.points.length;i+=3)m=Math.max(m,Math.abs(R.points[i]));return m};
+   const thin=wide(man,{}),stout=wide(man,{bold:Q.bold}),V=new UnitStore({r:null},Q.store);
+   r.ok(stout>thin*1.08&&W.bold===Q.bold&&V.bold===null,'his body stouter in his picture ('+stout.toFixed(2)+' from '+thin.toFixed(2)+' px a side), the 3D view\'s store has none of it');
+   r.ok(wide(troll,{bold:Q.bold})===wide(troll,{}),'a troll is broad as he is');
+   const side=make(man,0),front=make(man,TAU/4);r.ok(side.w>front.w*.7,'side on he is no sliver ('+side.w+' wide, '+front.w+' from before)');
+   // (an edge behind another shaded: the same picture without it is lighter)
+   const light=K=>{const d=K.pic.getContext('2d').getImageData(0,0,K.pic.width,K.pic.height).data;let s=0;for(let i=0;i<d.length;i+=4)if(d[i+3]===255)s+=d[i]+d[i+1]+d[i+2];return s};
+   const shaded=light(side),c=Q.crease;Q.crease=[c[0],1];C.clear();const flat=light(make(man,0));Q.crease=c;C.clear();make(man,0);
+   r.ok(shaded<flat*.995,'where a part lies behind another its edge is shaded')}
+
   // ---- facings
   const faces=[];fill(()=>{for(let f=0;f<8;f++)ask(man,f*TAU/8)});for(let f=0;f<8;f++)faces.push(got(ask(man,f*TAU/8)));
   r.ok(faces.every(K=>K&&K.exact)&&new Set(faces.map(K=>K.pic)).size===5,'eight facings, five pictures: east, the two beside it, north and south');
@@ -79,7 +90,9 @@ function run(r){
   r.info(B0.note());
 
   // ---- a low picture
-  {const low=bakeLow(a.pic);r.ok(low.res===a.pic.res/2&&low.width<=a.pic.width/2+3&&bakeLow(a.pic)===low,'zoomed out, a picture at half its px, made once')}
+  {const low=bakeLow(a.pic);r.ok(low.res===a.pic.res/2&&low.width<=a.pic.width/2+3&&bakeLow(a.pic)===low,'zoomed out, a picture at half its px, made once');
+   const d=low.getContext('2d').getImageData(0,0,low.width,low.height).data;let rim=0,most=0;for(let i=3;i<d.length;i+=4)if(d[i]&&d[i]<255){rim++;most=Math.max(most,d[i])}
+   r.ok(rim>20&&Math.abs(most-Q.ink[4]*255)<2&&Q.ink[4]<Q.ink[3],'its rim lighter, so his legs do not close up')}
 
   // ---- too small on the screen
   {const m={x:0,y:0,dir:0,id:7,walking:false},L=knight;SpriteBake.scale=()=>Q.small-.1;const far=B0.mount(m,L);SpriteBake.scale=()=>2;fill(()=>B0.mount(m,L));const close=B0.mount(m,L);

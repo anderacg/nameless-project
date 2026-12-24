@@ -1,6 +1,6 @@
 # 2D pictures captured from the 3D models: design
 
-Status: **wave 1 built, off as shipped** (2026-12-23). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
+Status: **wave 1 built, off as shipped** (2026-12-23). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. **People redone 2026-12-24** (the owner: "Fix people"; §5 "People made stouter"). Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
 
 The owner, 2026-12-23: "For 2d, why dont we just capture 3d models and turn into 2d?" and "we can just use everything in 3d and captured in 2d".
 
@@ -32,7 +32,7 @@ A figure too big for its cell (a dragon) is taken again alone over four cells.
 
 **Drawing.** `BakedFigure.draw()` draws the picture in a frame whose origin is the figure's foot and whose unit is a figure px, so it stands where the sprite stood. Picking boxes, health bars and banners still measure by the standing sprite, which is unchanged. The torch's flame, a shouldered flag and the wading cut use the anchors found on the model (`hand`, `free`, `back`).
 
-**Small on the screen.** Under `small` (1.4) of the screen's px a figure px, the sprite is drawn instead: see §5.
+**Small on the screen.** Under `small` (.95; 1.4 until 2026-12-24) of the screen's px a figure px, the sprite is drawn instead: see §5.
 
 **Fallbacks.** The sprite is drawn when the switch is off, in a test run (unless a suite sets `SPRITE_BAKE.test`), with no WebGL 2 or no 3D library, for a look with no model, for your hero in flight, and in the 3D view (which draws the models themselves).
 
@@ -59,10 +59,18 @@ Measured in headless Chromium with software graphics on 4 cores, where the whole
 
 **Looks.**
 - At 2 screen px a figure px (the map's own zoom, a fight on the map) the captures read well: eight facings, the model's own weapons, shields and mounts, the same figure as the 3D view.
-- They are slimmer and paler than the sprites and have none of their hand-drawn accents (a weapon's glint, a face).
+- As first built they were slimmer and paler than the sprites, with no faces: see "People made stouter".
 - A rider heading north or south is seen end on, as in the 3D view. The sprites only ever face east or west.
 - A pole-arm man carries his army's flag on his back, as the 3D view has it, not on his spear.
-- **At 1 screen px a figure px the captures are clearly worse than the sprites**: a 16 px model picture is a blur of a few px beside a sprite drawn for that size. A field battle seen whole and the map zoomed far out are at that size. So under `small` the sprite is drawn, and the two styles change places as you zoom.
+- **As first built, at 1 screen px a figure px the captures were clearly worse than the sprites** (no longer): a 16 px model picture is a blur of a few px beside a sprite drawn for that size. A field battle seen whole and the map zoomed far out are at that size. So under `small` the sprite is drawn, and the two styles change places as you zoom.
+
+**People made stouter** (2026-12-24, the owner: "Fix people"). All in the table `SPRITE_BAKE`; the 3D view keeps its own bodies.
+- `bold`: a person's legs, trunk, head and arms are built wider and deeper for a capture only (`rig3d.js` `rigBold`), what he holds thicker, a pole at least a px of the sheet (a spear's shaft broke into pieces), and he has two eyes. A troll is left as he is.
+- `pitch` .5 to .3 rad: the camera saw the crown of a head and hid the face under the hair.
+- `turn` .35 to .6 rad: side on, a man was a sliver; now he is seen three quarters, as the sprites are.
+- `rich` 1.2: stronger colours. `crease`: where one part lies behind another its edge is shaded, so an arm stands off the trunk. The shader writes how near each px is in its alpha; `BakeView.cut` reads it.
+- `ink`'s fifth number: the rim of a half-size picture is lighter; at full strength it filled the gap between the legs.
+- With these a man reads at 1 screen px a figure px too, so `small` is .95. Only a field seen whole from far off still draws sprites.
 
 **Speed.**
 - The renderer is made once in 12 to 52 ms; the first shot costs 4 to 23 ms.
@@ -83,7 +91,7 @@ Measured in headless Chromium with software graphics on 4 cores, where the whole
 
 **Off as shipped.** The reasons, in order:
 1. **Not measured on a phone.** The target is a phone in landscape. The bodies' 8 to 35 ms, the second graphics context, the store's memory and thousands of small canvases all need a real device.
-2. **Two styles by zoom.** Captures above 1.4 screen px a figure px, sprites below. On the map's own zoom everything is a capture; in a field battle seen whole everything is a sprite; zooming changes one for the other.
+2. **Two styles by zoom.** Captures from .95 screen px a figure px up (1.4 until 2026-12-24), sprites below: only a field battle seen whole or the map zoomed far out. The dead on the ground are still sprites.
 3. **Fights are heavy.** A large fight asks more pictures than the cap holds, so pictures are made again as they come round, and stand-ins show while they are.
 
 **What would turn it on:** a look at `?bake=1` on the owner's phone and PC (a march by day and night, a fight on the map, a field battle zoomed in), and the frame timings there (`SpriteBake.note()` is in the frame timings and the console). If the map is good and fights are not, `SPRITE_BAKE.fight.on` leaves fights to the sprites.
@@ -103,8 +111,8 @@ Not started. Each is a new kind of job on the same core (§4).
 
 ## 8. Open questions
 
-1. **Small figures.** Captures cannot replace the sprites at 1 screen px a figure px. To drop the hand-drawn art altogether the models need a second, bolder version for small sizes (bigger heads, thicker limbs, flat colours), or the field battle needs to be drawn larger. Which?
-2. **The profile.** The owner may prefer the sprites' three-quarter view for east and west: `turn` (.35 rad) is how far a side-on figure is turned toward you.
+1. **Small figures.** Answered 2026-12-24 by one bolder body for every size (`bold`). Under .95 screen px a figure px the sprite still stands.
+2. **The profile.** Answered 2026-12-24: three quarters (`turn` .6 rad), as the sprites.
 3. **Hair and skins in a fight.** Two a kind (`fight.looks`) halves the pictures. Six is the models' own.
 4. **Bodies off the frame.** Building a body in slices, or in a worker, would end the long step for the 3D view too. That is `rig3d.js` and `unit3d.js`.
 5. **A setting.** A switch in the game's settings, beside the 3D view's, once it is on for anyone.

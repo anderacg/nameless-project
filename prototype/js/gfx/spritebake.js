@@ -15,7 +15,7 @@
      model is 16.6 tall and shows taller for the camera's pitch: at .88 he is his sprite's 16).
    field: a cell's reach, figure px [across, up], foot: its foot that far over the cell's bottom; grid: the cells of a sheet
      [across, up], so that many figures a shot. A figure that runs out of its cell (a dragon) is taken again over four.
-   pitch: how far the camera looks down (rad): heights are kept a px a px, depth shows tan pitch px a px; sole: the model's ground
+   pitch: how far the camera looks down (rad; low, so his face shows and not the crown of his head): heights are kept a px a px, depth shows tan pitch px a px; sole: the model's ground
      that far under the figure's foot point (figure px), where a sprite's own feet are.
    facings: the ways a figure can face, evenly round from east; mirror: one facing west is its eastern twin flipped, as the sprites
      are; turn: one facing due east or west is drawn turned that far toward you (rad): side on, a man is a sliver.
@@ -25,18 +25,25 @@
    fight: in a fight, where the pictures are many (every stance of legs under every blow, five ways round): on (false: a fight's
      figures stay sprites), fewer frames of these clips, and looks: the men of a kind shown (2: two heads of hair and skins a
      kind, not six; 0: each his own).
+   bold: people's bodies for these pictures only (the owner, 2026-12-24: "Fix people": a model's true limbs are slivers at 16 px;
+     the 3D view keeps its own): leg, body, head, arm and what he holds (gear), each that many times his build [across, up, deep]
+     (rig3d.js rigBold; a troll as he is), haft: a pole's thickness besides (a px of the sheet at least, or it breaks up), eyes:
+     [how high on his head, wide, tall, from its middle]. rich: the colours' strength (1: the models' own). crease: where a
+     part lies behind another by more than that (model px) its edge is shaded to that share: an arm off his trunk, his legs apart.
    light: sun, where it stands [east, up, south] (none east or west of him: the mirror); dark, bright: the share of his colour
-     turned from it and to it, in tones steps between (0: smooth). ink: the rim's colour and strength [r, g, b, a] (a 0: none).
+     turned from it and to it, in tones steps between (0: smooth). ink: the rim's colour and strength [r, g, b, a, a picture at
+     half its px's] (0: none; full, a small one's legs close up).
    ms: the bake's time a frame at most, least: in a frame with none to spare; batch: the figures a shot at most, gather: frames the
      first waiting waits for more to share its shot (none, while a figure has no picture at all); late: frames a shot's px are
      awaited before they are waited for.
    cap: the pictures kept, mb: and their size at most (the longest undrawn go first); wait: frames a picture asked for and not
      since is still made; near: while a picture is not made yet, the nearest of his made ones stands in (false: his sprite).
    store: the models' own rows (unit3d.js UnitStore) */
-const SPRITE_BAKE={on:false,test:false,small:1.4,res:2,size:.88,field:[96,64],foot:18,grid:[4,4],pitch:.5,sole:.5,facings:8,mirror:true,turn:.35,
+const SPRITE_BAKE={on:false,test:false,small:.95,res:2,size:.88,field:[96,64],foot:18,grid:[4,4],pitch:.3,sole:.5,facings:8,mirror:true,turn:.6,
   frames:{idle:4,guard:4,walk:8,run:6,march:8,climb:8,down:8,cliff:4,trot:6,seat:8,stun:3,graze:4,rest:2,fly:6,flyfire:6,atk:6,hit:3,reel:3,fall:6},other:4,under:2,lean:0,
   fight:{on:true,walk:4,run:4,trot:4,seat:4,march:4,atk:4,looks:2},
-  light:{sun:[0,.8,.6],dark:.5,bright:.95,tones:3},ink:[22,18,16,.9],
+  light:{sun:[0,.8,.6],dark:.5,bright:.95,tones:3},ink:[22,18,16,.9,.5],
+  bold:{leg:[1.28,.94,1.25],body:[1.16,1,1.4],head:[1.3,1.24,1.3],arm:[1.3,1,1.3],gear:[1.3,1,1.15],haft:1.25,eyes:[14.5,.4,.62,.48]},rich:1.2,crease:[1.5,.7],
   ms:3,least:1,batch:16,gather:4,late:30,cap:3000,mb:16,wait:240,near:true,store:{bodies:320,stances:256}};
 
 /* the 3D library, fetched once whoever asks first: the 3D view (world3d.js boot) or the captures. ok, fail: called once it is
@@ -116,8 +123,8 @@ class BakeView{
     for(let j=0;j<h;j++){const o=((y+j)*W+x)*4+3;for(let i=0;i<w;i++)if(D[o+i*4]){if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j}}
     if(x1<0)return null;
     const pw=x1-x0+3,ph=y1-y0+3,pic=mkc(pw,ph,g=>{
-      const im=g.createImageData(pw,ph),P=im.data,at=(i,j)=>((y+y1-j)*W+x+x0+i)*4;
-      for(let j=0;j<ph-2;j++)for(let i=0;i<pw-2;i++){const s=at(i,j);if(!D[s+3])continue;const d=((j+1)*pw+i+1)*4;P[d]=D[s];P[d+1]=D[s+1];P[d+2]=D[s+2];P[d+3]=255}
+      const im=g.createImageData(pw,ph),P=im.data,row=W*4,near=Q.crease[0]*BAKE_DEEP,dim=Q.crease[1],at=(i,j)=>((y+y1-j)*W+x+x0+i)*4;
+      for(let j=0;j<ph-2;j++)for(let i=0;i<pw-2;i++){const s=at(i,j);if(!D[s+3])continue;const d=((j+1)*pw+i+1)*4;const a=D[s+3]+near,u=D[s-1]>a||D[s+7]>a||D[s-row+3]>a||D[s+row+3]>a?dim:1;P[d]=D[s]*u;P[d+1]=D[s+1]*u;P[d+2]=D[s+2]*u;P[d+3]=255}
       bakeRim(P,pw,ph);
       g.putImageData(im,0,0)});
     pic.ax=w/2-x0+1;pic.ay=y1+2-Q.foot*this.res;pic.res=this.res;pic.edge=x0<=0||y0<=0||x1>=w-1||y1>=h-1;return pic
@@ -137,12 +144,12 @@ function bakeLow(pic){
       if(n<2)continue;let best=q[0],most=0;
       for(let a=0;a<n&&most<2;a++){let m=0;for(let b=0;b<n;b++)if(S[q[a]]===S[q[b]]&&S[q[a]+1]===S[q[b]+1]&&S[q[a]+2]===S[q[b]+2])m++;if(m>most){most=m;best=q[a]}}
       const d=((Y+1)*W+X+1)*4;P[d]=S[best];P[d+1]=S[best+1];P[d+2]=S[best+2];P[d+3]=255}
-    bakeRim(P,W,H);g.putImageData(im,0,0)});
+    bakeRim(P,W,H,true);g.putImageData(im,0,0)});
   c.ax=(Math.round(pic.ax)+sx)/2+1;c.ay=(Math.round(pic.ay)+sy)/2+1;c.res=pic.res/2;return pic.low=c
 }
 // (the ink rim: every empty px of P (W by H, rgba) beside one of the figure's)
-function bakeRim(P,W,H){
-  const ink=SPRITE_BAKE.ink,a=Math.round(ink[3]*255),rim=[];if(a<=0)return;
+function bakeRim(P,W,H,low=false){
+  const ink=SPRITE_BAKE.ink,a=Math.round(ink[low?4:3]*255),rim=[];if(a<=0)return;
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const d=(j*W+i)*4;if(P[d+3])continue;if(i>0&&P[d-1]||i<W-1&&P[d+7]||j>0&&P[d-W*4+3]||j<H-1&&P[d+W*4+3])rim.push(d)}
   for(const d of rim){P[d]=ink[0];P[d+1]=ink[1];P[d+2]=ink[2];P[d+3]=a}
 }
@@ -182,7 +189,7 @@ class BakeCache{
 /* the models' store for the bake (unit3d.js UnitStore): while a figure is only asked for nothing is made, what is missing is noted
    (wantB, wantC) and made in the bake's own time (live: SpriteBake.step). kid: a body's number, the same whenever it is made again */
 class BakeStore extends UnitStore{
-  constructor(V){super(V,SPRITE_BAKE.store);this.live=false;this.missed=false;this.wantB=new Map();this.wantC=new Map();this.kids=new Map()}
+  constructor(V){super(V,{...SPRITE_BAKE.store,bold:SPRITE_BAKE.bold});this.live=false;this.missed=false;this.wantB=new Map();this.wantC=new Map();this.kids=new Map()}
   // (rows sent to the first texture unit, whichever the last shot left active: the library binds a texture it holds bound without
   //  making its unit the active one, and the rows went to the other sheet)
   send(t,y,n){const r=this.V.r;r.state.activeTexture(r.getContext().TEXTURE0);super.send(t,y,n)}
@@ -212,10 +219,10 @@ class BakeStore extends UnitStore{
 const BAKE_CLIPS=new Map(),bakeClip=c=>{let i=BAKE_CLIPS.get(c);if(i===undefined)BAKE_CLIPS.set(c,i=BAKE_CLIPS.size+1);return i};
 /* the shader's part of a taken figure: a corner found as the 3D view finds it (unit3d.js UNIT_GLSL), lit by the table's one light,
    in the screen's own colours */
-const BAKE_GLSL={
-  vert:()=>UNIT_GLSL+'varying vec3 vC,vN;void main(){unitPut();vC=uC;vN=uN;gl_Position=projectionMatrix*viewMatrix*vec4(uAt,1.);}',
-  frag:'uniform vec3 sun,lit;varying vec3 vC,vN;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;'+
-    'float l=dot(n,sun)*.5+.5;if(lit.z>0.)l=min(1.,floor(l*lit.z)/(lit.z-1.));gl_FragColor=vec4(clamp(pow(vC,vec3(1./2.2))*mix(lit.x,lit.y,l),0.,1.),1.);}'
+const BAKE_DEEP=3,BAKE_GLSL={
+  vert:()=>UNIT_GLSL+'varying vec3 vC,vN;varying float vD;void main(){unitPut();vC=uC;vN=uN;vec4 p=viewMatrix*vec4(uAt,1.);vD=p.z-(viewMatrix*vec4(unitA.xyz,1.)).z;gl_Position=projectionMatrix*p;}',
+  frag:'uniform vec3 sun,lit;uniform float rich;varying vec3 vC,vN;varying float vD;void main(){vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;'+
+    'float l=dot(n,sun)*.5+.5;if(lit.z>0.)l=min(1.,floor(l*lit.z)/(lit.z-1.));vec3 c=pow(vC,vec3(1./2.2));c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,rich);gl_FragColor=vec4(clamp(c*mix(lit.x,lit.y,l),0.,1.),clamp((vD*'+BAKE_DEEP+'.+128.)/255.,.01,1.));}'
 };
 
 /* the people and the beasts asked of the bake: the 3D view's own code decides how each stands (march, fight, down, the beasts'),
@@ -229,7 +236,7 @@ class BakeUnits extends Units3D{
   }
   meshes(){
     const T=THREE,L=SPRITE_BAKE.light,s=Math.hypot(...L.sun),Q=SPRITE_BAKE;
-    const m=new T.ShaderMaterial({uniforms:{...this.store.U,plain:{value:0},sun:{value:new T.Vector3(L.sun[0]/s,L.sun[1]/s,L.sun[2]/s)},lit:{value:new T.Vector3(L.dark,L.bright,L.tones)}},
+    const m=new T.ShaderMaterial({uniforms:{...this.store.U,plain:{value:0},sun:{value:new T.Vector3(L.sun[0]/s,L.sun[1]/s,L.sun[2]/s)},lit:{value:new T.Vector3(L.dark,L.bright,L.tones)},rich:{value:Q.rich}},
       vertexShader:BAKE_GLSL.vert(),fragmentShader:BAKE_GLSL.frag,side:T.DoubleSide});
     this.mesh=new T.Mesh(this.geos[0],m);this.mesh.frustumCulled=this.mesh.matrixAutoUpdate=false;this.mesh.visible=false;this.scene.add(this.mesh);
     // (none of the 3D view's own passes: no mark behind what hides him, no shadows)

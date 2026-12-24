@@ -46,6 +46,8 @@ const GAIT={
   ease:{t:.16,n:2}
 };
 const RIG_GOLD='#e9b950',RIG_WHOLE={leg:[1,1,1],body:[1,1,1],head:[1,1,1],arm:[1,1,1]};
+// (a build made stouter, by part: b, a table's (gfx/spritebake.js SPRITE_BAKE.bold))
+const rigBold=(B,b)=>{const q={...B};for(const k of ['leg','body','head','arm'])q[k]=B[k].map((v,i)=>v*b[k][i]);return q};
 // (a material's colour between its ramp's tones, light to dark: t 0 to 3)
 function rigTone(m,t){const R=pal(m),i=Math.max(0,Math.min(3,Math.floor(t))),f=t-i;if(f<=0||i>2||R[i][0]!=='#'||R[i+1][0]!=='#')return R[i];
   const v=(c,k)=>parseInt(c.slice(1+k*2,3+k*2),16);return'#'+[0,1,2].map(k=>Math.round(v(R[i],k)*(1-f)+v(R[i+1],k)*f).toString(16).padStart(2,'0')).join('')}
@@ -218,6 +220,8 @@ class Rig3D extends RigParts{
   constructor(L,o={}){
     super(L,o);this.own=!!o.own;
     this.build=this.own&&(!L.race||L.race==='human'||L.race==='elf')?RIG_WHOLE:RIG3D.builds[L.race]||RIG3D.builds.human;
+    // (a troll is broad as he is)
+    if(this.bold=L.race==='troll'?null:o.bold)this.build=rigBold(this.build,this.bold);
     this.skeleton();
     const w=this.worn(L);
     if(this.own&&!w.weave&&!w.robe&&!L.harness)this.coat(L);else this.dress(L,w);
@@ -351,6 +355,8 @@ class Rig3D extends RigParts{
     if(!closed){
       this.form(b,S[1],[[13.71,1.21,1.45,0,.27],[14.34,1.88,1.93,0,.13],[15.59,1.92,1.96]]);
       if(L.race==='skeleton'||L.race==='ghoul'||L.race==='wraith')this.near(()=>{for(const s of [-1,1])this.box(b,'#17141c',s*.46,14.92,1.02,.52,.5,.2);this.box(b,'#17141c',0,14.2,1.04,.9,.2,.16)});
+      // (taken for a small picture: two eyes, under his hair's edge)
+      else if(this.bold)this.near(()=>{const [y,w,h,x]=this.bold.eyes;for(const s of [-1,1])this.box(b,'#1c1618',s*x,y,1.08,w,h,.1)})
       else if(this.detail===1)this.box(b,'#2a2226',0,14.98,1.04,1.24,.24,.12);
       for(const s of [-1,1]){
         if(this.detail<1||L.ears||L.race==='goblin'||L.race==='hobgoblin'){const far=L.race==='goblin'||L.race==='hobgoblin';this.near(()=>this.form(b,S[2],[[14.38,.26,.32,s*.94],[14.81,.37,.42,s*.96],[far?15.7:L.ears?15.39:14.99,.14,.23,s*(far?2.3:L.ears?1.48:1.02),far?-.4:-.09]],0))}
@@ -454,7 +460,7 @@ class Rig3D extends RigParts{
      blade, haft, guard and rune their own */
   arm(L,w,b=this.grip){
     const {x,y}=b.userData,Tp=L.temper&&typeof WEAPON_TIERS!=='undefined'?BUFFS[WEAPON_TIERS[L.temper-1]]?.temper:null,W=Tp?.haft||PPAL.wood,M=Tp?.blade||null;
-    const g=Tp?.guard?.[1]||'#dfaa4e',oak=Tp?.haft?W[1]:'#834526',steel=M?M[1]:'#aec6d7',edge=M?M[0]:'#edfaff',bar=(c,h,l,d=.35)=>this.box(b,c,x,y+h,0,d,l,d);
+    const g=Tp?.guard?.[1]||'#dfaa4e',oak=Tp?.haft?W[1]:'#834526',steel=M?M[1]:'#aec6d7',edge=M?M[0]:'#edfaff',thick=this.bold?.haft||1,bar=(c,h,l,d=.35)=>this.box(b,c,x,y+h,0,d*thick,l,d*thick);
     const S=(c,pts,t=.3)=>this.slab(b,c,pts.map(([u,v])=>[u,v]),-t/2,t/2,x,y,true),rune=h=>Tp?.rune&&this.box(b,Tp.rune,x,y+h,0,.5,.6,.5);
     if(/bow$/.test(w)){
       this.bow=true;const k=w==='longbow'?1.55:1.3;
@@ -510,7 +516,7 @@ class Rig3D extends RigParts{
   }
   // His build: each joint moved and each piece drawn out about its joint as its part of him is (RIG3D.builds).
   fit(){
-    const B=this.build,g=B.gear||1,K=p=>p==='gear'?[g,g,g]:p==='foot'?[B.leg[0],1,B.leg[2]]:B[p],at=this.bones.map(b=>({...b.userData}));
+    const B=this.build,g=B.gear||1,k=this.bold?.gear||RIG_WHOLE.arm,H=k.map(v=>v*g),K=p=>p==='gear'?H:p==='foot'?[B.leg[0],1,B.leg[2]]:B[p],at=this.bones.map(b=>({...b.userData}));
     for(const b of this.bones){
       const u=b.userData,o=at[u.i],p=b.parent?.userData;
       if(!p){u.y=.74+(o.y-.74)*B.leg[1];b.position.y=u.y;continue}

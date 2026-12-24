@@ -49,7 +49,7 @@ class UnitStore{
   static W=1024;
   // (Q: its rows, the 3D view's unless said: the bake's own are fewer, gfx/spritebake.js)
   constructor(V,Q=WORLD3D.units){
-    this.V=V;this.looks=new WeakMap();this.bodies=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
+    this.V=V;this.bold=Q.bold||null;this.looks=new WeakMap();this.bodies=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
     this.verts=UnitStore.sheet(Q.bodies);this.poses=UnitStore.sheet(Q.stances);
     this.rows=new Int32Array(Q.bodies).fill(-1);this.nPose=0;this.spots=new Float32Array(Math.floor(Q.stances*UnitStore.W/(RIG3D.joints*2))*UNIT_SPOT.size);
     this.U={unitV:{value:this.verts},unitP:{value:this.poses}}
@@ -70,7 +70,7 @@ class UnitStore{
     M[o]=b;b.used=this.clock;return b
   }
   make(L,o,key){
-    const l=o&UNIT_UNARMED?{...L,weapon:null}:L,q={torch:!!(o&UNIT_TORCH),empty:!!(o&UNIT_EMPTY),bare:true},W=UnitStore.W;
+    const l=o&UNIT_UNARMED?{...L,weapon:null}:L,q={torch:!!(o&UNIT_TORCH),empty:!!(o&UNIT_EMPTY),bare:true,bold:this.bold},W=UnitStore.W;
     const near=unitRig(l,{...q,detail:1}),far=unitRig(l,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
     if(y<0)return null;
     const D=this.verts.image.data,at=y*W*4,ink=new Map();
