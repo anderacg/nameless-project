@@ -2,7 +2,7 @@
 
 // Local +Z faces the street. A bench fits the plan's eight by two footprint.
 class StreetModel3D extends TimberModel3D{
-  static types=new Set(['bench','stoneSeat','snowSeat','logSeat','table','trough','tub','planter','brazier','hearth','skull','standard','moonLamp','basket','jar','hides','blocks','billets']);
+  static types=new Set(['bench','stoneSeat','snowSeat','logSeat','table','trough','tub','planter','brazier','hearth','skull','standard','moonLamp','basket','jar','hides','blocks','billets','logStack','snowStack','skullPost','meatRack']);
   static seat(m){
     if(m.culture==='karn')return m.snow?'snowSeat':'stoneSeat';
     return m.culture==='ashgor'?'logSeat':'bench'
@@ -141,6 +141,48 @@ class StreetModel3D extends TimberModel3D{
   billets(){
     for(const s of [-1,1])this.log(0,.94,s*.94,5,.94,this.wood[0],0xe2b078);
     this.log(.18,2.5,0,4.72,.92,this.wood[1],0xe2b078)
+  }
+  // One bay of a Clans' log store, 14 across: logs end on under a slate lean-to. Only the logs that show have sides.
+  logStack(snow=false){
+    const slate=snow?[0xf4f7ff,0xe2e8f4,0xfbfcff]:[0x4a68aa,0x5a78ba,0x3e5890],edge=snow?0xaebcd8:0x344c82,[dark,oak]=this.wood;
+    for(let j=0;j<3;j++)for(let i=0;i<5-j;i++){
+      const v=hs(i,j,85),x=(i-2+j*.5)*2.34,cut=v<.4?0xe0b87e:0xc8965a;
+      const ring=z=>Array.from({length:6},(_,k)=>{const a=k*Math.PI/3;return [x+1.15*Math.cos(a),1+j*2+Math.sin(a),z]}),a=ring(-4.2-v*.4),b=ring(3.9+v*.5);
+      if(j===2||i===0||i===4-j)this.belt(a,b,[v<.5?dark:oak,oak]);
+      this.face(cut,a);this.face(cut,b)
+    }
+    for(const z of [-3.6,3.6])this.face(0x3a261a,[[-5.4,0,z],[5.4,0,z],[2.9,5.4,z],[-2.9,5.4,z]]);// (the dark between them)
+    const at=(x,t,h)=>[x,9.2-2.4*t+h,-5.6+11.2*t],foot=(x,z,y)=>[[-1,-1],[-1,1],[1,1],[1,-1]].map(([i,j])=>[x+i*.35,y,z+j*.35]);
+    for(const s of [-1,1]){
+      this.belt(foot(s*6.35,4.2,0),foot(s*6.35,4.2,6.8),[dark]);this.belt(foot(s*6.35,-4.4,0),foot(s*6.35,-4.4,8.6),[dark]);
+      this.face(edge,[at(7*s,0,-.35),at(7*s,1,-.35),at(7*s,1,.5),at(7*s,0,.2)])
+    }
+    this.face(dark,[at(-7,0,-.35),at(7,0,-.35),at(7,1,-.35),at(-7,1,-.35)]);
+    for(let r=0;r<5;r++){
+      const o=r%2*1.4,a=r/5,b=Math.min(1,(r+1.12)/5);
+      for(let i=0;i<=5;i++){
+        const x=Math.max(-7,-7+i*2.8-o),X=Math.min(7,-4.2+i*2.8-o);
+        if(X-x>.1)this.face(slate[Math.floor(hs(i,r,86)*3)],[at(x,a,.1),at(x,b,.5),at(X,b,.5),at(X,a,.1)])
+      }
+      this.face(edge,[at(-7,b,.5),at(-7,b,r<4?0:-.35),at(7,b,r<4?0:-.35),at(7,b,.5)])
+    }
+  }
+  snowStack(){this.logStack(true)}
+  skullPost(){
+    this.lathe(0,0,0,[[0,.62],[6.6,.44]],[this.wood[0],this.wood[1]],6);
+    this.lathe(0,5.3,0,[[0,.6],[.6,.6]],[0x9e3834],6);
+    this.skull(6.4)
+  }
+  // Strips of meat hung to dry between two forked poles.
+  meatRack(){
+    for(const s of [-1,1]){
+      this.beam([s*2.5,.06,-.9],[s*2.3,6.2,.15],.42,this.wood[1]);this.beam([s*2.5,.06,.9],[s*2.3,6.2,-.15],.42,this.wood[0])
+    }
+    this.beam([-3,5.8,0],[3,5.8,0],.4,this.wood[2]);
+    for(let i=0;i<5;i++){
+      const x=-1.72+i*.86,h=2.4+hs(i,1,88)*1.3,z=(hs(i,2,88)-.5)*.3,b=5.7-h;
+      this.box(x,b+.5,z,.52,h-.4,.2,i%2?0x9e3834:0xb84a40);this.box(x+.04,b,z,.32,.55,.17,0x70262a)
+    }
   }
   hides(){
     this.log(0,1.453,0,5.6,1.4,0xe4b884,0xb77b4b);

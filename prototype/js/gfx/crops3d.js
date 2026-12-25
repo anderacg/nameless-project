@@ -22,7 +22,7 @@ class CropModel3D extends LeafModel3D{
   constructor(key){
     super();
     const [name,of]=key.split(':');
-    this.of=CROPS3D[of]||null;this.flower=CROPS3D.bloom[of]||0;
+    this.name=of;this.of=CROPS3D[of]||null;this.flower=CROPS3D.bloom[of]||0;
     this.bend=[1,0,true];this[name]()
   }
   // Thin leaves take their light from above and outward, whichever side shows (Wind3D.thin), so a stand is lit as the ground under it.
@@ -168,6 +168,31 @@ class CropModel3D extends LeafModel3D{
     }
     for(const i of [0,5])this.face(c[1],S.map((_,j)=>at(i,j)))
   }
+  // a piece of dry-stone wall, 4 px along x: courses of uneven stones, each its own grey, a cap over them (white in the snow)
+  drystone(){
+    const C=[0xa6a8b0,0x8e909a,0x7c7e88,0x6a6c76],R=[[1.05,-.3,1.3],[.98,1.2,2.3],[.9,2.2,3.2]],cap=this.name==='snow'?0xf4f7ff:0xc4c6ce;
+    R.forEach(([d,y,Y],j)=>{
+      const n=3,off=j%2?.45:0;
+      for(let i=0;i<n;i++)for(const s of [-1,1]){
+        const e=t=>(hs(i+j*5,s+3,t)-.5)*.2,x=-2+4*(i?i/n+off*.2:0),X=-2+4*(i<n-1?(i+1)/n+off*.2:1),c=C[Math.floor(hs(i+j*3,s+2,47)*4)],z=s*(d+e(1)),f=s*(d-.12);
+        this.face(c,[[x+.05,y+.05,f],[X-.05,y+.05,f],[X-.12,Y-.06+e(2)*.5,z],[x+.12,Y-.06,z]]);
+        this.face(0x4a4c56,[[x,y,s*(d-.2)],[X,y,s*(d-.2)],[X,Y,s*(d-.2)],[x,Y,s*(d-.2)]])
+      }
+    });
+    for(let i=0;i<2;i++){
+      const x=-2+2*i+.04,X=x+1.92,h=3.75+(hs(i,4,48)-.5)*.4,ring=(w,y,o)=>[[x+o,y,-w],[x+o,y,w],[X-o,y,w],[X-o,y,-w]],a=ring(1.15,3.1,0),b=ring(.95,h,.12);
+      this.belt(a,b,[C[i],C[1]]);this.face(cap,b)
+    }
+  }
+  // a piece of palisade, 4 px along x: sharpened stakes side by side, none quite straight, a lashed rail behind
+  stakes(){
+    const C=[0x6a4626,0x8a6038,0x5a3c22,0x785030];
+    for(let i=0;i<4;i++){
+      const e=s=>hs(i,s,49)-.5,x=-1.5+i,h=5.4+e(1)*1.4,r=.36+e(2)*.08,tip=[x+e(3)*.5,h+1.1,e(4)*.4],ring=(y,u,v)=>Array.from({length:5},(_,k)=>{const a=-k*Math.PI*2/5;return [x+u+r*Math.cos(a),y,v+r*Math.sin(a)]});
+      const a=ring(-.3,0,0),b=ring(h,e(3)*.4,e(4)*.3);this.belt(a,b,C);for(let k=0;k<5;k++)this.face(0xc89c64,[b[k],b[(k+1)%5],tip])
+    }
+    for(const [y,Y] of [[2.6,3.1]])this.belt([[-2.05,y,-.36],[-2.05,Y,-.36],[-2.05,Y,-.7],[-2.05,y,-.7]],[[2.05,y,-.36],[2.05,Y,-.36],[2.05,Y,-.7],[2.05,y,-.7]],[0x5a3c22,0x7a5432])
+  }
   bush(){this.ball(0,-.2,0,1.25,2.5,[0x24563a,0x3a7e52,0x4f9862,0x62ac70],7)}
 }
 
@@ -193,7 +218,7 @@ class Crops3D extends PropInstances3D{
     this.was=A.slice();super.begin();
     for(const bed of A)for(const [key,x,y,z,k,a,h,r,g,b] of bed)this.add(key,x,y,z,k,a,h,r,g,b);
     super.end();
-    for(const [key,g] of this.groups)g.mesh.castShadow=/^(vine|grapes|hedge|bush|post)/.test(key)
+    for(const [key,g] of this.groups)g.mesh.castShadow=/^(vine|grapes|hedge|bush|post|drystone|stakes)/.test(key)
   }
   plot(p){if(!PX.CROP_PLANTS[p.kind])return false;this.show(p,()=>this.bed(p));return true}
   bed(p){
@@ -232,7 +257,7 @@ class Crops3D extends PropInstances3D{
   garden(d){
     if(d.cv.plants)this.show(d,()=>d.cv.plants.map(([key,x,z,k,a])=>{
       const X=d.x+x,Z=d.y+z,s=1+(hs(X*2,Z*2,17)-.5)*CROPS3D.tint;
-      return [key,X,up3(X,Z),Z,k,a??hs(X*2,Z*2,18)*Math.PI*2,key==='hedge'?k:k*(.9+.2*hs(X*2,Z*2,19)),s,s,s]
+      return [key,X,up3(X,Z),Z,k,a??hs(X*2,Z*2,18)*Math.PI*2,/^(hedge|drystone|stakes)/.test(key)?k:k*(.9+.2*hs(X*2,Z*2,19)),s,s,s]
     }))
   }
 }

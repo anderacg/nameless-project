@@ -68,5 +68,15 @@ Kit.suite(({ok,info})=>{
       ok(hit(mx,d.y+q[1])&&hit(d.x+q[0],my)&&hit(d.x+q[2],my)&&!hit(mx,d.y+q[3]),'it stands in the way at its back and sides, open to the front')
     }finally{[t.WORLD3D.on,t.World3D.state]=was}
   }
+  // ---- the other peoples' yards: two kinds each, the second by its chance (the owner, 2026-12-25), and nothing flat stood up in 3D
+  {
+    const paint=(cu,kind,o,w=1,h=1,more={})=>{const P={kind,w,h,s:1,...more},H=(a,b)=>a===7?o:t.hash(3,a,b);return cu?t.dressArt(cu,P,H,1):t.dressPic(P,H,1)};
+    const has=(cv,k)=>[...(cv.goods||[]).map(p=>p.kind),...(cv.plants||[]).map(p=>p[0])].includes(k),two=(cu,one,other)=>[0,.99].map(o=>{const cv=paint(cu,'garden',o,1,2);return has(cv,one)===!!o&&(other==='tree'?!!cv.tree:has(cv,other))===!o});
+    ok(two('karn','kale','logStack').every(Boolean)&&two('ashgor','meatRack','stakes').every(Boolean)&&two('sylvan','bush','tree').every(Boolean),'the Clans: kale or a log stack; the Horde: a tanning yard or a stake pen; the elves: a flower bed or a young tree');
+    let flat=0,n=0;for(const cu of ['','karn','ashgor','sylvan'])for(const kind of ['garden','goods','bench'])for(const o of [0,.99])for(const [w,h] of kind==='garden'?[[1,2],[1,1],[2,1],[3,1]]:[[1,1]])for(const more of [{},{snow:true},{dry:true}]){
+      const q=paint(cu,kind,o,w,h,more).up;n++;if(q.getContext('2d').getImageData(0,0,q.width,q.height).data.some((v,i)=>i%4===3&&v))flat++}
+    ok(!flat,'of '+n+' yards, benches and piles '+flat+' stand a flat picture up');
+    ok(has(paint('karn','garden',0,1,2,{snow:true}),'snowStack')&&has(paint('karn','garden',.9,1,2,{snow:true}),'drystone:snow')&&!has(paint('sylvan','garden',.9,1,2,{dry:true}),'bush'),'snow lies on the Clans\' roof and wall; no green hedge in the desert')
+  }
   ok(!ERR.length,'no runtime errors')
 });

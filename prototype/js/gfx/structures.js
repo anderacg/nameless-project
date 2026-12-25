@@ -180,6 +180,7 @@ function drawLotGround(cam,V){
       if(sx>VW||sy>VH||sx+d.w<0||sy+d.h<0)continue;
       if(S3&&d.cv.goods)S3.market.goods(d);
       if(S3)S3.crops.garden(d);
+      if(S3&&d.cv.tree){const q=d.cv.tree,x=d.x+q.x,y=d.y+q.y;S3.trees.add({sp:q.sp,v:0,snow:!!d.snow},x,y,up3(x,y),q.h)}
       if(S3&&d.cv.fence){
         const [x,z,X,Z]=d.cv.fence;
         S3.market.fences.rect(d.x+x,d.y+z,d.x+X,d.y+Z,.68,up3,6/LOT_DRESS.z)
@@ -192,13 +193,13 @@ function drawLotGround(cam,V){
    before it clear of its door, else a bench and a tub of flowers by its front; a shop's (INNER) barrels, crates and sacks by its side or before it. Only where its
    culture's look has the kit (look.detail, with PX.BUILD_DETAIL on); a tile once given never given again. Drawn with the land under the
    buildings (drawLotGround), from its lot's seed (no Math.random); kept for the holding until its built lots change, never on the
-   lots (W3). LOT_DRESS: its numbers (flower: a plot's chance of flower rows by rank; clip: a human one's of a clipped hedge round it, the owner, 2026-12-24: "Yes add it"; tubChance: a flower tub by a bench in 3D)
+   lots (W3). LOT_DRESS: its numbers (flower: a plot's chance of flower rows by rank; clip: a human one's of a clipped hedge round it, the owner, 2026-12-24: "Yes add it"; other: another people's of their second yard, the owner, 2026-12-25; tubChance: a flower tub by a bench in 3D)
    and colours; by culture (B2, 2026-12-09: each in its own way, DRESS_ART): the Clans' (karn: kale in a dry-stone wall, else a log
    stack under a slate lean-to and cut blocks; blocks, logs, barrels and crates by a shop; a stone bench and a brazier; in the frost
    too, snow on them: karn.snow), the Horde's (ashgor: a tanning yard, hides stretched on their frames, meat drying, bones, else a pen of
    sharpened stakes; rolled hides, sacks and barrels; a fire ring and a skull pole) and the elves' (sylvan: a flower bed in a living
    hedge, else a young tree over herbs and a lantern; baskets, crates and jars; a moon lantern and a planter) */
-const LOT_DRESS={on:true,z:2,flower:[.25,.5,.6],clip:.35,tubChance:.6,
+const LOT_DRESS={on:true,z:2,flower:[.25,.5,.6],clip:.35,other:.35,tubChance:.6,
   soil:['#7a5836','#5e4228'],crop:['#4e7a2e','#76a444'],bloom:['#d8584a','#f0d050','#e898b8','#f4f0e4','#9a7ad8'],hedge:['#1e3c1a','#2c5224','#447a30','#68a044'],
   wood:['#c49a5e','#8e5c32','#5a3c22','#3a2a1a'],sack:['#dccaa0','#a8946a'],shade:'rgba(20,16,10,.3)',
   karn:{frost:true,stone:['#d4d6dc','#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],kale:['#2e5a4a','#4e8466','#86b890'],soil:['#5a4632','#43342a'],log:['#e0b87e','#a8784a','#6e4a2c','#46301e'],
@@ -232,7 +233,8 @@ function lotDress(t){
 function dressFooting(d){const z=LOT_DRESS.z,at=r=>({x:d.x+r.x,y:d.y+r.y,w:r.w,h:r.h});if(footView()!==3)return picFooting(d.cv.stand,z).map(at);
   const out=picFooting(d.cv.up,z).map(at);for(const p of d.cv.goods||[])out.push(...Market3D.footing(p.kind,d.x+p.x,d.y+p.z,d.lot+p.x*2,p.k??.74));
   for(const [k,x,y,s] of d.cv.plants||[])if(k==='bush')out.push({x:d.x+x-2*s,y:d.y+y-2*s,w:4*s,h:4*s});
-  {const q=d.cv.hedge;if(q){const x=d.x+q[0],y=d.y+q[1],X=d.x+q[2],Y=d.y+q[3];out.push({x:x-1,y:y-1,w:X-x+2,h:2},{x:x-1,y,w:2,h:Y-y},{x:X-1,y,w:2,h:Y-y})}}// (open to the front)
+  for(const [x,y,X,Y] of d.cv.rows||[])out.push(Y-y>X-x?{x:d.x+x-1,y:d.y+y,w:2,h:Y-y}:{x:d.x+x,y:d.y+y-1,w:X-x,h:2});
+  {const q=d.cv.tree;if(q)out.push({x:d.x+q.x-1,y:d.y+q.y-1,w:2,h:2})}
   const f=d.cv.fence;if(f){const x=d.x+f[0],y=d.y+f[1],X=d.x+f[2],Y=d.y+f[3];out.push({x,y,w:X-x,h:1},{x,y:Y-1,w:X-x,h:1},{x,y,w:1,h:Y-y},{x:X-1,y,w:1,h:Y-y})}
   return out}
 // (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
@@ -241,7 +243,7 @@ function lotQuiet(t,l){const had=Object.prototype.hasOwnProperty.call(l,'yaw'),y
 //  and twice more for the 3D view (world3d.js Stand3D): cv.lie what lies (the shadows, the soil, the earth, a hide pegged out), cv.up
 //  what stands (the rest). The picture itself as ever; cv.stand what stands in it, its goods and fence too: its footing (dressFooting))
 function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),st=mkcv(W,H),gl=lie.getContext('2d'),gu=up.getContext('2d'),gs=st.getContext('2d');let flat=false;
-  let goods=null,fence=null,hedge=null,plants=null;
+  let goods=null,fence=null,hedge=null,plants=null,rows=null,tree=null;
   const cv=mkc(W,H,g=>{
     const f=(c,a,b,w,hh)=>{rect(g,c,a,b,w||1,hh||1);rect(flat?gl:gu,c,a,b,w||1,hh||1);if(!flat)rect(gs,c,a,b,w||1,hh||1)};
     const sh=(a,b,w,hh)=>{for(const q of [g,gl]){q.fillStyle=LOT_DRESS.shade;q.fillRect(a,b,w,hh)}};
@@ -254,9 +256,13 @@ function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),st=mkcv(W,H),gl=lie
     };
     // (a plant, crops3d.js's kind, k its size, a its turn: the picture's own, painted by what this gives)
     f.plant=(kind,x,y,k=.62,a)=>{(plants??=[]).push([kind,x/LOT_DRESS.z,y/LOT_DRESS.z,k,a]);return ink};
+    // (a straight row of a kind's pieces, each 4 px at size 1, from x, y to X, Y (map px): a hedge, a dry-stone wall, stakes)
+    f.row=(kind,x,y,X,Y,k=.7)=>{const n=Math.max(1,Math.round(Math.hypot(X-x,Y-y)/(4*k))),t=Y-y>X-x?Math.PI/2:0;(rows??=[]).push([x,y,X,Y]);
+      for(let i=0;i<n;i++)(plants??=[]).push([kind,x+(X-x)*(i+.5)/n,y+(Y-y)*(i+.5)/n,k,t]);return [ink,shade]};
+    // (a tree of the forest's, trees3d.js's kind, h px tall)
+    f.tree=(sp,x,y,h)=>{tree={sp,x:x/LOT_DRESS.z,y:y/LOT_DRESS.z,h};return [ink,shade]};
     // (a clipped hedge along the box's back and sides, open to the front, in pieces crops3d.js stands)
-    f.hedge=(x0,y0,x1,y1)=>{hedge=[x0,y0,x1,y1];const k=.7,run=(a,b,X,Y,t)=>{const n=Math.ceil(Math.hypot(X-a,Y-b)/(4*k));for(let i=0;i<n;i++)(plants??=[]).push(['hedge',a+(X-a)*(i+.5)/n,b+(Y-b)*(i+.5)/n,k,t])};
-      run(x0-.8,y0,x1+.8,y0,0);run(x0,y0,x0,y1,Math.PI/2);run(x1,y0,x1,y1,Math.PI/2);return [ink,shade]};
+    f.hedge=(x0,y0,x1,y1)=>{hedge=[x0,y0,x1,y1];f.row('hedge',x0-.8,y0,x1+.8,y0);f.row('hedge',x0,y0,x0,y1);return f.row('hedge',x1,y0,x1,y1)};
     f.ink=ink;
     f.good=(kind,x,y,paint)=>{
       f.prop(kind,x+3.5,y+6);
@@ -265,7 +271,7 @@ function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),st=mkcv(W,H),gl=lie
     draw(f,sh,
       fn=>{const was=flat;flat=true;try{fn()}finally{flat=was}})
   });
-  cv.fence=fence;cv.hedge=hedge;cv.goods=goods;cv.plants=plants;cv.lie=lie;cv.up=up;cv.stand=st;return cv}
+  cv.fence=fence;cv.hedge=hedge;cv.goods=goods;cv.plants=plants;cv.rows=rows;cv.tree=tree;cv.lie=lie;cv.up=up;cv.stand=st;return cv}
 // (its picture, LOT_DRESS.z fine px a game px; s: the side its building stands on, -1 its left, 1 its right, 0 above it)
 function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;return dressTwo(W,H,(f,sh,lie)=>{
   if(P.kind==='goods'){// barrels, crates and sacks by its wall (or before it), each its shadow under it
@@ -313,13 +319,16 @@ const DRESS_HIDE=['P...HHH...P','.LLHHHHHLL.','..HHHHHHH..','..HHHHHHH..','..HHH
 const DRESS_ART={
   karn:{
     // a plot of kale in a dry-stone wall (its gap to the front); else a log stack under a slate lean-to, cut blocks before it
-    garden(f,sh,W,H,P,h,rank,C,lie){const x0=3,x1=W-4,y0=6,y1=H-5;
-      if(h(7,1)<LOT_DRESS.hedge){const n=Math.max(2,Math.floor((W-8)/5));f(C.slate[2],2,1,W-4,2);f(C.slate[0],2,3,W-4,2);f(C.slate[1],2,5,W-4,2);sh(2,7,W-4,2);
+    garden(f,sh,W,H,P,h,rank,C,lie){const f0=f,L=LOT_DRESS,x0=3,x1=W-4,y0=6,y1=H-5;
+      if(h(7,1)<L.other){const n=Math.max(2,Math.floor((W-8)/5)),bays=Math.round(W/32),bw=(W-4)/bays;
+        for(let i=0;i<bays;i++)[f,sh]=f0.prop(P.snow?'snowStack':'logStack',2+bw*(i+.5),14,bw/28);
+        f(C.slate[2],2,1,W-4,2);f(C.slate[0],2,3,W-4,2);f(C.slate[1],2,5,W-4,2);sh(2,7,W-4,2);
         f(C.log[3],3,7,1,17);f(C.log[3],W-4,7,1,17);
         for(let r=0;r<3;r++)for(let i=0;i<n-r;i++){const x=4+i*5+r*2.5|0,y=19-r*5;f(C.log[3],x,y,5,5);f(C.log[1],x+1,y+1,3,3);f(C.log[0],x+1,y+1,2,2)}sh(3,24,W-6,2);
-        for(let i=0,y=H-10;i<(H>40?3:1);i++,y-=8){const x=i%2?W-13:4;sh(x,y+7,10,2);f(C.stone[2],x,y+2,9,5);f(C.stone[0],x,y,9,2);f(C.stone[3],x+8,y+2,1,5);f(C.stone[1],x+1,y+2,7,1)}return}
+        for(let i=0,y=H-10;i<(H>40?3:1);i++,y-=8){const x=i%2?W-13:4;f0.prop('blocks',x+4.5,y+6);sh(x,y+7,10,2);f(C.stone[2],x,y+2,9,5);f(C.stone[0],x,y,9,2);f(C.stone[3],x+8,y+2,1,5);f(C.stone[1],x+1,y+2,7,1)}return}
       lie(()=>f(C.soil[1],x0,y0,x1-x0+1,y1-y0+1));for(let y=y0+2;y<y1-2;y+=5){lie(()=>f(C.soil[0],x0+1,y+3,x1-x0-1,1));for(let x=x0+2;x<x1-2;x+=3+(h(x,y)<.3?1:0)){const k=f.plant('kale',x+1.5,y+3,.5);k(C.kale[0],x,y,3,3);k(C.kale[1],x,y,2,2);if(h(y,x)<.5)k(C.kale[2],x,y,1,1)}}
       const wall=(a,b,w,hh)=>{f(C.stone[3],a,b,w,hh);for(let i=0;i<(w>hh?w:hh);i+=3){const q=h(a+i,b+i*7);f(C.stone[q<.4?1:2],w>hh?a+i:a,w>hh?b:b+i,w>hh?2:w,w>hh?hh-1:2)}f(C.stone[0],a,b,w,1);sh(a,b+hh,w,1)},mid=(x0+x1)>>1;
+      {const s=P.snow?'drystone:snow':'drystone',a=(x0-.5)/2,b=(x1+1.5)/2,c=(y0-.5)/2,d=(y1+3.5)/2,m=mid/2+.5;for(const q of [[a-1,c,b+1,c],[a,c,a,d],[b,c,b,d],[a-1,d,m-2.5,d],[m+2.5,d,b+1,d]])[f,sh]=f0.row(s,...q)}
       wall(x0-2,y0-4,x1-x0+5,4);wall(x0-2,y0,3,y1-y0+4);wall(x1,y0,3,y1-y0+4);wall(x0-2,y1+1,mid-x0-1,4);wall(mid+3,y1+1,x1-mid,4)},
     // cut blocks, logs, barrels and crates by a shop's wall (or before it)
     goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,4,(k,x,y)=>{
@@ -335,15 +344,17 @@ const DRESS_ART={
   ashgor:{
     // a tanning yard on trampled earth: hides pegged out to dry (a dark edge, its legs out to black pegs), meat drying on a rack, bones;
     // else a pen of sharpened stakes, hay in it, a skull post
-    garden(f,sh,W,H,P,h,rank,C,lie){const x0=3,x1=W-4,y0=5,y1=H-4;lie(()=>{for(let y=y0;y<y1;y++){const e=Math.max(0,4-Math.min(y-y0,y1-1-y))*2,a=e+Math.floor(h(1,y)*3),b=e+Math.floor(h(2,y)*3);f(C.earth[0],x0+a,y,x1-x0-a-b,1);if(h(3,y)<.5)f(C.earth[1],x0+a+Math.floor(h(4,y)*(x1-x0-a-b)),y,2,1)}});
-      if(h(7,1)<LOT_DRESS.hedge){f(C.hay[1],x0+5,y0+5,10,7);f(C.hay[0],x0+6,y0+5,8,5);
+    garden(f,sh,W,H,P,h,rank,C,lie){const f0=f,x0=3,x1=W-4,y0=5,y1=H-4;lie(()=>{for(let y=y0;y<y1;y++){const e=Math.max(0,4-Math.min(y-y0,y1-1-y))*2,a=e+Math.floor(h(1,y)*3),b=e+Math.floor(h(2,y)*3);f(C.earth[0],x0+a,y,x1-x0-a-b,1);if(h(3,y)<.5)f(C.earth[1],x0+a+Math.floor(h(4,y)*(x1-x0-a-b)),y,2,1)}});
+      if(h(7,1)<LOT_DRESS.other){const a=x0/2+.5,b=x1/2,c=y0/2,d=y1/2+1.5,m=(x0+x1)/4;
+        f0.row('stakes',a-.5,c,b+.5,c);f0.row('stakes',a,c,a,d);f0.row('stakes',b,c,b,d);f0.row('stakes',a-.5,d,m-2.2,d);f0.row('stakes',m+2.2,d,b+.5,d);
+        f0.prop('skullPost',x1-3,y1-3,.82);[f,sh]=f0.prop('haystack',x0+10,y0+9,.4);f(C.hay[1],x0+5,y0+5,10,7);f(C.hay[0],x0+6,y0+5,8,5);
         const stake=(a,b)=>{f(C.pole[1],a,b+1,2,7);f(C.pole[0],a,b+1,1,6);f(C.pole[2],a,b,1,1)};for(let a=x0;a<=x1-1;a+=3){stake(a,y0-4);if(Math.abs(a-(x0+x1)/2)>4)stake(a,y1-4)}
         for(let b=y0;b<y1-3;b+=3){stake(x0,b);stake(x1-1,b)}sh(x0,y1+4,x1-x0+1,1);
         const sx=x1-6;f(C.pole[1],sx+2,y1-14,2,12);sh(sx+2,y1-2,4,1);dressSkull(f,C,sx,y1-17);return}
       const hide=(a,b,c)=>lie(()=>{DRESS_HIDE.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;f(C.hide[3],a+x,b+y+1);f(ch==='H'?C.hide[c]:ch==='L'?C.hide[c+1]:C.black,a+x,b+y)}));for(let k=0;k<3;k++)f(C.hide[c+1],a+4+Math.floor(h(a+k,b)*4),b+2+Math.floor(h(b,a+k)*4),2,1)}),
-        rack=(a,b)=>{sh(a,b+12,11,1);f(C.pole[1],a,b,2,12);f(C.pole[1],a+9,b,2,12);f(C.pole[2],a,b,11,1);for(let x=a+3;x<a+9;x+=2){f(C.ox[1],x,b+1,1,5+(x%4?0:1));f(C.ox[0],x,b+1,1,2)}};
+        rack=(a,b)=>{const [f,sh]=f0.prop('meatRack',a+5.5,b+11,1);sh(a,b+12,11,1);f(C.pole[1],a,b,2,12);f(C.pole[1],a+9,b,2,12);f(C.pole[2],a,b,11,1);for(let x=a+3;x<a+9;x+=2){f(C.ox[1],x,b+1,1,5+(x%4?0:1));f(C.ox[0],x,b+1,1,2)}};
       if(H>40){hide(7,8,0);rack(10,26);hide(9,46,h(3,3)<.5?0:1)}else if(W>40){hide(7,10,0);rack(24,8);if(W>60)hide(42,12,1)}else{hide(6,10,h(3,3)<.5?0:1);rack(19,7)}
-      for(let i=0;i<4;i++)f(C.bone[h(i,9)<.5?0:1],x0+3+Math.floor(h(i,10)*(x1-x0-6)),y1-2-(i%2)*2,3,1)},
+      lie(()=>{for(let i=0;i<4;i++)f(C.bone[h(i,9)<.5?0:1],x0+3+Math.floor(h(i,10)*(x1-x0-6)),y1-2-(i%2)*2,3,1)})},
     // rolled hides, sacks and barrels by a shop's wall (or before it), a horned skull on them now and then
     goods(f,sh,W,H,P,h,rank,C){dressPile(W,H,P,h,3,(k,x,y)=>{
       if(k===0)f.good('hides',x,y,(f,sh)=>{sh(x,y+6,10,2);f(C.hide[2],x,y+1,9,5);f(C.hide[1],x,y+1,9,3);f(C.hide[0],x+1,y+1,7,1);f(C.hide[3],x+8,y+1,1,5);f(C.ox[1],x+3,y+1,1,5);f(C.ox[1],x+6,y+1,1,5)});
@@ -366,11 +377,12 @@ const DRESS_ART={
       f(C.ox[1],sx+2,H-22,4,6);f(C.ox[0],sx+2,H-22,4,2);f(C.black,sx+2,H-19,4,1)}},
   sylvan:{
     // a flower bed in a living hedge of round bushes, a path of pale stones to it; else a young tree over herbs, a lantern by it
-    garden(f,sh,W,H,P,h,rank,C,lie){const x0=4,x1=W-5,y0=7,y1=H-5;
+    garden(f,sh,W,H,P,h,rank,C,lie){const f0=f,x0=4,x1=W-5,y0=7,y1=H-5;
       const bush=(a,b,r)=>{const f2=f.plant('bush',a+r/2,b+r,r*.21);f2(C.leaf[0],a,b+1,r,r);f2(C.leaf[1],a,b,r,r-1);f2(C.leaf[2],a+1,b,r-2,r-2);f2(C.leaf[3],a+1,b,1,1);sh(a,b+r+1,r,1)},
-        lamp=(a,b)=>{const [f2,s2]=f.prop('moonLamp',a+2,b+12,.56);s2(a,b+12,4,1);f2(C.bark[1],a+1,b+3,2,9);f2(C.moon[2],a,b,4,4);f2(C.moon[1],a,b,3,3);f2(C.moon[0],a+1,b+1,1,1);f2(C.gold,a,b-1,4,1)};
-      if(P.dry||h(7,1)<LOT_DRESS.hedge){lie(()=>f(C.soil[1],x0,y1-10,x1-x0,9));for(let x=x0+1;x<x1-1;x+=2)if(h(x,3)>.2){f(C.leaf[2],x,y1-8+(x%3),1,2);if(h(x,4)<.3)f(C.bloom[0],x,y1-9+(x%3),1,1)}
-        const tx=(x0+x1)>>1,ty=H>40?y0+12:y0-2;sh(tx-6,ty+20,14,2);f(C.bark[2],tx,ty+9,3,11);f(C.bark[1],tx,ty+9,1,11);
+        lamp=(a,b)=>{const [f2,s2]=f0.prop('moonLamp',a+2,b+12,.56);s2(a,b+12,4,1);f2(C.bark[1],a+1,b+3,2,9);f2(C.moon[2],a,b,4,4);f2(C.moon[1],a,b,3,3);f2(C.moon[0],a+1,b+1,1,1);f2(C.gold,a,b-1,4,1)};
+      if(P.dry||h(7,1)<LOT_DRESS.other){lie(()=>f(C.soil[1],x0,y1-10,x1-x0,9));
+        const tx=(x0+x1)>>1,ty=H>40?y0+12:y0-2,herb=f.ink;for(let x=x0+1;x<x1-1;x+=2)if(h(x,3)>.2){if(x%4===1)f.plant('herb:'+(h(x,4)<.3?5:3),x+.5,y1-6+(x%3),.6);herb(C.leaf[2],x,y1-8+(x%3),1,2);if(h(x,4)<.3)herb(C.bloom[0],x,y1-9+(x%3),1,1)}
+        [f,sh]=f.tree(P.dry?'acacia':'apple',tx+1.5,ty+20,12);sh(tx-6,ty+20,14,2);f(C.bark[2],tx,ty+9,3,11);f(C.bark[1],tx,ty+9,1,11);
         for(const [a,b,r] of [[-7,2,9],[0,0,9],[-4,-4,9],[-2,5,8]]){f(C.leaf[1],tx+a,ty+b,r,r);f(C.leaf[2],tx+a+1,ty+b,r-3,r-3)}for(let i=0;i<6;i++)f(C.leaf[3],tx-5+Math.floor(h(i,5)*12),ty-3+Math.floor(h(i,6)*9),1,1);
         if(rank)for(let i=0;i<3;i++)f(C.fruit[i],tx-4+i*4,ty+4+(i%2)*3,1,1);lamp(P.s>0?x1-3:x0-1,y1-14);return}
       lie(()=>{f(C.soil[1],x0+1,y0+1,x1-x0-1,y1-y0-1);f(C.soil[0],x0+2,y0+2,x1-x0-3,y1-y0-3)});
