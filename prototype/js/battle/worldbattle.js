@@ -122,7 +122,7 @@ function worldGrid(x0,y0,W,H,s,env,ring=null){
     if(k===T_ROAD){T.kind[i]=TKIND.open;T.road[i]=1}else if(k!==T_FORD&&depthBand(dd)>=3)T.wet[i]=1;/* (no way for heavy men: terrain.js deepShy) */T.clim[i]=WM.climAt(tx,ty);if(shut.has(j))T.built[i]=1;
     if(WM.has(tx,ty)){T.lvl[i]=Math.max(0,Math.min(3,(WM.elev[j]-64)>>5));const edge=WM.edge[j];if(p.x%TILE<cs/s&&edge&4)T.wall[i]|=4;if(p.x%TILE>TILE-cs/s&&edge&1)T.wall[i]|=1;if(p.y%TILE<cs/s&&edge&8)T.wall[i]|=8;if(p.y%TILE>TILE-cs/s&&edge&2)T.wall[i]|=2}
   }
-  for(const box of (PATHS.footing?marchFootings:marchFootprints)(x0,y0,x0+W/s,y0+H/s)){
+  for(const box of marchBlocks(x0,y0,x0+W/s,y0+H/s)){
     for(let r=Math.max(0,Math.floor((box.y-y0)*s/cs));r<Math.min(R,Math.ceil((box.y+box.h-y0)*s/cs));r++)for(let c=Math.max(0,Math.floor((box.x-x0)*s/cs));c<Math.min(C,Math.ceil((box.x+box.w-x0)*s/cs));c++)T.built[r*C+c]=1;
   }
   return T}

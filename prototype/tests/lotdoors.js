@@ -88,7 +88,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
     {const r=t.worldBattleReach(s);D.sites=false;let old;try{old=t.worldBattleReach(s)}finally{D.sites=true}ok(r===old&&L.going.d===e,'its reach for all else (the site you left, forgotten as you go) is as before ('+Math.round(r)+' px)')}
     {const T0=t.Time.t;try{let m=false;for(let i=0;i<6;i++){t.Time.t+=D.wait/4;m=met()}D.sites=false;let old;try{old=met()}finally{D.sites=true}ok(m===old,'standing still there, no nearer: as before, where your army reaches its picture ('+(old?'met':'not met')+')')}finally{t.Time.t=T0}}
     D.sites=false;try{const q=t.marchMeetAt(s);ok(s.entry()===null&&Math.abs(q.x-s.x)<.01&&Math.abs(q.y-s.y)<.01,'LOT_DOOR.sites off: no entrance, walked to its point as before')}finally{D.sites=true}}
-   {const c=(t.W.sites||[]).find(s=>s instanceof t.Encampment);if(c)ok(c.entry()===null,'a travellers\' camp has none: walked among, its services on their badges');else info('no travellers\' camp in this world')}
+   {const c=(t.W.sites||[]).find(s=>s instanceof t.Encampment);if(c)ok(c.entry()===null,'a travellers\' camp has none: met at its ground\'s edge, its services on their badges');else info('no travellers\' camp in this world')}
   }finally{for(const [s,v] of seen)s.seen=v;L.going.d=null}}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

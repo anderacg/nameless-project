@@ -23,7 +23,7 @@ class LotDoors{
   static model(t,l,w){const v=footView();const own=v===3&&typeof Lots3D!=='undefined'&&Lots3D.own(t,l);
     if(own){const d=own==='stable'&&StableYard3D.fits(l)&&StableYard3D.door(l);return d&&d.nx===w[0]&&d.ny===w[1]?d:null}
     const s=lotSprite(t,l),N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),p=LotDoors.decal(m,w);if(!p)return null;
-    const q=k*N/m.cell,d=v===3?PX.MODEL_CAMERA.depth:1;return{x:l.x*TILE+N*(1-k)/2+p[0]*q,y:l.y*TILE+N*(1-k)+(m.cell-(m.cell-p[1])/d)*q}}
+    const r=footLay([{x:p[0],y:p[1],w:0,h:0}],l.x*TILE+N*(1-k)/2,l.y*TILE+N*(1-k),k*N/m.cell,m.cell,v)[0];return{x:r.x,y:r.y}}
   // (the middle of the side that looks the way w of the footing F: its box, the box b with none)
   static side(F,w,b){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const r of F){x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
     if(!(x1>x0)){x0=b.x0;y0=b.y0;x1=b.x1;y1=b.y1}return{x:(x0+x1)/2+w[0]*(x1-x0)/2,y:(y0+y1)/2+w[1]*(y1-y0)/2}}
@@ -57,7 +57,7 @@ class LotDoors{
      no ground to stand on at any side of it (it is met as before, where your army reaches its picture) */
   static site(s){const D=LOT_DOOR;if(!D.on||!D.sites)return null;const sp=siteSprite(s),v=footView();
     if(s._drS===sp&&s._drV===v&&s._drX===s.x&&s._drY===s.y)return s._dr;s._drS=sp;s._drV=v;s._drX=s.x;s._drY=s.y;
-    const F=siteFooting(s),p=s.door(),a=sitePicBox(s,sp),b={x0:Math.min(a[0],p.x),y0:Math.min(a[1],p.y),x1:Math.max(a[2],p.x),y1:Math.max(a[3],p.y)};
+    const F=siteOf(s).bodyFooting(),p=s.door(),a=sitePicBox(s,sp),b={x0:Math.min(a[0],p.x),y0:Math.min(a[1],p.y),x1:Math.max(a[2],p.x),y1:Math.max(a[3],p.y)};
     for(const r of F){b.x0=Math.min(b.x0,r.x);b.y0=Math.min(b.y0,r.y);b.x1=Math.max(b.x1,r.x+r.w);b.y1=Math.max(b.y1,r.y+r.h)}
     const pad=2*D.out+D.room+1,R=marchFootings(b.x0-pad,b.y0-pad,b.x1+pad,b.y1+pad).concat(F);
     if(!LotDoors.barred(p,[0,1],0,R)&&!LotDoors.barred(p,[1,0],0,R)&&LotDoors.land(p.x,p.y))return s._dr={x:p.x,y:p.y,nx:0,ny:1,own:true};

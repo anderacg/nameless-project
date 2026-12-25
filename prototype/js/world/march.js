@@ -251,7 +251,8 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // only its walls' feet; gap: px of plan a fence's run may leave between its posts and rails and have no gate in it; null: no faces.
 // view (footView): the 2D map's picture draws the dressing (px.D, free parts: a garden's fence, a shop's barrels), the 3D view not;
 // dk: the model's px a world px (its numbers here world px: a man's height, a step's; holdFooting's its picture's px at detail 1);
-// cuts: px up the 3D view's own models are cut at (footCut); strip: px deep a picture's foot (picFooting); foot: px up a holding's
+// cuts: px up the 3D view's own models are cut at (footCut); strip: px deep a picture's foot (picFooting); near: px from a site's
+// point its footing may lie (its own to say where it spreads further: Site footReach); foot: px up a holding's
 // walls' feet reach (holdFooting))
 // trunk: a tree's (the owner, 2026-12-22: "Make sure trees have small collision"; trunkHold): r, px from its foot no one's feet come
 // nearer (its trunk's half-width and a foot's: a battlefield's own trees keep 9 field px, the same in the map's fights), never its
@@ -265,15 +266,23 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // rock: a boulder's room its width's k (most px at most), back of it behind its picture's foot on the 2D map; log: its end
 // discs end px in from its ends; out: px past its chunk's edge a disc may lie and be found; ways: the ways out tried for a place
 // in one (trunkOff)
-const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2,
+const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2,near:96,
   trunk:{on:true,march:true,r:1.5,skin:.02,far:12,held:.5,turn:3,slip:.75,most:4,calm:2,pass:4.5,stand:.3,
-    rock:{k:.4,most:4.5,back:.4},log:{end:1},out:8,ways:8}};
+    rock:{k:.4,most:4.5,back:.4},log:{end:1},out:8,ways:8},
+  // free: what is drawn standing and blocks nothing, on purpose, each with why (Footings; tests/obstacles.js: a standing kind has
+  // a footing or is named here)
+  free:{ruin:'a ruined lot: its rubble lies low, stepped over',
+    rest:'a resting place: its graves are walked among (world/lineage.js)',
+    pitched:'a camp pitched for a night, a stay, a siege or at a gate: its own men sit and walk among its tents, and it is struck when they go',
+    encounter:'a road encounter\'s things and a carcass: there for the meeting, gone after it',
+    small:'stones, stumps, bushes, ferns, flowers, a field\'s crops and low rails: stepped over (the owner, 2026-12-22: "Some small items may be able to cross-over")'}};
 // (skip: parts by name left out, and nothing kept: holdFooting's own building; up: how much higher than its model the view draws its
-// foot: the 3D view's buildings, WORLD3D.tall low)
-function modelFooting(m,view=2,dk=1,skip=null,up=1){const K=skip?'_ftx':view===3?'_ft3':'_ft';
+// foot: the 3D view's buildings, WORLD3D.tall low; roofs: its roofs' faces read as its walls are, for what is all roof down to the
+// ground: a tepee, a hut of boughs (picModelFooting))
+function modelFooting(m,view=2,dk=1,skip=null,up=1,roofs=false){const K=skip?'_ftx':(view===3?'_ft3':'_ft')+(roofs?'r':'');
   if(!skip&&m[K]!==undefined)return m[K];const F=m.px&&m.px.F,N=m.cell;if(!F||!N)return m[K]=null;const off=modelOffset(m);if(!off)return m[K]=null;const [ex,ey]=off;
   const parts=new Map();for(const f of view===3?F:F.concat(m.px.D||[])){if(!f.P||!f.P.length)continue;const k=(f.free?'~':'')+(f.part||'');let p=parts.get(k);if(!p)parts.set(k,p={z:Infinity,top:-Infinity,flat:!!f.flat,gate:false,shut:false,fs:[]});
-    if(f.cls!=='wall')p.shut=true;if(f.cls==='roof'||f.cls==='lip')continue;for(const q of f.P){if(q[2]<p.z)p.z=q[2];if(q[2]>p.top)p.top=q[2]}if(f.dec&&f.dec.some(d=>MARCH_FOOT.gate.test(d.kind)))p.gate=true;p.fs.push(f)}
+    if(f.cls!=='wall')p.shut=true;if(f.cls==='roof'&&!roofs||f.cls==='lip')continue;for(const q of f.P){if(q[2]<p.z)p.z=q[2];if(q[2]>p.top)p.top=q[2]}if(f.dec&&f.dec.some(d=>MARCH_FOOT.gate.test(d.kind)))p.gate=true;p.fs.push(f)}
   const mask=new Uint8Array(N*N),fill=pts=>{let y0=Infinity,y1=-Infinity,x0=Infinity,x1=-Infinity;for(const q of pts){if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0]}
     // (a sliver no pixel's middle falls in (a post, a rail, a wall's foot: the ground's depth is halved on the screen) takes the
     // pixels it touches)
@@ -383,19 +392,46 @@ function lotFooting(t,l){const s=lotSprite(t,l),X=l.x*TILE,Y=l.y*TILE,hold=l.k==
 // else as siteSprite makes it (its snow aside: the same shape); a resting place has none: its graves are walked among, world/lineage.js)
 function siteModel(s,d=1){const sp=siteSprite(s);if(sp.mk)return sp.mk(d);const c=climAt(s.x,s.y),k=s instanceof BanditCamp?'bandit':SITE_KIND[s.type]?s.type:null;
   return k?PX.clusterModel({kind:SITE_KIND[k],seed:s.seed*131+7,env:c,snow:0,detail:d}):PX.buildingModel({type:s.type,seed:s.seed,env:c,snow:0,glow:c==='desert'?'#e8c040':'#7fd8e8',detail:d})}
-function siteFooting(s){if(typeof s.footing==='function')return s.footing();const sp=siteSprite(s),v=footView(),K=v===3?'_ft3':'_ft';
-  if(!sp[K]){const m=siteModel(s,v===3?2:1);sp[K]={f:modelFooting(m,v,m.cell/sp.width/siteK(s))||[],n:m.cell}}const k=siteK(s),F=sp[K];return footLay(F.f,s.x-sp.ax*k,s.y+8-sp.ay*k,k*sp.width/F.n,F.n,v)}
-// (every footing in the box x0..x1, y0..y1, world px: the lots standing there (not ruins, fields nor pastures), their dressing on the
-// map (gfx/structures.js dressFooting), the sites you know of)
-const marchFootings=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.st!=='ruined'&&l.k!=='field'&&l.k!=='pasture'&&l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0).flatMap(l=>lotFooting(t,l)))
-  .concat(TOWNS.flatMap(t=>t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600?lotDress(t).filter(d=>d.x<x1&&d.y<y1&&d.x+d.w>x0&&d.y+d.h>y0).flatMap(dressFooting):[]))
-  .concat((W.sites||[]).filter(s=>s.type!=='rest'&&s.known&&s.known()&&s.x>x0-96&&s.x<x1+96&&s.y>y0-96&&s.y<y1+96).flatMap(siteFooting));
-// (what those footings are made of, in the box: each lot there, its state and its picture (structures.js lotSprite, the same one
-// till it changes: its stage, level, walls, facing, a ruin), each site near, its picture while you know it; a grid made over them
-// is stale when any differs (MarchGround fresh: a building raised, finished or burnt, a site found, change no world version))
-function marchBlocksSig(x0,y0,x1,y1){const out=[footView()];
-  for(const t of TOWNS)for(const l of t.lots||[])if(l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0)out.push(l,l.st,l.st==='ruined'||l.k==='field'||l.k==='pasture'?null:lotSprite(t,l));
-  for(const s of W.sites||[])if(s.x>x0-96&&s.x<x1+96&&s.y>y0-96&&s.y<y1+96)out.push(s,s.known&&s.known()?siteSprite(s):null);return out}
+// (a standing picture's footing where the map stands it, its corner at (X, Y), k world px a px: its model's (mk(detail): its own,
+// gfx/structures.js siteCanvas mk), read once a view and kept on the picture; no model: its picture's foot (picFooting). A site's,
+// a lair's outwork's, a camp's tent's and piece's). A model with no wall to read (a tepee, a hut of boughs: cloth or thatch to the
+// ground) is read by its roofs
+function picModelFooting(sp,mk,X,Y,k=1){if(!mk)return picFooting(sp).map(r=>({x:X+r.x*k,y:Y+r.y*k,w:r.w*k,h:r.h*k}));const v=footView(),K=v===3?'_ft3':'_ft';
+  if(!sp[K]){const m=mk(v===3?2:1),dk=m.cell/sp.width/k,f=modelFooting(m,v,dk)||[];sp[K]={f:f.length?f:modelFooting(m,v,dk,null,1,true)||[],n:m.cell}}const F=sp[K];return footLay(F.f,X,Y,k*sp.width/F.n,F.n,v)}
+// (a site's footing: its own to say, world/sites.js Site footing; plain data too)
+const siteFooting=s=>siteOf(s).footing();
+/* what stands on the map, one list (the owner, 2026-12-25: "Recheck all obstacles of buildings and object. Make sure all using the
+   same framework"): each kind of standing thing registered once by whoever keeps it,
+     Footings.add({name, boxes(x0, y0, x1, y1), sig(x0, y0, x1, y1, out)})
+   - boxes: its footings in the box, world px rects {x, y, w, h};
+   - sig: what they are made of, pushed on out: a grid made over them is stale when any differs (MarchGround fresh: a building
+     raised, finished or burnt, a site found, a camp moved, change no world version).
+   The marching army's ground (MarchGround), a map fight's field (battle/worldbattle.js) and a door's way out (lotdoors.js) read
+   this one list. A footing is never typed in: it is read off its model's faces (modelFooting, laid by footLay), off a model of
+   the 3D view's own cut at a man's height (footCut), or off a picture's foot where no model is had (picFooting); what has sizes
+   of its own keeps them in its tunables table (OUTPOST.foot, LOT_DRESS.foot). What is drawn standing and blocks nothing is
+   named in MARCH_FOOT.free with why. (Trees, boulders and logs are discs, not boxes: world/ground.js solidDiscs; tiles: map.js.) */
+const Footings={kinds:[],
+  add(k){if(this.kinds.some(o=>o.name===k.name))throw new Error('Two footing kinds called '+k.name);this.kinds.push(k);return k},
+  in(x0,y0,x1,y1){return this.kinds.flatMap(k=>k.boxes(x0,y0,x1,y1))},
+  sig(x0,y0,x1,y1){const out=[footView()];for(const k of this.kinds)k.sig(x0,y0,x1,y1,out);return out}};
+// (the lots standing: not a ruin (MARCH_FOOT.free); a farm's and a pasture's steading as any building's: the owner, 2026-12-25, their
+// barns were walked through)
+const lotStands=l=>l.st!=='ruined',lotIn=(l,x0,y0,x1,y1)=>l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0;
+// (its picture (structures.js lotSprite, the same one till it changes: its stage, level, walls, facing) and, in the 3D view, the
+// model of the view's own that stands for it (buildings3d.js Lots3D own: none while it is being built))
+Footings.add({name:'lots',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>lotStands(l)&&lotIn(l,x0,y0,x1,y1)).flatMap(l=>lotFooting(t,l))),
+  sig(x0,y0,x1,y1,out){const own=out[0]===3&&typeof Lots3D!=='undefined';for(const t of TOWNS)for(const l of t.lots||[])if(lotIn(l,x0,y0,x1,y1))out.push(l,l.st,lotStands(l)?lotSprite(t,l):null,own?Lots3D.own(t,l):null)}});
+// (their dressing on the map: gfx/structures.js dressFooting; laid with its lots, their sig its own)
+Footings.add({name:'dressing',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600?lotDress(t).filter(d=>d.x<x1&&d.y<y1&&d.x+d.w>x0&&d.y+d.h>y0).flatMap(dressFooting):[]),sig(){}});
+// (the sites you know of, each its own footing and what it is made of: world/sites.js Site footing, footSig)
+const siteNear=(s,x0,y0,x1,y1)=>{const r=siteOf(s).footReach();return s.x>x0-r&&s.x<x1+r&&s.y>y0-r&&s.y<y1+r};
+Footings.add({name:'sites',boxes:(x0,y0,x1,y1)=>(W.sites||[]).filter(s=>s.known&&s.known()&&siteNear(s,x0,y0,x1,y1)).flatMap(siteFooting),
+  sig(x0,y0,x1,y1,out){for(const s of W.sites||[])if(siteNear(s,x0,y0,x1,y1))siteOf(s).footSig(out)}});
+// (every footing in the box x0..x1, y0..y1, world px; what they are made of; and the blocks a grid is laid with: PATHS.footing off,
+// the lots' pictures' feet alone, as before)
+const marchFootings=(x0,y0,x1,y1)=>Footings.in(x0,y0,x1,y1),marchBlocksSig=(x0,y0,x1,y1)=>Footings.sig(x0,y0,x1,y1),
+  marchBlocks=(x0,y0,x1,y1)=>(PATHS.footing?marchFootings:marchFootprints)(x0,y0,x1,y1);
 // (a slid step, route.js routeSlide's: reused)
 const MARCH_SLIDE=[0,0];
 /* among the trees (MARCH_FOOT.trunk): the map's trees are solid at their trunks in a fight on the map (worldbattle.js
@@ -455,7 +491,7 @@ class MarchGround{
     const r=marchOuter(o),chunk=MARCH_MOVE.chunk,cs=MARCH_MOVE.cell,fly=o.mapKind==='monster'&&MONSTERS[o.id]?.mythic?.fly;this.fly=!!fly;this.owner=o;const over=this.over=MarchGround.over(o);// (your band climbs a cliff, or flies over the rock: map.js rockOk)
     this.x=Math.max(0,Math.floor((Math.min(o.x-r,...units.map(u=>u.x))-pad)/chunk)*chunk);this.y=Math.max(0,Math.floor((Math.min(o.y-r,...units.map(u=>u.y))-pad)/chunk)*chunk);
     const x1=Math.min(MW*TILE,Math.ceil((Math.max(o.x+r,...units.map(u=>u.x))+pad)/chunk)*chunk),y1=Math.min(MH*TILE,Math.ceil((Math.max(o.y+r,...units.map(u=>u.y))+pad)/chunk)*chunk);
-    const g=this.grid=routeGrid(Math.max(1,Math.ceil((x1-this.x)/cs)),Math.max(1,Math.ceil((y1-this.y)/cs)),cs);this.version=WAYV;this.x1=x1;this.y1=y1;this.sig=marchBlocksSig(this.x,this.y,x1,y1);this.blocks=(PATHS.footing?marchFootings:marchFootprints)(this.x,this.y,x1,y1).filter(b=>b.x<x1&&b.y<y1&&b.x+b.w>this.x&&b.y+b.h>this.y);
+    const g=this.grid=routeGrid(Math.max(1,Math.ceil((x1-this.x)/cs)),Math.max(1,Math.ceil((y1-this.y)/cs)),cs);this.version=WAYV;this.x1=x1;this.y1=y1;this.sig=marchBlocksSig(this.x,this.y,x1,y1);this.blocks=marchBlocks(this.x,this.y,x1,y1).filter(b=>b.x<x1&&b.y<y1&&b.x+b.w>this.x&&b.y+b.h>this.y);
     // (a ferry's way over the water: the cells within cs of its line; PATHS.clear, two cs, so a body has its room on it)
     const fw=cs*(PATHS.clear?2:1),ferries=WM.crossings.filter((c,i)=>c.kind==='ferry'&&!WM.graph?.closed[i]).map(c=>{const [x,y]=wayCentre(c.i),[tx,ty]=wayCentre(c.j);return{x,y,tx,ty}}).filter(f=>Math.max(f.x,f.tx)>=this.x-fw&&Math.min(f.x,f.tx)<=x1+fw&&Math.max(f.y,f.ty)>=this.y-fw&&Math.min(f.y,f.ty)<=y1+fw);
     // (the cells a building's footing reaches into: each block laid on the grid once, its cells those whose box it overlaps)

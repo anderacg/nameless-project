@@ -26,6 +26,12 @@ const OUTPOST={on:true,guards:[0,3,6,10],hold:4,r:44,renown:4,thanks:6,regrow:1,
   // its men drawn top[lv] of its model's height up (its platform), its ladder ladder cells wide on the side away from your army (a world battle's man needs more than one: terrain.js routeBody); look: s between
   // its archers' looks for a foe up on its top (then they fall back from the ladder)
   tower:{rise:[0,0,2,3],perch:[0,0,2,4],top:[0,0,.26,.3],ladder:3,look:.5},
+  // foot: what stands in the way at one (world/outposts.js Outpost footing), px from its point: plinth: its flag's stepped plinth
+  // [x, y, w, h] (its picture's: outpostSprite); tower: its tower's foot, w and d of its model's side wide and deep, its back that
+  // much of its side up from base px under the point, the model gap px left of the pole; yard: what the 3D view stands round its
+  // tower (gfx/outposts3d.js place, which reads these), from the tower's middle: its two stake fences (side: one either side, x px
+  // out), z px behind, each w by d; from level lv a stone shelter
+  foot:{plinth:[-8,2,16,6],tower:{w:.5,d:.3,back:.45,base:10,gap:5},yard:{fence:{x:9.2,z:-10.2,w:12.4,d:1.1},shelter:{lv:3,x:-16,z:-1,w:8,d:6}}},
   // land: the land a held one claims round it for its realm (world/territory.js, as a holding's reach: travel cost from its tile),
   // reach[lv] by its level (one fewer while its tower lies broken); its tiles its realm's nearest holding's
   land:{reach:[0,5,7,9]},
