@@ -1427,7 +1427,15 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'f81dde90',W6:'d5a22a0a',W7:'afba66ee',W8:'411ea1d0',B2:'dc9e2099'};
+const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'f81dde90',W6:'40d0549c',W7:'afba66ee',W8:'411ea1d0',B2:'dc9e2099'};
+// (W6 re-recorded 2026-12-25, on purpose, the owner's "Make sure building's props are maych with the building theme, like military
+//  barrack should have different theme": what the map draws by a building follows its trade (gfx/structures.js LOT_DRESS.theme,
+//  lotTrade, dressTrade): a barracks and a stable, houses' lots, lose their flower garden or bench for piled pikes, shields and a
+//  chest, or hay and a trough (nothing where no tile by their side is free, and a tile so freed may take a neighbour's garden); a
+//  smithy's pile is coal and iron, a brewery's casks, a granary's sacks. So the pictures by those buildings differ where W6 looks:
+//  the first two spots, by day and night (eb66c3a2 037b83da 86b9f758 41e3fd9d to a3cd77e2 7b8098a3 95b2274f 4cd74341); the third
+//  (0f7c7055 1f35c463) holds. Measured: with LOT_DRESS.theme {} this suite holds, 16 of 16 (W6 d5a22a0a, all six spots). Draw-side
+//  only: W1-W5, W7, W8, B2 and the sums hold. Was W6 d5a22a0a)
 // (W7, W8 re-recorded 2026-12-25, on purpose, the owner's "Yes, bring the single walkers onto the same list": whoever walks alone
 //  within FOOT_WALK.near (640) px of you goes round what stands on the one list of footings (world/footgrid.js FootWalk, asked by
 //  world.js walk; a holding's people by streets that cost more where a thing stands, townfolk.js TownWalk), so in W8's 600 frames
