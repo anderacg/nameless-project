@@ -200,6 +200,12 @@ function drawLotGround(cam,V){
    sharpened stakes; rolled hides, sacks and barrels; a fire ring and a skull pole) and the elves' (sylvan: a flower bed in a living
    hedge, else a young tree over herbs and a lantern; baskets, crates and jars; a moon lantern and a planter) */
 const LOT_DRESS={on:true,z:2,foot:{bush:2,row:1,tree:1,fence:1},flower:[.25,.5,.6],clip:.35,other:.35,tubChance:.6,
+  // what stands by a building for its trade (the owner, 2026-12-25: "Make sure building's props are maych with the building theme,
+  // like military barrack should have different theme"): of, its pile's things in order (DRESS_GOOD; gfx/trade3d.js in 3D); mix,
+  // begun anywhere in it by the lot's seed. A barracks ('recruit') and a stable are houses' lots (HoldSpots.assign); the rest estates'
+  theme:{recruit:{of:['shields','chest','pikes','shields']},stable:{of:['bale','trough','sack','bale']},
+    smithy:{of:['coal','ingots','barrel','coal'],mix:true},brewery:{of:['barrel','barrel','crate','barrel'],mix:true},granary:{of:['sack','sack','crate','sack'],mix:true}},
+  iron:['#b9bec8','#7d828c','#4a4e58'],coal:['#4a4448','#2a2628','#161416'],hay:['#ecd27a','#d0a644','#a07a2c'],shield:['#a23a30','#2f5a8a'],water:'#4f7f96',
   soil:['#7a5836','#5e4228'],crop:['#4e7a2e','#76a444'],bloom:['#d8584a','#f0d050','#e898b8','#f4f0e4','#9a7ad8'],hedge:['#1e3c1a','#2c5224','#447a30','#68a044'],
   wood:['#c49a5e','#8e5c32','#5a3c22','#3a2a1a'],sack:['#dccaa0','#a8946a'],shade:'rgba(20,16,10,.3)',
   karn:{frost:true,stone:['#d4d6dc','#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],kale:['#2e5a4a','#4e8466','#86b890'],soil:['#5a4632','#43342a'],log:['#e0b87e','#a8784a','#6e4a2c','#46301e'],
@@ -210,21 +216,29 @@ const LOT_DRESS={on:true,z:2,foot:{bush:2,row:1,tree:1,fence:1},flower:[.25,.5,.
   sylvan:{leaf:['#24563a','#3a7e52','#62ac70','#9cd486'],bloom:['#c6aaf2','#f6f0ff','#f2d064','#ec9ccc','#9070d0'],soil:['#6a5236','#54402a'],bark:['#b49c7c','#7c6852','#5a4a3c'],
     moon:['#fbf6ff','#c6aaf2','#9070d0'],gold:'#e8b840',path:['#e6e2d2','#b8b2a0'],wicker:['#e0b868','#b4843e','#7e5a2c'],fruit:['#e05a48','#f0c040','#8cc850'],jar:['#f0e6d4','#c8b89c']}};
 const DRESSED=new WeakMap();
+// (a lot's trade, where LOT_DRESS.theme has things for it: an estate's own kind; a house's where it is its holding's barracks
+//  ('recruit') or its stable, HoldSpots.assign; else none)
+const lotTrade=(t,l)=>{const A=l.k==='house'&&typeof HoldSpots!=='undefined'?HoldSpots.assign(t):{},k=l.k!=='house'?l.k:l===A.recruit?'recruit':l===A.stable?'stable':null;
+  return LOT_DRESS.theme[k]?k:null};
 function lotDress(t){
-  const L=LOT_DRESS,lots=t.lots||[],key=lots.map(l=>l.st==='built'?l.id:'').join();const was=DRESSED.get(t);if(was&&was.key===key)return was.list;
+  const L=LOT_DRESS,lots=t.lots||[],key=lots.map(l=>l.st==='built'?l.id:'').join()+'|'+t.kind+'|'+(t.wall||'');const was=DRESSED.get(t);if(was&&was.key===key)return was.list;
   const cu=holdingCulture(t),list=[],look=PX.MODEL_LOOK[cu];DRESSED.set(t,{key,list});if(!L.on||!PX.BUILD_DETAIL.on||!look||!look.detail)return list;
   const taken=new Set(),rank=LOT_RANK[t.kind]|0,art=DRESS_ART[cu]?cu:null,frost=art&&L[art].frost;
   const free=(x,y)=>{if(taken.has(y*MW+x)||occAt(x,y)!==0)return false;const g=tAt(x,y);if(g!==T_OPEN&&g!==T_HILL)return false;const X=x*TILE,Y=y*TILE;
     if(!frost&&climAt(X+8,Y+8)==='frost'||WorldGround.stream(X,Y,X+15,Y+15))return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
   for(const l of lots){if(l.st!=='built'||!l.type||(l.k!=='house'&&!INNER.includes(l.k)))continue;const h=(i,k)=>hash(l.seed%100003,i,k),fy=l.y+l.n-1,
       sides=h(1,1)<.5?[l.x-1,l.x+l.n]:[l.x+l.n,l.x-1],at=(kind,x,y,w,hh,s)=>({kind,x,y,w,h:hh,s});let P=null;
+    const th=lotTrade(t,l);
     if(l.k!=='house'){for(const x of sides)if(!P&&free(x,fy))P=at('goods',x,fy,1,1,x>l.x?1:-1);
       for(const x of h(8,1)<.5?[l.x,l.x+l.n-1]:[l.x+l.n-1,l.x])if(!P&&free(x,fy+1))P=at('goods',x,fy+1,1,1,0)}
+    // (a barracks, a stable: no garden nor bench, its trade's things by its side)
+    else if(th){for(const x of sides)if(!P&&free(x,fy))P=at('goods',x,fy,1,1,x>l.x?1:-1)}
     else{for(const x of sides)if(!P&&free(x,fy)&&free(x,fy-1))P=at('garden',x,fy-1,1,2);
       if(!P&&Array.from({length:l.n},(_,i)=>l.x+i).every(x=>free(x,l.y-1)))P=at('garden',l.x,l.y-1,l.n,1);
       if(!P&&l.n>1){const m=lotQuiet(t,l),dt=m.door?l.x+Math.floor(m.door.x*l.n/m.cell):-1;for(let x=l.x;x<l.x+l.n;x++)if(!P&&m.door&&x!==dt&&free(x,fy+1))P=at('garden',x,fy+1,1,1)}// (before it, clear of its door)
       for(const x of sides)if(!P&&free(x,fy))P=at('bench',x,fy,1,1,x>l.x?1:-1)}
     if(!P)continue;for(let y=P.y;y<P.y+P.h;y++)for(let x=P.x;x<P.x+P.w;x++)taken.add(y*MW+x);
+    if(P.kind==='goods'&&th)P.theme=th;
     if(art)P.snow=climAt(P.x*TILE+8,P.y*TILE+8)==='frost';P.dry=climAt(P.x*TILE+8,P.y*TILE+8)==='desert';// (dry: no hedge, the owner, 2026-12-13)
     list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:art?dressArt(art,P,h,rank):dressPic(P,h,rank),lot:l.id}))}
   return list}
@@ -275,6 +289,7 @@ function dressTwo(W,H,draw){const lie=mkcv(W,H),up=mkcv(W,H),st=mkcv(W,H),gl=lie
   cv.fence=fence;cv.hedge=hedge;cv.goods=goods;cv.plants=plants;cv.rows=rows;cv.tree=tree;cv.lie=lie;cv.up=up;cv.stand=st;return cv}
 // (its picture, LOT_DRESS.z fine px a game px; s: the side its building stands on, -1 its left, 1 its right, 0 above it)
 function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;return dressTwo(W,H,(f,sh,lie)=>{
+  if(P.theme)return dressTrade(f,W,H,P,h);
   if(P.kind==='goods'){// barrels, crates and sacks by its wall (or before it), each its shadow under it
     const kinds=['barrel','crate','barrel','sack','crate'],n=3+Math.floor(h(2,1)*2),x0=P.s>0?3:P.s<0?W-11:W/2-7;
     for(let i=0;i<n;i++){const k=kinds[(i+Math.floor(h(3,i)*5))%5],bx=x0+(i%2?(P.s<0?-7:7):0),by=(P.s?H-12:12)-Math.floor(i/2)*7+(i%2?(P.s?-3:3):0);
@@ -305,7 +320,7 @@ function dressPic(P,h,rank){const L=LOT_DRESS,z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;re
 // (a culture's own dressing picture, as dressPic: DRESS_ART[culture][kind](f, sh, W, H, P, h, rank, C its colours); in the frost
 // (P.snow) its colours with its snow's (C.snow: the beds' soil, the walls', blocks' and roofs' tops white))
 function dressArt(cu,P,h,rank){const L=LOT_DRESS,C=P.snow&&L[cu].snow?Object.assign({},L[cu],L[cu].snow):L[cu],z=L.z,W=P.w*TILE*z,H=P.h*TILE*z;
-  return dressTwo(W,H,(f,sh,lie)=>DRESS_ART[cu][P.kind](f,sh,W,H,P,h,rank,C,lie))}
+  return dressTwo(W,H,(f,sh,lie)=>P.theme?dressTrade(f,W,H,P,h):DRESS_ART[cu][P.kind](f,sh,W,H,P,h,rank,C,lie))}
 // (the shared pieces, fine px, each its shadow under it: a barrel, a crate and a sack, LOT_DRESS.wood and sack)
 const dressBarrel=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,9,2);f(L.wood[1],x,y+1,7,6);f(L.wood[0],x+1,y,5,2);f(L.wood[3],x,y+2,7,1);f(L.wood[3],x,y+5,7,1);f(L.wood[2],x+5,y+1,1,6)},
   dressCrate=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,9,2);f(L.wood[2],x,y,7,7);f(L.wood[0],x+1,y+1,5,5);f(L.wood[1],x+1,y+3,5,1);f(L.wood[1],x+3,y+1,1,5)},
@@ -315,6 +330,20 @@ const dressBarrel=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,9,2);f(L.wood[1],x,y
     for(let i=0;i<n;i++)put((i+Math.floor(h(3,i)*kinds))%kinds,x0+(i%2?(P.s<0?-8:8):0),(P.s?H-12:12)-Math.floor(i/2)*7+(i%2?(P.s?-3:3):0),i)},
   // (a horned skull, its top left at x, y)
   dressSkull=(f,C,x,y)=>{f(C.bone[0],x,y,6,3);f(C.bone[1],x+1,y+2,4,2);f(C.black,x+1,y+1,1,1);f(C.black,x+4,y+1,1,1);f(C.bone[0],x-1,y-2,1,2);f(C.bone[0],x+6,y-2,1,2)};
+// (a trade's own things, as the shared pieces: three pikes piled, two round shields leaning, an iron-bound chest; a heap of coal,
+//  iron bars stacked; a bale of hay, a water trough)
+const dressPikes=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,9,2);for(let i=0;i<16;i++){const a=Math.round(i/3);f(L.wood[1],x+a,y+6-i,1,1);f(L.wood[2],x+6-a,y+6-i,1,1)}
+    for(let i=0;i<17;i++)f(L.wood[0],x+3,y+7-i,1,1);for(const [a,b] of [[5,-11],[1,-11],[3,-12]])f(L.iron[0],x+a,y+b,1,2);f(L.sack[1],x+2,y-3,3,1)},
+  dressShields=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,11,2);L.shield.forEach((c,i)=>{const a=x+i*4;f(L.iron[2],a+1,y+1,3,6);f(L.iron[2],a,y+2,5,4);f(c,a+1,y+2,3,4);f(L.iron[0],a+2,y+3,1,2)})},
+  dressChest=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,10,2);f(L.wood[2],x,y+2,8,5);f(L.wood[1],x,y+1,8,2);f(L.wood[0],x+1,y+1,6,1);f(L.iron[2],x+1,y+1,1,6);f(L.iron[2],x+6,y+1,1,6);f(L.iron[0],x+3,y+3,2,2)},
+  dressCoal=(f,sh,x,y)=>{const C=LOT_DRESS.coal;sh(x-1,y+7,10,1);f(C[1],x,y+4,8,3);f(C[1],x+1,y+2,6,2);f(C[2],x+2,y+1,4,1);f(C[2],x+5,y+3,3,4);f(C[0],x+2,y+2,2,1);f(C[0],x+1,y+4,1,1);f(C[0],x+4,y+5,1,1)},
+  dressIngots=(f,sh,x,y)=>{const I=LOT_DRESS.iron;sh(x-1,y+7,11,1);for(const [a,b] of [[0,5],[3,5],[6,5],[1,3],[4,3]]){f(I[1],x+a,y+b,3,2);f(I[0],x+a,y+b,2,1);f(I[2],x+a+2,y+b+1,1,1)}},
+  dressBale=(f,sh,x,y)=>{const L=LOT_DRESS,Y=L.hay;sh(x-1,y+7,10,2);f(Y[1],x,y+1,8,6);f(Y[0],x,y+1,8,2);f(Y[2],x+7,y+2,1,5);f(Y[2],x+1,y+5,5,1);f(L.wood[2],x+2,y+1,1,6);f(L.wood[2],x+5,y+1,1,6)},
+  dressTrough=(f,sh,x,y)=>{const L=LOT_DRESS;sh(x-1,y+7,11,2);f(L.wood[2],x,y+3,9,4);f(L.wood[1],x,y+2,9,2);f(L.water,x+1,y+2,7,1);f(L.wood[3],x,y+6,1,2);f(L.wood[3],x+8,y+6,1,2)};
+const DRESS_GOOD={barrel:dressBarrel,crate:dressCrate,sack:dressSack,pikes:dressPikes,shields:dressShields,chest:dressChest,coal:dressCoal,ingots:dressIngots,bale:dressBale,trough:dressTrough};
+// (a trade's pile, P.theme of LOT_DRESS.theme: its things in their order, the tall one first where it stands before its building)
+const dressTrade=(f,W,H,P,h)=>{const T=LOT_DRESS.theme[P.theme],n=T.of.length,o=T.mix?Math.floor(h(3,1)*n):P.s?0:2;
+  dressPile(W,H,P,h,n,(k,x,y,i)=>{const kind=T.of[(i+o)%n];f.good(kind,x,y,DRESS_GOOD[kind])})};
 // (a hide pegged out to dry, fine px: H its body, L its legs, P the pegs)
 const DRESS_HIDE=['P...HHH...P','.LLHHHHHLL.','..HHHHHHH..','..HHHHHHH..','..HHHHHHH..','.LLHHHHHLL.','P...HHH...P'];
 const DRESS_ART={

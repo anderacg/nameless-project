@@ -209,6 +209,11 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   strips, bones) on a patch of bare earth, else a stake pen with hay and a skull post; rolled hides, sacks and a skull by the
   shops; a fire ring, a log and a skull pole. The elves' flower bed in a living hedge with a pale path, else a young tree, herbs and
   a lantern; baskets and jars by the shops; a moon lantern and a planter.
+- **By trade** (2026-12-25, the owner: "Make sure building's props are maych with the building theme, like military barrack
+  should have different theme"; `LOT_DRESS.theme`, `lotTrade`, `dressTrade`, `DRESS_GOOD`; in 3D `gfx/trade3d.js`): a barracks
+  and a stable are houses' lots (`HoldSpots.assign`) but get no garden nor bench: by a barracks' side piled pikes, shields and an
+  arms chest, by a stable's hay, a trough and a sack. A smithy's pile is coal, iron bars and a barrel, a brewery's casks, a
+  granary's sacks. All peoples share these; a market and a workshop keep their people's own goods.
 - **Hearth smoke** rises from a house's real chimney top (`m.chimneys`, kept as the lot picture's `ch`), else over its roof as before.
 
 ## 4. Status

@@ -149,7 +149,7 @@ class Market3D extends PropInstances3D{
   build(key){
     const [name,v]=key.split(':');
     const Model=StreetModel3D.types.has(name)?StreetModel3D:HarvestModel3D.types.has(name)?HarvestModel3D:
-      CountryModel3D.types.has(name)?CountryModel3D:MarketModel3D;
+      CountryModel3D.types.has(name)?CountryModel3D:TradeModel3D.types.has(name)?TradeModel3D:MarketModel3D;
     const model=new Model(+v);
     model[name]();
     return {geo:model.geometry(),mat:this.solid}
