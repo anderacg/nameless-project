@@ -100,15 +100,16 @@ class Barracks3D extends Shop3D{
     for(let i=1;i<rim.length;i++)this.face([[0,.84,.13],[...rim[i-1],.12],[...rim[i],.12]],'dirt');
     this.box(-2.74,2.74,2.64,15.3,.11,.2,'stone');
     this.rack();
-    for(const x of [8.4,12.6])this.beam([x,5.73,.02],[10.5,5.16,6.29],.53,'beam');
-    this.beam([10.5,3.15,0],[10.5,5.43,5.72],.62,'beam');
+    const [bx,by]=Barracks3D.drill.butt;
+    for(const x of [-2.1,2.1])this.beam([bx+x,by+.17,.02],[bx,by-.4,6.29],.53,'beam');
+    this.beam([bx,by-2.41,0],[bx,by-.13,5.72],.62,'beam');
     for(const [i,m] of ['oak','straw','white','red','white','red'].entries())
-      this.disk(10.5,5.56+i*.09,4.85,[3.43,3.09,2.67,2.05,1.42,.76][i],m);
+      this.disk(bx,by+i*.09,4.85,[3.43,3.09,2.67,2.05,1.42,.76][i],m);
     if(this.tier)for(const s of [-1,1]){
       for(const x of [6.7,14])this.box(s*x-.43,s*x+.43,13.8,14.64,0,3.27,'beam');
       this.box(s*10.35-4,s*10.35+4,14,14.56,1.87,2.58,'cut')
     }
-    this.dummy(-8.16,10.87)
+    this.dummy(...Barracks3D.drill.dummy)
   }
   dummy(x,y){
     this.box(x-.39,x+.39,y-.39,y+.39,0,7.81,'beam');
@@ -116,6 +117,15 @@ class Barracks3D extends Shop3D{
     this.box(x-1.37,x+1.37,y-1.16,y+1.16,2.67,5.82,'straw');
     this.box(x-1.49,x+1.49,y-1.28,y+1.28,3.19,3.81,'beam');
     this.box(x-.94,x+.94,y-.92,y+.92,6,7.92,'straw')
+  }
+  // The yard's straw man and its butt, from the lot's middle (the butt's rings look down the yard).
+  static drill={dummy:[-8.16,10.87],butt:[10.5,5.56]};
+  // Where men drill in lot l's yard (world/drill.js): one striking the dummy, a bowman before the butt, over the yard's rail.
+  static drills(l){
+    const a=(l.yaw||0)*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+    const X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE,D=Barracks3D.drill;
+    const at=(kind,x,y,fx,fy)=>({kind,x:X+c*x-s*y,y:Y+s*x+c*y,dir:Math.atan2(s*fx+c*fy,c*fx-s*fy)});
+    return [at('dummy',D.dummy[0]+DRILL.reach,D.dummy[1],-1,0),at('butt',D.butt[0],D.butt[1]+DRILL.range,0,-1)]
   }
   static sentry(t,o,ents,cam){
     if(B||!t.gar||GuardTalk.vacant(t,'barracks')||!MapCam.shows('watch')||t.ruined()||t.besieged())return;

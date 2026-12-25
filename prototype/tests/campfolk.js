@@ -25,7 +25,7 @@ Kit.suite(({ok,info})=>{
    // ---- on the frame: an entry a man, drawn
    const ents=[];C.draw(ents,{x:P.x-200,y:P.y-100},d.c);const mine=ents.filter(e=>e.own),bad=ents.filter(e=>Object.keys(e).some(k=>!(k in t.WORLD_ENT)));
    let err='';try{for(let i=0;i<3;i++)t.drawWorld()}catch(e){err=e.message}
-   ok(mine.length===d.who.length&&!bad.length&&!err,'the camp puts each of them on the map\'s list ('+mine.length+'), and the map draws'+(err?' ('+err+')':''));
+   ok(mine.length===d.who.length+(t.Drill.of(d.c,d.L)?.men.length||0)&&!bad.length&&!err,'the camp puts each of them on the map\'s list ('+mine.length+', those at drill among them), and the map draws'+(err?' ('+err+')':''));
    // ---- not you while you stay in a holding; none while a fight has them
    const away=C.folkOf({...d.c,heroAway:true,key:'zz1'},d.L),none=C.folkOf({...d.c,folk:false,key:'zz2'},d.L);C.men.delete('zz1');C.men.delete('zz2');
    ok(away.length===F.most&&away.every(u=>u.type!=='hero')&&!none.length,'while you stay in a holding your men are by the fire without you; a camp a fight caught shows none (they are on the field)');

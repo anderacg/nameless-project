@@ -25,7 +25,7 @@ Kit.suite(({ok,info})=>{
   ok(K.of(d.c,d.L)===d.lines,'kept from frame to frame');
   // ---- on the frame: a mount is on the map's list, not as one of yours (no mark through a roof); the map draws
   const ents=[];C.draw(ents,{x:P.x-200,y:P.y-100},d.c);const mine=ents.filter(e=>e.own),bad=ents.filter(e=>Object.keys(e).some(k=>!(k in t.WORLD_ENT)));let err='';try{for(let i=0;i<3;i++)t.drawWorld()}catch(e){err=e.message}
-  ok(mine.length===d.who.length&&ents.length>=d.L.length+d.who.length+all.length+d.lines.length&&!bad.length&&!err,'the camp puts them on the map\'s list ('+ents.length+' entries, '+mine.length+' of them your men), and the map draws'+(err?' ('+err+')':''));
+  ok(mine.length===d.who.length+(t.Drill.of(d.c,d.L)?.men.length||0)&&ents.length>=d.L.length+d.who.length+all.length+d.lines.length&&!bad.length&&!err,'the camp puts them on the map\'s list ('+ents.length+' entries, '+mine.length+' of them your men, those at drill counted), and the map draws'+(err?' ('+err+')':''));
   // ---- none while it goes up, nor while a fight has it
   P.camp.up=t.Clock.hours()+1;const e2=[];C.draw(e2,{x:P.x-200,y:P.y-100},d.c);P.camp.up=P.camp.at;
   ok(e2.length<=d.L.length+1&&!K.of({...d.c,folk:false,key:'zz3'},d.L).length,'none while the camp goes up (your men stand by, mounted), none in a camp a fight caught (its riders are on the field, mounted)');

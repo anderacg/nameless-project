@@ -37,3 +37,20 @@ const REST={on:true,
   every:.5,about:{day:3,night:1,by:9,at:[[1,0],[-1,0],[2,0],[-2,0],[1,1],[-1,1],[3,0],[-3,0],[2,2],[-2,2],[4,0],[-4,0],[5,1],[-5,1]],near:7,show:1},
   out:{gap:.12,most:6,quick:3,again:[.6,16],ways:4,last:14,fade:.8},
   camp:{line:{stable:8,pack:4,wild:2},off:9,row:9,loose:22,r:[30,140,10],ways:12,clear:17,tent:26,need:.6}};
+/* your men at drill by day (world/drill.js; the owner, 2026-12-25: soldiers drilling at the barracks' yard and in your camp, "Ok"):
+   dark: the darkness from which none drill, fading out over the fade of it before;
+   reach: px a man stands from the dummy he strikes, pole px more with a spear or the like, from his mate too; range: px a bowman stands from his butt; spar: px between two sparring, out
+   px before the barracks' door;
+   blow: a blow's s, and the s on his guard before the next (rest); looks: the blows struck, in turn (gfx/blows3d.js BLOW3D.looks);
+   shot: a bowman's s drawing, holding, loosing, reaching for his next arrow and standing;
+   bout: two sparring: wait s between one's blow and the other's, the other's guard up over that share of the blow (up);
+   camp: your camp's ground: men: an army of more than that many puts one up; r: px from the fire it is looked for, from, to and
+   by; ways: the ways round tried; tent, clear: px its things keep from a tent, and from a picket line and its mounts; pad: px about
+   it nothing stands in; dummy, butt:
+   where each stands from its middle, px;
+   cols: the 2D view's dummy and butt (the 3D view's are models: gfx/siege3d.js) */
+const DRILL={on:true,dark:.3,fade:.15,reach:4.2,pole:2.6,range:13,spar:5.5,out:6,
+  blow:{s:.8,rest:1.1},looks:['swing','overhead','thrust'],
+  shot:{aim:1.1,hold:.5,loose:.3,load:1,stand:.7},bout:{wait:.7,up:[.3,.8]},
+  camp:{men:6,r:[34,120,10],ways:12,tent:30,clear:14,pad:5,dummy:[-10,4],butt:[11,-4]},
+  cols:{post:'#5a3e24',straw:'#c9ad62',dry:'#a98c48',cord:'#7a5a38',white:'#f1ead8',red:'#b43834'}};

@@ -138,7 +138,7 @@ function wadeAt(x,y,g){if(!g){if(!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return 0;g=
 function drawMarcher(u,o,cam){if(u.gateAt||u.out)return;if(o.drawMan)return o.drawMan(u,cam);return reduced(()=>drawMarcherAt(u,o,cam))}// (an army of no soldiers draws its own men: refugees.js)// (waiting his turn at a gate, or on his way to his place from his bed: unseen here, gatefile.js)
 function drawMarcherAt(u,o,cam){
   // (standing: his fidgets, as in battle: render.js idleLife, on the real clock)
-  const S=ST[u.type]||{},I=!marchWalks(u)&&!u.stance?idleLife(u.id,performance.now()/1000,S.beast?'beast':S.mounted&&!u.afoot?'mount':'foot'):null;
+  const S=ST[u.type]||{},I=!marchWalks(u)&&!u.stance&&!u.drill?idleLife(u.id,performance.now()/1000,S.beast?'beast':S.mounted&&!u.afoot?'mount':'foot'):null;
   // (what he carries besides, gfx/marchgear.js: his army's flag (on a spear of its own, his body bare; else at his back, before
   // his body), a torch after dark)
   // (on the wing: up by his flight, his wings beating, his shadow under him: world/flight.js MapFlight)
@@ -151,7 +151,7 @@ function drawMarcherAt(u,o,cam){
   // (not made yet, too small on the screen, not his): his sprite. With one his sprite is only his standing one, what is measured by it)
   const K=ctx.__tape?null:SpriteBake.marcher(u,o,G,pose,fl);if(K)G.sx=K.sx*k;
   let s=marchSprite(u,o,solid||K?0:fl.pose??I?.pose??pose,true);IndividualHealth.anchor(u,x,y-IndividualHealth.top(s)*k,IndividualHealth.top(s)*k+act.dy+fl.up);// (his health squares over his head as drawn, that far over his feet)
-  const bx=-Math.floor(s.width/2)+(I?.dx||0),by=-s.height+2,H0=S.beast||K?null:mapHeld(marchLook(u,o),s,marchWalks(u),marcherStep(u)),H=G.bare&&!H0?.sheathed?null:H0;
+  const bx=-Math.floor(s.width/2)+(I?.dx||0),by=-s.height+2,H0=S.beast||K?null:mapHeld(marchLook(u,o),s,marchWalks(u),marcherStep(u)),H=u.drill||G.bare&&!H0?.sheathed?null:H0;
   // (in water, the world lab's way: under it from his feet up as deep as it is where he stands (WATER.cut figure px, eased between its bands: wadeCut; worldterrain.js
   //  drawnDepth: his tile's depth eased in from the drawn bank, none on the drawn bank); his body under it faint and wavering, the water's line about him
   //  a wavy ring of foam, a ripple spreading from him (the owner, 2026-11-16: "the water that wrap around unit looks too flat"))
@@ -167,6 +167,7 @@ function drawMarcherAt(u,o,cam){
       if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
     s=marchSprite(u,o,fl.pose??I?.pose??pose,true)}
   if(!K&&lowStance(u))s=loweredPic(s);// (seated, or knelt at a chore: REST.ease)
+  if(!K&&u.drill)s=marchSprite(u,o,Drill.pose(u),false);// (at drill, world/drill.js: his blow's frame, his weapon in it)
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
   if(K)wadeDraw(s,x,y,K.sx*k,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(K,0,0);K.draw();G.front(K,0,0)},K);
   else wadeDraw(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by)});
