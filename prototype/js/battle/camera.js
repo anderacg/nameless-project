@@ -2,12 +2,15 @@
 /* ---------- the battle camera (Phase 4 of RTS command): the field starts seen whole; zoom in on the fight and pan about it.
    Wheel: zoom toward the cursor. Middle-drag or the arrow keys: pan. + and -: zoom on the middle. 0: the whole field again.
    A group's number twice quickly: look at it. A small map of the field (top right) shows every soldier and where you look;
-   click it to look there. The camera runs on real time, so it moves while the battle is paused. ---------- */
+   click it to look there. The camera runs on real time, so it moves while the battle is paused.
+   A fight on the map (B.world) has the map's own zoom (world/worldcamera.js MapCam: the same stops, glide, pinch and wheel, about the
+   pointer or the fingers), its own middle (battle/worldbattle.js mid, look), and Home shows all who fight (camReset). ---------- */
 // zooms: the steps of the wheel past the whole field's (those under it unused: .5 and .75 only on a field larger than the view,
 // setup.js FIELD_SIZES); pan: arrow-key speed (screen px a second); mini: the small map (HUD px). Drawn sharp (core.js bview):
 // snap, the whole field's view put down onto a whole number of device px a field px if it is still snap of its size or more;
-// ease, how fast a zoom glides onto its stop (a share 1-e^-ease a second)
-const BCAM={zooms:[.5,.75,1,1.25,1.5,2,2.5,3],pan:420,dbl:350,mini:{d:112,x:6,y:6},fill:.94,snap:.85,ease:14};
+// ease, how fast a zoom glides onto its stop (a share 1-e^-ease a second); whole: the share of the screen across and down those who
+// fight are brought within by Reset view in a fight on the map (the HUD's bars take the rest)
+const BCAM={whole:[.84,.56],zooms:[.5,.75,1,1.25,1.5,2,2.5,3],pan:420,dbl:350,mini:{d:112,x:6,y:6},fill:.94,snap:.85,ease:14};
 // (the whole field: the zoom that fits it in the view (BVW x BVH, the screen's shape): today's field 1 unless the screen is narrower
 // than it (the view FIELD_H high, as the field); a larger one under 1, a small one a little over)
 const camFit=()=>B?.world?1/B.world.scale:Math.min(BVW/BW,BVH/BH);
@@ -49,30 +52,45 @@ function camEase(z,fit,sx,sy){const c=B.cam;if(reducedMotion())return camSet(z,f
 // zoom a step in (dir 1) or out (-1), keeping the field point under (sx, sy) on the canvas where it is
 function camZoom(dir,sx,sy){
   // (from a pinched zoom between the steps: the next step that way; gliding, the next from the stop it goes to)
-  if(!B||!B.cam)return;if(B.world){if(mapZoom(dir))camCentre(B.world.cx,B.world.cy);B.world.syncCamera();return}const c=B.cam,Z=camZooms(),z0=c.ease?c.ease.z:c.z,i=Z.indexOf(z0),j=i>=0?clamp(i+dir,0,Z.length-1):dir>0?Z.findIndex(z=>z>z0):Z.findLastIndex(z=>z<z0);if(j<0||Z[j]===z0)return;
+  if(!B||!B.cam)return;if(B.world){MapCam.step(dir,sx==null?null:MapCam.off(sx,sy));B.world.syncCamera();return}const c=B.cam,Z=camZooms(),z0=c.ease?c.ease.z:c.z,i=Z.indexOf(z0),j=i>=0?clamp(i+dir,0,Z.length-1):dir>0?Z.findIndex(z=>z>z0):Z.findLastIndex(z=>z<z0);if(j<0||Z[j]===z0)return;
   const V=bview();if(sx==null){sx=V.w/2;sy=V.h/2}(V.sharp?camEase:camSet)(Z[j],j===0,sx,sy);
 }
 // (drawn sharp, a pinch let go or the window resized: onto the stop nearest (now: at once), about (sx, sy), else the view's middle)
 function camSettle(sx,sy,now){const c=B&&B.cam,V=bview();if(!c||B.world||!V.sharp)return;const Z=camZooms(),z0=c.ease?c.ease.z:c.z,d=z=>Math.abs(Math.log(z/z0));let j=0;
   for(let i=1;i<Z.length;i++)if(d(Z[i])<d(Z[j]))j=i;if(sx==null){sx=V.w/2;sy=V.h/2}(now?camSet:camEase)(Z[j],j===0,sx,sy)}
-// (fitScreen: the window resized)
-function camResize(){if(B&&B.cam&&!B.cam.fit)camSettle(null,null,true);camClamp()}
+// (fitScreen: the window resized, or a fight's on the map scale changed: its middle stays)
+function camResize(){if(B?.world){const m=B.world.mid;B.world.look(m.x,m.y);return}if(B&&B.cam&&!B.cam.fit)camSettle(null,null,true);camClamp()}
 // a pinch (two fingers, input.js): zoom z, anywhere from the whole field to the closest step, the field point w held under the
 // canvas point (sx, sy), their middle (so moving both fingers pans); drawn sharp, let go it settles on a stop (input.js touchUp)
-function camPinch(w,z,sx,sy){if(!B||!B.cam)return;if(B.world){const p=B.world.world(w),a=camAnchor(sx,sy);G.cam.x=p.x-a.x;G.cam.y=p.y-a.y;B.world.pan(0,0);return}const c=B.cam,V=bview(),Z=camZooms(),f=Z[0];if(c.ease)c.ease=null;c.z=clamp(z,f,V.sharp?Z[Z.length-1]:BCAM.zooms[BCAM.zooms.length-1]);c.fit=c.z<f+.01;if(c.fit)c.z=f;camHold(c,w,sx,sy)}
+function camPinch(w,z,sx,sy){if(!B||!B.cam)return;if(B.world){const p=B.world.world(w),a=camAnchor(sx,sy);B.world.look(p.x-a.x+VW/2,p.y-a.y+VH/2);return}const c=B.cam,V=bview(),Z=camZooms(),f=Z[0];if(c.ease)c.ease=null;c.z=clamp(z,f,V.sharp?Z[Z.length-1]:BCAM.zooms[BCAM.zooms.length-1]);c.fit=c.z<f+.01;if(c.fit)c.z=f;camHold(c,w,sx,sy)}
+// the wheel by dy at canvas point (sx, sy): a trackpad's pinch (ctrl with it) is followed; else a step a notch, one each MAPZOOM.WHEEL ms
+// at most (a trackpad sends dozens a swipe: each was a step)
+function camWheel(dy,pinch,sx,sy){if(!B||!B.cam||!dy)return;const now=performance.now();
+  if(!pinch||B.world&&!MapCam.live()){if(now-MAPZOOM.wt>=MAPZOOM.WHEEL){MAPZOOM.wt=now;camZoom(dy<0?1:-1,sx,sy)}return}
+  if(B.world)return MapCam.wheel(MapCam.off(sx,sy),dy);
+  const c=B.cam;camPinch(toField({x:sx,y:sy}),c.z*Math.pow(2,-dy*STRATEGIC_ZOOM.wheel),sx,sy);c.wheelAt=now;c.wx=sx;c.wy=sy}
 // look at a point of the field (keeping the zoom)
-function camCentre(x,y){if(!B||!B.cam)return;if(B.world){const p=B.world.world({x,y});G.cam.x=p.x-VW/2;G.cam.y=p.y-VH/2;B.world.pan(0,0);return}const c=B.cam,V=bview();if(c.ease)c.ease=null;c.x=x-V.w/c.z/2;c.y=y-V.h/c.z/2;camClamp()}
-function camReset(){if(!B||!B.cam)return;if(B.world){G.cam.x=B.world.viewport.x;G.cam.y=B.world.viewport.y;B.world.syncCamera();return}if(B.cam.ease)B.cam.ease=null;B.cam.z=camFar();B.cam.fit=true;B.cam.x=B.cam.y=0;camClamp()}
+function camCentre(x,y){if(!B||!B.cam)return;if(B.world){const p=B.world.world({x,y}),m=B.world.mid;MapCam.slid(p.x-m.x,p.y-m.y);B.world.look(p.x,p.y);return}const c=B.cam,V=bview();if(c.ease)c.ease=null;c.x=x-V.w/c.z/2;c.y=y-V.h/c.z/2;camClamp()}
+/* Reset view (Home, the buttons): the whole field; in a fight on the map, all who fight: your men, and the foes your side sees, slid to
+   the screen's middle at the closest of the map's stops that holds them, never closer than the street's own (the tests' fixed view:
+   back where the fight began) */
+function camWhole(){const w=B.world,m=w.mid,a=MapCam.offset(1,0),b=MapCam.offset(0,1),D=a.x*b.y-b.x*a.y;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const u of B.units){if(u.hp<=0||u.left||u.waiting||!seenBy(0,u))continue;const p=w.world(u),X=p.x-m.x,Y=p.y-m.y,x=(X*b.y-Y*b.x)/D,y=(Y*a.x-X*a.y)/D;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(x1<x0)return false;const [kx,ky]=BCAM.whole,px=MapCam.px,s=Math.min(innerWidth*kx/Math.max(1,x1-x0),innerHeight*ky/Math.max(1,y1-y0))*px*dprOf(),S=MapCam.stops(),c=MapCam.offset((x0+x1)/2,(y0+y1)/2),to={x:m.x+c.x,y:m.y+c.y};
+  MapCam.glideOn(S.find(q=>q<=MAPZOOM.auto&&q<=s)||S[S.length-1],()=>to);return true}
+function camReset(){if(!B||!B.cam)return;if(B.world){if(MapCam.live()&&camWhole())return;G.cam.x=B.world.viewport.x;G.cam.y=B.world.viewport.y;B.world.syncCamera();return}if(B.cam.ease)B.cam.ease=null;B.cam.z=camFar();B.cam.fit=true;B.cam.x=B.cam.y=0;camClamp()}
 // pan by (dx, dy) canvas pixels (gliding, the point it glides about goes with it)
 function camPan(dx,dy){if(!B||!B.cam)return;
   if(typeof World3D!=='undefined')({x:dx,y:dy}=World3D.groundDelta(dx,dy));
-  if(B.world)return B.world.pan(dx,dy);const c=B.cam,e=c.ease;if(e){e.w.x+=dx/c.z;e.w.y+=dy/c.z}c.x+=dx/c.z;c.y+=dy/c.z;camClamp()}
+  if(B.world){B.world.pan(dx,dy);MapCam.slid(dx,dy);return}const c=B.cam,e=c.ease;if(e){e.w.x+=dx/c.z;e.w.y+=dy/c.z}c.x+=dx/c.z;c.y+=dy/c.z;camClamp()}
 // look at a group (its number pressed twice quickly)
 function camLookAt(gs){const m=gs.flatMap(grpUnits);if(!m.length)return;camCentre(m.reduce((a,u)=>a+u.x,0)/m.length,m.reduce((a,u)=>a+u.y,0)/m.length)}
 // each drawn frame: the arrow keys held pan the view (real time: it moves while paused too)
 function camTick(){
   if(B.world)B.world.syncCamera();const c=B.cam,now=performance.now(),dt=c.lt?Math.min(.1,(now-c.lt)/1000):0;c.lt=now;const k=c.keys;
-  const dx=(k.arrowright?1:0)-(k.arrowleft?1:0),dy=(k.arrowdown?1:0)-(k.arrowup?1:0);if(dx||dy)camPan(dx*BCAM.pan*dt,dy*BCAM.pan*dt);
+  const dx=(k.arrowright?1:0)-(k.arrowleft?1:0),dy=(k.arrowdown?1:0)-(k.arrowup?1:0);if(dx||dy){const v=BCAM.pan*dt*(B.world?VH/FIELD_H:1);camPan(dx*v,dy*v)}// (a fight on the map: as much of the screen a second as on a field)
+  // (a trackpad's pinch let go: onto a stop, as a finger's)
+  if(c.wheelAt&&now-c.wheelAt>=STRATEGIC_ZOOM.rest){c.wheelAt=0;camSettle(c.wx,c.wy)}
   // (a zoom gliding onto its stop (camEase), the point it glides about held still: there once within a hundredth of it)
   const e=c.ease;if(e&&dt>0){const L=Math.log(e.z/c.z);if(Math.abs(L)<.01)camSet(e.z,e.fit,e.sx,e.sy);else{c.z*=Math.exp(L*(1-Math.exp(-BCAM.ease*dt)));camHold(c,e.w,e.sx,e.sy)}}
 }

@@ -69,7 +69,7 @@ Scales are for a phone on its side, where today's view is 8 device px a game px 
 - **Travel:** tap any land you have seen and your band sets out for it, by the same order a tap gives today. A hold opens the same ring.
 - **Look:** tap a holding, a banner or a mark for its card, as today. On the Realm band a tap on a quest's goal tracks it.
 - **Time:** the speed buttons work at every band.
-- **Called back:** an encounter, a fight, a window or anything else that needs you glides the camera home first.
+- **Called back:** an encounter, a fight, a window or anything else that needs you glides the camera home first. A fight on the map then has the same zoom, the painter's stops only, about the pointer or the fingers (2026-12-25; README, "Zoom and view in a fight on the map").
 - **Not from afar:** nothing new is learned. Unseen land stays dark, then bare paper. A band outside your sight is not drawn.
 
 ## 6. How it is built

@@ -100,16 +100,20 @@ const World3D={
   // (where a holding's notice board stands in this view now, its foot on the ground; none in 2D, or while its hall is not drawn: the
   //  board's own badge, world/holdspots.js)
   boardAt(t){return this.live()&&this.lots&&this.lots.boards.get(t)||null},
+  // (what two fingers on the view are at: '' none or no 3D view, wait, tilt, move: keys)
+  hands(){return ''},
   keys(){
-    const K={'[':'left',']':'right',';':'down',"'":'up',Home:'north'};
+    // (in a fight [ and ] are its speed (ui/input.js), so , and . turn it there)
+    const K={'[':'left',']':'right',';':'down',"'":'up',Home:'north'},F={...K,'[':null,']':null,',':'left','.':'right'};
     const active=()=>this.turns()&&!G.modal;
     addEventListener('keydown',e=>{
-      if(!active()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||'')||!K[e.key])return;
-      this.cam(K[e.key]);e.preventDefault()
+      if(!active()||/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))return;
+      const k=(G.mode==='battle'?F:K)[e.key];if(!k)return;
+      this.cam(k);e.preventDefault()
     });
     let drag=null;
     cv.addEventListener('pointerdown',e=>{
-      if(e.button!==1||!active())return;
+      if(e.button!==1||!active()||e.shiftKey&&G.mode==='battle')return;// (Shift with it in a fight: pans, ui/input.js)
       e.preventDefault();e.stopImmediatePropagation();
       drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:this.V.yaw,pitch:this.V.pitch}
     },true);
@@ -123,11 +127,14 @@ const World3D={
     const finish=e=>{if(drag&&drag.id===e.pointerId){drag=null;this.snap()}};
     addEventListener('pointerup',finish);addEventListener('pointercancel',finish);
     addEventListener('blur',()=>{drag=null;two=null});
-    // (two fingers on a phone: twisted, they turn the map; slid up or down together, they tilt it; the pinch still zooms)
-    let two=null;const pts=e=>[e.touches[0],e.touches[1]],ang=p=>Math.atan2(p[1].clientY-p[0].clientY,p[1].clientX-p[0].clientX),mid=p=>(p[0].clientY+p[1].clientY)/2,o={passive:true,capture:true};
-    addEventListener('touchstart',e=>{if(e.touches.length===2&&active()&&e.touches[0].target===cv&&e.touches[1].target===cv){const p=pts(e);two={a:ang(p),m:mid(p),yaw:this.V.yaw,pitch:this.V.pitch}}else two=null},o);
+    /* two fingers on a phone: twisted, they turn the map as they pinch and pan it; slid up or down together, they tilt it. The first
+       WORLD3D.slide px tell which (hands), and it is that till they lift (the owner, 2026-12-25: "Revisit zooming in battle and camera
+       panning": a slide both tilted and panned, and a pinch tilted) */
+    let two=null;this.hands=()=>two?two.how||'wait':'';const pts=e=>[e.touches[0],e.touches[1]],ang=p=>Math.atan2(p[1].clientY-p[0].clientY,p[1].clientX-p[0].clientX),mid=p=>(p[0].clientY+p[1].clientY)/2,midX=p=>(p[0].clientX+p[1].clientX)/2,span=p=>Math.hypot(p[0].clientX-p[1].clientX,p[0].clientY-p[1].clientY),o={passive:true,capture:true};
+    addEventListener('touchstart',e=>{if(e.touches.length===2&&active()&&e.touches[0].target===cv&&e.touches[1].target===cv){const p=pts(e);two={how:'',a:ang(p),m:mid(p),x:midX(p),d:span(p),yaw:this.V.yaw,pitch:this.V.pitch}}else two=null},o);
     addEventListener('touchmove',e=>{if(!two||e.touches.length!==2||!active())return;const W=WORLD3D,p=pts(e),past=(v,k)=>Math.sign(v)*Math.max(0,Math.abs(v)-k);let d=ang(p)-two.a;d=Math.atan2(Math.sin(d),Math.cos(d));
-      this.V.yaw=yawIn(two.yaw-past(d,W.twist));this.V.pitch=clamp(two.pitch+past(mid(p)-two.m,W.slide)*W.tiltPx,W.tilt[0],W.tilt[1])},o);
+      if(!two.how){const my=Math.abs(mid(p)-two.m),mx=Math.abs(midX(p)-two.x),s=Math.abs(span(p)-two.d);if(Math.max(my,mx,s)<W.slide&&Math.abs(d)<W.twist)return;two.how=my>=W.slide&&mx<my*.6&&s<my*.6?'tilt':'move'}
+      if(two.how==='move')this.V.yaw=yawIn(two.yaw-past(d,W.twist));else this.V.pitch=clamp(two.pitch+past(mid(p)-two.m,W.slide)*W.tiltPx,W.tilt[0],W.tilt[1])},o);
     addEventListener('touchcancel',()=>{two=null},o);
     addEventListener('touchend',e=>{if(two&&e.touches.length<2){two=null;this.snap()}},o)},
   at(p){return this.V.at(p)},

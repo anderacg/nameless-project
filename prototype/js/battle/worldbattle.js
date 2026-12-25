@@ -194,16 +194,20 @@ class WorldBattleArea{
     if(march.length||owner.postsAt){const live=units.filter(u=>u.hp>0);if(live.length){g.ax=live.reduce((n,u)=>n+u.x-u.sx,0)/live.length;g.ay=live.reduce((n,u)=>n+u.y-u.sy,0)/live.length}}
   }
   syncCamera(){
-    BVW=VW;BVH=VH;const c=B.cam||(B.cam={keys:{},lt:0});c.z=1/this.scale;c.fit=false;c.x=(G.cam.x-this.x0)*this.scale;c.y=(G.cam.y-this.y0)*this.scale;
+    BVW=VW;BVH=VH;void this.mid;const c=B.cam||(B.cam={keys:{},lt:0});c.z=1/this.scale;c.fit=false;c.x=(G.cam.x-this.x0)*this.scale;c.y=(G.cam.y-this.y0)*this.scale;
   }
   /* The view to 1/VS px, as on the march (render.js WorldFrame: snapV; the owner, 2026-11-29: "I still see bandits or other unit
      shaking the grass, also in the battle"): it follows your hero as the men walk to their places and goes where you drag it, by any
      part of a px, and the map under the fight and the fight's own men each round such a view their own way, so the men stood a
      screen px off the ground and the grass at most of its places and stepped to and fro on it as it moved (measured: the view moved
      0.11 px a step, the men's part of the screen off the ground's at 22 steps of 24). eye: the view as asked, whole, so moves
-     smaller than a screen px add up (sx, sy: what it was set to: another's hand on G.cam since (camera.js) is taken as asked) */
-  pan(dx,dy){const e=this.eye&&this.eye.sx===G.cam.x&&this.eye.sy===G.cam.y?this.eye:(this.eye={x:G.cam.x,y:G.cam.y});
-    e.x=clamp(e.x+dx,0,Math.max(0,MW*TILE-VW));e.y=clamp(e.y+dy,0,Math.max(0,MH*TILE-VH));G.cam.x=e.sx=snapV(e.x);G.cam.y=e.sy=snapV(e.y);this.syncCamera()}
+     smaller than a screen px add up (sx, sy: what it was set to: another's hand on G.cam since is taken as asked). It is the view's
+     middle that is kept (mid), so a zoom or a phone turned leaves it where it was; look puts it at (x, y), on the map and no farther than a quarter of the
+     screen past the fight's field (it could be dragged off to the world's far end, the fight lost to sight) */
+  get mid(){const e=this.eye;return e&&e.sx===G.cam.x&&e.sy===G.cam.y?e:(this.eye={x:G.cam.x+VW/2,y:G.cam.y+VH/2,sx:G.cam.x,sy:G.cam.y})}
+  look(x,y){const e=this.mid,W=MW*TILE,H=MH*TILE;const u=VW/4,v=VH/4;x=clamp(x,this.x0-u,this.x0+BW/this.scale+u);y=clamp(y,this.y0-v,this.y0+BH/this.scale+v);e.x=W>VW?clamp(x,VW/2,W-VW/2):W/2;e.y=H>VH?clamp(y,VH/2,H-VH/2):H/2;
+    G.cam.x=e.sx=snapV(Math.max(0,e.x-VW/2));G.cam.y=e.sy=snapV(Math.max(0,e.y-VH/2));this.syncCamera()}
+  pan(dx,dy){const e=this.mid;this.look(e.x+dx,e.y+dy)}
   // (the map under the fight; in the 3D view (world3d.js) the map and the fight's men in it, the camera known first: render.js fightEnts)
   base(){if(typeof World3D!=='undefined'&&World3D.live()){this.syncCamera();ctx.save();try{World3D.frame()}finally{ctx.restore()}this.syncCamera();return}
     ctx.save();try{drawWorld()}finally{ctx.restore()}this.syncCamera()}
