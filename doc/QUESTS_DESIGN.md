@@ -331,8 +331,12 @@ to find job or quest but still have to go to the one who posted it."
   cover or trees would hide (`GiverFigure.spot`, `hidden`, `GIVER_FIG.hide`).
 - **Always walked to (built 2026-12-25):** a lord's job is told to the steward of his realm's nearest holding where they
   stand ("Go to {name}", no talk from the board); a captain slain or driven off: to whoever keeps the hall.
-- **A band waiting at the gate (built 2026-12-25):** with more than may go in, a giver inside a ring's walls is not walked
-  to: the board takes and reports their work (`Retinue.bars`, `GiverFigure.walk`). Open: the hero and the chosen few
-  walking in while the band camps at the gate, so every giver is met in person.
+- **A band too big for the gate (built 2026-12-25):** a giver inside a ring's walls is walked to with any band. Your band
+  makes camp at the gate as you step in, and you walk on with your chosen five (`world/retinue.js`;
+  `doc/HOLDING_VARIANTS_DESIGN.md` §5 "The camp at the gate"). The stop-gap of the same day (`Retinue.bars`,
+  `GiverFigure.walk`: the board took their work) is gone. The board still takes it at a holding at war with you or shut to
+  you, and with `GIVER_FIG.on` off.
+- **A gate that refuses you** stops you at it on the map (`Gates.stops`): a tap on a giver inside ends at its gate page, once.
+  A quest that takes you there opens the gate (`Gates.ownWay`).
 - **Fallback:** `GIVER_FIG.on` false, or no giver standing out, the board's Accept and Report as before.
 - Tests: `tests/giverfigure.js`, `tests/giverplace.js`.

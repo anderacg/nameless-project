@@ -3,7 +3,8 @@
 // a town, city or castle refuses you until your renown or your honour with its realm is enough (GATES), unless it is yours, your
 // service's, your home, or a quest takes you there; refused, its gate page (the way in, the market outside its walls alone, Leave
 // and Esc); a hamlet's and a village's open; a holding sealed by a quest shut to all (saved); a great lord (LORD_AUDIENCE) heard only
-// with renown, honour, his regard, his service or his work, else his steward's word; the map marks a refused holding with a lock.
+// with renown, honour, his regard, his service or his work, else his steward's word; the map marks a refused holding with a lock;
+// stepping into a refusing holding's ring by a gate on the map stops you there too, whatever your band (Gates.stops, world/retinue.js halt).
 // Off (the harness's default), all as before.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,W=t.W,X=t.GATES,LA=t.LORD_AUDIENCE,on=[X.on,LA.on];
@@ -71,6 +72,35 @@ Kit.suite(({ok,info})=>{
    try{c.save();c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,200,60);t.PLAQUEQ.length=0;t.holdingPlaque(h,{x:h.x-100,y:h.y-60},60,true);t.drawPlaques({x:h.x-100,y:h.y-60});const d=c.getImageData(0,0,200,60).data;c.restore();
     let gold=0;for(let i=0;i<d.length;i+=4)if(d[i]>200&&d[i+1]>150&&d[i+2]<120&&d[i+3]>200)gold++;
     ok(gold>10,'a gate that will not have you: a gold padlock in the holding\'s bar ('+gold+' gold px)')}finally{t.Gates.admits=o0;t.GATES.on=on;t.HOLD_PLAQUE.on=pl}}
+  // ---- on the map (the owner, 2026-12-25: "If the wardens refuse you, you are stopped at the gate on the map too, whatever your
+  // band's size"): stepping into a refusing holding's ring by a gate you are put back outside it, its gate's page open
+  {const TW=t.TOWN_WALL,tw=TW.on,R=t.Retinue,TILE=t.TILE,MW=t.MW,GF=t.GiverFigure;TW.on=true;try{t.Router.holdings();Kit.clear();P.renown=0;P.passes={};P.quests=[];P.fac=null;P.home=null;P.retinue=null;P.comps={};P.troops={};P.army={nextId:1,groups:[]};t.partyRoster(P).add('hum_foot',3);
+   const free=(h,gi)=>{const x0=gi%MW,y0=(gi-x0)/MW;return [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x0+a,y0+b]).find(([x,y])=>!R.ringAt(x,y)&&!t.TownWall.at(x,y)&&t.passable(t.tAt(x,y))&&R.ringAt(2*x0-x,2*y0-y)===h)};
+   const h=t.TOWNS.find(h=>t.TownWall.of(h)&&h.owner&&h.owner!=='player'&&!t.foeAt(h)&&!t.closedNow(h)&&!t.Gates.admits(h).ok&&t.TownWall.of(h).gates.some(g=>free(h,g)));
+   ok(!!h,'a walled holding that refuses you: '+(h&&h.name+' ('+h.kind+')'));
+   if(h){const gi=t.TownWall.of(h).gates.find(g=>free(h,g)),gx=gi%MW,gy=(gi-gx)/MW,out=free(h,gi),o=[(out[0]+.5)*TILE,(out[1]+.5)*TILE],inn=[(gx+.5)*TILE+(gx-out[0])*TILE,(gy+.5)*TILE+(gy-out[1])*TILE],inRing=()=>R.ringAt(Math.floor(P.x/TILE),Math.floor(P.y/TILE))===h;
+    const start=()=>{Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null,gateSay:null});R.strike(true);Kit.goTo(o[0],o[1]);Kit.frames(2);P.tx=inn[0];P.ty=inn[1]},walk=()=>Kit.frames(900,.05,null,()=>G.mode!=='world'||inRing()&&G.ringIn===h);
+    ok(t.Gates.stops(h)&&R.band()===3&&R.waits(h)===0,'a band of 3 (all of it could come in): its gate stops you all the same');
+    start();walk();ok(G.mode==='gate'&&G.gate===h&&!inRing()&&Math.hypot(P.x-o[0],P.y-o[1])<TILE&&P.tx==null&&/The gate of/.test(text())&&!!document.querySelector('[data-act="gt-leave"]'),'walking in by its gate: put back outside it, its gate\'s page open ('+Math.round(Math.hypot(P.x-o[0],P.y-o[1]))+' px from where you stood)');
+    t.act('gt-leave');Kit.frames(5);ok(G.mode==='world'&&!inRing()&&!G.gate,'Leave: on the map outside it, not asked again where you stand');
+    // (a giver inside it, tapped from outside: the gate's page, once, not back and forth)
+    {const f=GF.of(h).find(f=>R.ringAt(Math.floor(f.x/TILE),Math.floor(f.y/TILE))===h);if(f){start();P.tx=null;t.approach(f);let pages=0,was='world';Kit.frames(1500,.05,null,()=>{if(G.mode==='gate'&&was!=='gate')pages++;was=G.mode;return G.mode!=='world'});
+      ok(G.mode==='gate'&&G.gate===h&&pages===1&&!inRing()&&!G.chase,'a giver inside it tapped from outside ('+f.g.name+'): you end at its gate\'s page, once');t.act('gt-leave');Kit.frames(20);ok(G.mode==='world'&&!G.chase&&P.tx==null,'and Leave leaves you there, going nowhere')}else info('no giver inside its ring: not tried')}
+    // (a way in won: a pass, and you walk in as anyone)
+    t.Gates.give(h,'writ');start();walk();Kit.frames(3);ok(t.Gates.admits(h).ok&&!t.Gates.stops(h)&&G.mode==='world'&&inRing()&&G.ringIn===h&&!G.gate&&!G.town,'with a pass (a writ): you walk in, no page');
+    // (already inside when its gate turns against you: you stay till you walk out)
+    P.passes={};Kit.frames(10);ok(t.Gates.stops(h)&&G.mode==='world'&&inRing(),'the pass gone while you are inside: you stay where you are');
+    P.tx=o[0]+(out[0]-gx)*2*TILE;P.ty=o[1]+(out[1]-gy)*2*TILE;Kit.frames(900,.05,null,()=>G.mode!=='world'||!G.ringIn);Kit.frames(3);P.tx=inn[0];P.ty=inn[1];walk();ok(G.mode==='gate'&&!inRing(),'walked out, and in again: stopped at its gate');t.act('gt-leave');
+    // (a quest that takes you there opens it)
+    P.quests=[{home:h.name,kind:'test'}];start();walk();Kit.frames(3);ok(t.Gates.ownWay(h)==='quest'&&G.mode==='world'&&inRing(),'a quest that takes you there: its gate opens, you walk in');P.quests=[];
+    // (set down inside it: you stay where you were put)
+    {Kit.world({town:null,lastTown:null,gate:null,ringIn:null,ringOut:null});G.ringOut=[o[0]+40*TILE,o[1]];P.x=inn[0];P.y=inn[1];P.tx=null;R.setDown();const at=[P.x,P.y];Kit.frames(5);
+     ok(t.Gates.stops(h)&&G.mode==='world'&&P.x===at[0]&&P.y===at[1]&&G.ringIn===h,'set down inside it: you stay where you were put, no page')}
+    // (your own: never stopped; off: as before)
+    {const ow=h.owner;h.owner='player';start();walk();Kit.frames(3);ok(G.mode==='world'&&inRing()&&!G.gate,'your own holding: you ride in');h.owner=ow}
+    {X.on=false;start();walk();Kit.frames(3);ok(G.mode==='world'&&inRing()&&!G.gate&&!G.town,'GATES off: you ride in as before');X.on=true}
+    Kit.world({town:null,lastTown:null,gate:null,ringIn:null,ringOut:null});Kit.goTo(o[0],o[1])}
+   }finally{TW.on=tw;P.passes={};P.quests=[];P.troops={};P.army={nextId:1,groups:[]}}}
   // ---- off: as before
   {X.on=false;LA.on=false;near(city);t.approachHolding(city);ok(G.mode==='town','off: every gate as before');t.act('leave')}
  }finally{X.on=on[0];LA.on=on[1]}

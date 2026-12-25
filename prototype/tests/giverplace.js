@@ -3,8 +3,8 @@
 // player to that character but instead should only auto guide and walk player to it"; "make sure quest givers are correctly draw
 // and in the correct location in the map"): in every holding each giver stands on a free tile of their own, off every door's tile
 // and every guard's place, in the open where a building just south would hide them, a walk from its gate; a lord's job is told to
-// the holding's steward where he stands, a slain captain's to whoever keeps its hall; a band made to wait at a ring's gate does
-// its givers' work at the board (never thrown back and forth at the gate), and one set down inside a ring is in it.
+// the holding's steward where he stands, a slain captain's to whoever keeps its hall; one inside a ring's walls is walked to with
+// any band (it camps at the gate as you step in: world/retinue.js), and a band set down inside a ring is in it.
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,G=t.G,q=Kit.q,qa=Kit.qa,TILE=t.TILE,MW=t.MW,F=t.GIVER_FIG,GF=t.GiverFigure,R=t.Retinue,keep={g:t.GATES.on,tw:t.TOWN_WALL.on};
  const tileOf=o=>[Math.floor(o.x/TILE),Math.floor(o.y/TILE)],ringOf=o=>R.ringAt(...tileOf(o));
@@ -58,26 +58,32 @@ Kit.suite(({ok,info})=>{
      t.enterTown(h);t.act('tab','jobs');const row=qa('#panel .qw-ready').find(r=>r.textContent.includes(job.title));
      ok(row&&row.querySelector('[data-act="gv-go"]')?.textContent==='Go to '+to.name&&!row.querySelector('[data-act="qtalk-talk"]'),'its board: "Go to '+to.name+'", no talk with a captain who is not there')}
     finally{if(had)h.gp=had;else delete h.gp;P.quests=P.quests.filter(x=>x!==job);Kit.world({town:null})}}else info('no captain\'s job to try: not tried')}
-  // ---- a band made to wait at a ring's gate: its givers inside are not walked to, their work done at its board
+  // ---- a giver inside a ring's walls is walked to with any band (the owner, 2026-12-25: you and your chosen men walk in while
+  // the rest camp at the gate): the band camps at its gate as you step in, and you come to them; no gate page, no window
   {const h=towns.find(x=>t.TownWall.of(x)&&x.owner!=='player'&&!t.foeAt(x)&&!t.closedNow(x)&&t.Gates.admits(x).ok&&GF.of(x).some(f=>ringOf(f)===x)),rg=h&&t.TownWall.of(h);
    const free=gi=>{const x0=gi%MW,y0=(gi-x0)/MW;return [[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>[x0+a,y0+b]).find(([x,y])=>!R.ringAt(x,y)&&!t.TownWall.at(x,y)&&t.passable(t.tAt(x,y))&&R.ringAt(2*x0-x,2*y0-y)===h)},gi=rg&&rg.gates.find(free);
    if(gi!=null){const gx=gi%MW,gy=(gi-gx)/MW,out=free(gi),o=[(out[0]+.5)*TILE,(out[1]+.5)*TILE],f=GF.of(h).find(x=>ringOf(x)===h),cap=f.g;
-    const outside=()=>{Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null});Kit.goTo(o[0],o[1]);Kit.frames(2)};
+    const outside=()=>{Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null});R.strike(true);t.GateFile.list=[];t.DialogueBox.shown()&&t.act('gvt-leave');Kit.world();Kit.goTo(o[0],o[1]);Kit.frames(2)};
     let job=null;for(let k=0;k<12&&!job;k++)for(const ty of t.GIVERS[cap.role].jobs){const j=!job&&ty!=='message'&&t.makeQuest(ty,h,null,cap);if(j&&t.Quest.as(j).state==='available'&&!t.Quest.as(j).handsOver)job=j}
-    band(3);outside();ok(!R.bars(h,f.x,f.y)&&GF.walk(h,cap.key)===f,h.name+', a band of 3: '+cap.name+' inside its ring is walked to');
-    band(12);outside();ok(R.waits(h)>0&&R.bars(h,f.x,f.y)&&GF.find(h,cap.key)===f&&!GF.walk(h,cap.key),'a band of 12 (it waits at the gate): '+cap.name+' still stands there, but is not walked to');
-    if(job){t.jobsAt(h).push(job);t.approachHolding(h,t.HOLD_SPOTS.board);if(G.mode==='gate')t.act('rt-go');const i=t.jobsAt(h).indexOf(job),note=qa('#panel .nb-note').find(e=>e.querySelector('[data-arg="'+i+'"],[data-arg="o'+i+'"]'));
-     ok(G.mode==='town'&&note&&note.querySelector('[data-act="q-accept"]')&&!note.querySelector('[data-act="gv-go"]'),'its board: Accept on '+cap.name+'\'s paper, no "Go to"');
-     t.act('q-accept',String(i));job.done=true;const gl=t.Quest.as(job).goal();ok(P.quests.includes(job)&&gl&&!gl.giver&&gl.spot,'taken there; done, it points to the holding ('+(gl&&gl.spot)+'), not into its ring');
-     t.renderTown();const row=qa('#panel .qw-ready').find(r=>r.textContent.includes(job.title));ok(row&&row.querySelector('[data-act="qtalk-talk"]')&&!row.querySelector('[data-act="gv-go"]'),'and is reported at its board');
-     P.quests=P.quests.filter(x=>x!==job)}else info('no job of '+cap.name+'\'s to try at the board')
-    // (walking to one all the same: stopped at the gate once, its notices open there)
-    outside();G.chase=f;P.x=(gx+.5)*TILE;P.y=(gy+.5)*TILE;const halted=R.halt();if(G.mode==='gate')t.act('rt-go');
-    ok(halted&&Math.hypot(P.x-o[0],P.y-o[1])<1&&G.mode==='town'&&G.town.ref===h&&G.town.only===t.HOLD_SPOTS.board,'walking to '+cap.name+' with the band: stopped outside the gate, its notices open there');
+    band(3);outside();ok(GF.find(h,cap.key)===f,h.name+', a band of 3: '+cap.name+' inside its ring is walked to');
+    band(12);P.retinue=R.now();outside();
+    if(job){t.jobsAt(h).push(job);t.acceptQuest(job);job.done=true;const gl=t.Quest.as(job).goal();ok(R.waits(h)>0&&gl&&gl.giver===cap.key&&Math.hypot(gl.x-f.x,gl.y-f.y)<1,'a band of 12 (7 must wait): '+cap.name+'\'s work done still points to them where they stand, inside the ring');
+     t.enterTown(h);t.act('tab','jobs');const row=qa('#panel .qw-ready').find(r=>r.textContent.includes(job.title));ok(row&&row.querySelector('[data-act="gv-go"]')&&!row.querySelector('[data-act="qtalk-talk"]'),'its board: "Go to", no report from the board');
+     P.quests=P.quests.filter(x=>x!==job);t.jobsAt(h).splice(t.jobsAt(h).indexOf(job),1)}else info('no job of '+cap.name+'\'s to try')
+    // (tapped from outside, the choice made: in by the gate, the band camped there, and on to them)
+    outside();t.approach(f);let gate=0,town=0;Kit.frames(4000,.05,null,()=>{if(G.mode==='gate')gate++;if(G.town)town++;return t.DialogueBox.shown()||G.mode!=='world'});
+    ok(!gate&&!town&&t.DialogueBox.shown()&&q('.talk-head h2')?.textContent===cap.name&&ringOf(P)===h&&Math.hypot(P.x-f.x,P.y-f.y)<=t.chaseReach(f)+TILE,'walking to '+cap.name+' with the band: no gate page, no window; met beside them inside the ring ('+Math.round(Math.hypot(P.x-f.x,P.y-f.y))+' px)');
+    ok(R.at(h)&&!R.within(h,...tileOf(P.gateCamp))&&t.MarchArmy.of(P).units.length===6,'your band camped at its gate, five with you');t.act('gvt-leave');
+    // (no choice made yet: asked once at the gate; Enter, and you walk on to them)
+    P.retinue=null;P.comps={brann:{}};t.partyRoster(P).add('hum_foot',0);outside();
+    if(R.asks(h)){t.approach(f);Kit.frames(4000,.05,null,()=>G.mode!=='world');ok(G.mode==='gate'&&ringOf(P)!==h&&!!q('#panel [data-act="rt-go"]'),'no choice made yet: asked at the gate on the way to '+cap.name);
+     t.act('rt-go');ok(G.mode==='world'&&G.chase===f&&!G.town,'Enter: on your way to them again');let again=0;Kit.frames(4000,.05,null,()=>{if(G.mode==='gate')again++;return t.DialogueBox.shown()||G.mode!=='world'});
+     ok(!again&&t.DialogueBox.shown()&&q('.talk-head h2')?.textContent===cap.name,'not asked again: met beside them');t.act('gvt-leave')}else info('no choice to make with this band: not tried');
+    P.comps={};
     // ---- set down inside a ring (out of your lodgings, freed): in it, not put back where you last stood outside one
-    Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null});const far=[o[0]+40*TILE,o[1]];G.ringOut=far.slice();t.heroAtGate(h);
+    band(12);Kit.world({town:null,lastTown:null,gate:null,retinue:null,ringIn:null,ringOut:null});R.strike(true);const far=[o[0]+40*TILE,o[1]];G.ringOut=far.slice();t.heroAtGate(h);
     if(ringOf(P)===h){const at=[P.x,P.y];ok(!R.halt()&&P.x===at[0]&&P.y===at[1]&&G.mode==='world'&&G.ringIn===h,'set down inside its ring with the band: you stay where you were put, no gate opens');
-     ok(!R.bars(h,f.x,f.y)&&GF.walk(h,cap.key)===f,'and from inside, '+cap.name+' is walked to')}else info(h.name+'\'s gate spot is outside its ring: not tried')}
+     ok(R.at(h)&&GF.find(h,cap.key)===f,'your band camped at its gate, and from inside '+cap.name+' is walked to')}else info(h.name+'\'s gate spot is outside its ring: not tried');R.strike(true)}
    else info('no ringed holding that lets you in with givers inside: not tried')}
  }finally{t.GATES.on=keep.g;t.TOWN_WALL.on=keep.tw;P.retinue=null}
 });

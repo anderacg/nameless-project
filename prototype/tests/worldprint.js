@@ -1417,7 +1417,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  hide them (world/giverfigure.js spot, keep, hidden), and W6's first two spots draw holdings with givers in view, by day and
 //  night: 88ebfe86 be1aa0b3 65ff225c ef591868 to 2862922a 57648764 5f39226f 0b1828ee; the last two views as before. W1 to W5,
 //  W7, W8, B2 and the sums held. Were W6 c007d105)
-const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'1acc2944',W6:'1d2e1f56',W7:'44be3913',W8:'a7eee5b7',B2:'9e6fbb6a'};
+// (W1, W3 to W8 and B2 re-recorded 2026-12-25, on purpose: the owner, "Make stable size more bigger and have realistic portions
+//  and props used in stables. Same goes for farm or pasture" and "avoid placing camp fire above small streams (overlap), please
+//  audit these kind of misplacement" (world/lots.js STABLE_YARD, ESTATE_LOT; data/world.js STREAM_KEEP; README "Bigger stables,
+//  pastures and farms", "Nothing built or pitched on a small stream"). W3: every holding with a stable has its yard, a lot of 4
+//  tiles more, its pasture a steading of 4 tiles, and the camps, lairs, caves and outposts that stood on a stream stand beside it.
+//  W1, W4: the estates' tracks run to the bigger steadings' doors and the claims are reckoned over them. W5, W6: the yards,
+//  steadings and moved places painted and drawn. W7, W8, B2: bands walk round the new buildings and set out from the moved
+//  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
+//  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
+//  W8 a7eee5b7, B2 9e6fbb6a)
+const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'f81dde90',W6:'d5a22a0a',W7:'2f1a6030',W8:'832da216',B2:'dc9e2099'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

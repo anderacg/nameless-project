@@ -13,7 +13,8 @@ const STAY_CAMP={on:true,off:[30,10]};
 const STAY_FREE=30,STAY_BASE=5;
 const stayMen=()=>troopCount()+woundedN()+compsInBand().length;
 // (a day's lodging: you and your men inside; your army camped outside (t has no room for it, or your stay's camp): you alone)
-const stayOut=t=>t?STAY_CAMP.on&&!!roomFor(t,partySize()):!!(P.stay&&P.stay.camp);
+// (your band already camped at its gate, you inside its ring with a few (world/retinue.js): that camp is the stay's, one camp)
+const stayOut=t=>t?Retinue.at(t)||STAY_CAMP.on&&!!roomFor(t,partySize()):!!(P.stay&&P.stay.camp);
 const stayCost=t=>stayOut(t)?STAY_BASE:STAY_BASE+Math.ceil(stayMen()/2);
 const stayFree=t=>t.owner==='player'||!!P.fac&&t.owner===P.fac||standingAt(t)>=STAY_FREE||t.name===P.home;// (where you began, a bed for nothing: world/start.js)
 const worldTime=()=>Clock.worldTime();// (clock.js)
@@ -40,14 +41,15 @@ const stayUntil=()=>Math.floor((P.stay.paidTo+Math.floor(P.gold/stayCost())*DAY)
 function startStay(t){
   if(stayWhy(t))return false;const free=stayFree(t);
   if(!free)P.gold-=stayCost(t);
-  const out=stayOut(t),g=gateGoal(t),camp=out?CampSite.spotNear(t,partySize(),null,CampSite.yours(0,0))||Router.open(g.x+STAY_CAMP.off[0]*(P.x<t.x?-1:1),g.y+STAY_CAMP.off[1],g):null;CampSite.strike('you');if(camp)CampSite.pitch('you');else GateFile.start(P,t);
+  const out=stayOut(t),g=gateGoal(t),gc=Retinue.at(t)?P.gateCamp:null,camp=gc||(out?CampSite.spotNear(t,partySize(),null,CampSite.yours(0,0))||Router.open(g.x+STAY_CAMP.off[0]*(P.x<t.x?-1:1),g.y+STAY_CAMP.off[1],g):null);CampSite.strike('you');if(camp&&!gc)CampSite.pitch('you');else GateFile.start(P,t);// (the gate's camp stands: those with you go to their beds)
   P.stay={town:t.name,paidTo:worldTime()+DAY,warned:false,...(camp?{camp:{x:Math.round(camp.x),y:Math.round(camp.y)}}:{})};P.tx=null;G.chase=null;P.x=t.x;P.y=t.y;G.lastTown=t;
   G.town=null;G.mode='world';hidePanel();
-  log((camp?t.name+' has no room for your '+partySize()+' men: they pitch camp by its gate, and you take a bed inside':'Your band takes lodgings in '+t.name)+(free?'. They will not take your coin.':' for '+stayCost()+' gold a day.'),'good');
+  log((gc?'Your band keeps its camp at the gate of '+t.name+', and you take a bed inside':camp?t.name+' has no room for your '+partySize()+' men: they pitch camp by its gate, and you take a bed inside':'Your band takes lodgings in '+t.name)+(free?'. They will not take your coin.':' for '+stayCost()+' gold a day.'),'good');
   updateHUD(true);return true;
 }
 // (your army's camp by the gate while you stay: its tents, fire and your banner, by their feet among everyone: render.js drawWorld)
-function stayCampEnts(ents,cam){const C=P.stay&&P.stay.camp;if(C)CampSite.draw(ents,cam,{...CampSite.yours(C.x,C.y),heroAway:true})}// (you are inside the holding: your men by the fire without you)
+// (your band's camp at the gate, made as you walked in with a few: that very camp, its own men about it: world/retinue.js)
+function stayCampEnts(ents,cam){const C=P.stay&&P.stay.camp,c=C&&Retinue.camp();if(c){CampSite.draw(ents,cam,c);Retinue.mounts(ents,cam,c)}else if(C)CampSite.draw(ents,cam,{...CampSite.yours(C.x,C.y),heroAway:true})}// (you are inside the holding: your men by the fire without you)
 // out of the gate (why: the message, if it was not your choice)
 function leaveStay(why,cls){
   const t=stayTown(),out=!!P.stay?.camp;P.stay=null;CampSite.strike('you');if(t){heroAtGate(t);G.lastTown=t;if(!out)GateFile.out(P,t)}G.encCool=2;P.tx=null;G.chase=null;
