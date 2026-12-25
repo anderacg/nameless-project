@@ -219,18 +219,18 @@ class Outposts3D extends PropInstances3D{
       box.min.set(u-w/2,y,v-d/2);box.max.set(u+w/2,y+h,v+d/2);
       return ray.intersectsBox(box)
     };
-    const [p,f]=s.footing();
+    const p=s.plinthBox(),f=s.towerBox(),Y=OUTPOST.foot.yard;
     if(test(s.x,p.y+p.h/2,10,17.7,5))return true;
     if(!f)return false;
     const X=f.x+f.w/2,Z=f.y+f.h/2;
     return test(X,Z,18,s.broken?6.5:OutpostTower.top(s)+3,12)||
-      s.lv>=3&&test(X-16,Z-1,9.5,9,8)||test(X,Z-10.2,31,s.broken?3:6,1.6)
+      s.lv>=Y.shelter.lv&&test(X+Y.shelter.x,Z+Y.shelter.z,9.5,9,8)||test(X,Z+Y.fence.z,31,s.broken?3:6,1.6)
   }
   place(s){
     const b=this.bounds;
     if(s.x<b.x-12||s.x>b.x+b.w+44||s.y<b.y-18||s.y>b.y+b.h+26)return;
     this.visible.add(s);
-    const [plinth,foot]=s.footing(),z0=plinth.y+plinth.h/2;
+    const plinth=s.plinthBox(),foot=s.towerBox(),Y=OUTPOST.foot.yard,z0=plinth.y+plinth.h/2;
     this.flag(s.flag(),s.x,up3(s.x,z0),z0);
     if(!foot)return;
     const x=foot.x+foot.w/2,z=foot.y+foot.h/2,y=up3(x,z),stone=s.lv>=3;
@@ -240,10 +240,10 @@ class Outposts3D extends PropInstances3D{
     const type=stone?'stone':'timber',tint=.89+hs(s.seed,1,3)*.15;
     this.add(type+':'+h+(s.broken?':broken':''),x,y,z,1,0,1,tint);
     for(const side of [-1,1]){
-      const X=x+side*9.2,Z=z-10.2;
+      const X=x+side*Y.fence.x,Z=z+Y.fence.z;
       this.add('fence',X,up3(X,Z),Z,1,0,s.broken?.55:1,tint)
     }
-    if(stone)this.add('shelter',x-16,up3(x-16,z-1),z-1,1,0,1,tint);
+    if(s.lv>=Y.shelter.lv)this.add('shelter',x+Y.shelter.x,up3(x+Y.shelter.x,z+Y.shelter.z),z+Y.shelter.z,1,0,1,tint);
     if(s.broken)return;
     const climb=w?.ladder??(stone?-1:1),deck=y+h;
     for(let i=0;i<4;i++){

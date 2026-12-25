@@ -158,6 +158,8 @@ Saves.add({key:'houses',order:334,defaults:null,save:()=>Houses.save(),load:v=>H
    and keeps each where its graves are ---------- */
 SITE_TYPES.rest={n:'Resting place',ico:'altar',col:'#d8c890',d:'Where the dead lie, and something of them lingers.',made:true,on:()=>false};// (made in play, never by the world: genSites passes it by)
 class RestSite extends Site{
+  footing(){return []}// (its graves are walked among: MARCH_FOOT.free rest)
+  footSig(){}
   get screen(){return PAGE_SCREEN}
   get scoutable(){return false}
   get empties(){return false}

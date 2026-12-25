@@ -45,7 +45,7 @@ Combat sprites and formation spacing are three times their original size, includ
 
 **Walls and buildings are solid** (2026-12-16, the owner: "When battle, it seems they can walk through walls and strucutres"; `battle/worldbattle.js` `worldGrid`; `tests/worldbattleterrain.js`). The fight's ground blocked only the front strip of each building's picture (`marchFootprints`) and no wall at all: in a fight across Ashford's corner none of the 852 cells on its walls was solid, and men stood in the walls at 128 looks of 2230. It now blocks what the map's march blocks:
 
-- each building's and each known site's footing, its model's ground plan (`marchFootings`, by `PATHS.footing`; off, the strip as before);
+- each building's and each known site's footing, its model's ground plan (`marchBlocks`: the one list of what stands, `world/march.js` `Footings`, by `PATHS.footing`; off, the strip as before);
 - every holding's ring of walls and its moat, and its gates while they are shut to its foes (`router.js` `HOLD_SHUT.ring`, the tiles the map's ways are shut on), a cell by its own tile, so an open gate keeps its whole width;
 - but not the ring being stormed (`worldGrid`'s `ring`, the area's `ringOf`), which lays its own walks, towers and gates (`battle/ringworks.js`).
 

@@ -199,7 +199,7 @@ function drawLotGround(cam,V){
    too, snow on them: karn.snow), the Horde's (ashgor: a tanning yard, hides stretched on their frames, meat drying, bones, else a pen of
    sharpened stakes; rolled hides, sacks and barrels; a fire ring and a skull pole) and the elves' (sylvan: a flower bed in a living
    hedge, else a young tree over herbs and a lantern; baskets, crates and jars; a moon lantern and a planter) */
-const LOT_DRESS={on:true,z:2,flower:[.25,.5,.6],clip:.35,other:.35,tubChance:.6,
+const LOT_DRESS={on:true,z:2,foot:{bush:2,row:1,tree:1,fence:1},flower:[.25,.5,.6],clip:.35,other:.35,tubChance:.6,
   soil:['#7a5836','#5e4228'],crop:['#4e7a2e','#76a444'],bloom:['#d8584a','#f0d050','#e898b8','#f4f0e4','#9a7ad8'],hedge:['#1e3c1a','#2c5224','#447a30','#68a044'],
   wood:['#c49a5e','#8e5c32','#5a3c22','#3a2a1a'],sack:['#dccaa0','#a8946a'],shade:'rgba(20,16,10,.3)',
   karn:{frost:true,stone:['#d4d6dc','#a6a8b0','#7c7e88','#5a5c66','#3c3e48'],kale:['#2e5a4a','#4e8466','#86b890'],soil:['#5a4632','#43342a'],log:['#e0b87e','#a8784a','#6e4a2c','#46301e'],
@@ -229,13 +229,14 @@ function lotDress(t){
     list.push(Object.assign(P,{x:P.x*TILE,y:P.y*TILE,w:P.w*TILE,h:P.h*TILE,cv:art?dressArt(art,P,h,rank):dressPic(P,h,rank),lot:l.id}))}
   return list}
 // (a dressing's footing on the map (march.js marchFootings): the foot of what stands in its picture (picFooting of cv.stand); in the
-//  3D view, which stands its goods and its fence as models of their own (drawLotGround), its standing cards' foot and theirs)
-function dressFooting(d){const z=LOT_DRESS.z,at=r=>({x:d.x+r.x,y:d.y+r.y,w:r.w,h:r.h});if(footView()!==3)return picFooting(d.cv.stand,z).map(at);
+//  3D view, which stands its goods and its fence as models of their own (drawLotGround), its standing cards' foot and theirs:
+//  LOT_DRESS.foot, px: a bush's half-width at size 1, a hedge row's and a young tree's, a fence's rail's depth)
+function dressFooting(d){const z=LOT_DRESS.z,F=LOT_DRESS.foot,at=r=>({x:d.x+r.x,y:d.y+r.y,w:r.w,h:r.h});if(footView()!==3)return picFooting(d.cv.stand,z).map(at);
   const out=picFooting(d.cv.up,z).map(at);for(const p of d.cv.goods||[])out.push(...Market3D.footing(p.kind,d.x+p.x,d.y+p.z,d.lot+p.x*2,p.k??.74));
-  for(const [k,x,y,s] of d.cv.plants||[])if(k==='bush')out.push({x:d.x+x-2*s,y:d.y+y-2*s,w:4*s,h:4*s});
-  for(const [x,y,X,Y] of d.cv.rows||[])out.push(Y-y>X-x?{x:d.x+x-1,y:d.y+y,w:2,h:Y-y}:{x:d.x+x,y:d.y+y-1,w:X-x,h:2});
-  {const q=d.cv.tree;if(q)out.push({x:d.x+q.x-1,y:d.y+q.y-1,w:2,h:2})}
-  const f=d.cv.fence;if(f){const x=d.x+f[0],y=d.y+f[1],X=d.x+f[2],Y=d.y+f[3];out.push({x,y,w:X-x,h:1},{x,y:Y-1,w:X-x,h:1},{x,y,w:1,h:Y-y},{x:X-1,y,w:1,h:Y-y})}
+  for(const [k,x,y,s] of d.cv.plants||[])if(k==='bush')out.push({x:d.x+x-F.bush*s,y:d.y+y-F.bush*s,w:2*F.bush*s,h:2*F.bush*s});
+  for(const [x,y,X,Y] of d.cv.rows||[])out.push(Y-y>X-x?{x:d.x+x-F.row,y:d.y+y,w:2*F.row,h:Y-y}:{x:d.x+x,y:d.y+y-F.row,w:X-x,h:2*F.row});
+  {const q=d.cv.tree;if(q)out.push({x:d.x+q.x-F.tree,y:d.y+q.y-F.tree,w:2*F.tree,h:2*F.tree})}
+  const f=d.cv.fence,e=F.fence;if(f){const x=d.x+f[0],y=d.y+f[1],X=d.x+f[2],Y=d.y+f[3];out.push({x,y,w:X-x,h:e},{x,y:Y-e,w:X-x,h:e},{x,y,w:e,h:Y-y},{x:X-e,y,w:e,h:Y-y})}
   return out}
 // (a lot's model, its yaw as it was: lotSpec settles a lot's yaw (saved) when first drawn, never for the dressing's sake)
 function lotQuiet(t,l){const had=Object.prototype.hasOwnProperty.call(l,'yaw'),y=l.yaw;try{return lotModel(t,l)}finally{if(had)l.yaw=y;else delete l.yaw}}

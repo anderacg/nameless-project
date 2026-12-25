@@ -81,7 +81,13 @@ class Encampment extends Site{
   // other way (the keyboard, a quest, the dev console) it opens whole, as before)
   solo(k){G.lastSite=this;if(!this.enter())return;if(!this.places(regionAt(this.x,this.y)).some(p=>p&&p.k===k))return;G.siteTab=k;G.siteSolo=k;showSite()}
   reachRadius(){const a=this.area();return boxReach(this,{x0:a[0],y0:a[1],x1:a[2],y1:a[3]})}
-  footing(){return []}// (walked among: its tents are cloth)
+  /* (what stands in the way: its tents and its pieces, each off its own model where the map stands it (march.js picModelFooting; the
+     owner, 2026-12-25: "Recheck all obstacles of buildings and object. Make sure all using the same framework": a bandit camp's
+     tents stood solid and a travellers' camp's, the same cloth, were walked through). Its own people keep clear of the pictures'
+     whole boxes besides (CampFolk blocks: a draw rule, a tent drawn back over a man within it)) */
+  footing(){const clim=CLIMS[climate[Math.floor(this.y/TILE)*MW+Math.floor(this.x/TILE)]]||'grass',look=this.look(0),at=(q,pic)=>picModelFooting(pic,pic.mk,Math.round(q.x-pic.ax),Math.round(q.y-pic.ay+1));
+    return this.layout().flatMap((q,i)=>at(q,this.tentPic(q,i,clim))).concat(this.props().flatMap(q=>at(q,propPic(q,clim,look))))}
+  footSig(out){if(this.known())out.push(this,this.x,this.y,this.tents,this.props().length);else out.push(this,null)}
   entry(){return null}// (and no door: met at its ground's edge, its services on their badges)
   inView(V){return this.known()}
   // (its tents round its fire: CampSite's, a tent for every ENCAMP.tents.per of its people, within ENCAMP.tents.rings rings)

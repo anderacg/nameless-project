@@ -42,7 +42,7 @@ function wayOpenSpot(x,y,from){holdShut();const F=footMask(),ok=(tx,ty)=>{if(tx<
   return{x,y}}
 // (the building tiles, a byte a tile: made again when the holdings' plots change, looked at every WAY_FOOT_LOT.every ms at most)
 function footMask(){const now=performance.now();if(FOOTM.m&&now-FOOTM.t<WAY_FOOT_LOT.every)return FOOTM.m;FOOTM.t=now;let key=TOWNS.length+':';
-  for(const t of TOWNS){const L=t.lots;if(!L)continue;let b=0;for(const l of L)if(l.st==='built'||l.st==='building')b++;key+=L.length+'.'+b+','}
+  for(const t of TOWNS){const L=t.lots;if(!L)continue;let b=0,at=0;for(const l of L)if(l.st==='built'||l.st==='building'){b++;at+=l.x+l.y*MW}key+=L.length+'.'+b+'.'+at+','}// (at: where they stand: a lot moved, as many as before)
   if(FOOTM.m&&key===FOOTM.key&&FOOTM.m.length===MW*MH)return FOOTM.m;const m=new Uint8Array(MW*MH),O=WAY_FOOT_LOT.open;
   for(const t of TOWNS)for(const l of t.lots||[]){if(!(l.st==='built'||l.st==='building')||O.includes(l.k))continue;for(let y=l.y;y<l.y+l.n;y++)for(let x=l.x;x<l.x+l.n;x++)if(x>=0&&y>=0&&x<MW&&y<MH)m[y*MW+x]=1}
   FOOTM.m=m;FOOTM.key=key;return m}
@@ -290,12 +290,13 @@ const crossingOpen=(x,y)=>{const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);ret
 const HOLD_SHUT={n:-1,at:new Map(),ring:new Map(),held:null};
 onWorld(()=>{HOLD_SHUT.n=-1;HOLD_SHUT.at.clear();HOLD_SHUT.ring.clear();HOLD_SHUT.held=null});
 function holdShut(now){const H=HOLD_SHUT;if(!now&&H.n===WORLD_LOD.n)return;H.n=WORLD_LOD.n;RingRoads.sync();/* (a ring changed: its roads led round it again, world/ringroads.js) */const G=WM.graph;if(!G||!TOWNS.length)return;let moved=false;
+  const v=footView();// (its footing is the view's: lotFooting)
   for(const t of TOWNS){const c=PATHS.holding&&t.lots?t.lots.find(l=>l.k==='centre'&&l.st!=='ruined')||null:null,s=c?lotSprite(t,c):null,k=H.at.get(t);
-    if(k?k.c===c&&k.s===s&&(!c||k.x===c.x&&k.y===c.y&&k.n===c.n):!c)continue;
+    if(k?k.c===c&&k.s===s&&(!c||k.v===v&&k.x===c.x&&k.y===c.y&&k.n===c.n):!c)continue;
     if(k)for(const i of k.tiles){SHUT[i]&=~2;G.chunk.delete(wayChunkOf(G,i))}
     const tiles=[];if(c){const F=lotFooting(t,c);SHUT=SHUT||new Uint8Array(MW*MH);
       for(let y=c.y;y<c.y+c.n;y++)for(let x=c.x;x<c.x+c.n;x++){const px=(x+.5)*TILE,py=(y+.5)*TILE;if(x>=0&&y>=0&&x<MW&&y<MH&&!(x===t.tx&&y===t.ty)&&F.some(r=>px>=r.x&&px<r.x+r.w&&py>=r.y&&py<r.y+r.h)){const i=y*MW+x;tiles.push(i);SHUT[i]|=2;G.chunk.delete(wayChunkOf(G,i))}}}
-    H.at.set(t,{c,s,x:c&&c.x,y:c&&c.y,n:c&&c.n,tiles});moved=true}
+    H.at.set(t,{c,s,v,x:c&&c.x,y:c&&c.y,n:c&&c.n,tiles});moved=true}
   // (its ring of walls (world/townwalls.js: bit 4), shut or opened as it changes, every other ring's kept)
   // (its gates too while they are shut to its foes: TownWall.shutTo)
   for(const t of TOWNS){const r=TownWall.of(t),cl=!!r&&TownWall.shutTo(t),k=H.ring.get(t)||null;if(k?k.r===r&&k.closed===cl:!r)continue;

@@ -24,7 +24,7 @@ Kit.suite(({ok,info})=>{
     for(let i=0;i+2<n;i+=3){const T3=[];for(let j=0;j<3;j++){v.fromBufferAttribute(p,ix?ix.getX(i+j):i+j).applyMatrix4(m);T3.push([v.x,v.z,v.y])}out.push(T3)}}});return out};
  const view=()=>({scene:new THREE.Scene(),tex:c=>new THREE.CanvasTexture(c),veiled:x=>x}),drop=V=>V.scene.traverse(o=>{if(o.geometry)o.geometry.dispose()});
  // the lots: two of each kind, type and size
- const by=new Map();for(const town of t.TOWNS)for(const l of town.lots||[]){if(l.st!=='built'||l.k==='field'||l.k==='pasture')continue;const k=l.k+':'+l.type+':'+l.n,a=by.get(k)||[];if(a.length<2)a.push([town,l]);by.set(k,a)}
+ const by=new Map();for(const town of t.TOWNS)for(const l of town.lots||[]){if(l.st!=='built')continue;const k=l.k+':'+l.type+':'+l.n,a=by.get(k)||[];if(a.length<2)a.push([town,l]);by.set(k,a)}
  for(const L of by.values())for(const [town,l] of L){const N=l.n*TL,b=[l.x*TL-N,l.y*TL-2*N,3*N,4*N],own=in3D(()=>t.Lots3D.own(town,l)),g=l.k==='centre'?'centre':own||'lot';
   const s=t.lotSprite(town,l),m=t.lotModel(town,l),off=t.modelOffset(m),k=t.lotK(l),ox=l.x*TL+s.width*(1-k)/2,oy=l.y*TL+s.width*(1-k);
   if(off)add(g+'2',grid(t.footCut(tris(m.px.F.concat(m.px.D||[]),q=>[ox+(q[0]+off[0])*k,oy+(q[1]+off[1])*k,q[2]*k])),b),grid(t.lotFooting(town,l),b));
@@ -32,7 +32,7 @@ Kit.suite(({ok,info})=>{
   if(own==='nook')L3.market.lot(l,l.x*TL+N/2,l.y*TL+N/2,N,()=>0);else{const o=L3.make(town,l,'k',0,own,true);if(o&&o.mesh&&o.mesh.userData.market)L3.market.yard(o.mesh)}
   L3.market.end();add(g+'3',grid(t.footCut(meshTris(V.scene)),b),grid(in3D(()=>t.lotFooting(town,l)),b));drop(V)}
  // the sites: two of each kind (2D: the picture's model; 3D: its model as Stood3D stands it, Site3D's faces)
- const sk=new Map();for(const st of t.W.sites||[]){if(st.type==='rest'||typeof st.footing==='function')continue;const k=st instanceof t.BanditCamp?'bandit':st.type,a=sk.get(k)||[];if(a.length<2)a.push(st);sk.set(k,a)}
+ const sk=new Map();for(const st of t.W.sites||[]){if(st.footing!==t.Site.prototype.footing)continue;/* (its own footing: tests/obstacles.js) */const k=st instanceof t.BanditCamp?'bandit':st.type,a=sk.get(k)||[];if(a.length<2)a.push(st);sk.set(k,a)}
  for(const L of sk.values())for(const st of L){const sp=t.siteSprite(st),k=t.siteK(st),X=st.x-sp.ax*k,Y=st.y+8-sp.ay*k,N=sp.width*k,b=[Math.floor(X-N),Math.floor(Y-2*N),Math.ceil(3*N),Math.ceil(4*N)];
   const m=t.siteModel(st),off=t.modelOffset(m);if(off)add('site2',grid(t.footCut(tris(m.px.F.concat(m.px.D||[]),q=>[X+(q[0]+off[0])*k,Y+(q[1]+off[1])*k,q[2]*k])),b),grid(t.siteFooting(st),b));
   if(!sp.mk)continue;const V=view(),M=t.modelMesh(V,sp.mk(2),0,0,sp.width,undefined,t.Site3D);if(!M)continue;M.scale.setScalar(k);M.position.set(X+M.position.x*k,0,Y+M.position.z*k);V.scene.add(M);

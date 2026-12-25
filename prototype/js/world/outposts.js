@@ -101,7 +101,7 @@ class Outpost extends Site{
   posts(){const X=OUTPOST.sentries,k=X.posts,sh=((this.seed||0)%7-3)*.03;
     return Array.from({length:k},(_,j)=>{const a=Math.PI*(.12+.76*(j+.5)/k+sh);return{x:this.x+Math.cos(a)*X.r,y:this.y+11+Math.sin(a)*X.r*.3}})}
   // (where its watch rests: by its tower's door; with no tower standing, below the flag's foot (i of n: a spot of one's own there))
-  door(i=0,n=1){const f=this.towerLv&&this.footing()[1];return f?{x:f.x+f.w/2,y:f.y+f.h+1,tower:true}:{x:this.x+(i-(n-1)/2)*9,y:this.y+13,tower:false}}
+  door(i=0,n=1){const f=this.towerLv&&this.towerBox();return f?{x:f.x+f.w/2,y:f.y+f.h+1,tower:true}:{x:this.x+(i-(n-1)/2)*9,y:this.y+13,tower:false}}
   // (the corners to walk by from a to b, if the straight way crosses its plinth or tower: [] none, else those of the box in the way
   // (4 px clear of it))
   around(a,b){const F=this.footing(),inB=(f,x,y,m)=>x>f.x-m&&x<f.x+f.w+m&&y>f.y-m&&y<f.y+f.h+m,cross=(p,q,m)=>{for(let u=0;u<=1;u+=.05){const x=p.x+(q.x-p.x)*u,y=p.y+(q.y-p.y)*u;if(F.some(f=>inB(f,x,y,m)))return true}return false};
@@ -113,9 +113,16 @@ class Outpost extends Site{
   // (who they are: its realm's foot soldiers, as its nearest holding's garrison is made: realms.js garList)
   sentryType(){if(this._st&&this._st[0]===this.realm)return this._st[1];const t=this.supplier(),k=t?garList({...t,gar:1})[0]:'militia';Object.defineProperty(this,'_st',{value:[this.realm,k],configurable:true,writable:true});return k}
   // (what stands in the way, world px: its plinth, and its tower beside it (its picture's sizes: outpostSprite, its tower's model
-  //  tw px a side, the pole's foot tw + 5 px in, 2 px up; tw from the builders' size table, so its footing never makes its picture:
-  //  an outpost's watch near you began with its tower's model, 40-55 ms in a frame; the owner, 2026-12-18: "Go with all three"))
-  footing(){const f=[{x:this.x-8,y:this.y+2,w:16,h:6}];if(this.lv>=2){const tw=outpostCell(this),X=this.x-tw-5;f.push({x:X+tw*.25,y:this.y+10-tw*.45,w:tw*.5,h:tw*.3})}return f}
+  //  tw px a side, the pole's foot tw + gap px in, 2 px up; tw from the builders' size table, so its footing never makes its picture:
+  //  an outpost's watch near you began with its tower's model, 40-55 ms in a frame; the owner, 2026-12-18: "Go with all three"); in
+  //  the 3D view, which stands a stake fence either side behind its tower and, of stone, a shelter by it, those too. Its sizes:
+  //  OUTPOST.foot)
+  plinthBox(){const [x,y,w,h]=OUTPOST.foot.plinth;return{x:this.x+x,y:this.y+y,w,h}}
+  towerBox(){if(this.lv<2)return null;const T=OUTPOST.foot.tower,tw=outpostCell(this),X=this.x-tw-T.gap;return{x:X+tw*(1-T.w)/2,y:this.y+T.base-tw*T.back,w:tw*T.w,h:tw*T.d}}
+  yardBoxes(t=this.towerBox()){if(!t||footView()!==3)return [];const Y=OUTPOST.foot.yard,x=t.x+t.w/2,z=t.y+t.h/2,box=(o,u)=>({x:u-o.w/2,y:z+o.z-o.d/2,w:o.w,h:o.d});
+    return [box(Y.fence,x-Y.fence.x),box(Y.fence,x+Y.fence.x)].concat(this.lv>=Y.shelter.lv?[box(Y.shelter,x+Y.shelter.x)]:[])}
+  footing(){const f=[this.plinthBox()],t=this.towerBox();if(t)f.push(t,...this.yardBoxes(t));return f}
+  footSig(out){out.push(this,this.known()?this.lv:null,this.broken)}// (its level and state, never its picture: as its footing)
   pick(at){if(this.pickable()&&!at.outpost?.(this))this.box(at.box,at.camp)}
   box(box,camp){camp(this,this.sprite())}
   // (a realm's military post, not a place to explore (the owner, 2026-12-24: "make sure the outpost is not a site but actually a
@@ -304,7 +311,7 @@ onWorld(()=>{Outposts.live=false});// (a new world: no claims till this game's a
    shooting from its height (terrain.js rangeMul: HILL.range a level); no blade between its top and the ground (terrain.js apart) ---------- */
 const OutpostTower={
   // (the standing towers on a world battle's field, each with its cells [c0, r0, c1, r1] in the field's grid T)
-  on(area,T){const out=[];for(const s of Outposts.all()){if(!s.towerLv||!s.known())continue;const f=s.footing()[1],k=area.scale/T.cs;if(!f)continue;
+  on(area,T){const out=[];for(const s of Outposts.all()){if(!s.towerLv||!s.known())continue;const f=s.towerBox(),k=area.scale/T.cs;if(!f)continue;
       const c0=Math.floor((f.x-area.x0)*k),r0=Math.floor((f.y-area.y0)*k),c1=Math.ceil((f.x+f.w-area.x0)*k)-1,r1=Math.ceil((f.y+f.h-area.y0)*k)-1;
       if(c0>=1&&r0>=1&&c1<T.C-1&&r1<T.R-1&&c1>=c0&&r1>=r0)out.push({s,c0,r0,c1,r1})}return out},
   // (laid on the field's cells after its buildings: open, raised, its men lifted; cliffs on its faces (wall bits 0 east, 1 south,

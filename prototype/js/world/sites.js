@@ -144,6 +144,12 @@ class Site extends WorldObject{
   // (its door: where its own come out to a fight on the map that catches you scouting or searching it (worldbattle.js DoorOut): its
   // point, a cave's mouth)
   door(){return{x:this.x,y:this.y}}
+  // (what stands in the way, world px rects: its picture's model as the map stands it (march.js picModelFooting, Footings); and what
+  // that is made of, pushed on out: its picture while you know it (a grid over it stale when it differs))
+  footing(){const sp=siteSprite(this),k=siteK(this);return picModelFooting(sp,d=>siteModel(this,d),this.x-sp.ax*k,this.y+8-sp.ay*k,k)}
+  footSig(out){out.push(this,this.known()?siteSprite(this):null)}
+  footReach(){return MARCH_FOOT.near}// (px from its point its footing may lie)
+  bodyFooting(){return this.footing()}// (its own building's, which its entrance is found by: lotdoors.js LotDoors site)
   // (where you stand to enter it: at that door, or out from it where something stands there: world/lotdoors.js LotDoors site)
   entry(){return LotDoors.site(this)}
   // its beasts beaten (engage.js ON_WIN.cave): its chest, and it lies empty; withdrawn from or beaten by them: nothing kept
@@ -680,6 +686,12 @@ class Hideout extends Lair{
     // (a stronghold's gate over its stockade's way in)
     if(strong){const x=this.x+SP.strong.gate[0],y=this.y+SP.strong.gate[1];L.push({k:'gate',tx:Math.floor(x/TILE)-1,ty:Math.floor(y/TILE),x,y})}
     LAIR_LAYOUT.set(this,L);return L}
+  // (its stockade's footing and each of its places', as it is drawn: its lookouts, pen, cage and stash stood as pictures and were
+  // walked through; a stronghold's gate is a gate: no wall (march.js modelFooting))
+  footing(){const k=siteK(this);return super.footing().concat(this.layout().flatMap(q=>{const sp=lairPlaceSprite(this,q.k);return picModelFooting(sp,sp.mk,q.x-sp.ax*k,q.y+8-sp.ay*k,k)}))}
+  footSig(out){super.footSig(out);out.push(this.known()?this.layout().length:0)}
+  footReach(){return Math.max(MARCH_FOOT.near,(LAIR_SPREAD.r[1]+2)*TILE)}
+  bodyFooting(){return super.footing()}// (its stockade's alone: its way in is the stockade's, not its outworks')
   // its stockade, then its places (structures.js lairPlaceSprite), each lifted by the land at its own foot
   draw(ents,cam,V){super.draw(ents,cam,V);if(!this.inView(V))return;const s=this,k=siteK(s);
     for(const q of this.layout())siteEnt(ents,cam,()=>lairPlaceSprite(s,q.k),q.x,q.y,q.y+7,k,()=>s.cleared,()=>s.flag(),s.seed+q.tx)}
