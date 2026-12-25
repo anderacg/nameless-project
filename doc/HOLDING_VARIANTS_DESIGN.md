@@ -206,7 +206,7 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 - **Services are unchanged:** recruits and bought horses are sent out to the camp; trade, the smith and the garrison work as now.
 - **Your own holding:** no guard stops you; your men quarter inside up to its room, as today.
 - **A holding with no walls** has no gate: the same five walk its streets with you, and nobody is asked.
-- **On the world map** an army does not ride inside a ring: the gate's page opens at the gate. With the gates shut to you, nothing changes.
+- **On the world map** an army does not ride inside a ring: it camps at the gate and you walk in with your five (built 2026-12-25, below). With the gates shut to you, nothing changes.
 - **A postern** (§4) is a way in for you and your escort only: by night, with a pass, or as a quest's way.
 
 ### As built (step 2, 2026-12-06)
@@ -220,8 +220,36 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 | When it is asked | Once: at the first gate where more than five could come. Your choice is kept in `P.retinue` from gate to gate, cut to who is still with you. |
 | Changing it | "Who comes in" on the holding's page. |
 | What the page says | "Your band waits at the south gate (21). With you: Brann the Wolf, Sister Elske, Footman ×3.", and a line in the log as you enter. |
-| On the map | `Retinue.halt` (first in `arriveStep`): stepping into a ring with men who must wait, your band is put back where it last stood outside and the holding opens there (its place you tapped, else all of them). A band of five or fewer rides in as before. |
+| On the map | See "The camp at the gate" below (2026-12-25). A band of five or fewer rides in as before. |
 | Exempt | Your own holdings; a holding at war with you or shut to you (its own pages); `GATES.on` off (the harness). |
+
+### The camp at the gate (built 2026-12-25)
+
+The owner, asked "The fuller version is you and five chosen men walking in while the rest camp at the gate ... Do you want that built?": "Yes". Numbers: `RETINUE.camp` (`data/world.js`). Tests: `tests/retinue.js`, `tests/giverplace.js`, `tests/gates.js`.
+
+| What | How |
+|---|---|
+| Stepping into a ring with men who must wait | `Retinue.halt` (first in `arriveStep`). You are not put back and no window opens. Your band makes camp outside the gate you came by (`Retinue.pitch`), and you walk on in with those who come. |
+| The choice | None made yet: you are put back a step outside the gate and asked once (`Retinue.show`). Its Enter sends you on to what you were walking to (a place tapped, a giver, the holding). Made already: no page, one line in the log. |
+| Where the camp stands | The nearest ground for its tents to a point `camp.off` px straight out from that gate, outside the ring (`CampSite.spotNear`, as the stay's camp). |
+| What is kept | `P.gateCamp` = `{town, x, y}`, saved with you. No migration: absent means no camp. |
+| Who marches | While it stands your march is you and those who come (`marchLayout`, `Retinue.few`), all on foot (`gfx/marchdraw.js`). |
+| The camp drawn | Your camp's own tents, fire and banner (`CampSite.draw`), in both views. The men who wait are an army of their own, never on the map and never saved (`GateBand`), so the people about the fire and the mounts on their line are theirs (`CampSite.folkOf`, `Picket`). |
+| Going to it | The men who leave your march walk to the camp round the walls and fade at their tents; riders ride there (`GateFile.toCamp`). |
+| Leaving the ring | The camp is struck (`Retinue.strike`): its tents come down, and each man is seen coming from his tent to his place in your march (`GateFile.fromCamp`). |
+| Leaving by another gate | The camp more than `camp.walk` px from you, or no way round to you: the men fade at the camp as they come up in their places behind you. Nobody walks through a wall. |
+| A fight on the map while you are inside | The camp is struck where the fight begins (`Retinue.toArms`, from `CampWake.begin`): the men who waited are in your march again by their tents, and the fight takes each from there. Its tents stand while the fight lasts. Afterwards your whole band is with you inside until you walk out. |
+| Staying the night | The stay's camp is the gate's camp: one camp (`startStay`, `stayOut`, `stayCampEnts`). Those with you go to their beds. |
+| Set down inside a ring | Out of your lodgings, freed, an heir's start (`Retinue.setDown`): your band is camped at the nearest gate at once, nobody seen walking. |
+| Changed in the holding's window | "Who comes in" changes your march and the camp at once. Men recruited inside go out to the camp. With none left to wait, the camp is gone. |
+| Seen from inside | The camp, its people and its mounts are drawn whether you see that ground or not, as your own camp is (`yours` on the camp; `Retinue.mounts`). |
+| On the sill | You are in a ring until you are `camp.edge` px past its gate (`Retinue.by`), so a step back and forth on a gate's sill neither strikes nor pitches the camp. |
+
+**Choices made while building:**
+- **The camp's men are stand-ins.** The band that waits wears plain armour of its kind, not your band's finest kit. Your companions who wait and your own horse are not shown at the camp.
+- **Your speed inside is your whole band's**, as before (`world.js` is not changed).
+- **A change of who comes, made in the window while inside, is not walked:** the men change places unseen.
+- **After a fight inside the ring your whole band stays with you** until you walk out and in again.
 
 **Choices made while building:**
 - **Asked once, not at every gate.** A page at every gate would be a tap for nothing; the line on the holding's page tells you who is with you.
@@ -229,7 +257,7 @@ Types are rows of `DEFENCES` with a recipe each (built: fence, palisade, stone, 
 - **Fewer than five on foot:** no page. All who can come do, and the riders wait.
 
 **Left from this section:**
-- **No camp is drawn at the gate while you are inside**, only told. The stay's camp (`world/stay.js`) is drawn as before when you stay the night.
+- **A holding with no walls** has no ring: your whole band walks its streets on the map, and the window alone says who waits.
 - **The five fight beside you inside** (a brawl, an alley, a duel's seconds): nothing inside fights yet.
 - **Recruits and bought horses** join the band at once, as before; the page does not say they are sent out.
 - **The postern** comes with §4.

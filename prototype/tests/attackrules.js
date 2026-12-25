@@ -313,7 +313,20 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  launches 27c46adb to 68708543; ammunition 89203fc9 to 60fbc952; accuracy 93c057d5 to 5dc749c8; arc_hit 8a5ff6df to 402c7d68; flat_hit
   //  299f43db to 2906c466; magic_splash 2f1f7e1a to 3b39998f; flat_trees fe9ccd92 to 66cc2cd3; expiry_bounds 98773183 to e42a9c63;
   //  pause_freeze 6bdaa505 to b52a96a0; guard 96f1d563 to 6223970a; shot_timing de3592e9 to 44b04ce2; moving_draw 0d7f30f0 to f794c978.)
-  const expected={"reductions":"38502a1b","dodge":"307b8266","enemy_kill":"58be192d","own_losses":"1ac05938","hero_down":"7b942261","companion_down":"d78e17a7","lord_losses":"c90fec5f","melee":"86ff1aea","spear_follow":"1fd56c72","heavy_follow":"85d8e3a6","sidearm":"ca3e2b02","launches":"68708543","ammunition":"60fbc952","accuracy":"5dc749c8","arc_hit":"402c7d68","arc_high_miss":"d90065af","arc_trees":"023ae32a","flat_hit":"2906c466","magic_splash":"3b39998f","web_hit":"531019b8","flat_trees":"66cc2cd3","expiry_bounds":"e42a9c63","pause_freeze":"b52a96a0","guard":"6223970a","shot_timing":"44b04ce2","moving_draw":"f794c978"};
+  // (re-recorded 2026-12-25, on purpose, on Linux Chromium, none for a battle rule: bigger stables, pastures and farms, and nothing
+  //  built or pitched on a small stream (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions and props used in
+  //  stables. Same goes for farm or pasture", "avoid placing camp fire above small streams (overlap), please audit these kind of
+  //  misplacement"; world/lots.js STABLE_YARD, data/world.js STREAM_KEEP; the note over EXPECT in tests/worldprint.js). Every holding
+  //  with a stable has its yard, a pasture its steading, and the camps, lairs, caves and outposts that stood on a stream stand beside
+  //  it: the world moves with what was asked, and these fights begin on that world: what begin draws before the game's number. No
+  //  battle file changed. Checked: on the tree before those two (65f2f7f0) with the rest of the batch in (the band camped at the gate)
+  //  every case gives its value as recorded before. Measured twice, the same. Each, old to new: reductions 38502a1b to e34e8ae6;
+  //  dodge 307b8266 to 3cb2b0fd; enemy_kill 58be192d to 39325638; own_losses 1ac05938 to 4d5cb373; hero_down 7b942261 to f2f13294;
+  //  companion_down d78e17a7 to 8d2552a0; spear_follow 1fd56c72 to b0a45d53; heavy_follow 85d8e3a6 to 0a4d74f3; launches 68708543
+  //  to e554f270; arc_hit 402c7d68 to 8e9d06c0; arc_trees 023ae32a to 3c917aa9; magic_splash 3b39998f to d1378eff; web_hit 531019b8
+  //  to 7996c5d9; flat_trees 66cc2cd3 to b2d960cb; expiry_bounds e42a9c63 to 80c6eed0; pause_freeze b52a96a0 to 650ee0e0; guard
+  //  6223970a to def824ab; moving_draw f794c978 to a9e6ee63.)
+  const expected={"reductions":"e34e8ae6","dodge":"3cb2b0fd","enemy_kill":"39325638","own_losses":"4d5cb373","hero_down":"f2f13294","companion_down":"8d2552a0","lord_losses":"c90fec5f","melee":"86ff1aea","spear_follow":"b0a45d53","heavy_follow":"0a4d74f3","sidearm":"ca3e2b02","launches":"e554f270","ammunition":"60fbc952","accuracy":"5dc749c8","arc_hit":"8e9d06c0","arc_high_miss":"d90065af","arc_trees":"3c917aa9","flat_hit":"2906c466","magic_splash":"d1378eff","web_hit":"7996c5d9","flat_trees":"b2d960cb","expiry_bounds":"80c6eed0","pause_freeze":"650ee0e0","guard":"def824ab","shot_timing":"44b04ce2","moving_draw":"a9e6ee63"};
   const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];

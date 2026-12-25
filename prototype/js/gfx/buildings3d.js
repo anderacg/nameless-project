@@ -414,7 +414,7 @@ class Lots3D{
   }
   make(t,l,key,stage=Worksite3D.stage(t,l),shop=null,live=true){
     if(shop&&!stage){
-      const Model=shop==='stable'?Stable3D:Barracks3D,o=new Model(t,l,live).build(this.V,l);
+      const o=new (Shop3D.model(shop,l))(t,l,live).build(this.V,l);
       this.V.scene.add(o.mesh);return {...o,key,stage,shop}
     }
     const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}

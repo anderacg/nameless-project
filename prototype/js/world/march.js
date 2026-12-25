@@ -17,10 +17,11 @@ const marchExtent=row=>marchPad(row)+Math.max(0,...marchSlots(row,0).map(p=>Math
 // nearest x, y, along the way from the middle, where every man is inside outer: a line along the ring goes as far as its men do)
 const marchFoot=(row,x,y)=>marchPad(row)+Math.max(0,...marchSlots(row,row.face||0).map(([a,b])=>Math.hypot(x+a/WORLD_BATTLE.scale,y+b/WORLD_BATTLE.scale)));
 function marchPlace(row,x,y,outer){if(marchFoot(row,x,y)<=outer)return{x,y};let lo=0,hi=1;for(let i=0;i<24;i++){const m=(lo+hi)/2;if(marchFoot(row,x*m,y*m)<=outer)lo=m;else hi=m}return{x:x*lo,y:y*lo}}
-const marchCore=o=>WORLD_BATTLE.inner+Math.sqrt(partyRoster(o).size+partyRoster(o).reserved)*2;
+const marchCoreOf=n=>WORLD_BATTLE.inner+Math.sqrt(n)*2,marchCore=o=>marchCoreOf(partyRoster(o).size+partyRoster(o).reserved);
 // (the room an army's layout is given: yours to place your groups in (the March formation window); marchSpace: at least
 // WORLD_BATTLE.outer, more by its size and its widest group; marchRoom: that, or as far as its default layout (its style's) goes)
-const marchSpace=o=>Math.max(WORLD_BATTLE.outer,marchCore(o)+4+Math.max(0,...partyRoster(o).groups.map(marchExtent)));
+// (marchSpaceOf: for n of them in groups, whoever's)
+const marchSpaceOf=(n,groups)=>Math.max(WORLD_BATTLE.outer,marchCoreOf(n)+4+Math.max(0,...groups.map(marchExtent))),marchSpace=o=>marchSpaceOf(partyRoster(o).size+partyRoster(o).reserved,partyRoster(o).groups);
 const marchRoom=o=>marchLayout(o).room;
 // Use the formation footprint for large armies so leaders can interact before the ranks collide.
 const marchOuter=o=>marchLayout(o).outer;
@@ -31,12 +32,14 @@ const marchRows=o=>marchLayout(o).rows;
    (its march, its reach) */
 const MARCH_LAYOUTS=new WeakMap();
 function marchLayout(o){
-  const r=partyRoster(o),gs=r.groups,lead=marchLeaderOf(o),saved=o.army?.march,ids=o===P?r.order.filter(id=>id==='hero'||(id.startsWith('comp_')?compsInBand().includes(id.slice(5)):gs.some(g=>g.id===id&&g.count>0))):[...(lead?['leader']:[]),...gs.filter(g=>g.count>0).map(g=>g.id)];
-  const style=o===P||saved?MARCH_STYLES.yours:MarchStyle.pick(o,gs),col=TravelStyle.column(o),key=style+'|'+r.size+'|'+r.reserved+'|'+lead+'|'+ids.map(id=>{const g=gs.find(g=>g.id===id);return g?id+':'+g.type+':'+g.count+':'+g.form+':'+g.files:id}).join()+(saved?'|'+JSON.stringify(saved):'')+(o.army?.column?'|c'+o.army.column.join():'')+(col?'|column':'');
+  // (few: your band camped at a gate, you inside its ring (world/retinue.js): your march is you and those who come in with you,
+  //  in your style's own places, not those you set for the whole of it)
+  const r=partyRoster(o),gs=r.groups,lead=marchLeaderOf(o),few=o===P?Retinue.few():0,saved=few?null:o.army?.march,ids=o===P?r.order.filter(id=>id==='hero'||(id.startsWith('comp_')?compsInBand().includes(id.slice(5)):gs.some(g=>g.id===id&&g.count>0))):[...(lead?['leader']:[]),...gs.filter(g=>g.count>0).map(g=>g.id)];
+  const style=o===P||saved?MARCH_STYLES.yours:MarchStyle.pick(o,gs),col=TravelStyle.column(o),key=style+'|'+r.size+'|'+r.reserved+'|'+lead+'|'+ids.map(id=>{const g=gs.find(g=>g.id===id);return g?id+':'+g.type+':'+g.count+':'+g.form+':'+g.files:id}).join()+(saved?'|'+JSON.stringify(saved):'')+(o.army?.column?'|c'+o.army.column.join():'')+(col?'|column':'')+(few?'|few'+few:'');
   let L=MARCH_LAYOUTS.get(o);if(L?.key===key)return L;
-  const base=ids.map(id=>{const g=gs.find(g=>g.id===id);return{id,type:g?.type||(id==='leader'?lead:id),count:g?.count||1,face:Number.isFinite(saved?.[id]?.face)?saved[id].face:0,form:o.marchForm||g?.form||'line',files:g?.files||null,character:!g}});
+  const k=few?Retinue.with():null,base=(k?ids.filter(id=>id==='hero'||(id.startsWith('comp_')?k.comps.includes(id.slice(5)):k.g[id]>0)):ids).map(id=>{const g=gs.find(g=>g.id===id);return{id,type:g?.type||(id==='leader'?lead:id),count:k&&g?k.g[id]:g?.count||1,face:Number.isFinite(saved?.[id]?.face)?saved[id].face:0,form:o.marchForm||g?.form||'line',files:g?.files||null,character:!g}});
   // (a group you placed where you placed it, inside the room you have to place it in)
-  const laid=MarchStyle.of(style).lay(base,o),room=Math.max(marchSpace(o),...laid.map(row=>marchFoot(row,row.x,row.y)));
+  const laid=MarchStyle.of(style).lay(base,o),room=Math.max(k?marchSpaceOf(base.reduce((n,row)=>n+row.count,0),base.filter(row=>!row.character)):marchSpace(o),...laid.map(row=>marchFoot(row,row.x,row.y)));
   const rows=laid.map(row=>{const s=saved?.[row.id];if(!(s&&Number.isFinite(s.x)&&Number.isFinite(s.y)))return row;const q=marchPlace(row,s.x,s.y,room);return{...row,x:q.x,y:q.y}});
   // Keep manually placed rows fixed when fitting the ring around the army.
   if(saved&&rows.length&&Object.keys(saved).some(id=>!ids.includes(id))){const xs=rows.map(r=>r.x),ys=rows.map(r=>r.y),cx=(Math.min(...xs)+Math.max(...xs))/2,cy=(Math.min(...ys)+Math.max(...ys))/2;

@@ -60,6 +60,7 @@ class EncounterContext extends StoryContext{
 class EncounterSites{
   static lot(t,k){return t&&!t.gone&&bldLv(t,k)>0&&(t.lots||[]).find(l=>l.k===k&&l.st!=='ruined'&&l.st!=='building')||null}
   static walk(x,y,r=2){
+    if(WorldGround.stream(x-r,y-r,x+r,y+r)&&!WorldGround.bridge(x,y)?.[2])return false;// (nor on a stream not painted yet)
     const F=footMask();for(const [dx,dy]of [[0,0],[r,0],[-r,0],[0,r],[0,-r],[r,r],[-r,-r],[r,-r],[-r,r]]){
       const X=x+dx,Y=y+dy,tx=Math.floor(X/TILE),ty=Math.floor(Y/TILE),i=ty*MW+tx;
       if(tx<1||ty<1||tx>=MW-1||ty>=MH-1||!walkTile(i)||F[i]||TownWall.at(tx,ty))return false;

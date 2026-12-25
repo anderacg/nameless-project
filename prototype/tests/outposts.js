@@ -167,7 +167,7 @@ Kit.suite(({ok,info})=>{
  {Kit.world({encCool:0});P.troops={hum_knight:40,hum_long:20};P.hp=null;t.vitals();P.fac=null;P.quests=[];const H=t.OUTPOST_JOB.hold,X=t.OUTPOST_JOB.scout;
   // (an outpost of a realm with a holding of another near it, both at war)
   let s=null,foe=null,bd=1e9;for(const x of all())if(t.FACS[x.realm]&&x.realm!=='player'&&!x.choose&&!x.taking)for(const h of t.TOWNS)if(!h.gone&&t.FACS[h.owner]&&h.owner!=='player'&&h.owner!==x.realm){const d=Math.hypot(h.x-x.x,h.y-x.y);if(d<bd){bd=d;s=x;foe=h.owner}}
-  let f0=s.realm;const rk=t.rk(f0,foe),r0=W.rel[rk],L=W.lords.filter(l=>l.fac===f0&&!l.dead).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0],hh=t.Spatial.nearest(t.fiefsOf(f0),s.x,s.y);
+  let f0=s.realm,rk=t.rk(f0,foe),r0=W.rel[rk];const L=W.lords.filter(l=>l.fac===f0&&!l.dead).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0],hh=t.Spatial.nearest(t.fiefsOf(f0),s.x,s.y);
   W.rel[rk]={s:'war',since:0};const hon0={...P.honor},lr0={...(P.lrel||{})},ho0=P.hostile;P.hostile={};for(const k of Object.keys(t.FACS))P.honor[k]=Math.max(0,P.honor[k]||0);(P.lrel??={});for(const l of W.lords)P.lrel[l.id]=50;// (in good standing with every lord here: their jobs given)
   const q0=t.makeQuest('hold',hh,L);if(q0)s=t.Outposts.of(q0.site);const g0=s.guards,lv0=s.lv;
   const hour=()=>{G.mode='world';G.modal=false;G.enc=null;t.hidePanel();t.Outposts.hour()};
@@ -199,9 +199,12 @@ Kit.suite(({ok,info})=>{
    for(let i=0;i<H.waves[0];i++)hour();const b4=wave(q4);b4.x=P.x+10;b4.y=P.y;b4.cool=0;G.encCool=0;t.holdWaveStep(b4,.1,BR);t.Quest.as(q4).ended({how:'lost',enc:G.enc});
    ok(s.realm===foe&&!wave(q4)&&t.Quest.as(q4).gone(),'beaten by it: the outpost the '+t.FACS[foe].n+'\'s, its men its garrison, the job lost');
    s.owner=f0;s.guards=g0;s.broken=false;s.lv=lv0;P.quests=[];G.enc=null;
-   // (scouting: the foe's outposts near his lord)
-   const Lf=W.lords.filter(l=>l.fac===foe&&!l.dead).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0],hf=t.Spatial.nearest(t.fiefsOf(foe),s.x,s.y);let o=null;for(let i=0;i<6&&!o;i++)o=t.makeQuest('outscout',hf,Lf);
-   ok(o&&o.sites.length>=X.least&&o.sites.every(i=>{const x=t.Outposts.of(i);return x&&t.atWar(foe,x.realm)}),'a lord at war wants his foes\' outposts scouted: '+(o&&o.title));
+   // (scouting: a lord with enough of another realm's outposts near him (OUTPOST_JOB.scout least within r), the two at war for it;
+   //  where the map lays its outposts is the generator's, so the pair is looked for, not the hold's own)
+   const near=(l,k)=>all().filter(x=>x.realm===k&&t.qTiles(x,l)<X.r).length>=X.least,Lf=W.lords.find(l=>!l.dead&&t.FACS[l.fac]&&Object.keys(t.FACS).some(k=>k!==l.fac&&near(l,k))),
+    sf=Lf.fac,sk=Object.keys(t.FACS).find(k=>k!==sf&&near(Lf,k)),hf=t.Spatial.nearest(t.fiefsOf(sf),Lf.x,Lf.y);W.rel[rk]=r0;rk=t.rk(sf,sk);r0=W.rel[rk];W.rel[rk]={s:'war',since:0};
+   let o=null;for(let i=0;i<6&&!o;i++)o=t.makeQuest('outscout',hf,Lf);
+   ok(o&&o.sites.length>=X.least&&o.sites.every(i=>{const x=t.Outposts.of(i);return x&&t.atWar(sf,x.realm)}),'a lord at war wants his foes\' outposts scouted: '+(o&&o.title));
    if(o){t.acceptQuest(o);const A1=t.Outposts.of(o.sites[0]),A2=t.Outposts.of(o.sites[1]);G.clock=t.DAY*.3;
     P.x=A1.x+(X.see-1)*t.TILE;P.y=A1.y;hour();ok(o.looked.includes(A1.i)&&o.caught==null,'from '+(X.see-1)+' tiles, unseen by day: the '+A1.name+' looked on');
     A2.guards=Math.max(1,A2.guards);P.x=A2.x+t.TILE;P.y=A2.y;hour();ok(o.caught===A2.i&&t.Quest.as(o).gone()&&/saw you/.test(t.Quest.as(o).goneWhy()),'a tile from a guarded one by day: its guards see you, the job lost');

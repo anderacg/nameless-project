@@ -33,7 +33,7 @@ class MapPlan{
   static key(t){const L=t.lots||[],c=L.find(l=>l.k==='centre');return [wallOf(t),t.kind,holdingCulture(t),MapPlan.made(),L.length,L.reduce((n,l)=>n+l.x*3+l.y*7+l.n,0),c&&c.p&&c.p[16]||0].join('|')}
   static of(t){const k=MapPlan.key(t),c=MapPlan.kept.get(t);if(c&&c.key===k)return c.plan;const plan=new MapPlan(t);MapPlan.kept.set(t,{key:k,plan});return plan}
   // (a lot the walls are raised round)
-  static inner(l){return l.k==='centre'||l.k==='house'||l.k==='nook'||INNER.includes(l.k)}
+  static inner(l){return l.k==='centre'||l.k==='house'&&l.type!==STABLE_YARD.type||l.k==='nook'||INNER.includes(l.k)}
   /* (the roads a plan reads: the world's own, each as the generator laid it (pathOf: its path before it was led round a ring,
      world/ringroads.js). Never an estate's track: a track is laid after the walls, clear of them (lots.js estTrack), so no plan
      changes when one is laid. made: how many there are) */

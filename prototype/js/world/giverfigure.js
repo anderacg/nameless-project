@@ -9,7 +9,8 @@
    object while you are near the holding (its badges' reach) and it is no foe's nor besieged.
    The notice board (ui/noticeboard.js) names who posted each paper and walks you to them (gv-go); in their talk you take their work
    (GiverTalk.rows: gvt-take) and report it (story/questtalk.js), their arrow over them while work of theirs is posted on a board you
-   have read; your quests point to them (story/quest.js homeGoal; world/quests.js a letter's, a message's). Drawn only, never saved:
+   have read; your quests point to them (story/quest.js homeGoal; world/quests.js a letter's, a message's). One inside a ring's
+   walls is walked to with any band: yours camps at the gate as you go in (world/retinue.js). Drawn only, never saved:
    where they stand is the holding's own. GIVER_FIG.on false: none on the map, the board's Accept and Report as before ---------- */
 class GiverFigure extends WorldObject{
   constructor(g,t,x,y){super();this.g=g;this.t=t;this.x=x;this.y=y;this.v=folkHash(g.key)%32}
@@ -55,12 +56,9 @@ class GiverFigure extends WorldObject{
   static find(t,key){return t&&this.at(t)?this.of(t).find(f=>f.g.key===key)||null:null}
   // (one of its givers not there now: the captain slain or driven off, as any of its guards: guardtalk.js fell)
   static away(t,g){return g.role==='captain'&&GuardTalk.vacant(t,'captain')}
-  /* (the one you can walk to: find's, unless your band waits at its gate and they stand inside its ring (world/retinue.js bars):
-     then none, and the board takes and reports their work as where none stands out) */
-  static walk(t,key){const f=this.find(t,key);return f&&!Retinue.bars(t,f.x,f.y)?f:null}
   /* (where a quest's person at the holding t stands, its goal (name: as said); g none: whom q is reported to there (questtalk.js
      QuestTalk.to); null: the givers off, or no one) */
-  static goal(t,g,name){const f=g&&this.walk(t,g.key);return f?{x:f.x,y:f.y,name:name||Givers.label(g),giver:g.key}:null}
+  static goal(t,g,name){const f=g&&this.find(t,g.key);return f?{x:f.x,y:f.y,name:name||Givers.label(g),giver:g.key}:null}
   static goalFor(q,t){return t&&GIVER_FIG.on?this.goal(t,QuestTalk.to(q,t)):null}
   // (the work they posted on a board you have read, still to take; none read, or read before it was posted again: none)
   static posts(f){const j=P.jobs?.[f.t.name];if(!j||Clock.daysSince(j.day)>=JOB_REFRESH)return [];return j.list.filter(q=>Quest.as(q).person?.key===f.g.key&&Quest.as(q).state!=='taken')}
@@ -104,11 +102,11 @@ class GiverTalk{
   static whom(t,arg){const s=String(arg||''),n=+s.slice(1);if(s[0]==='o'){const q=jobsAt(t)[n];return q?Quest.as(q).person:null}
     const q=questBy(n);if(!q)return null;const Q=Quest.as(q);return Q.talkAt?.(t)||QuestTalk.to(Q,t)}
   // (the board's button that walks you to them (gv-go, arg as whom's); '': none out, its own button as before)
-  static go(t,arg,cls,dis){const g=t&&this.whom(t,arg);if(!g||!GiverFigure.walk(t,g.key))return '';
+  static go(t,arg,cls,dis){const g=t&&this.whom(t,arg);if(!g||!GiverFigure.find(t,g.key))return '';
     return '<button class="btn'+(cls?' '+cls:'')+'" type="button" data-act="gv-go" data-arg="'+arg+'"'+(dis?' disabled':'')+' title="'+htmlText(Givers.label(g))+'">Go to '+htmlText(g.name)+'</button>'}
 }
 // from the board: out of the holding's window, walked to them (met as you reach them: world.js approach)
-onAct('gv-',(a,arg)=>{if(a!=='gv-go')return;const t=G.town?.ref,g=t&&GiverTalk.whom(t,arg),f=g&&GiverFigure.walk(t,g.key);if(!f)return;G.town=null;toWorld();approach(f)});
+onAct('gv-',(a,arg)=>{if(a!=='gv-go')return;const t=G.town?.ref,g=t&&GiverTalk.whom(t,arg),f=g&&GiverFigure.find(t,g.key);if(!f)return;G.town=null;toWorld();approach(f)});
 // in their talk: their work taken (or its need passed: off the board); Leave, back to the map (a talk from the board: its own Back)
 onAct('gvt-',(a,arg)=>{const cv=Conversation.now,sp=cv?.sp;if(!(sp instanceof GiverSpeaker)||ov.hidden)return;if(a==='gvt-leave'){if(G.mode==='world'){Conversation.now=null;hidePanel()}return}if(a==='gvt-attack'){const f=GiverTalk.guard(sp);Conversation.now=null;hidePanel();if(f)GuardTalk.attack(f);return}if(a!=='gvt-take')return;const t=sp.t,q=t&&jobsAt(t)[+arg],S=GIVER_FIG.say;
   if(!q||Quest.as(q).person?.key!==sp.o.key||Quest.as(q).state!=='available')return;

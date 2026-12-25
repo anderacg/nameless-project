@@ -990,7 +990,7 @@ function drawEnv(cam,V,layer,moves=false){
   // from its chimney's top where its picture has one (the model's chimneys, lotSprite's ch), else over its roof; in the 3D view each
   // puff as high over its house's foot as it is drawn above it (world3d.js layUp)
   const chimAt=l=>{const s=l._s,c=s&&s.ch&&s.ch[0];if(!c)return[(l.x+l.n*.7)*TILE,l.y*TILE+2];const [bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,l.n*TILE),k=bn/s.width;return[bx+c[0]*k,by+c[1]*k]};
-  for(const t of TOWNS){if(Math.hypot(t.x-P.x,t.y-P.y)>VW)continue;const hs0=(t.lots||[]).filter(l=>l.k==='house'&&l.st==='built').slice(0,t.T.smoke);
+  for(const t of TOWNS){if(Math.hypot(t.x-P.x,t.y-P.y)>VW)continue;const hs0=(t.lots||[]).filter(l=>l.k==='house'&&l.type!==STABLE_YARD.type&&l.st==='built').slice(0,t.T.smoke);
     for(let j=0;j<hs0.length;j++){const l=hs0[j],[cx,cy]=chimAt(l),sx=cx-cam.x,sy=cy-cam.y,fy=(l.y+l.n)*TILE-cam.y;if(sx<-20||sy<-40||sx>VW+20||sy>VH+20||!live(sx+cam.x,sy+cam.y))continue;
       for(let k=0;k<5;k++){const ph=(now*.3+k/5+j*.37)%1,w=1+ph*3,n=Math.max(1,Math.round(w/q)),x=sx+Math.sin(ph*5+k)*2+ph*6-w/2,y=sy-ph*18,c=n>2?1:0;
         ctx.globalAlpha=(1-ph)*.45;layUp(fy-y,()=>{ctx.fillStyle=ph<.3?'#8a8a8a':'#b4b4b4';f(x+c*q,y,n-2*c,n);if(c)f(x,y+q,n,n-2);

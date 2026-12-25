@@ -52,11 +52,12 @@ const HoldSpots={
     const lots=t.lots||[],old=this.houses.get(t);
     if(old&&old.lots===lots&&old.n===lots.length&&old.kind===t.kind&&old.wall===t.wall)return old.order;
     const c=lotCentre(t),mid=c?lotMid(c):t;
-    const H=lots.filter(l=>l.k==='house').map(l=>{
+    const yard=lots.find(l=>l.k==='house'&&l.type===STABLE_YARD.type);// (its stable's own yard, lots.js: no house is asked for it)
+    const H=lots.filter(l=>l.k==='house'&&l!==yard).map(l=>{
       const p=lotMid(l);
       return {l,d:Math.hypot(p.x-mid.x,p.y-mid.y)}
     }).sort((a,b)=>a.d-b.d).map(q=>q.l);
-    const reserved=HOLD_SPOTS.shops.filter(k=>(k==='recruit'||k==='stable')&&t.T?.tabs.includes(k));
+    const reserved=HOLD_SPOTS.shops.filter(k=>(k==='recruit'||k==='stable'&&!yard)&&t.T?.tabs.includes(k));
     if(H.length>1&&reserved.length){
       const gate=TownWall.of(t)?.gates[0];
       if(gate!=null){
@@ -66,8 +67,9 @@ const HoldSpots={
         H.unshift(...front)
       }
     }
-    const order={houses:H};
+    const order={houses:H,yard};
     reserved.forEach((k,i)=>order[k]=H[i]);
+    if(yard&&t.T?.tabs.includes('stable'))order.stable=yard;
     this.houses.set(t,{lots,n:lots.length,kind:t.kind,wall:t.wall,order});return order
   },
   barracks(t){return this.assign(t).recruit},
@@ -83,7 +85,7 @@ const HoldSpots={
   // (the building a badge stands over: its centre's lot (its notices' too, with no board), an estate's, a shop's estate or house;
   //  none for the board or a shop short of a house)
   lotOf(t,k){if(k==='keep'||k===HOLD_SPOTS.board)return k===HOLD_SPOTS.board&&this.board(t)?null:lotCentre(t);if(HOLD_SPOTS.est[k])return lotAt(t,k);
-    return HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k])||this.near(t)[this.need(t).indexOf(k)]||null},
+    const A=this.assign(t);return HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k])||(k==='stable'&&A.yard||A.houses[this.need(t).filter(s=>s!=='stable'||!A.yard).indexOf(k)])||null},
   // (each building with a badge, lot to badge: a click on it is a click on its badge (holding.js pickBadged))
   byLot(t){const m=new Map();for(const o of this.list(t)){const l=this.lotOf(t,o.k);if(l)m.set(l,o)}return m},
   // (shown: the look on, a holding you know, near you: within HOLD_SPOTS.near of it, or near enough to its farthest estate's building

@@ -41,11 +41,13 @@ class CampSite{
   // (its pitching's length, s; whether it goes up still)
   static span(k){const X=CAMP_SITE;return (k-1)*X.gap+X.pole+X.rise+X.fire}
   static pitching(key,n){if(key==='you'&&P.camp&&!P.stay)return campPitchLeft()>0;const t=this.t0.get(key);return t!=null&&performance.now()/1000-t<this.span(this.tents(n))}
+  // (ground a fire may burn on, at (x, y): no stream under its pit)
+  static fireOk(x,y){const [l,u,r,d]=STREAM_KEEP.fire;return !WorldGround.stream(x-l,y-u,x+r,y+d)}
   // ground a tent may stand on, its feet at (x, y)
   static tentOk(x,y){const T=CAMP_SITE.tent,x0=x-T[0],x1=x+T[0],y0=y-T[1],y1=y+1,tx0=Math.floor(x0/TILE),tx1=Math.floor(x1/TILE),ty0=Math.floor(y0/TILE),ty1=Math.floor(y1/TILE);
     for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const k=tAt(tx,ty);if(k===T_WATER||k===T_MOUNT||k===T_FORD||k===T_ROAD||occAt(tx,ty))return false}// (a wood's clearing will do: its trees are what stands, below)
     for(const t of TOWNS){if(Math.abs(t.x-x)>240||Math.abs(t.y-y)>240)continue;const b=centreBox(t);if(tx1>=b.x&&tx0<b.x+b.n&&ty1>=b.y&&ty0<b.y+b.n)return false}
-    if(campKeptClear(x0,y0,x1,y1)||edgeNear(x0,y0,x1,y1))return false;// (nor by a hill's edge: data/world.js EDGE_PLACE)
+    if(campKeptClear(x0,y0,x1,y1)||edgeNear(x0,y0,x1,y1)||WorldGround.stream(x0,y0,x1,y1))return false;// (nor by a hill's edge: data/world.js EDGE_PLACE; nor on a stream: STREAM_KEEP)
     // (nor on a road's or a track's band as drawn, an estate's tracks too: roadband.js RoadBand, its nearness a byte)
     if(typeof RoadBand!=='undefined')for(const [dx,dy] of [[0,0],[-7,0],[7,0],[0,-8],[-5,-5],[5,-5]])if((RoadBand.at(x+dx,y+dy)&63)>=CAMP_SITE.road*63)return false;
     return !WorldArt.standing(x0,y0,x1,y1).some(e=>e.box[0]<=x1&&e.box[2]>=x0&&e.box[1]<=y1&&e.box[3]>=y0)}
@@ -66,25 +68,27 @@ class CampSite{
   // (a makeshift tent i: a lean-to or a pup tent of drab cloth)
   static rough(q,i,clim){const M=CAMP_SITE.makeshift,h=q.s+i*3;return CampArt.tent(M.styles[h%M.styles.length],{cloth:M.cloth[h%M.cloth.length],trim:M.trim[h%M.trim.length]},q.s+i,clim)}
   // (its ground by a holding: the spot nearest its gate where need of its tents stand and you can walk to it (o: its camp's tents
-  // and ring, as yours); null: none)
-  static spotNear(t,n,key,o){if(key&&this.spots.has(key))return this.spots.get(key);const X=CAMP_SITE.spot,k=this.tents(n,o?.per,o?.most),g=gateGoal(t),c=[];
+  // and ring, as yours; g: nearest that point instead, ok(x, y): only where it says: yours by the gate you went in by, outside the
+  // ring, world/retinue.js); null: none)
+  static spotNear(t,n,key,o,g=gateGoal(t),ok=null){if(key&&this.spots.has(key))return this.spots.get(key);const X=CAMP_SITE.spot,k=this.tents(n,o?.per,o?.most),c=[];
     for(let j=-X.r;j<=X.r;j++)for(let i=-X.r;i<=X.r;i++){const x=Math.round(g.x+i*X.step),y=Math.round(g.y+j*X.step),d=Math.hypot(x-g.x,y-g.y);if(d>=X.near&&d<=X.r*X.step)c.push([d,x,y])}
     // (the nearest where need of its tents stand; else the nearest where any does)
-    c.sort((a,b)=>a[0]-b[0]);let s=null,any=null;for(const [,x,y] of c){if(!this.tentOk(x,y+4)||!Router.reach(g,{x,y}))continue;const m=this.place(x,y,k,o?.rings,o?.ring,o?.space).length;if(m>=Math.ceil(k*X.need)){s={x,y};break}if(m&&!any)any={x,y}}s=s||any;
+    c.sort((a,b)=>a[0]-b[0]);let s=null,any=null;for(const [,x,y] of c){if(ok&&!ok(x,y)||!this.tentOk(x,y+4)||!this.fireOk(x,y)||!Router.reach(g,{x,y}))continue;const m=this.place(x,y,k,o?.rings,o?.ring,o?.space).length;if(m>=Math.ceil(k*X.need)){s={x,y};break}if(m&&!any)any={x,y}}s=s||any;
     if(key)this.spots.set(key,s);return s}
   // (an army's tent i: plain canvas of a few styles, its first, its commander's, a pavilion in its side's colour (gfx/campart.js
   // CampArt.army; the owner, 2026-11-14: "make more tent variety"), of the ground's climate)
   static pic(s,clim,i=1,c){return CampArt.army(i,s,clim,c&&c.faction&&FACS[c.faction]?FACS[c.faction].col:null)}
   /* a camp on the map: c {key, x, y (its fire), n (its men), per (men to a tent: CAMP_SITE.men unless said), most (tents at most), rings (at most: 5),
      banner (its banner's look, or none), seed, pic (q, i, clim: tent i's picture; none: an army's, CampSite.pic, or a makeshift's, rough),
-     makeshift (bedrolls by its fire; ring, space: its ring's, else CAMP_SITE's)}. Each tent by its feet among
+     makeshift (bedrolls by its fire; ring, space: its ring's, else CAMP_SITE's), down (struck: s since), yours (your own band's
+     under another army's name, drawn whether you see it or not (own), as your camp is: world/retinue.js)}. Each tent by its feet among
      everyone, going up in its turn; the fire and the banner's pole at its middle */
   static draw(ents,cam,c){const X=CAMP_SITE,now=performance.now()/1000,t0=this.t0.get(c.key),elapsed=t0==null?1e9:now-t0,L=this.layoutOf(c),clim=CLIMS[climate[Math.floor(c.y/TILE)*MW+Math.floor(c.x/TILE)]]||'grass';this.seen.set(c.key,now);
     const own=this.own(c),pk=own&&P.camp.pack,walk=pk&&(pk.visual??1)>=1?this.packWalk(c,L):null,S=this.span(L.length);
-    const T=walk?(walk.out?0:S):pk?(pk.visual??1)*(1-campPackProgress())*S:own?campPitchProgress()*S:elapsed;
-    L.forEach((q,i)=>{const p=walk?walk.tent[i]:T-i*X.gap;if(p<=0)return;const pic=c.pic?c.pic(q,i,clim):c.makeshift?this.rough(q,i,clim):this.pic(q.s,clim,i,c);ents.push({x:q.x,y:q.y,nf:1,st:inSight(q.x,q.y),f:()=>this.tent(pic,q,p,cam)})});
+    const T=walk?(walk.out?0:S):pk?(pk.visual??1)*(1-campPackProgress())*S:own?campPitchProgress()*S:c.down!=null?Math.max(0,Math.min(S,elapsed)-c.down):elapsed;// (down: s since it was struck, its tents coming down, the last up first: retinue.js)
+    L.forEach((q,i)=>{const p=walk?walk.tent[i]:T-i*X.gap;if(p<=0)return;const pic=c.pic?c.pic(q,i,clim):c.makeshift?this.rough(q,i,clim):this.pic(q.s,clim,i,c);ents.push({x:q.x,y:q.y,nf:1,st:inSight(q.x,q.y),own:!!c.yours,f:()=>this.tent(pic,q,p,cam)})});
     const lit=(L.length-1)*X.gap+X.pole+X.rise;if(walk)for(const w of walk.men)ents.push({x:w.x,y:w.y,own:1,f:()=>drawMarcher(w,P,cam)});else if(T>=lit+X.fire)this.folk(ents,cam,c,L);if(walk||T>=lit+X.fire)Picket.draw(ents,cam,c,L);// (the same moment as burning, below)
-    ents.push({x:c.x,y:c.y+1,nf:1,f:()=>{const fx=Math.round(c.x-cam.x),fy=Math.round(c.y-cam.y);
+    ents.push({x:c.x,y:c.y+1,nf:1,own:!!c.yours,f:()=>{const fx=Math.round(c.x-cam.x),fy=Math.round(c.y-cam.y);
       // (its pit under the flame (gfx/campart.js CampArt.pit: by its seed and its ground), lit, or its first smoke as it is lit, a
       // fine px a puff)
       const seed=c.seed||0,v=seed+(c.x>>4)+(c.y>>4),fire=typeof World3D!=='undefined'&&World3D.now&&World3D.fires;
@@ -140,7 +144,7 @@ class CampSite{
     return{tent,men,out}}
   // (where the j-th of your men stands by the fire as your band gathers to march)
   static gather(c,j){const a=j*2.4,r=4+(j%3)*3;return{x:Math.round(c.x+Math.cos(a)*r),y:Math.round(c.y+Math.sin(a)*r*CAMP_SITE.squash)}}
-  static folk(ents,cam,c,L){const o=c.o||P,own=o===P;for(const u of this.folkOf(c,L))if(own||inSight(u.x,u.y))ents.push({x:u.x,y:u.y,own:own||o.faction==='player',f:()=>drawMarcher(u,o,cam)})}
+  static folk(ents,cam,c,L){const o=c.o||P,own=o===P||!!c.yours;for(const u of this.folkOf(c,L))if(own||inSight(u.x,u.y))ents.push({x:u.x,y:u.y,own:own||o.faction==='player',f:()=>drawMarcher(u,o,cam)})}
   // (one tent: its poles going up at its cloth's ends, then its cloth hauled up them, then standing, its shadow under it; at the
   // lab's scale (CampArt.put: its model a fine px a px, at its own size), the poles a fine px wide)
   static tent(pic,q,p,cam){const X=CAMP_SITE,x=Math.round(q.x-cam.x-pic.ax),y=Math.round(q.y-cam.y-pic.ay+1),H=pic.height,b=opaqueBox(pic),w=1/WORLD_VIEW.fine,
@@ -164,8 +168,9 @@ onWorld(()=>{CampSite.t0.clear();CampSite.seen.clear();CampSite.lay.clear();Camp
 const CAMP_WAKE={on:true,first:.5,gap:.3,watch:true,alarm:.5};
 class CampWake{
   static camp=null;static up=0;
-  // (the battle b catches you in camp: your men into its tents, but those of the watch, who stand where they stood)
-  static begin(b){CampWake.camp=null;CampWake.up=0;const X=CAMP_WAKE;if(!X.on||!P.camp||!b.world||!WORLD_BATTLE.on)return null;const c=CampSite.yours(P.x,P.y),n=c.n,L=CampSite.layoutOf(c);if(!L.length)return null;
+  // (the battle b catches you in camp: your men into its tents, but those of the watch, who stand where they stood; your band
+  // camped at a gate while you are inside its ring: world/retinue.js toArms)
+  static begin(b){CampWake.camp=null;CampWake.up=0;Retinue.toArms(b);const X=CAMP_WAKE;if(!X.on||!P.camp||!b.world||!WORLD_BATTLE.on)return null;const c=CampSite.yours(P.x,P.y),n=c.n,L=CampSite.layoutOf(c);if(!L.length)return null;
     const h=x=>Math.sin((x||0)*12.9898)*43758.5453%1,W=b.world;let mine=b.units.filter(u=>u.team===0&&!u.hero&&u.sourceArmy===P&&u.hp>0).sort((p,q)=>h(p.id)-h(q.id));
     // (each man up is his own in the battle: one of his group and kind, else of his kind)
     const up=[];if(X.watch)for(const m of CampSite.watch(c,L)){const u=mine.find(q=>!up.includes(q)&&q.type===m.type&&q.sourceGroupId===m.row)||mine.find(q=>!up.includes(q)&&q.type===m.type);if(!u)continue;u.campAt=W.field(m);up.push(u)}

@@ -105,7 +105,7 @@ const RingRoads={busy:false,
     if(!s||w===s.sig)return false;if(this.mark()===s.mark){s.sig=w;return false}
     this.relay();return true},
   // (the tracks taken up, the roads led again and the tracks laid again on them, every holding's in TOWNS' order, as a load lays them)
-  relay(){this.busy=true;try{tracksUp(WM);this.lead();for(const t of TOWNS)Layout.of(t).tracks(true);tracksDone();if(typeof WorldArt!=='undefined'&&WorldArt.forget)WorldArt.forget(0,0,MW*TILE,MH*TILE)}finally{this.busy=false}},
+  relay(){this.busy=true;try{tracksUp(WM);pensBack();this.lead();for(const t of TOWNS)Layout.of(t).tracks(true);tracksDone();if(typeof WorldArt!=='undefined'&&WorldArt.forget)WorldArt.forget(0,0,MW*TILE,MH*TILE)}finally{this.busy=false}},
   // (a line [x, y, ...] (tiles) cut where it runs over the tiles of gone: the pieces left, two points each or more)
   cut(l,gone){const o=[],at=(x,y)=>gone.has(Math.floor(y)*MW+Math.floor(x));let c=[],was=at(l[0],l[1]);const end=()=>{if(c.length>=4)o.push(c);c=[]};if(!was)c.push(l[0],l[1]);
     for(let j=2;j<l.length;j+=2){const ax=l[j-2],ay=l[j-1],x=l[j],y=l[j+1],n=Math.max(1,Math.ceil(Math.hypot(x-ax,y-ay)*5));

@@ -88,11 +88,12 @@ class Encampment extends Site{
   layout(){const T=ENCAMP.tents;return CampSite.layout(this.key,this.x,this.y,this.pop,T.per,T.most,T.rings)}
   /* (its fire's ground, once, when it is first drawn: where it was placed, if enough of its tents may stand round it (CAMP_SITE.spot
      need); else the spot ENCAMP.ground.step px apart within ground.r of it, on ground a tent may take (no road: CampSite.tentOk), reachable from it, where the most do (trees and rocks
-     the generator does not see, worldart.js). Kept with it (grounded) */
-  ground(){if(this.grounded)return;this.grounded=true;const G=ENCAMP.ground,k=this.tents,need=Math.ceil(k*CAMP_SITE.spot.need),count=(x,y)=>CampSite.place(x,y,k,ENCAMP.tents.rings).length;
-    let best={x:this.x,y:this.y,n:count(this.x,this.y)};if(best.n>=need)return;
+     the generator does not see, worldart.js); a stream through its rings: only where they all do, so it takes no tent. Kept with it (grounded) */
+  ground(){if(this.grounded)return;this.grounded=true;const G=ENCAMP.ground,k=this.tents,R=ENCAMP.tents.rings*CAMP_SITE.ring,
+      need=WorldGround.stream(this.x-R,this.y-R,this.x+R,this.y+R)?k:Math.ceil(k*CAMP_SITE.spot.need),count=(x,y)=>CampSite.place(x,y,k,ENCAMP.tents.rings).length;
+    const dry=CampSite.fireOk(this.x,this.y);let best={x:this.x,y:this.y,n:dry?count(this.x,this.y):-1};if(best.n>=need)return;
     const c=[];for(let j=-G.r;j<=G.r;j+=G.step)for(let i=-G.r;i<=G.r;i+=G.step)if(i||j)c.push([Math.hypot(i,j),this.x+i,this.y+j]);c.sort((a,b)=>a[0]-b[0]);
-    for(const [,x,y] of c){if(!passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))||!CampSite.tentOk(x,y+4)||!Router.reach(this,{x,y}))continue;const n=count(x,y);if(n>best.n)best={x,y,n};if(n>=need)break}
+    for(const [,x,y] of c){if(!passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))||!CampSite.tentOk(x,y+4)||!CampSite.fireOk(x,y)||!Router.reach(this,{x,y}))continue;const n=count(x,y);if(n>best.n)best={x,y,n};if(n>=need)break}
     if(best.x!==this.x||best.y!==this.y){CampSite.strike(this.key);ENC_PROPS.delete(this.key);this.x=best.x;this.y=best.y;this.tx=Math.floor(best.x/TILE);this.ty=Math.floor(best.y/TILE)}}
   draw(ents,cam,V){if(!this.inView(V))return;const a=this.area();if(a[2]<cam.x-16||a[0]>cam.x+VW+16||a[3]<cam.y-16||a[1]>cam.y+VH+40)return;this.ground();
     CampSite.draw(ents,cam,{key:this.key,x:this.x,y:this.y,n:this.pop,per:ENCAMP.tents.per,most:ENCAMP.tents.most,rings:ENCAMP.tents.rings,seed:this.seed,makeshift:!!this.TR.poor,pic:(q,i,clim)=>this.tentPic(q,i,clim)});this.drawProps(ents,cam);CampFolk.draw(this,ents,cam,V)}

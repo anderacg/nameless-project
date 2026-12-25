@@ -18,7 +18,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,R=t.REST,GF=t.GateFile,H=t.H
   // ---- while you stay
   view(3);ok(t.footView()===3,'the 3D view stands in');
   ok(stay(v,{hum_spear:6,hum_knight:20},'m_horse')&&!!of(),v.name+': you stay, your mounts and men at rest inside');
-  {const m=of().mounts,yard=m.filter(u=>u.place==='yard'),line=m.filter(u=>u.place==='line'),pens=t.Stable3D.pens(H.stable(v));
+  {const m=of().mounts,yard=m.filter(u=>u.place==='yard'),line=m.filter(u=>u.place==='line'),pens=t.Shop3D.model('stable',H.stable(v)).pens(H.stable(v));
    ok(yard.length===R.yard&&line.length>0&&line.length<=R.line&&m.length===yard.length+line.length,'of 21 mounts '+yard.length+' stand in the yard (limit '+R.yard+') and '+line.length+' on the line (limit '+R.line+')');
    ok(yard.every(u=>pens.some(p=>Math.hypot(p.x-u.x,p.y-u.y)<1))&&new Set(yard.map(u=>u.x+','+u.y)).size===yard.length,'each in the yard at a place of its own');ok(Q.mounted(v),'the stable\'s own horse makes room for them');
    ok(of().men.length===R.about.day&&of().men.every(u=>u.seen===1&&u.afoot),'by day '+of().men.length+' of your men are about, on foot');

@@ -215,7 +215,7 @@ function lotDress(t){
   const cu=holdingCulture(t),list=[],look=PX.MODEL_LOOK[cu];DRESSED.set(t,{key,list});if(!L.on||!PX.BUILD_DETAIL.on||!look||!look.detail)return list;
   const taken=new Set(),rank=LOT_RANK[t.kind]|0,art=DRESS_ART[cu]?cu:null,frost=art&&L[art].frost;
   const free=(x,y)=>{if(taken.has(y*MW+x)||occAt(x,y)!==0)return false;const g=tAt(x,y);if(g!==T_OPEN&&g!==T_HILL)return false;const X=x*TILE,Y=y*TILE;
-    if(!frost&&climAt(X+8,Y+8)==='frost')return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
+    if(!frost&&climAt(X+8,Y+8)==='frost'||WorldGround.stream(X,Y,X+15,Y+15))return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
   for(const l of lots){if(l.st!=='built'||!l.type||(l.k!=='house'&&!INNER.includes(l.k)))continue;const h=(i,k)=>hash(l.seed%100003,i,k),fy=l.y+l.n-1,
       sides=h(1,1)<.5?[l.x-1,l.x+l.n]:[l.x+l.n,l.x-1],at=(kind,x,y,w,hh,s)=>({kind,x,y,w,h:hh,s});let P=null;
     if(l.k!=='house'){for(const x of sides)if(!P&&free(x,fy))P=at('goods',x,fy,1,1,x>l.x?1:-1);

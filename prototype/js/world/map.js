@@ -67,6 +67,13 @@ function edgeStep(x0,y0,x1,y1,m=WM){const E=EDGE_PLACE,s=E.step,mg=E.margin;let 
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const h=at(i,j);if(i<i1)e=Math.max(e,Math.abs(at(i+1,j)-h));if(j<j1)e=Math.max(e,Math.abs(at(i,j+1)-h))}
   return e}
 const edgeNear=(x0,y0,x1,y1,m=WM)=>edgeStep(x0,y0,x1,y1,m)>EDGE_PLACE.steep;
+// (a stream's tile (worldgen.js genBrook) in or by the px box, STREAM_KEEP.pad px round it: before its course is drawn, a world being
+//  made; the course itself: ground.js WorldGround.stream)
+function brookNear(x0,y0,x1,y1,m=WM){const p=STREAM_KEEP.pad,X1=Math.min(m.w-1,Math.floor((x1+p)/TILE)),Y1=Math.min(m.h-1,Math.floor((y1+p)/TILE));
+  for(let y=Math.max(0,Math.floor((y0-p)/TILE));y<=Y1;y++)for(let x=Math.max(0,Math.floor((x0-p)/TILE));x<=X1;x++)if(genBrook(m,y*m.w+x))return true;return false}
+// (a place of kind type at (x, y), its ground on or by a stream, or on water: STREAM_KEEP's box of it)
+function brookUnder(type,x,y,m=WM){const [l,u,r,d]=STREAM_KEEP.box[type]||STREAM_KEEP.box.any;if(brookNear(x-l,y-u,x+r,y+d,m))return true;
+  for(let ty=Math.floor((y-u)/TILE);ty*TILE<y+d;ty++)for(let tx=Math.floor((x-l)/TILE);tx*TILE<x+r;tx++)if(m.kind[ty*m.w+tx]===T_WATER)return true;return false}
 // (the faces on the line from (cx, cy) a tile along (dx, dy), px by px: [the highest rise, the deepest fall], each a run of steep px)
 const LEDGE_V=new Float32Array(TILE+1);
 function ledgeFaces(ht,cx,cy,dx,dy){const v=LEDGE_V,J=LEDGE;for(let a=0;a<=TILE;a++)v[a]=ht(cx+dx*a,cy+dy*a);let up=0,dn=0;

@@ -55,9 +55,9 @@ class Billets{
       for(const clear of [ok,Billets.verge])for(const e of [d,{...gateGoal(this.t),nx:0,ny:1}])for(const s of [0,X.side*.6,-X.side*.6]){const q=this.row(w,e,a+s,clear);if(q)return this.stand(q,this.room('line')?'line':'')}
       const q=this.row(w,d,a,ok,true);return q&&this.stand(q,'')}
     const q=this.row(w,d,0);if(!q)return null;const pen=this.room('yard')&&this.pens().find(p=>this.free(p,2)),l=!pen&&this.line(d);
-    q.home=pen?[Billets.leg(S,'pass'),{...this.stand(pen,'yard'),straight:true,gate:{x:S.x,y:S.y}}]:l?[l]:[Billets.leg(S,'door')];return q}
-  // (the stable's yard, as this view draws it: where a mount stands in it; none in 2D)
-  pens(){const l=HoldSpots.stable(this.t);return footView()===3&&typeof Stable3D!=='undefined'&&l&&Lots3D.own(this.t,l)==='stable'?Stable3D.pens(l):[]}
+    q.home=pen?[Billets.leg(S,'pass'),...pen.via?[{...pen.via,end:'pass'}]:[],{...this.stand(pen,'yard'),straight:true,gate:pen.via||{x:S.x,y:S.y}}]:l?[l]:[Billets.leg(S,'door')];return q}
+  // (the stable's yard, as this view draws it: where a mount stands in it, via: the open ground it is led there over; none in 2D)
+  pens(){const l=HoldSpots.stable(this.t);return footView()===3&&typeof Stable3D!=='undefined'&&l&&Lots3D.own(this.t,l)==='stable'?Shop3D.model('stable',l).pens(l):[]}
   // his legs
   legs(u){const m=this.mount(u),q=m&&this.tie(m);if(ST[u.type]?.beast)return q?q.home||[q]:[this.bed(u)];const b=this.bed(u);return q?[{...q,end:'down'},b]:[b]}
   // where he comes out: mounted, from his mount's place; else his bed's door

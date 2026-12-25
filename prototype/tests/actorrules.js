@@ -305,7 +305,20 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  9826202e; firm_hold 7d2c5ff4 to baeb0474; relocation 3c47ad75 to 5d236f1d; tired_movement 8f32990f to 81a79409; crowding 44191da5 to
  //  2cbe5105; regeneration b17e4ec1 to 3a30e1d1; pounce 58be6fc9 to edc004d9; manual_movement 418ed799 to f6575309; frame_dispatch ed716cbc
  //  to 3c7ce778; frame_gates 45a3a816 to 20fb049e.)
- const expected={"nearest":"bcdb604a","shooter_target":"29787430","range_fallback":"9793c959","firing_arcs":"56992141","shot_cycle":"cef1da04","held_draw":"e576a2ec","moving_draw":"ac241f54","stunned":"151d1961","rout":"a680c47a","withdraw":"6a3bc96e","ordered_target":"9826202e","firm_hold":"baeb0474","relocation":"5d236f1d","tired_movement":"81a79409","crowding":"2cbe5105","melee_mode":"b72803d7","cease_fire":"17cd2026","regeneration":"3a30e1d1","pounce":"edc004d9","pounce_range":"05ef95ba","manual_movement":"f6575309","frame_dispatch":"3c7ce778","frame_gates":"20fb049e"};
+ // (re-recorded 2026-12-25, on purpose, on Linux Chromium, none for a battle rule: bigger stables, pastures and farms, and nothing
+ //  built or pitched on a small stream (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions and props used in
+ //  stables. Same goes for farm or pasture", "avoid placing camp fire above small streams (overlap), please audit these kind of
+ //  misplacement"; world/lots.js STABLE_YARD, data/world.js STREAM_KEEP; the note over EXPECT in tests/worldprint.js). Every holding
+ //  with a stable has its yard, a pasture its steading, and the camps, lairs, caves and outposts that stood on a stream stand beside
+ //  it: the world moves with what was asked, and these fights begin on that world: what begin draws before the game's number. No
+ //  battle file changed. Checked: on the tree before those two (65f2f7f0) with the rest of the batch in (the band camped at the gate)
+ //  every case gives its value as recorded before. Measured twice, the same. Each, old to new: nearest bcdb604a to e9953206;
+ //  shooter_target 29787430 to b919ff78; shot_cycle cef1da04 to 7bd1eeb4; moving_draw ac241f54 to 6e5e2dca; stunned 151d1961 to
+ //  dbd23ec9; rout a680c47a to 123d2154; ordered_target 9826202e to 69e34dc4; relocation 5d236f1d to 40c188e3; tired_movement
+ //  81a79409 to 036ea7f7; crowding 2cbe5105 to 9a81b6db; melee_mode b72803d7 to 31f8633d; cease_fire 17cd2026 to d2cafde4;
+ //  regeneration 3a30e1d1 to df099e91; pounce edc004d9 to 58be6fc9; pounce_range 05ef95ba to f8c429f4; frame_dispatch 3c7ce778 to
+ //  fa58c730; frame_gates 20fb049e to dfac98de.)
+ const expected={"nearest":"e9953206","shooter_target":"b919ff78","range_fallback":"9793c959","firing_arcs":"56992141","shot_cycle":"7bd1eeb4","held_draw":"e576a2ec","moving_draw":"6e5e2dca","stunned":"dbd23ec9","rout":"123d2154","withdraw":"6a3bc96e","ordered_target":"69e34dc4","firm_hold":"baeb0474","relocation":"40c188e3","tired_movement":"036ea7f7","crowding":"9a81b6db","melee_mode":"31f8633d","cease_fire":"d2cafde4","regeneration":"df099e91","pounce":"58be6fc9","pounce_range":"f8c429f4","manual_movement":"f6575309","frame_dispatch":"fa58c730","frame_gates":"dfac98de"};
  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];

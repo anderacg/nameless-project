@@ -3,7 +3,7 @@
    and people refuse you until you have earned them, "all depends on situations"): a holding's gate (Gates.admits: GATES by its
    kind, its seal) and a great lord's audience (Gates.audience: LORD_AUDIENCE). Each answers {ok, why, need: [the ways in, as
    words]}. A holding that refuses you shows its gate (Gates.showGate: the market outside its walls, or leave; with passes, bribes
-   and slipping in, phase G2); a lord, his steward's word. Sealed holdings (by a quest: Gates.seal) kept in W.sealed, saved ---------- */
+   and slipping in, phase G2), at its ring's gate on the map too (Gates.stops); a lord, his steward's word. Sealed holdings (by a quest: Gates.seal) kept in W.sealed, saved ---------- */
 class Gates{
   // (open to you whatever its kind: yours, your service's, your home, a quest of yours takes you there)
   static ownWay(t){
@@ -23,6 +23,12 @@ class Gates{
     if(g.honor!=null&&t.owner&&FACS[t.owner]){if(hon>=g.honor)return{ok:true};need.push('honour '+g.honor+' with the '+FACS[t.owner].n+' (you have '+hon+')')}
     need.push('a pass (a letter of introduction, a guild token or a writ)','a quest that takes you there');
     return{ok:false,why:t.kind==='castle'||t.kind==='fort'?'No one enters without the lord’s leave.':'The gate-wardens look you over and send you on.',need}}
+  /* (the owner, 2026-12-25, asked "A. Close the gap. If the wardens refuse you, you are stopped at the gate on the map too, whatever
+     your band's size. You must earn your way in first (renown, a pass, a bribe, by night). The market outside the walls stays
+     open, as now": "A") whether t's gate stops you on the map as you step into its ring (world/retinue.js halt: put back outside
+     it, its gate's page open): it refuses you, a sealed one too. A way in won there (tryWay) is a pass, and you walk in. The rule's
+     one place: false here, and anyone walks in past the wardens to its streets as before */
+  static stops(t){return !this.admits(t).ok}
   // a lord's audience: {ok, why, need}
   static audience(l){
     const X=LORD_AUDIENCE;if(!X.on)return{ok:true};

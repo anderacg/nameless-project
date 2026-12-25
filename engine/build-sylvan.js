@@ -13,7 +13,7 @@
 // copper too) by its look, its stone white, moonlit or honeyed; a house's roof steeper or flatter; a lesser wing at its side; a young
 // tree or a hedge and a crystal beside it, flower planters at its stair.
 (function(PX){
-  const {curtain,crag,piece,made,prop:P,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {curtain,crag,piece,made,prop:P,detail:DK,yard:YARD,stableYard,herdYard,railPen,stallsAt}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   // the Court's say (look.sylvan, by climate): its houses' walls, its living wood, its verge, its lantern (a decal) and its crystals'
   // light, its shades (the desert's canvas); a living tree's crown by the climate's species (the map's: grass oak, frost pine, desert
   // palm, swamp willow)
@@ -119,8 +119,8 @@
     made(C,[u0,v0+13],0,Q=>{const dw=Q.home('house','home',1,2);plinth(Q,'pl',[-6,6],[-6,6],2,0);Q.lift=2;pod(Q,Q.o,{w:12,d:12,z:11,ax:'v',R:10,dw,lamp:false,k:C.n,portal:true});Q.lift=0});
     for(const s of [-1,1])made(C,[u0+s*10,v0+13],0,Q=>{Q.box('bd',[-3,3],[-2,2],[12,13],ST,{top:true,thin:true});for(const b of [-2,1])Q.cut('br'+b,-3,b,13,['ssssss','s.ss.s'],{s:ST})})}
   // the Court's stable (a cluster's): stalls of planks under a leaf roof, a trough, hay
-  const stableOf=(C,at)=>made(C,at,0,Q=>{const K=SY(Q.o),dw=Q.home('stable','stable');Q.box('s',[-12,12],[-5,5],[0,10],K.wood,{dw,foot:ST,keep:1});
-    Q.roof('s','leaf','u',7,Q.o.roofMat,{o:2,ov:1,lip:1,sweep:1,curl:1,vmat:K.vmat,prof:'sweep',needle:'b'});for(const a of [.18,.5,.82])Q.dec('s.S','Barn',a);Q.prop('trough',[0,8]);Q.prop('hay',[-9,8],0,1)});
+  const stableOf=(C,at,w=24,d=10)=>made(C,at,0,Q=>{const K=SY(Q.o),dw=Q.home('stable','stable');Q.box('s',[-w/2,w/2],[-d/2,d/2],[0,w>24?11:10],K.wood,{dw,foot:ST,keep:1});
+    Q.roof('s','leaf','u',7,Q.o.roofMat,{o:2,ov:1,lip:1,sweep:1,curl:1,vmat:K.vmat,prof:'sweep',needle:'b'});for(const a of stallsAt(w))Q.dec('s.S','Barn',a);if(w>24)return;Q.prop('trough',[0,8]);Q.prop('hay',[-9,8],0,1)});
 
   PX.registerBuildStyle('sylvan',{
     // the style table (buildmodels.js LOOK0 its shape)
@@ -273,9 +273,9 @@
         Q.chim([6.5,-2],0,20,5);Q.box('aw',[-11,4],[4,7],[12,13],'bark',{thin:true});Q.roof('aw','shed','u',1,o.roofMat,{o:1,ov:0,hi:'b0'});
         for(const a of [-11,3])Q.box('po'+a,[a,a+1.5],[5.5,7],[0,12],'bark',{top:true});Q.prop('anvil',[-9,8]);Q.prop('coal',[7,7])},
       // a garden barn: planks on a bark footing under a tall leaf roof, its great braced doors, a round window in the gable, herb beds
-      barn(Q,o){const K=SY(o),dw=Q.home('barn','store');Q.box('b',[-9,9],[-8,8],[0,11],K.wood,{dw,foot:ST});Q.roof('b','leaf','v',12,o.roofMat,{o:2,ov:1,lip:1,sweep:1,curl:1,vmat:K.vmat,prof:'sweep',needle:'f'});
-        Q.dec('b.S','Barn',.5);Q.dec('b.S','WinElfRose',.5,13,true);Q.dec('b.N','DoorElf',.5);for(const k of ['E','W']){Q.dec('b.'+k,'Hatch',.3,4);Q.dec('b.'+k,'WinElf',.7,3)}
-        Q.bed([-14,-10],[-4,10],'crop');Q.prop('hay',[10,11],0,1.2)},
+      barn(Q,o){const K=SY(o),g=(o.big|0)/2,h=g?2:0,dw=Q.home('barn','store');Q.box('b',[-9-g,9+g],[-8-g/2,8+g/2],[0,11+h],K.wood,{dw,foot:ST});Q.roof('b','leaf','v',12+(g>>1),o.roofMat,{o:2,ov:1,lip:1,sweep:1,curl:1,vmat:K.vmat,prof:'sweep',needle:'f'});
+        Q.dec('b.S','Barn',.5);Q.dec('b.S','WinElfRose',.5,13+h,true);Q.dec('b.N','DoorElf',.5);for(const k of ['E','W']){Q.dec('b.'+k,'Hatch',.3,4);Q.dec('b.'+k,'WinElf',.7,3)}
+        if(o.plain)return;Q.bed([-14-g,-10-g],[-4,10],'crop');Q.prop('hay',[10,11+g/2],0,1.2)},
       // a dry store (the Court's granary): a pavilion raised on posts of bark, moon-lavender guards on them against damp and vermin, a
       // store of pale wood under a leaf roof (or round under a leaf cone), a lantern under its eaves, a stair up to its door
       granary(Q,o){const K=SY(o),d=o.d,dw=Q.home('granary','store'),H=7;
@@ -410,20 +410,22 @@
       yard(C,base){base(C);made(C,[18,-17],0,Q=>tree(Q,Q.o,'t',[0,0],1.6,13,15,16));made(C,[8,25],0,Q=>lantern(Q,Q.o,'l',[0,0],6))},
       // a forest garden (the Court's farm): the farmer's pod and a garden barn; terraces of raised beds stepping down to the path,
       // a pergola of hanging baskets, herb beds, two little orchard platforms each round its fruit tree; the desert's water channels
-      farmstead(C){const K=SY(C.o),des=!!K.shade;piece(C,'cottage',[-15,-21],0,{lv:1,cut:['prop']});piece(C,'barn',[17,-8],1,{cut:['prop']});
+      farmstead(C){const K=SY(C.o),des=!!K.shade;piece(C,'cottage',[-15,-21],0,{lv:1,cut:['prop']});piece(C,'barn',[17,-9],1,{cut:['prop'],big:6});
         made(C,[-18,12],0,Q=>{for(let i=0;i<3;i++)Q.box('t'+i,[-12,12],[-8+i*5,-3+i*5],[0,3-i],'bark',{top:true,topMat:'crop'});
           if(des)for(let i=0;i<2;i++)Q.box('ch'+i,[-12,12],[-3.5+i*5,-2.5+i*5],[0,2.5-i],'stone',{top:true,topMat:'water'})});
         made(C,[2,6],0,Q=>{for(const s of [-1,1])Q.box('pp'+s,[s*5-.5,s*5+.5],[-.5,.5],[0,8],'bark',{top:true});Q.box('pb',[-6,6],[-.5,.5],[8,9],K.wood,{top:true});
           for(const a of [-3,0,3]){Q.box('br'+a,[a-.5,a+.5],[-.5,.5],[6,8],'rope',{thin:true});Q.box('bk'+a,[a-1,a+1],[-1,1],[4,6],'plank',{top:true,topMat:'flower'})}});
         for(const [u,v] of [[10,26],[22,26]])made(C,[u,v],0,Q=>{Q.round('dk',[0,0],4.5,[1,2],'plank',{form:'lid',mat:'plank'});Q.round('rl',[0,0],4.5,[3,4],K.wood,null);tree(Q,Q.o,'t',[0,0],1,7,9,12)});
-        C.Q.parts.push({k:'bed',name:'h1',u:[-6,4],v:[18,27]});P(C,'sacks',[-2,0])},
+        C.Q.parts.push({k:'bed',name:'h1',u:[-6,4],v:[18,27]});P(C,'sacks',[-2,0]);made(C,[0,0],0,Q=>{YARD.pail(Q,'p0',[-7,-4]);YARD.trough(Q,'tr',[26,13],7)})},
       // an inn: its hall of two storeys on a root plinth under a leaf roof, the sign and lantern by the door; the stable across the
       // yard (stalls under a leaf roof), barrels, a cart, lanterns
       inn(C){C.Q.ground=null;made(C,[-14,17],0,Q=>{const K=SY(Q.o),dw=Q.home('inn','inn',2);plinth(Q,'pl',[-14,14],[-6.5,6.5],2,0);Q.lift=2;
           pod(Q,Q.o,{n:'h',w:28,d:13,z:18,ax:'u',R:11,dw,door:.5,wins:[.12,.32,.68,.88],portal:true,pins:true});for(const x of [.12,.88])Q.dec('h.S','WinElfS',x,11);Q.dec('h.S','Sign',.68,10);Q.lift=0});
         stableOf(C,[16,-20]);piece(C,'barrels',[-22,-14],0);piece(C,'cart',[22,4],0);made(C,[-24,26],0,Q=>lantern(Q,Q.o,'l',[0,0],7))},
       // a herd's shelter: stalls under a leaf roof on bark posts, a paddock in its fence, a trough, a haystack, a lantern
-      pasture(C){stableOf(C,[-14,-16]);C.Q.parts.push({k:'fence',name:'pd',pts:[[0,28],[30,28],[30,-8],[0,-8],[0,28]],h:4,gates:[[4,10,3]]});P(C,'trough',[14,10]);piece(C,'haystack',[-18,14],0);made(C,[-4,24],0,Q=>lantern(Q,Q.o,'l',[0,0],6))},
+      pasture(C){piece(C,'barn',[-15,-17],0,{cut:['prop'],plain:true,big:6});stableOf(C,[15,-22],26,11);railPen(C,[[0,28],[30,28],[30,-9],[0,-9],[0,28]],[[6,13,3]]);herdYard(C);piece(C,'haystack',[-20,15],0);made(C,[-4,24],0,Q=>lantern(Q,Q.o,'l',[0,0],6))},
+      // a stable's yard: the stalls and the barn under leaf roofs, a lantern on the lane
+      stable(C){stableYard(C,stableOf,railPen);made(C,[13,26],0,Q=>lantern(Q,Q.o,'l',[0,0],7))},
       // a lumber yard: the fallen tree's work platform, the woodcutter's pod, a second nursery bed of saplings, a woodpile, a cart;
       // never a clear-cut (no stumps)
       lumber(C){piece(C,'lumbershed',[-12,12],0);piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});piece(C,'woodpile',[22,10],0);piece(C,'cart',[-20,-4],0);

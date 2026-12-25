@@ -23,6 +23,16 @@ const WorldGround={
   const sd=c.shd[(y-cy*CHUNK)*c.cv.width+x-cx*CHUNK];return D*Math.min(1,(sd+.5)/WATER.draw.ramp)},
   wet(x,y){x=Math.floor(x);y=Math.floor(y);if(typeof WorldArt==='undefined'||x<0||y<0||x>=MW*TILE||y>=MH*TILE)return false;const cx=Math.floor(x/CHUNK),cy=Math.floor(y/CHUNK),c=WorldArt.chunks.get(cy*WorldArt.cols+cx);
   if(c&&c.wet){const w=c.cv.width,v=c.wet[(y-cy*CHUNK)*w+x-cx*CHUNK];if(v!==undefined)return v>0}return waterBand(Math.floor(y/TILE)*MW+Math.floor(x/TILE))>0},
+  // (a small stream, or a river, as its course is drawn, within pad px of the px box, painted or not: wet knows an unpainted one by its
+  //  tiles alone, and a stream has none. Its lines (gfx/worldways.js waysOf SA) by cells of 32 px, kept with them)
+  stream(x0,y0,x1,y1,pad=STREAM_KEEP.gap){const P=WorldArt.ensure();waysOf(P);const W=P.ways,S=W.SA,C=32;let G=W.cells;
+    if(!G){G=W.cells=new Map();for(let q=0;q<S.length;q+=6){const m=Math.max(S[q+4],S[q+5])+8,X1=Math.floor((Math.max(S[q],S[q+2])+m)/C),Y1=Math.floor((Math.max(S[q+1],S[q+3])+m)/C);
+      for(let y=Math.floor((Math.min(S[q+1],S[q+3])-m)/C);y<=Y1;y++)for(let x=Math.floor((Math.min(S[q],S[q+2])-m)/C);x<=X1;x++){const k=y*65536+x,L=G.get(k);if(L)L.push(q);else G.set(k,[q])}}}
+    for(let y=Math.floor(y0/C);y<=Math.floor(y1/C);y++)for(let x=Math.floor(x0/C);x<=Math.floor(x1/C);x++)for(const q of G.get(y*65536+x)||[]){
+      // (points down its line 2 px apart, its half-width there, against the box)
+      const dx=S[q+2]-S[q],dy=S[q+3]-S[q+1],n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2));
+      for(let k=0;k<=n;k++){const t=k/n,a=S[q]+dx*t,b=S[q+1]+dy*t,h=S[q+4]+(S[q+5]-S[q+4])*t+pad;if(Math.hypot(Math.max(x0-a,0,a-x1),Math.max(y0-b,0,b-y1))<h)return true}}
+    return false},
   // (drawn frozen: the tundra's shallows painted as ice (gfx/tileatlas.js, its chunk's rec.ice). Water still for the ways, camps and
   //  herds' paths (wet), but what stands on it stands on it: no wading, no swimming, none cut off at its legs (the owner, 2026-12-04:
   //  "Please assess all sprite get cutting off issue. Check the wildlife in the picture": deer on a frozen lake's edge cut at the knee)
