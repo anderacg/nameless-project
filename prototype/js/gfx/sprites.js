@@ -94,7 +94,7 @@ const CharFigure={
     return{type,hero:false,army:o,lord:charRole(o)==='lord'?o:null}},
   sprite(who,pose=0,bare=false,arm=false){const F=this.of(who),A=F.army;
     return lordDressed(F.lord,()=>dressedIn(Number.isFinite(A.x)&&typeof dressClimAt==='function'?dressClimAt(A.x,A.y):null,()=>unitSprite(F.type,0,F.hero,0,pose,bare,arm,A.look?.().col)))},
-  pic(who){return figurePic(this.sprite(who))}
+  pic(who){return figurePic(this.sprite(who),who===P||who==='hero')}
 };
 // World combat retains the army's cloth and each marcher's appearance instead of repainting by battle side.
 const actorSprite=(u,pose,bare,arm)=>lordDressed(u.unit?.role==='lord'?u.unit.o:null,()=>dressedIn(typeof B!=='undefined'&&B&&B.env?B.env.c:null,()=>kittedIn(u,()=>unitSprite(u.type,u.worldSide??spriteTeam(u),u.hero,u.v,pose,bare,arm,u.worldTint,u.afoot))));// (a lord in his own look: lordDressed) (in his group's armour, weapons and barding: world/buffs.js buffUnit)

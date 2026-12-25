@@ -163,6 +163,19 @@ const TALK_PIC={
   merchant:c=>personPic('merchant',townBy(c.from)?.races?.[0]||'human',1),
   camper:p=>personPic(p.R?.look||'folk',p.site?.folkRace||'human',p.v%4)
 };
+/* each role's own figure on the map (or its look), where that is another than its portrait's (TALK_PIC): while pictures are taken of
+   the models (gfx/busts.js; the owner, 2026-12-25: "Please use 3d model for faces or portrait"), a speaker's picture is of the very
+   figure you walked up to. A townsperson at his trade or in his realm's cloth (world/townfolk.js), a worker of an estate (folk.js),
+   a quest giver (giverfigure.js), a hunter, one of a camp (encampments.js), the first grown one of a band of refugees; a guard's own man is given by his talk (PieceSpeaker fig) */
+const TALK_FIG={
+  folk:n=>n instanceof TownDweller?TownFolk.fig(n):null,
+  worker:f=>f?.home?dressedIn(dressClimAt(f.x,f.y),()=>{const L=workerAppearance(f);return unitSprite(L.type,0,false,L.v,0,false,false,L.tint)}):null,
+  giver:(g,t)=>t&&g?.key?dressedIn(dressClimAt(t.x,t.y),()=>(GiverFigure.of(t).find(f=>f.g.key===g.key)||new GiverFigure(g,t,t.x,t.y)).sprite()):null,
+  guard:(n,t)=>t?dressedIn(dressClimAt(t.x,t.y),()=>unitSprite(levyOf(t.races?.[0]),0,false,0,0,false,false,FACS[t.owner]?.col||'#bda882')):null,
+  hunter:h=>h?.men?.[0]?hunterFig(h.race,h.men[0].v,dressClimAt(h.x,h.y),0):null,
+  camper:p=>p?.site&&p.R?CampFolk.fig(p):null,
+  refugee:r=>{const u=r?.race&&MarchArmy.of(r).units.find(u=>!u.dead&&REFUGEE_FOLK[u.id%REFUGEE_FOLK.length]!=='child');return u?dressedIn(dressClimAt(r.x,r.y),()=>figRefugee(u.id,r.race,0,REFUGEE_FOLK[u.id%REFUGEE_FOLK.length])):null}
+};
 /* each role's painting in the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"):
    a founding lord's or a companion's own (ui/characterportraits.js NamedPortraits), a townsperson's or a worker's by their trade, a
    guard's or a captain's by their realm's soldiers; '' none painted, their sprite (TALK_PIC) instead */

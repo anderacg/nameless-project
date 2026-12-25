@@ -9,7 +9,7 @@ const BossBar={el:null,key:'',ease:1,lt:0,b:null,
     el.innerHTML='<div class="bb-head"><img class="bb-art" alt="" hidden><img class="bb-crest" alt="" src="'+mapGlyphUrl(wuiArrow('boss',MAP_BOSS_COL))+'"><b class="bb-name"></b><span class="bb-phase"></span></div><div class="bb-bar"><i class="bb-ease"></i><i class="bb-hp"></i><span class="bb-pips"></span></div><div class="bb-move" hidden><em></em><span><i></i></span></div>';host.appendChild(el);return el},
   // (each drawn frame, gfx/bossfx.js bossFxAir: its words when they change, its bars by the real clock)
   sync(b){if(!b){const el=this.el;if(el&&!el.hidden){el.hidden=true;this.key=''}return}const el=this.el||(this.el=this.make());if(!el)return;
-    if(b!==this.b){this.b=b;this.ease=b.share;this.lt=0;this.key='';const img=el.querySelector('.bb-art'),src=NamedPortraits.painted(b.id);
+    if(b!==this.b){this.b=b;this.ease=b.share;this.lt=0;this.key='';const img=el.querySelector('.bb-art'),src=Busts.pic(()=>ST[b.u.type]?.beast?beastLook(b.u.type,b.u.worldSide??spriteTeam(b.u),b.u.v):unitLook(b.u),()=>NamedPortraits.painted(b.id));// (its model's picture, gfx/busts.js; else its painting)
       img.hidden=!src;if(src)img.src=src;else img.removeAttribute('src')}
     const R=b.R,ld=b.u.leader,name=ld?ld.name+', '+R.n.replace(/^The /,'the '):R.n,key=b.id+'|'+b.ph+'|'+b.slain+'|'+name;
     if(key!==this.key){this.key=key;el.hidden=false;el.dataset.boss=b.id;el.classList.toggle('rage',!!b.rage);el.querySelector('.bb-name').textContent=name;el.querySelector('.bb-phase').textContent=b.slain?'Slain':b.phase.n;

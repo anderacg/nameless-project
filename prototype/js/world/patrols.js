@@ -114,7 +114,7 @@ class Watches{
     if(hostileTo(p.fac))return startEncounter({kind:'patrol',ref:p,list:p.troops.slice(),title:watchName(p)});
     G.mode='dialog';
     // (its captain speaks in the dialogue box: story/conversation.js PieceSpeaker)
-    const w={role:'guard',t,key:'watch:'+p.home,name:cap,sub:'The '+X.n.toLowerCase()+' of '+p.home};
+    const w={role:'guard',t,key:'watch:'+p.home,name:cap,sub:'The '+X.n.toLowerCase()+' of '+p.home,fig:()=>{const u=MarchArmy.of(p).carrier;return u&&marchSprite(u,p,0)}};// (fig: its leader as he marches, his portrait's)
     if(c&&p.fac!=='player')return new Conversation(new PieceSpeaker({...w,facts:'<p class="muted">'+p.troops.length+' guards of the <span style="color:'+f.col+'">'+f.n+'</span> (power '+p.power()+' vs your '+partyPower()+'). Refusing makes the '+f.n+' hostile for 20 days.</p>',
       replies:[{act:'pt-pay',label:'Pay '+c.fine+' gold',why:P.gold<c.fine?'Not enough gold':'',primary:true},{act:'pt-fight',label:'Refuse and fight'}]}))
       .say('You have wronged the people of '+p.home+'. Pay '+c.fine+' gold to set it right, or answer for it.').show({close:['pt-run',null,'Run for it']});

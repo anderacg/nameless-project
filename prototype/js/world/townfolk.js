@@ -203,9 +203,12 @@ class TownFolk{
       // (each through his coming into your sight and his going, and into his door and out of it: marchdraw.js SeenFade)
       for(const p of C.ppl){const sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y);if(sx<-16||sy<-8||sx>VW+16||sy>VH+40)continue;const a=SeenFade.of(p,!p.hid&&S.sees(p.x,p.y,1.3)&&!B?.world?.hides(p));if(a<=0)continue;
         const L=this.atPost(p)&&p.post.lot;// (at his post in its yard: drawn after its picture, the depth pass deciding what stands before him)
-        ents.push({x:p.x,y:L?Math.max(p.y,(L.y+L.n)*TILE):p.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(p);const Q=this.atPost(p)&&TOWNFOLK.craft[p.post.k],b=Q?now*Q.beat+p.i*.37:0,f=Q?Math.floor(b)%3:0,pose=p.moving?2+footFrame(p.walked,p.i):Q?ATK_BASE[Q.act]+f:0,u=peasantKind(p.race,p.trade||'farmer'),
-          sp=p.post?personAt(p.look,p.race,p.v,pose,Q?Q.tool:null):unitSprite(ST[u]?u:'militia',0,false,p.v%6,pose,false,!p.trade,tint);
+        ents.push({x:p.x,y:L?Math.max(p.y,(L.y+L.n)*TILE):p.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(p);const Q=this.atPost(p)&&TOWNFOLK.craft[p.post.k],b=Q?now*Q.beat+p.i*.37:0,f=Q?Math.floor(b)%3:0,pose=p.moving?2+footFrame(p.walked,p.i):Q?ATK_BASE[Q.act]+f:0,sp=this.figure(p,pose,Q?Q.tool:null,tint);
           drawFigOn(sp,sx,sy,p.dir,p.child?.72:1,p.x,p.y,p.i,p.moving);ctx.restore();if(Q&&f===2)this.blow(p,Q,b,cam)}))})}}}
+  // (one of them as he is drawn: at a post in his trade's clothes, his tool in hand; else his people's peasant in the realm's cloth)
+  static figure(p,pose,tool,tint){const u=peasantKind(p.race,p.trade||'farmer');return p.post?personAt(p.look,p.race,p.v,pose,tool):unitSprite(ST[u]?u:'militia',0,false,p.v%6,pose,false,!p.trade,tint)}
+  // (that figure standing, as his holding's weather dresses him: his portrait's, data/dialogue.js TALK_FIG)
+  static fig(p){const t=p.holding;return t?dressedIn(dressClimAt(t.x,t.y),()=>this.figure(p,0,null,FACS[t.owner]?.col||'#bda882')):null}
   // (his blow landing (its last pose): sparks off the anvil, each a px flying out and falling as the blow's moment passes; the fire
   // worked, hotter a while)
   static blow(p,Q,b,cam){if(p.post.k==='forge'){Hearths.work(p.post.lot);return}const R=FLAMES.ramp,n=Math.floor(b),u=b-n,[ax,ay]=p.post.at;

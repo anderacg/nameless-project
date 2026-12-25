@@ -35,9 +35,13 @@ class Speaker{
   get key(){return this.role}
   name(){return 'Someone'}
   sub(){return ''}
-  pic(){const f=TALK_PIC[this.role];return f?f(this.o,this.t):''}
-  // (their painting, for the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"): TALK_ART's, '' none)
-  art(){const f=TALK_ART[this.role];return f&&typeof NamedPortraits!=='undefined'?f(this.o,this.t)||'':''}
+  // (their portrait, TALK_PIC's; while pictures are taken of the models (gfx/busts.js): their own figure's, the one the map shows (fig))
+  pic(){const f=TALK_PIC[this.role],old=()=>f?f(this.o,this.t):'';if(!Busts.on())return old();const L=this.fig();return L?Busts.pic(L,old):old()}
+  // (their figure on the map, or its look: TALK_FIG's; null: none of their own, their kind's (TALK_PIC))
+  fig(){try{const f=TALK_FIG[this.role];return f&&f(this.o,this.t)||null}catch(e){return null}}
+  // (their painting, for the dialogue box (ui/dialoguebox.js; the owner, 2026-12-04: "Portraits (if no portrait use sprite)"): TALK_ART's, '' none;
+  //  none while pictures are taken of the models)
+  art(){const f=TALK_ART[this.role];return f&&!Busts.on()&&typeof NamedPortraits!=='undefined'?f(this.o,this.t)||'':''}
   // (how they stand with you, under their portrait: [word, class]; none)
   tag(){return null}
   // (what stands under its name: html; its replies; the rest of the page: html)
@@ -208,6 +212,7 @@ class FolkSpeaker extends Speaker{
 class PieceSpeaker extends Speaker{
   constructor(w){super(w.o??null,w.t);this.w=w}
   get role(){return this.w.role||'folk'}
+  fig(){try{return this.w.fig?this.w.fig()||null:super.fig()}catch(e){return null}}// (w.fig: their figure on the map, where the role's is another)
   get key(){return this.w.key||this.role}
   name(){return this.w.name}
   sub(){return this.w.sub||''}
@@ -321,7 +326,8 @@ class CaptorSpeaker extends Speaker{
   name(){const c=this.o;return this.lord?.name||(c.k==='broker'?cap1(c.name):c.k==='band'?'Their chief':'Their captain')}
   sub(){const c=this.o;return c.k==='broker'?'Holds you, bought from your captors':'Holds you: '+c.name}
   pic(){return this.lord?TALK_PIC.lord(this.lord):TALK_PIC.captor(this.o)}
-  art(){return this.lord?TALK_ART.lord(this.lord):TALK_ART.captor(this.o)}
+  fig(){return null}
+  art(){return Busts.on()?'':this.lord?TALK_ART.lord(this.lord):TALK_ART.captor(this.o)}
   // (what holds you, said over their words in the dialogue box: not a card to open)
   get factsSaid(){return true}
   greet(){return this.fill(DIALOGUE.captor[this.o.took?'robbed':this.o.k]||'')}
