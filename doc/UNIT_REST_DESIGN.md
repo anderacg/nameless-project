@@ -158,3 +158,17 @@ The owner, 2026-12-24: "Go step 4".
 - **Checked by eye:** 3D: a camp by day, dusk and night, a village and a city by day and night, a hamlet by day; 2D: a camp by day and night, a village by day. Suites `quarters`, `campfolk`, `billets`, `gait3d`.
 
 **Not checked:** a real phone; a companion's camp by eye.
+
+## 11. Men at drill, as built
+
+(The owner, 2026-12-25: soldiers visibly drilling at the barracks' yard and in your camp, archers at targets, foot at dummies: "Ok".)
+
+- **Who:** by day a few of your soldiers who are not among those at their ease. A bowman goes before the butt; a man of the line to the straw man or to spar. No beast, no hero, no companion.
+- **In a holding you stay in** (`world/drill.js` `Drill.yard`, kept on the stay as `q.drill`): two spar a few steps before the barracks' door, in both views. In the 3D view, where the barracks stands as its own model, one more strikes the yard's straw man and a bowman shoots at its butt from the far rail (`gfx/barracks3d.js` `Barracks3D.drills` gives the places, turned with the building). The men about the door keep clear of them.
+- **In your camp** (`Drill.of`, `Drill.ground`): a ground of its own at the camp's edge, a straw man and a butt put up on the nearest fit ground: where a tent could stand, out of a wood, clear of the tents and the picket lines, with no tree or rock on it or in the bowman's way. Needs more than 6 figures in your march. The two things stand by night too; the men are there by day only. None while the tents go up or are packed, nor while a fight has the camp.
+- **What they do** (`Drill.clip`): each on the game's clock, off the others' beat. At the straw man: a swing, an overhead blow, a thrust in turn, then on guard. Before the butt: draw, hold, loose, take the next arrow, stand. Sparring: each strikes in his turn and the other's guard goes up as the blow lands. A man with a spear or the like stands his weapon's length further back. With reduced motion they stand on guard.
+- **Drawn:** 3D by the same rig clips a fight uses (`gfx/unit3d.js` `march`), weapons in hand; the camp's things are two models (`gfx/siege3d.js` `dummy`, `butt`). 2D by the sprites' attack and guard frames (`gfx/marchdraw.js`, `Drill.pose`), the camp's things drawn small. They fade out as it darkens (`DRILL.dark`, `fade`).
+- **Rules kept:** drawn only: nothing saved, no chance drawn, no man leaves your army's count. A pitched camp's things block nobody (as its tents), so the dummy and butt are no obstacle. Numbers: `data/rest.js` `DRILL`. Off with `DRILL.on` or `REST.on`.
+- **Checked by eye:** 3D: a city's barracks yard by day, a camp by day; 2D: a camp by day. Suites `drill` (new), `quarters`, `picket`, `campfolk`, `billets`, `barracks`, `barracks3d`, `siege3d`, `gait3d`.
+
+**Not checked:** a real phone; the yards of the dwarf, orc and elf barracks by eye (their places come from the same model coordinates).

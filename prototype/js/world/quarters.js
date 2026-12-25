@@ -13,7 +13,7 @@ class Quarters{
   static stood(t,o){const L=[];for(const q of this.of.values())if(q.t===t&&q.o!==o)L.push(...q.mounts);return L}
   static mounted(t){for(const q of this.of.values())if(q.t===t&&q.mounts.some(m=>m.place==='yard'))return true;return GateFile.list.some(f=>f.t===t&&f.men.some(u=>u.legs?.some(q=>q.place==='yard'||q.home?.some(p=>p.place==='yard'))))}
   // (kept for o in t: mounts, each where it stands; b the billets they were laid by)
-  static put(o,t,b,mounts){const q={o,t,mounts,men:[],view:footView(),rows:marchRows(o)};if(o===P)this.about(q,b);this.of.set(o,q)}
+  static put(o,t,b,mounts){const q={o,t,mounts,men:[],drill:[],view:footView(),rows:marchRows(o)};if(o===P){q.drill=Drill.yard(q,b);this.about(q,b)}this.of.set(o,q)}
   // (file f all in: the mounts with a place are kept here, the rest handed back)
   static keep(f){if(this.place(f.o)!==f.t)return f.men;this.put(f.o,f.t,f.b,f.men.filter(u=>u.place));return f.men.filter(u=>!u.place)}
   // (o found inside: laid out as if it had gone in)
@@ -21,9 +21,9 @@ class Quarters{
     for(const u of U.slice(0,GATE_FILE.most)){const q=b.from(u);if(q.place)L.push(GateFile.left(o,u,q))}
     this.put(o,t,b,L)}
   // (your men about, each where he is by day; the first of them the watch. The two by the door: at the first
-  // places of REST.about.at clear of the mounts)
-  static about(q,b){const X=REST,A=X.about,men=MarchArmy.of(P).units.filter(u=>!u.dead&&u.type!=='hero'&&!ST[u.type]?.beast&&!u.character),d=b.doors('barracks').find(d=>b.ok(d))||{...gateGoal(q.t),nx:0,ny:1},m=q.mounts[0];
-    const put=(p,s)=>{const u=men[q.men.length];if(u&&s)q.men.push({...u,...p,x:s.x,y:s.y,afoot:true,walking:false,gateAt:0,out:false,seen:0})},clear=s=>s&&![...q.mounts,...q.men].some(m=>Math.hypot(m.x-s.x,m.y-s.y)<A.near);
+  // places of REST.about.at clear of the mounts and of those at drill (world/drill.js), who are others than they)
+  static about(q,b){const X=REST,A=X.about,men=Drill.fit(MarchArmy.of(P),new Set(q.drill.map(u=>u.id))),d=b.doors('barracks').find(d=>b.ok(d))||{...gateGoal(q.t),nx:0,ny:1},m=q.mounts[0];
+    const put=(p,s)=>{const u=men[q.men.length];if(u&&s)q.men.push({...u,...p,x:s.x,y:s.y,afoot:true,walking:false,gateAt:0,out:false,seen:0})},clear=s=>s&&![...q.mounts,...q.men,...q.drill].some(m=>Math.hypot(m.x-s.x,m.y-s.y)<A.near);
     for(const stance of ['',X.ease.door])for(const [a,o] of A.at){const s=b.nav.snap({x:d.x-d.ny*A.by*a+d.nx*A.by*o,y:d.y+d.nx*A.by*a+d.ny*A.by*o},b.reach);if(!clear(s))continue;put({dir:Math.atan2(d.ny,d.nx),stance},s);break}
     if(m)put({dir:m.dir+Math.PI/2,stance:X.ease.mount},{x:m.x+Math.sin(m.dir)*A.near,y:m.y-Math.cos(m.dir)*A.near})}
   static drop(o){const q=this.of.get(o);this.of.delete(o);return q}
@@ -31,6 +31,7 @@ class Quarters{
     if((this.wait-=d)>0)return;this.wait=X.every;if(X.on)Billets.ready();let one=false;
     for(const q of [...this.of.values()])if(this.place(q.o)!==q.t||q.view!==footView()||q.rows!==marchRows(q.o))this.of.delete(q.o);
     for(const o of [P,...W.parties]){if(one||this.of.has(o))continue;const t=this.place(o);if(t&&!GateFile.list.some(f=>f.o===o)){one=true;this.make(o,t)}}}
-  static draw(ents,cam){for(const q of this.of.values())if(!fightHolds(q.o))for(const u of [...q.mounts,...q.men])if(u.seen!==0&&inSight(u.x,u.y))ents.push(GateFile.figure(u,q.o,cam,u.seen??1))}
+  static draw(ents,cam){for(const q of this.of.values())if(!fightHolds(q.o))for(const u of [...q.mounts,...q.men])if(u.seen!==0&&inSight(u.x,u.y))ents.push(GateFile.figure(u,q.o,cam,u.seen??1));
+    const q=this.of.get(P);if(q&&q.drill.length&&!fightHolds(P))Drill.men(ents,cam,q.drill)}
 }
 onWorld(()=>Quarters.of.clear());

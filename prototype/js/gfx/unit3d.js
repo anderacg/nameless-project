@@ -252,7 +252,7 @@ class Units3D{
   march(u,o,L,G,act,pose,cut,up=0){
     if(!this.on||!unitLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,go=marchWalks(u),w=heldWeapon(L),pole=!!w&&holdKind(w)==='pole'&&w!=='javelin',torch=G.torch>0;
-    const v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:Units3D.sheathed(w));
+    const v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:u.drill?0:Units3D.sheathed(w));// (one at drill, world/drill.js: his weapon out)
     const t=(u.walk||0)/this.stride(L,v,k)+(u.id||0)*.25,arms=pole&&SHOULDER.on?'march':'walk';
     let low='idle',lt=Units3D.idle(u.id),high='idle',ht=lt,tip=0;
     const E=Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
@@ -262,6 +262,8 @@ class Units3D{
     else if(o.corpse&&o.idle&&!cut&&!L.beast&&!L.mount&&(u.id||0)%3){low=high='crouch:search';lt=ht=Units3D.loop(low,u.id)}
     // (one at his rest or a chore where his army rests: data/rest.js REST.ease)
     else if(u.stance&&!go&&!cut&&!L.beast&&!L.mount){low=high=u.stance;lt=ht=Units3D.loop(low,u.id)}
+    // (one at drill: his blow, his shot or his guard, by the drill's own beat: world/drill.js clip)
+    else if(u.drill&&!go&&!cut&&!L.beast&&!L.mount){const D=Drill.clip(u);low=high=D[0];lt=ht=D[1]}
     if(reducedMotion()&&!go)lt=ht=0;
     const dir=u.dir??marchFacing(o);
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);

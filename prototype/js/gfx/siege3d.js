@@ -128,6 +128,32 @@ class SiegeModel3D extends TimberModel3D{
     for(const z of [-half,half])this.lathe(0,-2,z,[[0,.55],[8,.5],[8.8,.2]],this.wood,6);
     this.box(0,5,0,.4,.4,2*half,0xb59a6a)
   }
+  // a camp's drill ground (world/drill.js): a straw man bound on a post, his arms a crossbar
+  dummy(){
+    const [dark,oak]=this.wood,straw=[0xc9ad62,0xb8974d,0xd8c27c,0xb8974d];
+    this.lathe(0,-.6,0,[[0,.36],[7.2,.3]],[dark,oak],6);
+    this.beam([0,5.5,-2.5],[0,5.5,2.5],.46,oak);
+    this.lathe(0,2.8,0,[[0,.7],[.5,1.22],[2.2,1.38],[3.1,1.05],[3.4,.45]],straw,8);
+    this.lathe(0,6.35,0,[[0,.4],[.35,.76],[1,.8],[1.45,.3]],straw,8);
+    for(const y of [3.5,5.1])this.lathe(0,y,0,[[0,1.44],[.24,1.44]],[0x7a5a38],8);
+    for(const z of [-1,1])this.beam([0,-.2,z*1.7],[0,1.7,0],.34,dark)
+  }
+  // its butt: a round straw boss on a three-legged stand, its rings and the arrows in them to +X
+  butt(){
+    const [dark,oak]=this.wood,rim=(x,r)=>Array.from({length:16},(_,i)=>{
+      const a=i*Math.PI/8;return [x,4.5+r*Math.sin(a),r*Math.cos(a)]
+    });
+    const a=rim(-.45,2.9),b=rim(.45,2.9);
+    this.belt(a,b,[0xb8974d,0xc9ad62]);this.face(0xa98c48,a);this.face(0xc9ad62,b.slice().reverse());
+    for(const [i,col] of [0xf1ead8,0xb43834,0xf1ead8,0xb43834].entries())
+      this.face(col,rim(.48+i*.03,[2.3,1.7,1.1,.5][i]).reverse());
+    for(const z of [-1,1])this.beam([-.2,-.3,z*2.3],[-.7,5.7,z*.9],.4,oak);
+    this.beam([-3.6,-.3,0],[-.7,5.5,0],.4,dark);
+    for(const [y,z,t] of [[5.3,.5,.1],[3.9,-.9,-.08],[4.7,-.2,.04]]){
+      this.beam([.3,y,z],[2.7,y+t*2.4,z+.1],.13,0xd9c9a0);
+      this.box(2.5,y+t*2.2-.2,z+.1,.7,.4,.08,0xf1ead8)
+    }
+  }
   roll(col){
     this.box(0,0,0,5.4,.56,2.3,col);
     this.box(1.83,.49,0,1.58,.58,2.23,0xe1d3b5);
@@ -155,6 +181,10 @@ class Siege3D extends PropInstances3D{
   }
   picket(x,z,rows){
     this.add('picket:'+rows,x,up3(x,z),z,1,0)
+  }
+  // a drill ground's thing (dummy, butt) at (x, z), looking the way a
+  drill(part,x,z,a){
+    this.add(part,x,up3(x,z),z,1,-a)
   }
   tent(pic,q,p,x,y){
     const X=CAMP_SITE,raised=clamp((p-X.pole)/X.rise,0,1);
