@@ -24,8 +24,8 @@ function gateSpot(t){const cx=t.tx,cy=t.ty+2,c=[];
   for(let dy=-GATE.r;dy<=GATE.r;dy++)for(let dx=-GATE.r;dx<=GATE.r;dx++){const x=cx+dx,y=cy+dy,k=tAt(x,y);if(k!==T_WATER&&k!==T_MOUNT&&k!==T_FORD&&!lotOf(x,y))c.push([Math.hypot(dx,dy)+GATE.back*Math.max(0,-dy),x,y])}
   c.sort((a,b)=>a[0]-b[0]);const at=([,x,y])=>({x:(x+.5)*TILE,y:(y+.5)*TILE}),own=c.find(q=>Router.reach(t,at(q)));
   return own?at(own):c.length?at(c[0]):{x:(cx+.5)*TILE,y:(cy+.5)*TILE}}
-// you put on the map at a holding's gate (gateSpot), going nowhere
-function heroAtGate(t){const s=gateSpot(t);P.x=s.x;P.y=s.y;P.tx=P.ty=null;P.stuck=0}
+// you put on the map at a holding's gate (gateSpot), going nowhere (inside its ring: in it, world/retinue.js setDown)
+function heroAtGate(t){const s=gateSpot(t);P.x=s.x;P.y=s.y;P.tx=P.ty=null;P.stuck=0;Retinue.setDown()}
 // on a bridge, anyone crossing keeps to the middle of its deck, and never past its rails (router.js deckKeep)
 const bridgeAt=(tx,ty)=>tAt(tx,ty)!==T_ROAD?0:tAt(tx-1,ty)===T_WATER&&tAt(tx+1,ty)===T_WATER?1:tAt(tx,ty-1)===T_WATER&&tAt(tx,ty+1)===T_WATER?2:0;
 function walk(o,dx,dy,step,ok){

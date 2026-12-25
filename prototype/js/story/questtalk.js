@@ -11,9 +11,10 @@
    A talk from the board closes back to it (qtalk-done). ---------- */
 const QuestTalk={
   // (whom at the holding t quest q is reported to)
+  // (one who is there: not its captain slain or driven off, world/giverfigure.js away)
   to(q,t){
-    const gs=Givers.of(t),g=q.person;
-    if(g&&g.town===t.name)return g;
+    const gs=Givers.of(t).filter(g=>!GiverFigure.away(t,g)),g=q.person,own=g&&g.town===t.name&&gs.find(x=>x.key===g.key);
+    if(own)return own;
     const by=q.type==='courier'?['steward','reeve']:['steward','reeve','captain'];
     return by.map(r=>gs.find(x=>x.role===r)).find(Boolean)||gs[0]||null;
   },

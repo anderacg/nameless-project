@@ -1412,7 +1412,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  holds after 3 days (W7) and after the second begin that follows them (B2). Checked: with the lanes' cleared ground as it was
 //  (worldart.js artPlan laying the old lotLanes) W7, W8 and B2 hold and only W5 (e998f476) and W6 (f7c0e1d3) move. W1 to W4 and
 //  the sums held. Were W5 442cd060, W6 57357991, W7 37bbf0a0, W8 47ed9868, B2 9d067f71)
-const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'1acc2944',W6:'c007d105',W7:'44be3913',W8:'a7eee5b7',B2:'9e6fbb6a'};
+// (W6 re-recorded 2026-12-25, on purpose: the owner, "make sure quest givers are correctly draw and in the correct location in the
+//  map": a holding's givers stand off every door's tile and its guards' places, in the open where a building just south would
+//  hide them (world/giverfigure.js spot, keep, hidden), and W6's first two spots draw holdings with givers in view, by day and
+//  night: 88ebfe86 be1aa0b3 65ff225c ef591868 to 2862922a 57648764 5f39226f 0b1828ee; the last two views as before. W1 to W5,
+//  W7, W8, B2 and the sums held. Were W6 c007d105)
+const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'1acc2944',W6:'1d2e1f56',W7:'44be3913',W8:'a7eee5b7',B2:'9e6fbb6a'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold
