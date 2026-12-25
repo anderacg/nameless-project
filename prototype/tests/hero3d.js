@@ -52,7 +52,7 @@ window.RUN=()=>{
       const shield={...look,offShield:'iron',helm:'great'};
       show({},shield);const shieldAt=tip(model.rig.guard);
       show({block:1},shield);
-      r.ok(model.mesh!==m&&scene.children.length===1&&tip(model.rig.guard).y>shieldAt.y,'replacing gear removes the old body and the shield lifts on guard');
+      r.ok(model.mesh!==m&&scene.children.length===2&&scene.children.includes(model.foot)&&tip(model.rig.guard).y>shieldAt.y,'replacing gear removes the old body and the shield lifts on guard');
       for(const weapon of ['spear','bow','xbow','axe','hammer','staff',null]){
         show({draw:.8,attack:.2},{...look,weapon});
         r.ok(model.mesh.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),'finite joints for '+(weapon||'bare hands'))
@@ -66,6 +66,11 @@ window.RUN=()=>{
       const shields=new Set(['wood','iron'].map(offShield=>made({offShield}))),arms=Object.keys(WPN).filter(k=>k!=='net'&&k!=='whip').concat('bow','longbow','xbow','staff','sling').map(weapon=>made({weapon}));
       r.ok(shields.size===2&&new Set(arms).size===arms.length,'a round shield and a heater; '+arms.length+' weapons, no two the same');
       // his shadows: in the people's own map when it is drawn (a twin where he stands), flat only for the lamps; none with the setting off
+      // the dark under his feet, there whatever the light (the owner, 2026-12-25): on the ground, wider in the saddle, less as he
+      // leaps, none in water or with the setting off
+      {const F=WORLD3D.shade.men.foot0,at=(p,S=null)=>{model.begin();model.paceT=0;model.place(look,40,3,16,.5,0,{...idle,...p},false,S);const f=model.foot;return f.visible?[f.position.y,f.scale.x,f.scale.z]:null},a=at({}),j=at({air:F.high/2}),c=model.foot.geometry.attributes.color.array;
+       const s0=prefGet('shadows3d');let off;try{prefSet('shadows3d',false);off=at({})}finally{prefSet('shadows3d',s0)}
+       r.ok(a&&Math.abs(a[0]-3-F.up)<1e-6&&a[1]>F.r[0]*.3&&F.ride[0]>F.r[0]&&c[0]<.5&&c[3]===1&&j&&j[1]<a[1]&&Math.abs(j[0]-(3-F.high/2+F.up))<1e-6&&!at({air:F.high+1})&&!at({cut:4})&&!off,'the dark under his feet whatever the light: '+a[1].toFixed(1)+' by '+a[2].toFixed(1)+' px, clear at its rim; less as he leaps, none high up, in water or with the shadows off')}
       show();const U0={menA:{value:0},tall:{value:.5},known:{value:null},knownR:{value:null}},twin=model.shade(U0,false),s0=model.sig;
       r.ok(model.stands()&&twin.matrixWorld===model.mesh.matrixWorld&&twin.skeleton===model.mesh.skeleton&&twin.material.uniforms.tall===U0.tall,'his shadow is his own body in the people\'s map');
       show();const same=model.sig===s0;show({phase:1,move:1});r.ok(same&&model.sig!==s0,'that map is drawn again only when he moves');

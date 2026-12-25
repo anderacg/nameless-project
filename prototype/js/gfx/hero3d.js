@@ -24,7 +24,7 @@ class Hero3D{
     this.hidden=new T.MeshBasicMaterial({color:new T.Color(...WORLD3D.xray.tint),depthWrite:false,depthFunc:T.GreaterDepth});
     // (only what hides him by more than a hair, as everyone's (unit3d.js seen): not the ground his cape lies on)
     this.hidden.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position=projectionMatrix*(mvPosition+vec4(0.,0.,'+WORLD3D.xray.near.toFixed(4)+',0.));')};
-    this.point=new T.Vector3();this.twistQ=new T.Quaternion();this.turnedBy=0
+    this.point=new T.Vector3();this.up1=new T.Vector3(0,1,0);this.twistQ=new T.Quaternion();this.turnedBy=0
   }
   // (the water up him (deep, its height in the scene; -1e6 on dry land): what is under it seen through it, as everyone's: unit3d.js lit3)
   wades(m){
@@ -37,7 +37,21 @@ class Hero3D{
     m.customProgramCacheKey=()=>key+'-hero';return m
   }
   begin(){
-    if(this.mesh)this.mesh.visible=false
+    if(this.mesh)this.mesh.visible=false;
+    if(this.foot)this.foot.visible=false
+  }
+  // The dark under his feet (WORLD3D.shade.men.foot0): a round laid on the ground as it leans (t), darkest in its middle.
+  ground(t,x,y,z,k,dir,ride,off){
+    const T=THREE,K=WORLD3D.shade.men.foot0,on=World3D.shadows()&&WORLD3D.shade.men.on&&off<K.high;if(!on)return;
+    if(!this.foot){
+      const g=new T.CircleGeometry(1,20).rotateX(-Math.PI/2),n=g.attributes.position.count,c=new Float32Array(n*3).fill(1);c.fill(K.k,0,3);
+      g.setAttribute('color',new T.BufferAttribute(c,3));
+      const m=this.foot=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:T.MultiplyBlending,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:false,toneMapped:false}));
+      m.renderOrder=1.5;m.frustumCulled=false;this.scene.add(m)
+    }
+    const m=this.foot,q=(ride?K.ride:K.r),s=k*WORLD3D.hero*(1-off/K.high);
+    m.visible=true;m.position.set(x,y+K.up,z);m.scale.set(q[0]*s,1,q[1]*s);
+    m.quaternion.setFromUnitVectors(this.up1,this.point.set(t?-t[0]:0,1,t?-t[1]:0).normalize()).multiply(this.twistQ.setFromAxisAngle(HERO_UP,-dir))
   }
   // His own shadows (view3d.js men): a twin of him in the people's map, and one laid flat for the lamps (flat).
   stands(){return !!this.mesh?.visible}
@@ -68,11 +82,11 @@ class Hero3D{
     }
     this.rig=r;this.turnedBy=0;this.mesh=mesh;this.key=key;this.scene.add(mesh)
   }
-  /* p his moment (rig3d.js pose), or a soldier's stance (clip, t: rig3d.js act), lean (rad, forward) and cut (the water up him, figure px).
+  /* p his moment (rig3d.js pose), or a soldier's stance (clip, t: rig3d.js act), lean (rad, forward), cut (the water up him, figure px) and air (a leap's height, px).
      On a mount (S, his seat on it: beast3d.js under; S.up, how far it flies over the ground) he sits there, his legs about it */
   place(L,x,y,z,k,dir,p,torch=false,S=null){
     this.dress(L,torch);
-    const m=this.mesh,foot=y-(S?.up||0);if(S){x=S.x;y=S.y;z=S.z}
+    const m=this.mesh,foot=y-(S?.up||0),gx=x,gz=z,air=S?S.up||0:p.air||0;if(S){x=S.x;y=S.y;z=S.z}
     m.visible=true;m.position.set(x,y,z);
     m.scale.setScalar(k*WORLD3D.hero);
     m.rotation.set((p.lean||0)+(S?S.pitch*.7:0),Math.PI/2-dir,0,'YXZ');
@@ -87,6 +101,7 @@ class Hero3D{
     if(p.twist){this.rig.body.quaternion.premultiply(this.twistQ.setFromAxisAngle(HERO_UP,-p.twist));this.turnedBy=p.twist}
     const t=footTilt(this.up,x,z,foot),q=(v,s)=>Math.round(v*s);
     this.body.U.lean.value.set(t?t[0]:0,t?t[1]:0,t?t[2]:0);
+    if(!p.cut)this.ground(t,gx,S?foot:foot-air,gz,k,dir,!!S,air);
     // (what his shadow shows of him: the map drawn again when it changes, not at each breath)
     this.sig=q(x,4)*1.31+q(y,4)*2.17+q(z,4)*3.11+q(m.rotation.y,16)*7.7+q(p.phase*(p.move||0),4)*5.3+q(p.attack+p.block*2+p.draw*4+(p.blow&&!p.clip?p.blow.t*8:0),12)*11.9+q(p.time||0,2)*.37+q(this.eased||0,8)*9.1+(p.hurt&&!p.clip?q(p.hurt.t,12)*2.3:0)+(p.clip?q(p.t,16)*3.7+p.clip.length+q(p.lean||0,16):0)+(this.rig.hip.id||0)+q(p.twist||0,8)*4.7;
     return true
@@ -155,7 +170,7 @@ class Hero3D{
     const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1;
     const dir=p.face,y=w?n.up:World3D.F3.up(u.x,u.y);
     const X=(w?n.footX:u.x)+Math.cos(dir)*back*k,Y=y+(u.lifted&&w?0:(u.z||0)*k),Z=(w?n.footZ:u.y)+Math.sin(dir)*back*k;
-    if(!L.mount)return this.place(L,X,Y,Z,k,dir,p);
+    if(!L.mount){p.air=Y-y;return this.place(L,X,Y,Z,k,dir,p)}
     const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k,p.hurt,!!p.run);if(!S)return false;
     // (in the saddle, his arms at the reins but when he strikes, guards or draws)
     return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.blow||p.block||p.draw||p.hurt?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
