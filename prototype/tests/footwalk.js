@@ -54,6 +54,12 @@ Kit.suite(({ok,info})=>{const t=T,TL=t.TILE,W=t.W,P=t.P,FG=t.FootGrid,FW=t.FootW
      cup.push({x:q.x-12,y:y5-6,w:24,h:12});FG.map.clear();const r6={path,pi:0,li:1,legs:[0]},p6=t.wayBeyond(o5,r6,far5),y6=p6.y,a6=FG.at(p6.x,p6.y);cup.pop();FG.map.clear();
      ok(p5!==far5&&r5.bi>=0&&a5===0&&d5>30&&d5<=40.5&&y5<q.y-12&&a6===0&&y6<y5-6,'on a way of the router\'s he makes for the point of it FOOT_WALK.beyond px on along it ('+d5.toFixed(1)+' px from him at 40, beyond the fence), further on where that lies in a thing ('+(y5-y6).toFixed(1)+' px on, past one put there), not for its end 400 px off')}
     finally{S.beyond=b0}}
+   // (one standing in a thing his goal is not in goes out of it by the nearest way, not along inside it: a box 40 by 12, he 2 px
+   // in from its south side at its west end, his goal off its east end)
+   {cup.push({x:q.x-20,y:q.y+30,w:40,h:12});FG.map.clear();
+    try{const o6={x:q.x-16,y:q.y+40},a6=FG.at(o6.x,o6.y);let in6=0,i6=0;for(;i6<400&&Math.hypot(q.x+36-o6.x,q.y+36-o6.y)>1.5;i6++){t.walk(o6,q.x+36-o6.x,q.y+36-o6.y,.6);if(FG.at(o6.x,o6.y))in6++}
+     ok(a6===1&&in6<=8&&Math.hypot(q.x+36-o6.x,q.y+36-o6.y)<=1.5,'one standing in a thing his goal is not in goes out by the nearest way, not along inside it: '+in6+' steps within (straight through its length: 60), there in '+i6)}
+    finally{cup.pop();FG.map.clear()}}
    // (and gets to a place far off, round the fence)
    let far=null;for(let r=160;r<=320&&!far;r+=32)for(const a of [0,.4,-.4,.8,-.8]){const x=q.x+Math.sin(a)*r,y=q.y-Math.cos(a)*r;if(open(x,y)&&t.Router.reach({x:q.x,y:q.y+4},{x,y})){far={x,y};break}}
    if(far){const o4={x:q.x,y:q.y+4},D=Math.hypot(far.x-o4.x,far.y-o4.y),r4=go(o4,far.x,far.y,6000,{travel:true});

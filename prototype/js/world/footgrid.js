@@ -10,7 +10,8 @@
    walls): ground no way reaches from that rim is inside something. A point is 0 open ground, 1 a footing, 2 inside one.
    FootWalk: the rule of a step, asked by walk of each step it tries beside its own (water, ledges, a ring of walls):
    - onto open ground: yes (a long step never over a thing: the line of it is looked at);
-   - from within a thing (a worker out of his door, a band out of its lair): yes, till he stands on open ground;
+   - from within a thing (a worker out of his door, a band out of its lair): yes, till he stands on open ground; his goal not
+     in that thing, he heads for the nearest open ground within FOOT_WALK.off px first (FootWalk.out), not along inside its wall;
    - into the thing his goal is in (a man to his post by the anvil, a band home into its lair): yes, where the line on to his
      goal lies within that thing all the way. His goal: the one walk is told, else where his step heads when that is a place
      (dx, dy longer than a heading's one px);
@@ -80,10 +81,18 @@ class FootWalk{
      next point of his way round, null: none). False: not his rule */
   static begin(o,gx,gy,bar,inWall,up){if(!this.minds(o))return false;const S=FOOT_WALK,e=this.held.get(o),t=Time.t;this.o=o;this.e=e;this.gx=gx;this.gy=gy;this.goal=-1;this.x=o.x;this.y=o.y;
     this.bar=bar;this.inWall=inWall;this.up=up;
-    this.in=FootGrid.at(o.x,o.y)!==0;this.pass=false;this.lead=null;this.sought=false;if(!e)return true;
-    if(e.pass){if(this.in)e.in=true;else if(e.in||Math.hypot(o.x-e.x,o.y-e.y)>S.out)e.pass=false;this.pass=e.pass}
-    if(e.way){if(this.in||this.pass||gx!==gx||Math.hypot(gx-e.gx,gy-e.gy)>S.aim||t<e.t||t-e.t>S.calm)e.way=null;else this.lead=this.next(o,e)}
+    this.in=FootGrid.at(o.x,o.y)!==0;this.pass=false;this.lead=null;this.sought=false;this.outing=false;
+    if(e&&e.pass){if(this.in)e.in=true;else if(e.in||Math.hypot(o.x-e.x,o.y-e.y)>S.out)e.pass=false;this.pass=e.pass}
+    if(e&&e.way){if(this.in||this.pass||gx!==gx||Math.hypot(gx-e.gx,gy-e.gy)>S.aim||t<e.t||t-e.t>S.calm)e.way=null;else this.lead=this.next(o,e)}
+    // (standing in a thing his goal is not in, and not let through it: out by the nearest way first. A herder at his shed's
+    // door, within its footing in the 3D view, walked out along inside its front wall: 2026-12-25)
+    if(this.in&&!this.pass&&gx===gx&&!FootGrid.within(o.x,o.y,gx,gy)){this.lead=this.out(o.x,o.y);this.outing=!!this.lead}
     return true}
+  // (the nearest open ground walk would step on within FOOT_WALK.off px of a point in a thing, its cell's middle; null: none)
+  static OUT={x:0,y:0};
+  static out(x,y){const cs=FOOT_WALK.cell,r=FOOT_WALK.off,cx=(Math.floor(x/cs)+.5)*cs,cy=(Math.floor(y/cs)+.5)*cs,K=Math.ceil(r/cs),O=this.OUT;let bd=r;
+    for(let j=-K;j<=K;j++)for(let i=-K;i<=K;i++){const X=cx+i*cs,Y=cy+j*cs,d=Math.hypot(X-x,Y-y);if(d<bd&&!FootGrid.at(X,Y)&&this.open(X,Y)){bd=d;O.x=X;O.y=Y}}
+    return bd<r?O:null}
   // (ground walk would step on, by its own rules: no water, no ring of walls he is not in, nothing its caller bars)
   static open(x,y){return walkAt(x,y)&&(this.inWall||!TownWall.at(Math.floor(x/TILE),Math.floor(y/TILE)))&&(!this.bar||this.bar(x,y))}
   // (a lane he may walk straight: clear of what stands, and on such ground all the way, the line and FOOT_WALK.lane px either
@@ -108,7 +117,8 @@ class FootWalk{
   /* a led step barred (walk: by its own rules, or by a thing): a corner of his way cut too fine. The way is found again from
      where he stands and walked point by point (strict: cell to cell by their sides, as it was found); barred so too, none is
      kept and he is let through. Where he is led, or null */
-  static again(){const e=this.e,o=this.o,way=e.strict?null:this.find(o.x,o.y,e.gx,e.gy);if(!way){this.balk();return null}
+  static again(){if(this.outing){this.outing=false;return this.lead=null}// (his way out of a thing barred: as he was asked)
+    const e=this.e,o=this.o,way=e.strict?null:this.find(o.x,o.y,e.gx,e.gy);if(!way){this.balk();return null}
     e.way=way;e.wi=0;e.strict=true;e.t=Time.t;return this.lead=this.next(o,e)}
   // (no way round, or his way not to be walked: none kept, and he is let through)
   static balk(){const e=this.e,o=this.o;this.sought=true;e.way=null;this.lead=null;e.pass=this.pass=true;e.in=false;e.x=o.x;e.y=o.y}
