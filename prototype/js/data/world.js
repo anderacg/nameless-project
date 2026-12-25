@@ -197,14 +197,38 @@ const WORLD_FLORA={step:9,
    its ends run on past the water as drawn to dry ground (reach game px at most), its deck at the higher bank, a ramp falling to the
    lower at slope (fine px a fine px) over a stone abutment; where its river runs on a slant (within diag radians
    of the diagonal), it is turned to cross it square, on the slant; walked only inside its rails, walk game px in from each side (world/router.js
-   deckLane), beside them body game px off (railsRead) */
+   deckLane), beside them body game px off (railsRead);
+   road looks: a people's paving (the owner, 2026-12-25: "Check textures whether they are using a correct textures and match with
+   biomes and theme"; every stone road was the Vale's grey setts, in the desert and the snow alike): sett [along, across] lab px,
+   col its stones' three tones, kerb its kerb's, mortar its seams' shade, gone the share of stones missing (the earth, or the grass,
+   in their place); clim, its turn by the land it lies in: tint [a colour, how much of it] its stones take (sandstone in the
+   desert, frosted in the snow), plank: laid of timber there, boards across it (a causeway over the swamp); the look by the
+   holding that paved it, else the Vale's (worldways.js wayLook);
+   town: a holding's own ways (the owner, 2026-12-25: "recheck all the roads and path in towns, holdings ... make it connect to
+   structures or have path ways to reach certain buildings", "City or high prospect holdings should have a very well foundations
+   and city roads or ground tiles like in stone or city pavement"; worldways.js townWays): grade, how well it is built, by its
+   kind, one more while rich (its prosperity rich[0] or over, until it falls under rich[1]) and one less while poor (under
+   poor[0], until over poor[1]), 0 to 3; by that grade: lane, the way from each door to its street
+   [half-width game px, material (ROAD_MATS), how paved]; square, its heart's ground [material, how paved] (none: trodden earth as
+   before; a green stays grass) laid in bands band.gap apart, band.hw half-wide, a border course round it; walk, the paved walk
+   round each building, its foundation's apron [out from its lot game px, half-width, material, how paved]; reach: the most tiles
+   a lane runs to find a way */
 const WORLD_WAYS={river:{step:1,spring:5,simp:.45,meanderL:110,meanderBig:18,hw:[0,10,22,38],brook:[2.6,4.8],bank:8,depth:[.36,.5,1,1.5],ford:.25,fordBar:{band:3,warp:3,blend:.42,gravel:.42,riffle:.6,stone:.2,cell:5},meander:22,run:{bend:[62,21],wriggle:.7,off:13,wide:[17,.3],thin:.5,grow:9},mouth:1.6,tarn:{lv:3,w:3.2},inlet:{reach:40,in:8,back:6},
   flow:{lane:1.5,gate:22,on:.55,speed:10,period:30,len:7,edge:.7,smooth:2.5,stride:5,
     wide:{hw:[1.5,9],edge:[.55,.88],on:[.62,.52],len:[5,11],mid:.45,speed:[1.3,.8],per:3.2},ink:[.5,.3,.16]}},
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:18,spur:20,biome:{mix:[.06,.14,.2,.16],patch:[.4,.6,.58,.45],soft:.34},track:.42,wander:1.3,puddle:.8,edge:3,
     earth:{tone:[[[128,104,72],[158,134,98]],[[126,98,64],[164,132,90]],[[132,120,98],[166,152,126]],[[132,120,98],[166,152,126]]],broad:1.1,fine:.5,side:.38,grain:.1,verge:6,
       stone:[[.03,3,.8],[.05,3,.85],[.5,2.4,.75],[.4,2.6,.75]]},wall:5,
-    pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03}},
+    pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03},
+    looks:{vale:{sett:[4,3],col:[[160,154,140],[140,134,122],[176,170,156]],kerb:[150,144,132]},
+      league:{sett:[6,4],col:[[204,194,168],[186,176,150],[218,208,184]],kerb:[190,180,154],mortar:.84},
+      karn:{sett:[7,5],col:[[116,116,124],[98,98,108],[132,132,140]],kerb:[88,88,98],mortar:.7},
+      sylvan:{sett:[5,5],col:[[170,174,150],[150,158,132],[186,188,166]],kerb:[138,150,122],mortar:.74,gone:.16},
+      ashgor:{sett:[6,3],col:[[168,120,92],[148,102,78],[184,136,104]],kerb:[132,90,68],mortar:.76,gone:.1},
+      clim:{frost:{tint:[[224,230,238],.24]},desert:{tint:[[216,182,128],.4]},swamp:{plank:{sett:[3,80],col:[[154,112,70],[138,98,60],[166,124,80]],kerb:[92,64,40],mortar:.72,gone:0}}}}},
+  town:{grade:{hamlet:0,village:1,fort:1,town:2,castle:2,city:3},rich:[70,62],poor:[30,38],
+    lane:[[2.4,0,0],[2.8,1,0],[3.2,2,0],[3.6,3,1]],square:[null,null,[3,.9],[3,1]],band:{hw:10.5,gap:16},
+    walk:[null,null,null,[2.5,3.5,3,1]],reach:22},
   bridge:{ramp:28,over:4,least:14,dry:3,abut:4,open:3,brook:{span:3,clear:.6,apart:24,ford:1.6,paved:2,wade:[.42,.3],mouth:[2,.62],foam:.78,stones:[.5,.16,3]},pile:12,arch:26,rail:5,post:8,shade:3,shadow:96,
     flag:{w:6,h:4,mortar:.86,kerb:2,vary:.14},cut:{out:5,half:3,end:10},reach:28,diag:.45,walk:2,body:1.3,cast:[.55,.3],fill:0,stair:{rise:2,tread:3,shade:[1,.92],nose:1.12,riser:.7,run:24,cart:.55,kerb:.8,slope:.95}}};
 /* a road's bed (the owner, 2026-12-15: "Can you plan on how the road should be built more realistic? The same goes for bridges";

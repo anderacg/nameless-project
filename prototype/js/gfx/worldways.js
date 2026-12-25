@@ -7,7 +7,47 @@ const wsm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 /* the plan's ways, made once (P.ways): every river and brook a curve: its points (x, y, game px), each point's half-width hw (game
    px), its surface's level lv and its depth dp (levels, down the middle); the segments SA (ax, ay, bx, by, ha, hb: game px) and
    each one's first point SP; the roads' segments RA (as SA, from P.segs) with their kind and how far along their line each starts
-   (RL), and each one's material (RM: world/roadband.js ROAD_MATS) and how paved it is (RP, 0-1: RoadBand.pave) at its middle; mouth: the river tiles beside the sea or a lake (their water as the shore has it) */
+   (RL), and each one's material (RM: world/roadband.js ROAD_MATS) and how paved it is (RP, 0-1: RoadBand.pave) at its middle, and
+   whose paving it is (RS: an index of looks, wayLook); after the world's roads (the first nW), each holding's own ways (townWays); mouth: the river tiles beside the sea or a lake (their water as the shore has it) */
+/* a holding's own ways, as drawn (WORLD_WAYS.town; the owner, 2026-12-25: "recheck all the roads and path in towns, holdings ...
+   make it connect to structures", "City or high prospect holdings should have a very well foundations and city roads or ground
+   tiles like in stone or city pavement"). Drawing only: nothing of the world's roads, its lots or its walking changes.
+   - townGrade(t): how well it is built, 0 to 3: its kind's, one more when rich, one less when poor (its standing, t.wg).
+   - TownWays: its standing by its prosperity, kept on it and saved (holding.js saveRec: the painter's workers read it too), a
+     band between going up and coming down so its streets are not relaid day by day; each day (Systems 'town ways', after the
+     economy's) the ground of a holding whose grade changed is painted again.
+   - townLanes(P): the ways from each holding's doors to its streets, a list a holding in TOWNS' order, made once a plan
+     (lots.js lotLanes: every building's, its heart's ground a way too, one lane joining another).
+   - townWays(P): every holding's ways for the roads' painter, each {p: its points (game px), hw, mat, pv, t}: its lanes, by its
+     grade a footpath, a dirt lane, gravel, stone setts; a town's and a city's square paved, in bands with a border course round
+     it; a city's buildings each on a paved walk, its foundation's apron.
+   - wayLook(t, ci, solid): the paving of holding t's people in climate ci (WORLD_WAYS.road.looks; none: the Vale's), made once
+     each; solid: of stone whatever the land (a square: its lanes may be boardwalks over a marsh, its square is built up) */
+const townGrade=t=>Math.max(0,Math.min(3,(WORLD_WAYS.town.grade[t.kind]||0)+(t.wg|0)));
+class TownWays{
+  // (its standing: 1 rich, -1 poor, 0 neither; rich from rich[0] up and until under rich[1], poor under poor[0] and until over poor[1])
+  static standing(t){const T=WORLD_WAYS.town,p=t.pros==null?50:t.pros,w=t.wg|0;return w>0?(p<T.rich[1]?0:1):w<0?(p>T.poor[1]?0:-1):p>=T.rich[0]?1:p<T.poor[0]?-1:0}
+  // (a day: every holding's standing; one whose grade is not the one last seen painted again)
+  static day(){for(const t of TOWNS){const was=t._wg??townGrade(t),w=TownWays.standing(t);if(w)t.wg=w;else delete t.wg;const g=townGrade(t);if(g!==was)TownWays.repaint(t);t._wg=g}}
+  static repaint(t){const R=WORLD_WAYS.town.reach+4;if(typeof WorldArt!=='undefined')WorldArt.invalidate({x:t.tx-R,y:t.ty-R,w:R*2+1,h:R*2+1})}
+}
+Systems.add({name:'town ways',order:{day:112},day:()=>TownWays.day()});
+const townLanes=P=>P.lanes||(P.lanes=TOWNS.map(t=>lotLanes(t,(x,y)=>artRoadNear(P,x,y),{all:true,heart:true,join:true,max:WORLD_WAYS.town.reach})));
+function townWays(P){const T=WORLD_WAYS.town,out=[];if(!P.ST)return out;// (a plan with no index of its roads, a test's bare one: none)
+  const LN=townLanes(P);
+  TOWNS.forEach((t,ti)=>{const g=townGrade(t),[lw,lm,lp]=T.lane[g],S=T.square[g],K=T.walk[g],h=heartBox(t),way=(p,hw,mat,pv,solid)=>out.push({p,hw,mat,pv,t,solid});
+    // (its square: bands east and west, a border course down each end)
+    if(h&&S&&h.k!=='green'){const B=T.band,x0=h.x*TILE+B.hw,x1=(h.x+h.w)*TILE-B.hw,y0=h.y*TILE+B.hw,y1=(h.y+h.h)*TILE-B.hw,n=Math.max(1,Math.round((y1-y0)/B.gap));
+      for(let k=0;k<=n;k++){const y=y0+(y1-y0)*k/n;way([[x0,y],[x1,y]],B.hw,S[0],S[1],true)}
+      if(y1>y0)for(const x of [x0,x1])way([[x,y0],[x,y1]],B.hw,S[0],S[1],true)}
+    for(const p of LN[ti])way(p,lw,lm,lp);
+    if(K)for(const l of t.lots||[]){if(l.st==='ruined'||l.k==='nook'||l.k==='centre'||!l.type||!(l.k==='house'||l.k==='dwelling'||INNER.includes(l.k)))continue;
+      const a=l.x*TILE-K[0],b=l.y*TILE-K[0],c=(l.x+l.n)*TILE+K[0],d=(l.y+l.n)*TILE+K[0];way([[a,b],[c,b],[c,d],[a,d],[a,b]],K[1],K[2],K[3])}});
+  return out}
+const WAY_LOOKS=new Map();
+function wayLook(t,ci,solid){const L=WORLD_WAYS.road.looks,cu=t&&typeof holdingCulture==='function'?holdingCulture(t):'vale',C=L.clim[CLIMS[ci]]||{},pl=!solid&&C.plank,k=cu+':'+ci+(pl?'p':'');let v=WAY_LOOKS.get(k);if(v)return v;
+  const b=pl||L[cu]||L.vale,m=c=>C.tint&&!pl?tmix(c,C.tint[0],C.tint[1]):c;
+  v={...WORLD_WAYS.road.pave,...b,col:b.col.map(m),kerb:m(b.kerb)};WAY_LOOKS.set(k,v);return v}
 // Merge adjacent stream tiles into the wide channel to avoid a thin strip of land between them.
 function riverWide(i){const Rv=WM.river,w=Rv[i]&3;if(w>=2)return true;if(!w||tiles[i]!==T_WATER)return false;const x=i%MW,y=(i-x)/MW;
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&(Rv[v*MW+u]&3)>=2&&tiles[v*MW+u]===T_WATER)return true}return false}
@@ -30,14 +70,16 @@ function dropRoadSpurs(points, spur) {
   return p.length === 4 && p[0] === p[2] && p[1] === p[3] ? p.slice(0, 2) : p;
 }
 // A material boundary is a fixed endpoint even when both roads meet at exactly the same pixel.
-function smoothRoadRuns(source, estateFlags, passes) {
+// (skip: a flag a piece; a flagged piece is left out and ends its run: a road's stray tiles, RoadGeometry strays)
+function smoothRoadRuns(source, estateFlags, passes, skip) {
   const segments = [], estates = [];
   for (let start = 0; start < source.length;) {
+    if (skip?.[start / 5]) { start += 5; continue; }
     const kind = source[start + 4];
     const estate = estateFlags?.[start / 5] ?? 0;
     let end = start + 5;
     while (end < source.length && source[end] === source[end - 3] && source[end + 1] === source[end - 2] &&
-           source[end + 4] === kind && (estateFlags?.[end / 5] ?? 0) === estate) {
+           source[end + 4] === kind && (estateFlags?.[end / 5] ?? 0) === estate && !skip?.[end / 5]) {
       end += 5;
     }
     let points = [source[start], source[start + 1]];
@@ -114,7 +156,7 @@ function waysOf(P){if(P.ways)return P.ways;
     if(i>=0&&sea(i))runOn(pts);
     curve(pts,bid++)}
   const RW = WORLD_WAYS.road.hw;
-  const {segments: SX, estates: SE} = smoothRoadRuns(P.segs, P.segEst, WORLD_WAYS.road.bend);
+  const {segments: SX, estates: SE} = smoothRoadRuns(P.segs, P.segEst, WORLD_WAYS.road.bend, P.segStray);
   // Align each bridge with the crossing before fitting its banks.
   const BRG=[],FO=[],BW=WORLD_WAYS.bridge;
   // (the water as drawn along a line: wetSpan, with stillAt above)
@@ -134,9 +176,13 @@ function waysOf(P){if(P.ways)return P.ways;
     BRG.push({c,mx,my,ux,uy,L,hw,dk:bridgeDeck(c),stone:!!c.stone,diag,ex,ey,fx,fy,al,ax,ay});
     // (its road to its ends and on under it, cut away where water is drawn (bridgeOpen): never a gap in it where its picture is shorter)
     {const x1=mx-ux*L/2,y1=my-uy*L/2,x2=mx+ux*L/2,y2=my+uy*L/2;SX.push(ex,ey,x1,y1,1,x1,y1,x2,y2,1,x2,y2,fx,fy,1);SE.push(0,0,0)}}
-  const S=SX,nR=S.length/5,RA=new Float32Array(nR*6),RK=new Uint8Array(nR),RL=new Float32Array(nR),RM=new Uint8Array(nR),RP=new Float32Array(nR);
-  for(let k=0;k<nR;k++){const o=k*5,kd=S[o+4],road=kd<2?kd:(kd-2)&1,hw=RW[road]*WAY_LP,mx=(S[o]+S[o+2])/2,my=(S[o+1]+S[o+3])/2;RK[k]=road;RA.set([S[o],S[o+1],S[o+2],S[o+3],hw,hw],k*6);
-    RP[k]=SE[k]?0:RoadBand.pave(mx,my);RM[k]=RoadBand.matOf(road,SE[k],mx,my,RP[k]);
+  // (each holding's own ways after the world's: TW, each piece's way)
+  const nW=SX.length/5,TW=[];for(const w of townWays(P))for(let j=1;j<w.p.length;j++){SX.push(w.p[j-1][0],w.p[j-1][1],w.p[j][0],w.p[j][1],0);SE.push(0);TW.push(w)}
+  const S=SX,nR=S.length/5,RA=new Float32Array(nR*6),RK=new Uint8Array(nR),RL=new Float32Array(nR),RM=new Uint8Array(nR),RP=new Float32Array(nR),RS=new Uint8Array(nR),looks=[wayLook(null,0)];
+  const lookOf=(t,x,y,solid)=>{const v=wayLook(t,climate[Math.max(0,Math.min(MH-1,Math.floor(y/TILE)))*MW+Math.max(0,Math.min(MW-1,Math.floor(x/TILE)))],solid);let i=looks.indexOf(v);if(i<0)i=looks.push(v)-1;return i};
+  for(let k=0;k<nR;k++){const o=k*5,kd=S[o+4],road=kd<2?kd:(kd-2)&1,w=k<nW?null:TW[k-nW],hw=w?w.hw:RW[road]*WAY_LP,mx=(S[o]+S[o+2])/2,my=(S[o+1]+S[o+3])/2;RK[k]=road;RA.set([S[o],S[o+1],S[o+2],S[o+3],hw,hw],k*6);
+    if(w){RP[k]=w.pv;RM[k]=w.mat;if(w.pv>0)RS[k]=lookOf(w.t,mx,my,w.solid)}
+    else{RP[k]=SE[k]?0:RoadBand.pave(mx,my);RM[k]=RoadBand.matOf(road,SE[k],mx,my,RP[k]);if(RP[k]>0)RS[k]=lookOf(RoadBand.paver(mx,my),mx,my)}
     RL[k]=k&&S[o]===S[o-3]&&S[o+1]===S[o-2]?RL[k-1]+Math.hypot(S[o-3]-S[o-5],S[o-2]-S[o-4]):0}
   // (the land a river's, a ford's or a road's tile shows beside its way: its neighbours' (the woods' floor only where most are woods))
   const land=new Uint8Array(N);for(let i=0;i<N;i++){const t=tiles[i];land[i]=t;if(t!==T_WATER&&t!==T_FORD&&t!==T_ROAD)continue;const x=i%MW,y=(i-x)/MW,n={};let best=T_OPEN,bn=0;
@@ -168,8 +214,9 @@ function waysOf(P){if(P.ways)return P.ways;
           if(wetT(mx,my)||near(mx,my,BB.apart))continue;const l=Math.sqrt(dx*dx+dy*dy)||1,a=SP[q],hb=SA[p+4]+(SA[p+5]-SA[p+4])*u,wl=riverSurf(LL[a],LL[a+1],u),rz=RZ[k*2]+(RZ[k*2+1]-RZ[k*2])*t;
           const b={c:null,small:true,mx,my,ux:dx/l,uy:dy/l,L:2*(hb+BB.span+WORLD_WAYS.bridge.abut),hw:(RW[RK[k]]-1)*WAY_LP,dk:Math.max(rz,wl+BB.clear),stone:true,hb};
           (RK[k]===0||hb<BB.ford?FO:BRG).push(b)}}}}
-  const {BA,BZ}=roadBed(RA,BRG);
-  return P.ways={bridges:BRG,fords:FO,ends:roadEnds(RA,RL,BRG),RZ,RB,BA,BZ,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
+  // (a holding's own ways lie on the land as it is: no bed cut for them, no fading end at a door)
+  const {BA,BZ}=roadBed(RA.subarray(0,nW*6),BRG);
+  return P.ways={nW,RS,looks,bridges:BRG,fords:FO,ends:roadEnds(RA,RL,BRG,nW),RZ,RB,BA,BZ,land,X:Float32Array.from(X),Y:Float32Array.from(Y),HW:Float32Array.from(HW),LV:Float32Array.from(LL),DP:Float32Array.from(DP),SP:Int32Array.from(SP),SA:Float32Array.from(SA),RA,RK,RL,RM,RP,mouth}}
 
 /* a road's dead ends, where it narrows and fades into the land (the owner, 2026-12-15: "make road end more blend and not look like
    circle": every road ended at its holding in a round knob; the fade was there, but an end was known by counting the pieces at it,
@@ -177,11 +224,11 @@ function waysOf(P){if(P.ways)return P.ways;
    road past it: a fan of places just beyond its width all off every road; none at a bridge (BR). Each once: x, y and how far from
    it the road fades, WORLD_WAYS.road.fade at most, less where another road comes to its side sooner, so a short spur fades and
    the road it leaves does not */
-function roadEnds(RA,RL,BR){const nR=RA.length/6,EN=[],cs=32,SG=new Map(),FD=WORLD_WAYS.road.fade,rad=Math.PI/180;
+function roadEnds(RA,RL,BR,nW=RA.length/6){const nR=RA.length/6,EN=[],cs=32,SG=new Map(),FD=WORLD_WAYS.road.fade,rad=Math.PI/180;
   for(let k=0;k<nR;k++){const o=k*6;for(let gx=Math.floor(Math.min(RA[o],RA[o+2])/cs);gx<=Math.floor(Math.max(RA[o],RA[o+2])/cs);gx++)for(let gy=Math.floor(Math.min(RA[o+1],RA[o+3])/cs);gy<=Math.floor(Math.max(RA[o+1],RA[o+3])/cs);gy++){const q=gx*65536+gy;let L=SG.get(q);if(!L)SG.set(q,L=[]);L.push(k)}}
   const on=(x,y)=>{for(let gx=Math.floor((x-8)/cs);gx<=Math.floor((x+8)/cs);gx++)for(let gy=Math.floor((y-8)/cs);gy<=Math.floor((y+8)/cs);gy++)for(const j of SG.get(gx*65536+gy)||[]){
     const o=j*6,ax=RA[o],ay=RA[o+1],dx=RA[o+2]-ax,dy=RA[o+3]-ay,l2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2));if(Math.hypot(x-ax-dx*t,y-ay-dy*t)<RA[o+4])return true}return false};
-  for(let a=0,b;a<nR;a=b+1){b=a;while(b+1<nR&&RL[b+1]>0)b++;
+  for(let a=0,b;a<nW;a=b+1){b=a;while(b+1<nW&&RL[b+1]>0)b++;
     for(const e of [0,1]){const k=e?b:a,o=k*6,x=RA[o+(e?2:0)],y=RA[o+(e?3:1)],hw=RA[o+4],st=e?-1:1,far=j=>[RA[j*6+(e?0:2)],RA[j*6+(e?1:3)]];
       if(EN.some((v,q)=>q%3===0&&Math.abs(v-x)<1&&Math.abs(EN[q+1]-y)<1))continue;
       let j=k,p=far(j);while(Math.hypot(p[0]-x,p[1]-y)<6&&j+st>=a&&j+st<=b){j+=st;p=far(j)}
@@ -259,23 +306,25 @@ const WAY_COL={pack:[[176,148,104],[168,140,98]],groove:[118,94,66],crown:[[150,
   sett:[[160,154,140],[140,134,122],[176,170,156]],reed:[[120,150,64],[96,124,52],[150,118,72]],foam:[236,244,246]};
 // Reuse one sample per chunk. Paving blocks the atlas's grass overlay.
 // (cap: past its line's end, no kerb round it; puddle: may one lie on it)
-function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap = false, puddle = true) {
+function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap = false, puddle = true, look = null) {
   const RR = WORLD_WAYS.road,
     C = WAY_COL,
     a = Math.abs(sd);
   let c;
   sample.paved = 0;
   if (pv > 0 && mat && a < hw - 0.5 * k) {
-    const PV = RR.pave,
+    const PV = look || RR.pave,
+      KB = look ? look.kerb : C.stone[1],
+      ST = look ? look.col : C.sett,
       SL = PV.sett[0] * k,
       SW = PV.sett[1] * k,
       mw = Math.min(0.8, SW * 0.3);
     if (cap) pv *= Math.max(0, 1 - a / hw);
-    if (!cap && a >= hw - PV.kerb * k) {
+    if (!cap && a >= hw - RR.pave.kerb * k) {
       const KL = SL * 2,
         q = Math.floor(t / KL);
       if (hs(q, sd > 0 ? 1 : 0, 551) < pv) {
-        c = tmul(C.stone[1], q & 1 ? 0.95 : 1.04);
+        c = tmul(KB, q & 1 ? 0.95 : 1.04);
         if (t % KL < mw) c = tmul(c, PV.mortar);
         sample.paved = 1;
         return c;
@@ -286,7 +335,7 @@ function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap 
         o = ((row & 1) * SL) / 2,
         q = Math.floor((t + o) / SL);
       if (hs(q, row, 552) < pv && hs(q, row, 553) >= PV.gone) {
-        c = tmul(C.sett[Math.floor(hs(q, row, 554) * 2.99)], 1 - PV.vary / 2 + PV.vary * hs(q, row, 555));
+        c = tmul(ST[Math.floor(hs(q, row, 554) * 2.99)], 1 - PV.vary / 2 + PV.vary * hs(q, row, 555));
         if ((t + o) % SL < mw || vv % SW < mw) c = tmul(c, PV.mortar);
         sample.paved = 1;
         return c;

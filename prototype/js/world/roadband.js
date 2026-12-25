@@ -43,6 +43,21 @@ const RoadBand = {
     }
     return s;
   },
+  // The holding whose paving reaches (x, y) most: its people's stone (worldways.js wayLook).
+  paver(x, y) {
+    const M = ROAD_MATS;
+    let s = 0,
+      who = null;
+    for (const t of TOWNS) {
+      const r = M.pave[t.kind],
+        v = r ? (r - Math.hypot(x - t.x, y - t.y) / TILE) / M.fade : 0;
+      if (v > s) {
+        s = v;
+        who = t;
+      }
+    }
+    return who;
+  },
   // Treat a road as stone when at least half of its surface is paved.
   matOf(great, est, x, y, pv) {
     return est ? 0 : (pv ?? this.pave(x, y)) >= 0.5 ? 3 : great ? 2 : 1;

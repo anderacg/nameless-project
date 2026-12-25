@@ -90,7 +90,7 @@ function worldArtPlan(){
     const cp=CASTLE_PLANS.inner&&CASTLE_PLANS.inner.on?CastlePlan.of(t):null;
     if(cp&&cp.wgate)for(const v of cp.ways){const x=v%MW,y=(v-x)/MW,[r,a]=CASTLE_PLANS.inner.way;mark(x*TILE,y*TILE,TILE,TILE);tramples.push([Math.round((x+.5)*TILE),Math.round((y+.5)*TILE),r,r,a])}}
   // (the lanes from its doors to the road as drawn, worn into the ground and kept clear, lots.js lotLanes)
-  {const L=LOT_STREET.lane,near=(x,y)=>artRoadNear(P,x,y);for(const t of TOWNS)for(const p of lotLanes(t,near))for(let j=1;j<p.length;j++){const [ax,ay]=p[j-1],[bx,by]=p[j],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/L.step));
+  {const L=LOT_STREET.lane,LN=townLanes(P);for(const q of LN)for(const p of q)for(let j=1;j<p.length;j++){const [ax,ay]=p[j-1],[bx,by]=p[j],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/L.step));
     for(let s=0;s<n;s++){const x=Math.round(ax+(bx-ax)*s/n),y=Math.round(ay+(by-ay)*s/n);tramples.push([x,y,L.r,L.r,L.amt]);blob(x,y,5,5)}}}
   // (its brooks, the water as drawn, the trees' ecotone, the roads through woods and every road's band (a
   //  road's tile its own: the lanes, brooks beside roads), the oases and ponds (ringOf), the mountains' fields (their kinds))
@@ -355,8 +355,9 @@ function artGenPlan(P,mark,walls){const N=MW*MH,K=P.wk=new Uint8Array(N),Rv=WM.r
   roads.mark(mark);
   const {segments: S, boxes} = roads;
   const B = P.box = new Uint8Array(N);
-  const {segs, est, mat} = roads.pack();
+  const {segs, est, mat, stray} = roads.pack();
   P.segs = segs;
+  P.segStray = stray;
   P.segEst = est;
   P.segMat = mat;
   P.gsig = roads.gsig;
