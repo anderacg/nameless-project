@@ -16,18 +16,21 @@ class Round3D extends Site3D{
   // (faces: the model's as they are to be laid; h: a model height's as it stands (tallOf). What is made here stands at its true
   //  height already: f.tall. The boxes of one sm are one thing, made by k + 'Of': here, or gfx/yard3d.js Yard3D)
   static faces(m,faces,h){
-    const sm=new Map(),vaults=new Map(),out=[];
+    const sm=new Map(),vaults=new Map(),cords=new Map(),out=[];
     // (a part the model left no room for has faces of no points: passed on as they are; so is one with no maker here, a tree's crown
     //  in a picture taken of its building: buildings3d.js V.dress)
     for(const f of faces){
       if(f.sm&&f.P.length>2&&this.prototype[f.sm.k+'Of']){let g=sm.get(f.sm);if(!g)sm.set(f.sm,g=[]);g.push(f);continue}
+      // (a rope's own part, unmarked: a hoist's, a lantern's, a line between two posts; Yard3D cordOf lays the thin ones round)
+      if(f.mat==='rope'&&f.part&&f.P.length>2&&this.prototype.cordOf){const k=f.part+'/'+f.dw;let g=cords.get(k);if(!g)cords.set(k,g=[]);g.push(f);continue}
       if(f.cls==='roof'&&f.rf?.form==='vault'&&f.P.length===4){let g=vaults.get(f.part);if(!g)vaults.set(f.part,g=[]);g.push(f);continue}
       out.push(f)
     }
     const arched=f=>f.cls==='wall'&&!f.round&&!f.gable&&f.P.length===4&&f.dec?.some(d=>Round3D.arches.has(d.kind));
-    if(!sm.size&&!vaults.size&&!out.some(arched))return faces;
-    const R=new this(m,[]);R.h=h;R.out=[];
+    if(!sm.size&&!vaults.size&&!cords.size&&!out.some(arched))return faces;
+    const R=new this(m,[]);R.h=h;R.k=m.detail||1;R.out=[];// (k: the model's fineness, its px a map px: a rope's own width by it)
     for(const [s,g] of sm)R[s.k+'Of'](g,s);
+    for(const g of cords.values())R.cordOf(g);
     for(const g of vaults.values())R.vault(g);
     for(const f of out)R.out.push(...(arched(f)?R.archways(f,out):f.gable&&f.P.length>5&&vaults.has(f.part)?[Round3D.gable(f)]:[f]));
     // (the tall ones first, so the sheet's rows waste little)

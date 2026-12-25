@@ -17,10 +17,16 @@ const YARD3D={
   logs:{rows:3,stack:.6,jut:.06},
   skull:1.1,                    // a skull's size by its steps' half width
   anchor:{shank:.05,arm:.055},  // an anchor's thickness by its height
-  // a tent's guy rope (2026-12-25): its half width, its sides, how much it sags (a share of its length), how far out its peg
-  // stands at least (a share of the eave's height); its peg: height, half widths foot and head, how far it leans from the tent,
-  // how high on it the rope is tied (a share)
-  guy:{r:.18,sides:5,sag:.035,out:.6,peg:{h:1.8,r:[.32,.2],lean:.6,tie:.7}}
+  // a tent's guy rope (2026-12-25; lengths in map px): its half width, its sides, how much it sags (a share of its length), how far
+  // out its peg stands at least (a share of the eave's height); its peg: height, half widths foot and head, how far it leans from
+  // the tent, how high on it the rope is tied (a share)
+  guy:{r:.09,sides:5,sag:.035,out:.6,peg:{h:.9,r:[.16,.1],lean:.3,tie:.7}},
+  // any other rope drawn as a rod of blocks (a hoist's, a lantern's, a line between posts): no wider than thin px to count, its half
+  // width, its sides; one that lies sags by this share of its length
+  cord:{thin:1.6,r:.11,sides:5,sag:.05},
+  // a lamp: its post's half width by its box's; its lantern's foot, cage and hood by its box's half width and height (rings of
+  // [height, half width]); what its lit cage may be made of
+  lamp:{post:.7,cage:[[0,.5],[.14,.92],[.68,.92]],hood:[[.68,1.2],[1.02,.55],[1.3,.07]],lit:['glass','crystal','moon','ice']}
 };
 class Yard3D extends Round3D{
   // (a face seen from above, painted as a top is: a log's sawn end, a steel face)
@@ -151,10 +157,27 @@ class Yard3D extends Round3D{
   guyOf(g,s){
     const K=YARD3D.guy,P=Yard3D.parts(g),peg=P.find(p=>p.part.endsWith('p')),top=P.at(-1);if(!peg||top===peg)return;
     const d=[top.x-peg.x,top.y-peg.y],l=Math.hypot(...d)||1,u=[d[0]/l,d[1]/l],L=l+Math.max(top.a,top.b),z=this.h(peg.z0),H=this.h(peg.z0+s.z)-z;
-    const E=[peg.x+u[0]*L,peg.y+u[1]*L],out=Math.max(L,H*K.out),G=K.peg,tie=[out+G.lean*G.tie,0,G.h*G.tie],n=Math.hypot(tie[0],H-tie[2]);
+    const k=this.k,r=K.r*k,E=[peg.x+u[0]*L,peg.y+u[1]*L],out=Math.max(L,H*K.out),G=K.peg,h=G.h*k,lean=G.lean*k,tie=[out+lean*G.tie,0,h*G.tie],n=Math.hypot(tie[0],H-tie[2]);
     this.point=(x,y,w)=>[E[0]-u[0]*x-u[1]*y,E[1]-u[1]*x+u[0]*y,z+w];
-    this.tube([[0,0,H],[tie[0]/2,0,(H+tie[2])/2-n*K.sag],tie],[K.r,K.r,K.r],'rope',K.sides,0,null);
-    this.tube([[out,0,-.1],[out+G.lean,0,G.h]],G.r,peg.mat,K.sides)
+    this.tube([[0,0,H],[tie[0]/2,0,(H+tie[2])/2-n*K.sag],tie],[r,r,r],'rope',K.sides,0,null);
+    this.tube([[out,0,-.1*k],[out+lean,0,h]],G.r.map(v=>v*k),peg.mat,K.sides)
+  }
+  // A lamp (2026-12-25: it was a cube on a stick): a round post where it stands on one, and its lantern, a lit cage under a hood drawn
+  // to a point. The lantern's box is of two materials, its sides' and its top's: the lit one is the cage, the other the hood.
+  lampOf(g){
+    const K=YARD3D.lamp,L=Yard3D.parts(g),lamp=L.at(-1),post=L.length>1?L[0]:null,n=YARD3D.sides.post,top=g.find(f=>f.part===lamp.part&&f.mat!==lamp.mat)?.mat||lamp.mat;
+    const [cage,hood]=K.lit.includes(top)?[top,lamp.mat]:[lamp.mat,top];
+    if(post){const H=this.stand(post),r=Math.max(post.a,post.b)*K.post;this.loft([[0,r*1.35],[H*.07,r],[H,r*.85]],post.mat,n,{lid:null})}
+    const H=this.stand(lamp),w=Math.max(lamp.a,lamp.b),ring=([z,r])=>[z*H,r*w];
+    this.loft(K.cage.map(ring),cage,n,{lid:null});this.loft(K.hood.map(ring),hood,n,{lid:null})
+  }
+  // A rope that is a thin rod of blocks, hung or stretched (the owner, 2026-12-25: "Can you audit the structures and remove blocky looking
+  // things?"): one round rope down its length. A coil, a band round a post or a ladder's ropes are not rods: left as they are.
+  cordOf(g){
+    const K=YARD3D.cord,b=Round3D.box(g),H=this.stand(b),w=[b.a*2,b.b*2,H],l=w.indexOf(Math.max(...w));
+    if(w.filter((v,i)=>i!==l).some(v=>v>K.thin*this.k)){this.out.push(...g);return}
+    const L=w[l]/2,P=l===2?[[0,0,0],[0,0,H]]:[-1,0,1].map(t=>{const p=[0,0,H/2-(t?0:L*2*K.sag)];p[l]=t*L;return p});
+    this.tube(P,P.map(()=>K.r*this.k),'rope',K.sides)
   }
   // The head of a ridge's end post: a horn where it is bone, else a turned knob.
   finialOf(g,s){

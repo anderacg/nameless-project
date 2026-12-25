@@ -24,7 +24,7 @@ Kit.suite(({ok,info})=>{
   //  than a curl's tip or a wheel's foot (2.2 model px); a part the model left no room for, of no points, is passed on;
   //  the elves' needles and crystals (2026-12-24) are drawn taller than their steps on purpose: measured below;
   //  a living tree is laid before them, by gfx/crowns3d.js)
-  {const seen={},bad=[],TALL=['needle','crystal'],kinds=['wheel','beam','horn','crossed','skull','pole','bone','needle','portal','crystal','anchor','anvil','logs','barrel','coal','finial','guy'];
+  {const seen={},bad=[],TALL=['needle','crystal'],kinds=['wheel','beam','horn','crossed','skull','pole','bone','needle','portal','crystal','anchor','anvil','logs','barrel','coal','finial','guy','lamp'];
    for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['crane','minehead','smithy','forge','granary','stable','lumbershed','citadel','hidehall','elfhall','yurt','cart','woodpile','barrels','cottage'])for(const seed of [1,2,3]){
      let m;try{m=t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){continue}
      const F=m.px.F.filter(f=>!(f.sm&&f.sm.k==='crown')),sm=new Set(F.filter(f=>f.sm&&f.P.length>2).map(f=>f.sm));if(!sm.size)continue;for(const s of sm)seen[s.k]=(seen[s.k]||0)+1;
@@ -38,9 +38,15 @@ Kit.suite(({ok,info})=>{
    //  a block laid as one thin rope from the cloth's eave down to a peg, each of a camp's tents that has them)
    {const K=t.YARD3D.guy,thin=[];let n=0;
     for(const type of ['ridge','bell','pavilion','pup','marquee','porch'])for(const seed of [0,5]){const m=t.PX.buildingModel({type:'camp_'+type,seed,env:'temperate',snow:0,lv:t.PX.campLv('#d8ccb0','#b03a2a',0),detail:2}),F=m.px.F,sms=[...new Set(F.filter(f=>f.sm&&f.sm.k==='guy'&&f.P.length>2).map(f=>f.sm))];
-      for(const s of sms){const G=F.filter(f=>f.sm===s&&f.P.length>2),R=t.Yard3D.faces(m,G,id),rope=R.filter(f=>f.mat==='rope'),peg=R.filter(f=>f.mat!=='rope'),z=L=>{const v=L.flatMap(f=>f.P.map(p=>p[2]));return[Math.min(...v),Math.max(...v)]};n++;seen.guy=(seen.guy||0)+1;
-        if(!rope.length||!peg.length||R.some(f=>f.sm)||rope.some(f=>Math.min(f.fw,f.fh)>K.r*3)||z(rope)[1]<s.z-.5||z(rope)[0]>K.peg.h||z(peg)[1]>K.peg.h+.3)thin.push(type+' '+seed+' '+rope.length+'/'+peg.length+' '+z(rope).map(v=>v.toFixed(1)))}}
-    ok(n>=20&&!thin.length,'a tent\'s guy ropes: each one thin rope (under '+(K.r*3).toFixed(2)+' px across) from its eave to a low peg, no stair of blocks ('+n+' ropes'+(thin.length?'; '+thin.slice(0,3).join('; '):'')+')')}
+      for(const s of sms){const k=m.detail||1,G=F.filter(f=>f.sm===s&&f.P.length>2),R=t.Yard3D.faces(m,G,id),rope=R.filter(f=>f.mat==='rope'),peg=R.filter(f=>f.mat!=='rope'),z=L=>{const v=L.flatMap(f=>f.P.map(p=>p[2]));return[Math.min(...v),Math.max(...v)]};n++;seen.guy=(seen.guy||0)+1;
+        if(!rope.length||!peg.length||R.some(f=>f.sm)||rope.some(f=>Math.min(f.fw,f.fh)>K.r*k*3)||z(rope)[1]<s.z-.5||z(rope)[0]>K.peg.h*k||z(peg)[1]>(K.peg.h+.15)*k)thin.push(type+' '+seed+' '+rope.length+'/'+peg.length+' '+z(rope).map(v=>v.toFixed(1)))}}
+    ok(n>=20&&!thin.length,'a tent\'s guy ropes: each one thin rope (under '+(K.r*3).toFixed(2)+' map px across) from its eave to a low peg, no stair of blocks ('+n+' ropes'+(thin.length?'; '+thin.slice(0,3).join('; '):'')+')')}
+   // (any other rope that is a thin rod of blocks, 2026-12-25, "Can you audit the structures and remove blocky looking things?": a
+   //  mine head's hoist rope and a crane's are laid round and thin; a coil of rope is no rod and stays as it is)
+   {const K=t.YARD3D.cord,of=o=>{const m=t.PX.buildingModel(Object.assign({seed:1,env:'grass',detail:2},o)),k=m.detail||1,raw=m.px.F.filter(f=>f.mat==='rope'&&f.P.length>2),R=t.Yard3D.faces(m,m.px.F,id).filter(f=>f.mat==='rope');return{k,raw:raw.length,n:R.length,w:Math.max(0,...R.map(f=>Math.min(f.fw,f.fh)))}},
+     mine=of({culture:'karn',type:'minehead'}),crane=of({culture:'karn',type:'crane'}),coil=of({type:'camp_sacks',env:'temperate',lv:t.PX.campLv('#d8ccb0','#b03a2a',0)});
+    ok(mine.raw>0&&mine.n>4&&mine.w<=K.r*mine.k*3&&crane.raw>0&&crane.n>4&&crane.w<=K.r*crane.k*3,'a hoist\'s rope is one thin round rope, not a rod of blocks (mine head '+mine.n+' faces, widest '+mine.w.toFixed(2)+'; crane '+crane.n+', '+crane.w.toFixed(2)+'; under '+(K.r*mine.k*3).toFixed(2)+')');
+    ok(coil.raw>0&&coil.n===coil.raw,'a coil of rope is no rod: left as it is ('+coil.raw+' faces, '+coil.n+' after)')}
    info(JSON.stringify(seen));const none=kinds.filter(k=>!seen[k]);
    ok(!none.length&&!bad.length,'wheels, slanted beams, yard things and ornaments of the peoples\' buildings laid whole, within what their steps took up ('+[...none.map(k=>'no '+k),...bad.slice(0,4)].join('; ')+')');
    ok(kinds.every(k=>typeof t.Yard3D.prototype[k+'Of']==='function'),'a maker for each kind of round part')}
