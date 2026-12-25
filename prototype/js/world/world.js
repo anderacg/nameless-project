@@ -36,8 +36,8 @@ const WALK_TRY=[0,.6,-.6,1.2,-1.2,1.9,-1.9];// (the headings a step tries, rad f
 // begun again by that way walked point by point, or, none kept, as it was asked)
 function walk(o,dx,dy,step,ok,foot){
   const inWall=TownWall.at(Math.floor(o.x/TILE),Math.floor(o.y/TILE));// (a town's ring of walls kept off, but by one standing in it: world/townwalls.js)
-  // (rock: yours while you climb or fly (map.js rockOk), a winged beast's on the wing (monsters.js beastFlies); over the ledges too)
-  const fly=o!==P&&o.mapKind==='monster'&&beastFlies(o),up=fly||o===P&&(WAY_CLIMB||WAY_FLY),rock=(x,y)=>terrAt(x,y)===T_MOUNT&&(fly||o===P&&rockOk(Math.floor(y/TILE)*MW+Math.floor(x/TILE)));
+  // (rock: yours while you climb or fly (map.js rockOk), a winged beast's on the wing (living.js Living#flies, monsters.js beastFlies); over the ledges too)
+  const fly=o!==P&&!!o.flies,up=fly||o===P&&(WAY_CLIMB||WAY_FLY),rock=(x,y)=>terrAt(x,y)===T_MOUNT&&(fly||o===P&&rockOk(Math.floor(y/TILE)*MW+Math.floor(x/TILE)));
   const far=!foot&&dx*dx+dy*dy>2.25,fw=foot!==false&&FootWalk.begin(o,foot?foot.x:far?o.x+dx:NaN,foot?foot.y:far?o.y+dy:NaN,ok,inWall,up),dx0=dx,dy0=dy,step0=step;
   if(fw&&FootWalk.lead){dx=FootWalk.lead.x-o.x;dy=FootWalk.lead.y-o.y;step=Math.min(step,Math.hypot(dx,dy))}let a0=Math.atan2(dy,dx);
   for(let i=0;i<WALK_TRY.length;i++){const a=a0+WALK_TRY[i];let nx=o.x+Math.cos(a)*step,ny=o.y+Math.sin(a)*step;

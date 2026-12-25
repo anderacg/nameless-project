@@ -75,7 +75,7 @@ class BodyRot{
     ents.push({x:o.x,y:o.y,lay:0,nf:1,f:()=>{const [x,y]=at();this.draw(o,x,y,day,paint,beast,face,1)}});
     ents.push({x:o.x,y:o.y,lay:1,nf:1,loot,f:()=>{const [x,y]=at(),st=this.stage(day);if(!(who&&ctx.__tape?.units?.lain(o,who,st)))this.draw(o,x,y,day,paint,beast,face,2);if(loot)lootGlow(x,y-2,glow,performance.now()/1000,o.x*.13+o.y*.07,WORLD_VIEW.build)}})}
 }
-class Carcass extends WorldObject{
+class Carcass extends Fixture{
   static list=[];
   get mapKind(){return 'carcass'}
   here(){return Carcass.list.includes(this)}

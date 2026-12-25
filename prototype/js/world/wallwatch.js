@@ -170,8 +170,8 @@ class WatchGround{
       this.houses.push({n:this.houses.length,x:q.x,y:q.y,z:z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:g.side==='N'?Math.PI:0,mid:q})}}
 }
 /* ---------- one man of the watch: his post (a beat, a top, a gate's side, a gatehouse), where he is and what he does ---------- */
-class WallMan{
-  constructor(key,kind,type,id){Object.assign(this,{key,kind,type,id,x:0,y:0,z:0,dep:0,ly:0,dir:0,dz:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,g:null,b:null,s:0,v:1,k:0,wait:0,still:false});
+class WallMan extends Person{
+  constructor(key,kind,type,id){super();Object.assign(this,{key,kind,type,id,x:0,y:0,z:0,dep:0,ly:0,dir:0,dz:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,g:null,b:null,s:0,v:1,k:0,wait:0,still:false});
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,wall:true,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream; still and facing out under siege), the rest where it stands)
   post(s,w,camp,night){this.w=w;this.g=s.G;this.torch=night&&this.kind!=='archer';this.clip=null;this.still=!!camp;this.inside=false;

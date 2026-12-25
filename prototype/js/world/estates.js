@@ -12,7 +12,7 @@
 // (x, y) and owner (fac) as they are when it is asked for (estatePick). What it does works on its holding's plain fields: its level
 // (t.bld), its fields (its lot's plots), its sabotage (t.sab), its fallen guards (t.gd)
 const ESTATE_OBJ=new WeakMap();
-class Estate extends WorldObject{
+class Estate extends Fixture{
   #t;
   constructor(t,k){super();this.#t=t;this.town=t.name;this.k=k}
   get mapKind(){return 'estate'}

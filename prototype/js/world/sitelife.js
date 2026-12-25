@@ -25,7 +25,7 @@ class ResidentForce extends Party{
   banner(){return this.residentSite.flag?.()||null}
   look(){return{col:this.residentSite.TR?.col||FACS[this.fac]?.col||BAND_FLAG[this.kind]||BAND_FLAG.bandits,dir:1}}
 }
-class ResidentFigure extends WorldObject{
+class ResidentFigure extends Person{
   constructor(site,person){super();this.site=site;this.person=person}
   get x(){return this.person.x} get y(){return this.person.y}
   get mapKind(){return 'resident'}

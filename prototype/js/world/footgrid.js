@@ -73,7 +73,7 @@ class FootWalk{
   static held=new WeakMap();
   static par=null;static q=null;
   // (is the list his to walk round: FOOT_WALK.free)
-  static minds(o){const S=FOOT_WALK;return S.on&&PATHS.footing&&o!==P&&!WAY_FOOT&&Math.abs(o.x-P.x)<S.near&&Math.abs(o.y-P.y)<S.near&&!marchLive(o)&&!(o.mapKind==='monster'&&beastFlies(o))}
+  static minds(o){const S=FOOT_WALK;return S.on&&PATHS.footing&&o!==P&&!WAY_FOOT&&Math.abs(o.x-P.x)<S.near&&Math.abs(o.y-P.y)<S.near&&!marchLive(o)&&!o.flies}
   // (is he being led round something: his own rule for one held up waits, folk.js fieldStep)
   static led(o){const e=this.held.get(o);return !!e&&!!e.way}
   /* a step of his begins (walk): his goal (gx, gy; NaN: none known), walk's own rules of a step (bar: its caller's, inWall: he

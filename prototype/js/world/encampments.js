@@ -192,7 +192,7 @@ function propSmoke(x,y,s){const t=performance.now()/1000,w=1/WORLD_VIEW.fine,f=v
   for(let k=0;k<5;k++){const u=(t*.4+k/5+s*.1)%1,d=u<.4?w:2*w;ctx.globalAlpha=.45*(1-u);ctx.fillRect(f(x+Math.sin(u*5+s+k)*2),f(y-u*14),d,d)}ctx.restore()}
 /* a camp's person on the map (CampFolk makes them): a world object you can click within your sight, to talk to him: the camp's page
    opens at his place there (ENCAMP_ROLES at), his greeting over it */
-class CampDweller extends WorldObject{
+class CampDweller extends Person{
   get mapKind(){return 'dweller'}
   here(){const C=CampFolk.of.get(this.site);return !!C&&C.ppl.includes(this)&&!SiteLife.busy(this)}
   get meetsAnyTime(){return true}
@@ -492,7 +492,7 @@ onWorld(()=>CampFolk.of.clear());
    while you are within ENCAMP.icons.near of the camp and in your sight; a tap walks you to it, and there opens that service alone
    (Encampment#solo). At the screen's own size (CSS px, as the holdings' plaques), kept apart from one another and off your hero.
    Drawn only: nothing of them is saved, the world's draws untouched ---------- */
-class CampSpot extends WorldObject{
+class CampSpot extends Fixture{
   constructor(site,k){super();this.site=site;this.k=k;this.x=site.x;this.y=site.y;this.box=null}
   get mapKind(){return 'campspot'}
   here(){return W.sites.includes(this.site)&&!this.site.cleared}

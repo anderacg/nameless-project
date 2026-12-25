@@ -5,8 +5,9 @@
 // is seen, hovered and met (hunted). Livestock lives in its holding's pasture: drawn there with the estate, inside its fence
 // (penEnts, from structures.js holdingEnts), never a figure of its own; a holding with no pasture keeps its animals out of sight.
 // Nothing is bought from a herd: the pasture's meat, milk, cheese and wool go to its holding (economy.js)
-class Herd extends WorldObject{
+class Herd extends Living{
   get mapKind(){return 'critter'}
+  get kin(){return 'beast'}
   // its record in a save (HERD_KEYS, below)
   toJSON(){return packs()?packRec(this,HERD_KEYS,['crit','t','a']):this}
   here(){return W.critters.includes(this)}

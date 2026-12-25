@@ -54,7 +54,7 @@ class TownWalk{
 
 /* a holding's person on the map (TownFolk makes them): a world object seen within your sight while out of doors, his name, role
    and holding over him. Nearby clicks start a conversation; busy, or from farther away, he calls out over his head (ui/speech.js). */
-class TownDweller extends WorldObject{
+class TownDweller extends Person{
   get mapKind(){return 'townsfolk'}
   here(){const C=TownFolk.of.get(this.holding);return !!C&&!this.hid&&C.ppl.includes(this)}
   get meetsAnyTime(){return true}
