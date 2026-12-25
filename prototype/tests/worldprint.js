@@ -1427,7 +1427,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'f81dde90',W6:'d5a22a0a',W7:'2f1a6030',W8:'832da216',B2:'dc9e2099'};
+const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'f81dde90',W6:'d5a22a0a',W7:'afba66ee',W8:'8616542c',B2:'dc9e2099'};
+// (W7, W8 re-recorded 2026-12-25, on purpose, the owner's "Yes, bring the single walkers onto the same list": whoever walks alone
+//  within FOOT_WALK.near (640) px of you goes round what stands on the one list of footings (world/footgrid.js FootWalk, asked by
+//  world.js walk; a holding's people by streets that cost more where a thing stands, townfolk.js TownWalk), so in W8's 600 frames
+//  the workers, herds and townsfolk round you stand elsewhere and the shared Math.random is drawn in another order, and with it
+//  what the save holds after 3 days (W7). With FOOT_WALK.on false both hold, and all nine and the sums (measured: this suite run
+//  so, 16 of 16). W1-W6, B2 and the sums hold. Were W7 2f1a6030, W8 832da216)
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

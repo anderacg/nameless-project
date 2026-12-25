@@ -22,7 +22,7 @@ class TownWalk{
     this.x0=Math.max(0,Math.min(b.x0,t.tx-F.square.w)-p);this.y0=Math.max(0,b.y0-p);this.x1=Math.min(MW-1,Math.max(b.x1,t.tx+F.square.w)+p);this.y1=Math.min(MH-1,Math.max(b.y1,t.ty+F.square.d)+p);
     const w=this.w=this.x1-this.x0+1,h=this.h=this.y1-this.y0+1;this.free=new Uint8Array(w*h);this.cost=new Float32Array(w*h);this.fields=new Map();
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=this.x0+x,Y=this.y0+y,i=Y*MW+X,k=tiles[i];if(!passable(k)||occAt(X,Y)>0||wall.has(i))continue;
-      const j=y*w+x;this.free[j]=1;this.cost[j]=k===T_ROAD||k===T_FORD?C.road:k===T_OPEN?C.open:k===T_HILL?C.hill:k===T_FOREST?C.forest:C.other}}
+      const j=y*w+x;this.free[j]=1;this.cost[j]=(k===T_ROAD||k===T_FORD?C.road:k===T_OPEN?C.open:k===T_HILL?C.hill:k===T_FOREST?C.forest:C.other)*(FootGrid.tile(X,Y)?C.foot:1)}}
   // (a tile's place in the box, -1 outside it; whether it is free; a point's)
   at(tx,ty){return tx<this.x0||ty<this.y0||tx>this.x1||ty>this.y1?-1:(ty-this.y0)*this.w+tx-this.x0}
   ok(tx,ty){const j=this.at(tx,ty);return j>=0&&this.free[j]===1}
@@ -36,9 +36,11 @@ class TownWalk{
       for(const [a,b,c] of TF_STEPS){const X=x+a,Y=y+b,m=Y*w+X;if(X<0||Y<0||X>=w||Y>=h||!this.free[m]||a&&b&&!(this.free[y*w+X]&&this.free[Y*w+x]))continue;
         const e=Math.fround(d+c*(this.cost[m]+this.cost[q])/2);if(e<D[m]){D[m]=e;H.push(e,m)}}}
     if(this.fields.size>=64)this.fields.clear();this.fields.set(j,D);return D}
-  // (is the straight line from one point to another clear, and 3 px either side of it: a figure never brushes a wall)
+  // (is the straight line from one point to another clear, and 3 px either side of it: a figure never brushes a wall; nor crosses
+  // what stands in the street, a cart, a well, a garden: the one list, world/footgrid.js)
   clear(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0);if(!d)return this.okAt(x0,y0);const n=Math.ceil(d/2),nx=-(y1-y0)/d*3,ny=(x1-x0)/d*3;
-    for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(!this.okAt(x,y)||!this.okAt(x+nx,y+ny)||!this.okAt(x-nx,y-ny))return false}return true}
+    for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(!this.okAt(x,y)||!this.okAt(x+nx,y+ny)||!this.okAt(x-nx,y-ny))return false}
+    return FootGrid.clear(x0,y0,x1,y1)&&FootGrid.clear(x0+nx,y0+ny,x1+nx,y1+ny)&&FootGrid.clear(x0-nx,y0-ny,x1-nx,y1-ny)}
   // the way from (x, y) to the point g: down the field tile by tile, cut to its corners where the line is clear; null: none
   way(x,y,g){const w=this.w,j=this.at(Math.floor(g.x/TILE),Math.floor(g.y/TILE));let s=this.at(Math.floor(x/TILE),Math.floor(y/TILE));if(j<0||s<0||!this.free[j])return null;
     const D=this.field(j);if(!(D[s]<Infinity))return null;const pts=[];
@@ -154,7 +156,8 @@ class TownFolk{
   static spotFor(C,p,m){const pick=(a,k)=>a[folkHash(p.id+'|'+G.day+'|'+k)%a.length];
     if(m==='work')return p.job||pick([...C.errands,p.home],'w');if(m==='play')return C.square;if(m==='noon')return pick(C.noon,'m');if(m==='tavern')return C.tavern;return p.home}
   // (where he stands at spot s: one of its tiles, by him and how often he has moved there, a few px off its middle)
-  static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]);return{x:q.x+p.R()*8-4,y:q.y+p.R()*6-2}}
+  // (never in a thing standing there, a cart or a stall: beside it, FootGrid.off)
+  static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]),x=q.x+p.R()*8-4,y=q.y+p.R()*6-2;return FootGrid.off(x,y)}
   // he turns to a new thing to do: his spot and the point he stands at there, the way to it looked for (route); out of his house,
   // he steps out of his door
   static aim(C,p,m){p.mode=m;p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&C.danger;p.wait=0;

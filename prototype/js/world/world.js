@@ -28,17 +28,28 @@ function gateSpot(t){const cx=t.tx,cy=t.ty+2,c=[];
 function heroAtGate(t){const s=gateSpot(t);P.x=s.x;P.y=s.y;P.tx=P.ty=null;P.stuck=0;Retinue.setDown()}
 // on a bridge, anyone crossing keeps to the middle of its deck, and never past its rails (router.js deckKeep)
 const bridgeAt=(tx,ty)=>tAt(tx,ty)!==T_ROAD?0:tAt(tx-1,ty)===T_WATER&&tAt(tx+1,ty)===T_WATER?1:tAt(tx,ty-1)===T_WATER&&tAt(tx,ty+1)===T_WATER?2:0;
-function walk(o,dx,dy,step,ok){
-  const a0=Math.atan2(dy,dx);
+const WALK_TRY=[0,.6,-.6,1.2,-1.2,1.9,-1.9];// (the headings a step tries, rad from straight)
+// (what stands in the way: the one list, as the marching army's men walk round it (world/footgrid.js FootWalk). foot: his goal
+// {x, y} when the step heads elsewhere (a way's next point: router.js wayTravel); false: not his rule (FOOT_WALK.free: a site's own
+// people in their yard); else where the step heads, when that is a place (a heading alone, one px long, is none). Led round a
+// thing (FootWalk.lead), the step heads for the next point of that way, straight: a led step barred (a ledge, water, a thing) is
+// begun again by that way walked point by point, or, none kept, as it was asked)
+function walk(o,dx,dy,step,ok,foot){
   const inWall=TownWall.at(Math.floor(o.x/TILE),Math.floor(o.y/TILE));// (a town's ring of walls kept off, but by one standing in it: world/townwalls.js)
   // (rock: yours while you climb or fly (map.js rockOk), a winged beast's on the wing (monsters.js beastFlies); over the ledges too)
   const fly=o!==P&&o.mapKind==='monster'&&beastFlies(o),up=fly||o===P&&(WAY_CLIMB||WAY_FLY),rock=(x,y)=>terrAt(x,y)===T_MOUNT&&(fly||o===P&&rockOk(Math.floor(y/TILE)*MW+Math.floor(x/TILE)));
-  for(const off of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const a=a0+off;let nx=o.x+Math.cos(a)*step,ny=o.y+Math.sin(a)*step;if(!up&&!ledgePass(o.x,o.y,nx,ny))continue;// (no step over a ledge: map.js ledgeOk)
-    if((walkAt(nx,ny)||up&&rock(nx,ny))&&!((o===P||WAY_NOSWIM)&&waterBand(Math.floor(ny/TILE)*MW+Math.floor(nx/TILE))>=4&&waterBand(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))<4&&(WAY_NOSWIM||!heroSwims()))&&(inWall||!TownWall.at(Math.floor(nx/TILE),Math.floor(ny/TILE)))&&(!ok||ok(nx,ny))){
+  const far=!foot&&dx*dx+dy*dy>2.25,fw=foot!==false&&FootWalk.begin(o,foot?foot.x:far?o.x+dx:NaN,foot?foot.y:far?o.y+dy:NaN,ok,inWall,up),dx0=dx,dy0=dy,step0=step;
+  if(fw&&FootWalk.lead){dx=FootWalk.lead.x-o.x;dy=FootWalk.lead.y-o.y;step=Math.min(step,Math.hypot(dx,dy))}let a0=Math.atan2(dy,dx);
+  for(let i=0;i<WALK_TRY.length;i++){const a=a0+WALK_TRY[i];let nx=o.x+Math.cos(a)*step,ny=o.y+Math.sin(a)*step;
+    const mine=(up||ledgePass(o.x,o.y,nx,ny))&&(walkAt(nx,ny)||up&&rock(nx,ny))&&!((o===P||WAY_NOSWIM)&&waterBand(Math.floor(ny/TILE)*MW+Math.floor(nx/TILE))>=4&&waterBand(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))<4&&(WAY_NOSWIM||!heroSwims()))&&(inWall||!TownWall.at(Math.floor(nx/TILE),Math.floor(ny/TILE)))&&(!ok||ok(nx,ny));// (no step over a ledge: map.js ledgeOk)
+    // (something standing straight ahead: the way round it found, and the step begun again along it; or none, and he is let through)
+    if(!i&&fw&&(mine?!FootWalk.ok(nx,ny)&&FootWalk.detour():FootWalk.lead&&(FootWalk.again(),true))){const L=FootWalk.lead;
+      if(L){dx=L.x-o.x;dy=L.y-o.y;step=Math.min(step0,Math.hypot(dx,dy))}else{dx=dx0;dy=dy0;step=step0}a0=Math.atan2(dy,dx);i=-1;continue}
+    if(!mine||fw&&!FootWalk.ok(nx,ny))continue;
     const tx=Math.floor(nx/TILE),ty=Math.floor(ny/TILE),b=bridgeAt(tx,ty),m=Math.max(1,step);if(b===1)nx+=clamp((tx+.5)*TILE-nx,-m,m);else if(b===2)ny+=clamp((ty+.5)*TILE-ny,-m,m);
     {const d=deckKeep(nx,ny)||!up&&(railKeep(nx,ny,o.x,o.y)||TownWall.onDeck(nx,ny));if(d){nx=d[0];ny=d[1]}}// (never on a deck's rails: router.js deckLane, railsRead; nor off a moat's: townwalls.js)
-    WALKED.set(o,(WALKED.get(o)||0)+Math.hypot(nx-o.x,ny-o.y));o.x=nx;o.y=ny;return true}}
-  return false;
+    const went=Math.hypot(nx-o.x,ny-o.y);WALKED.set(o,(WALKED.get(o)||0)+went);o.x=nx;o.y=ny;if(fw)FootWalk.end(went>1e-6);return true}// (held where he stands by a deck's rail: no step)
+  if(fw)FootWalk.end(false);return false;
 }
 // a click on something you already stand beside opens it at once, even if you just left it or fled from it
 // touching distance: you interact with something only when you reach it; a click on something farther away walks you there

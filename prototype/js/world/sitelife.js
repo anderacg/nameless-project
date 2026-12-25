@@ -127,7 +127,7 @@ class SiteLife{
         if(s instanceof Outpost){const S=[...s.posts(),s.door(p.id%3,3)];p.goal=S[(p.beat+p.id)%S.length];p.route=s.around(p,p.goal)}
       }
       const q=p.route?.[0]||p.goal,dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),step=Math.min(dd,footStep('walk',d));
-      if(dd>1){const x=p.x,y=p.y;walk(p,dx,dy,step);const moved=Math.hypot(p.x-x,p.y-y);p.walk+=moved;p.walking=moved>.01;if(Math.abs(dx)>.2)p.dir=dx<0?Math.PI:0}
+      if(dd>1){const x=p.x,y=p.y;walk(p,dx,dy,step,null,false);const moved=Math.hypot(p.x-x,p.y-y);p.walk+=moved;p.walking=moved>.01;if(Math.abs(dx)>.2)p.dir=dx<0?Math.PI:0}
       else if(p.route?.length)p.route.shift();else{p.goal=null;p.waiting=mode==='watch'?2:5}
     }
   }
@@ -136,7 +136,7 @@ class SiteLife{
   static toFight(s,p,f,d){const k=f.sides.findIndex(L=>L.includes('site'+s.i))===1?1:-1,X=SITE_LIFE.line,q={x:f.x+k*(X[0]+(p.id%2)*X[1]),y:f.y+((p.id%5)-2)*X[2]};
     p.mode='fight';p.goal=null;p.route=null;p.waiting=0;const dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy);
     if(dd<=1){p.walking=false;p.dir=k>0?Math.PI:0;return}
-    const x=p.x,y=p.y;walk(p,dx,dy,Math.min(dd,footStep('run',d)));const moved=Math.hypot(p.x-x,p.y-y);p.walk+=moved;p.walking=moved>.01;if(Math.abs(dx)>.2)p.dir=dx<0?Math.PI:0}
+    const x=p.x,y=p.y;walk(p,dx,dy,Math.min(dd,footStep('run',d)),null,false);const moved=Math.hypot(p.x-x,p.y-y);p.walk+=moved;p.walking=moved>.01;if(Math.abs(dx)>.2)p.dir=dx<0?Math.PI:0}
   static detects(s,p,o){if(p.hp<=0||p.away||p.mode==='sleep')return false;const r=SITE_LIFE.sight*(Clock.frac>=ENCAMP.day.dusk?SITE_LIFE.night:1)*(hiddenAt(o.x,o.y)?.6:1)*(this.atLook(s,p)?SITE_LIFE.look:1);
     return Math.hypot(p.x-o.x,p.y-o.y)<r}
   // (a hideout's lookout, and whether p stands up at it)

@@ -432,6 +432,11 @@ Footings.add({name:'sites',boxes:(x0,y0,x1,y1)=>(W.sites||[]).filter(s=>s.known&
 // the lots' pictures' feet alone, as before)
 const marchFootings=(x0,y0,x1,y1)=>Footings.in(x0,y0,x1,y1),marchBlocksSig=(x0,y0,x1,y1)=>Footings.sig(x0,y0,x1,y1),
   marchBlocks=(x0,y0,x1,y1)=>(PATHS.footing?marchFootings:marchFootprints)(x0,y0,x1,y1);
+// (blocks laid on a grid of C by R cells of cs px from (x0, y0): a cell shut (1) where a footing reaches into its box. The one rule
+// a grid is laid by: the marching army's ground (MarchGround) and the single walkers' (world/footgrid.js FootGrid))
+function layFootings(blocks,x0,y0,C,R,cs,shut){for(const b of blocks){const c0=Math.max(0,Math.floor((b.x-x0)/cs)),c1=Math.min(C-1,Math.ceil((b.x+b.w-x0)/cs)-1),r0=Math.max(0,Math.floor((b.y-y0)/cs)),r1=Math.min(R-1,Math.ceil((b.y+b.h-y0)/cs)-1);
+    for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const x=x0+(c+.5)*cs,y=y0+(r+.5)*cs;if(x+cs/2>b.x&&x-cs/2<b.x+b.w&&y+cs/2>b.y&&y-cs/2<b.y+b.h)shut[r*C+c]=1}}
+  return shut}
 // (a slid step, route.js routeSlide's: reused)
 const MARCH_SLIDE=[0,0];
 /* among the trees (MARCH_FOOT.trunk): the map's trees are solid at their trunks in a fight on the map (worldbattle.js
@@ -495,8 +500,7 @@ class MarchGround{
     // (a ferry's way over the water: the cells within cs of its line; PATHS.clear, two cs, so a body has its room on it)
     const fw=cs*(PATHS.clear?2:1),ferries=WM.crossings.filter((c,i)=>c.kind==='ferry'&&!WM.graph?.closed[i]).map(c=>{const [x,y]=wayCentre(c.i),[tx,ty]=wayCentre(c.j);return{x,y,tx,ty}}).filter(f=>Math.max(f.x,f.tx)>=this.x-fw&&Math.min(f.x,f.tx)<=x1+fw&&Math.max(f.y,f.ty)>=this.y-fw&&Math.min(f.y,f.ty)<=y1+fw);
     // (the cells a building's footing reaches into: each block laid on the grid once, its cells those whose box it overlaps)
-    const shut=this.foot=new Uint8Array(g.cost.length);if(!fly)for(const b of this.blocks){const c0=Math.max(0,Math.floor((b.x-this.x)/cs)),c1=Math.min(g.C-1,Math.ceil((b.x+b.w-this.x)/cs)-1),r0=Math.max(0,Math.floor((b.y-this.y)/cs)),r1=Math.min(g.R-1,Math.ceil((b.y+b.h-this.y)/cs)-1);
-      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const x=this.x+(c+.5)*cs,y=this.y+(r+.5)*cs;if(x+cs/2>b.x&&x-cs/2<b.x+b.w&&y+cs/2>b.y&&y-cs/2<b.y+b.h)shut[r*g.C+c]=1}}
+    const shut=this.foot=new Uint8Array(g.cost.length);if(!fly)layFootings(this.blocks,this.x,this.y,g.C,g.R,cs,shut);
     // (a deck's rails: shut, but no wall a body keeps its room off: the lane between them is already his room in from them,
     // router.js deckLane; kept off them too, the first and last cells of a deck two cells wide had no room for a footman, so every
     // way found went round the deck, through the river: route.js routeRoom's soft)

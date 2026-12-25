@@ -51,6 +51,8 @@ Combat sprites and formation spacing are three times their original size, includ
 
 After: all 852 cells solid, no man in a wall or a building. A fight with a wall between the two sides and no gate in its area ends as any fight with no way through does (`watchBlocked`: the armies disengage).
 
+**The same list for whoever walks alone** (2026-12-25, the owner: "Yes, bring the single walkers onto the same list"; `world/footgrid.js` `FootGrid`, `FootWalk`; `tests/footwalk.js`). **Built.** A worker, a herd, a hunter, a band drawn as one point and a holding's people read the same footings off the fight: a step onto one is refused, and the walker is led by a way found round it; with no way round within `FOOT_WALK.reach` he passes as before. Who it is not for, and why: `FOOT_WALK.free`. The numbers are in `prototype/README.md` ("Single walkers on the one list").
+
 **Trees are solid at their trunks** (2026-12-22, the owner: "Make sure trees have small collision"; `world/march.js` `MARCH_FOOT.trunk`, `trunkHold`; `battle/worldbattle.js` `WorldBattleArea#trees`; `tests/treetrunks.js`). **Built.** Before, the map's trees blocked nothing, on the march or in a fight.
 
 - Each soldier's step is held off the trunks of the painted land's trees (`WorldGround.trunksNear`): no nearer than 1.5 world px to a tree's foot (9 field px, as a battlefield's own trees), never its crown.

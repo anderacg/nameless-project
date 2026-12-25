@@ -103,7 +103,7 @@ const rockAt=(x,y)=>tAt(x,y)===T_HILL||passable(tAt(x,y))&&nearT(x,y,T_MOUNT,1);
    ends; pier: a fisher's, over the planks (not the land's ways); a herder's pens (he never steps in one) and out: his way from the
    door to home round them when they hem the door in (penWay) */
 function fieldPlan(t,f){
-  const R=seeded(folkHash(f.id+'|'+G.day+'|w')),l=lotAt(t,f.k),p=bldSpots(t)[f.k],door={x:f.x,y:f.y},loop=[],pl={door,loop,R,day:G.day,ping:true,home:0,pier:false,out:[]},
+  const R=seeded(folkHash(f.id+'|'+G.day+'|w')),l=lotAt(t,f.k),p=bldSpots(t)[f.k],door={x:f.x,y:f.y},loop=[],pl={door,loop,R,day:G.day,ping:true,home:0,pier:false,out:[],at:p||null},
     rk=Math.max(0,W.folk.filter(x=>x.home===f.home&&x.k===f.k).indexOf(f)),stop=(x,y,w,load)=>({x,y,w:w||FIELD.pause,load:!!load}),pick=a=>a[(rk+Math.floor(R()*2))%Math.min(a.length,3)];// (rk: which man of its crew he is)
   if(!l||!p){loop.push(stop(door.x,door.y));return pl}
   const X=p.tx*TILE,Y=p.ty*TILE,far=FIELD.reach*TILE-8,fs=PLOTS[f.k]?plotsAt(t,f.k,bldLv(t,f.k)):[],pr=f.k==='port'&&pierOf(t);
@@ -179,9 +179,13 @@ function fieldStep(f,d,fast,s=footStep(fast?FIELD.hurry:f.load?FIELD.carry:FIELD
   if(dd<=s){WALKED.set(f,(WALKED.get(f)||0)+dd);f.x=p.x;f.y=p.y;f.wp.shift();if(p.i>=0)f.si=p.i;return true}
   // (sliding along a fence or a wall, or to and fro by it, and come no nearer his stop than he has been for FIELD.stall s: he steps
   // straight for it, as one barred does, onto ground he can walk. f.fb: the nearest he has come to it, f.fst: how long since)
-  if(f.fp!==p){f.fp=p;f.fb=dd;f.fst=0}
-  const go=()=>{const x=f.x+dx/dd*s,y=f.y+dy/dd*s;return passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))};
-  if(f.plan.pier||f.fst>FIELD.stall&&go()||!walk(f,dx,dy,s,(x,y)=>passable(terrAt(x,y))&&!(f.plan.pens&&inPen(f.plan.pens,x,y,1)))){WALKED.set(f,(WALKED.get(f)||0)+s);f.x+=dx/dd*s;f.y+=dy/dd*s}
+  // (led round a thing he comes no nearer: that is no stall, and it is counted from where he is led no more)
+  if(f.fp!==p||FootWalk.led(f)){f.fp=p;f.fb=dd;f.fst=0}
+  // (never so into a thing standing in his way, nor while he is led round one: world/footgrid.js, which lets through one it cannot lead)
+  const go=()=>{const x=f.x+dx/dd*s,y=f.y+dy/dd*s;return passable(tAt(Math.floor(x/TILE),Math.floor(y/TILE)))&&!wayFoot(f,x,y)};
+  // (nor a step beyond FIELD.reach of his estate: led round a thing, he keeps within it as his stops do. c: its spot, fieldPlan)
+  const c=f.plan.at,far=FIELD.reach*TILE;
+  if(f.plan.pier||f.fst>FIELD.stall&&!FootWalk.led(f)&&go()||!walk(f,dx,dy,s,(x,y)=>passable(terrAt(x,y))&&!(f.plan.pens&&inPen(f.plan.pens,x,y,1))&&!(c&&Math.hypot(x-c.x,y-c.y)>far))){WALKED.set(f,(WALKED.get(f)||0)+s);f.x+=dx/dd*s;f.y+=dy/dd*s}
   const nd=Math.hypot(p.x-f.x,p.y-f.y);if(nd<f.fb-.5){f.fb=nd;f.fst=0}else f.fst+=d;return false}
 // at work out of doors: home by his round and in at the door when the hours end, his day is inside or danger comes; else stop to
 // stop, carrying what he got from a stop to the next
