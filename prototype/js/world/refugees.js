@@ -5,7 +5,7 @@
 // join the other's when they arrive. Bandits rob them on the way; you can feed, settle, recruit or rob them.
 // refugees on the road (plain data, saved as they are; made Refugees in place: asRefugees): a world object (parties.js)
 const REFUGEE_TC=new WeakMap();
-class Refugees extends WorldObject{
+class Refugees extends Living{
   get mapKind(){return 'refugee'}
   here(){return W.refugees.includes(this)}
   get meetsAnyTime(){return true}

@@ -13,7 +13,7 @@
    icon to interact with the holding?"). Each estate built a badge of its own over its building, a tap on it as on the building
    (its window: ui/estate.js; the owner, 2026-12-21: "Make icons for all other building to indicate the access and interaction"), at
    your foe's too (to raid or wreck it). Drawn only: nothing of them is saved, the world's draws untouched ---------- */
-class HoldSpot extends WorldObject{
+class HoldSpot extends Fixture{
   constructor(t,k){super();this.t=t;this.k=k;this.x=t.x;this.y=t.y;this.box=null}
   get mapKind(){return 'holdspot'}
   here(){return TOWNS.includes(this.t)}

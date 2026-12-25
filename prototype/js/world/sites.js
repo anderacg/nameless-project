@@ -70,7 +70,7 @@ const scoutChance=()=>clamp(.4+.05*skill('scout')+.02*skill('athl')+(darkness()>
 const roughly=n=>n<6?'a handful':n<10?'fewer than ten':n<14?'about a dozen':n<18?'fifteen or so':n<26?'about a score':'dozens';
 const looks=r=>r<.5?['They look far weaker than your band','good']:r<.8?['They look weaker than your band','good']:r<1.2?['They look about your match','gold']:r<1.8?['They look stronger than your band','bad']:['They look far too strong for you','bad'];
 const LAIR_SAY={bandits:'Bandits',raiders:'Desert raiders',bog:'Bog raiders',goblins:'Goblins'};
-class Site extends WorldObject{
+class Site extends Fixture{
   get mapKind(){return 'site'}
   here(){return W.sites.includes(this)}
   get meetsAnyTime(){return true}
@@ -726,7 +726,7 @@ class BanditCamp extends Lair{
 
 /* a hideout's stash on the map (LAIR_HOARD; Hideout atStash): clicked, you go to it: cleared, you take its hoard; else you try to take
    it unseen. Shown while its hideout is known and the stash holds something (Stashes.all: one kept a hideout) */
-class StashSpot extends WorldObject{
+class StashSpot extends Fixture{
   constructor(h){super();this.h=h;const q=h.stashAt();this.x=q.x;this.y=q.y}
   get mapKind(){return 'stash'}
   here(){const h=W.sites.includes(this.h)&&this.h.known()&&this.h.hoardNow;return !!h&&(h.gold>0||h.gear>0)}

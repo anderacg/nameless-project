@@ -192,7 +192,7 @@ defineKind('step','reunion',{cls:ReunionQuest});
    Anyone may take them: a bandit band near finds them (DEATH.remains: seek px, find a chance an hour) and carries them off (its
    plunder: beat it, and it is yours); one who comes to them takes what is left (meet). Saved (the save piece remains). Phase 4 buries
    them in the grave ---------- */
-class Remains extends WorldObject{
+class Remains extends Fixture{
   static list=[];
   /* (what you set out with, P.kit: your gold, what you wore and carried, taken as a new game or a new life begins (core/session.js
      begin, world/legacy.js reborn); dying, only what you gained past it is left with you: one who fell the day they set out leaves

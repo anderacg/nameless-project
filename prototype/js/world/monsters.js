@@ -22,6 +22,8 @@ class Monster extends Party{
   changed(){const c=MON_COUNTS.get(this);if(c&&monMix(this))this.n=sumOf(c);else if(c){const a=this.id==='wolf'?Math.min(1,c[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(c[monOf(this).unit]||0)+a}this.pw=0;super.changed()}
   look(){return{col:'#c58af0',dir:faceDir(this),moving:true,race:ST[monOf(this).unit]?.race}}
   get mapKind(){return 'monster'}
+  get kin(){return 'monster'}
+  get flies(){return beastFlies(this)}
   // its record in a save (MON_KEYS, below)
   toJSON(){return packs()?packRec(this,MON_KEYS,['pw','t','a']):this}
   here(){return W.monsters.includes(this)}

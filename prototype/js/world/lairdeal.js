@@ -72,7 +72,7 @@ const LairDeal={
   go(s,k){G.lastSite=s;if(!s.enter())return;if(this.open(s)&&this.keys(s).includes(k)){G.siteTab=k;showSite()}}
 };
 // a hideout's service on the map, its badge over its place (LairSpots), while you may deal there
-class LairSpot extends WorldObject{
+class LairSpot extends Fixture{
   constructor(s,k){super();this.s=s;this.k=k;this.x=s.x;this.y=s.y;this.box=null}
   get mapKind(){return 'lairspot'}
   here(){return W.sites.includes(this.s)&&LairDeal.open(this.s)}

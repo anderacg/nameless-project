@@ -14,7 +14,7 @@ function mageHere(t){const wk=Math.floor((G.day||0)/7);if(t.mageWk?.wk===wk)retu
 // (a holding's gate, world.js gateSpot, kept while its centre's lot stands where it did)
 const HOLDING_GATES=new WeakMap();
 function holdingGate(t,c){const k=HOLDING_GATES.get(t);if(k&&k.c===c&&k.x===c.x&&k.y===c.y)return k.g;const g=gateSpot(t);HOLDING_GATES.set(t,{c,x:c.x,y:c.y,g});return g}
-class HoldingObject extends WorldObject{
+class HoldingObject extends Fixture{
   get mapKind(){return 'town'}
   here(){return TOWNS.includes(this)}
   get meetsAnyTime(){return true}

@@ -20,7 +20,7 @@
    watch and its estates' guards who see you leave their posts and come at you (roused, TownWatch.chase, fallOn), its garrison
    sallies at you (defence.js atYou), and each fight more with them costs you honour and hostility anew; each man's own post stands
    empty by how he fared, slain or fled (fell). The men themselves stay art (never saved): only what you do with them is the world's ---------- */
-class GuardFigure extends WorldObject{
+class GuardFigure extends Person{
   constructor(m,t){super();this.m=m;this.t=t}
   // (where he shows: up on a wall, over his ground by its height)
   get x(){return this.m.x} get y(){return this.m.y-(this.m.z||0)}

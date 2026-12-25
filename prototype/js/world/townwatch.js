@@ -102,8 +102,8 @@ class WatchPosts{
     return out}
 }
 /* ---------- one man of the watch: his post (a pair's place, a beat, an estate's door), where he is and what he does ---------- */
-class TownMan{
-  constructor(key,type,id){Object.assign(this,{key,kind:'guard',type,id,x:0,y:0,z:0,dz:0,dir:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,b:null,s:0,v:1,wait:0,post0:null,px:0,py:0,off:false});
+class TownMan extends Person{
+  constructor(key,type,id){super();Object.assign(this,{key,kind:'guard',type,id,x:0,y:0,z:0,dz:0,dir:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,b:null,s:0,v:1,wait:0,post0:null,px:0,py:0,off:false});
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream), the rest where it stands, facing its way)
   // (px, py: his post; off: away from it, after you or on his way back: he keeps where he is)
@@ -123,7 +123,7 @@ class TownMan{
     if(this.off){const st=footStep(TOWN_WATCH.gait,d)*1.6,g={x:this.px,y:this.py};if(Math.hypot(g.x-this.x,g.y-this.y)>Math.max(2,st)&&this.go(g,st))return true;this.x=g.x;this.y=g.y;this.off=false;if(!this.b)this.dir=this.post0.face;return false}
     if(on&&!this.b){this.walking=false;this.dir=Math.atan2(dy,dx);return true}return false}
   // (st px of his way to g, facing as he goes; false: no way)
-  go(g,st){const x=this.x,y=this.y,ok=Router.travel(this,{x:g.x,y:g.y},st)||walk(this,g.x-x,g.y-y,Math.min(st,Math.hypot(g.x-x,g.y-y))),l=Math.hypot(this.x-x,this.y-y);
+  go(g,st){const x=this.x,y=this.y,ok=Router.travel(this,{x:g.x,y:g.y},st)||this.stride(g.x-x,g.y-y,Math.min(st,Math.hypot(g.x-x,g.y-y))),l=Math.hypot(this.x-x,this.y-y);
     this.walk+=l;this.walking=l>1e-3;if(this.walking)this.dir=Math.atan2(this.y-y,this.x-x);return ok}
   step(d,w){const X=TOWN_WATCH,b=this.b;if(!b){this.walking=false;return}
     if(this.wait>0){this.wait=Math.max(0,this.wait-d);this.walking=false;return}

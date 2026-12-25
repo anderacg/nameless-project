@@ -8,7 +8,7 @@
 // st: 'in' (at work inside), 'field' (at work on the estate's ground), 'out' (to the holding, loaded), 'town' (delivering,
 // inside its gate), 'back' (home to the estate)
 // a worker (made an EstateWorker in place: asWorker): a world object (parties.js), seen and met only out of doors
-class EstateWorker extends WorldObject{
+class EstateWorker extends Person{
   get mapKind(){return 'worker'}
   here(){return W.folk.includes(this)}
   get meetsAnyTime(){return true}

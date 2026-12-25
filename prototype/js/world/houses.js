@@ -4,7 +4,7 @@
    never saved), picked on its building in its holding's order of lots (HoldingObject pick), looked at in its own page
    (ui/house.js) ---------- */
 const HOUSE_OBJ=new WeakMap();
-class House extends WorldObject{
+class House extends Fixture{
   #t;#l;
   constructor(t,l){super();this.#t=t;this.#l=l;this.town=t.name;const m=lotMid(l);this.x=m.x;this.y=m.y}
   get mapKind(){return 'house'}

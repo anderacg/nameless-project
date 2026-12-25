@@ -12,7 +12,7 @@
    have read; your quests point to them (story/quest.js homeGoal; world/quests.js a letter's, a message's). One inside a ring's
    walls is walked to with any band: yours camps at the gate as you go in (world/retinue.js). Drawn only, never saved:
    where they stand is the holding's own. GIVER_FIG.on false: none on the map, the board's Accept and Report as before ---------- */
-class GiverFigure extends WorldObject{
+class GiverFigure extends Person{
   constructor(g,t,x,y){super();this.g=g;this.t=t;this.x=x;this.y=y;this.v=folkHash(g.key)%32}
   get mapKind(){return 'giver'}
   get fac(){return this.t.owner} get faction(){return this.t.owner}

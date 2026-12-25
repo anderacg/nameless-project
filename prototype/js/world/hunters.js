@@ -13,7 +13,7 @@
 // (each man's place in the band, px behind and beside the first, mirrored by its facing)
 const HUNTER_AT=[[0,0],[-5,-2],[-3,3]];
 // a band on the map: a world object, seen and hovered while out of doors
-class HunterBand extends WorldObject{
+class HunterBand extends Living{
   get mapKind(){return 'hunter'}
   here(){return Hunters.list.includes(this)&&this.st!=='in'}
   get meetsAnyTime(){return true}
@@ -39,7 +39,7 @@ class HunterBand extends WorldObject{
   // a step toward (x, y) of s px: straight while near or the way is clear (world.js walk: round what is in the way), else by the
   // router's ways to that tile; false when it gets no nearer
   go(x,y,s,near){const dx=x-this.x,dy=y-this.y,dd=Math.hypot(dx,dy),x0=this.x,y0=this.y;s=Math.min(s,dd);if(dd<.01)return false;
-    if(!(near||dd<3*TILE||clearLine(x0,y0,x,y))||!walk(this,dx,dy,s))Router.travel(this,{x:(Math.floor(x/TILE)+.5)*TILE,y:(Math.floor(y/TILE)+.5)*TILE,road:WAY.folk},s);
+    if(!(near||dd<3*TILE||clearLine(x0,y0,x,y))||!this.stride(dx,dy,s))Router.travel(this,{x:(Math.floor(x/TILE)+.5)*TILE,y:(Math.floor(y/TILE)+.5)*TILE,road:WAY.folk},s);
     const mx=this.x-x0;if(Math.abs(mx)>.05)this.dir=mx>0?1:-1;return this.moving=Math.hypot(mx,this.y-y0)>.01}
   step(d){const X=HUNTERS,t=townBy(this.home),now=Clock.frac;if(this.arrow&&(this.arrow.t-=d)<=0)this.arrow=null;
     if(this.st==='in'&&this.day!==G.day)this.plan();
