@@ -124,6 +124,10 @@ Kit.suite(({ok})=>{
   const h2=new t.Barracks3D(h,l,false),h3=new t.Barracks3D(h,l,true);
   ok(h1.col===h2.col&&h3.col!==h1.col&&h3.device!==h1.device,'a change of owner updates both cloth and device in sight');
   ok(t.HoldSpots.barracks(h)===l&&t.housePick(h,l).barracks,'even a single house can host the recruiting desk');
+  // (the yard's straw man, 2026-12-25, "Can you audit the structures and remove blocky looking things?": turned round, not a stack of boxes)
+  {const d=new t.Barracks3D(h,l,true);d.out.length=0;d.dummy(0,0);const straw=d.out.filter(f=>f.mat==='straw'),side=straw.filter(f=>f.P.length===4),
+     dirs=new Set(side.map(f=>{const c=[0,1].map(k=>f.P.reduce((s,p)=>s+p[k],0)/4);return(Math.round(Math.atan2(c[1],c[0])*4/Math.PI)+8)%8}));
+   ok(straw.length>40&&dirs.size===8,'the yard\'s straw man is turned round: '+straw.length+' straw faces looking '+dirs.size+' ways')}
   l.st='ruined';ok(!t.housePick(h,l).barracks&&t.Worksite3D.stage(h,l)===-1,'a burnt lot uses its ruins');
   h.lots=[];ok(!t.HoldSpots.barracks(h),'no invented plot in a holding without houses')
 });

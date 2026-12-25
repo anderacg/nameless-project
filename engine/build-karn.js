@@ -325,7 +325,7 @@
         Q.box('a',[-5,5],[-4,3],[0,12],rk,{dw,top:true});Q.dec('a.S','Adit',.5,0);
         for(const s of [-1,1])Q.box('j'+s,[s*6-1.5,s*6+1.5],[2,5],[0,10],M.stone,{dw,top:true});Q.box('lt',[-8,8],[2,5],[10,15],M.stone,{dw,top:true});Q.dec('lt.S','RuneKarn'+M.dec,.5,0);
         Q.box('bi',[-4,4],[3,4],[9,10],'iron',{thin:true});Q.rails('r',5,14,0,false);Q.prop('minecart',[0,11],0,1.5);
-        Q.box('lpo',[7,8],[7,8],[0,8],'timber',{top:true});Q.box('lpl',[6.5,8.5],[6.5,8.5],[8,10],'karnCopper',{top:true,topMat:'glass'});
+        {const sm={k:'lamp'};Q.box('lpo',[7,8],[7,8],[0,8],'timber',{top:true,sm});Q.box('lpl',[6.5,8.5],[6.5,8.5],[8,10],'karnCopper',{top:true,topMat:'glass',sm})}
         Q.beam('cm',[-11,4,0],[-11,4,13],'timber');Q.beam('cj',[-11,4,12],[-11,10,13],'timber');Q.box('cr',[-11.5,-10.5],[9.5,10.5],[7,12],'rope',{thin:true});Q.box('cbk',[-12,-10],[9,11],[5,7],'iron',{top:true});
         Q.prop('spoil',[-11,11],0,1.5);Q.prop('boulder',[11,11],0,1.5)},
       // a quarry crane: a granite plinth, its mast iron-banded and braced, the jib angled out, a rope to its hook and a cut block;

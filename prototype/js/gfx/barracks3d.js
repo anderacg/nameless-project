@@ -111,12 +111,28 @@ class Barracks3D extends Shop3D{
     }
     this.dummy(...Barracks3D.drill.dummy)
   }
+  // A thing turned round its upright at (x, y): rings of [height, half width], its top closed.
+  turned(x,y,rings,mat,n=8){
+    const ring=([h,r])=>Array.from({length:n},(_,i)=>{
+      const a=Math.PI*2*i/n;return [x+r*Math.cos(a),y+r*Math.sin(a),h]
+    });
+    let a=ring(rings[0]);
+    for(const next of rings.slice(1)){
+      const b=ring(next);
+      for(let i=0;i<n;i++){const j=(i+1)%n;this.face([a[i],a[j],b[j],b[i]],mat)}
+      a=b
+    }
+    this.face(a,mat)
+  }
+  // The straw man (2026-12-25, the owner: "Can you audit the structures and remove blocky looking things?"): a round post, a bound
+  // sheaf for its body and a smaller one for its head, a belt of cord, a cross arm and two struts at its foot.
   dummy(x,y){
-    this.box(x-.39,x+.39,y-.39,y+.39,0,7.81,'beam');
-    this.box(x-3.28,x+3.28,y-.44,y+.44,4.61,5.41,'oak');
-    this.box(x-1.37,x+1.37,y-1.16,y+1.16,2.67,5.82,'straw');
-    this.box(x-1.49,x+1.49,y-1.28,y+1.28,3.19,3.81,'beam');
-    this.box(x-.94,x+.94,y-.92,y+.92,6,7.92,'straw')
+    this.turned(x,y,[[0,.48],[7.2,.38]],'beam',6);
+    this.beam([x-3.2,y,5],[x+3.2,y,5],.6,'oak');
+    this.turned(x,y,[[2.5,.75],[3,1.35],[4.9,1.52],[5.7,1.1],[6,.5]],'straw');
+    this.turned(x,y,[[3.3,1.5],[3.8,1.56]],'beam');
+    this.turned(x,y,[[6.05,.45],[6.45,.92],[7.4,.96],[7.95,.4]],'straw');
+    for(const s of [-1,1])this.beam([x+s*1.9,y,-.1],[x,y,1.9],.4,'beam')
   }
   // The yard's straw man and its butt, from the lot's middle (the butt's rings look down the yard).
   static drill={dummy:[-8.16,10.87],butt:[10.5,5.56]};

@@ -3,6 +3,11 @@
 // Bow and pier point along +X. A hull's origin is at its waterline, a pier's at the shore.
 class HarborModel3D extends TimberModel3D{
   static pileRows=new Map();
+  // A mooring rope: one unit long and across, round (2026-12-25: it was a square rod).
+  cord(color,sides=6){
+    const ring=x=>Array.from({length:sides},(_,i)=>{const t=Math.PI*2*i/sides;return [x,Math.cos(t)/2,Math.sin(t)/2]});
+    this.belt(ring(0),ring(1),[color])
+  }
   static piles(len){
     if(this.pileRows.has(len))return this.pileRows.get(len);
     const bays=Math.ceil((len-2)/7),posts=[];
@@ -138,7 +143,7 @@ class Harbor3D extends PropInstances3D{
     const [type,v,size,moored,color]=key.split(':');
     const m=type==='landing'||type==='raft'?new FerryModel3D(+v):new HarborModel3D(+v);
     if(type==='pier')m.pier(+size);
-    else if(type==='rope')m.box(.5,-.5,0,1,1,1,0x685039);
+    else if(type==='rope')m.cord(0x685039);
     else if(type==='hull')m.hull(+size,+moored);
     else if(type==='rig')m.rig(+size,+moored,new THREE.Color(color).getHex());
     else m[type]();

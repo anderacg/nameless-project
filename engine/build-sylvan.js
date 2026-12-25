@@ -157,7 +157,7 @@
           Q.lift=0;tree(Q,o,'tr',c,2.4,23,26,22);for(let i=0;i<H-1;i++)Q.box('st'+i,[-2,2],[8+(H-2-i)*1.4,9.4+(H-2-i)*1.4],[i,i+1],'bark',{top:true,topMat:i?null:'moss'});
           lantern(Q,o,'ln',[8,10],6);Q.dec('trt0.S','Ivy',.5,0);return}
         if(lk===2){for(const s of [-1,1]){const c=[s*8,-4];roots(Q,'r'+s,c,1.8,5,4,s);tree(Q,o,'t'+s,c,1.8,18,20,15);brace(Q,'bf'+s,[s*7,-3,2],[s*4,1,H-1],rw);
-            Q.box('lr'+s,[s*11-.5,s*11+.5],[-1.5,-.5],[13,18],'rope',{thin:true});Q.box('ln'+s,[s*11-1,s*11+1],[-2,0],[10,13],K.glow,{top:true,topMat:'gold'})}
+            Q.box('lr'+s,[s*11-.5,s*11+.5],[-1.5,-.5],[13,18],'rope',{thin:true});Q.box('ln'+s,[s*11-1,s*11+1],[-2,0],[10,13],K.glow,{top:true,topMat:'gold',sm:{k:'lamp'}})}
           deck(Q,o,'dk',[-10,10],[-4,5],H,['S','E','W'],[-2,2]);for(const s of [-1,1])Q.box('pt'+s,[s*7.5-1.5,s*7.5+1.5],[2,4],[H,H+1.5],'bark',{top:true,topMat:'flower'});
           Q.lift=H;if(leafy)pod(Q,o,{w:10,d:7,c:[0,-1],z:8,ax:'u',R:6,wall:K.wood,dw,wins:[],lamp:false,doorKind:'DoorElfPod',curl:false});
           else{Q.box('h',[-5,5],[-4.5,2.5],[0,8],o.wall,{dw});Q.roof('h','gable','u',5,o.roofMat,{lip:1,o:2,ov:1});Q.dec('h.S','Door',.5);for(const k of ['E','W','N'])Q.dec('h.'+k,o.look.win,.5,3)}
@@ -170,7 +170,7 @@
         Q.lift=0;tree(Q,o,'tr',[0,-1],2.6,19,22,26);
         // (root steps winding up round the trunk's other side to the deck)
         for(let i=0;i<8;i++){const a=Math.PI*(.55+i*.135),u=L*Math.cos(a)*3.7,v=-1+Math.sin(a)*3.7;Q.box('st'+i,[u-1.2,u+1.2],[v-1.2,v+1.2],[i,i+1],'bark',{top:true,topMat:'moss'})}
-        Q.box('lr',U(-10.5,-9.5),[1.5,2.5],[15,19],'rope',{thin:true});Q.box('ln',U(-11,-9),[1,3],[12,15],K.glow,{top:true,topMat:'gold'})}},
+        Q.box('lr',U(-10.5,-9.5),[1.5,2.5],[15,19],'rope',{thin:true});Q.box('ln',U(-11,-9),[1,3],[12,15],K.glow,{top:true,topMat:'gold',sm:{k:'lamp'}})}},
       // an elves' hall (W5; redesigned 2026-12-24): a tall gabled hall of pale stone on a ledge, buttresses with pinnacles along it, a
       // swept copper roof with a gold needle at each end, a carved portal, lancets of blue crystal and a rose in its gable, banners.
       // look.elfhall: its wall, its verge (the Court's: pale stone, gold; another culture's: its own wall, no verge)

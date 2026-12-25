@@ -161,7 +161,7 @@ class Site3D extends Portal3D{
     }
     this.beam([x,y-5,z],[x,y+5,z],3,'iron');
     this.wheel(x,y,z,r,16,2.2,'iron');
-    this.beam([x+r*.71,y,z+r*.71],[x+16,y-5,axle.top-3],1,'rope')
+    this.beam([x+r*.71,y,z+r*.71],[x+16,y-5,axle.top-3],.45,'rope')
   }
   archTrim(x,z,curve,a,b,trim,mat){
     const arch=new Portal3D();
