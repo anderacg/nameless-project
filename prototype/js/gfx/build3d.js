@@ -180,12 +180,13 @@ class Build3D extends Round3D{
     const K=BUILD3D.relief;if(!BUILD3D.on)return;
     for(const r of rects){
       const f=r.f,w=r.w,h=r.h;if(r.ay+h+1>H||f.mat==='dark')continue;
+      if(f.cloth)Cloth3D.soften(r,D,S);// (cloth: soft and woven, its seams no joints: gfx/cloth3d.js)
       const L=new Float32Array(w*h),at=(i,j)=>L[Math.max(0,Math.min(h-1,j))*w+Math.max(0,Math.min(w-1,i))];
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){const o=((r.ay+j)*S+r.ax+i)*4;L[j*w+i]=D[o]*.3+D[o+1]*.59+D[o+2]*.11}
       for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){
         const ci=Math.max(0,Math.min(w-1,i)),cj=Math.max(0,Math.min(h-1,j));if(r.g&&r.g[cj*w+ci])continue;
         const l=L[cj*w+ci],e=l*K.joint,v=r.v0+cj+.5;let g=1;
-        if(l>24){g+=at(ci,cj+1)<e?K.edge:at(ci,cj-1)<e?-K.edge:0;g+=at(ci-1,cj)<e?K.side:at(ci+1,cj)<e?-K.side:0}
+        if(l>24&&!f.cloth){g+=at(ci,cj+1)<e?K.edge:at(ci,cj-1)<e?-K.edge:0;g+=at(ci-1,cj)<e?K.side:at(ci+1,cj)<e?-K.side:0}
         if(f.vb){if(f.low)g-=K.foot*Math.max(0,1-(v-f.vb[0])/K.footH);if(f.eave)g-=K.eave*Math.max(0,1-(f.vb[1]-v)/K.eaveH)}
         if(f.hb)g-=K.head*Math.max(0,Math.min(1,(v-f.hb+K.headH)/K.headH));
         if(g===1&&!f.warm)continue;const o=((r.ay+j)*S+r.ax+i)*4;
