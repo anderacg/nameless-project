@@ -24,7 +24,7 @@ Kit.suite(({ok,info})=>{
   //  than a curl's tip or a wheel's foot (2.2 model px); a part the model left no room for, of no points, is passed on;
   //  the elves' needles and crystals (2026-12-24) are drawn taller than their steps on purpose: measured below;
   //  a living tree is laid before them, by gfx/crowns3d.js)
-  {const seen={},bad=[],TALL=['needle','crystal'],kinds=['wheel','beam','horn','crossed','skull','pole','bone','needle','portal','crystal','anchor','anvil','logs','barrel','coal','finial'];
+  {const seen={},bad=[],TALL=['needle','crystal'],kinds=['wheel','beam','horn','crossed','skull','pole','bone','needle','portal','crystal','anchor','anvil','logs','barrel','coal','finial','guy'];
    for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const type of ['crane','minehead','smithy','forge','granary','stable','lumbershed','citadel','hidehall','elfhall','yurt','cart','woodpile','barrels','cottage'])for(const seed of [1,2,3]){
      let m;try{m=t.PX.buildingModel({culture,type,seed,env:'grass',detail:2})}catch(e){continue}
      const F=m.px.F.filter(f=>!(f.sm&&f.sm.k==='crown')),sm=new Set(F.filter(f=>f.sm&&f.P.length>2).map(f=>f.sm));if(!sm.size)continue;for(const s of sm)seen[s.k]=(seen[s.k]||0)+1;
@@ -34,6 +34,13 @@ Kit.suite(({ok,info})=>{
      for(const k of [0,1,2]){const a=ext(F.filter(f=>!TALL.includes(f.sm&&f.sm.k)),k),b=ext(S,k);if(Math.abs(a[0]-b[0])>2.2||Math.abs(a[1]-b[1])>2.2)bad.push(culture+' '+type+' '+k+' '+[a,b].flat().map(v=>v.toFixed(1)))}
      if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(culture+' '+type+' no number')
    }
+   // (a tent's guy ropes, 2026-12-25, "Make sure sling or rope at tent is a sling not a blocky looking": the picture's three steps and
+   //  a block laid as one thin rope from the cloth's eave down to a peg, each of a camp's tents that has them)
+   {const K=t.YARD3D.guy,thin=[];let n=0;
+    for(const type of ['ridge','bell','pavilion','pup','marquee','porch'])for(const seed of [0,5]){const m=t.PX.buildingModel({type:'camp_'+type,seed,env:'temperate',snow:0,lv:t.PX.campLv('#d8ccb0','#b03a2a',0),detail:2}),F=m.px.F,sms=[...new Set(F.filter(f=>f.sm&&f.sm.k==='guy'&&f.P.length>2).map(f=>f.sm))];
+      for(const s of sms){const G=F.filter(f=>f.sm===s&&f.P.length>2),R=t.Yard3D.faces(m,G,id),rope=R.filter(f=>f.mat==='rope'),peg=R.filter(f=>f.mat!=='rope'),z=L=>{const v=L.flatMap(f=>f.P.map(p=>p[2]));return[Math.min(...v),Math.max(...v)]};n++;seen.guy=(seen.guy||0)+1;
+        if(!rope.length||!peg.length||R.some(f=>f.sm)||rope.some(f=>Math.min(f.fw,f.fh)>K.r*3)||z(rope)[1]<s.z-.5||z(rope)[0]>K.peg.h||z(peg)[1]>K.peg.h+.3)thin.push(type+' '+seed+' '+rope.length+'/'+peg.length+' '+z(rope).map(v=>v.toFixed(1)))}}
+    ok(n>=20&&!thin.length,'a tent\'s guy ropes: each one thin rope (under '+(K.r*3).toFixed(2)+' px across) from its eave to a low peg, no stair of blocks ('+n+' ropes'+(thin.length?'; '+thin.slice(0,3).join('; '):'')+')')}
    info(JSON.stringify(seen));const none=kinds.filter(k=>!seen[k]);
    ok(!none.length&&!bad.length,'wheels, slanted beams, yard things and ornaments of the peoples\' buildings laid whole, within what their steps took up ('+[...none.map(k=>'no '+k),...bad.slice(0,4)].join('; ')+')');
    ok(kinds.every(k=>typeof t.Yard3D.prototype[k+'Of']==='function'),'a maker for each kind of round part')}

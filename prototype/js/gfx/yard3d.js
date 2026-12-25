@@ -16,7 +16,11 @@ const YARD3D={
   // a woodpile: rows in a stack this high for its width or higher, else one; its logs' ends in and out
   logs:{rows:3,stack:.6,jut:.06},
   skull:1.1,                    // a skull's size by its steps' half width
-  anchor:{shank:.05,arm:.055}   // an anchor's thickness by its height
+  anchor:{shank:.05,arm:.055},  // an anchor's thickness by its height
+  // a tent's guy rope (2026-12-25): its half width, its sides, how much it sags (a share of its length), how far out its peg
+  // stands at least (a share of the eave's height); its peg: height, half widths foot and head, how far it leans from the tent,
+  // how high on it the rope is tied (a share)
+  guy:{r:.18,sides:5,sag:.035,out:.6,peg:{h:1.8,r:[.32,.2],lean:.6,tie:.7}}
 };
 class Yard3D extends Round3D{
   // (a face seen from above, painted as a top is: a log's sawn end, a steel face)
@@ -140,6 +144,17 @@ class Yard3D extends Round3D{
     for(const s of [-1,1]){this.box(s<0?-A:A-t,s<0?-A+t:A,-B,B,0,H,m);this.box(-A+t,A-t,s<0?-B:B-t,s<0?-B+t:B,0,H,m)}
     for(let i=0;i<9;i++){const u=i%3-1,v=(i/3|0)-1,h=k=>hs(i,k,31),r=Math.min(A,B)*(.36+.14*h(1)),top=H*(.75+.55*(1-Math.hypot(u,v)*.55))+r*.35;
       this.loft([[H*.2,r],[top*.75,r*1.05],[top,r*.5]],'iron',5,{sh:2,turn:h(2),at:[u*(A-t-r*1.05),v*(B-t-r*1.05)]})}
+  }
+  // A tent's guy rope (the owner, 2026-12-25: "Make sure sling or rope at tent is a sling not a blocky looking"): one thin rope from
+  // the cloth's eave, s.z over the ground, down to the head of a peg driven in leaning from the tent. The picture's is three steps
+  // of a stair and a block: its steps say where the cloth is and which way the rope runs.
+  guyOf(g,s){
+    const K=YARD3D.guy,P=Yard3D.parts(g),peg=P.find(p=>p.part.endsWith('p')),top=P.at(-1);if(!peg||top===peg)return;
+    const d=[top.x-peg.x,top.y-peg.y],l=Math.hypot(...d)||1,u=[d[0]/l,d[1]/l],L=l+Math.max(top.a,top.b),z=this.h(peg.z0),H=this.h(peg.z0+s.z)-z;
+    const E=[peg.x+u[0]*L,peg.y+u[1]*L],out=Math.max(L,H*K.out),G=K.peg,tie=[out+G.lean*G.tie,0,G.h*G.tie],n=Math.hypot(tie[0],H-tie[2]);
+    this.point=(x,y,w)=>[E[0]-u[0]*x-u[1]*y,E[1]-u[1]*x+u[0]*y,z+w];
+    this.tube([[0,0,H],[tie[0]/2,0,(H+tie[2])/2-n*K.sag],tie],[K.r,K.r,K.r],'rope',K.sides,0,null);
+    this.tube([[out,0,-.1],[out+G.lean,0,G.h]],G.r,peg.mat,K.sides)
   }
   // The head of a ridge's end post: a horn where it is bone, else a turned knob.
   finialOf(g,s){
