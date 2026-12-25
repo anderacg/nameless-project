@@ -173,7 +173,7 @@ const WORLD3D={
   // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
   // fine px a game px at any zoom, a px of the picture a px of the sheets (World3D scale; scaled up as squares: style.css canvas)
   res:{full:1,half:.5,pixel:0},
-  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,water:true,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:256},{scale:.5,lamps:6,stop:0,men:0,water:false}]},
+  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,water:true,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:384},{scale:.5,lamps:6,stop:0,men:0,water:false}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none; and none with the setting off
   // (Settings → Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings"; World3D
   // shadows). The sun's and the moon's (View3D
@@ -206,8 +206,13 @@ const WORLD3D={
   // (the owner, 2026-12-16, of what was still left: "Fix all not done") men.map: the people's own shadows from the sun and the
   // moon are a map of their own, drawn every frame (View3D men: the movers' cards alone, turned to the sun, one draw call): what
   // the land, the flat sheet and the models read with the sun's, so a man's shadow falls on a slope, over an edge onto the ground
-  // below, up a wall it meets, and from a wall's top (a sentry's). Its side the pace's (men px), over box of the view and pad px;
+  // below, up a wall it meets, and from a wall's top (a sentry's). Its side the pace's (men px), over what the view sees (fit: menBox) and pad px,
+  // box of the view's long side at most;
   // on false, or the pace's last step: the flat ones laid at the foot, as before. A lamp's are still laid flat (castMat)
+  // men.foot0: the dark under your hero's own feet (hero3d.js), there whatever the light: with the sun at your back his shadow lies
+  // behind him, and in a wood, at dawn and at dusk he throws none (the owner, 2026-12-25: "Why player heroes still have no
+  // shadow?"). r: its reach along and across him, figure px, ride in the saddle; k the light left at its middle, clear at its rim;
+  // up px over the ground; high: gone by this many px off it
   // men.deep: the share of the sky's light a man's shadow takes too ("Fix all still not right": on lit ground it was a quarter
   // darker and hard to see on grass; no small thing's shadow is as soft as a house's)
   // (the owner, 2026-12-16: "Shadow flickering when zoom out") a map's px are squares of the ground, east and south, whatever the
@@ -218,7 +223,7 @@ const WORLD3D={
   // move slack), square and laid where it falls, not a square 1.4 times the screen's long side about its middle (the owner,
   // 2026-12-20: "Shall we enhance and optimize them?": a sixth of the map's px fell on the screen, and a phone's 512 lost thin
   // shadows); kept while what the view sees stays in it, a step of grow larger at most. on false: as before
-  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:40}},fit:{on:true,lo:24,hi:64,pad:16}},
+  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},foot0:{r:[9,7.5],ride:[14,7],k:.12,up:.4,high:14}},fit:{on:true,lo:24,hi:64,pad:16}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -370,8 +375,8 @@ const stopsAsLand=m=>{if(m.layers)m.layers.enable(WORLD3D.light.stop.land);retur
    (zx, zy, zz: a unit, toward the light, l px off); what stands over yr lies where its shadow falls on it; its depth down the
    way, as a camera's standing l off. Round the point (fx, fy, fz): yr its height by whole steps of level, its middle on whole px,
    so no edge crawls as the view moves or jumps as the light turns. mid: its middle; rows: the world to its own (a Matrix4's set).
-   Pure) */
-function groundMap(fx,fy,fz,zx,zy,zz,tx,l,level){const yr=Math.round(fy/level)*level,up=Math.max(zy,.05),kx=zx/up,kz=zz/up,u=Math.round(fx/tx)*tx,v=Math.round(fz/tx)*tx;
+   tz: how far down one lies, where that is not as across (the people's map, laid as the view is long: View3D men). Pure) */
+function groundMap(fx,fy,fz,zx,zy,zz,tx,l,level,tz=tx){const yr=Math.round(fy/level)*level,up=Math.max(zy,.05),kx=zx/up,kz=zz/up,u=Math.round(fx/tx)*tx,v=Math.round(fz/tz)*tz;
   return{mid:[u,yr,v],rows:[1,-kx,0,yr*kx-u,0,kz,-1,v-yr*kz,zx,zy,zz,-(u*zx+yr*zy+v*zz)-l,0,0,0,1]}}
 // (what a camera sees of the ground as the sun's map lays it (groundMap: k, a px up's lean; yr, its height): the screen's corners on
 //  the ground from lo px under the view's middle (fy) to hi px over it, laid; [x0, z0, x1, z1], null none)
@@ -575,8 +580,8 @@ class View3D{
     const sc=sh.camera;Object.assign(sc,{left:-r,right:r,top:r,bottom:-r,near:l-r-S.deep,far:l+r+S.deep});sc.position.copy(sun.position);sc.lookAt(sun.target.position);View3D.lay(sc,G);
     sh.normalBias=S.out*tx;sh.autoUpdate=!S.keep;sh.needsUpdate=true;sun.userData.kept=S.keep?{x:o.fx,y:o.fy,z:o.fz,r,n,W:[zx,zy,zz],t:now,tx,u:cx,v:cz}:null;return true}
   // (how long a px of a man's height lies as his shadow, under a light zy up and hw along (a unit): men.tall of what it truly
-  //  throws, men.long at most)
-  static manLong(zy,hw){const M=WORLD3D.shade.men;return Math.min(M.long,M.tall*hw/Math.max(zy,.01))}
+  //  throws, men.long at most and men.short at least: at midday it hid behind his own legs)
+  static manLong(zy,hw){const M=WORLD3D.shade.men;return Math.max(M.short,Math.min(M.long,M.tall*hw/Math.max(zy,.01)))}
   // (a map's camera, stood and turned, made to see as groundMap says: three draws and reads a map by its camera's own two matrices)
   static lay(cam,G){const M=View3D.M4||(View3D.M4=new THREE.Matrix4());cam.updateMatrixWorld(true);cam.updateProjectionMatrix();cam.projectionMatrix.multiply(M.set(...G.rows)).multiply(cam.matrixWorld);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   // (the fixed sun's: how much of the light on level ground is the sky's own, what is left out of the sun)
@@ -621,18 +626,24 @@ class View3D{
       L=sheet?.models?sheet.models.filter(m=>m.stands()):[],flat=v=>{for(const m of L)m.flat(v||U.lampN.value>0)};
     if(!n||!o||!c&&!L.length){U.menOn.value=0;U.menMap.value=farTex();flat(true);return false}flat(false);
     const K=this.menK||(this.menK=View3D.menKit()),r=this.r,W=sun.userData.way||WORLD3D.light.way,l=Math.hypot(W[0],W[1],W[2]),zx=W[0]/l,zy=W[1]/l,zz=W[2]/l,hw=Math.hypot(zx,zz)||1,
-      R=grownTo(Math.max(vw,vh)/Z*M.box+M.pad,S.grow),G=groundMap(o.fx,o.fy,o.fz,zx,zy,zz,2*R/n,l,S.level),[cx,cy,cz]=G.mid,C=K.cam,e=cam.matrixWorld.elements,known=U.known&&r.capabilities.vertexTextures?1:0,mat=K.mats[known]||(K.mats[known]=View3D.menMat(!!known,this.flip,K.U0)),u=mat.uniforms;
+      R=grownTo(Math.max(vw,vh)/Z*M.box+M.pad,S.grow),[mx,Rx,mz,Rz]=View3D.menBox(cam,o,zx,zy,zz,R),G=groundMap(mx,o.fy,mz,zx,zy,zz,2*Rx/n,l,S.level,2*Rz/n),[cx,cy,cz]=G.mid,C=K.cam,e=cam.matrixWorld.elements,known=U.known&&r.capabilities.vertexTextures?1:0,mat=K.mats[known]||(K.mats[known]=View3D.menMat(!!known,this.flip,K.U0)),u=mat.uniforms;
     let ax=zz/hw,az=-zx/hw;if(ax*e[0]+az*e[2]<0){ax=-ax;az=-az}
     // (not drawn again while nothing in it has changed: the cards where they stand, their pictures and fades, the sheet, the sun,
     //  the map's place and side (the owner, 2026-12-20: "Shall we enhance and optimize them?": it was drawn every frame); on a
     //  phone's steps (the pace past its first) at most every other frame)
-    let sig=View3D.menSig(c?sheet:0,n,R,cx,cy,cz,ax,az,zy,hw,known?U.known.value:null);for(const m of L)sig=sig*1.0007+m.sig;
+    let sig=View3D.menSig(c?sheet:0,n,Rx,Rz,cx,cy,cz,ax,az,zy,hw,known?U.known.value:null);for(const m of L)sig=sig*1.0007+m.sig;
     if(K.U===U&&K.rt.width===n&&(sig===K.sig||World3D.pace.lv>0&&K.fresh)){K.fresh=false;U.menMap.value=K.rt.texture;U.menOn.value=1;return true}
     K.sig=sig;K.U=U;K.fresh=true;
-    if(K.rt.width!==n)K.rt.setSize(n,n);Object.assign(C,{left:-R,right:R,top:R,bottom:-R,near:l-R-S.deep,far:l+R+S.deep});C.position.set(cx+W[0],cy+W[1],cz+W[2]);C.lookAt(cx,cy,cz);View3D.lay(C,G);
+    if(K.rt.width!==n)K.rt.setSize(n,n);Object.assign(C,{left:-Rx,right:Rx,top:Rz,bottom:-Rz,near:l-R-S.deep,far:l+R+S.deep});C.position.set(cx+W[0],cy+W[1],cz+W[2]);C.lookAt(cx,cy,cz);View3D.lay(C,G);
     if(c)u.map.value=sheet.tex;u.menA.value.set(ax,az);u.tall.value=View3D.manLong(zy,hw)*Math.max(zy,.01)/hw;if(known){u.known.value=U.known.value;u.knownR.value=U.knownR.value}K.mesh.visible=!!c;if(c)K.mesh.geometry=c.geometry;K.mesh.material=mat;for(const m of L)K.scene.add(m.shade(K.U0,!!known));const al=r.getClearAlpha();r.getClearColor(K.col);
     try{r.setRenderTarget(K.rt);r.setClearColor(0xffffff,1);r.render(K.scene,C)}finally{K.scene.clear();K.scene.add(K.mesh);r.setRenderTarget(null);r.setClearColor(K.col,al);r.info.render.frame++}
     U.menM.value.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(C.projectionMatrix).multiply(C.matrixWorldInverse);U.menMap.value=K.rt.texture;U.menOn.value=1;return true}
+  // (where the people's map lies on the ground: what the view sees of it (sunNeed) and men.map.pad round it, as far across and as
+  //  far down as each needs, R at most: [its middle x, its reach across, its middle z, its reach down]. It was a square as wide as
+  //  the view is long: on an upright phone a px of it was a px of the ground across, 2 on the pace's steps, and a man's shadow a
+  //  block or two beside him (the owner, 2026-12-25: "Why player heroes still have no shadow?"))
+  static menBox(cam,o,zx,zy,zz,R){const S=WORLD3D.shade,F=S.fit,M=S.men.map,up=Math.max(zy,.05),q=M.fit&&cam?sunNeed(cam,o.fy,Math.round(o.fy/S.level)*S.level,zx/up,zz/up,F.lo,F.hi):null;
+    const side=(a,b,f)=>{const r=grownTo((b-a)/2+M.pad,S.grow);return r<R?[(a+b)/2,r]:[f,R]};return q?[...side(q[0],q[2],o.fx),...side(q[1],q[3],o.fz)]:[o.fx,R,o.fz,R]}
   // (what the people's map shows, in one number: each card's anchor, its picture's corner and its fade, the sheet's version, and
   //  the map's own place, side and the sun's way)
   static menSig(sheet,...a){const q=sheet.q|0,an=sheet.an?.array,uv=sheet.uv?.array,fd=sheet.fade?.array,tex=sheet.tex;let h=q*7919+(tex?.version|0)*104729;
