@@ -1400,7 +1400,9 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  e60af7e0, with the marker before the door, gives both as before)
 // (re-recorded 2026-12-24, on purpose: the owner, "Can you redesign the elves buildings?" (doc/BUILDINGS_DESIGN.md 2.6): the elves'
 //  buildings in the painted world. The look alone: W5 4adec7a5 to 442cd060; W1 to W4, W6 to W8 and B2 held)
-const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'442cd060',W6:'eb2901e0',W7:'37bbf0a0',W8:'47ed9868',B2:'9d067f71'};
+// (re-recorded 2026-12-25, on purpose: the owner, "Yes add it", to clipped hedges round some human gardens (gfx/structures.js
+//  LOT_DRESS.clip). The look alone: W6 eb2901e0 to 57357991; W1 to W5, W7, W8 and B2 held; with clip 0 it is eb2901e0 again)
+const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'442cd060',W6:'57357991',W7:'37bbf0a0',W8:'47ed9868',B2:'9d067f71'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

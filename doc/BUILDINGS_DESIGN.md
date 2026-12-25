@@ -180,7 +180,7 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
 - **In the model:** a cottage's or townhouse's side away from its door a garden plot (`garden`) or, in a town, a shop's goods; a
   yard's fence now and then a hedge of bushes. Free, so dropped where the cell has no room (most 32 px houses fill theirs).
 - **On the map** (`structures.js` `lotDress`, drawn with the land under the buildings by `drawLotGround`): beside each built house
-  in free tiles (no lot, no road nor its band, open land, not the frost): a garden plot in a rail fence (the pastures' colours) or a
+  in free tiles (no lot, no road nor its band, open land, not the frost): a garden plot in a rail fence (the pastures' colours; about a third in a clipped hedge, open to the front, none in the desert, 2026-12-24) or a
   clipped hedge, by its side (two tiles), behind it (its width) or before it clear of its door (`m.door`); else a bench and a tub of
   flowers by its front. Beside each shop (`INNER`) its barrels, crates and sacks, by its side or before it. A tile once given is
   never given again. Only for a culture whose look has `detail`. Its pictures are kept for the holding until its built lots change;
