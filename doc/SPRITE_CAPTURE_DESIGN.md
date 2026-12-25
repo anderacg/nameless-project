@@ -1,6 +1,6 @@
 # 2D pictures captured from the 3D models: design
 
-Status: **waves 1, 2 and 5 built, off as shipped** (people and beasts 2026-12-23; buildings and trees 2026-12-24, §7). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. **People redone 2026-12-24** (the owner: "Fix people"; §5 "People made stouter"). Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
+Status: **portraits built and on as shipped** (2026-12-25, §7 "Portraits"). **Waves 1, 2 and 5 built, off as shipped** (people and beasts 2026-12-23; buildings and trees 2026-12-24, §7). The capture core and the figures (marchers, mounts, men and beasts in a fight) work and are tested; the switch `SPRITE_BAKE.on` is `false`. **People redone 2026-12-24** (the owner: "Fix people"; §5 "People made stouter"). Add `?bake=1` to the page's address to see it for one visit. "Whether it is on" below says why and what would turn it on.
 
 The owner, 2026-12-23: "For 2d, why dont we just capture 3d models and turn into 2d?" and "we can just use everything in 3d and captured in 2d".
 
@@ -107,6 +107,20 @@ Measured in headless Chromium with software graphics on 4 cores, where the whole
 - **Cost** (this container, no graphics chip): a village 62 pictures, .24 MB, 1 to 3 ms each. A building's model is made in steps, most under 12 ms; a city's great hall has one first step of 40 ms or so, once.
 - **Still painted:** town walls and towers, sites (camps, ruins, outposts), a building going up, bushes, stumps and boulders, the far zoomed-out map, and a battle's woods seen from far off.
 
+### Portraits (built 2026-12-25, on as shipped; the owner: "Please use 3d model for faces or portrait (if any) for now. Use for all things")
+
+`gfx/busts.js` (`BUSTS`, `BustModel`, `Bust`, `Busts`). Every face the game shows is a picture taken of the model the map shows for that person or beast. This is on in the 2D view and the 3D view, whatever `SPRITE_BAKE.on` says: it has its own switch, `BUSTS.on` (`?busts=0` or `?busts=1` for one visit). Off, every picture is the one it was before (a painting, the portrait engine's face, a sprite).
+
+- **One entry.** `Busts.pic(look, old)` gives an `<img>`'s address. `look` is the look the map's figure is built from, or its sprite. `old()` is the picture as it was, given back when the switch is off, when the thing has no model, and when the renderer cannot be made.
+- **The model.** `BustModel` builds the look's own rig (`Rig3D`, your hero's own cut, a beast's `beastRig`), stands it at ease off its mount, turns it a little and sets its corners where its joints hold them. It has two eyes, as the captures' small figures have (`BUSTS.eyes`). A person's frame runs from over the head or hat to under the shoulders. A beast's is its head; one with no head of its own, or a slime, is shown whole.
+- **The shot.** The captures' hidden renderer takes it (`SpriteBake.lens` makes the camera and its sheet alone; `BakeView#each` draws each picture in its own box of the sheet; `BakeView#read` reads it back). No second renderer, none a picture. In the 3D view this hidden renderer is made at the first portrait; nothing of the figures' is made with it.
+- **The size.** The picture is as large as its box on the screen needs: the box's width times the screen's px a page px (3 at most), in three sizes (64, 128, 256 px). It is drawn twice as large and brought down. A box that shows it larger later asks for a larger one, once.
+- **The wait.** Till a picture is made, its blank stands in the box (a `blob:` address of its own). The page's `<img>`s are looked over and given the picture when it is made. Both are square, so no box moves.
+- **Kept.** By look, 240 pictures and 12 MB at most. The longest unseen go first; what is on the page goes last. A dropped picture that a kept page still names is begun again.
+- **No renderer.** No WebGL 2, no 3D library, or the renderer lost three times: every picture is the one it was before, on the page too.
+- **Cost** (this container, no graphics chip): 15 to 25 ms a picture, most of it building the model; one to three a frame, only while a frame has time. 5 to 50 KB each.
+- **Not a model's picture:** flags and devices, the smith's armour and weapon pictures, the New game page's paintings, a place's banner, the unit card's "View sprite".
+
 ### What is left
 
 Each is a new kind of job on the same core (§4).
@@ -135,4 +149,5 @@ Each is a new kind of job on the same core (§4).
 - `gfx/marchdraw.js` (`drawMarcherAt`, `drawMountAt`, `wadeDraw`, `drawWading`), `gfx/render.js` (`drawUnitAt`, `drawUnitBaked`, `drawDownBaked`), `main.js` (`paintIdle`).
 - `gfx/unit3d.js`: `UnitStore`'s rows can be given, `Units3D#torch` and `Units3D#wears` are methods of their own so the bake can change them. `gfx/world3d.js`: the library is fetched through `Lib3D`. The 3D view is unchanged.
 - `gfx/stillbake.js`: `STILL_BAKE`, `StillJob`, `Stills`, `STILL_GLSL`. Asked by `gfx/structures.js` (`drawLot`), `gfx/worldterrain.js` (`stillTree`), `gfx/render.js` (`drawProp`) and `gfx/sprites.js` (`drawObstacle`). `gfx/buildings3d.js`: `modelMeshSteps`, `facesMeshSteps` (the same meshes, a step at a time).
-- `prototype/tests/spritebake.js`: 30 checks. `prototype/tests/stillbake.js`: 19 checks.
+- `gfx/busts.js`: `BUSTS`, `BustModel`, `Bust`, `Busts`, `BUST_GLSL`. Asked by `ui/battlehud.js` (`portrait`, `hudPic`, `spritePic`, `critterPic`, `figurePic`, `hudLook`), `ui/characterportraits.js` (`lordPic`), `ui/bossbar.js`, `story/conversation.js` (`Speaker#pic`, `Speaker#fig`), `data/dialogue.js` (`TALK_FIG`). `gfx/spritebake.js`: `SpriteBake.lens`, `BakeView#each`, `BakeView#read`.
+- `prototype/tests/spritebake.js`: 30 checks. `prototype/tests/stillbake.js`: 19 checks. `prototype/tests/busts.js`: 41 checks.

@@ -1502,6 +1502,12 @@ img[src^="art/portrait/game/"]{image-rendering:auto;object-fit:cover;box-sizing:
 .lord-portrait{width:48px;height:48px;flex:none;object-fit:cover;image-rendering:pixelated;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--field)}
 .talk-pic[src^="art/portrait/game/"]{width:88px;height:88px}
 @media(max-height:500px){.talk-pic[src^="art/portrait/game/"]{width:52px;height:52px}.lord-portrait{width:40px;height:40px}}
+/* Portraits taken of the 3D models (gfx/busts.js; the page's only blob: images are theirs and their blanks'): a smooth picture
+   that fills its box, whatever the box says of a sprite; in a talk's head the size a painting had. The boxes keep their sizes. */
+img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
+:is(.fb-unit,.fb-figure,.fb-person,.fb-character-stage)>img[src^="blob:"]{filter:none}
+.talk-pic[src^="blob:"]{width:88px;height:88px}
+@media(max-height:500px){.talk-pic[src^="blob:"]{width:52px;height:52px}}
 /* questreward.js: a quest's reward, in the middle of the screen over whatever is open: a small window, a card a quest (its title,
    then its rewards in a row, each an icon over its amount and what it is) */
 .qrw{z-index:30}

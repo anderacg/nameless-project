@@ -57,24 +57,31 @@ function bhudRing(){const b=typeof document!=='undefined'&&document.getElementBy
 function keepFormUI(){const b=typeof document!=='undefined'&&document.getElementById('bKeep');if(!b)return;const on=keepFormOn();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))}
 // a unit's portrait: its painted one (a named face, or its kind's: data/unitportraits.js; the owner, 2026-10-29), else its
 // sprite, drawn once into a picture (cached by kind); hudPic, the battle's own cards: the sprite, as its soldiers look on the field
-const PORTRAITS={};
+const PORTRAITS={},PORTRAIT_LOOKS={};
+/* (the owner, 2026-12-25: "Please use 3d model for faces or portrait") while pictures are taken of the models (gfx/busts.js Busts:
+   BUSTS.on), every picture here is one of its figure's model: portrait, hudPic, a figure's (spritePic, figurePic). hudLook: the
+   look of a kind's figure, whose model that is: a character's (sprites.js CharFigure), a beast's own (beast3d.js beastLook), a
+   soldier's sprite's; null, a thing with no model: today's picture */
+const hudLook=(type,hero,v)=>hero||COMPS[type]?CharFigure.sprite(hero?P:type).who:ST[type]?.beast||wildKind(type)?beastLook(type,1,v):unitSprite(type,0,false,v||0).who||null;
 // (your hero's and a named companion's: their faces (ui/faces.js), while there are; else their figure, the one the map and the
 // battle draw (sprites.js CharFigure))
-function portrait(type,hero,v){if(!FACES.art)return (hero?NamedPortraits.hero(P):NamedPortraits.painted(type))||hudPic(type,hero,v);
+function portrait(type,hero,v){if(Busts.on())return Busts.pic(()=>hudLook(type,hero,v),()=>portrait(type,hero,v),!!hero);
+  if(!FACES.art)return (hero?NamedPortraits.hero(P):NamedPortraits.painted(type))||hudPic(type,hero,v);
   const f=typeof Faces!=='undefined'&&Faces.ok()?hero?Faces.yours():COMPS[type]?Faces.companion(type):Faces.unit(type,v):null;if(f)return Faces.pic(f);if(hero||COMPS[type])return CharFigure.pic(hero?P:type);return NamedPortraits.unit(type)||hudPic(type,hero,v)}
-function hudPic(type,hero,v){const fc=FACES.art&&!hero&&COMPS[type]&&typeof Faces!=='undefined'&&Faces.ok()?Faces.companion(type):null;if(fc)return Faces.pic(fc);if(hero||COMPS[type])return CharFigure.pic(hero?P:type);const art=FACES.art&&NamedPortraits.of(type);if(art)return art;return spritePic((hero?'hero:'+heroLookKey()+':':'')+type+(v?':'+v:''),()=>unitSprite(type,0,!!hero,v||0))}// (v: one of its looks; your hero's by what he wears now)
+function hudPic(type,hero,v){if(Busts.on())return Busts.pic(()=>hudLook(type,hero,v),()=>hudPic(type,hero,v),!!hero);const fc=FACES.art&&!hero&&COMPS[type]&&typeof Faces!=='undefined'&&Faces.ok()?Faces.companion(type):null;if(fc)return Faces.pic(fc);if(hero||COMPS[type])return CharFigure.pic(hero?P:type);const art=FACES.art&&NamedPortraits.of(type);if(art)return art;return spritePic((hero?'hero:'+heroLookKey()+':':'')+type+(v?':'+v:''),()=>unitSprite(type,0,!!hero,v||0))}// (v: one of its looks; your hero's by what he wears now)
 // (your hero's look in a picture's key: his race and gear, so one who takes up a weapon or armour is drawn anew)
 const heroLookKey=()=>[typeof Faces!=='undefined'?Faces.lookKey(true,'hero'):'',P.race,P.gender,P.gear?.weapon,P.gear?.offhand,P.gear?.body,P.gear?.head,P.gear?.mount,P.gear?.cape].join('/')
 // any figure's picture the same way (mk: its sprite cell): a worker at his trade (workerPic), a townsperson (personPic: the
 // smith, the innkeeper, a merchant…)
-function spritePic(k,mk){if(!PORTRAITS[k]){try{PORTRAITS[k]=figCrop(mk())}catch(e){PORTRAITS[k]=''}}return PORTRAITS[k]}
+function spritePic(k,mk,own){if(Busts.on())return Busts.pic(()=>k in PORTRAIT_LOOKS?PORTRAIT_LOOKS[k]:(PORTRAIT_LOOKS[k]=mk().who||null),()=>spritePic(k,mk),own);
+  if(!PORTRAITS[k]){try{PORTRAITS[k]=figCrop(mk())}catch(e){PORTRAITS[k]=''}}return PORTRAITS[k]}
 // (the figure itself, cropped from its cell: feet at the bottom, centred)
 function figCrop(sp){const n=sp.width,S=Math.min(n,Math.max(sp.cw||n,(sp.ch||n)+3));return mkc(S,S,g=>g.drawImage(sp,(n-S)>>1,n-S,S,S,0,0,S,S)).toDataURL()}
-// (a figure as a picture, kept with that very figure: a character's (sprites.js CharFigure.pic))
+// (a figure as a picture, kept with that very figure: a character's (sprites.js CharFigure.pic; own: your hero's)
 const FIGURE_PICS=new WeakMap();
-function figurePic(sp){let u=FIGURE_PICS.get(sp);if(u==null){try{u=figCrop(sp)}catch(e){u=''}FIGURE_PICS.set(sp,u)}return u}
+function figurePic(sp,own){if(Busts.on())return Busts.pic(sp.who,()=>figurePic(sp),own);let u=FIGURE_PICS.get(sp);if(u==null){try{u=figCrop(sp)}catch(e){u=''}FIGURE_PICS.set(sp,u)}return u}
 const workerPic=(job,race,v)=>spritePic('wk:'+job+':'+race+':'+(v??1),()=>figWorker(job,race,v??1,0));// (the map's worker as the battle's figure, as the townsfolk's: the old small one gone, the owner, 2026-12-04)
-const critterPic=id=>spritePic('cr:'+id,()=>critterSprite(id));// an animal (critters.js)
+const critterPic=id=>Busts.pic(()=>{const k=wildKindOf(id);return k&&beastLook(k,1,0)},()=>spritePic('cr:'+id,()=>critterSprite(id)));// an animal (critters.js): its model's picture, as the map's (beast3d.js critterModel)
 const personPic=(look,race,v)=>spritePic('ps:'+look+':'+race+':'+(v||0),()=>personSprite(look,race,v||0,0));
 // the kind most of a group is (its card's picture and its numbers)
 function repOf(m){const c={};for(const u of m)c[u.type]=(c[u.type]||0)+1;let best=null;for(const k in c)if(!best||c[k]>c[best])best=k;return best}

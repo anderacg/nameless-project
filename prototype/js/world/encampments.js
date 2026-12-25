@@ -443,6 +443,9 @@ class CampFolk{
   // (people.js folkLook); sitting or kneeling at the fire: his legs drawn short under him (ENCAMP.folk.sit: his figure's sit[0] rows
   //  of legs in sit[1], his body as much lower; they were cut off flat: "and got cut off"); a child smaller; the players bob to
   //  their tune)
+  static figure(s,p,pose){const race=s.folkRace;return p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personAt(p.R.look,race,p.v+p.i,pose,p.tool,p.load)}
+  // (that figure standing, as its camp's weather dresses him: his portrait's, data/dialogue.js TALK_FIG)
+  static fig(p){const s=p.site;return dressedIn(dressClimAt(s.x,s.y),()=>this.figure(s,p,0))}
   static draw(s,ents,cam,V){const C=this.of.get(s);if(!C)return;const cl=dressClimAt(s.x,s.y),S=yourSight(V),k0=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,race=s.folkRace,now=performance.now()/1000;
     // (its animals as the herds are drawn (critters.js, gfx/sprites.js critterArt): their battle figure at the marchers' scale)
     // (each, man and beast, through its coming into your sight and going, a man into his tent and out of it: marchdraw.js SeenFade)
@@ -452,7 +455,7 @@ class CampFolk{
       // (at a chore or his own work, standing where it is done: chopping or hammering (a blow's three frames, ENCAMP.chores.beat a
       //  second), kneeling; a tool in his hand, a load on his back (gfx/people.js personAt); a soldier's own figure bears none)
       ents.push({x:p.x,y:p.y,f:SeenFade.wrap(fade,()=>dressedIn(cl,()=>{const act=!p.moving&&Math.hypot(p.tx-p.x,p.ty-p.y)<=1.5?p.act:null,blow=p.R.unit?0:act==='chop'?ATK_BASE.overhead:act==='work'?ATK_BASE.swing:0,
-        pose=p.moving?2+footFrame(p.walked,p.v):blow?blow+Math.floor(now*ENCAMP.chores.beat+p.i*.37)%3:0,sp=p.R.unit?unitSprite(RACES[race][p.R.unit],0,false,p.v,pose,false,false,s.TR.col):personAt(p.R.look,race,p.v+p.i,pose,p.tool,p.load),
+        pose=p.moving?2+footFrame(p.walked,p.v):blow?blow+Math.floor(now*ENCAMP.chores.beat+p.i*.37)%3:0,sp=this.figure(s,p,pose),
         k=k0*(p.R.child?.72:1),low=!p.moving&&(p.kneel||act==='kneel'||p.mode==='seat'&&!p.R.watch&&!p.play),[L,l]=ENCAMP.folk.sit,bob=p.play&&!p.moving&&Math.floor(now*3+p.i)%2?1:0,sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y),W2=sp.width,H=sp.height;
         // (placed to a part of a px as a marching man is, render.js subT: a camp's people walked a whole map px at a time)
         // (standing in water: wading as the map's folk do, no shadow, people.js drawFig; one sitting or kneeling never there)

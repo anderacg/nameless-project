@@ -36,6 +36,8 @@ class GuardFigure extends WorldObject{
   meet(){GuardTalk.meet(this)}
   name(){const r=(this.t.races||[])[0],N=FOLK_NAMES[r]||FOLK_NAMES.human;return N[(this.m.id>>>3)%N.length]}
   tip(){return '<b>'+htmlText(ST[this.m.type]?.n||'Guard')+'</b><small>'+GuardTalk.post(this)+'</small><span class="act">Click: talk'+(GuardTalk.threat(this.t)?', help defend':'')+'</span>'}
+  // (him as he is drawn, standing: a watch's man (wallwatch.js draw), the barracks' sentry (gfx/barracks3d.js): his portrait's)
+  sprite(){const m=this.m,t=this.t;return m.w?.o?marchSprite(m,m.w.o,0):m.key==='barracks'?figFollower(facCol(t),2,t.races[0],false,0):null}
   // (each man's one figure, kept while he is; all those out now: the watches near you)
   static of=new WeakMap();
   static fig(m,t){let f=this.of.get(m);if(!f||f.t!==t)this.of.set(m,f=new GuardFigure(m,t));return f}
@@ -70,7 +72,7 @@ class GuardTalk{
     if(c&&!hostile)R.push({act:'gd-pay',label:'Pay '+c.fine+' gold',why:P.gold<c.fine?'Not enough gold':''});
     if(this.foes(t))R.push({act:'gd-attack',label:this.attackSay(t,L.length)});
     const line=this.say(own?'mine':hostile?'hostile':c?'crime':T?T.k:'quiet',t,T),cr=c&&!hostile?' You owe '+c.fine+' gold.':'';
-    new Conversation(new PieceSpeaker({role:'guard',t,key:'guard:'+t.name,name:f.name(),sub:this.post(f),
+    new Conversation(new PieceSpeaker({role:'guard',t,key:'guard:'+t.name,name:f.name(),sub:this.post(f),fig:()=>f.sprite(),
       facts:'<p class="muted">'+(f.up()?'He calls down from the wall. ':'')+L.length+' guard'+(L.length>1?'s':'')+' at his post'+(fc?', of the <span style="color:'+fc.col+'">'+fc.n+'</span>':'')+' (power '+rating(L)+' vs your '+partyPower()+').'+cr+'</p>',replies:R}))
       .say(line).show({close:['dlg-close',null,'Leave']})}
   // (whether you may turn on t's guards (not your own, nor your realm's), and the choice's words)
