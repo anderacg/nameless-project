@@ -123,6 +123,14 @@ The owner: "Can you redesign the 3d building to have a proper structures and por
   - **Framed walls** have corner posts standing out (`post`).
   - **Roofs:** a gable or hip roof has a ridge cap of its own material, a pole on thatch and hide (`ridge`).
   - **Chimneys** are 0.72 as wide about their own middle, with a cap (`chimney`).
+- **`Cloth3D`** (`gfx/cloth3d.js`, numbers in `CLOTH3D`; 2026-12-25, the owner: "Also make fabric strucutures or material actually look like fabric.") goes over the faces last, after `Build3D`, and hangs the ones whose texture is cloth (`kinds`: canvas, awning, hide, linen). Built; suite `cloth3d`.
+  - **Slope** (`slope`): a roof face of four corners sags into itself between its eave and its ridge, in rows (`roof.rows`) and in columns at its seams (`roof.every` texels) and between two, less along a seam (`roof.seam`). Its depth is a share of its run (`roof.sag`), `roof.most` map px at most.
+  - **Panel** (`panel`): a roof face of three corners sags between its two ribs (`roof.rib`). A cone's narrow panel (`roof.cone`) sags along its ribs too, each by its rib's own way down (`under`), so the two panels that share a rib agree and the cone stays closed.
+  - **Folds** (`folds`): a wall of four corners is fast along its head and at its corners, and folds out and in by turns, deeper down to its hem (`wall`).
+  - **Valance** (`valance`): a wall too short to fold that hangs in the air (`dag.high`) is cut in teeth, a whole tooth at each end (`dag`).
+  - **Texels** (`soften`, from `Build3D.relief`): each is softened by its neighbours along the face and woven (`weave`), and a cloth face gets no joint relief. An awning's stripes stay sharp (`sharp`).
+  - A point moves only square to its face (a cone's rib aside), so each piece keeps its face's texels, and it stays fast along the edges it shares. Round faces, gables and hems are not hung; their texels are softened all the same.
+  - Not hung: the market day's stalls (`gfx/market3d.js`, already shaped), wagon tilts, sails and flags, which are not the engine's models.
 - **Textures** (`Build3D.relief`, on the building's sheet as it is made, `facesMesh` `dress`). A texel under a joint is lit and one over it shaded, so stone, brick, plank and tile courses read as raised. A wall is darker at its foot and under its eaves, an opening under its head. Glass is left as painted, so windows still light at night.
 - **Light** (`Build3D.lit`, on the material after `View3D#veiled`; one program for all buildings):
   - what faces up takes a little more light and what faces down less (the sky);

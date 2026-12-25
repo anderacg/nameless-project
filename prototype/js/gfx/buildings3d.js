@@ -305,7 +305,8 @@ function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.p
   // (its spires as high as they are to stand: lofty)
   // (its living trees apart: gfx/crowns3d.js; painted as the plan has them under V.dress)
   const [own,trees,bushes]=V.dress?[detail.faces(m,faces),[],[]]:Crowns3D.part(detail.faces(m,faces));
-  const laid=Build3D.faces(m,Yard3D.faces(m,own,z=>up(z*q)/q),z=>up(z*q)/q),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
+  // (its cloth hung last: gfx/cloth3d.js)
+  const laid=Cloth3D.faces(m,Build3D.faces(m,Yard3D.faces(m,own,z=>up(z*q)/q),z=>up(z*q)/q)),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
   mesh.userData.hearths=Build3D.hearthsOf(laid,at);// (its fires' beds: gfx/hearths.js burn)
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   if(trees.length||bushes.length)Crowns3D.stand(mesh,Crowns3D.mesh(V,U,trees,bushes,at,!!m.snow));
