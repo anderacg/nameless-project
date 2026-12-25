@@ -41,21 +41,23 @@ function lvBox(){const el=$('#lgroup');if(!el)return;const n=typeof treePending=
    lower, and north again at its own pitch (gfx/world3d.js World3D.cam; the keys [ ] ; ' Home). A tap a step; held, after hold ms
    it goes on at rate rad a second, frame by frame, so a slow frame turns it as far. On the map, in a walked town and in a fight while
    they are drawn in 3D (World3D.turns); the messages over it. In a fight (the owner, 2026-12-21: a quieter phone fight) they
-   fold behind one Camera button, opened for that fight alone (fold)
+   fold behind one Camera button, opened for that fight alone (fold), and All shows everyone who fights (battle/camera.js camReset)
    (style.css, ink-hud.css .viewpad) */
 const VIEW_PAD={hold:300,rate:.8,keys:[['left','Turn','Turn the map anticlockwise (['],['right','Turn','Turn the map clockwise (])'],['up','Higher','See it from higher (\')'],
-  ['down','Lower','See it from lower (;)'],['north','North','Face north, at the highest tilt (Home)']],
+  ['down','Lower','See it from lower (;)'],['north','North','Face north, at the highest tilt (Home)'],['whole','All','Show everyone in the fight (Home)']],
   fold:['Camera','Hide','Show or hide the camera buttons'],
   art:{left:'<path d="M17.4 8.5A7 7 0 1 0 17.4 17.5" /><path d="M12.5 18.6 17.4 17.5 17.1 22.5" />',right:'<path d="M6.6 8.5A7 7 0 1 1 6.6 17.5" /><path d="M11.5 18.6 6.6 17.5 6.9 22.5" />',
     up:'<path d="M5 15.5 12 8.5l7 7" />',down:'<path d="M5 8.5 12 15.5l7-7" />',north:'<path d="M12 2.5 15.5 10h-7Z" fill="currentColor" /><path d="M8.5 21V13l7 8v-8" />',
+    whole:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" fill="currentColor" />',
     fold:'<path d="M3.5 8.5h3.5l2-3h6l2 3h3.5v10.5h-17Z" /><circle cx="12" cy="13.5" r="3.2" />'}};
 class ViewPad{
   constructor(el){this.el=el;this.on=null;this.held=null;this.folded=false;this.key=null;this.openFor=null;const A=VIEW_PAD.art,F=VIEW_PAD.fold;
     el.innerHTML='<button type="button" data-cam="fold" title="'+F[2]+'" aria-label="'+F[2]+'" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+A.fold+'</svg><span>'+F[0]+'</span></button>'+VIEW_PAD.keys.map(([k,n,t])=>'<button type="button" data-cam="'+k+'" title="'+t+'" aria-label="'+t.replace(/ \(.*\)$/,'')+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+A[k]+'</svg><span>'+n+'</span></button>').join('');
-    el.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-cam]');if(!b||e.button>0||b.dataset.cam==='fold')return;e.preventDefault();this.stop();const k=b.dataset.cam;World3D.cam(k);
-      if(k!=='north'){const H=this.held={k,t:performance.now()+VIEW_PAD.hold},go=now=>{if(this.held!==H)return;if(now>H.t){World3D.cam(k,VIEW_PAD.rate*Math.min(.25,(now-H.t)/1000),false);H.t=now}requestAnimationFrame(go)};requestAnimationFrame(go)}});
+    el.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-cam]');if(!b||e.button>0||b.dataset.cam==='fold')return;e.preventDefault();this.stop();const k=b.dataset.cam;this.act(k);
+      if(k!=='north'&&k!=='whole'){const H=this.held={k,t:performance.now()+VIEW_PAD.hold},go=now=>{if(this.held!==H)return;if(now>H.t){World3D.cam(k,VIEW_PAD.rate*Math.min(.25,(now-H.t)/1000),false);H.t=now}requestAnimationFrame(go)};requestAnimationFrame(go)}});
     for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>this.stop());
-    el.addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;if(b.dataset.cam==='fold'){this.openFor=this.folded?B:null;this.sync()}else if(!e.detail)World3D.cam(b.dataset.cam)})}// (Enter or Space on a focused button)
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;if(b.dataset.cam==='fold'){this.openFor=this.folded?B:null;this.sync()}else if(!e.detail)this.act(b.dataset.cam)})}// (Enter or Space on a focused button)
+  act(k){if(k==='whole')camReset();else World3D.cam(k)}
   stop(){if(this.held){this.held=null;World3D.snap()}}
   sync(){const on=!G.modal&&typeof World3D!=='undefined'&&World3D.turns();if(on!==this.on){this.on=on;this.el.hidden=!on;if(!on)this.stop()}
     // (folded in a fight till opened for it; the fold button only in a fight)

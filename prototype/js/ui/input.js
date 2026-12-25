@@ -206,15 +206,19 @@ const touchSpan=()=>{const [a,b]=[...TOUCH.pts.values()];return Math.max(1,Math.
 const touchOff=()=>{const [a,b]=[...TOUCH.pts.values()],r=cv.parentElement.getBoundingClientRect();return{x:(a.cx+b.cx)/2-r.left-r.width/2,y:(a.cy+b.cy)/2-r.top-r.height/2}};
 const touchMid=()=>{const [a,b]=[...TOUCH.pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}};
 const holdCardUp=()=>{const t=$('#tip');return!!t&&!t.hidden&&t.classList.contains('hold')};
+// the pinch begun, or begun again from where the fingers are now: the map's, or a fight's on it (MapCam's: map), or a field's
+// (hands: in the 3D view, what two fingers are at is not told yet: gfx/world3d.js World3D.hands)
+function touchPinch(){const T=TOUCH,map=G.mode==='world'||MapCam.live()&&!!B?.world,wait=World3D.hands()==='wait';
+  if(map){T.pinch={map,wait,d0:touchSpan()};MapCam.pinchStart(touchOff(),T.pinch.d0)}else{const m=touchMid();T.pinch={wait,d0:m.d,z0:B.cam?B.cam.z:1,w:toField(m)}}}
 // the press under way (TOUCH.lp) dropped: its box or line gone, nothing sent
 function touchDrop(){const l=TOUCH.lp;if(!l)return;clearTimeout(l.timer);TOUCH.lp=null;if(l.pan&&l.mode==='world')MapCam.release();if(l.mode==='battle'&&B&&B===l.B){if(l.box)B.box=null;if(l.armed)B.rdrag=null}}
 function touchDown(e,p){const T=TOUCH,id=e.pointerId;
   if(e.isPrimary&&T.pts.size){touchDrop();T.pts.clear();T.spent.clear();T.pinch=null}// (the first finger of a new touch: anything a lost lift left behind goes)
   if(G.mode==='world'){if(holdCardUp()){hideTip();touchDrop();T.pts.set(id,p);T.spent.add(id);return true}if(G.place||P.stay)return false;// (the card up: this tap only puts it away)
-    p.cx=e.clientX;p.cy=e.clientY;T.pts.set(id,p);if(T.pts.size>1){touchDrop();T.spent.add(id);if(T.pts.size===2){for(const k of T.pts.keys())T.spent.add(k);T.pinch={map:true,d0:touchSpan()};MapCam.pinchStart(touchOff(),T.pinch.d0)}return true}// (two fingers: a pinch, never a tap: zooms the map, touchMove)
+    p.cx=e.clientX;p.cy=e.clientY;T.pts.set(id,p);if(T.pts.size>1){touchDrop();T.spent.add(id);if(T.pts.size===2){for(const k of T.pts.keys())T.spent.add(k);touchPinch()}return true}// (two fingers: a pinch, never a tap: zooms the map, touchMove)
     {const w=MapCam.at(p);T.lp={id,mode:'world',cx:e.clientX,cy:e.clientY,wx:w.x,wy:w.y,t0:performance.now()}}touchTimer();return true}
-  if(G.mode!=='battle'||!B)return false;T.pts.set(id,p);
-  if(T.pts.size===2){touchDrop();for(const k of T.pts.keys())T.spent.add(k);const m=touchMid();T.pinch={d0:m.d,z0:B.cam?B.cam.z:1,w:toField(m)};return true}
+  if(G.mode!=='battle'||!B)return false;p.cx=e.clientX;p.cy=e.clientY;T.pts.set(id,p);
+  if(T.pts.size===2){touchDrop();for(const k of T.pts.keys())T.spent.add(k);touchPinch();return true}
   if(T.pts.size>2){T.spent.add(id);return true}
   {const mh=miniHit(p);if(mh){camCentre(mh.x,mh.y);T.spent.add(id);return true}}// (the small map: look there)
   const now=performance.now(),L=T.last,dbl=!!L&&L.B===B&&now-L.t<=T.dbl&&Math.hypot(e.clientX-L.cx,e.clientY-L.cy)<=T.near;T.last=null;
@@ -230,9 +234,12 @@ function touchTick(now){const l=TOUCH.lp;if(!l||l.armed||l.box||l.pan||l.off||no
   else{if(!(G.mode==='world'&&!G.modal&&ringOpen(l.cx,l.cy,l.wx,l.wy))){l.off=true;return false}l.armed=true}
   try{if(navigator.vibrate)navigator.vibrate(12)}catch(err){}return true}
 function touchMove(e,p){const T=TOUCH,pt=T.pts.get(e.pointerId);if(!pt)return;pt.x=p.x;pt.y=p.y;pt.cx=e.clientX;pt.cy=e.clientY;
+  // (two fingers in the 3D view: sliding up or down together they tilt it, and it neither pans nor zooms; else it does, from where they
+  //  were when that was clear)
+  if(T.pinch&&T.pts.size>=2){const h=World3D.hands();if(h==='wait'||h==='tilt'){T.pinch.wait=true;return}if(T.pinch.wait)touchPinch()}
   // (the map: its zoom follows the fingers, about their middle (world/worldcamera.js WorldCamera#pinchMove); the tests' fixed view: a
   //  step in or out each time the fingers are MAPZOOM.PINCH times as far apart, or as near, as at the last step)
-  if(T.pinch&&T.pinch.map){if(T.pts.size>=2&&G.mode==='world'&&!G.modal){const d=touchSpan(),r=d/T.pinch.d0;if(MapCam.live())MapCam.pinchMove(touchOff(),d);else if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){mapZoom(r>1?1:-1);T.pinch.d0=d}}return}
+  if(T.pinch&&T.pinch.map){if(T.pts.size>=2&&(G.mode==='world'&&!G.modal||G.mode==='battle'&&B?.world)){const d=touchSpan(),r=d/T.pinch.d0;if(MapCam.live())MapCam.pinchMove(touchOff(),d);else if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){mapZoom(r>1?1:-1);T.pinch.d0=d}}return}
   if(T.pinch){if(T.pts.size>=2&&B&&G.mode==='battle'){const m=touchMid();if(B.world){const r=m.d/T.pinch.d0;if(r>=MAPZOOM.PINCH||r<=1/MAPZOOM.PINCH){camZoom(r>1?1:-1);T.pinch.d0=m.d;T.pinch.z0=B.cam.z;T.pinch.w=toField(m)}else camPinch(T.pinch.w,T.pinch.z0,m.x,m.y)}else camPinch(T.pinch.w,T.pinch.z0*m.d/T.pinch.d0,m.x,m.y)}return}
   const l=T.lp;if(!l||l.id!==e.pointerId)return;
   if(l.pan&&l.mode==='world'){MapCam.pan(e.clientX-l.px,e.clientY-l.py);l.px=e.clientX;l.py=e.clientY;return}// (the map's view follows the finger)
@@ -298,8 +305,8 @@ function drawTouchHold(now=performance.now()){const l=TOUCH.lp;if(!l||G.mode!=='
     if(l.armed){ctx.fillStyle='rgba('+col+',.9)';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill()}
   }finally{ctx.restore()}return true;
 }
-// the wheel zooms the battle toward the cursor (camera.js); on the map a step a notch, one each MAPZOOM.WHEEL ms at most (core.js)
-cv.addEventListener('wheel',e=>{if(G.mode==='battle'&&B&&!G.modal){e.preventDefault();const p=toCanvas(e);camZoom(e.deltaY<0?1:-1,p.x,p.y)}
+// the wheel zooms the battle toward the cursor (camera.js camWheel); on the map a step a notch, one each MAPZOOM.WHEEL ms at most (core.js)
+cv.addEventListener('wheel',e=>{if(G.mode==='battle'&&B&&!G.modal){e.preventDefault();const p=toCanvas(e);camWheel(e.deltaY,e.ctrlKey,p.x,p.y)}
   else if(G.mode==='world'&&!G.modal&&e.deltaY){e.preventDefault();const now=performance.now(),r=cv.parentElement.getBoundingClientRect(),o={x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2};
     if(e.ctrlKey&&MapCam.live())MapCam.wheel(o,e.deltaY);// (a trackpad's pinch: the zoom follows it, about the pointer)
     else if(now-MAPZOOM.wt>=MAPZOOM.WHEEL){MAPZOOM.wt=now;MapCam.step(e.deltaY<0?1:-1,o)}}},{passive:false});

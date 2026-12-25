@@ -371,6 +371,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    W.state='ready';W.V=Object.assign(Object.create(t.View3D.prototype),{yaw:.35,pitch:.62,at:p=>p});W.keys();
    const used=!fire('pointerdown',60);fire('pointermove',80);fire('pointercancel',80);fire('pointermove',100);
    ok(used&&!orders&&Math.abs(W.V.yaw-.23)<1e-6,'middle drag rotates, cancels cleanly and sends no travel order');
+   // (two fingers: slid down together they tilt, and that is all they do; apart or twisted they zoom, pan and turn, and tilt nothing: the
+   //  owner, 2026-12-25: "Revisit zooming in battle and camera panning")
+   {const c=document.querySelector('canvas'),yaw=W.V.yaw,pitch=W.V.pitch,two=(type,L)=>{const T=L.map(([x,y],i)=>new Touch({identifier:i,target:c,clientX:x,clientY:y}));c.dispatchEvent(new TouchEvent(type,{touches:T,targetTouches:T,changedTouches:T,bubbles:true,cancelable:true}))};
+    two('touchstart',[[100,200],[200,200]]);const h0=W.hands();two('touchmove',[[100,170],[200,170]]);const h1=W.hands(),p1=W.V.pitch,y1=W.V.yaw;two('touchmove',[[100,170],[200,230]]);const y2=W.V.yaw;two('touchend',[]);
+    W.V.pitch=pitch;W.V.yaw=yaw;two('touchstart',[[100,200],[200,200]]);two('touchmove',[[90,180],[230,240]]);const h2=W.hands(),p2=W.V.pitch,y3=W.V.yaw;two('touchend',[]);
+    ok(h0==='wait'&&h1==='tilt'&&p1<pitch&&y1===yaw&&y2===yaw,'two fingers slid up together tilt the view and do not turn it');ok(h2==='move'&&p2===pitch&&y3!==yaw&&W.hands()==='','twisted apart they turn it and do not tilt it');W.V.pitch=pitch;W.V.yaw=yaw}
    const cam=new t.WorldCamera();cam.live=()=>true;cam.s=Math.max(4,t.MAPZOOM.far);cam.free=true;cam.cx=cam.cy=1000;
    const cos=Math.cos(W.V.yaw),sin=Math.sin(W.V.yaw),px=cam.px,deep=Math.tan(W.V.pitch);// (a row of the ground, px of the screen at this tilt)
    cam.pan(38,-14);
