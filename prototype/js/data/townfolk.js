@@ -12,7 +12,8 @@
    (from eve's) at the tavern if there is one (tavern: the share who go) or chatting outside, home between home's two (inside,
    unseen, through the night); still out at late, he slips in at once.
    idle: at a stop, a while (wait), then maybe to another spot of it (shift), a turn (turn), and facing whoever stands within
-   chat px. cost: a step's cost by the ground (roads cheapest: they keep to the streets and lanes).
+   chat px. cost: a step's cost by the ground (roads cheapest: they keep to the streets and lanes); foot: times as much on a tile
+   with something standing in it, a cart, a well, a garden (the one list: world/footgrid.js FootGrid.tile; dearer, never shut).
    work: each place of work, an estate's building by its key or a street's nook by its type (world/lots.js INNER,
    LOT_STREET.nooks): who works there (role), how many, and their look (gfx/people.js folkLook) or a peasant's trade (data/units.js
    peasantKind: the estates' workers' figures); at: their posts in turn (the first one's, the second's), by craft. craft (the owner,
@@ -25,7 +26,7 @@
    2026-12-05: "the box callout above town folks will happen only when that person dont have much things to interact") */
 const TOWNFOLK={on:true,knows:{work:.25,news:.3},near:520,forget:120,per:8,least:3,most:28,child:.15,folk:.3,gait:'stroll',haste:'hurry',kid:1.25,pad:3,square:{w:2,d:3},danger:110,searches:12,
   day:{wake:[.004,.04],work:[.05,.09],noon:[.19,.23],back:[.28,.32],eve:[.39,.44],home:[.47,.53],late:.6},noon:.55,tavern:.6,
-  idle:{wait:[1.5,5],shift:.35,turn:.4,chat:16},cost:{road:1,open:1.3,hill:1.8,forest:2.4,other:1.6},
+  idle:{wait:[1.5,5],shift:.35,turn:.4,chat:16},cost:{road:1,open:1.3,hill:1.8,forest:2.4,other:1.6,foot:8},
   work:{smithy:{role:'smith',n:2,look:'smith',at:['anvil','forge']},market:{role:'trader',n:3,look:'merchant'},workshop:{role:'artisan',n:2,look:'folk'},
     brewery:{role:'alewife',n:1,look:'innkeeper'},granary:{role:'granary keeper',n:1,look:'steward'},stall:{role:'stallholder',n:1,look:'merchant'},
     well:{role:'water carrier',n:1,look:'folk'},cart:{role:'carter',n:1,trade:'farmer'},barrels:{role:'cooper',n:1,trade:'farmer'},

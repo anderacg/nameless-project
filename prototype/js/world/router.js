@@ -487,6 +487,28 @@ function wayStraight(r,o,goal){let p=r.path;if(p.ferry!=null||r.legs[r.li-1].k==
 // to straight. Straightened, a walker setting off for a tile more than 1.5 tiles off, or moved since its last step (pushed off
 // its way: a fight, a shove), with the line there not clear finds its way again from where it is, once (WAYRE: the walker doing so)
 let WAYRE=null;
+// (a point of his way in something standing (the ways are found by tiles: one may cross a house), and he one who walks round what
+// stands (world/footgrid.js FootWalk), not within it himself: near, it is passed over as a tile shut is, and he makes for the next)
+const wayFoot=(o,x,y)=>FootGrid.at(x,y)!==0&&FootWalk.minds(o)&&!FootGrid.at(o.x,o.y);
+/* (where one barred by a thing on his way makes for round it: the point of his way FOOT_WALK.beyond px on along it from where he
+   stands, further on where that lies in a thing, so he comes back to his way just beyond the thing; his goal itself where his way
+   ends within that. Not his goal, a far place: it led a caravan off its road at a yard on it, toward the ground nearest a holding
+   a day away, and back by its way to the yard again for good (2026-12-25, tests/straightways.js: Normal s3, Moonmere to Skullrock
+   at Thornwick). Nor a point of his way's own: straightened, they lie far apart, and the next led a worker off his way over a
+   bank it went round (Normal s2). Kept while he is led: r.bp of which path, r.bx, r.by, r.bi the point of his way next after it,
+   -1 his goal. WAY_BEYOND: reused) */
+const WAY_BEYOND={x:0,y:0};
+function wayBeyond(o,r,goal){if(!FootWalk.minds(o))return goal;const p=r.path,n=p.length;
+  if(r.bp!==p||!FootWalk.led(o)){const D=FOOT_WALK.beyond,cs=FOOT_WALK.cell;let ax=o.x,ay=o.y,acc=0,bi=-2;
+    for(let i=r.pi;i<n&&bi===-2;i++){const [x,y]=wayCentre(p[i]),L=Math.hypot(x-ax,y-ay);
+      for(let s=Math.max(0,D-acc);s<=L;s+=cs){const u=L?s/L:0,bx=ax+(x-ax)*u,by=ay+(y-ay)*u;if(!FootGrid.at(bx,by)){r.bx=bx;r.by=by;bi=i;break}}
+      acc+=L;ax=x;ay=y}
+    if(bi===-2){if(n&&r.li<r.legs.length){bi=n-1;r.bx=ax;r.by=ay}else bi=-1}
+    r.bp=p;r.bi=bi}
+  if(r.bi<0)return goal;WAY_BEYOND.x=r.bx;WAY_BEYOND.y=r.by;return WAY_BEYOND}
+/* (led round a thing and done: on by his way from the point of it next after the one he made for (wayBeyond's), those before it
+   passed by; at his way's end, on to his goal) */
+function wayRejoin(o,r){r.led=false;const p=r.path;if(p&&p.ferry==null&&r.bp===p)r.pi=r.bi<0?p.length:Math.max(r.pi,r.bi)}
 // (is o on its way to (x, y) by a route of the router's, not yet done: world.js heroWay keeps to it)
 function wayRouted(o,x,y){const r=ROUTES.get(o);return !!r&&!!r.legs&&!r.done&&r.goal===Math.floor(y/TILE)*MW+Math.floor(x/TILE)}
 function wayTravel(o,goal,step){holdShut();
@@ -495,14 +517,15 @@ function wayTravel(o,goal,step){holdShut();
   // (fl: found for a swimmer or not, a climber or not, a flyer or not (map.js WAY_NOSWIM, WAY_CLIMB, WAY_FLY): a band that can swim no longer, its stamina
   // gone or its men changed, finds its way again, not on into the water of the way it had)
   const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal),fl=(WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0)|(WAY_FLY?4:0);let r=ROUTES.get(o);
+  if(r&&r.led&&!FootWalk.led(o))wayRejoin(o,r);
   if(!r||r.goal!==gt||r.rm!==rm||r.v!==WAYV||r.fl!==fl){r=wayTrip(o,goal);r.goal=gt;r.rm=rm;r.v=WAYV;r.fl=fl;r.li=0;r.path=null;ROUTES.set(o,r)}
   if(!r.legs)return goal.tw?straight():false;
   for(let n=0;n<64;n++){
     if(!r.path){if(r.li>=r.legs.length)return straight();r.path=wayLeg(r.legs[r.li++],o,goal);r.pi=0;r.pc=-1;if(!r.path){r.legs=null;return goal.tw?straight():false}if(WAY_SMOOTH.on)r.path=wayStraight(r,o,goal)}
     if(r.path.ferry!=null){const [x,y]=wayCentre(r.path.ferry),d=Math.hypot(x-o.x,y-o.y);if(d<3){r.path=null;continue}const s=Math.min(d,step);o.x+=(x-o.x)/d*s;o.y+=(y-o.y)/d*s;return true}
-    while(r.pi<r.path.length){const k=r.path[r.pi],[x,y]=wayCentre(k),d=Math.hypot(x-o.x,y-o.y);if(d<(WAY_SMOOTH.on?WAY_SMOOTH.at:3)||d<TILE*1.5&&!wayOpen(k)&&!rockOk(k)){r.pi++;continue}
+    while(r.pi<r.path.length){const k=r.path[r.pi],[x,y]=wayCentre(k),d=Math.hypot(x-o.x,y-o.y);if(d<(WAY_SMOOTH.on?WAY_SMOOTH.at:3)||d<TILE*1.5&&(!wayOpen(k)&&!rockOk(k)||wayFoot(o,x,y))){r.pi++;continue}
       if(WAY_SMOOTH.on&&(r.pc!==r.pi||o.x!==r.lx||o.y!==r.ly)){r.pc=r.pi;if(WAYRE!==o&&d>TILE*1.5&&wayOpen(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))&&!wayClear(o.x,o.y,x,y)){WAYRE=o;ROUTES.delete(o);try{return wayTravel(o,goal,step)}finally{WAYRE=null}}}
-      walk(o,x-o.x,y-o.y,Math.min(d,step));r.lx=o.x;r.ly=o.y;return true}
+      walk(o,x-o.x,y-o.y,Math.min(d,step),null,wayBeyond(o,r,goal));r.lx=o.x;r.ly=o.y;if(FootWalk.led(o))r.led=true;return true}
     r.path=null}
   return true}
 // (the days from a to b at WAY.pace, Router.days: within WAY.near tiles its tiles' costs, else the graph's;
