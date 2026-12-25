@@ -158,6 +158,16 @@ class CropModel3D extends LeafModel3D{
     const [w,h,l]=CROPS3D.furrow,P=[[-w/2,-.15],[-w*.24,h*.86],[0,h],[w*.24,h*.86],[w/2,-.15]],c=[0xb8b0a4,0xf4eee4,0xffffff,0xa89f94];
     for(let i=0;i<4;i++)this.face(c[i],[[-l/2-.04,P[i][1],P[i][0]],[l/2+.04,P[i][1],P[i][0]],[l/2+.04,P[i+1][1],P[i+1][0]],[-l/2-.04,P[i+1][1],P[i+1][0]]])
   }
+  // a piece of clipped hedge, 4 px along x: a loaf, its top lit, its leaves uneven; its ends meet the next piece's
+  hedge(){
+    const S=[[-1.25,-.3],[-1.5,1.5],[-1.3,3],[-.6,3.8],[.6,3.8],[1.3,3],[1.5,1.5],[1.25,-.3]],c=[0x2c5224,0x3a6a2a,0x4c8234,0x68a044],M=S.length-1;
+    const e=(i,j,s)=>(hs(i%5,j,s)-.5)*.36,at=(i,j)=>[-2.1+4.2*i/5,S[j][1]+(j&&j<M?e(i,j,41):0),S[j][0]+(j&&j<M?e(i,j,42):0)];
+    for(let i=0;i<5;i++)for(let j=0;j<M;j++){
+      const n=Math.min(j,M-1-j),q=hs(i,j,43),a=at(i,j),b=at(i+1,j),d=at(i+1,j+1),f=at(i,j+1);
+      this.face(c[Math.min(3,n+(q>.7?1:0))],[a,b,d]);this.face(c[Math.max(0,n-(q<.3?1:0))],[a,d,f])
+    }
+    for(const i of [0,5])this.face(c[1],S.map((_,j)=>at(i,j)))
+  }
   bush(){this.ball(0,-.2,0,1.25,2.5,[0x24563a,0x3a7e52,0x4f9862,0x62ac70],7)}
 }
 
@@ -183,7 +193,7 @@ class Crops3D extends PropInstances3D{
     this.was=A.slice();super.begin();
     for(const bed of A)for(const [key,x,y,z,k,a,h,r,g,b] of bed)this.add(key,x,y,z,k,a,h,r,g,b);
     super.end();
-    for(const [key,g] of this.groups)g.mesh.castShadow=/^(vine|grapes|bush|post)/.test(key)
+    for(const [key,g] of this.groups)g.mesh.castShadow=/^(vine|grapes|hedge|bush|post)/.test(key)
   }
   plot(p){if(!PX.CROP_PLANTS[p.kind])return false;this.show(p,()=>this.bed(p));return true}
   bed(p){
@@ -222,7 +232,7 @@ class Crops3D extends PropInstances3D{
   garden(d){
     if(d.cv.plants)this.show(d,()=>d.cv.plants.map(([key,x,z,k,a])=>{
       const X=d.x+x,Z=d.y+z,s=1+(hs(X*2,Z*2,17)-.5)*CROPS3D.tint;
-      return [key,X,up3(X,Z),Z,k,a??hs(X*2,Z*2,18)*Math.PI*2,k*(.9+.2*hs(X*2,Z*2,19)),s,s,s]
+      return [key,X,up3(X,Z),Z,k,a??hs(X*2,Z*2,18)*Math.PI*2,key==='hedge'?k:k*(.9+.2*hs(X*2,Z*2,19)),s,s,s]
     }))
   }
 }

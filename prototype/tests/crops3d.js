@@ -54,5 +54,19 @@ Kit.suite(({ok,info})=>{
     }
     ok(gardens>10&&!miss.length&&[...kindsOf].every(k=>typeof t.CropModel3D.prototype[k]==='function'),gardens+' gardens, '+plants+' plants, each a model on its own plot'+(miss.length?': '+miss.slice(0,5).join('; '):''));
   }
+  // ---- some human gardens have a clipped hedge for their fence (the owner, 2026-12-24: "Yes add it"), none in the desert
+  {
+    const all=t.TOWNS.flatMap(q=>t.lotDress(q).filter(d=>d.kind==='garden').map(d=>[t.holdingCulture(q),d])),of=c=>all.filter(([k])=>c===['vale','league'].includes(k)).map(([,d])=>d);
+    const men=of(true),hedged=men.filter(d=>d.cv.hedge),dry=men.filter(d=>d.dry),rest=of(false);
+    ok(hedged.length&&hedged.length<men.length-dry.length&&!dry.some(d=>d.cv.hedge)&&!rest.some(d=>d.cv.hedge),hedged.length+' of '+men.length+' human gardens in a hedge, none of '+dry.length+' in the desert, none of another people\'s');
+    ok(men.every(d=>!d.cv.hedge!==!d.cv.fence)&&hedged.every(d=>d.cv.plants.some(p=>p[0]==='hedge')),'a hedge or a fence round each, never both; the hedge a model');
+    const row=(y,x)=>t.dressPic({kind:'garden',w:2,h:1,dry:x},(a,b)=>a===7?y:.5,0);
+    ok(row(0).hedge&&!row(0,true).hedge&&!row(.9).hedge,'by its chance, but not where it is dry');
+    const d=hedged[0],q=d.cv.hedge,was=[t.WORLD3D.on,t.World3D.state];
+    try{
+      t.WORLD3D.on=true;t.World3D.state='ready';const F=t.dressFooting(d),hit=(x,y)=>F.some(r=>x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h),mx=d.x+(q[0]+q[2])/2,my=d.y+(q[1]+q[3])/2;
+      ok(hit(mx,d.y+q[1])&&hit(d.x+q[0],my)&&hit(d.x+q[2],my)&&!hit(mx,d.y+q[3]),'it stands in the way at its back and sides, open to the front')
+    }finally{[t.WORLD3D.on,t.World3D.state]=was}
+  }
   ok(!ERR.length,'no runtime errors')
 });
