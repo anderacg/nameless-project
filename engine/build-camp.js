@@ -33,12 +33,13 @@
   const pennant=(Q,o,u,v,z)=>{Q.box('pole',[u-.5,u+.5],[v-.5,v+.5],[z,z+4.5],'timber',{top:true,fine:true});Q.box('pen',[u+.5,u+4.5],[v-.3,v+.3],[z+3.5,z+4.5],Tr(o),{top:true,fine:true,thin:true});
     Q.box('pt',[u+4.5,u+6],[v-.3,v+.3],[z+3.8,z+4.3],Tr(o),{top:true,fine:true,thin:true})};
   // (guy ropes from a tent's sides out to pegs in the ground: each a rope falling in three steps from the cloth to its peg, so it
-  // reads slanting; out: how far past the cloth, at (u, v) points on its side, s the side's sign along u (or v with along 'v'))
-  const ropes=(Q,pts,out)=>{pts.forEach(([u,v,su,sv],i)=>{const n='gr'+i;for(let k=0;k<3;k++){const a=k/3*out,b=(k+1)/3*out,z=(2-k)*.7;
-      if(su)Q.box(n+k,su>0?[u+a,u+b]:[u-b,u-a],[v-.3,v+.3],[z,z+.4],'rope',{top:true,fine:true,thin:true});else Q.box(n+k,[u-.3,u+.3],sv>0?[v+a,v+b]:[v-b,v-a],[z,z+.4],'rope',{top:true,fine:true,thin:true})}
-    const pu=u+su*out,pv=v+sv*out;Q.box(n+'p',[pu-.4,pu+.4],[pv-.4,pv+.4],[0,1],'timber',{top:true,fine:true})})};
+  // reads slanting; out: how far past the cloth, at (u, v) points on its side, s the side's sign along u (or v with along 'v').
+  // The 3D view lays each as one thin rope from the cloth's eave, z high, to a peg driven in aslant (sm: gfx/yard3d.js guyOf))
+  const ropes=(Q,pts,out,z=3)=>{pts.forEach(([u,v,su,sv],i)=>{const n='gr'+i,sm={k:'guy',z,out};for(let k=0;k<3;k++){const a=k/3*out,b=(k+1)/3*out,z=(2-k)*.7;
+      if(su)Q.box(n+k,su>0?[u+a,u+b]:[u-b,u-a],[v-.3,v+.3],[z,z+.4],'rope',{top:true,fine:true,thin:true,sm});else Q.box(n+k,[u-.3,u+.3],sv>0?[v+a,v+b]:[v-b,v-a],[z,z+.4],'rope',{top:true,fine:true,thin:true,sm})}
+    const pu=u+su*out,pv=v+sv*out;Q.box(n+'p',[pu-.4,pu+.4],[pv-.4,pv+.4],[0,1],'timber',{top:true,fine:true,sm})})};
   // (a tent's ropes on both long sides, two to a side, near its ends: half wide w along u, its ends at v0, v1)
-  const sideRopes=(Q,w,v0,v1,out=3.5)=>ropes(Q,[[w,v0+1.5,1,0],[w,v1-1.5,1,0],[-w,v0+1.5,-1,0],[-w,v1-1.5,-1,0]],out);
+  const sideRopes=(Q,w,v0,v1,out=3.5,z=3)=>ropes(Q,[[w,v0+1.5,1,0],[w,v1-1.5,1,0],[-w,v0+1.5,-1,0],[-w,v1-1.5,-1,0]],out,z);
   const types={
     // (each tent varies by its seed: its size, its door tied open or shut, a porch awning on poles, a painted band, gear before it)
     // a ridge tent (a scale of 5 px a metre, as the figures: a man 8 or 9 px): walls knee high, its ridge over a man's head, its
@@ -47,7 +48,7 @@
       Q.box('tv',[-w-.1,w+.1],[5.4,6.1],[0,1],Tr(o),{thin:true,top:true});d.chance(.5);Q.dec('t.S','Flap',.5,d.chance(.5)?3:0,true);if(d.chance(.35))porch(Q,o,w-1,6,9,5);sideRopes(Q,w,-6,6);gear(Q,o,w+2,1)}},// (its door a flap, tied back or hanging: no wooden door on cloth; the old door's draw kept, so a seed's other choices hold)
     // a bell tent: its round wall shoulder high, its cone over it with a valance of its trim, a pennant on its pole
     camp_bell:{cell:32,plan(Q,o){const c=C(o),d=o.d,r=d.pick([6.5,7.5,8.5]),h=d.pick([5,6]);Q.round('t',[0,0],r,[0,h],c,{form:'cone',rise:r+1.5,mat:c,o:1});Q.round('tb',[0,0],r+.3,[h-1,h],Tr(o),null);
-      Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);if(d.chance(.7))pennant(Q,o,0,0,h+r+1);ropes(Q,[[r,-1,1,0],[-r,-1,-1,0],[0,-r,0,-1]],3.5);gear(Q,o,r+1.5,3)}},
+      Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);if(d.chance(.7))pennant(Q,o,0,0,h+r+1);ropes(Q,[[r,-1,1,0],[-r,-1,-1,0],[0,-r,0,-1]],3.5,h);gear(Q,o,r+1.5,3)}},
     // a hide tepee: a tall cone of stitched hides, a band or two painted round it, its poles' tips out of its smoke hole, a bundle by its door
     camp_tepee:{cell:32,plan(Q,o){const h=H(o),d=o.d,r=d.pick([5.5,6.5,7]),rise=d.pick([15,18,20]);Q.round('t',[0,0],r,[0,1],h,{form:'cone',rise,mat:h,o:0,lip:0});Q.round('tb',[0,0],r+.1,[0,.8],Tr(o),null);
       if(d.chance(.5))Q.round('tb2',[0,0],r*.8,[rise*.22,rise*.22+.8],Tr(o),null);for(const [a,b,k] of [[-1.6,-1.1,0],[1.1,1.6,1],[-.25,.25,2]])Q.box('pl'+k,[a,b],k===2?[.6,1.1]:[-.5,0],[rise-1+(k===2?0:1),rise+2.5+k*.5],'timber',{top:true,fine:true,thin:true});Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);// (its three poles' tips crossed out of its smoke hole)
@@ -58,21 +59,21 @@
       Q.dec('t.S','Door',.5,0);if(d.chance(.4))Q.round('ta',[-r-2,1],3.5,[0,5],c,{form:'cone',rise:2.5,mat:c,o:1});else gear(Q,o,r+1.5,3)}},
     // a pavilion: striped walls a man high and more, a hipped roof, a valance of its trim, a pennant over its middle, a porch on some
     camp_pavilion:{cell:32,plan(Q,o){const c=C(o),d=o.d,w=d.pick([8,9,10]);Q.box('t',[-w,w],[-6.5,6.5],[0,10],S(o),{keep:1});Q.roof('t','hip','u',8,c,{o:1,ov:1,lip:1,finial:1});Q.box('tv',[-w-.3,w+.3],[6.1,6.9],[8,10],Tr(o),{thin:true,top:true});
-      Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);pennant(Q,o,0,0,18);sideRopes(Q,w,-6.5,6.5);if(d.chance(.4))porch(Q,o,4,6.5,10,9);else gear(Q,o,w+1.5,1)}},
+      Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);pennant(Q,o,0,0,18);sideRopes(Q,w,-6.5,6.5,3.5,10);if(d.chance(.4))porch(Q,o,4,6.5,10,9);else gear(Q,o,w+1.5,1)}},
     // a lean-to: a patched sheet on a bar a man high on two poles, sloping to the ground at its back, a bedroll before it
     camp_leanto:{cell:32,plan(Q,o){const c=C(o),d=o.d,w=d.pick([6,7]);Q.box('t',[-w,w],[-5,4],[0,1],c,{keep:1});Q.roof('t','shed','v',9,c,{o:0,ov:0,lip:1,hi:'b1'});
       for(const a of [-w,w-2])Q.box('po'+a,[a,a+2],[3,5],[0,10],'timber',{top:true,fine:true});for(let k=0,n=d.int(1,3);k<n;k++){const a=d.int(-w+1,w-4),b=d.int(-4,-1);Q.box('pa'+k,[a,a+3],[b,b+2],[5,5.5],Tr(o),{thin:true,top:true,fine:true})}
       Q.box('bed',[-5,0],[5,8],[0,1],Tr(o),{top:true});if(d.chance(.5))Q.prop('woodpile',[w-1,7],0,1);else gear(Q,o,w+1,6)}},
     // a small pup tent: a ridge tent low to the ground, a pack by some
     camp_pup:{cell:16,plan(Q,o){const c=C(o),d=o.d,w=d.pick([3.5,4]);Q.box('t',[-w,w],[-4,4],[0,1],c,{keep:1});Q.roof('t','gable','v',5,c,{o:0,ov:0,lip:1});Q.dec('t.S','Flap',.5,1,true);
-      sideRopes(Q,w,-4,4,1.5);if(d.chance(.5))Q.prop('sacks',[w+1.5,0],0,1)}},
+      sideRopes(Q,w,-4,4,1.5,1);if(d.chance(.5))Q.prop('sacks',[w+1.5,0],0,1)}},
     // a marquee: a long tent of two poles, its gable along it, two pennants, its flaps along its front
     camp_marquee:{cell:32,long:'a marquee is long',plan(Q,o){const c=C(o),d=o.d,w=d.pick([9,10.5]);Q.box('t',[-w,w],[-5,5],[0,4],c,{keep:1});Q.roof('t','gable','u',7,c,{o:0,ov:0,lip:1});
       Q.box('tv',[-w-.2,w+.2],[4.5,5.2],[3,4],Tr(o),{thin:true,top:true});Q.dec('t.S','Flap',.3,0);Q.dec('t.S','Flap',.7,0);for(const a of [-w/2,w/2])pennant(Q,o,a,0,11);
-      ropes(Q,[[-w+2,-5,0,-1],[w-2,-5,0,-1],[w,0,1,0],[-w,0,-1,0]],3);gear(Q,o,w+1.5,3)}},
+      ropes(Q,[[-w+2,-5,0,-1],[w-2,-5,0,-1],[w,0,1,0],[-w,0,-1,0]],3,4);gear(Q,o,w+1.5,3)}},
     // a wall tent: upright walls under a gable, an awning striped in its trim on poles before its door
     camp_porch:{cell:32,plan(Q,o){const c=C(o),d=o.d,w=d.pick([6,7]);Q.box('t',[-w,w],[-6,2],[0,5],c,{keep:1});Q.roof('t','gable','v',6,c,{o:0,ov:0,lip:1});Q.dec('t.S','Flap',.5,0);
-      porch(Q,o,w,2,7,6);sideRopes(Q,w,-6,2);gear(Q,o,-w-1.5,-4)}},
+      porch(Q,o,w,2,7,6);sideRopes(Q,w,-6,2,3.5,5);gear(Q,o,-w-1.5,-4)}},
     // a hide hut: a low vault of hides on bent poles, its flap to the front, smoke-stained, a rack of drying meat by some
     // (a low dome of hides: its round wall knee high, its roof a squat cone over it: hides on bent poles, never a box's lid)
     camp_hut:{cell:32,plan(Q,o){const h=H(o),d=o.d,w=d.pick([6,7.5]);Q.round('t',[0,0],w*.85,[0,2],h,{form:'cone',rise:w*.75+1,mat:h,o:0,lip:0});Q.dec('t.S','Flap',.5,0);

@@ -307,12 +307,12 @@ class Site3D extends Portal3D{
     for(const s of [-1,1]){
       if(round){
         this.beam([x+s*w*.16,y,top*.66],[x-s*2,y,top+2.5],1.2);
-        this.beam([x+s*3,y+d*.5,0],[x,y+d*.33,top*.58],1,'rope')
+        this.beam([x+s*3,y+d*.5,0],[x,y+d*.33,top*.58],.3,'rope')
       }else{
         for(const t of [-1,1]){
           const u=x+s*(w/2+2),v=y+t*d*.4;
-          this.beam([x+s*w*.32,v,top*.51],[u,v,1.5],.65,'rope');
-          this.box(u-.55,u+.55,v-.55,v+.55,0,2.5,'timber')
+          this.beam([x+s*w*.32,v,top*.51],[u+s*.25,v,1.2],.28,'rope');
+          this.beam([u-s*.2,v,-.1],[u+s*.45,v,1.7],.5,'timber')
         }
         this.beam([x+s*w*.48,y+d/2+.15,top*.22],[x,y+d/2+.15,top],1.1,'hide')
       }

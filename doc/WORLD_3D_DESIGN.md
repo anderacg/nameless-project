@@ -96,7 +96,8 @@ The owner: "Fix some building that has a weird blocky looking for circle or arch
 The owner: "Fix all of them, also can you actually fix blacksmith forge or fire not like a flat picture". Status: built; checks in `tests/rounds3d.js` and `tests/scale3d.js`.
 
 - **What was blocky.** Seven parts were still stacks of cubes in the 3D view: Orc horns, Elf roof curls, Elf lamp posts, the League's anchors and every anvil, Orc skull poles, wood piles, and barrels.
-- **`Yard3D`** (`gfx/yard3d.js`, numbers in `YARD3D`) is `Round3D` with a maker for each of them, marked on the model the same way (`sm`): horn, crossed, skull, pole, bone, curl, lantern, anchor, anvil, logs, barrel, coal and finial.
+- **`Yard3D`** (`gfx/yard3d.js`, numbers in `YARD3D`) is `Round3D` with a maker for each of them, marked on the model the same way (`sm`): horn, crossed, skull, pole, bone, curl, lantern, anchor, anvil, logs, barrel, coal, finial and guy.
+  - **Guy** (2026-12-25): a tent's guy rope. The picture's three steps and a block are laid as one thin rope from the cloth's eave (`sm.z`) to a slanted peg (`YARD3D.guy`).
   - **Barrel:** round, bellied, with hoops. **Logs:** round logs with their ends showing. **Anvil:** horn, waist and foot.
   - **Horn and curl:** bent tubes that taper. **Lantern:** a post, a cage and a lit pane. **Anchor:** shank, ring and curved arms.
   - A part the model had no room for has faces of no points; they are passed on as they are.
