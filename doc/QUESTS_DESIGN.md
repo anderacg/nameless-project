@@ -326,5 +326,13 @@ to find job or quest but still have to go to the one who posted it."
   "Take on: {title}" for each of their jobs (`GiverTalk`). Reports the same: "Go to {name}", reported in their talk.
 - **Pointed to them:** a job done, a letter or word to give points to the one it is for where they stand; an arrow over a giver
   whose work is on a board you have read.
+- **Where exactly (built 2026-12-25):** a free tile by that door, each giver their own: never a door's own tile, never a
+  standing guard's place (`WatchPosts.stands`, `GIVER_FIG.clear`), in the open before a tile a building just south would
+  cover or trees would hide (`GiverFigure.spot`, `hidden`, `GIVER_FIG.hide`).
+- **Always walked to (built 2026-12-25):** a lord's job is told to the steward of his realm's nearest holding where they
+  stand ("Go to {name}", no talk from the board); a captain slain or driven off: to whoever keeps the hall.
+- **A band waiting at the gate (built 2026-12-25):** with more than may go in, a giver inside a ring's walls is not walked
+  to: the board takes and reports their work (`Retinue.bars`, `GiverFigure.walk`). Open: the hero and the chosen few
+  walking in while the band camps at the gate, so every giver is met in person.
 - **Fallback:** `GIVER_FIG.on` false, or no giver standing out, the board's Accept and Report as before.
-- Tests: `tests/giverfigure.js`.
+- Tests: `tests/giverfigure.js`, `tests/giverplace.js`.

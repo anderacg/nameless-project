@@ -42,7 +42,7 @@ class TownWatch{
     const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     // (an estate's: its posts but those whose men fell or fled, as many as it has guards)
-    for(const l of E){const g=this.guards(l.k),S=Gd.estate(l),N=Math.min(S.length,X.estate.most,GUARDS.base+GUARDS.per*bldLv(t,l.k));for(let i=0,k=0;i<N&&k<g;i++){const key='e'+l.k+i;if(!GuardTalk.vacant(t,key)){out.push({...S[i],key,est:l.k,i});k++}}}
+    for(const l of E){const g=this.guards(l.k),S=Gd.posted(t,l);for(let i=0,k=0;i<S.length&&k<g;i++){const key='e'+l.k+i;if(!GuardTalk.vacant(t,key)){out.push({...S[i],key,est:l.k,i});k++}}}
     const rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),ft=garList(t).filter(k=>!rng.has(k)&&!mg.has(k)),c0=rc[0]||{},old=new Map(this.men.map(m=>[m.key,m]));
     let b=0;this.men=out.map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia',m=old.get(s.key);if(GuardTalk.vacant(t,s.key))return null;
       return (m&&m.type===ty?m:GuardTalk.homeward(t,new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
@@ -61,7 +61,7 @@ class TownWatch{
 class WatchPosts{
   constructor(t){const X=TOWN_WATCH,sec=[];Object.assign(this,{t,n:t.lots.length,ways:[],centre:[],beats:[],rounds:[]});
     const H=t.lots.filter(l=>!ESTATES[l.k]),bx0=Math.min(...H.map(l=>l.x))-X.out,by0=Math.min(...H.map(l=>l.y))-X.out,bx1=Math.max(...H.map(l=>l.x+l.n))+X.out,by1=Math.max(...H.map(l=>l.y+l.n))+X.out;
-    const c=lotCentre(t),cm=c?lotMid(c):{x:t.x,y:t.y},cy=c?(c.y+c.n)*TILE+X.front:t.y+X.front;
+    const cm=WatchPosts.front(t),cy=cm.y;
     for(const s of [-1,1]){const x=cm.x+s*X.gap/2;if(this.ok(x,cy))this.centre.push({k:'centre',key:'c'+s,x,y:cy,face:s<0?Math.PI:0})}
     // (its roads out, roads first: each from its end at the holding to the first tile past its houses)
     const R=(WM.roads||[]).filter(r=>(r.a===t.name||r.b===t.name)&&r.path.length>1).sort((a,b)=>(a.kind==='road'?0:1)-(b.kind==='road'?0:1));let n=0;
@@ -84,6 +84,14 @@ class WatchPosts{
     for(let i=1;i<=pts.length;i++){const g=pts[i%pts.length],w=Wk.way(at.x,at.y,g);if(!w)continue;for(const q of w){L+=Math.hypot(q.x-at.x,q.y-at.y);loop.push(q);at=q}if(i<pts.length)stops.push(L)}
     if(at.x!==pts[0].x||at.y!==pts[0].y||stops.length<3||L<X.least*TILE)return;
     this.rounds.push({k:'round',key:'r0',pts:loop,stops,loop:true,face:0})}
+  // (before its centre's door, px: where its pair stands, TOWN_WATCH.gap apart, and its beats begin)
+  static front(t){const c=lotCentre(t),m=c?lotMid(c):t;return{x:m.x,y:(c?(c.y+c.n)*TILE:t.y)+TOWN_WATCH.front}}
+  /* (where its standing guards' places are, read off its lots alone, no watch made (world/giverfigure.js: its givers keep off
+     them): the pair before its centre where it has no walls (its garrison is on them: TownWatch#count), each built estate's own) */
+  static stands(t){const X=TOWN_WATCH,W0=WatchPosts.prototype,f=WatchPosts.front(t);
+    return [...(wallOf(t)>0?[]:[-1,1].map(s=>({x:f.x+s*X.gap/2,y:f.y})).filter(p=>W0.ok(p.x,p.y))),...(t.lots||[]).filter(l=>ESTATES[l.k]&&l.st==='built').flatMap(l=>W0.posted(t,l))]}
+  // (an estate's guards' places as its guards may fill them: the first of them, as many as it has posts for, TOWN_WATCH.estate.most at most)
+  posted(t,l){const S=this.estate(l);return S.slice(0,Math.min(S.length,TOWN_WATCH.estate.most,GUARDS.base+GUARDS.per*bldLv(t,l.k)))}
   // (a place one may stand at: on open ground, no building's lot, no water)
   ok(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),i=ty*MW+tx;return tx>=0&&ty>=0&&tx<MW&&ty<MH&&walkTile(i)&&WM.kind[i]!==T_WATER&&!isWater(tx,ty)&&!lotOf(tx,ty)}
   // (an estate's guards' places: in a row before its building, else beside it, west then east, else behind it; as many as fit)

@@ -36,14 +36,22 @@ class Retinue{
       '<p class="muted">Going in: you and '+n+' of '+M+'. '+w+' wait outside.</p>'+
       (from==='gate'?nav(['gt-leave',null,'Leave'],['rt-go',null,'Enter']):nav(['rt-go',null,'Back'])));panel.classList.add('picker','inside')}
   /* on the map: an army does not ride inside a ring's walls. Stepping in by a gate with more than may come, your band stops
-     where it last stood outside and the holding opens there: its place you were going to (a badge of its, world/holdspots.js),
-     else all of them. Not at a holding at war with you or shut to you (siege.js), nor while you stay at one. G.ringOut: where you
+     where it last stood outside and the holding opens there: its place you were going to (a badge of its, world/holdspots.js; one
+     of its givers: its notices, where their work is taken and reported then), else all of them. Not at a holding at war with you
+     or shut to you (siege.js), nor while you stay at one, nor when you were set down inside it (setDown). G.ringOut: where you
      last stood outside every ring; G.ringIn: the ring you are in */
   static ringAt(tx,ty){for(const t of TOWNS){const r=TownWall.of(t);if(r&&tx>=r.x0&&tx<=r.x1&&ty>=r.y0&&ty<=r.y1&&(TownWall.inside(r,tx,ty)||r.gates.includes(ty*MW+tx)))return t}return null}
   static halt(){if(!RETINUE.on||!GATES.on||G.mode!=='world'||G.modal||P.stay)return false;const t=Retinue.ringAt(Math.floor(P.x/TILE),Math.floor(P.y/TILE));
     if(!t){G.ringOut=[P.x,P.y];G.ringIn=null;return false}if(G.ringIn===t)return false;
     if(!G.ringOut||Retinue.waits(t)<=0||foeAt(t)||closedNow(t)){G.ringIn=t;return false}
-    const k=G.chase instanceof HoldSpot&&G.chase.t===t?G.chase.k:null;[P.x,P.y]=G.ringOut;P.tx=null;G.chase=null;approachHolding(t,k);return true}
+    const c=G.chase,k=c instanceof HoldSpot&&c.t===t?c.k:c instanceof GiverFigure&&c.t===t?HOLD_SPOTS.board:null;[P.x,P.y]=G.ringOut;P.tx=null;G.chase=null;approachHolding(t,k);return true}
+  /* (you set down on the map, not walked there (world.js heroAtGate: out of your lodgings, freed, an heir's start): inside a ring,
+     you are in it, and halt does not put you back where you last stood outside one, however far that was) */
+  static setDown(){const t=Retinue.ringAt(Math.floor(P.x/TILE),Math.floor(P.y/TILE));G.ringIn=t;if(!t)G.ringOut=[P.x,P.y]}
+  /* (whether your band, made to wait at holding t's gate, keeps you from walking to map px (x, y) inside its ring: halt would stop
+     you on the way. One of its givers there is not walked to then: its notice board takes and reports their work, as where none
+     stands out (world/giverfigure.js GiverFigure.walk), and a walk to one opens it at the gate) */
+  static bars(t,x,y){return RETINUE.on&&GATES.on&&G.ringIn!==t&&Retinue.waits(t)>0&&!foeAt(t)&&!closedNow(t)&&Retinue.ringAt(Math.floor(x/TILE),Math.floor(y/TILE))===t}
 }
 // its page's answers: who comes (rt-c±, rt-g±: the chooser's own, battle/interior.js Interior.adjust), in or back (rt-go); the holding's page asks for it (rt-change)
 onAct('rt-',(a,arg)=>{if(a==='rt-change'){const t=G.town&&G.town.ref;if(t)Retinue.show(t,null,'town');return true}const R=G.retinue;if(!R)return false;
