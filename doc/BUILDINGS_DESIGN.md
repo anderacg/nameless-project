@@ -173,6 +173,24 @@ designs are our own, on the Sylvan Court High board's words. All in `build-sylva
   no edge. The plan, the footing and the room that blocks are the 2D picture's.
 - **The barracks and stables** (`shops3d.js` `Shop3D.elf`) take the same stone, copper and needles.
 
+### 2.7 Stables, pastures and farms (2026-12-25)
+
+The owner: "Make stable size more bigger and have realistic portions and props used in stables. Same goes for farm or pasture. Do we
+need barn or warehouse etc?" No new kind of building: a pasture's building is its barn, a farm's its farmstead, a granary and a
+workshop's store can be built. They were too small, and bare. Sizes by a man 8.5 px tall and a horse 11 px long and 9 high.
+
+- **A stable has a plot of its own, 4 tiles a side** (`world/lots.js` `STABLE_YARD`, `Layout#stableYard`): a slot of the holding's plan,
+  else before its gate or by its centre, laid once its works stand, so none of them moves. On seed 1 all 14 holdings with a stable
+  have room; one with none keeps it in a house, as before (`HoldSpots.assign`).
+- **In 3D** `gfx/stableyard3d.js` `StableYard3D`: six stalls 6.7 px wide and 14 deep, each with its half door, rack, manger and straw; a
+  hay barn with its great doors open, a hatch and a hoist; a railed paddock with a worn track, a trough and a hay rack; the lane from the
+  street to the barn with saddles on a rail, a farrier's anvil, pails, a cart and the muck heap. Its own horse stands in the first stall;
+  guests' mounts have the other five, led round by the ground before them (`Billets` `via`). Men go in by the barn.
+- **In 2D** the same yard from `engine/buildmodels.js` (`stableYard`, `YARD`'s props), each people's own stalls and barn.
+- **A pasture** is a steading on 4 tiles: a great barn (`big` px wider), a byre with its stalls, a railed yard, churns, a muck heap and a
+  haystack (`herdYard`). **A farmstead**'s barn is bigger, its yard has the plough, pails and trough. Five peoples, both views.
+- Tests: `barracks3d` (the yard: its size, stalls, door, lane, horse), `quarters`, `billets`, `lots`, `estates`, `lotdoors`.
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).

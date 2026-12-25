@@ -83,7 +83,7 @@
       smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
       tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
-    clusters:{row:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
+    clusters:{row:64,stable:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
   /* the shared proportions (W4): a storey's walls (px: the door's 9 and its lintel's 3, then 7 a storey up), a roof's rise by its
      span (about 45°: never taller than the walls but on a church or in the frost); plans about square, their depth at least three
@@ -296,8 +296,9 @@
       Q.chim([6.5,-2],0,20,5);Q.box('aw',[-11,4],[4,9],[10,11],'timber',{thin:true});Q.roof('aw','shed','u',1,o.roofMat,{o:1,ov:0,hi:'b0'});
       for(const a of [-11,3])Q.box('po'+a,[a,a+1.5],[7.5,9],[0,10],'timber',{top:true});Q.prop('anvil',[-8,6.5]);Q.prop('barrel',[1,6.5]);Q.prop('coal',[7,7])},
     // a barn: planks on a stone footing, its great braced doors under a big gable to the front, a loft hatch above them, hay by it
-    barn(Q,o){const dw=Q.home('barn','store');Q.box('b',[-9,9],[-8,8],[0,11],'plank',{dw,foot:'stone'});Q.roof('b','gable','v',8,o.roofMat,{lip:2,ov:1});
-      Q.dec('b.S','Barn',.5);Q.dec('b.S','Hatch',.5,12,true);Q.dec('b.N','Door',.5);for(const k of ['E','W']){Q.dec('b.'+k,'Hatch',.3,4);Q.dec('b.'+k,'Win',.7,4)}Q.prop('hay',[-8.5,10],0,1.2)},
+    // (o.big: px wider, a steading's great barn, taller and deeper by it: so every culture's; o.plain: no pens or ricks of its own about it)
+    barn(Q,o){const g=(o.big|0)/2,z=11+(g?2:0),dw=Q.home('barn','store');Q.box('b',[-9-g,9+g],[-8-g/2,8+g/2],[0,z],'plank',{dw,foot:'stone'});Q.roof('b','gable','v',8+g,o.roofMat,{lip:2,ov:1});
+      Q.dec('b.S','Barn',.5);Q.dec('b.S','Hatch',.5,z+1,true);Q.dec('b.N','Door',.5);for(const k of ['E','W']){Q.dec('b.'+k,'Hatch',.3,4);Q.dec('b.'+k,'Win',.7,4)}Q.prop('hay',[-8.5,10],0,1.2)},
     // a granary: a timber store raised on staddle stones, steps to its door; or a round store under a cone
     granary(Q,o){const d=o.d,dw=Q.home('granary','store');
       if(d.chance(.5)){for(const [a,b] of [[-6,-5],[6,-5],[-6,5],[6,5]]){Q.round('ss'+a+b,[a,b],1,[0,3],'stone',{form:'lid',mat:'stone'});Q.round('sc'+a+b,[a,b],2.2,[3,4],'stone',{form:'lid',mat:'stone'})}
@@ -559,9 +560,38 @@
   // a row of houses wall to wall along the street (+v) from u0 to u1, their fronts at v1: their own widths, storeys and roofs
   function row(C,u0,u1,v1,face){const R=C.d;let u=u0;while(u1-u>=14){const w=u1-u<34?u1-u:R.pick([16,18,20]),st=R.pick([1,2,2]),d=R.pick([14,16]),front=R.chance(.5),wall=C.o.look.wall?C.o.wall:C.o.look.walls[R.int(0,C.o.look.walls.length-1)];
       made(C,[u+w/2,v1-d/2],face,Q=>{const dw=Q.home(st>=2?'townhouse':'house','home',st,st>=2?3:2);house(Q,{w,d,st,form:front?'front':'gable',rise:front?Math.min(9,RULE.rise(w)):6,dw,door:R.pick([.3,.5,.7]),wins:w>=18?2:1,ov:front?1:0,chim:R.chance(.5),pick:['Win','WinS','WinF']})},{wall});u+=w}}
-  // a stable: planks under a single slope, three stalls open to the yard, a trough
-  const stable=(C,at,face)=>made(C,at,face,Q=>{const dw=Q.home('stable','stable');Q.box('s',[-12,12],[-5,5],[0,10],'plank',{dw,foot:'stone',keep:1});Q.roof('s','shed','u',4,C.o.roofMat,{o:1,ov:0});
-    for(const a of [.18,.5,.82])Q.dec('s.S','Barn',a);Q.prop('trough',[0,8])});
+  // a stable: planks under a single slope, a stall open to the yard each 8 px, a trough (w, d: its plan; a horse is 11 px long)
+  const stallsAt=w=>w===24?[.18,.5,.82]:Array.from({length:Math.round(w/8)},(_,i)=>(i+.5)/Math.round(w/8));
+  const stable=(C,at,face,w=24,d=10)=>made(C,at,face,Q=>{const dw=Q.home('stable','stable'),z=w>24?11:10;Q.box('s',[-w/2,w/2],[-d/2,d/2],[0,z],'plank',{dw,foot:'stone',keep:1});Q.roof('s','shed','u',w>24?6:4,C.o.roofMat,{o:1,ov:0});
+    for(const a of stallsAt(w))Q.dec('s.S','Barn',a);if(w===24)Q.prop('trough',[0,8])});
+  /* what stands about a stable, a farm or a pasture (the owner, 2026-12-25: "have realistic portions and props used in stables. Same
+     goes for farm or pasture"), each at [u, v] on a plan Q, n its parts' name, at a man's scale (8.5 px tall): a rack of hay on crossed
+     legs, a trough of a log, pails, a churn, a muck heap with its fork, saddles on a rail, a plough, a farrier's corner */
+  const YARD={
+    rack(Q,n,[u,v],w=8){const h=w/2;for(const s of [-1,1])for(const t of [-1,1])Q.beam(n+s+t,[u+s*h,v-t*2,0],[u+s*h,v+t*2,6],'timber',1);
+      Q.box(n+'h',[u-h+1,u+h-1],[v-1.5,v+1.5],[3,6],'thatch',{top:true,fine:true});for(const t of [-1,1])Q.box(n+'r'+t,[u-h,u+h],[v+t*2-.5,v+t*2+.5],[5,6],'timber',{top:true,thin:true})},
+    trough(Q,n,[u,v],w=9,wall='plank'){Q.box(n,[u-w/2,u+w/2],[v-1.5,v+1.5],[1,3],wall,{top:true,topMat:'water',fine:true});for(const s of [-1,1])Q.box(n+s,[u+s*(w/2-1)-.5,u+s*(w/2-1)+.5],[v-2,v+2],[0,3],'timber',{top:true,thin:true})},
+    pail(Q,n,[u,v],full=true){Q.round(n,[u,v],1,[0,2],'plank',{form:'lid',mat:full?'water':'timber'})},
+    churn(Q,n,[u,v]){Q.round(n,[u,v],1.4,[0,4],'plank',{form:'lid',mat:'timber'});Q.box(n+'s',[u-.5,u+.5],[v-.5,v+.5],[4,7],'timber',{top:true,thin:true})},
+    fork(Q,n,[u,v]){Q.beam(n,[u,v,2],[u+1,v-1,8],'timber',1);Q.box(n+'b',[u-1.5,u+1.5],[v-.5,v+.5],[2,3],'iron',{top:true,thin:true});for(const a of [-1.5,0,1.5])Q.box(n+a,[u+a-.4,u+a+.4],[v-.4,v+.4],[0,2],'iron',{thin:true})},
+    muck(Q,n,[u,v],r=3.5){Q.round(n,[u,v],r,[0,1],'mud',{form:'cone',rise:2,mat:'mud',o:0});YARD.fork(Q,n+'f',[u+r-1,v+1])},
+    saddles(Q,n,[u,v],k=2){const h=k*2.5;Q.box(n,[u-h,u+h],[v-.5,v+.5],[4,5],'log',{top:true,thin:true});for(const s of [-1,1])Q.box(n+s,[u+s*(h-1)-.5,u+s*(h-1)+.5],[v-1,v+1],[0,4],'timber',{top:true});
+      for(let i=0;i<k;i++){const c=u-h+2.5+i*5;Q.box(n+'c'+i,[c-1.5,c+1.5],[v-1.5,v+1.5],[3,6],'hide',{top:true,fine:true});Q.box(n+'p'+i,[c-1.5,c-.5],[v-1,v+1],[6,7],'hide',{top:true,thin:true})}},
+    plough(Q,n,[u,v]){Q.box(n,[u-5,u+4],[v-.5,v+.5],[2,3],'timber',{top:true,thin:true});Q.beam(n+'h0',[u-4,v-1,2],[u-8,v-2,6],'timber',1);Q.beam(n+'h1',[u-4,v+1,2],[u-8,v+2,6],'timber',1);
+      Q.box(n+'s',[u-3,u],[v-1,v+1],[0,2],'iron',{top:true,fine:true});Q.wheel(n+'w',u+4,v+1,2,2)},
+    farrier(Q,n,[u,v]){Q.prop('anvil',[u,v],0,1.6);YARD.pail(Q,n+'p',[u+4,v+1]);Q.box(n+'s',[u-5.5,u-2.5],[v-1,v+1],[0,2],'log',{top:true,topMat:'iron'})}
+  };
+  /* a stable's own yard (64): its range of stalls along the back, C's culture's range(C, at, w, d); its hay barn beside it, the great
+     doors on the lane that runs from the street; the paddock railed off before the stalls (pen(C, pts, gates)), the hay and the
+     water in it; along the lane the saddles, the farrier's anvil, a cart of hay, the muck heap behind. gfx/stable3d.js StableYard3D
+     lays the same yard in the 3D view */
+  function stableYard(C,range,pen){piece(C,'barn',[20,-20],0,{cut:['prop','bed','fence'],plain:true});range(C,[-9,-22],40,14);
+    pen(C,[[-29,-2],[7,-2],[7,28],[-29,28],[-29,-2]],[[8,16,1]]);
+    made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[-17,25],10);YARD.rack(Q,'hr',[-10,3]);YARD.saddles(Q,'sd',[11.5,22],1);YARD.farrier(Q,'fa',[28,-4]);YARD.muck(Q,'mk',[27,26],3);YARD.pail(Q,'p0',[4,-13]);YARD.pail(Q,'p1',[-15,-13],false)});
+    piece(C,'cart',[27,11],1);P(C,'hay',[11,3],0,1.3)}
+  // (a pasture's things: its byre's paddock's hay and water, the milking's corner, the muck)
+  const herdYard=C=>made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[20,22],11);YARD.rack(Q,'hr',[19,2],10);for(let i=0;i<3;i++)YARD.churn(Q,'cn'+i,[-9+i*3.5,-1]);YARD.pail(Q,'p0',[-11,3]);YARD.pail(Q,'p1',[-7,3.5],false);YARD.muck(Q,'mk',[-6,23],3.5)});
+  const railPen=(C,pts,gates)=>C.Q.parts.push({k:'fence',name:'pd',pts,gates,h:5,mat:'plank'});
   // the fire of a camp (the game's flame stands on marks.fire); in the camps below set in the open before the tents, a flame's height
   // clear of their fronts (the owner, 2026-11-17: the campfire sat at the tent)
   const fire=(C,at)=>{P(C,'firepit',at,0,1.5);C.Q.marks.fire=[at[0],at[1],2]};
@@ -573,7 +603,7 @@
     yard:{role:'housing',make:C=>{piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'woodpile',[-14,14],0);
       C.Q.parts.push({k:'bed',name:'b1',u:[-6,4],v:[8,22]},{k:'bed',name:'b2',u:[-28,-22],v:[2,10]},{k:'fence',name:'yf',pts:[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],h:4,gates:[[-4,4,0]]})}},
     // a farmstead: the farmhouse, its barn across the yard, a haystack, a cart, a trough, a field's beds, a fence
-    farmstead:{role:'farm',make:C=>{piece(C,'cottage',[-12,-16],0,{lv:2,cut:['prop']});piece(C,'barn',[16,-6],1,{cut:['prop']});piece(C,'haystack',[-22,14],0);piece(C,'cart',[0,18],0);
+    farmstead:{role:'farm',make:C=>{piece(C,'cottage',[-12,-16],0,{lv:2,cut:['prop']});piece(C,'barn',[16,-6],1,{cut:['prop'],big:6});piece(C,'haystack',[-22,14],0);piece(C,'cart',[0,18],0);
       P(C,'trough',[-2,0]);C.Q.parts.push({k:'bed',name:'f1',u:[-30,-14],v:[20,29]},{k:'fence',name:'yf',pts:[[-30,6],[-30,28],[-12,28]],h:4})}},
     // a smithy yard: the forge to the street (the culture's swap: the dwarves' forge), its glow; the smith's cottage behind, a
     // woodpile, barrels
@@ -603,8 +633,11 @@
       piece(C,'cottage',[18,-16],0,{lv:1,cut:['prop']});P(C,'block',[-22,18]);P(C,'block',[-16,24],1);piece(C,'cart',[18,18],0)}},
     // a fishery: two fishers' huts, nets on their racks, barrels
     fishery:{role:'port',make:C=>{piece(C,'fisherhut',[-14,-14],0,{cut:['prop']});piece(C,'fisherhut',[12,12],0,{cut:['prop']});P(C,'nets',[-14,10]);P(C,'nets',[16,-16],1);piece(C,'barrels',[-22,24],0)}},
-    // a pasture's steading: the barn, a fenced paddock with its trough, a haystack
-    pasture:{role:'pasture',make:C=>{piece(C,'barn',[-16,-12],0,{cut:['prop']});C.Q.parts.push({k:'fence',name:'pd',pts:[[0,28],[30,28],[30,-8],[0,-8],[0,28]],h:4,gates:[[4,10,3]]});P(C,'trough',[14,10]);piece(C,'haystack',[-18,18],0)}},
+    // a stable's yard (stableYard)
+    stable:{role:'stable',make:C=>stableYard(C,(C,at,w,d)=>stable(C,at,0,w,d),railPen)},
+    // a pasture's steading: the great barn, the byre's stalls beside it, their paddock with its hay and its water; the churns and pails
+    // of the milking before the barn, a haystack, the muck heap
+    pasture:{role:'pasture',make:C=>{piece(C,'barn',[-15,-17],0,{cut:['prop'],plain:true,big:8});stable(C,[15,-22],0,26,11);railPen(C,[[0,28],[30,28],[30,-9],[0,-9],[0,28]],[[6,13,3]]);herdYard(C);piece(C,'haystack',[-20,15],0)}},
     // a brewery: the brewhouse of two storeys, its granary, barrels stacked
     brewery:{role:'brewery',make:C=>{made(C,[-8,16],0,Q=>{const dw=Q.home('brewery','work',2);house(Q,{w:26,d:14,st:2,rise:8,dw,door:.4,doorKind:'Door2',wins:3,chim:[8,-2]})});piece(C,'granary',[16,-16],0,{cut:['prop']});piece(C,'barrels',[18,14],0);piece(C,'barrels',[-20,-16],0)}},
     // a granary yard: two granaries, sacks, a cart
@@ -848,5 +881,5 @@
     // joists' ends along a jettied floor's foot (wall: the lower wall's name, z its top)
     joists:(Q,wall,z)=>Q.dec(wall,'KitJoists',.5,z-1)};
   PX.detailKit=DK;
-  PX.planKit={Plan,RULE,house,dormer,lean,stilts,cross,sails,crag,curtain,shed,plans:T,piece,made,prop:P,row,stable,fire,clusters:CL,detail:DK};
+  PX.planKit={Plan,RULE,house,dormer,lean,stilts,cross,sails,crag,curtain,shed,plans:T,piece,made,prop:P,row,stable,fire,clusters:CL,detail:DK,yard:YARD,stableYard,railPen,herdYard,stallsAt};
 })(window.PX=window.PX||{});

@@ -115,14 +115,15 @@ class Stable3D extends Shop3D{
     }
     this.box(-.24,.24,-6.24,-5.76,h+13.88,h+15.56,'brass')
   }
-  sign(h){
-    const x=4.42,z=Math.min(h-.52,10.67);
-    this.box(x-.35,x+.35,1.13,4.16,z+.71,z+1.35,'beam');
-    this.solid([[x-2.75,z+1.14],[x+2.75,z+1.14],[x+2.75,z-2.91],[x,z-3.53],[x-2.75,z-2.91]],3.65,4.21,'beam');
-    this.box(x-2.51,x+2.51,4.2,4.34,z-2.6,z+.89,'cloth');
-    const point=(i,r)=>[x+Math.cos(i*Math.PI/8)*r,4.43,z-.62-Math.sin(i*Math.PI/8)*r];
+  // (over the way at (x, y): the small stable's by its middle bay)
+  sign(h,x=4.42,y=0){
+    const z=Math.min(h-.52,10.67),box=(a,b,c,d,...o)=>this.box(a,b,y+c,y+d,...o);
+    box(x-.35,x+.35,1.13,4.16,z+.71,z+1.35,'beam');
+    this.solid([[x-2.75,z+1.14],[x+2.75,z+1.14],[x+2.75,z-2.91],[x,z-3.53],[x-2.75,z-2.91]],y+3.65,y+4.21,'beam');
+    box(x-2.51,x+2.51,4.2,4.34,z-2.6,z+.89,'cloth');
+    const point=(i,r)=>[x+Math.cos(i*Math.PI/8)*r,y+4.43,z-.62-Math.sin(i*Math.PI/8)*r];
     for(let i=-1;i<=8;i++)this.face([point(i,1.18),point(i,1.93),point(i+1,1.93),point(i+1,1.18)],'brass');
-    for(const u of [x-1.48,x+1.48])this.box(u-.5,u+.5,4.37,4.52,z+.02,z+.69,'brass')
+    for(const u of [x-1.48,x+1.48])box(u-.5,u+.5,4.37,4.52,z+.02,z+.69,'brass')
   }
   yard(){
     this.face([[-15,-4,.12],[15,-4,.12],[15,15,.12],[-15,15,.12]],'pasture');
@@ -151,7 +152,7 @@ class Stable3D extends Shop3D{
   // Follow the painted oval, slowing to graze twice a lap. The map clock also stops the gait.
   // Guests' mounts in the yard: the stable's own horse goes on to its place at the left rail and stays there.
   static lap(o,seconds,guests){
-    const T=Stable3D.track,per=T.walk+T.rest,b=o.paddock,laps=seconds/per+2*b.phase-(b.lag||0);
+    const b=o.paddock,T=b.track||Stable3D.track,per=T.walk+T.rest,laps=seconds/per+2*b.phase-(b.lag||0);
     if(!guests){b.held=null;return laps}
     if(b.held==null){const n=2*Math.floor(laps/2)+(T.walk+.5*T.rest)/per;b.held=n<laps?n+2:n}
     if(laps>b.held)b.lag=(b.lag||0)+laps-b.held;
@@ -164,19 +165,24 @@ class Stable3D extends Shop3D{
     return [11.6,-11.8,2.4,-2.4,7].map(x=>({x:X+c*x-s*y,y:Y+s*x+c*y,nx:-s,ny:c}))
   }
   static horseAt(o,seconds,yaw,guests){
-    const {c,s}=o.paddock,p=o.mesh.position,T=Stable3D.track;
+    const {c,s,track:T=Stable3D.track}=o.paddock,p=o.mesh.position;
     const u=Stable3D.lap(o,seconds,guests)%2,t=(u%1)*(T.walk+T.rest);
     const k=Math.min(1,t/T.walk),a=Math.PI*(Math.floor(u)+k-.1*Math.sin(2*Math.PI*k));
-    const x=T.x*Math.cos(a),y=T.centre+T.y*Math.sin(a);
+    const x=(T.cx||0)+T.x*Math.cos(a),y=T.centre+T.y*Math.sin(a);
     // Cards are mirrored by the view from the north. Keep the approach heading while grazing.
     const heading=a-(k===1?.01:0),dx=-T.x*Math.sin(heading),dy=T.y*Math.cos(heading);
     const cos=Math.cos(yaw),right=(c*dx-s*dy)*cos-(s*dx+c*dy)*Math.sin(yaw);
-    const step=Math.floor(24*(a/Math.PI));
+    const step=Math.floor((T.steps||24)*(a/Math.PI));
     const pose=k<1?figPose(step,true):t>T.walk+.35&&t<T.walk+T.rest-.35?1:0;
     return {x:p.x+c*x-s*y,y:p.z+s*x+c*y,lift:p.y+.14,pose,face:(right<0?-1:1)*(cos<0?-1:1)}
   }
+  // (on a plot with stalls enough guests' mounts leave it the paddock, and another of the stable's looks out of its stall)
   static horse(o,ents,cam,guests){
-    const {x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw,guests);
+    const S=o.paddock.stall,{x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw,guests&&!S);
+    if(S&&inSight(S.at.x,S.at.y)){
+      const {x,y,nx,ny}=S.at;
+      ents.push({x,y,lift:o.mesh.position.y+.9,top:true,f:()=>drawFig(figHorse(S.coat,0,true),x-cam.x,y-cam.y,1,.86,0,x,y,o.paddock.phase*9,false,null,Math.atan2(ny,nx))})
+    }
     if(!inSight(x,y))return;
     ents.push({x,y,lift,top:true,f:()=>drawFig(figHorse(o.paddock.coat,pose,true),x-cam.x,y-cam.y,face,.86)})
   }

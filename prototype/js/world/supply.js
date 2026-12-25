@@ -368,7 +368,7 @@ function campGround(x,y){const C=SUPPLY.camp,b=campAt(x,y).box,x0=b[0]-C.m,y0=b[
   for(let ty=ty0-C.lot;ty<=ty1+C.lot;ty++)for(let tx=tx0-C.lot;tx<=tx1+C.lot;tx++)if(occAt(tx,ty))return false;// (a lot, a field, a bandits' camp's ground, off the map)
   for(const t of TOWNS){if(Math.abs(t.tx-tx0)>40||Math.abs(t.ty-ty0)>40)continue;const r=campRing(t);if(tx1>=r[0]&&tx0<=r[2]&&ty1>=r[1]&&ty0<=r[3])return false}
   for(const s of W.sites){if(Math.abs(s.x-x)>160||Math.abs(s.y-y)>160)continue;const q=siteBox(s);if(x1>=q[0]-C.site&&x0<=q[2]+C.site&&y1>=q[1]-C.site&&y0<=q[3]+C.site)return false}
-  if(campKeptClear(x0,y0,x1,y1))return false;
+  if(campKeptClear(x0,y0,x1,y1)||WorldGround.stream(x0,y0,x1,y1))return false;
   return !WorldArt.standing(x0,y0,x1,y1).some(e=>e.box[0]<=x1&&e.box[2]>=x0&&e.box[1]<=y1&&e.box[3]>=y0)}
 // (the crossings' tiles, both ends and between: a set of tile indices, made once a map)
 const CAMP_X=new WeakMap();

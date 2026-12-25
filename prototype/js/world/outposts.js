@@ -212,7 +212,7 @@ const Outposts={
   stand(tx,ty){let best=null,bd=1e9;
     for(const N of [OUTPOST_PLACE.near,OUTPOST_PLACE.wide]){if(N>OUTPOST_PLACE.near&&(!best||bd<EDGE_PLACE.cost.outpost))break;// (further out only when all it may stand on near it are by a hill's edge)
     for(let j=-N;j<=N;j++)for(let i=-N;i<=N;i++){const x=tx+i,y=ty+j;if(x<2||y<2||x>=MW-2||y>=MH-2)continue;const k=tAt(x,y),f=tAt(x,y+1);
-      const oc=(a,b)=>{const v=occAt(a,b);return v&&v!==-3};if(k!==T_OPEN||!passable(f)||oc(x,y)||oc(x,y+1)||oc(x-1,y)||this.onRoad(x,y)||this.ringed(x,y))continue;const B=OUTPOST_PLACE.body,d=i*i+j*j+(hash(x,y,9301)*.5)+(edgeNear((x+B[0])*TILE,(y+B[1])*TILE,(x+B[2]+1)*TILE,(y+B[3]+1)*TILE)?EDGE_PLACE.cost.outpost:0);if(d<bd&&!this.built(x,y)&&this.climbable(x,y)){bd=d;best=[x,y]}}}// (off a hill's edge where it can: data/world.js EDGE_PLACE)
+      const oc=(a,b)=>{const v=occAt(a,b);return v&&v!==-3};if(k!==T_OPEN||!passable(f)||oc(x,y)||oc(x,y+1)||oc(x-1,y)||this.onRoad(x,y)||this.ringed(x,y))continue;const B=OUTPOST_PLACE.body,d=i*i+j*j+(hash(x,y,9301)*.5)+(edgeNear((x+B[0])*TILE,(y+B[1])*TILE,(x+B[2]+1)*TILE,(y+B[3]+1)*TILE)?EDGE_PLACE.cost.outpost:0)+(brookUnder('outpost',...Outpost.point(x,y))?EDGE_PLACE.cost.outpost*2:0);if(d<bd&&!this.built(x,y)&&this.climbable(x,y)){bd=d;best=[x,y]}}}// (off a hill's edge where it can: data/world.js EDGE_PLACE)
     return best},
   // (any of its tiles, body and picture, within OUTPOST_PLACE.ring tiles of a walled holding's ring or in its moat's water (its plan,
   //  mapplan.js): a holding's walls kept clear, none standing in a moat); rings: each walled holding's {b: box, m: its moat's tiles},

@@ -83,6 +83,35 @@ Kit.suite(({ok})=>{
     }
   }
   ok(types.size===3&&!scene.children.length,'three stable silhouettes and complete cleanup');
+  // the stable on a yard of its own (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions"): StableYard3D
+  {
+    const yard={...stable,n:4,x:8,y:8,type:'stable',st:'built'},Y3=t.StableYard3D,tall=[];
+    ok(t.Shop3D.model('stable',yard)===Y3&&t.Shop3D.model('stable',stable)===t.Stable3D,'a yard of its own on a plot of 4 tiles only');
+    const on=t.WORLD3D.on,state=t.World3D.state;t.WORLD3D.on=true;t.World3D.state='lost';const had=h.lots;h.lots=[l,yard];// (the 3D view's footings, its yard the holding's own stable)
+    for(const kind of ['village','town','castle'])for(const yaw of [0,2,4,6]){
+      h.kind=kind;yard.yaw=yaw;
+      const o=lots.make(h,yard,'yard',0,'stable'),g=o.mesh.geometry;
+      g.computeBoundingBox();
+      const b=g.boundingBox,[dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][yaw/2],own=p=>[(p.x-160)*dz-(p.y-160)*dx,(p.x-160)*dx+(p.y-160)*dz];
+      if(!yaw)tall.push(b.max.y);
+      ok(o.shop==='stable'&&Math.max(b.max.x,b.max.z,-b.min.x,-b.min.z)<=32&&b.max.y>18&&b.max.y<34&&g.index.count<=16100&&Math.abs(own({x:160+o.mount.x,y:160+o.mount.z})[0]-13.4)<.01&&
+        g.attributes.position.array.every(Number.isFinite)&&g.attributes.uv.array.every(Number.isFinite),
+        kind+' stable yard fits its plot at yaw '+yaw+' in one mesh, its lantern by the barn, '+b.max.y.toFixed(1)+' px tall, '+g.index.count/3+' faces');
+      if(kind!=='village')continue;
+      const pens=Y3.pens(yard),S=Y3.stalls,T0=Y3.track,lap=2*(T0.walk+T0.rest),F=t.lotFooting(h,yard),door=own(Y3.door(yard));
+      ok(pens.length>=t.REST.yard&&pens.every(p=>own(p)[1]>S.back&&own(p)[1]<S.front&&own(p.via)[1]>S.front),pens.length+' stalls for guests at yaw '+yaw+', each led to from the ground before it');
+      ok(pens.slice(1).every((p,i)=>Math.hypot(p.x-pens[i].x,p.y-pens[i].y)>6)&&S.front-S.back>11,'a horse, 11 px long, has a stall as deep and 6 px wide');
+      ok(Math.abs(door[0]-20)<.01&&door[1]<Y3.pen.y1,'the door is the barn\'s, at the end of the lane');
+      let inside=true;for(let i=0;i<200;i++){const [x,y]=own(t.Stable3D.horseAt(o,lap*i/200,0));inside&&=x>Y3.pen.x0+3&&x<Y3.pen.x1-3&&y>Y3.pen.y0+3&&y<Y3.pen.y1-3}
+      ok(inside,'its horse keeps inside the paddock rails at yaw '+yaw);
+      // the lane from the street to the barn's doors is clear for a man
+      const free=[...Array(20).keys()].every(i=>{const p=Y3.spot(yard,20,30-i*2);return p.y===undefined||!F.some(r=>p.x>r.x-2&&p.x<r.x+r.w+2&&p.y>r.y-2&&p.y<r.y+r.h+2)});
+      ok(free,'the lane to the barn is clear at yaw '+yaw);
+      lots.lots.set(yard,o);lots.drop(yard)
+    }
+    t.WORLD3D.on=on;t.World3D.state=state;h.lots=had;
+    ok(new Set(tall.map(v=>v.toFixed(1))).size===3,'a stable taller by the holding: '+tall.map(v=>v.toFixed(1)).join(', '))
+  }
   const grazing=t.figHorse('horseW',1,true),standing=t.figHorse('horseW',0,true);
   const top=pic=>pic.getContext('2d').getImageData(0,0,32,32).data.findIndex((v,i)=>i%4===3&&v)>>7;
   ok(grazing===t.figHorse('horseW',1,true)&&standing!==t.figHorse('horseW',0)&&top(grazing)>top(standing),

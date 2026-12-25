@@ -672,7 +672,8 @@ class Hideout extends Lair{
     for(let j=y0-1;j<=y0+h;j++)for(let i=x0-1;i<=x0+w;i++)busy.add(key(this.tx+i,this.ty+j));
     const free=(tx,ty)=>{for(let j=-1;j<=0;j++)for(let i=0;i<=1;i++){const x=tx+i,y=ty+j;if(busy.has(key(x,y))||tAt(x,y)!==T_OPEN||occAt(x,y))return false}return true};
     const cand=[];for(let dy=-SP.r[1];dy<=SP.r[1];dy++)for(let dx=-SP.r[1];dx<=SP.r[1];dx++){const d=Math.hypot(dx,dy);if(d>=SP.r[0]&&d<=SP.r[1])cand.push({tx:this.tx+dx,ty:this.ty+dy,d})}
-    const strong=this.grade>0;SP.places.concat(strong?SP.strong.places:[]).forEach((k,n)=>{let best=null,bs=-1e9;for(const c of cand){if(!free(c.tx,c.ty))continue;const lv=LV[Math.max(0,Math.min(MH-1,c.ty))*MW+Math.max(0,Math.min(MW-1,c.tx))],
+    const dry=c=>!brookNear(c.tx*TILE,(c.ty-1)*TILE,(c.tx+2)*TILE,(c.ty+1)*TILE);// (none on a stream: data/world.js STREAM_KEEP)
+    const strong=this.grade>0;SP.places.concat(strong?SP.strong.places:[]).forEach((k,n)=>{let best=null,bs=-1e9;for(const c of cand){if(!free(c.tx,c.ty)||!dry(c))continue;const lv=LV[Math.max(0,Math.min(MH-1,c.ty))*MW+Math.max(0,Math.min(MW-1,c.tx))],
         sc=(k.startsWith('look')?lv*4-c.d*.2:-Math.abs(c.d-SP.r[0]-1))+hash(c.tx,c.ty,this.seed*7+n)*1.5;if(sc>bs){bs=sc;best=c}}
       if(!best)return;L.push({k,tx:best.tx,ty:best.ty,x:(best.tx+1)*TILE,y:(best.ty+.5)*TILE});
       for(let j=-1-SP.gap;j<=SP.gap;j++)for(let i=-SP.gap;i<=1+SP.gap;i++)busy.add(key(best.tx+i,best.ty+j))});
@@ -787,6 +788,7 @@ function siteSpot(type,sites,gap,C=SITE_CLASS[type]){
     if(!passable(tAt(tx,fy))||!Router.reach(from,{x:(tx+.5)*TILE,y:(fy+.5)*TILE})||!C.ground(tx,ty)||!C.clear(tx,ty)||!C.fits(tx,ty))continue;
     if(k<2500&&Object.hasOwn(C,'wildFirst')&&!wildGround(tx,ty))continue;// (a hideout on wild ground while one is to be had: Hideout.wildFirst)
     if(k<2500&&!EDGE_PLACE.free.includes(type)){const [px,py]=C.point(tx,ty),[rx,ry]=C.edgeR||EDGE_PLACE.r;if(edgeNear(px-rx,py-ry,px+rx,py+4))continue}// (off a hill's edge while a spot is to be had: data/world.js EDGE_PLACE)
+    if(k<4500&&brookUnder(type,...C.point(tx,ty)))continue;// (no stream through it: data/world.js STREAM_KEEP)
     if(TOWNS.some(t=>Math.hypot(t.tx-tx,t.ty-ty)<(C.away||SITE_AWAY[type]||SITE_AWAY.any))||nearLot(tx,ty,SITE_SPACE.lots)||walled.some(p=>p.near(ty*MW+tx,R))||sites.some(s=>Math.hypot(s.tx-tx,s.ty-ty)<Math.max(g,siteGap(type,s.type))))continue;
     return[tx,ty];
   }

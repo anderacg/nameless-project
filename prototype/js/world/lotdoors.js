@@ -19,8 +19,9 @@ class LotDoors{
       for(const d of f.dec||[]){if(d.main===false||f.gable&&!d.onGable||!LOT_DOOR.kinds.test(d.kind)||f.O[2]>=bz)continue;
         const a=(d.u0+d.w/2-(f.uo||0))/f.su;best=[f.O[0]+f.eu[0]*a+off[0],f.O[1]+f.eu[1]*a+off[1]];bz=f.O[2]}}
     return best}
-  // (its door on the map, world px: its model's, laid as lotFooting lays its footing; null: a model of the view's own, or no door)
-  static model(t,l,w){const v=footView();if(v===3&&typeof Lots3D!=='undefined'&&Lots3D.own(t,l))return null;
+  // (its door on the map, world px: its model's, laid as lotFooting lays its footing; a model of the view's own: a stable's barn's, else null; null: no door)
+  static model(t,l,w){const v=footView();const own=v===3&&typeof Lots3D!=='undefined'&&Lots3D.own(t,l);
+    if(own){const d=own==='stable'&&StableYard3D.fits(l)&&StableYard3D.door(l);return d&&d.nx===w[0]&&d.ny===w[1]?d:null}
     const s=lotSprite(t,l),N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),p=LotDoors.decal(m,w);if(!p)return null;
     const q=k*N/m.cell,d=v===3?PX.MODEL_CAMERA.depth:1;return{x:l.x*TILE+N*(1-k)/2+p[0]*q,y:l.y*TILE+N*(1-k)+(m.cell-(m.cell-p[1])/d)*q}}
   // (the middle of the side that looks the way w of the footing F: its box, the box b with none)

@@ -41,11 +41,13 @@ class CampSite{
   // (its pitching's length, s; whether it goes up still)
   static span(k){const X=CAMP_SITE;return (k-1)*X.gap+X.pole+X.rise+X.fire}
   static pitching(key,n){if(key==='you'&&P.camp&&!P.stay)return campPitchLeft()>0;const t=this.t0.get(key);return t!=null&&performance.now()/1000-t<this.span(this.tents(n))}
+  // (ground a fire may burn on, at (x, y): no stream under its pit)
+  static fireOk(x,y){const [l,u,r,d]=STREAM_KEEP.fire;return !WorldGround.stream(x-l,y-u,x+r,y+d)}
   // ground a tent may stand on, its feet at (x, y)
   static tentOk(x,y){const T=CAMP_SITE.tent,x0=x-T[0],x1=x+T[0],y0=y-T[1],y1=y+1,tx0=Math.floor(x0/TILE),tx1=Math.floor(x1/TILE),ty0=Math.floor(y0/TILE),ty1=Math.floor(y1/TILE);
     for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const k=tAt(tx,ty);if(k===T_WATER||k===T_MOUNT||k===T_FORD||k===T_ROAD||occAt(tx,ty))return false}// (a wood's clearing will do: its trees are what stands, below)
     for(const t of TOWNS){if(Math.abs(t.x-x)>240||Math.abs(t.y-y)>240)continue;const b=centreBox(t);if(tx1>=b.x&&tx0<b.x+b.n&&ty1>=b.y&&ty0<b.y+b.n)return false}
-    if(campKeptClear(x0,y0,x1,y1)||edgeNear(x0,y0,x1,y1))return false;// (nor by a hill's edge: data/world.js EDGE_PLACE)
+    if(campKeptClear(x0,y0,x1,y1)||edgeNear(x0,y0,x1,y1)||WorldGround.stream(x0,y0,x1,y1))return false;// (nor by a hill's edge: data/world.js EDGE_PLACE; nor on a stream: STREAM_KEEP)
     // (nor on a road's or a track's band as drawn, an estate's tracks too: roadband.js RoadBand, its nearness a byte)
     if(typeof RoadBand!=='undefined')for(const [dx,dy] of [[0,0],[-7,0],[7,0],[0,-8],[-5,-5],[5,-5]])if((RoadBand.at(x+dx,y+dy)&63)>=CAMP_SITE.road*63)return false;
     return !WorldArt.standing(x0,y0,x1,y1).some(e=>e.box[0]<=x1&&e.box[2]>=x0&&e.box[1]<=y1&&e.box[3]>=y0)}
@@ -70,7 +72,7 @@ class CampSite{
   static spotNear(t,n,key,o){if(key&&this.spots.has(key))return this.spots.get(key);const X=CAMP_SITE.spot,k=this.tents(n,o?.per,o?.most),g=gateGoal(t),c=[];
     for(let j=-X.r;j<=X.r;j++)for(let i=-X.r;i<=X.r;i++){const x=Math.round(g.x+i*X.step),y=Math.round(g.y+j*X.step),d=Math.hypot(x-g.x,y-g.y);if(d>=X.near&&d<=X.r*X.step)c.push([d,x,y])}
     // (the nearest where need of its tents stand; else the nearest where any does)
-    c.sort((a,b)=>a[0]-b[0]);let s=null,any=null;for(const [,x,y] of c){if(!this.tentOk(x,y+4)||!Router.reach(g,{x,y}))continue;const m=this.place(x,y,k,o?.rings,o?.ring,o?.space).length;if(m>=Math.ceil(k*X.need)){s={x,y};break}if(m&&!any)any={x,y}}s=s||any;
+    c.sort((a,b)=>a[0]-b[0]);let s=null,any=null;for(const [,x,y] of c){if(!this.tentOk(x,y+4)||!this.fireOk(x,y)||!Router.reach(g,{x,y}))continue;const m=this.place(x,y,k,o?.rings,o?.ring,o?.space).length;if(m>=Math.ceil(k*X.need)){s={x,y};break}if(m&&!any)any={x,y}}s=s||any;
     if(key)this.spots.set(key,s);return s}
   // (an army's tent i: plain canvas of a few styles, its first, its commander's, a pavilion in its side's colour (gfx/campart.js
   // CampArt.army; the owner, 2026-11-14: "make more tent variety"), of the ground's climate)

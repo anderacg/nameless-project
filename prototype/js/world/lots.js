@@ -97,8 +97,10 @@ const HOUSES={vale:{village:['cottage','cottage','townhouse'],town:['townhouse',
   karn:{village:['stonehall','cottage','cottage'],town:['stonehall','townhouse','stonehall']},
   sylvan:{village:['treehouse','cottage','elfhall'],town:['elfhall','treehouse','elfhall']},
   ashgor:{village:['yurt','yurt','hidehall'],town:['hidehall','yurt','hidehall']}};
+// (a stable's own yard: its building, how many tiles past its houses' ring it may stand, and how many past a moat's band it keeps)
+const STABLE_YARD={on:true,type:'stable',out:4,moat:2};
 // (an estate's: the first that finds room, the farm's farmhouse where its farmstead does not)
-const ESTATE_LOT={farm:['farmstead','cottage'],pasture:['barn'],lumber:['lumbershed'],mine:['minehead'],quarry:['crane'],port:['fisherhut'],workshop:['warehouse'],smithy:['smithy'],brewery:['brewery'],granary:['granary'],market:['market']};
+const ESTATE_LOT={farm:['farmstead','cottage'],pasture:['pasture','barn'],lumber:['lumbershed'],mine:['minehead'],quarry:['crane'],port:['fisherhut'],workshop:['warehouse'],smithy:['smithy'],brewery:['brewery'],granary:['granary'],market:['market']};
 // how many people a household is (a house holds 2-4: its model's homes, lotHouseholds; what one house of one tile held before the
 // owner's scale), and each centre's own room
 const HOUSING={household:10,centre:{yard:10,village:30,fort:20,townhall:50,keep:40,citadel:60}};
@@ -400,7 +402,7 @@ function lotSpot(t,n,rule,rmin,rmax,R,o){
   for(let y=Math.floor(cy-rmax);y<=Math.ceil(cy+rmax);y++)for(let x=Math.floor(cx-rmax);x<=Math.ceil(cx+rmax);x++){const mx=x+n/2-.5,my=y+n/2-.5,d=Math.hypot(mx-cx,my-cy);if(d<rmin||d>rmax)continue;
     if(o.outside&&x+n>o.outside.x0&&x<=o.outside.x1&&y+n>o.outside.y0&&y<=o.outside.y1)continue;
     if(grid&&n>1&&!gridOn(t,x,y,n)||lat&&((x-lat.x)%LOT_GRID.cell||(y+n-1-t.ty)%LOT_GRID.cell))continue;// (in a slot: LOT_GRID; a work outside on its cells, o.lat)
-    if(!lotFits(t,x,y,n,rule,o.gap===undefined?true:o.gap))continue;
+    if(!lotFits(t,x,y,n,rule,o.gap===undefined?true:o.gap)||o.keep&&!o.keep(x,y))continue;
     if(o.estate&&nearBandits(x+n/2-.5,y+n/2-.5,BANDIT_GAP+n/2+(o.fields?3:0)))continue;// (its fields reach 3 tiles out)
     // (its chance drawn before the walk is asked of it: a layout with every spot walked to stays as it was)
     let s=(rr?2*Math.abs(d-rr):grid?(F.by?Math.hypot((mx-cx)*LOT_GRID.far,my-cy):d):d*(F.far||1))+R()*(grid?LOT_GRID.jit:o.jit||1.6);if(grid&&n>1)s+=LOT_GRID.round*Math.max(0,placeWalkSteps(lotWalk(t).all,x+(n>>1),y+n-1)-Math.abs(x+(n>>1)-t.tx)-Math.abs(y+n-2-t.ty))-LOT_GRID.join*lotJoins(x,y,n);if(o.front&&!F.free){const f=lotRoadBy(x,y,n);if((o.street||F.by&&!grid)&&f>0)continue;if(f<=1)s-=(grid?LOT_GRID.road:LOT_STREET.front)*(f?.5:1)}if(!lotWalks(t,x,y,n)||n>1&&!o.sea&&lotWet(x,y,n)||o.steps&&placeWalkSteps(lotWalk(t).all,x+(n>>1),y+n-1)>o.steps)continue;if(!ownBank(t,x+(n>>1),y+(n>>1))){if(t.T.tier===1)continue;s+=LOT_BANK}/* (a hamlet's on its own bank: Elderbough's farm stood over a lake's ford, its folk round by the roads) */if(o.sea&&!seaShore(x,y,n))s+=LOT_SEA;if(edgeNear(x*TILE,y*TILE,(x+n)*TILE,(y+n)*TILE))s+=EDGE_PLACE.cost.lot;// (off a hill's edge wherever one fits: data/world.js EDGE_PLACE)
@@ -485,6 +487,7 @@ class Layout{
     const stand=F=>{for(const [g,want,ring] of [['open',pop*1.1,t.T.ring],['forest',pop,t.T.ring],['open',pop,t.T.ring+2]])for(tries=0;room<want&&tries++<t.T.tries;){const type=typeFor(t,'house',R),n=lotSize(type),p=P?P.slot('house',n,R)||lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,mid:P.fore,outside:P.out}):lotSpot(t,n,g,1,ring,R,{gap:'row',jit:.8,front:true,form:F,mid:F.heart?heartMid(t):null});if(!p)continue;this.add({k:'house',type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'});room=this.housing()}};
     // (a plan's houses: into its slots; more than it has slots: outside its gate, along the road)
     stand(form);if(room<pop)stand(LOT_FORMS.round);
+    const yard=P&&this.stableYard((n,R)=>P.slot('house',n,R));
     // the gaps along its streets: a small thing a tile each by the road (LOT_STREET.nook)
     for(let i=hn,N=LOT_STREET.nook[t.kind]|0;i<N;i++){const p=LOT_GRID.on&&this.nookSpot(R)||!P&&lotSpot(t,1,'open',1,t.T.ring,R,{gap:'row',jit:.8,front:true,street:true});if(!p)break;this.add({k:'nook',type:typeFor(t,'nook',R),x:p[0],y:p[1],n:1,lv:1,seed:Math.floor(R()*1e6),st:'built'})}
     // a city's dwellings in its house slots still free (world/cityplan.js CityPlan#dwell: no economy, its streets built up)
@@ -493,6 +496,9 @@ class Layout{
     // before its one gate, and its farm and fields, from its wall to the river, shut its port off from the gate's road: Dunrak's)
     const works=Object.keys(ESTATES).filter(k=>!INNER.includes(k));if(P)works.sort((a,b)=>(PLOTS[a]?1:0)-(PLOTS[b]?1:0));
     for(const k of works){if(!bldLv(t,k))continue;const l=this.estateLot(k,R);if(!l)t.bld[k]=0;else if(P)this.keepWay(l,P)}
+    if(!yard)this.stableYard((n,R)=>{const r=t.T.ring+STABLE_YARD.out,b=P?P.box:wallOf(t)>0&&this.wallBox(),h=b?Math.max(b.x1-b.x0,b.y1-b.y0)>>1:0,
+        keep=this.offMoat(n),spot=(r,o)=>lotSpot(t,n,'open',1,r,R,{gap:'row',jit:.8,front:true,keep,...o});
+      return P?spot(r,{mid:P.fore,outside:P.out})||spot(r+h,{outside:P.out}):b?spot(r+h,{gap:true,outside:{x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1}}):spot(r-STABLE_YARD.out)||spot(r)||spot(r,{gap:true})});
     // and the tracks to them
     // (a new world's, laid out in TOWNS' order: every holding's once the last stands, as a load lays them (occRebuild), so a
     // track keeps off a neighbour's lots laid after it: a hamlet just past a holding's estates, worldplace.js genHamlets)
@@ -506,6 +512,15 @@ class Layout{
     // as before: the tracks laid again all the same, on the small things and the pens grown (tracksDone) as a load lays them
     // (occRebuild): Highmoor's laid before its stall and barrels stood ended a tile on from a loaded game's, 2026-12-11)
     if(all&&!RingRoads.sync())RingRoads.relay()}
+  /* (its stable's own yard, STABLE_YARD: a lot of its houses' kind that houses nobody: a slot of its plan (at(n, R) finds its place)
+     or, once its works stand, so none of them moves for it, before its gate, outside its walls (its curtain is never drawn round it) or by its centre. The owner, 2026-12-25: "Make stable
+     size more bigger and have realistic portions". No room for it anywhere: a house keeps its stable, HoldSpots.assign) */
+  stableYard(at){const t=this.t,Y=STABLE_YARD;if(!Y.on||!t.T.tabs.includes('stable'))return null;const n=lotSize(Y.type),R=seeded(t.seed*709+23),p=at(n,R);
+    return p?this.add({k:'house',type:Y.type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'}):null}
+  // (clear of its moat's band and the tiles its bridges land on, STABLE_YARD.moat past it: Silverbough's stood on its west gate's
+  // landing, the road led over a corner of it. No moat: null)
+  offMoat(n){const p=wallOf(this.t)>0&&MapPlan.of(this.t);if(!p||!p.moated())return null;const o=p.moatW()+STABLE_YARD.moat;
+    return(x,y)=>{for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(!p.clear((y+j)*MW+x+i,o))return false;return true}}
   // (a small thing's tile on the slot grid: beside a building of its own, on its front row, the nearest its heart, a road by it
   // nearer (LOT_GRID.nook); never before a door or on the gate's column. Null: none free)
   nookSpot(R){const t=this.t,[mx,my]=heartMid(t),N=LOT_GRID.nook,P=CastlePlan.of(t);let best=null,bs=1e9;
@@ -546,7 +561,7 @@ class Layout{
   // the box round its inner lots: the town, which fields and outer works keep clear of
   innerBox(){
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-    for(const l of this.list)if(l.k==='centre'||l.k==='house'||l.k==='dwelling'||l.k==='nook'||INNER.includes(l.k)){x0=Math.min(x0,l.x);y0=Math.min(y0,l.y);x1=Math.max(x1,l.x+l.n-1);y1=Math.max(y1,l.y+l.n-1)}
+    for(const l of this.list)if(l.k==='centre'||l.k==='house'&&l.type!==STABLE_YARD.type||l.k==='dwelling'||l.k==='nook'||INNER.includes(l.k)){x0=Math.min(x0,l.x);y0=Math.min(y0,l.y);x1=Math.max(x1,l.x+l.n-1);y1=Math.max(y1,l.y+l.n-1)}
     return x1<x0?null:{x0,y0,x1,y1}}
   // the town in world px (innerBox): the footprint your army reaches it at (holding.js reachRadius); null, none laid out yet
   footprint(){const b=this.innerBox();return b&&{x0:b.x0*TILE,y0:b.y0*TILE,x1:(b.x1+1)*TILE,y1:(b.y1+1)*TILE}}
@@ -699,6 +714,9 @@ function tracksDone(){rockFaces();pensGrow();wayRechart();computeLand()}
 // it (fieldsFor), never on a road nor where one is painted (the art's line 2 px or more inside the tile, as tests/lots.js asks); a pen
 // grown before (a save's) only takes its grown tiles again, the tracks laid again without them as they were first laid; _grew: tried,
 // not saved)
+// (pensBack: the grown tiles given up while the tracks are laid again in play (world/ringroads.js relay), as a load lays them
+// (occMark kept): Gullhaven's track, laid again past its grown pen, ended a tile off a loaded game's, 2026-12-25)
+function pensBack(){for(const t of TOWNS)for(const l of t.lots||[])if(l.grow)for(const [x,y] of l.plots.slice(l.plots.length-l.grow))if(OCC[y*MW+x]===l.id)OCC[y*MW+x]=0}
 function pensGrow(){let hit=null;
   for(const t of TOWNS)for(const l of t.lots||[]){const n=PLOTS_GROW[l.k];if(!n||!l.plots)continue;
     if(l.grow){for(const [x,y] of l.plots.slice(l.plots.length-l.grow))OCC[y*MW+x]=l.id;continue}if(l._grew)continue;l._grew=true;

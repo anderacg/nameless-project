@@ -9,7 +9,7 @@
 // snow on the broad roofs. Every house, working place, cluster and holding centre is the Clans' own; the camps and the small objects
 // (tents, wagons, carts, crates, barrels) are the shared ones.
 (function(PX){
-  const {crag,sails,piece,made,prop:P,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {crag,sails,piece,made,prop:P,detail:DK,yard:YARD,stableYard,herdYard,stallsAt}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   // the Clans' tunables: a roof's rise by its span (steep, to shed the snow), the plinth round every building, the swamp's raised
   // footing (px)
   const KT={rise:.6,plinth:1,footing:4};
@@ -125,8 +125,8 @@
         Q.dec(n+'.S','BannerKarn',.5,1);Q.dec(n+'.'+(s<0?'W':'E'),'WinKarn'+M.dec,.5,2);Q.chim([s*11,-6],6,12,3,{mat:M.stone,name:'ac'+s});runestone(Q,'rs'+s,[s*6.5,9],7,M);brazier(Q,'br'+s,[s*13,6],M)}return}
     kdress(Q,o,khouse(Q,{w:22,d:16,z:12,form:'hip',rise:8,dw,door:.5,doorKind:'Rune',wins:2,vents:[[5,-3],[-5,-3]]}),.5,{gable:true,beside:false});Q.prop('barrel',[-8,11])}
   // the Clans' stable: granite under a slate lean-to, three arched stalls, a trough
-  const kstable=(C,at,face)=>made(C,at,face,Q=>{const M=km(Q.o),dw=Q.home('stable','stable');Q.box('spl',[-14,14],[-6,6],[0,2],M.stone,{dw,top:true});Q.box('s',[-13,13],[-5,5],[0,10],M.stone,{dw});
-    kroof(Q,'s','shed','u',5);for(const a of [.2,.5,.8])Q.dec('s.S','ArchKarn'+M.dec,a,0);Q.prop('trough',[0,8]);Q.prop('hay',[10,8],0,1)});
+  const kstable=(C,at,face,w=26,d=10)=>made(C,at,face,Q=>{const M=km(Q.o),dw=Q.home('stable','stable'),h=w/2,e=d/2;Q.box('spl',[-h-1,h+1],[-e-1,e+1],[0,2],M.stone,{dw,top:true});Q.box('s',[-h,h],[-e,e],[0,w>26?11:10],M.stone,{dw});
+    kroof(Q,'s','shed','u',5);for(const a of w>26?stallsAt(w):[.2,.5,.8])Q.dec('s.S','ArchKarn'+M.dec,a,0);if(w>26)return;Q.prop('trough',[0,8]);Q.prop('hay',[10,8],0,1)});
   // a hay barn: hay stored under high eaves, a slate roof on heavy posts over the stack
   const haybarn=(C,at,face)=>made(C,at,face,Q=>{const dw=Q.home('haybarn','store');for(const a of [-8,6])for(const b of [-6,4])Q.box('p'+a+b,[a,a+2],[b,b+2],[0,11],'timber',{top:true,dw});
     Q.box('r',[-8,8],[-6,6],[10,11],'log',{thin:true,dw});kroof(Q,'r','gable','u',7);Q.box('hy',[-6,6],[-4,4],[0,8],'thatch',{top:true,dw});Q.dec('hy.S','Hatch',.5,1)});
@@ -150,7 +150,8 @@
     yard(C){piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'woodpile',[-14,14],0);
       C.Q.parts.push({k:'bed',name:'b1',u:[-6,4],v:[8,22]},{k:'bed',name:'b2',u:[-28,-22],v:[2,10]});dry(C,'yw',[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],[[-4,4,0]],3)},
     // a farmstead: the house, the stone byre with its pen, hay stored under high eaves, terraced beds held by stone, a cart
-    farmstead(C){piece(C,'cottage',[-17,-21],0,{lv:2,cut:['prop']});piece(C,'barn',[22,6],0,{cut:['prop']});haybarn(C,[-6,14],0);piece(C,'cart',[-22,4],0);P(C,'trough',[-2,-4]);
+    farmstead(C){piece(C,'cottage',[-17,-21],0,{lv:2,cut:['prop']});piece(C,'barn',[17,4],0,{cut:['prop'],big:6});haybarn(C,[-13,12],0);piece(C,'cart',[-24,0],0);
+      made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[27,3],8,'stone');YARD.plough(Q,'pl',[-16,25]);YARD.pail(Q,'p0',[-2,-6]);YARD.fork(Q,'fk',[0,13])});
       C.Q.parts.push({k:'bed',name:'f1',u:[-6,28],v:[21,29]},{k:'bed',name:'f2',u:[6,28],v:[14,18]});dry(C,'tw',[[-6,20],[28,20]],null,2);dry(C,'tv',[[6,13],[28,13]],null,2)},
     // a smithy yard: the forge hall to the street, an ore cart on its rails, coal; the smith's house behind, a woodpile, barrels
     smithy(C){piece(C,'smithy',[-12,14],0);piece(C,'cottage',[16,-16],0,{lv:2,cut:['prop']});made(C,[16,16],0,Q=>{Q.rails('r',-8,8,0,true);Q.prop('minecart',[0,0],1,1.5)});piece(C,'barrels',[-22,-18],0);P(C,'coal',[-2,-6]);piece(C,'woodpile',[24,4],0)},
@@ -180,7 +181,9 @@
         for(const a of [-20,-6,20])Q.box('mp'+a,[a,a+2],[1,3],[2,6],'timber',{top:true});Q.beam('cm',[10,8,0],[10,8,13],'timber');Q.beam('cj',[10,8,12],[10,14,13],'timber');Q.box('cr',[9.5,10.5],[13,14],[6,12],'rope',{thin:true});Q.box('cb',[9,11],[12.5,14.5],[4,6],'plank',{top:true})});
       piece(C,'fisherhut',[-14,-17],0,{cut:['prop']});piece(C,'fisherhut',[14,3],0,{cut:['prop']});P(C,'nets',[-2,-4]);piece(C,'barrels',[-24,6],0)},
     // a pasture's steading: the stone byre, a paddock walled in stone with its trough, hay stored under high eaves
-    pasture(C){piece(C,'barn',[-12,-18],0,{cut:['prop']});dry(C,'pd',[[2,28],[30,28],[30,-8],[2,-8],[2,28]],[[6,12,3]],4);P(C,'trough',[16,10]);haybarn(C,[-20,20],0)},
+    pasture(C){piece(C,'barn',[-15,-17],0,{cut:['prop'],plain:true,big:6});kstable(C,[15,-22],0,27,11);dry(C,'pd',[[2,28],[30,28],[30,-9],[2,-9],[2,28]],[[6,13,3]],4);herdYard(C);haybarn(C,[-20,16],0)},
+    // a stable's yard: arched stalls of granite, the stone barn, the paddock walled in dry stone
+    stable(C){stableYard(C,(C,at,w,d)=>kstable(C,at,0,w,d),(C,pts,gates)=>dry(C,'pd',pts,gates,4))},
     // a brewery: the brewhouse (granite and timber, copper vent pipes over its kettles), its malt kiln under a slate cone, casks
     brewery(C){made(C,[-8,14],0,Q=>{const M=km(Q.o),dw=Q.home('brewery','work',2),h=khouse(Q,{w:26,d:14,z:11,up:7,rise:8,dw,door:.4,doorKind:'DoorKarn2'+M.dec,wins:3});for(const [i,u] of [-6,4].entries())vent(Q,'vp'+i,[u,-3],h.z-2,h.z+(h.flat?9:h.rise+6),dw);
         Q.round('klb',[18,-4],6,[0,3],M.stone,{form:'lid',mat:M.stone},{dw});Q.round('kl',[18,-4],5,[0,12],M.stone,M.flat?{form:'lid',mat:M.stone}:{form:'cone',rise:7,mat:Q.o.roofMat,o:1},{dw});vent(Q,'kv',[18,-4],12,22,dw);Q.dec('kl.S','DoorKarn'+M.dec,.5,3)});
@@ -289,8 +292,8 @@
       smithy:forgeHall,
       // a stone byre: granite under a steep slate gable with high eaves, its hay in the loft, its doors; a winter pen walled in
       // stone at its side, a trough and hay in it
-      barn(Q,o){const M=km(o),dw=Q.home('barn','store'),h=khouse(Q,{n:'b',w:18,d:14,c:[-4,-3],z:12,form:'front',rise:8,dw,door:.5,doorKind:'Barn',wins:0});
-        if(!h.flat)Q.dec('b.S','HayKarn',.5,h.z+1,true);else Q.prop('hay',[-4,-6],0,1.5,h.z+h.ft);
+      barn(Q,o){const M=km(o),g=o.big|0,dw=Q.home('barn','store'),h=khouse(Q,{n:'b',w:18+g,d:14+(g>>1),c:o.plain?[0,0]:[-4-g/2,-3],z:g?14:12,form:'front',rise:8,dw,door:.5,doorKind:'Barn',wins:0});
+        if(!h.flat)Q.dec('b.S','HayKarn',.5,h.z+1,true);else Q.prop('hay',[-4,-6],0,1.5,h.z+h.ft);if(o.plain)return;
         for(const [n,u,v] of [['pN',[7,15],[-10,-8]],['pE',[13,15],[-10,9]],['pS0',[7,9],[7,9]],['pS1',[12,15],[7,9]]])Q.box(n,u,v,[0,5],M.stone,{top:true});Q.prop('trough',[10,-1],1);Q.prop('hay',[-12,8],0,1)},
       // a granary: a low granite storehouse on a podium, its iron-banded door up on a raised, snow-safe loading bridge on piers (with
       // the kit its roof a px lower before the look's rise: never steeper than it was, its walls a third of it)

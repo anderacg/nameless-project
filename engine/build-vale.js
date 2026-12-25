@@ -24,7 +24,7 @@
 // its castles a lighthouse on the walls. The desert: whitewash under flat white roofs and awnings.
 // Banners and civic accents are the culture's today; the owner's colour (a captured fort's new banners) waits for stage 3's spec.
 (function(PX){
-  const {house,dormer,shed,stilts,piece,made,prop:P,stable,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {house,dormer,shed,stilts,piece,made,prop:P,stable,detail:DK,yard:YARD}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
 
   /* the dressing every Vale and League plan gets last (types and clusters, idempotent): its decals by its look (blue doors, its
      sign), its pitched roofs by its look (rise: lower or steeper; eave: deeper), flat behind a parapet where its look is flat (the
@@ -162,14 +162,14 @@
     // stacks beside it, field rows in a fence before it
     // (in three looks: the long thatched barn; a tall barn of planks, its gable and great doors to the front, a loft hatch and its
     // hoist beam; or the long barn with an open cart shed leaning on its end and a raised grain bin)
-    barn(Q,o){const L=o.look,d=o.d,dw=Q.home('barn','store'),v=d.int(0,2);let w=20,dd=15;
-      if(v===1){w=18;dd=17;Q.box('b',[-w/2,w/2],[-dd/2,dd/2-2],[0,12],'plank',{dw,foot:'stone',frame:'timber'});Q.roof('b','gable','v',9,o.roofMat,{lip:2,ov:1});
-        Q.dec('b.S','Barn',.5);Q.dec('b.S','Hatch',.5,13,true);Q.dec('b.N',L.door,.5);for(const k of ['E','W'])for(const a of [.3,.7])Q.dec('b.'+k,'Hatch',a,5);
-        Q.box('hb',[-1,1],[dd/2-2,dd/2+1],[19,21],'timber',{top:true});Q.box('hr',[-.5,.5],[dd/2,dd/2+1],[14,19],'rope',{thin:true});Q.prop('hay',[-w/2-1,dd/2+1],0,1.2);stack(Q,'g0',w/2+2,dd/2-1,2.4);return}
-      if(v===2){w=18;Q.box('b',[-w/2+2,w/2+2],[-dd/2-1,dd/2-1],[0,11],L.barnWall||'daub',{dw,frame:L.frame,foot:'stone'});Q.roof('b','gable','u',8,o.roofMat,{lip:2,ov:1});
+    barn(Q,o){const L=o.look,d=o.d,dw=Q.home('barn','store'),v=o.plain?1:d.int(0,2),g=o.big|0,h=g?2:0;let w=20+g,dd=15+(g>>1);
+      if(v===1){w=18+g;dd=17+(g>>1);Q.box('b',[-w/2,w/2],[-dd/2,dd/2-2],[0,12+h],'plank',{dw,foot:'stone',frame:'timber'});Q.roof('b','gable','v',9+(g>>1),o.roofMat,{lip:2,ov:1});
+        Q.dec('b.S','Barn',.5);Q.dec('b.S','Hatch',.5,13+h,true);Q.dec('b.N',L.door,.5);for(const k of ['E','W'])for(const a of [.3,.7])Q.dec('b.'+k,'Hatch',a,5);
+        Q.box('hb',[-1,1],[dd/2-2,dd/2+1],[19+h,21+h],'timber',{top:true});Q.box('hr',[-.5,.5],[dd/2,dd/2+1],[14+h,19+h],'rope',{thin:true});if(o.plain)return;Q.prop('hay',[-w/2-1,dd/2+1],0,1.2);stack(Q,'g0',w/2+2,dd/2-1,2.4);return}
+      if(v===2){w=18+g;Q.box('b',[-w/2+2,w/2+2],[-dd/2-1,dd/2-1],[0,11+h],L.barnWall||'daub',{dw,frame:L.frame,foot:'stone'});Q.roof('b','gable','u',8,o.roofMat,{lip:2,ov:1});
         Q.dec('b.S','Barn',.6);Q.dec('b.N',L.door,.5);Q.dec('b.E','Hatch',.5,4);Q.box('ls',[-w/2-5,-w/2+2],[-dd/2,dd/2-2],[0,8],'plank',{foot:'stone',keep:1});Q.roof('ls','shed','u',3,o.roofMat,{o:1,ov:0,keep:1});Q.dec('ls.S','Hatch',.5,1);Q.dec('ls.W','Hatch',.5,2);
         bin(Q,'gb',w/2+5,dd/2-2,o.roofMat);stack(Q,'g0',-w/2-2,dd/2+2,2.6);return}
-      Q.box('b',[-w/2,w/2],[-dd/2-1,dd/2-1],[0,11],L.barnWall||'daub',{dw,frame:L.frame,foot:'stone'});Q.roof('b','gable','u',8,o.roofMat,{lip:2,ov:1});
+      Q.box('b',[-w/2,w/2],[-dd/2-1,dd/2-1],[0,11+h],L.barnWall||'daub',{dw,frame:L.frame,foot:'stone'});Q.roof('b','gable','u',8,o.roofMat,{lip:2,ov:1});
       Q.dec('b.S','Barn',.5);Q.dec('b.N',L.door,.5);for(const k of ['E','W']){Q.dec('b.'+k,'Hatch',.5,4)}
       stack(Q,'g0',w/2-1,dd/2+3,2.8);stack(Q,'g1',w/2+3,dd/2-3,2.4);
       if(!o.bare){Q.bed([-w/2,-3],[dd/2+1,dd/2+3],'crop');Q.bed([-w/2,-3],[dd/2+4.5,dd/2+6.5],'crop');Q.fence([[-w/2-1,dd/2],[-w/2-1,dd/2+8],[-2,dd/2+8],[-2,dd/2]],null,4,'plank')}},
@@ -241,10 +241,10 @@
   /* the Vale's clusters (the League's where it has none of its own) */
   const VC={
     // a farmstead: the farmhouse, the long thatched barn, a raised grain bin, grain stacks, field rows in a fence, a cart, a trough
-    farmstead(C){const L=C.o.look;piece(C,'cottage',[-17,-22],0,{lv:2,bare:true});piece(C,'barn',[14,-3],0,{bare:true});
+    farmstead(C){const L=C.o.look;piece(C,'cottage',[-17,-22],0,{lv:2,bare:true});piece(C,'barn',[10,-3],0,{bare:true,big:6});
       made(C,[-26,4],0,Q=>bin(Q,'gb',0,0,C.o.roofMat));made(C,[-6,-6],0,Q=>{stack(Q,'s0',0,0,3);stack(Q,'s1',7,4,2.6)});
       for(let v=13;v<28;v+=4)C.Q.parts.push({k:'bed',name:'f'+v,u:[-29,-6],v:[v,v+2.5],topMat:'crop'});
-      C.Q.parts.push({k:'fence',name:'ff',pts:[[-31,11],[-31,29],[-4,29],[-4,11]],h:4,mat:'plank'});piece(C,'cart',[18,16],0);P(C,'trough',[-2,6]);
+      C.Q.parts.push({k:'fence',name:'ff',pts:[[-31,11],[-31,29],[-4,29],[-4,11]],h:4,mat:'plank'});piece(C,'cart',[21,14],0);made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[2,14],8);YARD.plough(Q,'pl',[12,24]);YARD.pail(Q,'p0',[-3,10]);YARD.fork(Q,'fk',[8,9])});
       if(L.flat)made(C,[27,22],0,Q=>palm(Q,'pm',0,0,10,C.spec.seed|0))},
     // an inn: its house of two storeys on the street (the sign on its bracket, a lantern, a striped awning), the stable across the
     // yard, barrels, a cart, a trough

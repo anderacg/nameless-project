@@ -469,6 +469,13 @@ const SITE_SPACE={gap:14,relax:.6,lots:8,own:{hideout:9,goblins:9},first:['gobli
    moving them re-lays the roads, bridges and realms); a bandits' camp by one moves to a spot near it
    clear of one, camp tiles at most (holding.js campOffEdge), where there is one. free: kinds of site an edge is for (a cave's mouth is in a cliff) */
 const EDGE_PLACE={step:4,steep:6,margin:8,r:[16,20],cost:{lot:1000,outpost:400},camp:3,free:['cave']};
+/* nothing built or pitched on a small stream (the owner, 2026-12-25: "Ensure the structures and places placement, please avoid placing
+   camp fire above small streams (overlap)"; 23 of 153 places had one running through them): a site's ground is looked for clear of
+   one (sites.js siteSpot, its box by kind, px left, up, right and down of its point, and pad more, as far as a stream wanders off its
+   tiles), a bandits' camp the generator put on one moved off it (holding.js campOffEdge, camp tiles at most); an outpost pays twice what a hill's
+   edge costs it (outposts.js stand); a tent, a fire, a camp's
+   pieces, a road encounter's scene keep gap px from the water as drawn (ground.js WorldGround.stream), a fire its pit's box, fire */
+const STREAM_KEEP={pad:6,gap:2,camp:8,fire:[7,5,7,4],box:{any:[17,26,17,8],camp:[8,20,23,8],goblins:[23,52,37,8],hideout:[23,52,37,8],travelers:[44,38,44,28],cave:[19,32,19,14],outpost:[32,30,10,10]}};
 const DENSITY={
   classic:{bandits:30,camps:12,monsterStart:48,monsterCap:60,critterStart:96,critterCap:120,caravans:72,refugees:42,ships:30,
     sites:{cave:30,hideout:24,ruins:21,shrine:18,goblins:12,crypt:14},daily:{bandits:1,monsters:3,critters:3}},

@@ -16,7 +16,7 @@
 // cone steeper or flatter, so a camp's yurts are never one; a hide porch on posts over a door; a family yurt now and then its store,
 // a lesser yurt joined at its back (more often in a town), meat drying or a trophy pole behind it; its wagon roofs and gables coloured with their walls. The oxblood band, its doors and windows kept.
 (function(PX){
-  const {house,piece,made,prop:P,fire,detail:DK}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {house,piece,made,prop:P,fire,detail:DK,yard:YARD,stableYard}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   /* the Horde's own colours, decal letters and decals (model.js, through PX.MODEL_EXTRA) */
   // oxblood red and black (the clan band, doors, banners, mats), fur (the frost's door flaps)
   const MATS={ashgorOx:['#cc5a4c','#9e3834','#70262a','#481b20'],ashgorBlack:['#5e5658','#403a3e','#2b262a','#1b181c'],ashgorFur:['#cfc0a4','#a08e72','#736250','#4c4036']};
@@ -277,15 +277,15 @@
       // (in three looks, by its dice: this; a log store, its side to the front under a ridge of hide, a skull on its end, beside a hay
       // barrack (a hide hip on four tall log posts over its stack), sacks and a barrel; or a tall log barn, its gable to the front, crossed
       // poles horned with bone over it and a loft hatch, a pen of sharpened stakes beside it, a skull on a pole at its gap, a trough, hay)
-      barn(Q,o){const dw=Q.home('barn','store'),d=o.d,v=d.int(0,2),s=d.chance(.5)?1:-1,sp=(a,b)=>s>0?[a,b]:[-b,-a];
+      barn(Q,o){const dw=Q.home('barn','store'),d=o.d,v=o.plain||o.big?0:d.int(0,2),g=(o.big|0)/2,h=g?2:0,s=d.chance(.5)?1:-1,sp=(a,b)=>s>0?[a,b]:[-b,-a];
         if(v===1){Q.box('b',sp(-12,2),[-9,3],[0,11],'log',{dw});Q.roof('b','gable','u',5,o.roofMat,{o:1,ov:1,lip:2});Q.dec('b.S','Barn',.5);Q.dec('b.N','DoorAsh',.5);Q.dec('b.'+(s>0?'W':'E'),'Hatch',.5,4);
           for(const [a,b] of [[1,1],[11,1],[1,11],[11,11]])Q.box('bp'+a+b,sp(a,a+1.5),[b,b+1.5],[0,13],'log',{top:true});Q.box('br',sp(0,13.5),[0,13.5],[13,14],'log',{thin:true});Q.roof('br','hip','u',5,o.roofMat,{o:1,lip:1});
           Q.round('hy',[s*6.75,6.75],4.5,[0,6],'thatch',{form:'cone',rise:4,mat:'thatch',o:0});Q.prop('sacks',[-s*13,6],0,1.2);Q.prop('barrel',[-s*13,9.5],0,1.3);if(yd(o).band)Q.dec('b.'+(s>0?'W':'E'),'SkullAsh',.5,12,true);return}
         if(v===2){const c=-s*3;Q.box('b',[c-7,c+7],[-8,6],[0,11],'log',{dw});Q.roof('b','gable','v',9,o.roofMat,{o:1,ov:1,lip:2});Q.dec('b.S','Barn',.5);Q.dec('b.S','Hatch',.5,13,true);Q.dec('b.N','DoorAsh',.5);
           for(const k of ['E','W'])Q.dec('b.'+k,'Hatch',.5,4);crossed(Q,'x',c,6.5,19);
           stakes(Q,o,'pf',sp(9,15),[9,10],6);stakes(Q,o,'ps',sp(14,15),[-8,9],6);trophy(Q,'tp',s*7,10,11);Q.prop('trough',[s*10,4],1,1.4);Q.prop('hay',[s*10,-4],0,1.2);return}
-        Q.box('b',[-8,8],[-9,9],[0,10],'log',{dw});Q.roof('b','vault','v',6,o.roofMat,{o:1,ov:1,lip:2});Q.dec('b.S','Barn',.5);Q.dec('b.N','DoorAsh',.5);
-        for(const k of ['E','W'])Q.dec('b.'+k,'Hatch',.5,4);Q.wheel('wh',-11,8,3.5,3.5,'timber',1.5);Q.prop('hay',[7,-12],0,1.4);if(yd(o).band)Q.dec('b.S','SkullAsh',.5,11,true)},
+        Q.box('b',[-8-g,8+g],[-9-g/2,9+g/2],[0,10+h],'log',{dw});Q.roof('b','vault','v',6+(g>>1),o.roofMat,{o:1,ov:1,lip:2});Q.dec('b.S','Barn',.5);Q.dec('b.N','DoorAsh',.5);
+        for(const k of ['E','W'])Q.dec('b.'+k,'Hatch',.5,4);if(!o.plain){Q.wheel('wh',-11-g,8,3.5,3.5,'timber',1.5);Q.prop('hay',[7,-12-g/2],0,1.4)}if(yd(o).band)Q.dec('b.S','SkullAsh',.5,11+h,true)},
       // a raised cache (the Horde's granary): a hide-wrapped store on a plank stage on four log posts, roped round, under a hide cone, a
       // ladder up to its hatch; sacks and barrels below
       granary(Q,o){const dw=Q.home('granary','store'),H=5;for(const [a,b] of [[-6,-5],[6,-5],[-6,5],[6,5]])Q.box('p'+a+b,[a-1,a+1],[b-1,b+1],[0,H],'log',{top:true,dw});
@@ -376,7 +376,7 @@
       // a hamlet's yard: two family yurts, their cooking yard, a wagon, a haystack, a fence of logs round it all
       yard(C){piece(C,'yurt',[-12,-12],0);famYurt(C,[14,10],3,7.5);piece(C,'haystack',[-20,16],0);here(C,Q=>wagon(Q,'wg',10,-20,'canvas'));logFence(C,'yf',[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],[[-4,4,0]])},
       // a farmstead: the family yurt, its barn of logs under a wagon roof, a haystack, a cart, a field's rows, a fence of logs
-      farmstead(C){piece(C,'yurt',[-13,-15],0);piece(C,'barn',[15,-6],1);piece(C,'haystack',[-22,12],0);piece(C,'cart',[2,16],0);P(C,'trough',[-2,0]);
+      farmstead(C){piece(C,'yurt',[-13,-15],0);piece(C,'barn',[17,-8],1,{big:4});piece(C,'haystack',[-22,12],0);piece(C,'cart',[2,20],0);made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[-1,8],8,'log');YARD.pail(Q,'p0',[-6,2]);YARD.fork(Q,'fk',[-15,14])});
         C.Q.parts.push({k:'bed',name:'f1',u:[-30,-12],v:[20,29]},{k:'bed',name:'f2',u:[8,29],v:[18,29]});logFence(C,'yf',[[-30,4],[-30,18]])},
       // a smithy yard: the forge yurt to the street, the smith's family yurt behind, charcoal, a woodpile, a weapon rack
       smithy(C){piece(C,'smithy',[-12,14],0);famYurt(C,[16,-16],0,7.5);piece(C,'woodpile',[22,12],0);P(C,'coal',[-22,-18]);here(C,Q=>rack(Q,'rk',-14,-6))},
@@ -401,8 +401,10 @@
       fishery(C){piece(C,'fisherhut',[-14,-14],0);piece(C,'fisherhut',[12,12],0);P(C,'nets',[-14,12]);P(C,'nets',[18,-18],1);piece(C,'barrels',[-22,24],0)},
       // a herd pen (the Horde's pasture): a pen of rough logs with its gate, a hide shelter in it, a tether line, a trough, a haystack,
       // the clan's standards at its gate
-      pasture(C){made(C,[-12,-14],0,Q=>shelter(Q,Q.o,'s',[0,0],20,10,8,'shelter','stable'));logFence(C,'pd',[[-28,28],[28,28],[28,-26],[-28,-26],[-28,28]],[[-4,4,0]]);
-        here(C,Q=>{tether(Q,'tt',8,24,-14);for(const s of [-1,1])standard(Q,'st'+s,s*7,26,16,s)});P(C,'trough',[12,6]);piece(C,'haystack',[18,16],0)},
+      pasture(C){made(C,[-9,-17],0,Q=>shelter(Q,Q.o,'s',[0,0],34,13,10,'shelter','stable'));logFence(C,'pd',[[-28,28],[28,28],[28,-26],[-28,-26],[-28,28]],[[-4,4,0]]);
+        here(C,Q=>{tether(Q,'tt',11,26,-20);for(const s of [-1,1])standard(Q,'st'+s,s*7,26,16,s);YARD.trough(Q,'tr',[12,4],11,'log');YARD.rack(Q,'hr',[-14,8],10);YARD.churn(Q,'cn0',[-24,2]);YARD.churn(Q,'cn1',[-20.5,2]);YARD.pail(Q,'p0',[-22,6]);YARD.muck(Q,'mk',[-21,21],3.5)});piece(C,'haystack',[19,17],0)},
+      // a stable's yard: the hide shelter over the horse lines, the barn of logs, a pen of rough logs
+      stable(C){stableYard(C,(C,at,w,d)=>made(C,at,0,Q=>shelter(Q,Q.o,'s',[0,0],w,d,11,'stable','stable')),(C,pts,gates)=>logFence(C,'pd',pts,gates))},
       // a brew yurt (the Horde's brewery): the brewers' yurt, great vats, kegs, a cauldron on its fire, a rack of drying herbs
       brewery(C){made(C,[-10,-10],0,Q=>yurt(Q,Q.o,{r:10,z:13,dw:Q.home('brewery','work')}));here(C,Q=>{vat(Q,'v1',12,-14,4);vat(Q,'v2',22,-8,3.5);hearth(Q,'ck',10,10);
         Q.cut('hr',16,20,0,['tttttttt','.c.c.c.c','tttttttt','.c.c.c.c','t......t'],{t:'timber',c:'crop'},{dv:1})});piece(C,'barrels',[-20,18],0);piece(C,'barrels',[24,14],0)},
