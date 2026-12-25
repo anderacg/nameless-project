@@ -93,6 +93,22 @@ The plan as first written:
 | Estate track | 7 px | Worn grass, one trodden line | Fades into the land |
 
 - **A fork:** the roads part round a small green; a signpost stands in it (R3).
+
+#### A holding's own ways (built 2026-12-25)
+
+The owner: "recheck all the roads and path in towns, holdings ... make it connect to structures", "match with biomes and theme", "City or high prospect holdings should have a very well foundations and city roads or ground tiles like in stone or city pavement". The painter's work, and a lane's ground kept clear of trees and boulders (`gfx/worldways.js` `townWays`; numbers in `WORLD_WAYS.town` and `road.looks`): the roads' painter draws them after the world's roads, so the 2D and the 3D views show the same ground.
+
+| Grade | Holdings | Lanes to doors | Square | Round a building |
+|---|---|---|---|---|
+| 0 | Hamlet | Trodden footpath | Trodden earth | Its yard |
+| 1 | Village, fort | Dirt | Trodden earth (a village's green stays grass) | Its yard |
+| 2 | Town, castle | Gravel | Cobbled | Its yard |
+| 3 | City | Stone setts | Stone setts | A paved walk |
+
+- **Standing:** a holding rich (prosperity 70 or over, until under 62) is a grade up; poor (under 30, until over 38) a grade down. Its ground is painted again the day its grade changes.
+- **A way to every door:** from the door to the road, the square or a lane already laid, 22 tiles at most; a street's or a square's kept ground is free to it.
+- **Paving by people:** Vale grey setts, League pale limestone, Karn dark granite slabs, Sylvan mossy flags, Horde red sandstone. **By land:** sandier in the desert, frosted in the snow, boards across a way over a marsh. A stone road near a holding takes that holding's look.
+- **Not done:** walkers do not follow the lanes (they walk as before); a lane has no speed of its own.
 - **Speed is untouched:** the band a road's speed is read from (`ROAD_BAND`) stays as it is, so travel times and the parties' ways do not move.
 
 ### R3. What stands by a road

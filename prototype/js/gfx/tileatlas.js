@@ -303,7 +303,7 @@ function* atlasChunk(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r){
         if(ds+hwR-hv-(wnoise2(ax/(13*k2),ay/(13*k2),533)-.5)*2*edgeF<0){
           const t=TILES.get(ci,gk&31),b=O[o+3]/255,lc=[O[o]*b+t[to]*(1-b),O[o+1]*b+t[to+1]*(1-b),O[o+2]*b+t[to+2]*(1-b)];
           const tE=DF.T[fi],cap=tE<=0&&!(WY.RL[sg]>0)||tE>=1&&!(WY.RL[sg+1]>0),
-            side=(RA[o6+2]-RA[o6])*((ay+.5)/r-RA[o6+1])<(RA[o6+3]-RA[o6+1])*((ax+.5)/r-RA[o6])?-sd:sd;let rc=tmix(wayRoad(roadSample,ax,ay,side,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]*(fe<1?fe*fe:1),cap,ci===CLIM.grass||ci===CLIM.swamp),lc,BM.mix[ci]);
+            side=(RA[o6+2]-RA[o6])*((ay+.5)/r-RA[o6+1])<(RA[o6+3]-RA[o6+1])*((ax+.5)/r-RA[o6])?-sd:sd;let rc=tmix(wayRoad(roadSample,ax,ay,side,hv,along,flatAt(ax/r,ay/r),lc,k2,WY.RM[sg],WY.RP[sg]*(fe<1?fe*fe:1),cap,ci===CLIM.grass||ci===CLIM.swamp,WY.looks[WY.RS[sg]]),lc,BM.mix[ci]);
           // (the land lying over it, sand or snow or grass: soft patches from its sides in, a thin veil in its middle)
           if(!roadSample.paved){const n=wnoise2(ax/(11*k2),ay/(11*k2),538)*.7+wnoise2(ax/(4*k2),ay/(4*k2),536)*.3,q=sstep((n+(sd/hv-.62)*.55-(1-BM.patch[ci]))/BM.soft);if(q>0)rc=tmix(rc,lc,q*.85)}
           if(under&&WY.RM[sg]<BB.paved){wcol(ci,true,BB.wade[1],to,false);rc=tmix(rc,cl,BB.wade[0])}

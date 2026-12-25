@@ -1402,7 +1402,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  buildings in the painted world. The look alone: W5 4adec7a5 to 442cd060; W1 to W4, W6 to W8 and B2 held)
 // (re-recorded 2026-12-25, on purpose: the owner, "Yes add it", to clipped hedges round some human gardens (gfx/structures.js
 //  LOT_DRESS.clip). The look alone: W6 eb2901e0 to 57357991; W1 to W5, W7, W8 and B2 held; with clip 0 it is eb2901e0 again)
-const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'442cd060',W6:'57357991',W7:'37bbf0a0',W8:'47ed9868',B2:'9d067f71'};
+// (re-recorded 2026-12-25, on purpose: the owner, "recheck all the roads and path in towns, holdings ... make it connect to
+//  structures", "City or high prospect holdings should have ... city roads or ground tiles like in stone or city pavement"
+//  (gfx/worldways.js townWays, world/lots.js lotLanes; README "Streets, squares and paving by the place"). W5, W6: the holdings'
+//  lanes, squares and walks painted, each people's paving, a road's stray tiles not painted (W6's first four views: 778d1e0a
+//  b9b182d7 7a37b1dc d1e6f0bd to 88ebfe86 be1aa0b3 65ff225c ef591868; the last two as before). W7, W8, B2: a lane now runs to
+//  every building's door and its ground is kept clear, so the trees and boulders that stood there, which bands walk round, are
+//  gone: parties near a holding step otherwise and draw the shared Math.random in another order (W8), and with it what the save
+//  holds after 3 days (W7) and after the second begin that follows them (B2). Checked: with the lanes' cleared ground as it was
+//  (worldart.js artPlan laying the old lotLanes) W7, W8 and B2 hold and only W5 (e998f476) and W6 (f7c0e1d3) move. W1 to W4 and
+//  the sums held. Were W5 442cd060, W6 57357991, W7 37bbf0a0, W8 47ed9868, B2 9d067f71)
+const EXPECT={W1:'641b29dd',W2:'4a7a3193',W3:'c4284d66',W4:'1535fb25',W5:'1acc2944',W6:'c007d105',W7:'44be3913',W8:'a7eee5b7',B2:'9e6fbb6a'};
 // (W7, W8 re-recorded 2026-11-21, on purpose, the owner's "I still get lag my phone": the far parties, caravans and ships think every
 //  12th frame with 12x d, not every 4th (worldobject.js WORLD_LOD.farEvery), so the far ones step on other frames and draw the
 //  shared Math.random in another order, which moves parties (W8) and what the save holds after 3 days (W7). With farEvery 4 both hold

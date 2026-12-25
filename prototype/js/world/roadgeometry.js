@@ -17,6 +17,7 @@ class RoadGeometry {
   constructor(walls) {
     this.segments = [];
     this.estates = [];
+    this.strays = [];
     this.boxes = typeof centreBox === 'function' ? TOWNS.map(t => ({ ...centreBox(t), gx: t.tx })) : [];
     const gates = walls ? wallGates() : [];
     this.gsig = wallSig(gates);
@@ -28,9 +29,10 @@ class RoadGeometry {
     }
     this.trace(crossings, gates);
   }
-  add(x0, y0, x1, y1, kind, estate = 0) {
+  add(x0, y0, x1, y1, kind, estate = 0, stray = 0) {
     this.segments.push(x0, y0, x1, y1, kind);
     this.estates.push(estate);
+    this.strays.push(stray);
   }
   trace(crossings, gates) {
     const lines = [],
@@ -38,16 +40,20 @@ class RoadGeometry {
       addRamp = this.add.bind(this);
     for (const road of WM.roads) {
       const kind = road.kind === 'road' ? 1 : 0;
-      for (const line of road.line)
+      for (const line of road.line) {
+        // A line that never leaves its first point is a stray tile, not a way: painted, it left a knob or a stub beside the
+        // road. Its pieces are kept and noted (strays): the painter leaves them out, lots and speeds read them as before.
+        const stray = line.every((v, i) => v === line[i & 1]) ? 1 : 0;
         for (const part of cutThrough(line, this.boxes)) {
           const path = wallLead(gateLead(part, this.boxes), gates);
           if (path.length < 4) continue;
           const aligned = straightOn(offDeck(path, crossings), crossings, kind, ramped, addRamp);
-          lines.push([smoothRoadLine(aligned, 2), kind, road.est ? 1 : 0]);
+          lines.push([smoothRoadLine(aligned, 2), kind, road.est ? 1 : 0, stray]);
         }
+      }
     }
     joinEnds(lines, (x, y) => this.fixedEnd(x, y, crossings));
-    for (const [points, kind, estate] of lines)
+    for (const [points, kind, estate, stray] of lines)
       for (let i = 2; i < points.length; i += 2) {
         this.add(
           points[i - 2] * TILE,
@@ -55,7 +61,8 @@ class RoadGeometry {
           points[i] * TILE,
           points[i + 1] * TILE,
           kind,
-          estate
+          estate,
+          stray
         );
       }
   }
@@ -95,7 +102,7 @@ class RoadGeometry {
         (points[i + 1] + points[i + 3]) / 2
       );
     });
-    return { segs: Float32Array.from(points), est: Uint8Array.from(this.estates), mat };
+    return { segs: Float32Array.from(points), est: Uint8Array.from(this.estates), mat, stray: Uint8Array.from(this.strays) };
   }
   mark(mark) {
     const S = this.segments;
