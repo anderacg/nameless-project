@@ -46,10 +46,12 @@
   /* its other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each theme,
      races, cultures?"; look.detail.kinds), fine pictures (their coarse rows the kit's half): a window under its rolled hide, bone
      toggles at its ends (WinAshH); one barred with bone (WinAshB); a door curtain under a horned skull, the clan's black band across
-     it (DoorAshS); a plank door banded in black, studded with bone (DoorAshP); and their feet on a yurt's skirt (...Lo) */
+     it (DoorAshS); a plank door banded in black, studded with bone, a hatch in it lit by the fire inside (DoorAshP: the owner,
+     2026-12-26, "Check the new windows lit at night"; the hide doors glow in the 2D view's night as they did); and their feet on
+     a yurt's skirt (...Lo) */
   const FINE={WinAshH:['tttttttt','t^+**+^t','tGGggggt','tGgggggt','tggggggt','tttttttt'],WinAshB:['tttttttt','tG^gg^gt','tG^gg^gt','tg^gg^gt','tg^gg^gt','tttttttt'],
     DoorAshS:['^........^','^^tttttt^^','.tttttttt.','tt+^^^^+tt','tt+=^^=+tt','tt+*^^*+tt','tt+*++*+tt','tt+*++*+tt','tt+*++*+tt','tt======tt','tt=+==+=tt','tt======tt','tt+*++*+tt','tt+*++*+tt','tt+*++*+tt','tt+*++*+tt','pppppppppp','pppppppppp'],
-    DoorAshP:['.tttttttt.','tttttttttt','ttdeddedtt','ttdeddedtt','tt======tt','tt^=^^=^tt','tt======tt','ttdeddedtt','ttdeddedtt','ttdedd^dtt','ttdedd^dtt','ttdeddedtt','tt======tt','tt^=^^=^tt','tt======tt','ttdeddedtt','pppppppppp','pppppppppp']};
+    DoorAshP:['.tttttttt.','tttttttttt','ttdaaaadtt','ttdaaaadtt','tt======tt','tt^=^^=^tt','tt======tt','ttdeddedtt','ttdeddedtt','ttdedd^dtt','ttdedd^dtt','ttdeddedtt','tt======tt','tt^=^^=^tt','tt======tt','ttdeddedtt','pppppppppp','pppppppppp']};
   for(const k of ['DoorAshS','DoorAshP'])FINE[k+'Lo']=FINE[k].slice(-10);for(const k of Object.keys(FINE))DECALS[k]=DK.half(FINE[k]);
 
   /* the pieces of the kit */

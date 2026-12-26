@@ -212,6 +212,14 @@ its own dice, so they multiply (a people's houses of the same type: 24 to 79 dif
   walls, its door and its ground are the same whichever roof it has.
 - **The new pictures** are the size of the one they stand for, so nothing else moves (footprints, obstacles and doors as before).
   Each is a fine picture; its coarse rows are halved from it (`DK.half`). In 3D they are openings as the old ones (`Build3D.hole`).
+- **Lit at night** (the owner, 2026-12-26: "Check the new windows lit at night"). The 3D view lights a window by its material
+  (glass, crystal), so every new window glowed there from the start. The 2D view lights the pixels of the glass letters
+  (`NIGHT_LIGHTS.glass`: `g`, `G`, `a`; `gfx/nightlights.js` `nightGlass`), and the elves' two new windows were crystal alone:
+  dark. Now each has panes of `a` (the lancet at its vein's heart, the twin lights one each), the elves' new doors a little lit
+  glass as their own has (the vine's buds, a star by the moon), and the orcs' plank door a lit hatch. `tests/buildparts.js`
+  checks that every window of a people's, old and new, has glass the night lights.
+  Known, left as it was: an orc's hide door glows in the 2D view by chance alone (the model keeps each pixel's letter in a byte,
+  and the orcs' own letter for the hide's dark seam falls on `a`); the 3D view does not light it.
 
 | People | Windows | Doors | Roofs |
 |---|---|---|---|
