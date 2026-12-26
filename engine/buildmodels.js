@@ -374,16 +374,24 @@
     // woodpile and hay
     longhouse(Q,o){const d=o.d,dw=Q.home('longhouse','home');house(Q,{w:44,d:18,c:[-2,7],z:12,rise:9,dw,finial:1,fmat:o.look.finial,door:.5,doorKind:'Door2',wins:4,chim:[-2,5],back:'door'});
       lean(Q,'an',[20,27],[1,15],9,o.roofMat);shed(Q,'sh',[-14,-19],14,9,9,o.roofMat);Q.prop('woodpile',[12,-17],0);Q.prop('hay',[24,-14]);Q.prop('cart',[-24,22],1)},
-    // a keep (straight on): a square donjon crenellated, turrets at its corners, its hall beside it; walls by its
-    // fortification. Its towers under cones, the donjon too is roofed: a steep roof of theirs rising inside its battlements (the
-    // owner, 2026-11-10: "the castle building looks a bit odd for the balcony vs tower roof": a bare crenellated top among cones), its
-    // corner turrets standing clear above the parapet
-    keep(Q,o){const d=o.d,st=o.look.fort,cone=o.look.cones&&d.chance(.7),f=o.fort|0,dw=Q.home('keep','hall',3),L=d.chance(.5)?-1:1;Q.flag=true;Q.ground='cobble';
-      Q.square('dj',[L*8,-12],18,[0,30],st,{form:'battlements'},{dw});if(cone)Q.square('djr',[L*8,-12],12,[28,32],st,{form:'pyramid',rise:10,mat:o.roofMat},{dw});
-      for(const a of [-1,1])Q.round('dt'+a,[L*8+a*9,-3],2.5,[0,cone?37:33],st,cone?{form:'cone',rise:7,mat:o.roofMat}:{form:'lid',mat:st},{dw});
-      Q.dec('dj.S','Door2',.5);if(!f){Q.dec('dj.S','WinS',.3,13);Q.dec('dj.S','WinS',.7,13)}Q.dec('dj.S','Lancet',.5,21);for(const k of ['E','W','N'])Q.dec('dj.'+k,'Lancet',.5,21);// (its low windows not behind its walls' towers)
-      const hx=-L*10;Q.box('hl',[hx-9,hx+9],[-14,-2],[0,13],st,{dw});Q.roof('hl','gable','u',7,o.roofMat,{finial:1});for(const at of [.2,.8])Q.dec('hl.S','Lancet2',at,4);Q.dec('hl.S','Door',.5);
-      if(f)curtain(Q,-27,27,-30,26,f,cone,1);else{Q.prop('cart',[-16,18],1);Q.prop('barrel',[16,16])}},
+    /* a keep (straight on; the owner, 2026-12-26: "Redesign the castles buildings and structure since current castle looks so flat": it
+       was one square tower and a cottage beside it on an empty lawn): the great tower on its sloped foot, ledges at its floors, a turret
+       at each corner over its battlements, its door in a crenellated forebuilding before it; the great hall beside it, buttressed
+       between its tall windows, and the chapel's gable coming forward at its end, a stair turret where they meet. Its towers under
+       cones, the great tower too is roofed: a steep roof rising inside its battlements (the owner, 2026-11-10: "the castle building
+       looks a bit odd for the balcony vs tower roof"). Walls by its fortification */
+    keep(Q,o){const d=o.d,st=o.look.fort,cone=o.look.cones&&d.chance(.7),f=o.fort|0,dw=Q.home('keep','hall',3),L=d.chance(.5)?-1:1,U=(a,b)=>L>0?[a,b]:[-b,-a],at=t=>L>0?t:1-t,cap=r=>cone?{form:'cone',rise:r,mat:o.roofMat}:Object.assign({mat:st},TURRET);Q.flag=true;Q.ground='cobble';
+      Q.box('df',U(-.5,22.5),[-28.5,-5.5],[0,4],st,{top:true});Q.square('dj',[L*11,-17],20,[0,33],st,{form:'battlements'},{dw});for(const z of [13,24])Q.box('dl'+z,U(.2,21.8),[-27.8,-6.2],[z,z+1.5],st,{thin:true,top:true});
+      if(cone)Q.square('djr',[L*11,-17],14,[31,35],st,{form:'pyramid',rise:10,mat:o.roofMat},{dw});
+      for(const a of [-1,1]){Q.round('dt'+a,[L*11+a*10,-7],3,[0,cone?39:37],st,cap(8),{dw});Q.round('du'+a,[L*11+a*10,-27],3,[0,cone?38:36],st,cap(7),{dw})}
+      Q.box('fb',U(5,17),[-7,2],[0,13],st,{dw});Q.roof('fb','flat',null,0,st,{parapet:1.5,merlons:true});Q.dec('fb.S','Door2',.5);
+      Q.dec('dj.S','Lancet2',.5,17);Q.dec('dj.S','Lancet',.5,27);for(const k of ['E','W','N'])for(const z of [16,26])Q.dec('dj.'+k,'Lancet',.5,z);
+      Q.box('hl',U(-23,1),[-24,-10],[0,16],st,{dw});Q.roof('hl','gable','u',10,o.roofMat,{finial:1});for(const t of [.55,.92])Q.dec('hl.S','Lancet2',at(t),5);Q.dec('hl.S','Door',at(.73));for(const t of [.2,.5,.8])Q.dec('hl.N','Lancet2',t,5);
+      for(const u of [-8,-2.6])Q.box('hb'+u,U(u-.8,u+.8),[-10,-8.4],[0,12],st,{top:true});for(const u of [-22,-15,-8,-2])Q.box('hc'+u,U(u-.8,u+.8),[-25.6,-24],[0,12],st,{top:true});Q.chim([L*-17,-20],16,30);
+      Q.box('ch',U(-24,-13),[-12,5],[0,12],st,{dw});Q.roof('ch','gable','v',9,o.roofMat,{finial:1});Q.dec('ch.S','Lancet2',.5,3);Q.dec('ch.S','Lancet',.5,12,true);
+      {const e=L>0?'W':'E',q=L>0?'E':'W';for(const t of [.25,.75]){Q.dec('ch.'+e,'Lancet',t,4)}Q.dec('ch.'+q,'Lancet',.7,4)}for(const u of [-24,-13])for(const v of [4.2,-3])Q.box('cb'+u+v,U(u-1.4,u+1.4),[v-1,v+1],[0,9],st,{top:true});
+      Q.round('sr',[L*-12.5,-9.5],3,[0,22],st,cap(8),{dw});Q.dec('sr.S','Slit',.5,14);
+      if(f)curtain(Q,-27,27,-30,26,f,cone,1);else Q.prop('barrel',[L*21,2])},
     // a gatehouse (straight on): a gate arch with its portcullis in a block between two great towers, battlements, walls either side
     gatehouse(Q,o){const d=o.d,st=o.look.fort,cone=o.look.cones&&d.chance(.7),dw=Q.home('gatehouse','defence');Q.flag=true;
       Q.box('g',[-9,9],[-8,8],[0,24],st,{dw});Q.roof('g','flat',null,0,st,{parapet:2,merlons:true});Q.dec('g.S','Gate',.5);Q.dec('g.S','Slit',.25,18);Q.dec('g.S','Slit',.75,18);
@@ -399,16 +407,26 @@
       const g=V.goods;Q.prop(g[0],[12,8]);Q.prop(g[1],[16,14]);
       if(f){const e=29,b=27;for(const [n,u,v] of [['pN',[-e,e],[-b-3,-b-1]],['pW',[-e,-e+2],[-b-3,b]],['pE',[e-2,e],[-b-3,b]],['pS0',[-e,-5],[b-2,b]],['pS1',[5,e],[b-2,b]]])Q.box(n,u,v,[0,8],'stakes',{top:true,topMat:'log'});
         for(const s of [-1,1])Q.box('gp'+s,s<0?[-7,-5]:[5,7],[b-3,b],[0,11],'log',{top:true});Q.marks.gate=[0,b,0]}else Q.marks.gate=[0,28,0]},
-    // a citadel (straight on; a capital's at 128, spec.capital): a palace across the back between two towers (a capital's great
-    // donjon rising behind it), a court with its fountain; walls by its fortification
-    citadel(Q,o){const d=o.d,k=o.capital?2:1,kz=o.capital?1.6:1,st=o.look.fort,cone=o.look.cones&&d.chance(.7),f=o.fort|0,dw=Q.home('citadel','hall',3);Q.flag=true;Q.ground='cobble';
-      const Z=z=>Math.round(z*kz);Q.box('pl',[-15*k,15*k],[-24*k,-10*k],[0,Z(16)],st,{dw});Q.roof('pl',d.chance(.5)?'hip':'gable','u',Z(9),o.roofMat,{finial:1});
-      Q.dec('pl.S','Door2',.5);const nw=4*k;for(let i=0;i<nw;i++){const at=(i+.5)/nw*.86+.07;if(Math.abs(at-.5)<.08)continue;Q.dec('pl.S','Lancet2',at,4);Q.dec('pl.S','WinS',at,Z(16)-6)}
-      for(const s of [-1,1]){Q.round('pt'+s,[s*17*k,-17*k],5*k,[0,Z(26)],st,cone?{form:'cone',rise:Z(10),mat:o.roofMat}:{form:'lid',mat:st},{dw});Q.dec('pt'+s+'.S','Lancet',.5,Z(14))}
-      if(o.capital){Q.square('dj',[0,-36],24,[0,Z(34)],st,{form:'battlements'},{dw});if(cone)Q.square('djr',[0,-36],16,[Z(34)-2,Z(34)+2],st,{form:'pyramid',rise:13,mat:o.roofMat},{dw});
-        for(const s of [-1,1])Q.round('dt'+s,[s*12,-36],4,[0,Z(cone?42:40)],st,cone?{form:'cone',rise:12,mat:o.roofMat}:{form:'lid',mat:st},{dw});Q.dec('dj.S','Lancet2',.5,Z(22))}
-      Q.round('ft',[0,6*k],3.5*k,[0,2],'stone',{form:'water'});Q.round('fp',[0,6*k],1.2,[0,6],'stone',{form:'lid',mat:'stone'});
-      if(f||o.capital&&!o.ring)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
+    /* a citadel (straight on; a capital's at 128, spec.capital): a palace across the back between two great round towers, a gabled
+       porch with its great door and window in its middle, two wings coming forward round a court with its fountain, a turret at each
+       wing's front corner, ledges and buttresses down its walls, the great tower rising behind it all (a capital's under four
+       turrets); walls by its fortification. (2026-12-26, as the keep: it was one long house between two bare drums) */
+    citadel(Q,o){const d=o.d,k=o.capital?2:1,kz=o.capital?1.6:1,st=o.look.fort,cone=o.look.cones&&d.chance(.7),f=o.fort|0,dw=Q.home('citadel','hall',3),cap=r=>cone?{form:'cone',rise:r,mat:o.roofMat}:Object.assign({mat:st},TURRET);Q.flag=true;Q.ground='cobble';
+      const Z=z=>Math.round(z*kz),hip=d.chance(.5),v0=-24*k,v1=-10*k;Q.box('pf',[-16.8*k,16.8*k],[v0-1,v1+1],[0,3],st,{top:true});Q.box('pl',[-16*k,16*k],[v0,v1],[0,Z(17)],st,{dw});Q.roof('pl',hip?'hip':'gable','u',Z(9),o.roofMat,{finial:1});
+      Q.box('pll',[-16*k-.8,16*k+.8],[v0-.8,v1+.8],[Z(10),Z(10)+1.5],st,{thin:true,top:true});
+      Q.box('pc',[-5*k,5*k],[v1,v1+5*k],[0,Z(15)],st,{dw});Q.roof('pc','gable','v',Z(8),o.roofMat,{finial:1});Q.dec('pc.S','Door2',.5);Q.dec('pc.S','Lancet2',.5,Z(15)+1,true);
+      for(const s of [-1,1]){Q.box('pb'+s,s<0?[-5*k-1,-5*k+1.4]:[5*k-1.4,5*k+1],[v1+5*k-1,v1+5*k+1.4],[0,Z(12)],st,{top:true});for(const a of k>1?[.24,.31]:[.28])Q.dec('pl.S','Lancet2',s<0?a:1-a,Z(3));
+        const u=s<0?[-20*k,-10*k]:[10*k,20*k],n='wg'+s;Q.box(n,u,[v1-2*k,v1+13*k],[0,Z(12)],st,{dw});Q.roof(n,'gable','v',Z(8),o.roofMat,{finial:1});
+        Q.dec(n+'.S','Lancet2',.5,Z(4));Q.dec(n+'.S','Lancet',.5,Z(12)+1,true);for(const e of ['E','W'])for(const a of k>1?[.35,.55,.75]:[.4,.75])Q.dec(n+'.'+e,'Lancet2',a,Z(3));
+        for(const a of k>1?[-1,4,9]:[4,9])Q.box(n+'b'+a,s<0?[-20*k-1.4,-20*k]:[20*k,20*k+1.4],[v1+a*k-1,v1+a*k+1],[0,Z(9)],st,{top:true});
+        Q.round('wt'+s,[s*20*k,v1+13*k],2.4*k,[0,Z(16)],st,cap(Z(6)),{dw});Q.dec('wt'+s+'.S','Slit',.5,Z(9));
+        Q.round('pg'+s,[s*19*k,-19*k],5*k+1,[0,Z(4)],st,{form:'lid',mat:st});Q.round('pt'+s,[s*19*k,-19*k],5*k,[0,Z(29)],st,cap(Z(11)),{dw});Q.round('pr'+s,[s*19*k,-19*k],5*k+.8,[Z(20),Z(20)+1.5],st,{form:'lid',mat:st});Q.dec('pt'+s+'.S','Lancet',.5,Z(22))}
+      for(const a of k>1?[.1,.3,.5,.7,.9]:[.2,.5,.8])Q.dec('pl.N','Lancet2',a,Z(4));
+      if(o.capital){Q.square('dj',[0,-40],26,[0,Z(36)],st,{form:'battlements'},{dw});for(const z of [20,30])Q.box('dl'+z,[-14,14],[-54,-26],[Z(z)-2,Z(z)],st,{thin:true,top:true});if(cone)Q.square('djr',[0,-40],18,[Z(36)-2,Z(36)+2],st,{form:'pyramid',rise:14,mat:o.roofMat},{dw});
+        for(const s of [-1,1]){Q.round('dt'+s,[s*13,-28],4,[0,Z(cone?43:41)],st,cap(12),{dw});Q.round('du'+s,[s*13,-52],4,[0,Z(cone?42:40)],st,cap(11),{dw})}Q.dec('dj.S','Lancet2',.5,Z(31));for(const e of ['E','W','N'])for(const z of [16,25])Q.dec('dj.'+e,'Lancet2',.5,Z(z))}
+      else{Q.square('dj',[0,-21],13,[0,30],st,{form:'battlements'},{dw});if(cone)Q.square('djr',[0,-21],9,[28,31],st,{form:'pyramid',rise:9,mat:o.roofMat},{dw});for(const e of ['E','W','N'])Q.dec('dj.'+e,'Lancet',.5,21)}
+      Q.round('ft',[0,10*k],3.5*k,[0,2],'stone',{form:'water'});Q.round('fp',[0,10*k],1.2,[0,6],'stone',{form:'lid',mat:'stone'});
+      if(f||o.capital&&!o.ring)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k)},
 
     // --- 32 px: work places ---
     // a mine head: a tall timber headframe (two A-frames of 2 px legs, braced) with its winch wheel on top over the shaft's collar and
@@ -526,6 +544,8 @@
   // the centres stand straight on; the rest have 4 facings
   const FRONT=['keep','citadel','gatehouse','village'];PX.MODEL_FRONT=FRONT;const SITES=['ruins','shrine','cave','crypt','lairhole'];PX.MODEL_SITES=SITES;
   // (the forms a ruin takes: spec.form, a ruin's name's in the game (world/sites.js RUIN_FORM))
+  // an open turret's top: a floor inside a ring parapet with its merlons (model.js crownRing)
+  const TURRET={form:'crown',ph:1.5,t:1.2,ml:2,mh:2,gap:2,ts:1,o:1};
   const RUIN_FORMS=['fort','gate','hall','temple','barrow'];PX.RUIN_FORMS=RUIN_FORMS;
 
   /* the cultures' styles (PX.registerBuildStyle, at the end): a culture's style table is LOOK0 with the cultures it builds on (from)

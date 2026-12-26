@@ -712,6 +712,12 @@ Before removing a global, check both HTML entry points, registered action callba
   - **A valance**, a strip of cloth in the air under an awning, is cut in teeth (`valance`).
   - **Its texels** are softened along the face and woven, each a little lighter or darker than the next, so a seam is a soft shade (`soften`). An awning's stripes stay sharp.
   - A piece stays fast along the edges it shares and keeps its face's own texels. This covers the camp's tents, bandit and siege camps' tents, stalls, pavilions and yurts. The model, its 2D pictures and its footing are unchanged. `CLOTH3D.on` turns it off.
+- **Castles that do not look flat** (2026-12-26, the owner: "Redesign the castles buildings and structure since current castle looks so flat"; doc/BUILDINGS_DESIGN.md §2.13):
+  - Taller walls, towers and gates, from the one table `DEFENCES.wall` (`data/defences.js`): a stone walk at 36 px (was 22), a great one at 44 (was 26), a palisade's at 20 (was 13).
+  - In the 3D view a stone wall has a course on corbels, buttresses and piers (`SETTLE_ART.relief`, `DefenceArt.relief`), a timber one rails and posts (`SETTLE_ART.palings`, `DefenceArt.palings`), a stone tower ledges (`engine/defmodels.js` `ledges`); steeper tower roofs (`WORLD3D.fort`).
+  - The Vale's, the League's and the Clans' keeps and citadels are whole castles that fill their plots (`engine/buildmodels.js`, `engine/build-karn.js`).
+  - A side gatehouse has a paved deck with a parapet at its south end (`gfx/portals3d.js`).
+  - `tests/castlelook.js`.
 - **Five more redesigns** (2026-12-26, the owner: "Go for ruins, League citadel, dwarf houses, landmarks and shared shapes"; doc/BUILDINGS_DESIGN.md §2.10):
   - Ruins are 64 px in the form their name asks: a fort's tower stump and walls, a gate, a roofless hall, a temple, a barrow (`engine/buildmodels.js` `ruins`, `PX.RUIN_FORMS`; `world/sites.js` `RUIN_FORM`). They stand on open ground with nothing built under them (`RUIN_FOOT`, `Ruins.clear`), no tree in their walls (`gfx/worldart.js`, `RUIN_YARD`), no green in the desert.
   - A ruin's guardians come out and go back in at its entrance, not its centre behind the walls (`world/sites.js` `doorOutOf`); a band the walls keep from it slips in after `RUIN.late` seconds (`tests/conduct.js`, `tests/sites.js`).

@@ -389,16 +389,19 @@
       longhouse(Q,o){const M=km(o),rk=rkOf(o),dw=Q.home('longhouse','home');kdress(Q,o,khouse(Q,{w:44,d:18,c:[-2,6],z:11,rise:10,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:4,vents:[[-14,4],[10,4]],back:'door'}),.3,{gable:true,beside:false});
         berm(Q,'e1',[-26,22],[-8,-1],6,o);
         Q.box('an',[20,28],[1,13],[0,8],M.stone,{dw});kroof(Q,'an','shed','v',3,{ov:0});Q.dec('an.S','DoorKarn'+M.dec,.5,0);Q.prop('woodpile',[-6,-10],0);Q.prop('cart',[-24,22],1)},
-      // a mountain keep (straight on): the mountain's flanks behind, a terrace held on arches with steps up its middle, the donjon
-      // square and massive on it, turrets at its front corners, wings either side; the Clans' walls by its fortification
+      /* a mountain keep (straight on; the owner, 2026-12-26: "Redesign the castles ... since current castle looks so flat"): a broad
+         terrace held on arches, its edge battlemented, a square bastion at each front corner, steps up its middle; on it the donjon,
+         massive on its sloped foot, iron bands at its floors, a turret at each corner over its slate roof; a gabled hall either
+         side, buttressed; the Clans' walls by its fortification */
       keep(Q,o){const M=km(o),f=o.fort|0,dw=Q.home('keep','hall',3);Q.flag=true;Q.ground='cobble';
-        
-        Q.box('tr',[-19,19],[-28,-6],[0,9],M.stone,{dw,top:true});for(const a of [.1,.26,.74,.9])Q.dec('tr.S','ArchKarn'+M.dec,a,0);steps(Q,'ts',0,8,-6,9,M);
-        Q.box('db',[-10,10],[-28,-8],[0,12],M.stone,{dw,top:true});ktower(Q,'dj',[0,-18],16,31,M,dw,9);band(Q,'djb',[-8,8],[-26,-10],20);
-        Q.dec('dj.S','DoorKarn2'+M.dec,.5,9);for(const a of [.25,.75])Q.dec('dj.S','WinKarn'+M.dec,a,19);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,22);
-        for(const s of [-1,1]){ktower(Q,'dt'+s,[s*8,-11],6,36,M,dw);Q.box('wg'+s,s<0?[-18,-10]:[10,18],[-25,-13],[0,16],M.stone,{dw});kroof(Q,'wg'+s,'gable','v',6,{ov:0});Q.dec('wg'+s+'.S','WinKarn'+M.dec,.5,11)}
-        brazier(Q,'by',[-12,6],M);
-        if(f)kcurtain(Q,-28,28,-31,27,f,1,M);else{Q.prop('cart',[-16,18],1);Q.prop('barrel',[16,16])}},
+        Q.box('tr',[-26,26],[-30,-4],[0,9],M.stone,{dw,top:true});for(const a of [.17,.29,.71,.83])Q.dec('tr.S','ArchKarn'+M.dec,a,0);steps(Q,'ts',0,9,-4,9,M);
+        for(const s of [-1,1]){ktower(Q,'bn'+s,[s*24,-6],9,18,M,dw);band(Q,'bnb'+s,[s*24-4.5,s*24+4.5],[-10.5,-1.5],13);Q.dec('bn'+s+'.S','SlitKarn'+M.dec,.5,7);mer(Q,'tm'+s,s<0?[-20,-5]:[5,20],[-6,-4.5],9,M,true)}
+        Q.box('db',[-12,12],[-30,-7],[0,13],M.stone,{dw,top:true});ktower(Q,'dj',[0,-18.5],20,38,M,dw,11);for(const z of [22,32])band(Q,'djb'+z,[-10,10],[-28.5,-8.5],z);
+        Q.dec('db.S','DoorKarn2'+M.dec,.5,9);for(const a of [.3,.7])Q.dec('dj.S','WinKarn'+M.dec,a,24);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])for(const z of [17,26])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,z);
+        for(const s of [-1,1]){ktower(Q,'dt'+s,[s*10,-9],6,42,M,dw);ktower(Q,'du'+s,[s*10,-27],6,41,M,dw);Q.dec('dt'+s+'.S','SlitKarn'+M.dec,.5,33);
+          Q.box('wg'+s,s<0?[-23,-10]:[10,23],[-27,-11],[0,19],M.stone,{dw});kroof(Q,'wg'+s,'gable','v',8,{ov:0});Q.dec('wg'+s+'.S','WinKarn'+M.dec,.6*(s<0?1:0)+.4*(s>0?1:0),12);for(const v of [-24,-19,-14])Q.box('wb'+s+v,s<0?[-24.4,-23]:[23,24.4],[v-1,v+1],[9,16],M.stone,{top:true});
+          Q.dec('wg'+s+'.'+(s<0?'W':'E'),'WinKarn'+M.dec,.5,12);brazier(Q,'by'+s,[s*8,5],M)}
+        if(f)kcurtain(Q,-28,28,-31,27,f,1,M);else{Q.prop('cart',[-18,16],1);Q.prop('barrel',[17,8])}},
       // a gatehouse built into a retaining wall (straight on): the wall across, its walk behind merlons, the gate block forward of it
       // with its monumental gate, square towers either side, warm slits; the barracks' hall behind under slate
       gatehouse(Q,o){const M=km(o),dw=Q.home('gatehouse','defence');Q.flag=true;
@@ -432,6 +435,10 @@
         // (a capital's lower town: clan houses either side of the great stair)
         if(cap)[[-36,0],[36,0],[-24,26],[24,26]].forEach(([u,v],i)=>khouse(Q,{n:'ch'+i,c:[u,v],w:18,d:14,z:11,up:5,rise:7,form:i<2?'front':'gable',dw:Q.home('house','home',2,2),door:.5,wins:2,vents:[[u+4,v-2]]}));
         for(const s of [-1,1])brazier(Q,'by'+s,[s*7*k,tv[1]+6*k],M);Q.round('ft',[0,(tv[1]+20*k)],3.5*k,[0,2],M.stone,{form:'water'});
+        // (a ledge round each great tower and slits on its other three sides: none of its faces one blank sheet)
+        const ledge=(n,[u,v],w,z)=>Q.box(n,[u-w/2-1.4,u+w/2+1.4],[v-w/2-1.4,v+w/2+1.4],[z-1.5,z],M.stone);
+        for(const s of [-1,1]){ledge('pl'+s,[s*18*k,(tv[0]+tv[1])/2],8*k,cap?26:17);for(const e of 'NEW')Q.dec('pt'+s+'.'+e,'SlitKarn'+M.dec,.5,cap?28:20)}
+        if(cap){ledge('dl',[0,-44],22,31);for(const e of 'NEW')for(const a of [.3,.7])Q.dec('dj.'+e,'SlitKarn'+M.dec,a,38)}
         if(f||cap&&!o.ring)kcurtain(Q,-27*k,27*k,vb-(cap?0:1),27*k,f||3,k,M,kz);else{Q.prop('cart',[-16,16],1);Q.prop('crate',[16,14])}},
     }),
     clusters:finAll(CLUSTERS,true),centres:{}});

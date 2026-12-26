@@ -1427,7 +1427,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'1d3ae8e8',W2:'4a7a3193',W3:'9f97a13b',W4:'9b79a602',W5:'02677dd4',W6:'fb5ed3a3',W7:'dabf32a0',W8:'ced2674c',B2:'02b3e9c9'};
+const EXPECT={W1:'1d3ae8e8',W2:'4a7a3193',W3:'9f97a13b',W4:'9b79a602',W5:'a8ea61db',W6:'1932cfc4',W7:'dabf32a0',W8:'ced2674c',B2:'02b3e9c9'};
+// (W5 and W6 re-recorded 2026-12-26, on purpose: the owner, "Redesign the castles buildings and structure since current castle looks
+//  so flat" (doc/BUILDINGS_DESIGN.md 2.13). W5 (02677dd4 to a8ea61db): the new keeps' and citadels' yards painted under them. W6
+//  (fb5ed3a3 to 1932cfc4): their models, and walls, towers and gates as tall as data/defences.js now has them. The band kept clear of
+//  trees over a wall's picture (TOWN_WALL.rise) moved neither: with its old 20 and 52 px both are the same. W1 to W4, W7, W8, B2 and
+//  the sums held: drawing only)
 // (W1, W3 to W8 and B2 re-recorded 2026-12-26, on purpose: the owner, "Ok" to "place windmills and watermills in the world (windmills
 //  at farm villages, watermills at river villages), and fix the watermill's wheel so it hangs on the mill's wall" (world/lots.js
 //  MILL_LOT, Layout#mill; doc/BUILDINGS_DESIGN.md 2.12; README "Mills in the world"). Measured with the mills off and on in one

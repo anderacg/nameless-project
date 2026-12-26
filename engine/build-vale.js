@@ -223,10 +223,10 @@
     // a keep: the generic, the culture's banners on its donjon and its front walls, a stockpile in its yard (crates, casks, sacks)
     keep(Q,o,base){base(Q,o);const L=o.look,dj=Q.parts.find(p=>p.name==='dj'),s=dj&&dj.c[0]<0?-1:1;for(const k of ['E','W','N'])Q.dec('dj.'+k,L.banner,.5,10);
       if(Q.parts.some(p=>p.name==='cwS0')){Q.dec('cwS0.S',L.banner,.5,2);Q.dec('cwS1.S',L.banner,.5,2)}
-      Q.prop('crate',[s*12,12],0,2);Q.prop('crate',[s*15,12],0,2);Q.prop('barrel',[s*18,13],0,2);Q.prop('sacks',[s*13,16],0,2);Q.prop('barrel',[s*17,17],0,2)},
+      Q.prop('crate',[s*21,7],0,1.6);Q.prop('sacks',[s*22,11],0,1.6);Q.prop('barrel',[s*-9,-3],0,1.6)},
     // a citadel: the generic, its formal court planted in beds either side of the fountain, the culture's banners on its towers and
     // front walls
-    citadel(Q,o,base){base(Q,o);const L=o.look,k=o.capital?2:1;for(const s of [-1,1])Q.bed(s<0?[-21*k,-7*k]:[7*k,21*k],[0,12*k],'crop');
+    citadel(Q,o,base){base(Q,o);const L=o.look,k=o.capital?2:1;for(const s of [-1,1])Q.bed(s<0?[-18*k,-6*k]:[6*k,18*k],[7*k,13*k],'crop');
       for(const n of ['pt-1','pt1'])Q.dec(n+'.S',L.banner,.5,4);if(Q.parts.some(p=>p.name==='cwS0')){Q.dec('cwS0.S',L.banner,.5,2);Q.dec('cwS1.S',L.banner,.5,2)}
       if(L.flat)for(const s of [-1,1])palm(Q,'pm'+s,s*22*k,-4*k,9,o.seed+s)},
     // a gatehouse: the generic, the culture's banners on its towers
@@ -347,8 +347,8 @@
   const lth=LG.townhouse;LG.townhouse=(Q,o)=>{lth(Q,o);const D=new Detail(o);if(D.on&&!o.stilts&&!o.look.flat)beside(Q,D,sideOf(Q),7,-7,7)};
   LG.keep=(Q,o,base)=>{V.keep(Q,o,base);swapTower(Q,'tSW',[-25,24],22)};
   // (its towers' and great tower's caps the League's teal, as its walls' towers are, over the palace's tiles)
-  LG.citadel=(Q,o,base)=>{V.citadel(Q,o,base);const k=o.capital?2:1;for(const p of Q.parts)if(p.roof&&/^(pt|dt|djr)/.test(p.name)&&['cone','pyramid'].includes(p.roof.form))p.roof=Object.assign({},p.roof,{mat:'leagueTeal'});
-    swapTower(Q,'pt1',[17*k,-17*k],Math.round(30*(o.capital?1.6:1)),k,'S');Q.dec('lhf.E',o.look.banner,.5,3)};
+  LG.citadel=(Q,o,base)=>{V.citadel(Q,o,base);const k=o.capital?2:1;for(const p of Q.parts)if(p.roof&&/^(pt|dt|du|wt|djr)/.test(p.name)&&['cone','pyramid'].includes(p.roof.form))p.roof=Object.assign({},p.roof,{mat:'leagueTeal'});
+    swapTower(Q,'pt1',[19*k,-19*k],Math.round(32*(o.capital?1.6:1)),k,'S');Q.dec('lhf.E',o.look.banner,.5,3)};
 
   /* the work places and the watch (the owner, 2026-12-26: "Go for ... shared shapes"; the Clans, the Horde and the Court had their
      own mine, lumber shed and crane, the League the Vale's; the watchtower of every people but the Court was the Horde's log
@@ -461,7 +461,7 @@
       coast:{walls:['whitewash'],rise:.8,yard:'nets'}},
     own:{types:{}},
     types:table(V,TYPES.concat('watchtower'),wrapT),clusters:table(VC,KINDS,wrapC),centres:{},
-    textures:{valeBrick:'stone',leagueStone:'stone'},
+    textures:{valeBrick:'stone',leagueStone:'stone',leagueTeal:'tile'},
     materials:{valeBlue:['#86a8f0','#4068c8','#2c4a98','#1e2e62'],valeBrick:['#d88068','#b04e3c','#803630','#52262a'],valeClay:['#f0b07a','#cc7c4c','#9a5638','#643a2c'],
       leagueTeal:['#86e6d6','#36b4a6','#22827c','#18504e'],leagueStone:['#fcf9f0','#e6e0d2','#bcb4a6','#827a70']},// (the League's white walls: defmodels.js)
     letters,decals,fine});

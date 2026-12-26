@@ -73,8 +73,10 @@ class Portal3D{
       const body=faces.find(f=>f.part==='g'&&f.cls==='wall');
       if(!body||!d.arch)return faces;
       p.passage(d,body.mat);
+      // The gatehouse keeps its paved deck, laid just over the passage's stone.
+      const deck=faces.filter(f=>f.part==='g'&&f.cls==='top').map(f=>({...f,source:f,P:f.P.map(([x,y,z])=>[x,y,z+.04])}));
       // Side gates need the battlements along the passage mouths as well.
-      faces=d.across?[]:faces.filter(f=>f.part!=='g')
+      faces=(d.across?[]:faces.filter(f=>f.part!=='g')).concat(deck)
     }else for(const [x,y,dx,dy,z] of d.doors)p.door(x,y,dx,dy,z,d);
     return faces.concat(p.out)
   }
@@ -92,8 +94,9 @@ class Portal3D{
     const extent=a=>{
       const s=P.map(p=>edge(p,O).reduce((sum,q,i)=>sum+q*a[i],0));return Math.max(...s)-Math.min(...s)
     };
+    // round: one pattern runs across a gate's pieces, so none has corner stones of its own (they filled it with stripes).
     const origin=vertical?[O[0],O[1],0]:O;
-    this.out.push({P,O:origin,eu,ev,tn,n:tn,su:1,cls:'wall',mat,sd:7,fw:extent(eu),fh:extent(ev),portal:true})
+    this.out.push({P,O:origin,eu,ev,tn,n:tn,su:1,cls:'wall',mat,sd:7,fw:extent(eu),fh:extent(ev),round:true,portal:true})
   }
   // Cut only the exposed course. The four strips keep its original masonry coordinates.
   slit(faces,top){
@@ -192,6 +195,10 @@ class Portal3D{
           this.box(x,x+w,f,f+d.thick,H+d.para,H+d.para+h-(i%2)*jag,mat)
         }
       }
+      // No tower stands south of a side gate: its deck ends there in a parapet over the lower walk.
+      const e=span+3,c=a+d.thick,D=b-d.thick,m=Math.max(1,Math.floor((D-c-gap)/(w+gap))),o=(c+D-m*w-(m-1)*gap)/2;
+      this.box(e-d.thick,e,c,D,H,H+d.para,mat);
+      for(let i=0;i<m;i++)this.box(e-d.thick,e,o+i*(w+gap),o+i*(w+gap)+w,H+d.para,H+d.para+h-(i%2)*jag,mat)
     }
   }
   door(x,y,dx,dy,z,d){
