@@ -155,7 +155,7 @@
     roofed(c,box,parts,decals){const k=ks(c.cut).some(q=>q>0)||bays(c).some(Boolean);batter(c,box,parts);if(k)body2(c,box,'t',c.z-1,{wall:c.mat});wallBand(c,box);lands(c,box);sBand(c,box);
       parts.push({k:'tower',name:k?'tq':'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[k?c.z-1:0,c.z],wall:c.mat,roof:roof(c)});ledges(c,box,parts,c.z-2);slitOn(c,decals,'t',Math.round(c.z*.6))},
     round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];batter(c,box,parts);parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,dv:2,z:[0,c.z],wall:c.mat,
-      roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk,open:c.back}});ledges(c,box,parts,c.z-1);wallBand(c,box);sBand(c,box)},
+      roof:{form:'crown',tip:c.relief?w.merlon:null,ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk,open:c.back}});ledges(c,box,parts,c.z-1);wallBand(c,box);sBand(c,box)},
     spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];batter(c,box,parts);parts.push({k:'tower',round:true,name:'t',c:at,r,dv:2,z:[0,c.z],wall:c.mat,roof:Object.assign(roof(c),c.row.roof[2]==='verdigris'?{leaf:true,prof:'spire',needle:true}:null,{o:2})});
       if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,dv:2,z:[c.z-5,c.z-2],wall:'glow'});ledges(c,box,parts,c.z-6);wallBand(c,box);sBand(c,box)},
     /* (a hut of logs on its walk under its deck (body.legs.inset px in from its posts), its front at c.hut, back from its wall's
@@ -217,4 +217,32 @@
   PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',16]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',16]},
       gatetower:{look:'log',mat:'log',roof:['pyramid',18]},corner:{look:'legs',mat:'log',up:6,roof:['pyramid',14]},mid:{look:'log',mat:'log',roof:['pyramid',12]}},
     gate:{gatehouse:{look:'house',rise:16,arch:[22,26,'sq'],horns:'bone',mach:null},greatgate:{look:'house',rise:20,arch:[24,30,'sq'],horns:'bone',mach:null}}});
+  /* ---- a culture's walls in more than one style (the owner, 2026-12-26: "Re design wall styles a variations", "Also wall textures"): what a
+     holding's walls may be built as, one of each list by its place (prototype world/defences.js Defences.look), so two of one culture's
+     differ and each is still its culture's. The first of every list its plain one. PX.registerDefenceLooks(culture, {stone, timber: {face:
+     its material (null: as its row says), merlon: its merlons' tops (block, cap, saddle, point, tail, step), course: the course under
+     its parapet (corbel, bracket, arcade, string), butt: its buttresses (step, slope, round, none)}, towers: what it changes of
+     its towers' rows, by type}). Only its look: never its height, its parapet's or its strength */
+  const KG=['#a6a8b0','#7c7e88','#5a5c66','#3c3e48'];// (the Clans' granite, build-karn.js)
+  Object.assign(PX.MODEL_EXTRA.materials,{valeCoursed:['#c9c4b8','#aaa498','#7f7a74','#55515a'],leagueCoursed:['#fcf9f0','#e6e0d2','#bcb4a6','#827a70'],sylvanSmooth:['#f6f3ea','#dcd9ce','#b1aea6','#74736f'],valeRubble:['#b8a98f','#9b8c73','#7c6f5a','#5b5144'],valeField:['#b9bab6','#9d9f9e','#7e8084','#5c5e68'],valeMortar:['#c4bba6','#aaa28f','#8c8577','#6f695f'],
+    leagueLaced:['#fcf9f0','#e6e0d2','#bcb4a6','#827a70'],leagueBrick:['#d99a7c','#ba725a','#904f43','#633836'],karnBlock:KG,karnStrapped:KG,
+    sylvanSlab:['#f6f3ea','#dcd9ce','#b1aea6','#74736f'],sylvanInlaid:['#f3f5f4','#d8dbd9','#acb0af','#6f7473'],
+    hewnwall:['#a5825a','#876745','#684d34','#493523'],logwall:['#9a7048','#7e5a38','#644428','#4a321e'],wattlewall:['#b0935f','#917547','#6f5735','#4d3c27'],
+    elfhewn:['#ece5d2','#d0c6aa','#a69b80','#6e6652'],elfwattle:['#e6dcbd','#c9bd97','#9c9070','#696049']});
+  Object.assign(PX.MODEL_EXTRA.textures,{valeCoursed:'coursed',leagueCoursed:'coursed',sylvanSmooth:'smooth',valeRubble:'rubble',valeField:'field',leagueLaced:'laced',leagueBrick:'brick',karnBlock:'block',karnStrapped:'strapped',sylvanSlab:'slab',sylvanInlaid:'inlaid',
+    hewnwall:'hewn',logwall:'laidlog',wattlewall:'wattle',elfhewn:'hewn',elfwattle:'wattle'});
+  PX.DEFENCE.skins.elfhewn=PX.DEFENCE.skins.elfwattle=PX.DEFENCE.skins.elfstakes;
+  // (what else a kind of masonry shows than its own stone: prototype gfx/buildings3d.js Walls3D.other)
+  PX.DEFENCE.inlay={valeField:['valeMortar'],leagueLaced:['leagueBrick'],karnStrapped:['iron'],sylvanInlaid:['verdigris'],sylvanSlab:['moss'],hewnwall:['iron'],elfhewn:['iron']};
+  PX.DEFENCE.looks={};PX.registerDefenceLooks=(name,L)=>{if(PX.DEFENCE.looks[name])throw new Error('the looks of '+name+' are registered already');PX.DEFENCE.looks[name]=L;return L};
+  const drums={square:{look:'round'},mid:{look:'round',out:3}};
+  PX.registerDefenceLooks('vale',{stone:{face:['valeCoursed','valeRubble','valeField'],merlon:['cap','block','saddle'],course:['corbel','arcade','string'],butt:['step','slope','round']},
+    timber:{face:[null,'logwall','hewnwall'],merlon:['point','block']},towers:[null,drums,{square:{look:'roofed',roof:['pyramid',12,'slate']},gatetower:{look:'roofed',roof:['pyramid',14,'slate']}}]});
+  PX.registerDefenceLooks('league',{stone:{face:['leagueCoursed','leagueLaced','leagueBrick'],merlon:['tail','cap'],course:['arcade','bracket'],butt:['none','round','step']},
+    timber:{face:[null,'hewnwall'],merlon:['point','block']},towers:[null,{corner:{look:'spire',roof:['cone',20,'leagueTeal']}},{...drums,corner:{look:'round',roof:null}}]});
+  PX.registerDefenceLooks('karn',{stone:{face:['karnBlock','karnStrapped'],merlon:['saddle','step','cap'],course:['bracket','string'],butt:['slope','step']},
+    timber:{face:[null,'logwall'],merlon:['point']},towers:[null,{mid:{look:'square'},gatetower:{look:'square'}}]});
+  PX.registerDefenceLooks('sylvan',{stone:{face:['sylvanSmooth','sylvanSlab','sylvanInlaid'],merlon:['point','saddle'],course:['arcade','bracket'],butt:['round','none']},
+    timber:{face:[null,'elfhewn','elfwattle'],merlon:['point']},towers:[null,{mid:{look:'round',roof:null}}]});
+  PX.registerDefenceLooks('ashgor',{stone:{},timber:{face:[null,'wattlewall','hewnwall'],merlon:['point']},towers:[null,{mid:{look:'square',roof:null}}]});
 })(window.PX=window.PX||{});

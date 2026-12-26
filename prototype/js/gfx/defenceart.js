@@ -54,6 +54,7 @@ class DefenceArt{
   static raw(cell,env,wall,top,fill,paint,base){const N=cell,KR=DefenceArt.raws;let m=base&&KR.get(base);
     if(!m){const parts=[],decals=[],box=(name,x0,x1,y0,y1,z0,z1,x)=>{if(x&&x.bay&&(x.bay[0]||x.bay[1])){for(const [a,b,c,d,k,t] of PX.DEFENCE.pieces(x0,x1,y0,y1,x.cut,x.bay))box(name+(t?'b'+t:''),a,b,c,d,z0,z1,{...x,cut:k,bay:null});return}
         const k=x&&x.cut,kk=Array.isArray(k)?k:[k|0,k|0];return kk.some(q=>q>0)?box.prism(name,PX.DEFENCE.cutPts(x0,x1,y0,y1,kk[0]|0,kk[1]|0,kk[2]|0,kk[3]|0),z0,z1,x):parts.push(Object.assign({k:'box',name,u:[x0,x1],v:[2*y0,2*y1],z:[z0,z1],wall,top:true,topMat:top},x))};
+      box.taper=(name,pts,tops,z0,z1,x)=>parts.push(Object.assign({k:'taper',name,pts:pts.map(([u,v])=>[u,2*v]),tops:tops.map(([u,v])=>[u,2*v]),z:[z0,z1],wall},x));
       box.prism=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[u,2*v]),z:[z0,z1],wall,top:true,topMat:top},x));fill(box,parts,decals);const sk=PX.DEFENCE.skins[wall];if(sk)for(const p of parts)for(const k of ['wall','topMat'])if(sk[p[k]])p[k]=sk[p[k]];// (a skinned wall's timber: its wood)
       const M=PX.model({cell:N,yaw:0,seed:7,env,grain:2,parts,decals,dwellings:[],marks:{o:[0,0,0]}});m={img:M.img,o:M.marks.o,px:M.px,fit:M.scale};if(base)KR.set(base,m)}
     const [ox,oy]=m.o,q=(base&&paint?mkc(N,N,g=>g.drawImage(m.img,0,0)):m.img).getContext('2d',{willReadFrequently:true});if(paint)paint(q,ox,oy,{fi:m.px.fi,F:m.px.F,w:N});
@@ -120,13 +121,13 @@ class DefenceArt{
       Object.assign(q,{dx:q.x0-ox,dy:q.y0-oy,img:pic(false),crest:q.crest?pic(true):null})}
     return out}
   // On a 45° edge u + v is constant. Step along (1, -1) and across (1, 1) in plan pixels.
-  static slantBlocks(pr,name,c,sum,depth,z,[length,height,gap,jag=0],cm){
+  static slantBlocks(pr,name,c,sum,depth,z,[length,height,gap,jag=0],cm,tip){
     const t=depth/2,start=sum-c+t,span=c-t-start;
     const width=Math.max(1,Math.round(length/Math.SQRT2)),pitch=Math.round((length+gap)/Math.SQRT2);
     const n=Math.floor(span/pitch),first=start+Math.round((span-(n-1)*pitch-width)/2);
     for(let i=0;i<n;i++){
       const u=first+i*pitch,v=sum-u,a=u+width,b=v-width;
-      pr(name,[[u,v],[a,b],[a+t,b+t],[u+t,v+t]],z,z+height-(i%2?jag:0),cm)
+      const P=[[u,v],[a,b],[a+t,b+t],[u+t,v+t]],h=z+height-(i%2?jag:0);pr(name,P,z,h,cm);if(tip)DefenceArt.tipOf(pr.taper,tip,name,P,h,cm)
     }
   }
   /* (a stone wall's faces in the 3D view, not one flat sheet (the owner, 2026-12-26: "Redesign the castles buildings and structure since
@@ -141,22 +142,70 @@ class DefenceArt{
   // [wide, out, over its walk] one tile in every; toward its court the same posts, no higher than the walk)
   static palings(box,z,o,kb,post,x){const X=SETTLE_ART.palings,T=TILE,[rh,ro]=X.rail,[pw,po,pz]=X.post,on=(...a)=>DefenceArt.onFace(box,...a,0,x);
     for(let s=0;s<4;s++)if(o[s]||kb[s]){for(const k of X.rails)on(s,0,T,ro,Math.round(z*k),Math.round(z*k)+rh);if(post)on(s,(T-pw)/2,(T+pw)/2,po,0,o[s]?z+pz:z)}}
-  static relief(box,z,o,kb,bo,butt,pier){const X=SETTLE_ART.relief,T=TILE,[ch,co]=X.course,[kw,kn,kh]=X.corbel,[bw,b0,s0,b1,s1]=X.butt,[pw,po]=X.pier,on=(...a)=>DefenceArt.onFace(box,...a);
+  /* (a wall's own style (its row's merlon, course and butt: world/defences.js Defences.look; the owner, 2026-12-26: "Re design wall styles
+     a variations"), its parts tapers (engine/model.js taper), laid on any run of wall by F(a, o), the plan point a px along it and o px
+     out of its face; put(name, foot's corners, top's, z0, z1, more). course: brackets (sloped out to it, [wide, every, high]; arcade:
+     closer and taller) or a second string of it lower down ([its share of the height, high, out]); butt: slope, one buttress sloped
+     back to the wall ([wide, out, its share]), round, half a drum under a stone tip ([radius, its share, the tip's height]).
+     courseOf, buttOf: true where they stand in the plain ones' place */
+  // (a box set dx further along, its tapers and prisms with it)
+  static along(box,dx){const P=p=>p.map(([u,v])=>[u+dx,v]),b=(n,x0,x1,...r)=>box(n,dx+x0,dx+x1,...r);b.taper=(n,p,q,...r)=>box.taper(n,P(p),P(q),...r);b.prism=(n,p,...r)=>box.prism(n,P(p),...r);return b}
+  static quad=(F,a0,a1,o0,o1)=>[F(a0,o1),F(a1,o1),F(a1,o0),F(a0,o0)];
+  static courseOf(put,kind,F,L,z){const X=SETTLE_ART.relief,[ch,co]=X.course,Q=DefenceArt.quad;if(kind==='string'){const [s,h,o]=X.string,y=Math.round(z*s),n=Math.max(1,Math.round(L/16));for(let i=0;i<n;i++)put('rb',Q(F,L*i/n,L*(i+1)/n,-.5,o),Q(F,L*i/n,L*(i+1)/n,-.5,o),y,y+h);return true}
+    const B=X[kind];if(!Array.isArray(B)||kind==='corbel')return false;const n=Math.max(1,Math.round(L/B[1])),st=L/n;for(let i=0;i<n;i++){const a=(i+.5)*st-B[0]/2;put('rb',Q(F,a+.5,a+B[0]-.5,-.5,.1),Q(F,a,a+B[0],-.5,co+.4),z-ch-B[2],z-ch)}return true}
+  static buttOf(put,kind,F,m,z){const X=SETTLE_ART.relief,Q=DefenceArt.quad;if(kind==='none')return true;
+    if(kind==='slope'){const [w,o,s]=X.slope,h=Math.round(z*s);put('rb',Q(F,m-w/2,m+w/2,-.5,o),Q(F,m-w/2+1,m+w/2-1,-.5,.1),0,h);return true}
+    if(kind==='round'){const [r,s,t]=X.round,h=Math.round(z*s),P=[0,1,2,3,4,5,6].map(k=>F(m+r*Math.cos(k*Math.PI/6),r*Math.sin(k*Math.PI/6))),C=F(m,0);put('rb',P,P,0,h);put('rb',P,P.map(()=>C),h,h+t);return true}
+    return false}
+  /* (a merlon's top by its style, over its block (P its four corners, its long outer edge first, at z): cap, a coping stone a little
+     wider and sloped; saddle, a ridge along it; point, a tip; tail, a swallow's two horns; step, a smaller block on it) */
+  static tipOf(put,kind,name,P,z,x){const K=SETTLE_ART.relief.tip,h=K[kind];if(!h)return;const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],[a,b,c,d]=P,C=mix(mix(a,c,.5),mix(b,d,.5),.5),m=mix(a,d,.5),n=mix(b,c,.5);
+    if(kind==='point')put(name,P,[C,C,C,C],z,z+h,x);else if(kind==='saddle')put(name,P,[m,n,n,m],z,z+h,x);
+    else if(kind==='step'){const q=t=>[mix(a,b,t),mix(d,c,t)],[e,g]=q(.27),[f,i]=q(.73);put(name,[e,f,i,g],[e,f,i,g],z,z+h,x)}
+    else if(kind==='tail'){const e=mix(a,b,.5),g=mix(d,c,.5);put(name,[a,e,g,d],[a,a,d,d],z,z+h,x);put(name,[e,b,c,g],[b,b,c,c],z,z+h,x)}
+    else{const g=p=>{const l=Math.hypot(p[0]-C[0],p[1]-C[1])||1;return[p[0]+(p[0]-C[0])/l*h[1]*1.4,p[1]+(p[1]-C[1])/l*h[1]*1.4]},G=P.map(g);put(name,G,G,z,z+h[0],x);put(name,G,[m,n,n,m],z+h[0],z+h[0]+h[2],x)}}
+  static relief(box,z,o,kb,bo,butt,pier,row={}){const X=SETTLE_ART.relief,T=TILE,[ch,co]=X.course,[kw,kn,kh]=X.corbel,[bw,b0,s0,b1,s1]=X.butt,[pw,po]=X.pier,on=(...a)=>DefenceArt.onFace(box,...a);
+    // (side s of the tile as a run: F)
+    const side=s=>s<2?(a,d)=>[a,s?T-bo+d:bo-d]:(a,d)=>[s>2?T-bo+d:bo-d,a];
     for(let s=0;s<4;s++){
-      if(o[s]){on(s,0,T,co,z-ch,z,bo);for(let a=1;a+kw<=T;a+=kn)on(s,a,a+kw,co,z-ch-kh,z-ch,bo);
+      if(o[s]&&(row.course||row.butt)){const F=side(s);on(s,0,T,co,z-ch,z,bo);if(!DefenceArt.courseOf(box.taper,row.course,F,T,z))for(let a=1;a+kw<=T;a+=kn)on(s,a,a+kw,co,z-ch-kh,z-ch,bo);
+        if(butt&&!DefenceArt.buttOf(box.taper,row.butt,F,T/2,z)){on(s,(T-bw)/2,(T+bw)/2,b0,0,Math.round(z*s0),bo);on(s,(T-bw)/2+1,(T+bw)/2-1,b1,Math.round(z*s0),Math.round(z*s1),bo)}}
+      else if(o[s]){on(s,0,T,co,z-ch,z,bo);for(let a=1;a+kw<=T;a+=kn)on(s,a,a+kw,co,z-ch-kh,z-ch,bo);
         if(butt){on(s,(T-bw)/2,(T+bw)/2,b0,0,Math.round(z*s0),bo);on(s,(T-bw)/2+1,(T+bw)/2-1,b1,Math.round(z*s0),Math.round(z*s1),bo)}}
       else if(kb[s]){on(s,0,T,1,z-ch,z,0);if(pier)on(s,(T-pw)/2,(T+pw)/2,po,0,z-ch,0)}}}
   // Diagonal wall and its two edges. The 2D picture keeps its stepped blocks.
-  static aslant(r,d,env,wall,top,cm){const T=TILE,c=d.c*T,z=r.z,ph=r.para||2,pt=r.thick||2,q=DefenceArt.across(r),mh=r.crown[1],model=DefenceArt.models,
+  /* (a corner that is a curve (MapPlan#curve), its parts bands round its middle (engine/model.js bandWall), named as a cut corner's; what a
+     straight wall has, it has: its batter, its course on corbels, its buttresses and piers, or a timber wall's rails and posts, its
+     parapet and merlons, its rail within; each spaced along its own ring) */
+  static arc(r,d,env,wall,top,cm){const T=TILE,c=d.c*T,R1=c+2*T,z=r.z,ph=r.para||2,pt=r.thick||2,X=SETTLE_ART.relief,L=SETTLE_ART.palings,stone=!DefenceArt.wooden(wall)&&wall!=='soil',q=Math.PI/2,
+      key=(DefenceArt.models?'3:O':'O')+[r.key,wall,env,d.c,d.k].join(),K=DefenceArt.kept;if(K.has(key))return K.get(key);
+    const R=DefenceArt.raw(16*Math.ceil(((d.c+3)*T+z+ph+r.crown[1]+10)/16),env,wall,top,(box,parts)=>{
+      const n=clamp(Math.round(R1*q/24),8,18),bh=r.batter?Math.min(r.batter[0],z):0,bo=bh?r.batter[1]:0,Ro=R1-bo,
+        band=(name,r0,r1,z0,z1,x)=>parts.push(Object.assign({k:'band',name,c:[d.sx*c,2*d.sy*c],dir:[-d.sx,-d.sy],r:[r0,r1],a:[0,q],n,z:[z0,z1],wall,top:true,topMat:top},x)),
+        // (blocks along ring at: each w px long, one every step, from the curve's middle out, clear of its ends)
+        each=(name,at,w,step,r0,r1,z0,z1,x,jag=0,tip)=>{const N=Math.floor((at*q+step-w)/step),s=(at*q-(N-1)*step-w)/2;for(let i=0;i<N;i++){const a=(s+i*step)/at;band(name,r0,r1,z0,z1-(i%2?jag:0),{a:[a,a+w/at],n:1,ends:true,uo:s+i*step,...x});if(tip&&DefenceArt.models)DefenceArt.tipOf(put,tip,name,[on(r1,a),on(r1,a+w/at),on(r0,a+w/at),on(r0,a)],z1-(i%2?jag:0),x)}},
+        on=(q,a)=>[d.sx*(c-q*Math.cos(a)),d.sy*(c-q*Math.sin(a))],put=(name,P,Q,z0,z1,x)=>box.taper(name==='rb'?'dr':name,P,Q,z0,z1,x),F=(a,o)=>on(Ro+o,a/Ro);
+      if(bh)band('dw',c,Ro,0,bh,{foot:R1,top:false});band('dw',c,Ro,bh,z);
+      band('dp',Ro-pt,Ro,z,z+ph,{topShade:SETTLE_ART.gap,...cm});{const [ml,mh,gap,jag=0]=r.crown;each('dm',Ro,ml,ml+gap,Ro-pt,Ro,z+ph,z+ph+mh,cm,jag,r.merlon)}
+      if(stone&&DefenceArt.models){const [ch,co]=X.course,[kw,kn,kh]=X.corbel,[bw,b0,s0,b1,s1]=X.butt,[pw,po]=X.pier,far=X.every*T;
+        band('dr',Ro,Ro+co,z-ch,z);if(!DefenceArt.courseOf(put,r.course,F,Ro*q,z))each('dr',Ro,kw,kn,Ro,Ro+co,z-ch-kh,z-ch);
+        const N=Math.max(1,Math.round(Ro*q/far));let own=false;for(let i=0;i<N;i++)own=DefenceArt.buttOf(put,r.butt,F,(i+.5)*Ro*q/N,z);if(!own){each('dr',Ro,bw,far,Ro,Ro+b0,0,Math.round(z*s0));each('dr',Ro,bw-2,far,Ro,Ro+b1,Math.round(z*s0),Math.round(z*s1))}
+        band('dr',c-1,c,z-ch,z);each('dr',c,pw,far,c-po,c,0,z-ch)}
+      else if(!stone&&DefenceArt.models&&wall!=='soil'){const [rh,ro]=L.rail,[pw,po,pz]=L.post,x={wall:'log'},far=L.every*T;for(const k of L.rails){band('dr',R1,R1+ro,Math.round(z*k),Math.round(z*k)+rh,x);band('dr',c-ro,c,Math.round(z*k),Math.round(z*k)+rh,x)}
+        each('dr',R1,pw,far,R1,R1+po,0,z+pz,x);each('dr',c,pw,far,c-po,c,0,z,x)}
+      if(!r.kerb)return;band('dk',c,c+2,z,z+r.kerb,cm);if(r.rail){const [l,h,g,jag=0]=r.rail;each('dl',c,l,l+g,c,c+2,z+r.kerb,z+r.kerb+h,cm,jag)}});
+    K.set(key,R);return R}
+  static aslant(r,d,env,wall,top,cm){if(d.arc)return DefenceArt.arc(r,d,env,wall,top,cm);const T=TILE,c=d.c*T,z=r.z,ph=r.para||2,pt=r.thick||2,q=DefenceArt.across(r),mh=r.crown[1],model=DefenceArt.models,
     key=(model?'3:A':'A')+[r.key,wall,env,d.c,d.k].join(),K=DefenceArt.kept;if(K.has(key))return K.get(key);
     const R=DefenceArt.raw(16*Math.ceil(((d.c+3)*T+z+ph+mh+10)/16),env,wall,top,(box,parts)=>{
       const pr=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[d.sx*u,2*d.sy*v]),z:[z0,z1],wall,top:true,topMat:top},x)),
-        bx=(name,u0,u1,v0,v1,z0,z1,x)=>box(name,Math.min(d.sx*u0,d.sx*u1),Math.max(d.sx*u0,d.sx*u1),Math.min(d.sy*v0,d.sy*v1),Math.max(d.sy*v0,d.sy*v1),z0,z1,x),s0=c-2*T;
+        at=P=>P.map(([u,v])=>[d.sx*u,d.sy*v]),bx=(name,u0,u1,v0,v1,z0,z1,x)=>box(name,Math.min(d.sx*u0,d.sx*u1),Math.max(d.sx*u0,d.sx*u1),Math.min(d.sy*v0,d.sy*v1),Math.max(d.sy*v0,d.sy*v1),z0,z1,x),s0=c-2*T;pr.taper=(name,P,Q,z0,z1,x)=>box.taper(name,at(P),at(Q),z0,z1,x);
       pr('dw',[[c,0],[c,-2*T],[-2*T,c],[0,c]],0,z);bx('rw',c,c+T,-2*T,0,0,z);bx('rw',-2*T,0,c,c+T,0,z);bx('mer',c,c+T,-2*T,pt-2*T,z,z+ph,cm);bx('mer',-2*T,pt-2*T,c,c+T,z,z+ph,cm);
       pr('dp',[[c,-2*T],[c,q-2*T],[q-2*T,c],[-2*T,c]],z,z+ph,{topShade:SETTLE_ART.gap,...cm});
       // (its course on corbels, as a straight stone wall's: DefenceArt.relief)
-      if(model&&!DefenceArt.wooden(wall)&&wall!=='soil'){const [ch]=SETTLE_ART.relief.course,[kw,kn,kh]=SETTLE_ART.relief.corbel;pr('dr',[[c,-2*T],[c,-2*T-2],[-2*T-2,c],[-2*T,c]],z-ch,z);DefenceArt.slantBlocks(pr,'dr',c,s0-2,2,z-ch-kh,[kw,kh,kn-kw],{})}
-      if(model)DefenceArt.slantBlocks(pr,'dm',c,s0,q,z+ph,r.crown,cm);
+      if(model&&!DefenceArt.wooden(wall)&&wall!=='soil'){const [ch]=SETTLE_ART.relief.course,[kw,kn,kh]=SETTLE_ART.relief.corbel;pr('dr',[[c,-2*T],[c,-2*T-2],[-2*T-2,c],[-2*T,c]],z-ch,z);const L=(c+2*T)*Math.SQRT2,F=(a,o)=>[c-a*Math.SQRT1_2-o*Math.SQRT1_2,-2*T+a*Math.SQRT1_2-o*Math.SQRT1_2];
+        if(!DefenceArt.courseOf((n,...a)=>pr.taper('dr',...a),r.course,F,L,z))DefenceArt.slantBlocks(pr,'dr',c,s0-2,2,z-ch-kh,[kw,kh,kn-kw],{})}
+      if(model)DefenceArt.slantBlocks(pr,'dm',c,s0,q,z+ph,r.crown,cm,r.merlon);
       else{const [bu,bv,st]=SETTLE_ART.cren;for(let u=3-2*T;u+bu<=c-3;u+=st)bx('dm',u,u+bu,s0-u,s0-u+bv,z,z+ph+mh,cm);}
       if(!r.kerb)return;bx('mer',c,c+T,-2,0,z,z+r.kerb,cm);bx('mer',-2,0,c,c+T,z,z+r.kerb,cm);pr('dk',[[c,-2],[c,0],[0,c],[-2,c]],z,z+r.kerb,cm);
       if(!r.rail)return;
@@ -187,9 +236,9 @@ class DefenceArt{
     // (data/defences.js rail; the owner's board, 2026-12-06: "Inner rail"), else a plain kerb)
     /* (its merlons centred on its strip, half a gap clear at each end, so a wall's run on from tile to tile at one beat; ends: a
        tower's or a gatehouse's, as many as fit from end to end, one at each corner; skip(a, b): none there, before a door) */
-    const crenel=(box,name,x0,x1,y0,y1,z,ph,[ml,mh,gap,jag=0],cm,ends,skip)=>{box(name,x0,x1,y0,y1,z,z+ph,{topShade:SETTLE_ART.gap,...cm});const al=x1-x0>=y1-y0,a0=al?x0:y0,L=(al?x1:y1)-a0,n=Math.max(1,Math.floor((L+(ends?gap:0))/(ml+gap))),s=a0+Math.round((L-n*ml-(n-1)*gap)/2);
-      for(let i=0;i<n;i++){const a=Math.max(a0,s+i*(ml+gap)),b=Math.min(a0+L,s+i*(ml+gap)+ml),h=mh-(i%2?jag:0);if(skip&&skip(a,b))continue;al?box(name,a,b,y0,y1,z+ph,z+ph+h,cm):box(name,x0,x1,a,b,z+ph,z+ph+h,cm)}};
-    const crown=(r,box,name,x0,x1,y0,y1,z,ends)=>crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown,cmat(r),ends),rail=(r,box,name,x0,x1,y0,y1,z)=>r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r)):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r));
+    const crenel=(box,name,x0,x1,y0,y1,z,ph,[ml,mh,gap,jag=0],cm,ends,skip,tip)=>{box(name,x0,x1,y0,y1,z,z+ph,{topShade:SETTLE_ART.gap,...cm});const al=x1-x0>=y1-y0,a0=al?x0:y0,L=(al?x1:y1)-a0,n=Math.max(1,Math.floor((L+(ends?gap:0))/(ml+gap))),s=a0+Math.round((L-n*ml-(n-1)*gap)/2);
+      for(let i=0;i<n;i++){const a=Math.max(a0,s+i*(ml+gap)),b=Math.min(a0+L,s+i*(ml+gap)+ml),h=mh-(i%2?jag:0);if(skip&&skip(a,b))continue;al?box(name,a,b,y0,y1,z+ph,z+ph+h,cm):box(name,x0,x1,a,b,z+ph,z+ph+h,cm);if(tip&&DefenceArt.models)DefenceArt.tipOf(box.taper,tip,name,al?[[a,y0],[b,y0],[b,y1],[a,y1]]:[[x0,a],[x0,b],[x1,b],[x1,a]],z+ph+h,cm)}};
+    const crown=(r,box,name,x0,x1,y0,y1,z,ends)=>crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown,cmat(r),ends,null,r.merlon),rail=(r,box,name,x0,x1,y0,y1,z)=>r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r)):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r));
     const vine=(SETTLE_ART.dress[env]||{}).vine,put=(m,x,y,feet,piece,part,detail)=>{if(m?.R&&detail)m.R.detail=detail;if(m)this.pieces.push({prop:true,img:vine&&m.vd?DefenceArt.vines(m,x+m.dx,y+m.dy,vine):m.img,px:x+m.dx,py:y+m.dy,y:feet,piece,part,fade:fade.get(Math.floor(y/T)*W+Math.floor(x/T)),mod:m.R?m:null})};
     // (an east or west gate: its wall's column; its gatehouse and the wall's end south of it stand over its way, so those tiles'
     // pictures thin while you stand in it (fade: the way's box, px))
@@ -209,7 +258,7 @@ class DefenceArt{
     for(const g of L.gates)for(let j=0;j<(g.side==='N'||g.side==='S'?g.w:g.h);j++)seed(...(g.side==='N'?[g.x+j,g.y+g.h]:g.side==='S'?[g.x+j,g.y-1]:g.side==='W'?[g.x+g.w,g.y+j]:[g.x-1,g.y+j]));
     while(st.length){const i=st.pop(),x=i%W,y=(i/W)|0;seed(x+1,y);seed(x-1,y);seed(x,y+1);seed(x,y-1)}
     // (and its cut corners, landings, the walks that come into it, its doors and their look: DefenceArt.fit; edge: a landing's parapet, its wall's own)
-    const fx={out,rowAt,reach:(x,y)=>x>=0&&y>=0&&x<W&&y<W&&!!reach[y*W+x]},edge=(e,box,name,x0,x1,y0,y1,z,sk)=>{const r=e.r;if(e.kind==='para')return crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown||[2,3,2],cmat(r),true,sk);
+    const fx={out,rowAt,reach:(x,y)=>x>=0&&y>=0&&x<W&&y<W&&!!reach[y*W+x]},edge=(e,box,name,x0,x1,y0,y1,z,sk)=>{const r=e.r;if(e.kind==='para')return crenel(box,name,x0,x1,y0,y1,z,r.para||2,r.crown||[2,3,2],cmat(r),true,sk,r.merlon);
       return r.rail?crenel(box,name,x0,x1,y0,y1,z,r.kerb,r.rail,cmat(r),true,sk):box(name,x0,x1,y0,y1,z,z+r.kerb,cmat(r))};
     const tw=this.towers=L.towers.filter(q=>!skip.has(q.y*W+q.x)).map(q=>{const p=D.at(q.x,q.y),row=D.row(p),wall=D.wallRow(p);return DefenceArt.fit({q,T:wide?2*T:T,x:wide?q.x&~1:q.x,y:wide?q.y&~1:q.y,row,wall,look,out:row.out,z:wall.z+wall.over+(row.up||0),mat:row.mat||face(wall),walk:walk(wall),gap:SETTLE_ART.gap,crown:(...a)=>crown(wall,...a,true),edge},L,ring,gate,S,fx)});
     // (its moat's water lapping at the feet of its wall and towers standing in it: MoatArt.laps)
@@ -218,7 +267,7 @@ class DefenceArt{
     const sh=S.flat?null:mkc(W*T,W*T,g=>{g.fillStyle='#000';const [sx,sy]=SETTLE_ART.sun,sweep=(x0,y0,x1,y1,z)=>{const dx=z*sx,dy=z*sy;g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y0);g.lineTo(x1+dx,y0+dy);g.lineTo(x1+dx,y1+dy);g.lineTo(x0+dx,y1+dy);g.lineTo(x0,y1);g.fill()};
       const path=P=>{g.beginPath();P.forEach((a,i)=>i?g.lineTo(a[0],a[1]):g.moveTo(a[0],a[1]));g.fill()},cast=(P,z)=>{const dx=z*sx,dy=z*sy;path(P);path(P.map(a=>[a[0]+dx,a[1]+dy]));P.forEach((a,i)=>{const b=P[(i+1)%P.length];path([a,b,[b[0]+dx,b[1]+dy],[a[0]+dx,a[1]+dy]])})};
       for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!aslant(x,y))sweep(x*T,y*T,(x+1)*T,(y+1)*T,rowAt(x,y).z);for(const c of tw)sweep(c.x*T-c.out,c.y*T-c.out,c.x*T+c.T+c.out,c.y*T+c.T+c.out,c.z0);
-      for(const d of diags){const c=d.c*T,at=(u,v)=>[d.x*T+d.sx*u,d.y*T+d.sy*v];cast([at(c,0),at(c,-2*T),at(-2*T,c),at(0,c)],DefenceArt.rowOf(D,d,W).z)}
+      for(const d of diags){const c=d.c*T,at=(u,v)=>[d.x*T+d.sx*u,d.y*T+d.sy*v],ring=(r,k)=>MapPlan.turnAt(d,k*Math.PI/16,r);for(let k=0;k<(d.arc?8:1);k++)cast(d.arc?[ring(c,k),ring(c+2*T,k),ring(c+2*T,k+1),ring(c,k+1)]:[at(c,0),at(c,-2*T),at(-2*T,c),at(0,c)],DefenceArt.rowOf(D,d,W).z)}
       for(const o of octs){const rho=o.a/Math.cos(Math.PI/8);cast([0,1,2,3,4,5,6,7].map(k=>{const t=Math.PI/8+k*Math.PI/4;return[o.x+rho*Math.cos(t),o.y+rho*Math.sin(t)]}),o.row.z+(o.row.over||0))}});this.shadow=sh&&{img:sh,x:0,y:0};
     // (the walls, a tile at a time: its kind is its wall's type, the tiles about it that are wall (drawn as its own type: stretches
     // meet at a tower or a gate) and its sides open to the country); by a tower (tq) less what its body covers, so its cut corner
@@ -238,7 +287,7 @@ class DefenceArt{
         pl=DefenceArt.models&&wz>0&&DefenceArt.wooden(face(r))&&!!r.kerb&&!dm&&!ar&&!on.length,post=pl&&!tq.length&&(o[0]||o[1]||kb[0]||kb[1]?x:y)%SETTLE_ART.palings.every===1;
       const tk=[r.key,face(r),env].join()+'|t'+bits+o.map(Number).join('')+kb.map(Number).join('')+(dm?'h'+dv:'')+(sl?'s':'')+(gl?'l':'')+(bd?'b':'')+(ar?'a':'')+(rl?'r'+(butt?1:0)+(pier?1:0):'')+(pl?'p'+(post?1:0):'')+(on.length?'|o'+on.map(o=>[o.x-x*T,o.y-y*T,o.a].join()).join(';'):''),m=DefenceArt.mod(tk+(tq.length?'|q'+tq.map(c=>[c.x*T-x*T,c.y*T-y*T,c.T,c.out,c.low.join('.'),c.row.look,c.wall.z,c.hut||''].join()).join(';'):''),96,env,face(r),walk(r),box=>{const rw=(x0,x1,y0,y1)=>{if(!bh)return box('rw',x0,x1,y0,y1,0,wz);box('rw',x0,x1,y0,y1,0,bh);box('rw',x0+(o[2]?bo:0),x1-(o[3]?bo:0),y0+(o[0]?bo:0),y1-(o[1]?bo:0),bh,wz)};
         // Neighbour rows hide seams in the picture. Each 3D tile owns only its own masonry.
-        if(DefenceArt.models){rw(0,T,0,T);if(rl)DefenceArt.relief(box,wz,o,kb,bo,butt,pier);if(pl)DefenceArt.palings(box,wz,o,kb,post,{wall:'log'})}
+        if(DefenceArt.models){rw(0,T,0,T);if(rl)DefenceArt.relief(box,wz,o,kb,bo,butt,pier,r);if(pl)DefenceArt.palings(box,wz,o,kb,post,{wall:'log'})}
         else{
           for(const j of [-1,1])for(let i=-1;i<=1;i++)if(bits[(j+1)*3+i+1]==='1')rw(i*T,(i+1)*T,j*T,(j+1)*T);
           rw(bits[3]==='1'?-T:0,bits[5]==='1'?2*T:T,0,T)
@@ -261,11 +310,12 @@ class DefenceArt{
        southern corner's outer one, a northern one's rail, a strip's width further before it: he stands before every strip he is over) */
     for(const d of diags){yield;const r=DefenceArt.rowOf(D,d,W),c=d.c*T,sw=SETTLE_ART.strip,R=DefenceArt.aslant(r,d,env,face(r),walk(r),cmat(r)),K=DefenceArt.kept,ocs=octs.filter(o=>o.d===d),
         bx=[d.x*T+(d.sx>0?-2*T:-c),d.x*T+(d.sx>0?c:2*T),d.y*T+(d.sy>0?-2*T:-c),d.y*T+(d.sy>0?c:2*T)],tws=tw.filter(q=>q.drawn&&q.x*T-q.out<bx[1]&&q.x*T+q.T+q.out>bx[0]&&q.y*T-q.out<bx[3]&&q.y*T+q.T+q.out>bx[2]),
-        key=(DefenceArt.models?'3:S':'S')+[r.key,face(r),env,d.c,d.k,sw,ocs.map(o=>o.i.replace(/\d+/,'')+o.a).join(''),tws.map(q=>[q.x*T-d.x*T,q.y*T-d.y*T,q.T,q.out,q.low.join('.'),q.row.look,q.wall.z,q.hut||''].join('.')).join(';')].join();
+        key=(DefenceArt.models?'3:S':'S')+[r.key,face(r),env,d.c,d.k,d.arc?'o':'',sw,ocs.map(o=>o.i.replace(/\d+/,'')+o.a).join(''),tws.map(q=>[q.x*T-d.x*T,q.y*T-d.y*T,q.T,q.out,q.low.join('.'),q.row.look,q.wall.z,q.hut||''].join('.')).join(';')].join();
       // (a tile of its square, counted from its corner: does its wall stand there; a tile outside its line: one beside it within. whole: all of it stands, its strips kept by its look)
-      yield;const up=(u,v)=>{const i=MapPlan.cell(d,u,v,W);return i>=0&&!!L.ring[i]&&!skip.has(i)},stands=(u,v)=>u+v>=d.c-2?up(u,v):up(u+1,v)||up(u,v+1);let whole=true;for(let v=-1;v<d.c;v++)for(const u of [d.c-1-v,d.c-2-v])if(u>=-1&&u<d.c&&!up(u,v))whole=false;
+      yield;const up=(u,v)=>{const i=MapPlan.cell(d,u,v,W);return i>=0&&!!L.ring[i]&&!skip.has(i)},beside=(u,v)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(up(u+i,v+j))return true;return false},stands=(u,v)=>d.arc?up(u,v)||!L.full[MapPlan.cell(d,u,v,W)]&&beside(u,v):u+v>=d.c-2?up(u,v):up(u+1,v)||up(u,v+1);let whole=true;
+      if(d.arc){for(let v=-2;v<d.c;v++)for(let u=-2;u<d.c;u++)if(MapPlan.turnOn(d,(u+.5)*T,(v+.5)*T)&&!stands(u,v))whole=false}else for(let v=-1;v<d.c;v++)for(const u of [d.c-1-v,d.c-2-v])if(u>=-1&&u<d.c&&!up(u,v))whole=false;
       const loc=(px,ys)=>[d.sx>0?px:-1-px,d.sy>0?ys:-1-ys],own=(px,ys,z)=>{const [u,v]=loc(px,ys);return u>=-2*T&&v>=-2*T&&u<c&&v<c&&stands(Math.floor(u/T),Math.floor(v/T))&&!ocs.some(o=>DefenceArt.inOcta(o,d.x*T+px,d.y*T+ys,1))&&!tws.some(q=>q.solid(d.x*T+px,d.y*T+ys,z))},make=()=>DefenceArt.strips(R,sw,own,
-        (px,ys,z)=>{if(z<=r.z-SETTLE_ART.back)return false;const [u,v]=loc(px,ys);return d.sy>0?!!r.kerb&&u+v>=c-3:u+v<c-2*T+DefenceArt.across(r)+1});
+        (px,ys,z)=>{if(z<=r.z-SETTLE_ART.back)return false;const [u,v]=loc(px,ys);if(d.arc){const o=MapPlan.turnOut(d,u,v);return d.sy>0?!!r.kerb&&o<=3-2*T:o>-(r.thick||2)-(r.batter?r.batter[1]:0)-1}return d.sy>0?!!r.kerb&&u+v>=c-3:u+v<c-2*T+DefenceArt.across(r)+1});
       // (its strips share its model for the 3D view (gfx/world3d.js Walls3D: laid once, its strips with it): mod.band; one with a
       //  part fallen, own: what of it stands)
       if(whole&&!K.has(key))K.set(key,make());this.bands.push({d,own});const band={},model=damage?damage.corner(R,r,d):R;
@@ -330,7 +380,7 @@ class DefenceArt{
          its walk and SETTLE_ART.lintel more. Its face toward you blind (2026-12-13: "Also please remove this door", of the doorway
          it had there at the walk's height since 2026-12-06/07); it thins while you stand under it (fade)) */
       yield;const A=row.arch,c={T:gh,row,wall:w,look,gw:X1-X0-6,z:w.z+(DefenceArt.models?row.rise:Math.max(row.rise,A?A[1]+SETTLE_ART.lintel:0)),deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)};
-      put(DefenceArt.mod(gk+'|x'+[g.h,X0,X1,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,(n,x0,x1,...r)=>box(n,X0+3+x0,X0+3+x1,...r))),rx*T,far,near+2.2,null,'over',DefenceArt.models&&Portal3D.gate(g,c,X0,X1,broken,S.shut));
+      put(DefenceArt.mod(gk+'|x'+[g.h,X0,X1,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,DefenceArt.along(box,X0+3))),rx*T,far,near+2.2,null,'over',DefenceArt.models&&Portal3D.gate(g,c,X0,X1,broken,S.shut));
       if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T+X0-no-9:rx*T+X1+no,far-T/2-nt.z+3,far-T/2,'flag')}
     for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!fore(x,y)&&!aslant(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }
@@ -371,9 +421,14 @@ DefenceArt.octas=(L,skip)=>{const X=SETTLE_ART.octa,T=TILE,W=L.S,D=L.def,out=[];
   const up=j=>j>=0&&!!L.ring[j]&&!(skip&&skip.has(j)),side=(x,y)=>(Math.round(Math.atan2(y,x)/(Math.PI/4))+15)%8,
     add=(i,kind,d,row,x,y,ways)=>{if((row.lv||0)<2||row.mat==='stakes')return;const n=Math.hypot(...ways[0]);out.push({i,kind,d,row,x,y,a:X.r,ways,doors:ways.map(w=>side(...w)),dir:[ways[0][0]/n,ways[0][1]/n]})};
   L.diags.forEach((d,n)=>{if(!d.oct)return;const r=DefenceArt.rowOf(D,d,W),c=d.c,m=(c-1)>>1,cell=(u,v)=>MapPlan.cell(d,u,v,W),{sx,sy}=d;
-    if((d.ends||[])[0]&&up(cell(c,-1))&&up(cell(c-1,-1)))add('t'+n+'a','turn',d,r,(d.x+sx*c)*T,(d.y-sy)*T,[[sx,0],[-sx,sy]]);
-    if((d.ends||[])[1]&&up(cell(-1,c))&&up(cell(-1,c-1)))add('t'+n+'b','turn',d,r,(d.x-sx)*T,(d.y+sy*c)*T,[[0,sy],[sx,-sy]]);
-    if(c>=X.mid&&up(cell(m,c-1-m))&&up(cell(m,c-2-m))){const h=(c-1)*T/2;add('m'+n,'mid',d,r,d.x*T+sx*h,d.y*T+sy*h,[[sx,-sy],[-sx,sy]])}});
+    // (a curve's: its walk runs straight on through the tower at each end; its middle one on its ring)
+    const by=d.arc?0:1;
+    if((d.ends||[])[0]&&up(cell(c,-1))&&up(cell(c-1,-1)))add('t'+n+'a','turn',d,r,(d.x+sx*c)*T,(d.y-sy)*T,[[sx,0],[-sx,by*sy]]);
+    if((d.ends||[])[1]&&up(cell(-1,c))&&up(cell(-1,c-1)))add('t'+n+'b','turn',d,r,(d.x-sx)*T,(d.y+sy*c)*T,[[0,sy],[by*sx,-sy]]);
+    // (its ways the two of its sides nearest its ring's own way there)
+    if(d.arc)MapPlan.mids(c).forEach((a,j)=>{const [x,y]=MapPlan.turnAt(d,a,(c+1)*T),k=Math.round(a/(Math.PI/4))*Math.PI/4,w=[Math.round(Math.sin(k)*2)&&sx,Math.round(Math.cos(k)*2)&&-sy];
+      if(up(Math.floor(y/T)*W+Math.floor(x/T)))add('m'+n+(j?'b':''),'mid',d,r,x,y,[w,w.map(v=>-v)])});
+    else if(c>=X.mid&&up(cell(m,c-1-m))&&up(cell(m,c-2-m))){const h=(c-1)*T/2;add('m'+n,'mid',d,r,d.x*T+sx*h,d.y*T+sy*h,[[sx,-sy],[-sx,sy]])}});
   (L.caps||[]).forEach((q,n)=>{if(up(q.y*W+q.x))add('e'+n,'end',null,D.wallRow(D.at(q.x,q.y)||{k:'tower'}),((q.x&~1)+1)*T,((q.y&~1)+1)*T,[q.dir])});
   return out};
 // (is plan point (x, y) within tower o's eight sides, k px in)
@@ -411,7 +466,8 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
   const R=DefenceArt.raw(16*Math.ceil((2*rho+H+ph+mh+24)/16),env,wall,top,(box,parts)=>{
     const pr=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[u,2*v]),z:[z0,z1],wall,top:true,topMat:top},x)),
       side=(k,z0,z1,x,t0=0,t1=1)=>{const A=V(k,rho),B=V(k+1,rho),C=V(k,ri),E=V(k+1,ri);pr('ow',[lerp(A,B,t0),lerp(A,B,t1),lerp(C,E,t1),lerp(C,E,t0)],z0,z1,x)},ring=[0,1,2,3,4,5,6,7].map(k=>V(k,rho));
-    if(mode==='whole'){pr('ob',ring,0,H);if(DefenceArt.models&&!DefenceArt.wooden(wall))for(const h of [z,H])pr('oj',ring.map(([u,v])=>[u*(1+1.2/rho),v*(1+1.2/rho)]),h-2,h);for(let k=0;k<8;k++){side(k,H,H+ph,{topShade:SETTLE_ART.gap,...cm});side(k,H+ph,H+ph+mh,cm,0,1/3);side(k,H+ph,H+ph+mh,cm,2/3,1)}return}
+    if(mode==='whole'){pr('ob',ring,0,H);if(DefenceArt.models&&!DefenceArt.wooden(wall))for(const h of [z,H])pr('oj',ring.map(([u,v])=>[u*(1+1.2/rho),v*(1+1.2/rho)]),h-2,h);for(let k=0;k<8;k++){side(k,H,H+ph,{topShade:SETTLE_ART.gap,...cm});side(k,H+ph,H+ph+mh,cm,0,1/3);side(k,H+ph,H+ph+mh,cm,2/3,1);
+      if(r.merlon&&DefenceArt.models){const A=V(k,rho),B=V(k+1,rho),C=V(k,ri),E=V(k+1,ri);for(const [t0,t1] of [[0,1/3],[2/3,1]])DefenceArt.tipOf(box.taper,r.merlon,'ow',[lerp(A,B,t0),lerp(A,B,t1),lerp(C,E,t1),lerp(C,E,t0)],H+ph+mh,cm)}}return}
     if(mode==='front'){for(const k of [0,1,2])side(k,0,ds.includes(k)?z:zc);return}
     pr('ob',ring,0,z);for(const k of [3,4,5,6,7])if(!ds.includes(k))side(k,z,zc);
     const bx=(name,p,hw,hh,z0,z1,mat)=>box(name,p[0]-hw,p[0]+hw,p[1]-hh,p[1]+hh,z0,z1,{wall:mat,topMat:mat}),A=P(pa,X.pocket,.25);
@@ -488,7 +544,7 @@ DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,d
   /* (J1: the cut corners whose wall ends at it, with no octa there (world/mapplan.js MapPlan#widen: their towers stand on their
      joints): each {d, ci: its corner toward it, 0 south-west, 1 south-east, 2 north-west, 3 north-east}; that corner cut a tile
      along each side from its foot to its top, the wall aslant flush into it (its faces meet the cut's two ends)) */
-  const jn=c.joins=[];if(n===2&&!B.round&&!B.inset)for(const d of L.diags||[])for(const e of [0,1]){if((d.ends||[])[e])continue;const u=d.sx>0?c.x-d.x:d.x-2-c.x,v=d.sy>0?c.y-d.y:d.y-2-c.y,[a,b]=e?[v,u]:[u,v];
+  const jn=c.joins=[];if(n===2&&!B.round&&!B.inset)for(const d of L.diags||[])for(const e of [0,1]){if(d.arc||(d.ends||[])[e])continue;const u=d.sx>0?c.x-d.x:d.x-2-c.x,v=d.sy>0?c.y-d.y:d.y-2-c.y,[a,b]=e?[v,u]:[u,v];
     if(a===d.c-1&&b===-2){const dx=e?d.sx:-d.sx,dy=e?-d.sy:d.sy;jn.push({d,e,ci:(dy>0?0:2)+(dx>0?1:0)})}}
   const fix=[0,1,2,3].map(i=>jn.some(j=>j.ci===i)?T:null);
   // (a wall column x's south edge at its last row: its parapet toward the country, its rail toward the holding, none where it runs on)
@@ -549,7 +605,7 @@ DefenceArt.doorLook=(cul,timber,h)=>{const X=SETTLE_ART.door,fs=timber?['timber'
    segment (flatter), pointed, flat under a lintel) */
 DefenceArt.arches={round:(x,R,h)=>h-R+Math.sqrt(Math.max(0,R*R-x*x)),segment:(x,R,h)=>h-R/2+R/2*Math.sqrt(Math.max(0,1-x*x/(R*R))),
   pointed:(x,R,h)=>h-Math.SQRT2*R+Math.sqrt(Math.max(0,2.25*R*R-(Math.abs(x)+R/2)**2)),flat:(x,R,h)=>h};
-DefenceArt.timber={log:1,stakes:1,plank:1};
+DefenceArt.timber={log:1,stakes:1,plank:1,hewn:1,wattle:1,laidlog:1};
 /* (a tower's door D (DefenceArt.fit) at its sill's height wz (D.z: its walk's, or 0 at its foot), on its picture at its plan's corner (ox, oy), V its look, I
    its model's faces by pixel: each column on its face's own foot (sill), so it lies along a cut aslant as the octa's do. Its frame (SETTLE_ART.door.frame px) round
    its opening (size) by its arch, lit over it, its edges deep; a lintel a px wider each side and a px deeper, rune-cut (Karn) or

@@ -54,7 +54,7 @@ class MapPlan{
     // (a building of its own left in its line once it is grown, moved and cut: held too, and laid again, TOWN_WALL.hold times at most)
     // (a planned fort's or castle's, world/castleplan.js: its plan's own box and corners, its buildings put into it before; its
     // land's rules after, as any ring's: bank, step, a corner a road crosses or clips. Nothing is grown, moved or held)
-    const P=this.plan=CastlePlan.of(t);
+    const P=this.plan=CastlePlan.of(t);this.arc=null;let fin;
     this.more=[];for(let n=0;;n++){this.steps=[];let b=P?Object.assign({},P.box):this.box(),g=0;if(P)this.held=P.held();for(;!P&&g<=X.grow&&!this.has(this.form(b,deep(b)));g++)b={x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1};
       let cut=P?P.cuts.slice():g>X.grow?0:deep(b);if(!P)b=this.off(b,cut);const h0=this.held,w0=this.wetOut,d=P?b:this.dryOff(b,cut);
       // (set off the water: its corners cut again by its new size, grown again a tile or two till that shape holds its
@@ -72,9 +72,10 @@ class MapPlan{
       const cs=(r,was)=>[0,1,2,3].map(k=>{const c0=Array.isArray(was)?was[k]:was;return r.bad.includes(k)?0:r.clip.includes(k)&&!c0?X.clip:c0});
       // (a plan of wards, or with an open side: its own shape, no bank or step)
       if(P&&(P.joined||P.open.length))this.banks=[];else{cut=this.bank(b,cut);this.step(b,cut)}
-      let r=this.lay(b,cut);if(r.bad.length||r.clip.length){let c2=cs(r,cut);if(!this.has(this.form(b,c2)))c2=cs({bad:r.bad,clip:[]},cut);
-        r=this.lay(b,c2);if(r.bad.length)this.lay(b,cs({bad:r.bad,clip:[]},c2))}
+      let r=this.lay(b,cut);fin=[b,cut];if(r.bad.length||r.clip.length){let c2=cs(r,cut);if(!this.has(this.form(b,c2)))c2=cs({bad:r.bad,clip:[]},cut);
+        r=this.lay(b,c2);if(r.bad.length)this.lay(b,c2=cs({bad:r.bad,clip:[]},c2));fin=[b,c2]}
       const hit=!P&&n<X.hold?this.inLine():[];if(!hit.length)break;this.more.push(...hit)}
+    this.curve(...fin);
     // (lines: its lines of wall within its curtain, a planned castle's (WallLine, below; doc/CASTLE_LINES_LEVELS_DESIGN.md §2),
     // the innermost first: laid before its towers stand, which are spaced by their ends; inners: its old name; inner: the first,
     // null none)
@@ -140,7 +141,7 @@ class MapPlan{
      faces, each a tile within its box, open to its side; a corner's (notched) out of its two. Its moat's water is laid to it,
      TownWall.moats) */
   faceOut(px,py){const T=TILE,B=this.B,X0=(B.x0-2)*T,X1=(B.x1+3)*T,Y0=(B.y0-2)*T,Y1=(B.y1+3)*T;let d=Math.max(X0-px,px-X1,Y0-py,py-Y1);
-    for(const q of this.diags||[])d=Math.max(d,(q.c*T-2*T-q.sx*(px-q.x*T)-q.sy*(py-q.y*T))/Math.SQRT2);
+    for(const q of this.diags||[])d=Math.max(d,MapPlan.turnOut(q,q.sx*(px-q.x*T),q.sy*(py-q.y*T)));
     for(const q of this.bites||[]){const f={W:px-(q.x0+2)*T,E:(q.x1-1)*T-px,N:py-(q.y0+2)*T,S:(q.y1-1)*T-py};d=Math.max(d,Math.min(...['W','E','N','S'].filter(k=>!q.side.includes(k)).map(k=>f[k])))}
     return d}
   // (a box of tiles a yard's width out (TOWN_WALL.pad), need tiles a side at least; a holding's plan's size, as its ring will be:
@@ -161,7 +162,7 @@ class MapPlan{
       for(const l of L)if(!out.has(l)&&!this.more.includes(l)&&!(this.wetOut||[]).includes(l)&&!MapPlan.inner(l)){let hit=false;for(let j=0;j<l.n&&!hit;j++)for(let i=0;i<l.n&&!hit;i++)hit=this.side((l.y+j)*MW+l.x+i)>0&&near(l.x+i,l.y+j);if(hit)out.add(l)}}
     return[...out]}
   // (its shape over a box of tiles, on the half tiles; cut: its corners' depth, or each corner's own (nw, ne, se, sw))
-  form(b,cut){const lw=TOWN_WALL.land,M=2*lw,w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:null,B={x0:M,y0:M,x1:M+2*w-1,y1:M+2*h-1,c:cs?Math.max(...cs):cut,cs};
+  form(b,cut){const lw=TOWN_WALL.land,M=2*lw,w=b.x1-b.x0+1,h=b.y1-b.y0+1,cs=Array.isArray(cut)?cut:null,B={x0:M,y0:M,x1:M+2*w-1,y1:M+2*h-1,c:cs?Math.max(...cs):cut,cs,arc:this.arc};
     const F={S:2*Math.max(w,h)+2*M,ox:b.x0-lw,oy:b.y0-lw,B,shape:TRACES[this.laid].make(B)};return this.steps&&this.steps.length?this.stepped(F):this.plan&&this.plan.bites.length?this.notched(F):F}
   /* (a form with its plan's bites taken out of it (world/castleplan.js CastlePlan bites: a castle's wards in a row, its curtain
      their outline, §4.5): each a box of tiles at a corner of its box, no longer within. runs: each stretch of its wall along a
@@ -225,6 +226,31 @@ class MapPlan{
       for(let c=Math.max(cs[k],3)+2;c<=2*L+5;c+=2){const q=cs.slice();q[k]=c;if(!room(q)||!this.has(this.form(b,q)))break;const Cq=cls(q),n=sum(Cq,C0);if(n!==null&&wet(Cq)<=w0&&n+K.size*(c-cs[k])<bc){bc=n+K.size*(c-cs[k]);best=q}}
       if(best){cs=best;C0=cls(cs);now=sum(C0);w0=wet(C0);this.banks.push(k)}}
     return this.banks.length?cs:cut}
+  /* (its corners curved (the owner, 2026-12-26: "Re design wall styles a variations. Are threre a circle?"): once its buildings and its
+     roads' ways are settled, each corner a true quarter of a circle in place of its cut or its square, as deep as its buildings,
+     gates and roads leave room: a culture whose walls curve (TOWN_WALL.turn.of: the share of its holdings that do) and only where the
+     curve's line meets no water, rock, building or road and leaves no road or building outside. A plan of joined wards, with an
+     open side, a bite or a step keeps the depths it has. arc: each corner's (nw, ne, se, sw), null none) */
+  curve(b,cut){const X=TOWN_WALL.turn,t=this.t,P=this.plan;if(!X||!TOWN_WALL.diag||this.wall<=0||this.laid==='round'||hash(t.tx,t.ty,X.salt)>=(X.of[this.cul]||0))return;
+    const c0=Array.isArray(cut)?cut.slice():[cut,cut,cut,cut],w=2*(b.x1-b.x0+1),h=2*(b.y1-b.y0+1),B=this.B,fixed=!!(this.steps.length||P&&(P.joined||P.open.length||P.bites.length)),gates=this.cross.map(q=>q.g),was=this.inside,line=this.full,S=this.S,
+      rd=MapPlan.roads(),bs=MapPlan.bridges(),cs=c0.slice(),arc=[false,false,false,false],lim=[0,1,2,3].map(()=>99),by=[[],[],[],[]];
+    // (a corner's most: clear of a ward of its keep's that lies in it, and of the gates on its two sides, or ending on a gate's own tower)
+    const near=(k,n)=>{lim[k]=Math.min(lim[k],n)},free=(k,c)=>c<=lim[k]&&by[k].every(n=>c<=n-X.gate||c===n-1);
+    for(const g of gates){if(!g)continue;const ns=g.side==='N'||g.side==='S',lo=g.a-(ns?B.x0:B.y0),hi=(ns?B.x1:B.y1)-(g.a+g.w-1),[i,j]={N:[0,1],E:[1,2],S:[3,2],W:[0,3]}[g.side];by[i].push(lo);by[j].push(hi)}
+    for(const d of P&&P.wards||[]){const L=d.x0-b.x0<2,R=b.x1-d.x1<2,N=d.y0-b.y0<2,So=b.y1-d.y1<2,m=2*Math.min(d.x1-d.x0+1,d.y1-d.y0+1)-X.gate;if(N&&L)near(0,m);if(N&&R)near(1,m);if(So&&R)near(2,m);if(So&&L)near(3,m)}
+    const room=q=>[[0,1,w],[3,2,w],[0,3,h],[1,2,h]].every(([i,j,n])=>q[i]+q[j]<=Math.max(n-X.room,c0[i]+c0[j])),
+      fits=(k,c)=>{const q=cs.slice(),a0=arc[k];q[k]=c;arc[k]=true;this.arc=arc;const ok=room(q)&&this.has(this.form(b,q))&&this.curveFits(k,c,was,line,S,rd,bs);arc[k]=a0;return ok};
+    for(let k=0;k<4;k++){const c=Math.max(X.min,c0[k]|1);for(const q of c0[k]&&c0[k]<c?[c,c0[k]]:[c])if((c0[k]||!fixed)&&(free(k,q)||c0[k]===q)&&fits(k,q)){cs[k]=q;arc[k]=true;break}}
+    if(!fixed)for(let on=true;on;){on=false;for(let k=0;k<4;k++){if(!arc[k])continue;let c=cs[k]+2;while(c<=X.most&&!free(k,c))c+=2;if(c<=X.most&&fits(k,c)){cs[k]=c;on=true}}}
+    this.arc=arc.some(a=>a)?arc:null;if(!this.arc)return;
+    // (its ways as they were, each gate at its own place; else as it was laid)
+    const r=this.lay(b,cs),same=this.cross.length===gates.length&&this.cross.every((q,i)=>!q.g===!gates[i]&&(!q.g||q.g.side===gates[i].side&&q.g.a===gates[i].a));
+    if(r.bad.length||!same){this.arc=null;this.lay(b,cut)}}
+  // (corner k curved c half tiles deep: is its band free of water, rock, building, road and bridge, and is no road or building it held left outside)
+  curveFits(k,c,was,line,S,rd,bs){const B=this.B,east=k===1||k===2,south=k>1;
+    for(let v=-2;v<c;v++)for(let u=-2;u<c;u++){const r=Math.hypot(c-u-.5,c-v-.5);if(r<=c)continue;const x=east?B.x1-u:B.x0+u,y=south?B.y1-v:B.y0+v,w=this.tile(x,y);if(w<0)return false;
+      if(r<c+2){if(rd[w]&1||bs[w]||MapPlan.water(w)||!passable(tiles[w])||MapPlan.built(w))return false}else if((was(x,y)||line[y*S+x])&&(rd[w]&1||MapPlan.built(w)))return false}
+    return true}
   // (does a form hold every tile of its buildings)
   has(F){const In=F.shape.inside;return this.held.every(([x,y,n])=>[[x,y],[x+n-1,y],[x,y+n-1],[x+n-1,y+n-1]].every(([a,d])=>{const u=2*(a-F.ox),v=2*(d-F.oy);return In(u,v)&&In(u+1,v)&&In(u,v+1)&&In(u+1,v+1)}))}
   // (each side moved off a road that runs along its line, where the wall would stand on the road: a tile or two out, or one in
@@ -330,6 +356,10 @@ class MapPlan{
   lay(b,cut){const F=this.form(b,cut),{S,ox,oy,B,shape}=F,inside=shape.inside,ring=new Uint8Array(S*S),full=new Uint8Array(S*S),R={x0:B.x0-1,y0:B.y0-1,x1:B.x1+1,y1:B.y1+1};
     Object.assign(this,{S,ox,oy,ring,full,inside,shape,rim:R,runs:[...MapPlan.runsOf(R),...(F.runs||[])],bites:F.bites||[],cut:B.c,B});
     for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(inside(x,y))continue;let near=false;for(let j=-1;j<=1&&!near;j++)for(let i=-1;i<=1;i++)if(inside(x+i,y+j)){near=true;break}if(near)full[y*S+x]=1}
+    // (a curved corner's line: all its wall drawn covers, not its inner row alone)
+    if(B.arc&&B.cs)B.arc.forEach((on,k)=>{const c=B.cs[k];if(on)for(let v=-2;v<c;v++)for(let u=-2;u<c;u++){const r=Math.hypot(c-u-.5,c-v-.5);if(r>c&&r<c+TOWN_WALL.turn.wide)full[(k>1?B.y1-v:B.y0+v)*S+(k===1||k===2?B.x1-u:B.x0+u)]=1}
+      // (towers along a long one, TOWN_WALL.turn.mids)
+      if(on)for(const a of MapPlan.mids(c)){const u=Math.floor(c-(c+.7)*Math.cos(a)),v=Math.floor(c-(c+.7)*Math.sin(a));shape.towers.push([k===1||k===2?B.x1-u:B.x0+u,k>1?B.y1-v:B.y0+v])}});
     // (the land: no wall off the map, or where a building stands in its line; in water and on rock it stands: TOWN_WALL.stand)
     // (a river town's quay side (world/cityplan.js CityPlan#onQuay): no wall stands there, open to its water)
     // (dryOnly: none on water at all, a ford's too; where its line still lies on it, it is open to the water there)
@@ -578,12 +608,13 @@ class MapPlan{
      stair of half tiles, where its line stands (gfx/defenceart.js DefenceArt: cut off where it does not, water, rock, a building,
      an open way). Each {k: nw, ne, se, sw; c: its depth; x, y: its box's corner, a point of the grid; sx, sy: the way from it
      into the box}: the band from c-2 to c half tiles in from the corner, counted across and down together, so as deep north to
-     south as a straight stretch and joined to one square on; it lies over the line's own half tiles. zone: each half tile's
+     south as a straight stretch and joined to one square on; it lies over the line's own half tiles. arc: the corner is a curve
+     (curve): the band a quarter of a ring about (c, c), its inner face c half tiles from it. zone: each half tile's
      corner +1, the square the band crosses; no fore in it) */
   widen(){const S=this.S,ring=this.ring,B=this.B,X=TOWN_WALL,fore=this.fore=new Uint8Array(S*S),host=this.host=new Int32Array(S*S).fill(-1),block=this.block=new Uint8Array(S*S),zone=this.zone=new Uint8Array(S*S),pass=new Set(this.pass);this.diags=[];this.ends=0;this.caps=[];
     if(this.wall<=0||!X.deck)return;
     if(X.diag&&(TRACES[this.laid].corners||B.cs)){const cs=B.cs||[B.c,B.c,B.c,B.c];[[B.x0,B.y0,1,1],[B.x1+1,B.y0,-1,1],[B.x1+1,B.y1+1,-1,-1],[B.x0,B.y1+1,1,-1]].forEach(([x,y,sx,sy],k)=>{const c=cs[k];if(!c)return;
-      const d={k,c,x,y,sx,sy},cells=[];let ok=true,any=false;
+      const d={k,c,x,y,sx,sy,arc:!!(B.arc&&B.arc[k])},cells=[];let ok=true,any=false;
       for(let v=-2;v<c&&ok;v++)for(let u=-2;u<c;u++){const i=MapPlan.cell(d,u,v,S);if(i<0){ok=false;break}cells.push(i);if(ring[i])any=true}
       if(ok&&any){this.diags.push(d);for(const i of cells)zone[i]=this.diags.length}})
     }
@@ -599,7 +630,7 @@ class MapPlan{
        left out in all) */
     {const O=SETTLE_ART.octa,row=Defences.styled(this.cul,'wall',DEFENCES.base.wall[this.wall])||{},stone=!!O&&(row.lv||0)>=2&&row.mat!=='stakes',lost=new Set();
       const uv=(d,q)=>[d.sx>0?q.x-d.x:d.x-1-q.x,d.sy>0?q.y-d.y:d.y-1-q.y],at=(d,q,e)=>{const [u,v]=uv(d,q);return e?Math.abs(v-d.c)<=1&&u>=-2&&u<0:Math.abs(u-d.c)<=1&&v>=-2&&v<0};
-      for(const d of this.diags){d.oct=stone&&d.c>=O.min;if(d.oct)for(const q of this.towers)if(!q.gate&&(at(d,q,0)||at(d,q,1)))lost.add(q)}
+      for(const d of this.diags){d.oct=stone&&d.c>=(d.arc?X.turn.min:O.min);if(d.oct)for(const q of this.towers)if(!q.gate&&(at(d,q,0)||at(d,q,1)||d.arc&&!q.drum&&uv(d,q).every(n=>n>=-2&&n<d.c)))lost.add(q)}
       if(stone)for(const q of this.towers){if(!q.end||q.gate||lost.has(q))continue;const w=[[1,0],[-1,0],[0,1],[0,-1]].filter(([i,j])=>this.at(q.x+i,q.y+j));if(w.length===1){lost.add(q);this.caps.push({x:q.x,y:q.y,dir:w[0],q})}}
       const g=this.towers.find(q=>q.great),moved=!!g&&lost.has(g)&&this.towers.some(q=>!q.gate&&!lost.has(q));if(g&&!moved){lost.delete(g);this.caps=this.caps.filter(c=>c.q!==g)}
       this.towers=this.towers.filter(q=>!lost.has(q));this.ends=lost.size;if(moved)this.crown();for(const c of this.caps)delete c.q;
@@ -616,7 +647,15 @@ class MapPlan{
   body(x,y){const S=this.S;return x>=0&&y>=0&&x<S&&y<S&&(!!this.ring[y*S+x]||!!this.fore[y*S+x])}
   /* (a cut corner drawn aslant, d: its band's south edge at X, px of its plan (16 a half tile), from the plan's corner: a northern
      corner's inner edge, a southern one's outer. What stands on its walk is drawn before it, battle/ringworks.js footOf) */
-  static southAt(d,X){const T=TILE,u=d.sx*(X-d.x*T),c=d.c*T;return d.sy>0?d.y*T+Math.min(c,c-u):d.y*T-(c-2*T-u)}
+  static southAt(d,X){const T=TILE,u=d.sx*(X-d.x*T),c=d.c*T;if(d.arc){const R=d.sy>0?c:c+2*T,a=Math.min(R,Math.max(0,c-u));return d.y*T+d.sy*(c-Math.sqrt(R*R-a*a))}return d.sy>0?d.y*T+Math.min(c,c-u):d.y*T-(c-2*T-u)}
+  /* (a corner d's wall at (u, v), px from its box's corner into the box: how far out of its outer face (less than 0: within it): cut
+     straight across, or a curve (arc) about (c, c), its inner face c from it and its outer 2 half tiles more; on: is it in the wall, k px about it) */
+  static turnOut(d,u,v){const T=TILE,c=d.c*T;return d.arc?u<c&&v<c?Math.hypot(c-u,c-v)-c-2*T:-1e9:(c-2*T-u-v)/Math.SQRT2}
+  static turnOn(d,u,v,k=0){const T=TILE,o=MapPlan.turnOut(d,u,v);return o<=k&&o>=-(d.arc?2*T:T*Math.SQRT2)-k}
+  // (the turns the towers along a curve c deep stand at, evenly between its ends: one, or two on a longer)
+  static mids(c){const n=TOWN_WALL.turn.mids.filter(m=>c>=m).length;return Array.from({length:n},(_,i)=>(i+1)/(n+1)*Math.PI/2)}
+  // (a curve's point at turn a, 0 at its side's end to PI/2 at its top's or bottom's, r px from its middle, on the plan)
+  static turnAt(d,a,r){const T=TILE,c=d.c*T;return[d.x*T+d.sx*(c-r*Math.cos(a)),d.y*T+d.sy*(c-r*Math.sin(a))]}
   // (a tile of the map on its grid: its first half tile [x, y]; its ring's half tiles on it: [index])
   spot(w){return[2*(w%MW-this.ox),2*(Math.floor(w/MW)-this.oy)]}
   under(w){const S=this.S,[x,y]=this.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(this.at(x+i,y+j))o.push((y+j)*S+x+i);return o}

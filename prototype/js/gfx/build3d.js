@@ -40,7 +40,10 @@ const BUILD3D={
   // darkens it this much and lays this much sheen on what faces up. snow: it lies on what faces up more than lie[0] (all of it
   // from lie[1]), its colour; the weather's kinds that wet it and that snow on it; the seconds it takes to come and go
   lit:{sky:[.9,1.06],glass:{sky:[.56,.7,.86],share:.3,rim:.45,sharp:28,glint:.9},wet:{dark:.24,sheen:.22},
-    snow:{lie:[.3,.62],col:[.93,.95,1]},kinds:{wet:{rain:.7,storm:1},snow:{snow:.7,blizzard:1}},ease:25}
+    snow:{lie:[.3,.62],col:[.93,.95,1]},kinds:{wet:{rain:.7,storm:1},snow:{snow:.7,blizzard:1}},ease:25,
+    // (a holding's walls, worn (the owner, 2026-12-26: "Also wall textures"): their stone lighter and darker by patches (their size, how much),
+    //  the rain's runs down them ([wide, long, how much]), damp from the ground up ([how much, how high], its colour))
+    wear:{patch:15,tone:.26,run:[1.6,16,.16],damp:[.8,3.2],col:[.62,.68,.56]}}
 };
 // (the weather on the buildings: x how wet, y how snowed on, where you look)
 const BUILD3D_U={bWx:{value:null}};
@@ -201,15 +204,20 @@ class Build3D extends Round3D{
   /* The light on a building: material m (veiled: view3d.js) with the sky's light from above, the sky and the sun's glint in its
      glass (its windows: the picture its lit windows are read from), rain's dark and sheen and snow lying on what faces up (lie: how
      much lies on it whatever the weather). One program for all of them. */
-  static lit(m,lie=0){
+  static lit(m,lie=0,worn=0){
     if(!BUILD3D.on||m.isMeshBasicMaterial)return m;
     const K=BUILD3D.lit,was=m.onBeforeCompile,key=m.customProgramCacheKey(),f=v=>v.toFixed(3),v3=c=>'vec3('+c.map(f).join(',')+')',U=BUILD3D_U;
     if(!U.bWx.value)U.bWx.value=new THREE.Vector2(0,0);
-    m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,U,{bLie:{value:lie}});
-      s.vertexShader='varying vec3 vBn;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvBn=normalize(mat3(modelMatrix)*normal);');
-      s.fragmentShader='uniform vec2 bWx;uniform float bLie;varying vec3 vBn;float bUp_,bGl_;\nfloat bHash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n'+s.fragmentShader
+    m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,U,{bLie:{value:lie},bWorn:{value:worn}});
+      s.vertexShader='varying vec3 vBn;varying float vBy;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvBn=normalize(mat3(modelMatrix)*normal);vBy=position.y;');
+      s.fragmentShader='uniform vec2 bWx;uniform float bLie,bWorn;varying vec3 vBn;varying float vBy;float bUp_,bGl_;\nfloat bHash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}\n'+
+        'float bSoft(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bHash(i),bHash(i+vec2(1.,0.)),f.x),mix(bHash(i+vec2(0.,1.)),bHash(i+1.),f.x),f.y);}\n'+s.fragmentShader
         .replace('#include <map_fragment>','#include <map_fragment>\nbUp_=gl_FrontFacing?vBn.y:-vBn.y;bGl_=0.;\n#ifdef USE_EMISSIVEMAP\nbGl_=step(.5,texture2D(emissiveMap,vEmissiveMapUv).r);\n#endif\n'+
           'diffuseColor.rgb*=mix('+f(K.sky[0])+','+f(K.sky[1])+',bUp_*.5+.5)*(1.-'+f(K.wet.dark)+'*bWx.x*(1.-bGl_));\n'+
+          // (a wall's wear (lit: worn; BUILD3D.lit.wear): it runs on over the whole ring, by its place in the world)
+          'if(bWorn>0.){vec3 bp_=floor(vLampW*2.)*.5;float ba_=abs(vBn.x)>abs(vBn.z)?bp_.z:bp_.x,bh_=floor(vBy*2.)*.5,bv_=1.-smoothstep(.3,.7,abs(bUp_));\n'+
+          'float bt_=bSoft(vec2(ba_+bp_.x*.3,bh_+bp_.z*.3)/'+f(K.wear.patch)+')-.5,br_=smoothstep(.62,.95,bSoft(vec2(ba_/'+f(K.wear.run[0])+',bh_/'+f(K.wear.run[1])+')))*bv_,bd_=bv_*exp(-max(bh_,0.)/'+f(K.wear.damp[1])+')*(.6+.8*bSoft(vec2(ba_/5.,1.)));\n'+
+          'diffuseColor.rgb*=1.+bWorn*('+f(K.wear.tone)+'*bt_-'+f(K.wear.run[2])+'*br_);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*'+v3(K.wear.col)+',min(1.,bWorn*'+f(K.wear.damp[0])+'*bd_));}\n'+
           'float bSn_=max(bLie,bWx.y)*smoothstep('+f(K.snow.lie[0])+','+f(K.snow.lie[1])+',bUp_);bSn_=step(bHash(floor(vLampW.xz*2.))*.9+.1,bSn_)*(1.-bGl_);\n'+
           'diffuseColor.rgb=mix(diffuseColor.rgb,'+v3(K.snow.col)+'*(.84+.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))),bSn_);')
         .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nvec3 bV_=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);float bF_=pow(1.-abs(dot(normal,bV_)),3.);\n'+

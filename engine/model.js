@@ -151,6 +151,26 @@
       wall(F,G,a[0],a[1],b[0],b[1],Z0,Z1,{mat:p.wall,name:p.name+'.'+i,frame:p.frame,foot:p.foot,rail:p.rail,out:G.dir(s*ev,-s*eu),hz:Z1-Z0,part:p.name,flat:p.flat,cap:p.cap,fine})});
     if(!p.top)return;const us=P.map(q=>q[0]),vs=P.map(q=>q[1]),U0=Math.min(...us),V1=Math.max(...vs);
     face(F,P.map(q=>G.W(q[0],q[1],Z1)),{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:G.W(U0,V1,Z1),eu:G.dir(1,0),su:1/G.step,ev:G.dir(0,-1),fw:Math.max(...us)-U0,fh:V1-Math.min(...vs),part:p.name,flat:p.flat,ts:p.topShade|0,fine})}
+  /* a band: a stretch of a round wall, between two rings about c (r: [inner, outer]; foot: its outer face's radius at its foot, where it
+     leans out), from turn a[0] to a[1] in n facets, dir which way its turn 0 and its turn PI/2 lie. True on the plan (never snapped, so
+     its facets meet), its faces' texture in step from facet to facet as a round tower's; its two ends closed */
+  function bandWall(F,G,p){const [r0,r1]=p.r,rf=p.foot||r1,n=p.n||8,ku=G.sc.u/G.step,kv=G.sc.v/G.step,cu=G.U(p.c[0]),cv=G.V(p.c[1]),Z0=G.Z(p.z[0]),Z1=Math.max(G.Z(p.z[1]),Z0+1),[du,dv]=p.dir,
+      at=(r,i,z)=>{const a=p.a[0]+(p.a[1]-p.a[0])*i/n;return G.W(cu+du*r*Math.cos(a)*ku,cv+dv*2*r*Math.sin(a)*kv,z)},len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mid=at(0,0,0);
+    const side=(rb,rt,s,nm)=>{let uo=p.uo||0;for(let i=0;i<n;i++){const a=at(rb,i,Z0),b=at(rb,i+1,Z0),w=len(a,b);face(F,[a,b,at(rt,i+1,Z1),at(rt,i,Z1)],{cls:'wall',mat:p.wall,name:p.name+nm+i,foot:p.foot===true,
+          out:nrm([s*((a[0]+b[0])/2-mid[0]),s*((a[1]+b[1])/2-mid[1]),0]),O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:w,fh:Z1-Z0,uo,hz:Z1-Z0,part:p.name,round:true,ncs:p.ncs});uo+=w}};
+    side(rf,r1,1,'.o');side(r0,r0,-1,'.i');
+    if(p.ends)for(const i of [0,n]){const a=at(r0,i,Z0),b=at(rf,i,Z0),c=at(r0,i?i-1:1,Z0);face(F,[a,b,at(r1,i,Z1),at(r0,i,Z1)],{cls:'wall',mat:p.wall,name:p.name+'.e'+i,out:nrm(sub(a,c)),O:a,eu:nrm(sub(b,a)),su:1,ev:[0,0,1],fw:len(a,b),fh:Z1-Z0,hz:Z1-Z0,part:p.name,fine:true,ncs:p.ncs})}
+    // (its top's texture along it, facet by facet: a walk's flags and boards run round with it)
+    if(p.top){let uo=p.uo||0;for(let i=0;i<n;i++){const a=at(r0,i,Z1),b=at(r0,i+1,Z1),q=at(r1,i,Z1),e=nrm(sub(b,a)),v=nrm(sub([(q[0]+at(r1,i+1,Z1)[0])/2,(q[1]+at(r1,i+1,Z1)[1])/2,Z1],[(a[0]+b[0])/2,(a[1]+b[1])/2,Z1])),w=(len(a,b)+len(q,at(r1,i+1,Z1)))/2;
+      face(F,[a,b,at(r1,i+1,Z1),q],{cls:p.topCls||'top',mat:p.topMat||p.wall,out:[0,0,1],O:a,eu:e,su:1,ev:v,uo,fw:w*n,fh:r1-r0,part:p.name,run:true,ts:p.topShade|0,ncs:p.ncs});uo+=w}}}
+  /* a taper: a block whose top is another shape than its foot (pts its foot's corners, tops its top's, one for one, the same point twice
+     where it comes to an edge, all of them to a tip): a coping, a pointed merlon, a bracket, a sloped buttress. True on the plan */
+  function taper(F,G,p){const ku=G.sc.u/G.step,kv=G.sc.v/G.step,Z0=G.Z(p.z[0]),Z1=G.Z(p.z[1]),A=p.pts.map(([u,v])=>G.W(u*ku,v*kv,Z0)),B=p.tops.map(([u,v])=>G.W(u*ku,v*kv,Z1)),n=A.length,far=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])>.05,
+      mid=[0,1].map(i=>(A.reduce((s,q)=>s+q[i],0)+B.reduce((s,q)=>s+q[i],0))/(2*n));
+    for(let i=0;i<n;i++){const j=(i+1)%n,P=[A[i],A[j],B[j],B[i]].filter((q,k,a)=>far(q,a[(k+1)%a.length]));if(P.length<3)continue;const e=far(A[i],A[j])?nrm(sub(A[j],A[i])):nrm(sub(B[j],B[i])),c=nrm(cross(sub(P[1],P[0]),sub(P[2],P[0])));let v=cross(c,e);if(v[2]<0)v=v.map(q=>-q);
+      const m=[0,1].map(k=>P.reduce((s,q)=>s+q[k],0)/P.length-mid[k]);let o=[...c];if(o[0]*m[0]+o[1]*m[1]<0)o=o.map(q=>-q);
+      face(F,P,{cls:'wall',mat:p.wall,name:p.name+'.t'+i,out:o,O:P[0],eu:e,su:1,ev:nrm(v),fw:16,fh:Z1-Z0,hz:99,part:p.name,round:true,fine:true,ncs:p.ncs})}
+    const [a,b,c]=B;if(B.length>2&&B.some((q,i)=>i>1&&Math.hypot(...cross(sub(q,a),sub(b,a)))>.05)&&far(a,b))face(F,B,{cls:'top',mat:p.topMat||p.wall,out:[0,0,1],O:a,eu:nrm(sub(b,a)),su:1,ev:nrm(cross([0,0,1],sub(b,a))),fw:4,fh:4,part:p.name,fine:true,ncs:p.ncs})}
   // a roof over a box's plan B: the ridge along a (u or v), across b; o its overhang at the eaves and ov at the verges (steps: 0
   // where a house shares its wall with the next), e its lip (px), R its rise
   function roof(F,G,r,B,bp){
@@ -272,8 +292,10 @@
      cast shade (ncs: the shadow map of so many slivers speckles). rf.open: a half tower's open back (doc/CASTLE_LINES_LEVELS_DESIGN.md
      §2.1 rule 5), the way into its castle (radians, 0 east, PI/2 south): no parapet nor merlon on that half, its floor out to the
      ring's rim there */
-  function crownRing(F,G,p,rf,o){const {cx,cy,r,n,ring,Z1,PH,MH}=o,ro=r+(rf.o==null?1:rf.o)*G.sc.o,ri=o.ri+ro-r,Z2=Z1+PH,oL=ring(ro,Z1),oH=ring(ro,Z2),top=ring(ro,Z2+MH),
-      inn=ring(ri,Z1),inH=ring(ri,Z2),inT=ring(ri,Z2+MH),ci=2*Math.PI*ri/n,ch=2*Math.PI*ro/n,m=(a,b)=>nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]),
+  // (rf.tip: its merlons' tops as its wall's (px over them at their ends and at their middles): pointed, or a swallow's tail)
+  const CROWN_TIP={point:[0,3],saddle:[0,1.5],tail:[3,0]};
+  function crownRing(F,G,p,rf,o){const {cx,cy,r,n,ring,Z1,PH,MH}=o,ro=r+(rf.o==null?1:rf.o)*G.sc.o,ri=o.ri+ro-r,Z2=Z1+PH,oL=ring(ro,Z1),oH=ring(ro,Z2),tip=rf.tip&&CROWN_TIP[rf.tip],peak=P=>tip?P.map((q,i)=>[q[0],q[1],q[2]+(i%4===1?tip[1]:tip[0])]):P,top=peak(ring(ro,Z2+MH)),
+      inn=ring(ri,Z1),inH=ring(ri,Z2),inT=peak(ring(ri,Z2+MH)),ci=2*Math.PI*ri/n,ch=2*Math.PI*ro/n,m=(a,b)=>nrm([(a[0]+b[0])/2-cx,(a[1]+b[1])/2-cy,0]),
       wl=(q,out,i,h,w,nm,sh,plain)=>face(F,q,{cls:'wall',mat:p.wall,name:p.name+nm+i,out,O:q[0],eu:nrm(sub(q[1],q[0])),su:1,ev:[0,0,1],fw:w,fh:h,uo:i*w,hz:h,part:p.name,round:true,sh,plain,ncs:true}),
       tp=(q,ts)=>face(F,q,{cls:'top',mat:p.wall,out:[0,0,1],O:q[0],eu:[1,0,0],su:1,ev:[0,-1,0],fw:ch,fh:2*rf.t,ts,part:p.name,ncs:true});
     face(F,inn.slice().reverse(),{cls:'top',mat:rf.mat||p.wall,out:[0,0,1],O:inn[0],eu:[1,0,0],su:1,ev:[0,-1,0],part:p.name,ncs:true,sh:1});
@@ -375,12 +397,49 @@
   function copper(m,f,u,iu,iv,b,sd,h){const P=f.ut?f.ut:6,x=u-Math.floor(u/P+1e-6)*P,k=Math.floor(u/P+1e-6),lap=(iv+k*5)%13===0,streak=H(iu,iv>>4,sd+f.sd%97+3)<.2;
     if(x<1)return[m,cl(b-1)];if(x>=P-1&&P>2.5)return[m,cl(b+1)];
     return[m,cl(b+(lap?1:0)+(streak?1:0)-(h>.96?1:0))]}
+  /* a holding's walls in more kinds of masonry and timber (the owner, 2026-12-26: "Also wall textures"): each repeats every 16 px, a tile of
+     wall, so its courses run on from tile to tile. laid: a course's piece at (iu, iv), courses hs high in turn, each cut into uneven
+     pieces (LAY) and shifted by its own hash: {x, w: along it, r, h: up it, k: its hash, c: its course}. run: a stretch of a wall, that ends
+     nowhere (no quoins at its tiles' edges). A stone is never as dark as the joints round it, or its courses are lost */
+  const LAY=[[5,6,5],[7,4,5],[4,7,5],[6,3,7]],SLAB=[[9,7],[7,9],[6,10],[10,6]],WRAP=16,run=f=>f.round||f.run||f.part==='rw'||f.part==='tw';
+  const laid=(iu,iv,hs,sd,cuts=LAY)=>{const T=hs.reduce((a,b)=>a+b,0),t=Math.floor(iv/T);let y=iv-t*T,i=0;while(y>=hs[i])y-=hs[i++];const c=(t*hs.length+i)%(3*hs.length),w=cuts[Math.floor(H(c,1,sd)*cuts.length)];let x=((iu+Math.floor(H(c,2,sd)*WRAP))%WRAP+WRAP)%WRAP,j=0;while(x>=w[j])x-=w[j++];
+    return{x,w:w[j],r:y,h:hs[i],k:H(c,j+3,sd),c}};
+  const great=(iu,iv,sd)=>{const c=Math.floor(iv/8),x=((iu+(c&1)*8)%16+16)%16;return{x,r:iv-c*8,k:H(c%6,Math.floor(((iu+(c&1)*8)%16+16)%16/16),sd)}};
+  const MASONRY={
+    // (squared stone in even courses)
+    coursed(m,iu,iv,b,sd,h){const c=Math.floor(iv/4),x=((iu+(c&1)*4)%8+8)%8,r=iv-c*4,k=H(((iu+(c&1)*4)>>3)&1,c%12,sd+7);if(!r||!x)return[m,cl(b+1)];return[m,cl(b-(k>.7||r===3&&k>.4?1:0)+(h<.04?1:0))]},
+    // (great smooth blocks, fine joints)
+    smooth(m,iu,iv,b,sd,h){const c=Math.floor(iv/6),x=((iu+(c&1)*8)%16+16)%16,r=iv-c*6,k=H(c%12,((iu+(c&1)*8)>>4)&1,sd+7);if(iv<4&&H(iu>>1,iv>>1,sd+19)<.3-iv*.07)return['moss',cl(b+(h<.5?0:1))];if(!r||!x)return[m,cl(b+1)];return[m,cl(b-(k>.75||r===5&&k>.4?1:0))]},
+    // (rubble brought to courses: stones of every length, no two courses as high)
+    rubble(m,iu,iv,b,sd,h){const q=laid(iu,iv,[4,3,5,4],sd+7);if(!q.r||!q.x)return[m,cl(b+(q.r||q.x?1:2))];return[m,cl(b-(q.k>.7||q.r===q.h-1&&q.k>.4?1:0)+(h<.06?1:0))]},
+    // (fieldstones: round-cornered, bedded in pale mortar)
+    field(m,iu,iv,b,sd,h){const q=laid(iu,iv,[6,5,7],sd+7,[[9,7],[7,9],[8,8],[6,10]]),e=(q.x===1||q.x===q.w-1)&&(q.r===1||q.r===q.h-1);if(!q.r||!q.x||e)return['valeMortar',cl(b+(q.r?1:2))];
+      return[m,cl(b+(q.k<.3?1:0)-(q.k>.78?1:0)-(q.r===q.h-1?1:0)+(q.r===1?1:0)+(h<.05?1:0))]},
+    // (great blocks, a drafted margin round each, their faces left rough)
+    block(m,iu,iv,b,sd,h){const q=great(iu,iv,sd+7);if(!q.r||!q.x)return[m,cl(b+2)];if(q.r===7||q.x===1)return[m,cl(b-1)];if(q.r===1||q.x===15)return[m,cl(b+1)];return[m,cl(b+(h<.16?1:0)-(h>.93?1:0))]},
+    // (the same bound by an iron strap, studded, every third course)
+    strapped(m,iu,iv,b,sd,h){const y=iv%24;if(y>19&&y<23)return['iron',y===22?0:y===20?2:iu%8===3?0:1];return MASONRY.block(m,iu,iv,b,sd,h)},
+    brick(m,iu,iv,b,sd,h){const c=Math.floor(iv/3),w=c&1?4:8,x=((iu+(c&2?2:0))%w+w)%w,k=H(Math.floor(((iu+(c&2?2:0))%16)/w),c%12,sd+7);if(iv%3===0||!x)return[m,cl(b+1)];return[m,cl(b-(k>.65?1:0))]},
+    // (squared stone with a lacing of brick, two courses of it at a time)
+    laced(m,iu,iv,b,sd,h){const y=iv%22;if(y>15)return MASONRY.brick('leagueBrick',iu,y-16,b,sd,h);const [x,r,k]=pieceAt(iu,y,8,4,sd+7);return[m,cl(b+(r===0||x===0?1:k>.7||r===3&&k>.4?-1:0))]},
+    // (tall slabs, a blind lancet cut in each, moss at the foot)
+    slab(m,iu,iv,b,sd,h){const c=Math.floor(iv/18),x=((iu+(c&1)*4)%8+8)%8,r=iv-c*18;if(iv<4&&H(iu>>1,iv>>1,sd+19)<.3-iv*.07)return['moss',cl(b+(h<.5?0:1))];if(!r||!x)return[m,cl(b+1)];
+      const s=Math.abs(x-4),w=r<11?2:2-(r-11)*.7;return[m,cl(b+(r>2&&r<15&&Math.abs(s-w)<.5?1:0)-(r===17?1:0))]},
+    // (smooth ashlar with a course of green copper leaves let into it)
+    inlaid(m,iu,iv,b,sd,h){const y=iv%26;if(y===21||y===18)return[m,cl(b+1)];if(y>18&&y<21)return['verdigris',(iu+(y&1)*2)%4<2?0:2];const [x,r,k]=pieceAt(iu,iv,16,6,sd+7);return[m,cl(b+(r===0&&H(iu>>1,iv%60,sd+9)<.8||x===0&&k>.25?1:0)-(r===5&&k>.8?1:0))]},
+    // (squared planks upright, nailed in rows)
+    hewn(m,iu,iv,b,sd,h){const x=iu%4,k=H((iu>>2)&3,0,sd+7);if(x===3)return[m,cl(b+2)];if(x===1&&iv%14===10)return['iron',1];return[m,cl(b+(k<.35?1:0)-(x===0&&k>.5?1:0)+(H(iu%16,iv>>2,sd+5)<.12?1:0))]},
+    // (hurdles: rods woven in and out of stakes)
+    wattle(m,iu,iv,b,sd,h){const x=iu%8,o=((iv>>1)+(iu>>3))&1;if(x<2&&o)return[m,x?cl(b+1):cl(b-1)];return[m,cl(b+(iv&1?0:1)+(o&&(x===2||x===7)?1:0)-(!o&&x<2&&iv&1?1:0))]},
+    // (logs laid one on another, butted here and there)
+    laidlog(m,iu,iv,b,sd,h){const c=Math.floor(iv/5),r=iv-c*5,j=Math.floor(H(c%9,4,sd)*16);return[m,cl(b+(r===0?2:r===1?1:0)-(r===4?1:0)+(iu%16===j&&r?1:0)+(H(iu%16>>2,c%9,sd+3)<.15?1:0))]}
+  };PX.MASONRY=MASONRY;
   // (a wall's at grain 2; wx: its foot's weathering; null: the coarse one's)
   const v0=f=>!f.gable&&f.O&&f.O[2]<4;
-  function wallFine(tx,m,f,u,iu,iv,b,sd,wx,h){const T=GRAIN;
+  function wallFine(tx,m,f,u,iu,iv,b,sd,wx,h){const T=GRAIN;if(MASONRY[tx])return MASONRY[tx](m,((iu%WRAP)+WRAP)%WRAP,Math.max(0,iv),b,sd,h);
     switch(tx){
       case 'stone':{const [bw,bh]=T.stone,[x,r,k]=pieceAt(iu,iv,bw,bh,sd+7),q=(Math.floor(iv/bh)&1)?5:3;
-        if(!f.round&&(u<q||u>=f.fw-q))return[m,r===0?cl(b+1):cl(b-1)];if(r===0||x===0||!f.round&&(iu===q||iu===Math.ceil(f.fw)-q-1))return[m,cl(b+1)];
+        if(!run(f)&&(u<q||u>=f.fw-q))return[m,r===0?cl(b+1):cl(b-1)];if(r===0||x===0||!run(f)&&(iu===q||iu===Math.ceil(f.fw)-q-1))return[m,cl(b+1)];
         return[m,cl(b+(k<.22?1:0)-(r===bh-1&&k>.75?1:0)+wx)]}
       // (dressed stone, the elves': great smooth blocks, their joints fine and here and there lost, moss creeping up from its foot)
       case 'ashlar':{const [x,r,k]=pieceAt(iu,iv,12,6,sd+7),j=r===0?H(iu>>1,iv,sd+9)<.8:x===0&&k>.25;if(v0(f)&&iv<4&&H(iu>>1,iv>>1,sd+19)<.3-iv*.07)return['moss',cl(b+(h<.5?0:1))];
@@ -390,8 +449,9 @@
       case 'stakes':{const x=iu%3;return[m==='stakes'?'log':m,cl(b+(x===2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
       default:return null}}
   // (a deck's flagstones: a stone top big enough to stand on, a shade under its merlons' tops)
-  const STONY={ashlar:1,stone:1,darkstone:1,sandstone:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
-  const flag=(m,iu,iv,b,sd)=>{const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3?1:0))]};
+  const STONY={ashlar:1,stone:1,darkstone:1,sandstone:1,rubble:1,field:1,block:1,strapped:1,brick:1,laced:1,slab:1,inlaid:1,coursed:1,smooth:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
+  // (a wall's walk: slabs that meet from tile to tile)
+  const flag=(m,iu,iv,b,sd,on)=>{if(on){const q=laid(iu,iv,[5,6,5],sd+11,SLAB);return[m,cl(!q.r||!q.x?b+2:b+1+(q.k<.3?1:0)-(q.k>.85?1:0))]}const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3?1:0))]};
   /* timber framing patterns (the detail kit, buildmodels.js PX.detailKit; the owner, 2026-12-09: "improve the holding building styles
      and details", half-timbered with dark beams on pale plaster): a framed wall's part.fpat, in each bay between its posts (x across
      the bay from its post, iv up from the foot, P the bay's width, rail the cross-beam's row): cross, a St Andrew's cross under the
@@ -434,7 +494,7 @@
         case 'rock':case 'sandrock':case 'darkrock':{const c=H(iu>>1,iv>>1,sd),k=H(iu>>2,(iv+1)>>2,sd+1);return[m,cl(b+(c<.2?1:0)+(k>.84?1:0)-(c>.93&&b>0?1:0))]}// a rock's blocks and cracks
         case 'canvas':case 'canvasR':case 'canvasB':return[m,cl(b+(iu%5===0?1:0)+sp)];// a tent's seams
         default:return[m,cl(b+sp)]}}
-    if(g>1&&(f.cls==='floor'||f.cls==='top')&&STONY[TEX[m]||m]&&deck(f))return flag(m,iu,iv,f.cls==='top'?b:b-1,sd);
+    if(g>1&&(f.cls==='floor'||f.cls==='top')&&STONY[TEX[m]||m]&&deck(f))return flag(m,iu,iv,f.cls==='top'?b:b-1,sd,f.run||f.part==='rw');
     if(f.cls==='floor')return[m,cl(b+sp+(H(iu>>1,iv>>1,sd+4)<.1?1:0))];
     if(f.cls==='top'){if(m==='iron')return[m,3];if(m==='steel')return['iron',h<.15?1:0];// (an anvil's worn bright face)
       if(m==='ember')return h<.25?['flame',2]:['iron',h<.6?3:2];// (a fire's ash and embers: the game's flame stands over it)
@@ -599,6 +659,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
       if(p.k==='box'){const B={U0:G.U(p.u[0]),U1:G.U(p.u[1]),V0:G.V(p.v[0]),V1:G.V(p.v[1]),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])};if(B.U1<=B.U0)B.U1=B.U0+1;if(B.V1<=B.V0)B.V1=B.V0+1;if(B.Z1<=B.Z0+1&&!p.thin)B.Z1=B.Z0+2;boxes[p.name]=B;box(F,G,p,B);if(!B.Z0&&p.wall!=='stakes')base.push(rect(B))}
       else if(p.k==='roof')roof(F,G,p,boxes[p.on],parts.find(q=>q.name===p.on));
       else if(p.k==='prism')prism(F,G,p);
+      else if(p.k==='band')bandWall(F,G,p);
+      else if(p.k==='taper')taper(F,G,p);
       else if(p.k==='tower'){tower(F,G,p);if(!G.Z(p.z[0])){const c=G.W(G.U(p.c[0]),G.V(p.c[1]),0),r=(p.r||p.w/2)*Math.min(G.sc.u,G.sc.v)*(G.d&&!p.round?R2:1);base.push(Array.from({length:12},(_,i)=>[c[0]+Math.cos(i*Math.PI/6)*r,c[1]+Math.sin(i*Math.PI/6)*r*G.K,0]))}}
       // a fence: posts every few steps and a rail between them, here and there a rail missing, a gap for a gate; a bed: a low box of
       // soil, its crop in rows (or water: a mill's race); both low and flat, unoutlined
