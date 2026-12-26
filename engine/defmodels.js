@@ -144,15 +144,20 @@
   // (turrets: n small ones on a top's corners, r px in radius, up px over its parapet, each crowned (c.row.turrets))
   const turrets=(c,box,a,b,z)=>{const t=c.row.turrets;if(!t||timber(c))return;const [n,r,up]=t,ph=c.wall.para||2,h=z+ph+up,p=Math.min(2,r);
     for(const [x,y] of [[a+r,b-r],[b-r,b-r],[a+r,a+r],[b-r,a+r]].slice(0,n)){box('tt',x-r,x+r,y-r,y+r,z,h);for(const [y0,y1] of [[y-r,y-r+p],[y+r-p,y+r]])c.crown(box,'tt',x-r,x+r,y0,y1,h)}};
+  /* (a stone tower's ledges in the 3D view (c.relief; the owner, 2026-12-26: "current castle looks so flat"): a course a px out all
+     round it at its walk's height, one with its wall's, and one under its top or its eaves; none of timber, none over a bay) */
+  const ledges=(c,box,parts,z,k=c.cut)=>{if(!c.relief||timber(c))return;const T=c.T,g=c.out+1,wz=c.wall.z,m=c.row.mat?{wall:c.mat}:{};
+    if(PX.DEFENCE.body[c.row.look]?.round){for(const h of [wz,z])parts.push({k:'tower',round:true,name:'tj',c:[T/2,T],r:T/2+g,dv:2,z:[h-2,h],wall:c.mat,roof:{form:'lid',mat:c.mat}});return}
+    box('tj',-g,T+g,-g,T+g,wz-2,wz,{...m,cut:grow(ks(c.low!=null?c.low:k),1)});if(!machOf(c))box('tj',-g,T+g,-g,T+g,z-2,z,{...m,cut:grow(ks(k),1),bay:c.bay&&c.bay.map(q=>q&&[q[0]+1,q[1]+1])})};
   const towers={
     log(c,box,parts,decals){gallery(c,box,parts,decals,0)},
     // (cut: its body a prism to its eaves, the roof on a px of the square over it)
     roofed(c,box,parts,decals){const k=ks(c.cut).some(q=>q>0)||bays(c).some(Boolean);batter(c,box,parts);if(k)body2(c,box,'t',c.z-1,{wall:c.mat});wallBand(c,box);lands(c,box);sBand(c,box);
-      parts.push({k:'tower',name:k?'tq':'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[k?c.z-1:0,c.z],wall:c.mat,roof:roof(c)});slitOn(c,decals,'t',Math.round(c.z*.6))},
+      parts.push({k:'tower',name:k?'tq':'t',c:[c.T/2,c.T],w:c.T+2*c.out,dv:2,z:[k?c.z-1:0,c.z],wall:c.mat,roof:roof(c)});ledges(c,box,parts,c.z-2);slitOn(c,decals,'t',Math.round(c.z*.6))},
     round(c,box,parts){const w=c.wall,cr=w.crown||[5,3,3];batter(c,box,parts);parts.push({k:'tower',round:true,name:'t',c:[c.T/2,c.T],r:c.T/2+c.out,dv:2,z:[0,c.z],wall:c.mat,
-      roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk,open:c.back}});wallBand(c,box);sBand(c,box)},
+      roof:{form:'crown',ph:w.para||2,t:w.thick||2,ml:cr[0],mh:cr[1],gap:cr[2],ts:c.gap|0,mat:c.walk,open:c.back}});ledges(c,box,parts,c.z-1);wallBand(c,box);sBand(c,box)},
     spire(c,box,parts){const T=c.T,r=T/2+c.out,at=[T/2,T];batter(c,box,parts);parts.push({k:'tower',round:true,name:'t',c:at,r,dv:2,z:[0,c.z],wall:c.mat,roof:Object.assign(roof(c),c.row.roof[2]==='verdigris'?{leaf:true,prof:'spire',needle:true}:null,{o:2})});
-      if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,dv:2,z:[c.z-5,c.z-2],wall:'glow'});wallBand(c,box);sBand(c,box)},
+      if(c.row.lamp)parts.push({k:'tower',round:true,name:'tl',c:at,r:r+.6,dv:2,z:[c.z-5,c.z-2],wall:'glow'});ledges(c,box,parts,c.z-6);wallBand(c,box);sBand(c,box)},
     /* (a hut of logs on its walk under its deck (body.legs.inset px in from its posts), its front at c.hut, back from its wall's
        south parapet so the walk passes before it, its door in it) */
     legs(c,box,parts){const T=c.T,g=c.out,z=c.z,m={wall:c.mat,topMat:c.mat},d=body.legs.inset;
@@ -160,9 +165,9 @@
       box('td',-g-1,T+g+1,-g-1,T+g+1,z-8,z-6,{wall:'plank',topMat:'plank'});parts.push({k:'tower',name:'t',c:[T/2,T],w:T+g,dv:2,z:[z-6,z],wall:c.look.felt||'hide',roof:roof(c)})},
     hoard(c,box,parts,decals){gallery(c,box,parts,decals,2)},
     tiers(c,box,parts,decals){const T=c.T,g=c.out,z=c.z,z1=z-11,i=(c.wall.thick||2)+2,k=ks(c.cut),ku=grow(k,-i);
-      batter(c,box,parts);body2(c,box,'t',z1,{});cpara(c,box,'tm',-g,T+g,z1,k);box('tu',-g+i,T+g-i,-g+i,T+g-i,z1,z,{cut:ku,bay:c.bay});top(c,box,'tn',-g+i,T+g-i,z,ku);turrets(c,box,-g+i,T+g-i,z);wallBand(c,box);lands(c,box);sBand(c,box);
+      batter(c,box,parts);body2(c,box,'t',z1,{});ledges(c,box,parts,z1-1);cpara(c,box,'tm',-g,T+g,z1,k);box('tu',-g+i,T+g-i,-g+i,T+g-i,z1,z,{cut:ku,bay:c.bay});top(c,box,'tn',-g+i,T+g-i,z,ku);turrets(c,box,-g+i,T+g-i,z);wallBand(c,box);lands(c,box);sBand(c,box);
       slitOn(c,decals,'t',Math.round(z1*.55));if(!c.ban)decals.push({wall:front('tu',ku),kind:'Slit',at:.5,z:z1+5})},
-    square(c,box,parts,decals){const T=c.T,g=c.out,z=c.z;batter(c,box,parts);body2(c,box,'t',z,c.row.mat?{wall:c.mat}:{});top(c,box,'tm',-g,T+g,z,ks(c.cut));wallBand(c,box);lands(c,box);sBand(c,box);
+    square(c,box,parts,decals){const T=c.T,g=c.out,z=c.z;batter(c,box,parts);body2(c,box,'t',z,c.row.mat?{wall:c.mat}:{});ledges(c,box,parts,z-1);top(c,box,'tm',-g,T+g,z,ks(c.cut));wallBand(c,box);lands(c,box);sBand(c,box);
       slitOn(c,decals,'t',Math.round(z*.5))}
   };
   /* (where each look's doors go: head, px from the top of its door's frame to its own top at least (a gallery's floor, a lower

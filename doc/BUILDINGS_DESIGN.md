@@ -348,6 +348,32 @@ Left: a mill has no miller and no part in the farm's output; its rotor lays no m
 Tests: `tests/mills.js` (who has one, where it stands, the wheel's side and wall for every people and yaw, footing and door in
 both views); `tests/buildmodels.js` hashes and `tests/worldprint.js` re-recorded.
 
+### 2.13 Castles that do not look flat (2026-12-26)
+
+The owner: "Redesign the castles buildings and structure since current castle looks so flat". Four causes, four changes. Judged in
+the 3D view; the 2D pictures keep their plain faces and take the new heights and the new keeps.
+
+- **Taller.** A wall stood 13 to 26 px, two to three men high. Now a palisade's walk is at 20 px, an outer wall's 26, a stone one's
+  36, a great one's 44 (`DEFENCES.wall[*].z`), and its towers rise further over it (`over`). Towers, doors, stairs, ladders, siege
+  towers, sentries and torches all read that one table. The gates' arches grew with them: 36 and 40 px.
+- **Shaped faces** (`SETTLE_ART.relief`, `DefenceArt.relief`). A stone wall has a course of stone on corbels under its parapet, a
+  buttress in two steps every fourth tile toward the country, a course and a pier toward its court; a cut corner has the course too. A stone tower has a
+  ledge at its wall's walk and one under its top (`engine/defmodels.js` `ledges`; an eight-sided one in `DefenceArt.octa`). A
+  timber wall has two rails along its stakes and a post every second tile (`SETTLE_ART.palings`, `DefenceArt.palings`); the
+  elves' own stakes count as timber (`DefenceArt.wooden`). No ledge crosses a door, a bay or a landing.
+- **Steeper roofs.** `WORLD3D.fort`: a hipped tower roof rises .8 of its span (was .44), a spire 1.05 (was .64), with a deeper eave.
+- **A castle at the centre.** The plain `keep` and `citadel` (`engine/buildmodels.js`, the Vale's and the League's) and the Clans'
+  `keep` (`engine/build-karn.js`) fill their plots. A keep is a great tower with four turrets and a forebuilding, a buttressed
+  hall, a chapel and a stair turret. A citadel is a palace between two great towers, a porch, and two wings round a court. The
+  Clans' is a battlemented terrace with bastions, a donjon with four turrets and two halls; their city hold got ledges and slits
+  on its bare sides. The Horde's and the elves' were redone earlier the same day (§2.9) and in §2.6.
+- **Gatehouse** (`gfx/portals3d.js`): a side gate's deck is paved and ends in a parapet to the south; one pattern of stone runs
+  across a gate's pieces (each piece's own corner stones had filled the narrow ones with stripes).
+
+Tests: `tests/castlelook.js`; `tests/buildmodels.js` hashes re-recorded.
+
+Left: no elven castle stands in today's world, so theirs is seen in the wiki only.
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -389,5 +415,7 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
 - Built (2026-12-26): mills turning in the 3D view (§2.11): sails and wheel as meshes of their own; `tests/rotors3d.js`.
 - Built (2026-12-26): mills in the world (§2.12): a mill lot at every farming village and hamlet, the watermill's wheel on its
   wall; `tests/mills.js`.
+- Built (2026-12-26): castles that do not look flat (§2.13): taller walls, shaped faces, steeper roofs, new keeps and citadels;
+  `tests/castlelook.js`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.
