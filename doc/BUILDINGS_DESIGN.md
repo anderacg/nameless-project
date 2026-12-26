@@ -72,6 +72,7 @@ without `detail` (`LOOK0.detail` is null), so Karn, Ashgor and Sylvan draw exact
 | `box` | .3 | a ground-floor window's chance of a flower box under its shutters (the shutters keep the culture's colour) |
 | `rises` | 1, 1.15, .85 | a house's roofs' rise by its look: neighbours of different heights |
 | `chimney` | .85 | a house's chance of a chimney where its plan gave none (`look.detail.chimneys`) |
+| `top` | span 8, rise 4 | the least span and rise of a roof that takes another shape (`look.detail.tops`) |
 | `dress` | bed .5, goods .5, hedge .5 | a plot's rows flowers (else crops); a town shop's goods beside it (else a plot); a hedge round a plot (else a fence) |
 | `pats` | post, cross, chevron, close, square | timber framing patterns (post: as before) |
 | `alts` | tile: red, slate, clay; thatch: brown; whitewash: cream, ochre, rose; daub: ochre, white | a roof's or a wall's other colour ramps, the material (its texture) kept |
@@ -84,6 +85,8 @@ detail:{roofs:[{tile:['','red'],thatch:['','brown']}, {…town…}, {…city…}
   win:{from:['WinVale'],prefix:'WinVale'},   // the windows it swaps for the kit's (WinValeS shutters, WinValeB with a box)
   door:['DoorVale','DoorValeK'],             // the door it swaps
   signs:{tavern:'KitSignMug', …},            // a sign by type
+  kinds:{WinValeS:['','WinValeA','WinValeL'], DoorValeK:['','DoorValeA','DoorValeZ']},   // a kind's others ('' its own): §2.8
+  tops:[{gable:[{},{clip:.45}],hip:[{},{gablet:.4}]}, {…town…}, {…city…}],   // by rank and roof form: other shapes ({} its own): §2.8
   hedges:true, jetty:true, chimneys:true}    // hedges of bushes; jettied upper floors; chimneys added
 ```
 
@@ -191,6 +194,34 @@ workshop's store can be built. They were too small, and bare. Sizes by a man 8.5
   haystack (`herdYard`). **A farmstead**'s barn is bigger, its yard has the plough, pails and trough. Five peoples, both views.
 - Tests: `barracks3d` (the yard: its size, stalls, door, lane, horse), `quarters`, `billets`, `lots`, `estates`, `lotdoors`.
 
+### 2.8 Parts that combine (2026-12-26)
+
+The owner: "Can you add more variations of roof windows, doors etc to the structures for each theme, races, cultures? So it can be
+used for combinations". Before: each people had one window shape and one or two doors, varied by colour alone, and gable, hip and
+shed roofs. Now each has three windows, three doors and other roof shapes, as separate parts; a building takes one of each from
+its own dice, so they multiply (a people's houses of the same type: 24 to 79 different sets in 60 seeds).
+
+- **`look.detail.kinds`** `{kind: [its others, '' its own]}`: `Detail#kind` swaps a decal's kind for one of the list. A building's
+  windows are all of one style and its doors of one (one die each: salts 73 and 71), a wing or a cluster's house its own. Lists of
+  one family share their order (`WinValeS` and `WinValeB`), so the style holds across them. A flower box stays with the first.
+- **`look.detail.tops`** `[by rank: {form: [fields laid over the roof, {} its own]}]`: `Detail#top`, on a roof wide and high enough
+  (`BUILD_DETAIL.top`). The shapes are the roof part's own fields (`engine/model.js` `roof`): `clip` a half hip (the gable's top a
+  share of the slope hipped back; never over a gable with a window in it), `gablet` a hip with a small gable at each end of its
+  ridge, `step` a stepped gable (`crowSteps`: the gable wall carried up past the slopes in steps; `walls`: over those walls alone).
+  All three lie inside the plain roof's bounds, and a building is fitted to its cell as with its plain roof (`plainRoofs`): its scale, its
+  walls, its door and its ground are the same whichever roof it has.
+- **The new pictures** are the size of the one they stand for, so nothing else moves (footprints, obstacles and doors as before).
+  Each is a fine picture; its coarse rows are halved from it (`DK.half`). In 3D they are openings as the old ones (`Build3D.hole`).
+
+| People | Windows | Doors | Roofs |
+|---|---|---|---|
+| Vale, League | shutters; arched in a stone surround (`Win…A`); a casement of six lights (`Win…L`) | plank; arched and strapped (`Door…A`); ledged and braced (`Door…Z`) | a half hip; a gablet on a hip |
+| Karn | square; round-arched and barred (`WinKarnA`); twin lights under a rune (`WinKarnT`) | lintel; round-arched and studded (`DoorKarnA`); under a rune lintel (`DoorKarnR`); each in sandstone too (`…D`) | a stepped gable over stone; a half hip; a gablet |
+| Ashgor | plain; under a rolled hide (`WinAshH`); barred with bone (`WinAshB`) | hide; under a horned skull (`DoorAshS`); planks banded in black (`DoorAshP`); a yurt's (`…Lo`) | a half hip on its halls (its houses are round) |
+| Sylvan | lancet; one tall light with a gold vein (`WinElfL`); twin lights (`WinElfT`) | two leaves; a gold vine (`DoorElfV`); a moon of glass (`DoorElfM`) | its leaf roofs as before (they vary by plan); a half hip and a gablet on the shared types |
+
+Tests: `tests/buildparts.js`. The models' hashes re-recorded for it (`tests/buildmodels.js`).
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -224,5 +255,6 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   Vale and the League (the "untouched" check now a switch-off check: with `BUILD_DETAIL.on` false no culture's plans carry any of
   it). First paint of each culture's biggest holding within 1.1x of without the kit. Picture: the scratchpad's `b2-cmp.png`.
 - Built (2026-12-24): the elves' redesign (§2.6); tests in `buildmodels`, `buildings`, `rounds3d`, `world3d`.
+- Built (2026-12-26): parts that combine (§2.8): three windows, three doors and other roof shapes a people; `tests/buildparts.js`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

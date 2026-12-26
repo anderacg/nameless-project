@@ -43,6 +43,15 @@
   const DECALS={DoorAsh:DOOR,DoorAshFur:FUR,DoorAshLo:DOOR.slice(-5),DoorAshFurLo:FUR.slice(-5),WinAsh:['tttt','tGgt','tttt'],SkullAsh:['^...^','^^^^^','.=^=.','..`..'],
     BandAsh:zig(48),BandAshS:zig(24),BandAshW:zigW(64),GateAsh:gate(12,13),GlowAsh:['.lllll.','l#ooo#l','lOOOOOl','ppppppp']};
 
+  /* its other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each theme,
+     races, cultures?"; look.detail.kinds), fine pictures (their coarse rows the kit's half): a window under its rolled hide, bone
+     toggles at its ends (WinAshH); one barred with bone (WinAshB); a door curtain under a horned skull, the clan's black band across
+     it (DoorAshS); a plank door banded in black, studded with bone (DoorAshP); and their feet on a yurt's skirt (...Lo) */
+  const FINE={WinAshH:['tttttttt','t^+**+^t','tGGggggt','tGgggggt','tggggggt','tttttttt'],WinAshB:['tttttttt','tG^gg^gt','tG^gg^gt','tg^gg^gt','tg^gg^gt','tttttttt'],
+    DoorAshS:['^........^','^^tttttt^^','.tttttttt.','tt+^^^^+tt','tt+=^^=+tt','tt+*^^*+tt','tt+*++*+tt','tt+*++*+tt','tt+*++*+tt','tt======tt','tt=+==+=tt','tt======tt','tt+*++*+tt','tt+*++*+tt','tt+*++*+tt','tt+*++*+tt','pppppppppp','pppppppppp'],
+    DoorAshP:['.tttttttt.','tttttttttt','ttdeddedtt','ttdeddedtt','tt======tt','tt^=^^=^tt','tt======tt','ttdeddedtt','ttdeddedtt','ttdedd^dtt','ttdedd^dtt','ttdeddedtt','tt======tt','tt^=^^=^tt','tt======tt','ttdeddedtt','pppppppppp','pppppppppp']};
+  for(const k of ['DoorAshS','DoorAshP'])FINE[k+'Lo']=FINE[k].slice(-10);for(const k of Object.keys(FINE))DECALS[k]=DK.half(FINE[k]);
+
   /* the pieces of the kit */
   const yd=o=>o.look.yurt;
   // a yurt: round walls of felt (look.yurt.felt; the desert's earth and dung) under a low cone of hide, its smoke crown (a timber ring
@@ -179,8 +188,9 @@
       // the detail kit's say (buildmodels.js Detail): hides and felts by look (ALTS), no jetty, no chimneys (the smoke crown is its
       // vent), no painted signs (its own: the tavern's drinking horn)
       detail:{roofs:[{hide:['','smoke','pale'],canvas:['','sun','ochre']},{hide:['','smoke','red'],canvas:['','sun','ochre']},{hide:['','smoke','red','pale'],canvas:['','sun','ochre']}],
-        walls:{canvas:['','white','grey'],mud:['','pale','red']},jetty:false,chimneys:false,signs:null,hedges:false}},
-    materials:MATS,textures:Object.fromEntries(Object.keys(MATS).filter(k=>k.startsWith('ash_')).map(k=>[k,k.split('_')[1]])),alts:ALTS,letters:ownLetters(LET),decals:Object.fromEntries(Object.entries(DECALS).map(([k,rows])=>[k,rows.map(ownRow)])),
+        walls:{canvas:['','white','grey'],mud:['','pale','red']},tops:[1,1,1].map(()=>({gable:[{},{clip:.5}]})),
+        kinds:{WinAsh:['','WinAshH','WinAshB'],DoorAsh:['','DoorAshS','DoorAshP'],DoorAshLo:['','DoorAshSLo','DoorAshPLo']},jetty:false,chimneys:false,signs:null,hedges:false}},
+    materials:MATS,textures:Object.fromEntries(Object.keys(MATS).filter(k=>k.startsWith('ash_')).map(k=>[k,k.split('_')[1]])),alts:ALTS,letters:ownLetters(LET),decals:Object.fromEntries(Object.entries(DECALS).map(([k,rows])=>[k,rows.map(ownRow)])),fine:Object.fromEntries(Object.entries(FINE).map(([k,rows])=>[k,rows.map(ownRow)])),
     // its own types (any culture can build them; their plan the generic)
     own:{types:finOwn({
       // a family yurt (the Horde's home): the yurt, its cooking yard to one side (a fire pit and its pot, a log to sit on, a woodpile, a

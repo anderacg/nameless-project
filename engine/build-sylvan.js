@@ -122,6 +122,16 @@
   const stableOf=(C,at,w=24,d=10)=>made(C,at,0,Q=>{const K=SY(Q.o),dw=Q.home('stable','stable');Q.box('s',[-w/2,w/2],[-d/2,d/2],[0,w>24?11:10],K.wood,{dw,foot:ST,keep:1});
     Q.roof('s','leaf','u',7,Q.o.roofMat,{o:2,ov:1,lip:1,sweep:1,curl:1,vmat:K.vmat,prof:'sweep',needle:'b'});for(const a of stallsAt(w))Q.dec('s.S','Barn',a);if(w>24)return;Q.prop('trough',[0,8]);Q.prop('hay',[-9,8],0,1)});
 
+  /* its other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each theme,
+     races, cultures?"; look.detail.kinds), fine pictures (their coarse rows the kit's half): a lancet of one tall light, a gold vein
+     branching up it as a leaf's (WinElfL); twin lights side by side under round heads (WinElfT); a door under a pointed head, a
+     gold vine climbing its leaves (DoorElfV); a round-headed door, a crescent of moon glass set in it (DoorElfM) */
+  const MORE=(()=>{const rows=(w,h,f)=>Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>f(c,r,Math.abs(c-(w-1)/2))).join('')),
+      door=(head,leaf)=>rows(14,20,(c,r,x)=>{const t=r<8?(8-r)/8:0,hw=7.2*head(t);return x>hw?'.':x>hw-1.6||r<1?'σ':leaf(c,r,x)});
+    return{WinElfL:['....σσ....','...σΧχσ...','..σΧχχξσ..','.σΧχyyχξσ.','.σχχyyξξσ.','σΧχyχχyξξσ','σχyχχχχyξσ','σχχχyyχχξσ','σχχχyyξξξσ','σχχyχχyξξσ','σχyχχξξyξσ','σχχχyyξξξσ','σσσσσσσσσσ','.σσσσσσσσ.'],
+      WinElfT:['.σσσ..σσσ.','σΧχχσσχχξσ','σΧχχσσχξξσ','σχχχσσχχξσ','σχχaσσχξξσ','σχχχσσaχξσ','σχχχσσχχξσ','σχχξσσχξξσ','σχχξσσχξξσ','σχξξσσχχξσ','σχχξσσχξξσ','σχξξσσξξξσ','σσσσσσσσσσ','.σσσσσσσσ.'],
+      DoorElfV:door(t=>1-t**1.6,(c,r)=>c===6||c===7?(r%2?'y':'k'):r>3&&(r%6===1&&(c===4||c===5)||r%6===2&&c===4||r%6===4&&(c===8||c===9)||r%6===5&&c===9)?'y':c%2?'ε':'δ'),
+      DoorElfM:door(t=>Math.sqrt(1-t*t),(c,r)=>{const a=Math.hypot(c-6.5,r-8.5),b=Math.hypot(c-8.4,r-7.6);return a<4.1&&b>3.4?'j':r===15&&c===9?'k':c%2?'ε':'δ'})}})();
   PX.registerBuildStyle('sylvan',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'elf',
@@ -138,7 +148,7 @@
       // the detail kit's say (buildmodels.js Detail): copper roofs by look (green, sea blue, mossed; a city's bright new copper too),
       // the stone white, moonlit or honeyed; no jetty, no chimneys, its own signs
       detail:{roofs:[{verdigris:['','sea','mossed']},{verdigris:['','sea','mossed']},{verdigris:['','sea','mossed','new']}],
-        walls:{[ST]:['','moon','honey'],elfwood:['','moon','honey']},jetty:false,chimneys:false,signs:null,hedges:true}},
+        walls:{[ST]:['','moon','honey'],elfwood:['','moon','honey']},kinds:{WinElf:['','WinElfL','WinElfT'],DoorElf:['','DoorElfV','DoorElfM']},tops:[1,1,1].map(()=>({gable:[{},{},{clip:.35}],hip:[{},{gablet:.4}]})),jetty:false,chimneys:false,signs:null,hedges:true}},
     // its own types (any culture can build them; their plan the generic)
     own:{types:finOwn({
       // a treehouse (the owner's plan, 2026-10-22): the tree its spine, a thick, slightly twisted trunk from the middle of the cell,
@@ -466,8 +476,9 @@
       sylvanStone:{moon:['#f3f5f4','#d8dbd9','#acb0af','#6f7473'],honey:['#fbf2dc','#e8dbbd','#bfb095','#7f735f']},
       elfwood:{moon:['#f1efe6','#d8d5c8','#adaa9d','#787569'],honey:['#fbf1d8','#e8d6aa','#bca880','#837658']}},
     letters:{'λ':['ice',0],'ι':['ice',2],'σ':[ST,0],'ς':[ST,2],'δ':['elfdoor',1],'ε':['elfdoor',2],'χ':['crystal',1],'Χ':['crystal',0],'ξ':['crystal',2]},
-    // (a door of two leaves under a pointed head, its fanlight blue crystal, gold on it; a lancet of two lights, a short one, a rose)
-    decals:{LampSylvanIce:['uu.','.u.','ιλι','.λ.','.ι.'],DoorElf:['...σ...','..σχσ..','.σχΧχσ.','.σσyσσ.','σδεaδεσ','σδεaδεσ','σδkakεσ','σδεaδεσ','σδεaδεσ','σδεaδεσ'],
+    // (a door of two leaves under a pointed head, its fanlight blue crystal, gold on it; a lancet of two lights, a short one, a rose;
+    // its other openings: MORE)
+    fine:MORE,decals:{...Object.fromEntries(Object.entries(MORE).map(([k,f])=>[k,DK.half(f)])),LampSylvanIce:['uu.','.u.','ιλι','.λ.','.ι.'],DoorElf:['...σ...','..σχσ..','.σχΧχσ.','.σσyσσ.','σδεaδεσ','σδεaδεσ','σδkakεσ','σδεaδεσ','σδεaδεσ','σδεaδεσ'],
       DoorElfPod:['..σ..','.σχσ.','σχΧχσ','σσyσσ','σδaεσ','σδkεσ','σδaεσ','σδaεσ'],
       DoorElfWide:['....σ....','..σσχσσ..','.σχχΧχχσ.','σσσσyσσσσ','σδεδyδεδσ','σδεδyδεδσ','σδεδkδεδσ','σδεδyδεδσ','σδεδyδεδσ','σδεδyδεδσ'],
       WinElf:['..σ..','.σΧσ.','σχσξσ','σΧσχσ','σχσaσ','σξσχσ','σσσσσ'],WinElfS:['.σ.','σΧσ','σaσ','σξσ','σσσ'],WinElfRose:['.σσσ.','σΧσχσ','σσyσσ','σχσξσ','.σσσ.']}});

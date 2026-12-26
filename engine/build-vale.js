@@ -382,6 +382,8 @@
     WinLeague:['.llll.','~tGgt~','@tggt@','~tggt~','.tttt.'],BannerLeague:['ttttt','~~~~~','~***~','~~~~~','~***~','~~~~~','@~@~@','@.@.@'],
     PlaqueLeague:['~~*~~','~***~','~~*~~','*~*~*','~***~','~~~~~'],SignFish:['tttttt.','.....t.','.~~~..~','~*~~~~~','.~~~..~'],VentLeague:['lllll','l###l','lllll','l#o#l','lllll']};
   // (the detail kit's windows and door in the Crown's blue and the League's teal: WinValeS (shutters), WinValeB (and a flower box), DoorValeK, ...League...)
+  // (a building's kit windows all one of three, its kit door one of three: the detail kit's others, buildmodels.js KIT_MORE)
+  const kinds=n=>({['Win'+n+'S']:['','Win'+n+'A','Win'+n+'L'],['Win'+n+'B']:['','Win'+n+'A','Win'+n+'L'],['Door'+n+'K']:['','Door'+n+'A','Door'+n+'Z']});
   const kv=DK.decals('Vale','=','+'),kl=DK.decals('League','~','@');Object.assign(decals,kv.decals,kl.decals);const fine=Object.assign({},kv.fine,kl.fine);
 
   PX.registerBuildStyle('vale',{
@@ -402,7 +404,8 @@
       // signs, hedges for some gardens' fences
       detail:{roofs:[{tile:['','red'],thatch:['','brown']},{tile:['','red','slate'],thatch:['','brown']},{tile:['slate','','red'],thatch:['brown','']}],
         walls:{whitewash:['','cream'],daub:['','ochre']},jetty:true,chimneys:true,
-        win:{from:['WinVale'],prefix:'WinVale'},door:['DoorVale','DoorValeK'],signs:{tavern:'KitSignMug',smithy:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignSheaf',stall:'KitSignBread'},hedges:true},
+        tops:[{gable:[{},{clip:.45}],hip:[{},{gablet:.4}]},{gable:[{},{},{clip:.4}],hip:[{},{gablet:.4}]},{gable:[{},{},{clip:.4}],hip:[{},{gablet:.45}]}],
+        win:{from:['WinVale'],prefix:'WinVale'},door:['DoorVale','DoorValeK'],kinds:kinds('Vale'),signs:{tavern:'KitSignMug',smithy:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignSheaf',stall:'KitSignBread'},hedges:true},
       // the climates: the desert (adobe and sun-bleached plaster, flat roofs behind parapets, shade awnings, jars and palms; castle
       // towers flat), the swamp (daub and plank, stilts by the spec), the frost frontier (stone, steeper roofs, deeper eaves, a covered
       // wood store); and, when the game passes them as env, the forest march, the highland and the coast
@@ -427,7 +430,8 @@
       // (the kit's: red and pale clay tiles, its whitewash white, rose, ochre or cream, a chimney on most, no jetties; its windows and
       // door in teal; its own fish sign kept on its taverns)
       detail:{roofs:[{tile:['','clay']},{tile:['','clay','red']},{tile:['clay','','red']}],walls:{whitewash:['','rose','ochre','cream']},jetty:false,chimneys:true,
-        win:{from:['WinLeague'],prefix:'WinLeague'},door:['DoorLeague','DoorLeagueK'],signs:{smithy:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignBarrel',stall:'KitSignBread'},hedges:false},
+        tops:[{gable:[{},{clip:.3}],hip:[{},{gablet:.4}]},{gable:[{},{},{clip:.3}],hip:[{},{gablet:.4}]},{gable:[{},{},{clip:.3}],hip:[{gablet:.4},{}]}],
+        win:{from:['WinLeague'],prefix:'WinLeague'},door:['DoorLeague','DoorLeagueK'],kinds:kinds('League'),signs:{smithy:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignBarrel',stall:'KitSignBread'},hedges:false},
       desert:{wall:null,walls:['whitewash'],flat:true,flatMat:'adobe',cones:false,yard:'shade'},swamp:{},frost:{rise:1,eave:1,yard:'woodstore'},
       forest:{},highland:{},coast:{}},
     own:{types:{}},

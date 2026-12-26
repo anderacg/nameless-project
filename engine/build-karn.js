@@ -203,6 +203,8 @@
   // shade, chimneys, the shops' signs)
   const fin=f=>(Q,o,base)=>{f(Q,o,base);return Detail.finish(Q,o)},finC=f=>(C,base)=>{f(C,base);Detail.finish(C.Q,C.o)},
     finAll=(T,cl)=>Object.fromEntries(Object.entries(T).map(([k,f])=>[k,cl?finC(f):fin(f)]));
+  // (the walls a stepped gable is built on: stone ones, never logs)
+  const STEPPED=['karnGranite','karnSand','stone'];
   PX.registerBuildStyle('karn',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'dwarf',
@@ -216,6 +218,8 @@
       // deep slate among them; a city's copper roofs gone green now and then), its timber storeys now and then tarred; a granite chimney
       // where a house has no vent; the shops' signs. Its own small warm windows and iron-banded doors kept (the Clans' read)
       detail:{roofs:[{slate:['','grey']},{slate:['','grey','deep']},{slate:['deep','','grey','verd']}],walls:{log:['','tar']},jetty:false,chimneys:true,
+        kinds:Object.fromEntries(['','D'].flatMap(s=>[['WinKarn'+s,['','WinKarnA'+s,'WinKarnT'+s]],['DoorKarn'+s,['','DoorKarnA'+s,'DoorKarnR'+s]]])),
+        tops:[{gable:[{},{clip:.4},{step:2,walls:STEPPED}],hip:[{},{gablet:.35}]},{gable:[{},{step:2,walls:STEPPED},{clip:.4}],hip:[{},{gablet:.35}]},{gable:[{step:2,walls:STEPPED},{},{step:2,walls:STEPPED}],hip:[{},{gablet:.35}]}],
         signs:{tavern:'KitSignMug',forge:'KitSignAnvil',warehouse:'KitSignCrate',granary:'KitSignSheaf',stall:'KitSignBread'},hedges:false},
       karn:{stone:'karnGranite',upper:'log',flat:false,footing:0,dec:''},
       desert:{wall:'karnSand',walls:['karnSand'],stone:'karnSand',fort:'karnSand',fieldstone:'karnSand',silo:'karnSand',door:'DoorKarnD',win:'WinKarnD',
@@ -236,7 +240,7 @@
     // banner. Windows and slits are glass with a warm glint (a g G, lit at night as everyone's: nightlights.js, 3D's lamps), runes gold;
     // the flame's letters (o O f F) only in the forge's mouth, a small fire at its foot: gfx/hearths.js burns every flame pixel of a
     // model (tongues, sparks, a glow), so windows painted in them set every Clans' building alight (the owner, 2026-12-22)
-    decals:(()=>{const D={DoorKarn:['=======','=_____=','=diiie=','=dedke=','=dedee=','=diiie=','=dedee=','=diiie=','ppppppp'],
+    ...(()=>{const D={DoorKarn:['=======','=_____=','=diiie=','=dedke=','=dedee=','=diiie=','=dedee=','=diiie=','ppppppp'],
         DoorKarn2:['=========','=_______=','=diiiiie=','=dekhkde=','=dedhdee=','=diiiiie=','=dedhdee=','=diiiiie=','ppppppppp'],
         WinKarn:['====','_aG_','_Gg_','____'],RuneKarn:['k__','kk_','k_k','kk_','k__'],SlitKarn:['_','G','a','g','_'],
         ForgeKarn:['============','=__________=','=_########_=','=_########_=','=_########_=','=_###oo###_=','=_##fOOf##_=','=_iiiiiiii_=','pppppppppppp'],
@@ -244,12 +248,22 @@
       // (the monumental gate: an arch of dressed stone round iron-banded doors, studded, its keystone a gilded rune)
       const G=[],gw=14,gh=17,cx=(gw-1)/2,R=gw/2-.5;for(let r=0;r<gh;r++){let s='';for(let c=0;c<gw;c++){const d=Math.hypot(c-cx,r<R?R-r:0);
         s+=d>R+.01?'.':r===0&&Math.abs(c-cx)<1?'k':d>R-2.01?'=':r<R-2?'_':c===6||c===7?'h':(r-4)%4===0?'i':(r+c)%5===0?'k':c<6?'d':'e'}G.push(s)}D.GateKarn=G;
+      /* its other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each
+         theme, races, cultures?"; look.detail.kinds), fine pictures (their coarse rows the kit's half): a round-arched window, an iron
+         bar across it (WinKarnA); twin lights under one lintel, a gilded rune cut in it (WinKarnT); a round-arched door, studded, its
+         keystone gilded (DoorKarnA); a door under a great lintel cut with gilded runes, a ring on it (DoorKarnR) */
+      const rows=(w,h,f)=>Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>f(c,r,Math.abs(c-(w-1)/2))).join(''));
+      const F={WinKarnA:['..====..','.=____=.','=__aG__=','=_aGGg_=','=_iiii_=','=_GGgg_=','=_Gggg_=','========'],
+        WinKarnT:['========','=__kk__=','=aG__Gg=','=GG__gg=','=Gg__gg=','=gg__gg=','=______=','========'],
+        DoorKarnA:rows(14,18,(c,r,x)=>{const d=Math.hypot(x,r<7?7-r:0);return r>15?'p':d>7.3?'.':r<2&&x<1?'k':d>5.3?'=':d>4.3?'_':r===8||r===13?'i':r===10&&c===9?'k':r%4===2&&c%2===0?'h':c%2?'e':'d'}),
+        DoorKarnR:rows(14,18,(c,r,x)=>r>15?'p':r<4?(r===0||r===3||x>5?'=':(c+r)%3===1?'k':'_'):x>5?'=':x>4?'_':r===6||r===12?'i':(r===8||r===9)&&x<1?'k':c%2?'e':'d')};
+      for(const k of Object.keys(F))D[k]=DK.half(F[k]);
       // (the desert's: in sandstone; its doors deep in shade)
-      const sand=rows=>rows.map(r=>r.replace(/=/g,'%').replace(/_/g,'&'));for(const k of Object.keys(D))D[k+'D']=sand(D[k]);
+      const sand=rows=>rows.map(r=>r.replace(/=/g,'%').replace(/_/g,'&'));for(const k of Object.keys(D))D[k+'D']=sand(D[k]);for(const k of Object.keys(F))F[k+'D']=sand(F[k]);
       D.DoorKarnD=['%%%%%%%','%&&&&&%','%&DDD&%','%&dek&%','%&ded&%','%&ded&%','%&ded&%','%&ded&%','ppppppp'];
       D.WinKarnS=['iiii','iaGi','iiii'];
       // (= _ % & + * to their runes)
-      const RUNE={'=':'\u16b7','_':'\u16be','%':'\u16ca','&':'\u16cf','+':'\u16ba','*':'\u16c3','!':'\u16b1','^':'\u16b2'};for(const k in D)D[k]=D[k].map(r=>r.replace(/[=_%&+*!^]/g,c=>RUNE[c]));return D})(),
+      const RUNE={'=':'\u16b7','_':'\u16be','%':'\u16ca','&':'\u16cf','+':'\u16ba','*':'\u16c3','!':'\u16b1','^':'\u16b2'};for(const T of [D,F])for(const k in T)T[k]=T[k].map(r=>r.replace(/[=_%&+*!^]/g,c=>RUNE[c]));return{decals:D,fine:F}})(),
     // its own types (any culture can build them; their plan the generic)
     own:{types:{stonehall:{cell:32,dwellings:4,plan:fin(stoneHall)},forge:{cell:32,dwellings:0,plan:fin(forgeHall)}}},
     // its plans for the shared types, clusters and centres: (Q, o, base), (C, base), {tier: {type} or {kind}}
