@@ -189,6 +189,8 @@ class Build3D extends Round3D{
         if(l>24&&!f.cloth){g+=at(ci,cj+1)<e?K.edge:at(ci,cj-1)<e?-K.edge:0;g+=at(ci-1,cj)<e?K.side:at(ci+1,cj)<e?-K.side:0}
         if(f.vb){if(f.low)g-=K.foot*Math.max(0,1-(v-f.vb[0])/K.footH);if(f.eave)g-=K.eave*Math.max(0,1-(f.vb[1]-v)/K.eaveH)}
         if(f.hb)g-=K.head*Math.max(0,Math.min(1,(v-f.hb+K.headH)/K.headH));
+        // (a tent's way in, darker the deeper along it: gfx/flaps3d.js)
+        if(f.gloom)g*=f.gloom[0]+(f.gloom[1]-f.gloom[0])*(ci+.5)/w;
         if(g===1&&!f.warm)continue;const o=((r.ay+j)*S+r.ax+i)*4;
         // (a hearth's stones in its fire's light, less the higher)
         if(f.warm){const q=f.warm*(1-cj/h);D[o]=D[o]*(1+.9*q)+70*q;D[o+1]=D[o+1]*(1+.35*q)+22*q;D[o+2]*=1-.25*q}

@@ -67,10 +67,11 @@
     // a small pup tent: a ridge tent low to the ground, a pack by some
     camp_pup:{cell:16,plan(Q,o){const c=C(o),d=o.d,w=d.pick([3.5,4]);Q.box('t',[-w,w],[-4,4],[0,1],c,{keep:1});Q.roof('t','gable','v',5,c,{o:0,ov:0,lip:1});Q.dec('t.S','Flap',.5,1,true);
       sideRopes(Q,w,-4,4,1.5,1);if(d.chance(.5))Q.prop('sacks',[w+1.5,0],0,1)}},
-    // a marquee: a long tent of two poles, its gable along it, two pennants, its flaps along its front
-    camp_marquee:{cell:32,long:'a marquee is long',plan(Q,o){const c=C(o),d=o.d,w=d.pick([9,10.5]);Q.box('t',[-w,w],[-5,5],[0,4],c,{keep:1});Q.roof('t','gable','u',7,c,{o:0,ov:0,lip:1});
-      Q.box('tv',[-w-.2,w+.2],[4.5,5.2],[3,4],Tr(o),{thin:true,top:true});Q.dec('t.S','Flap',.3,0);Q.dec('t.S','Flap',.7,0);for(const a of [-w/2,w/2])pennant(Q,o,a,0,11);
-      ropes(Q,[[-w+2,-5,0,-1],[w-2,-5,0,-1],[w,0,1,0],[-w,0,-1,0]],3,4);gear(Q,o,w+1.5,3)}},
+    // a marquee: a long tent of two poles, its gable along it, two pennants, its flaps along its front; its walls a man high, so he
+    // walks in under its eave (the owner, 2026-12-26: "This is not realistic portion and entrance right?"; they were knee high)
+    camp_marquee:{cell:32,long:'a marquee is long',plan(Q,o){const c=C(o),d=o.d,w=d.pick([9,10.5]);Q.box('t',[-w,w],[-5,5],[0,9],c,{keep:1});Q.roof('t','gable','u',7,c,{o:0,ov:0,lip:1});
+      Q.box('tv',[-w-.2,w+.2],[4.5,5.2],[7,8],Tr(o),{thin:true,top:true});Q.dec('t.S','Flap',.3,0);Q.dec('t.S','Flap',.7,0);for(const a of [-w/2,w/2])pennant(Q,o,a,0,16);
+      ropes(Q,[[-w+2,-5,0,-1],[w-2,-5,0,-1],[w,0,1,0],[-w,0,-1,0]],4,9);gear(Q,o,w+1.5,3)}},
     // a wall tent: upright walls under a gable, an awning striped in its trim on poles before its door
     camp_porch:{cell:32,plan(Q,o){const c=C(o),d=o.d,w=d.pick([6,7]);Q.box('t',[-w,w],[-6,2],[0,5],c,{keep:1});Q.roof('t','gable','v',6,c,{o:0,ov:0,lip:1});Q.dec('t.S','Flap',.5,0);
       porch(Q,o,w,2,7,6);sideRopes(Q,w,-6,2,3.5,5);gear(Q,o,-w-1.5,-4)}},
