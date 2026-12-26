@@ -27,7 +27,7 @@ function clearLine(x0,y0,x1,y1){holdShut();const d=Math.hypot(x1-x0,y1-y0),n=Mat
 /* on foot round the buildings (the owner, 2026-11-10: "fix pathfinder and the guide path to use a walkable path otherwise my character
    would walk into obstacle"): your band's way (WAY_FOOT, set while world.js heroWay looks for it, and so for the way drawn ahead of
    you) goes round a holding's buildings (its houses, halls, workshops, wells, carts: footMask; its fields and pastures, WAY_FOOT_LOT.open,
-   walked over) where the land lets it: such a tile costs WAY_FOOT_LOT.cost times as much (findPath, the straightening), and no
+   walked over, but a pasture's fenced pens: march.js penPlots) where the land lets it: such a tile costs WAY_FOOT_LOT.cost times as much (findPath, the straightening), and no
    straight line crosses one (clearLine, wayClear) but where you stand or are going. Dearer, never shut, so no way is lost; nobody
    else's way changes */
 const WAY_FOOT_LOT={cost:30,open:['farm','pasture'],every:250,near:12};
@@ -42,9 +42,10 @@ function wayOpenSpot(x,y,from){holdShut();const F=footMask(),ok=(tx,ty)=>{if(tx<
   return{x,y}}
 // (the building tiles, a byte a tile: made again when the holdings' plots change, looked at every WAY_FOOT_LOT.every ms at most)
 function footMask(){const now=performance.now();if(FOOTM.m&&now-FOOTM.t<WAY_FOOT_LOT.every)return FOOTM.m;FOOTM.t=now;let key=TOWNS.length+':';
-  for(const t of TOWNS){const L=t.lots;if(!L)continue;let b=0,at=0;for(const l of L)if(l.st==='built'||l.st==='building'){b++;at+=l.x+l.y*MW}key+=L.length+'.'+b+'.'+at+','}// (at: where they stand: a lot moved, as many as before)
+  for(const t of TOWNS){const L=t.lots;if(!L)continue;let b=0,at=0;for(const l of L)if(l.st==='built'||l.st==='building'){b++;at+=l.x+l.y*MW}key+=L.length+'.'+b+'.'+at+'.'+penPlots(t).length+','}// (at: where they stand: a lot moved, as many as before)
   if(FOOTM.m&&key===FOOTM.key&&FOOTM.m.length===MW*MH)return FOOTM.m;const m=new Uint8Array(MW*MH),O=WAY_FOOT_LOT.open;
   for(const t of TOWNS)for(const l of t.lots||[]){if(!(l.st==='built'||l.st==='building')||O.includes(l.k))continue;for(let y=l.y;y<l.y+l.n;y++)for(let x=l.x;x<l.x+l.n;x++)if(x>=0&&y>=0&&x<MW&&y<MH)m[y*MW+x]=1}
+  for(const t of TOWNS)for(const [x,y] of penPlots(t))if(x>=0&&y>=0&&x<MW&&y<MH)m[y*MW+x]=1;
   FOOTM.m=m;FOOTM.key=key;return m}
 onWorld(()=>{FOOTM={m:null,key:'',t:-1e9}});
 // the tiles to pass from one point to another by the cheapest way, searched within a box round both (pad tiles); null if none;

@@ -248,7 +248,8 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // other's hull, filled on the picture's pixels and read back as rects (each row's runs, rows alike run together); a gatehouse (a part
 // with a gate drawn on it: gate, its decal's kind) is no wall, one walks through it into a walled place, nor what lies flat (its top
 // no more than low px up: a paved ring, a pool, a bed, a plinth); a part with no top nor roof over it (a ring of wall, open within)
-// only its walls' feet; gap: px of plan a fence's run may leave between its posts and rails and have no gate in it; null: no faces.
+// only its walls' feet; gap: px of plan a fence's run may leave between its posts and rails and have no gate in it; way: px its
+// gate is left open at least; pen: px thick a pasture's pen's fence (penFooting); null: no faces.
 // view (footView): the 2D map's picture draws the dressing (px.D, free parts: a garden's fence, a shop's barrels), the 3D view not;
 // dk: the model's px a world px (its numbers here world px: a man's height, a step's; holdFooting's its picture's px at detail 1);
 // cuts: px up the 3D view's own models are cut at (footCut); strip: px deep a picture's foot (picFooting); near: px from a site's
@@ -266,7 +267,7 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // rock: a boulder's room its width's k (most px at most), back of it behind its picture's foot on the 2D map; log: its end
 // discs end px in from its ends; out: px past its chunk's edge a disc may lie and be found; ways: the ways out tried for a place
 // in one (trunkOff)
-const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],strip:2,near:96,
+const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,way:16,pen:1.5,cuts:[2.5,5,7.5],strip:2,near:96,
   trunk:{on:true,march:true,r:1.5,skin:.02,far:12,held:.5,turn:3,slip:.75,most:4,calm:2,pass:4.5,stand:.3,
     rock:{k:.4,most:4.5,back:.4},log:{end:1},out:8,ways:8},
   // free: what is drawn standing and blocks nothing, on purpose, each with why (Footings; tests/obstacles.js: a standing kind has
@@ -275,7 +276,7 @@ const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,cuts:[2.5,5,7.5],st
     rest:'a resting place: its graves are walked among (world/lineage.js)',
     pitched:'a camp pitched for a night, a stay, a siege or at a gate: its own men sit and walk among its tents, and it is struck when they go',
     encounter:'a road encounter\'s things and a carcass: there for the meeting, gone after it',
-    small:'stones, stumps, bushes, ferns, flowers, a field\'s crops and low rails: stepped over (the owner, 2026-12-22: "Some small items may be able to cross-over")'}};
+    small:'stones, stumps, bushes, ferns, flowers and a field\'s crops: stepped over (the owner, 2026-12-22: "Some small items may be able to cross-over")'}};
 // (skip: parts by name left out, and nothing kept: holdFooting's own building; up: how much higher than its model the view draws its
 // foot: the 3D view's buildings, WORLD3D.tall low; roofs: its roofs' faces read as its walls are, for what is all roof down to the
 // ground: a tepee, a hut of boughs (picModelFooting))
@@ -294,12 +295,20 @@ function modelFooting(m,view=2,dk=1,skip=null,up=1,roofs=false){const K=skip?'_f
   const foot=pts=>{let a=pts[0],b=pts[0],l=0;for(const q of pts)for(const r of pts){const d=Math.hypot(q[0]-r[0],q[1]-r[1]);if(d>l){l=d;a=q;b=r}}
     for(let k=0,n=Math.ceil(l*2)+1;k<=n;k++){const x=Math.floor(a[0]+(b[0]-a[0])*k/n),y=Math.floor(a[1]+(b[1]-a[1])*k/n);if(x>=0&&y>=0&&x<N&&y<N)mask[y*N+x]=1}};
   const G=q=>[q[0]+ex,q[1]+ey];
-  // (a fence's run with a gate in it (its posts and rails a gap of more than MARCH_FOOT.gap px apart along it) left open whole: the
-  // map's cells are coarser than a gate's few px, which would shut it, and a yard or a pen with it)
-  const gated=p=>{const B=p.fs.map(f=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of f.P){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}return[a,b,c,d]});
+  // (a fence's run shut where its posts and rails stand, its gates open (the owner, 2026-12-26: "Make sure that fences or other
+  // blockers are blocked path": a run with a gate in it was left open whole, a hamlet's front fence walked through anywhere). A gate:
+  // a gap of more than MARCH_FOOT.gap px between its posts and rails along it, opened MARCH_FOOT.way px wide at least about its
+  // middle, within its run: three whole cells of a grid wherever they fall, as the map's cells are coarser than a gate's few px
+  // and a gap of two is shut as a slit (MarchGround shutSlits), a yard or a pen with it)
+  const gates=p=>{const B=p.fs.map(f=>{let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of f.P){if(q[0]<a)a=q[0];if(q[0]>b)b=q[0];if(q[1]<c)c=q[1];if(q[1]>d)d=q[1]}return[a,b,c,d]});
     let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;for(const q of B){a=Math.min(a,q[0]);b=Math.max(b,q[1]);c=Math.min(c,q[2]);d=Math.max(d,q[3])}const u=b-a>=d-c,I=B.map(q=>u?[q[0],q[1]]:[q[2],q[3]]).sort((x,y)=>x[0]-y[0]);
-    let e=I.length?I[0][1]:0;for(const [x0,x1] of I){if(x0-e>MARCH_FOOT.gap*dk*(u?1:PX.MODEL_CAMERA.depth))return true;if(x1>e)e=x1}return false};
-  for(const [k,p] of parts){if(skip&&skip.has(k)||p.z*up>=MARCH_FOOT.head*dk||p.top*up<=MARCH_FOOT.low*dk||p.gate)continue;if(p.flat){if(!gated(p))for(const f of p.fs)fill(f.P.map(G))}else if(p.shut)fill(marchHull(p.fs.flatMap(f=>f.P.map(G))));else for(const f of p.fs)foot(f.P.map(G))}
+    const D=PX.MODEL_CAMERA.depth,w=MARCH_FOOT.way*dk*(u||view!==3?1:D)/2,lo=u?a:c,hi=u?b:d;let e=I.length?I[0][1]:0;
+    for(const [x0,x1] of I){if(x0-e>MARCH_FOOT.gap*dk*(u?1:D)){const m=(x0+e)/2,h=Math.max((x0-e)/2,w),s0=Math.floor(Math.max(lo,m-h)+(u?ex:ey)),s1=Math.ceil(Math.min(hi,m+h)+(u?ex:ey)),t0=Math.floor((u?c+ey:a+ex))-1,t1=Math.ceil((u?d+ey:b+ex))+1;
+        for(let s=Math.max(0,s0);s<Math.min(N,s1);s++)for(let t=Math.max(0,t0);t<Math.min(N,t1);t++)mask[u?t*N+s:s*N+t]=0}if(x1>e)e=x1}};
+  // (the fences first: a gate opened in one opens nothing of what else stands there)
+  const L=[...parts].filter(([k,p])=>!(skip&&skip.has(k)||p.z*up>=MARCH_FOOT.head*dk||p.top*up<=MARCH_FOOT.low*dk||p.gate)).map(q=>q[1]);
+  for(const p of L)if(p.flat){for(const f of p.fs)fill(f.P.map(G));gates(p)}
+  for(const p of L)if(!p.flat){if(p.shut)fill(marchHull(p.fs.flatMap(f=>f.P.map(G))));else for(const f of p.fs)foot(f.P.map(G))}
   // (only where the picture shows something: what stands covers its own ground on the screen, so none of it is a wall unseen)
   for(let i=0;i<N*N;i++)if(!m.mask[i])mask[i]=0;
   const R=footRects(mask,N);if(!skip)m[K]=R;return R}
@@ -424,6 +433,18 @@ Footings.add({name:'lots',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).fil
   sig(x0,y0,x1,y1,out){const own=out[0]===3&&typeof Lots3D!=='undefined';for(const t of TOWNS)for(const l of t.lots||[])if(lotIn(l,x0,y0,x1,y1))out.push(l,l.st,lotStands(l)?lotSprite(t,l):null,own?Lots3D.own(t,l):null)}});
 // (their dressing on the map: gfx/structures.js dressFooting; laid with its lots, their sig its own)
 Footings.add({name:'dressing',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600?lotDress(t).filter(d=>d.x<x1&&d.y<y1&&d.x+d.w>x0&&d.y+d.h>y0).flatMap(dressFooting):[]),sig(){}});
+// (a pasture's pens (the owner, 2026-12-26: "Make sure that fences or other blockers are blocked path"; its rail fence was walked
+// through): the fence both views draw (gfx/structures.js estateGround: each side of its plots with no plot beyond), MARCH_FOOT.pen px
+// thick just inside those sides, so the ground outside it is as open as it was (its herdsman's round: folk.js penWay). Shut all
+// round: its herd is kept in and only seen (critters.js penSpots), your way led round it (router.js footMask). Kept on its lot
+// while its plots are what they were; penPlots: its plots' tiles, none while it has no fields)
+const PEN_NONE=[],penPlots=t=>{const lv=t.lots?bldLv(t,'pasture'):0;return lv&&lotAt(t,'pasture')&&bldSpots(t).pasture?plotsAt(t,'pasture',lv):PEN_NONE};
+function penFooting(t){const P=penPlots(t);if(!P.length)return PEN_NONE;const l=lotAt(t,'pasture'),K=P.length+':'+P[0][0]+','+P[0][1]+':'+l.x+','+l.y;if(l._pnK===K)return l._pn;l._pnK=K;
+  const has=(x,y)=>P.some(q=>q[0]===x&&q[1]===y),w=MARCH_FOOT.pen,R=[];
+  for(const [tx,ty] of P){const x=tx*TILE,y=ty*TILE;if(!has(tx,ty-1))R.push({x,y,w:TILE,h:w});if(!has(tx,ty+1))R.push({x,y:y+TILE-w,w:TILE,h:w});if(!has(tx-1,ty))R.push({x,y,w,h:TILE});if(!has(tx+1,ty))R.push({x:x+TILE-w,y,w,h:TILE})}
+  return l._pn=R}
+Footings.add({name:'pens',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600?penFooting(t).filter(b=>b.x<x1&&b.y<y1&&b.x+b.w>x0&&b.y+b.h>y0):PEN_NONE),
+  sig(x0,y0,x1,y1,out){for(const t of TOWNS)if(t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600)out.push(penFooting(t))}});
 // (the sites you know of, each its own footing and what it is made of: world/sites.js Site footing, footSig)
 const siteNear=(s,x0,y0,x1,y1)=>{const r=siteOf(s).footReach();return s.x>x0-r&&s.x<x1+r&&s.y>y0-r&&s.y<y1+r};
 Footings.add({name:'sites',boxes:(x0,y0,x1,y1)=>(W.sites||[]).filter(s=>s.known&&s.known()&&siteNear(s,x0,y0,x1,y1)).flatMap(siteFooting),
