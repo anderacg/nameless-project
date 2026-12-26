@@ -46,15 +46,17 @@
     // gable and flap to the front, a hem of its trim
     camp_ridge:{cell:32,plan(Q,o){const c=C(o),d=o.d,w=d.pick([5.5,6.5,7.5]);Q.box('t',[-w,w],[-6,6],[0,3],c,{keep:1});Q.roof('t','gable','v',7+w/2.5,c,{o:0,ov:0,lip:1});
       Q.box('tv',[-w-.1,w+.1],[5.4,6.1],[0,1],Tr(o),{thin:true,top:true});d.chance(.5);Q.dec('t.S','Flap',.5,d.chance(.5)?3:0,true);if(d.chance(.35))porch(Q,o,w-1,6,9,5);sideRopes(Q,w,-6,6);gear(Q,o,w+2,1)}},// (its door a flap, tied back or hanging: no wooden door on cloth; the old door's draw kept, so a seed's other choices hold)
-    // a bell tent: its round wall shoulder high, its cone over it with a valance of its trim, a pennant on its pole
-    camp_bell:{cell:32,plan(Q,o){const c=C(o),d=o.d,r=d.pick([6.5,7.5,8.5]),h=d.pick([5,6]);Q.round('t',[0,0],r,[0,h],c,{form:'cone',rise:r+1.5,mat:c,o:1});Q.round('tb',[0,0],r+.3,[h-1,h],Tr(o),null);
+    // a bell tent: its round wall a man high (the owner, 2026-12-26, of its door under half a man high: "check these as well whehther
+    // they are realistic enough to have doors or height like this"), its cone over it with a valance of its trim, a pennant on its pole
+    camp_bell:{cell:32,plan(Q,o){const c=C(o),d=o.d,r=d.pick([6.5,7.5,8.5]),h=d.pick([9,10]);Q.round('t',[0,0],r,[0,h],c,{form:'cone',rise:r+1.5,mat:c,o:1});Q.round('tb',[0,0],r+.3,[h-1,h],Tr(o),null);
       Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);if(d.chance(.7))pennant(Q,o,0,0,h+r+1);ropes(Q,[[r,-1,1,0],[-r,-1,-1,0],[0,-r,0,-1]],3.5,h);gear(Q,o,r+1.5,3)}},
     // a hide tepee: a tall cone of stitched hides, a band or two painted round it, its poles' tips out of its smoke hole, a bundle by its door
     camp_tepee:{cell:32,plan(Q,o){const h=H(o),d=o.d,r=d.pick([5.5,6.5,7]),rise=d.pick([15,18,20]);Q.round('t',[0,0],r,[0,1],h,{form:'cone',rise,mat:h,o:0,lip:0});Q.round('tb',[0,0],r+.1,[0,.8],Tr(o),null);
       if(d.chance(.5))Q.round('tb2',[0,0],r*.8,[rise*.22,rise*.22+.8],Tr(o),null);for(const [a,b,k] of [[-1.6,-1.1,0],[1.1,1.6,1],[-.25,.25,2]])Q.box('pl'+k,[a,b],k===2?[.6,1.1]:[-.5,0],[rise-1+(k===2?0:1),rise+2.5+k*.5],'timber',{top:true,fine:true,thin:true});Q.dec('t.S','Flap',.5,0);Q.dec('t.S','Flap',.5,4);// (its three poles' tips crossed out of its smoke hole)
       if(d.chance(.6))Q.box('bd',[r-1.5,r+1],[4,6.5],[0,2],'hide',{top:true});else gear(Q,o,-r-1,3)}},
-    // a yurt: its felt wall a man high banded in its trim, a low cone roped to the crown ring, its wooden door; a little store yurt by
-    // some
+    // a yurt: its felt wall a man high banded in its trim, a low cone roped to the crown ring, its wooden door (a real yurt's is a low
+    // framed door: the owner, 2026-12-26, "It's ok if it's have in realife"); a little store yurt against some, an annexe of it with
+    // no way in of its own (the owner: "small one may be an expansion from big one no need entrance")
     camp_yurt:{cell:32,plan(Q,o){const c=C(o),d=o.d,r=d.pick([7.5,8.5,9.5]);Q.round('t',[0,0],r,[0,8],c,{form:'cone',rise:5,mat:c,o:1});Q.round('tb',[0,0],r+.3,[6,7],Tr(o),null);Q.round('cr',[0,0],2,[13,14],'timber',{form:'lid',mat:'timber'});
       Q.dec('t.S','Door',.5,0);if(d.chance(.4))Q.round('ta',[-r-2,1],3.5,[0,5],c,{form:'cone',rise:2.5,mat:c,o:1});else gear(Q,o,r+1.5,3)}},
     // a pavilion: striped walls a man high and more, a hipped roof, a valance of its trim, a pennant over its middle, a porch on some
