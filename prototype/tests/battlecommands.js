@@ -169,7 +169,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   // and on (the default since 2026-11-01) they would go as one turned block: tests/keepform.js)
   const keep0=t.PREFS.keepform.v;t.PREFS.keepform.v=false;
   try{
-    Math.random=t.seeded(800);t.act('begin','soldier');G.quietEvents=true;t.W.lords=[];t.GUIDE.on=false;
+    Math.random=t.seeded(800);Kit.game(3528341331);/* (the number its world drew when these values were recorded: tests/kit.js Kit.game) */t.act('begin','soldier');G.quietEvents=true;t.W.lords=[];t.GUIDE.on=false;
     window.__commandMeasure=measure0;(0,eval)('measureField=()=>({top:40,bot:560})');
     for(const m of methods){original[m]=t.BattleControl.prototype[m];t.BattleControl.prototype[m]=function(...args){calls.push([m,this.id,args.map(a=>a&&a.unit?{unit:a.id}:a)]);return original[m].apply(this,args)}}
     const cases=['pick','select','boxes','control_groups','move','queue','attack','own_icon','orders','flags','formations','line_drag','deployment','empty','pointer_select','pointer_orders','pointer_line','touch','keyboard'];

@@ -323,7 +323,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];
  try{
-  Math.random=t.seeded(610);t.act('begin','soldier');G.quietEvents=true;t.W.lords=[];
+  Math.random=t.seeded(610);Kit.game(2922619581);/* (the number its world drew when these values were recorded: tests/kit.js Kit.game) */t.act('begin','soldier');G.quietEvents=true;t.W.lords=[];
  // (the snapshots hold your army's point on the map and the ground under it, fixed here: where a new game left you on the old hand-made map,
  // on the ground there, the road by Ashford's gate)
   P.x=584;P.y=680;t.WM.battleSite=()=>t.battleSiteOf({tx:36,ty:42,t:t.T_ROAD,c:'grass',name:'Road',kinds:[4,4,4,0,4,4,0,0,4],road:{ns:true}});t.GUIDE.on=false;t.BDEPLOY.on=false;t.BAUTO.on=false;t.AUTOSK.on=false;t.BLOOD.on=false;

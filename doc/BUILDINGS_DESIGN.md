@@ -291,7 +291,7 @@ So designs are made and judged in the 3D view; the 2D pictures come from the 3D 
 - **Landmarks at a size to stand beside** (`SIZE.types`): a windmill is 64 px for every people (was 32, its body a man and a
   half tall): a tower, post or smock mill for the Vale and the League, a banded stone tower for the Clans, a log tower for the
   Horde, a domed tower for the Court. The Court's spire is 64 px too. The League's granary is a grain loft on six stone piers
-  with a stair, a cargo door and a hoist. Windmills and the spire stand in no world yet (the wiki and the gallery only), and
+  with a stair, a cargo door and a hoist. The spire stands in no world yet (the wiki and the gallery only; windmills since §2.12), and
   only a capital's citadel (128 px) is placed, so the 64 px citadel is as it was.
 - **Shapes no longer shared**: every people has its own `watchtower` (the Vale a jettied timber watch room on a stone foot;
   the League a banded watch light with an open lookout; the Clans a squat stone tower with copper-capped merlons; the Horde
@@ -316,9 +316,37 @@ picture; in the 3D view they were not drawn at all. Now (`prototype/js/gfx/rotor
   building's seed, the 2D rotor's speed and start. It lays no shadow of its own.
 - Each people's materials are its plan's; the elves' sails are of their own wood.
 
-Left: no holding places a mill yet; a watermill's wheel stands beside its house, its axle short of the wall.
+Both done in §2.12: holdings place their mills, and the wheel hangs on the mill's wall.
 
 Tests: `tests/rotors3d.js`.
+
+### 2.12 Mills in the world (2026-12-26)
+
+The owner: "Ok" to "place windmills and watermills in the world (windmills at farm villages, watermills at river villages), and
+fix the watermill's wheel so it hangs on the mill's wall".
+
+- **Who has one:** every village and hamlet that farms, one mill each: a lot of the kind `mill` (`prototype/js/world/lots.js`
+  `MILL_LOT`, `Layout#mill`). Towns, cities and castles have none.
+- **Watermill:** where the centre's bank has a free 2-tile lot within 8 tiles of the centre with water all along one side (a
+  river, a lake or the sea; never a brook: no lot stands by one) and a door on ground a man can walk. The lot's yaw turns the
+  wheel's wall to the water (`MILL_LOT.wheel`: yaw 0 east, 2 south, 4 west, 6 north). Woods are cleared for it as for any lot,
+  but an open bank scores better than a wooded one, so the mill is seen.
+- **Windmill:** otherwise, on open ground 6 to 10 tiles from the farm; with no room there, past the houses' ring.
+- **Order:** once every holding's houses and works stand, before the tracks, each by its own seeded stream: no other building
+  moves for a mill, and a track runs round one as a loaded game lays it. It keeps off the holding's heart (the well and the
+  board stay). A lane is drawn to it. It blocks by its model's footing and is entered at its door, as any building.
+- **What it is not:** nobody's house, no trade's building, no estate; it changes no yield. A tap on it opens its holding.
+- **The wheel on its wall** (`engine/buildmodels.js` `millWheel`, `rotor`, `wheel` with `side`): the wheel stands side on at
+  the mill's east wall, at its cell's east edge, the race under it; its axle goes into the wall. Every people's watermill
+  (`build-karn.js`, `build-ashgor.js`, `build-sylvan.js`): the Clans' granite mill, the Horde's log hut, the Court's hall with a flume
+  along the wall onto the wheel.
+- The tests' world (seed 1): 24 mills, 14 watermills and 10 windmills; one track (Greywell's) bends round its windmill.
+- The elves' flume stands no further back than the hall (one out at the cell's edge cost the mill a tenth of its height).
+
+Left: a mill has no miller and no part in the farm's output; its rotor lays no moving shadow.
+
+Tests: `tests/mills.js` (who has one, where it stands, the wheel's side and wall for every people and yaw, footing and door in
+both views); `tests/buildmodels.js` hashes and `tests/worldprint.js` re-recorded.
 
 ## 3. The lots' dressing
 
@@ -359,5 +387,7 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
 - Built (2026-12-26): five more redesigns (§2.10): ruins in five forms at 64 px, the League's lighthouse, the Clans' houses in
   four outlines, 64 px windmills and spire, each people's own watchtower and the League's own work places.
 - Built (2026-12-26): mills turning in the 3D view (§2.11): sails and wheel as meshes of their own; `tests/rotors3d.js`.
+- Built (2026-12-26): mills in the world (§2.12): a mill lot at every farming village and hamlet, the watermill's wheel on its
+  wall; `tests/mills.js`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

@@ -315,9 +315,10 @@
       windmill(Q,o){const K=SY(o),dw=Q.home('windmill','work');Q.round('rf',[0,0],10,[0,2],ST,{form:'lid',mat:'moss'});
         spire(Q,o,'m',[0,0],7.5,[0,25],K.wall,12,{prof:'dome'},{dw});Q.dec('m.S','DoorElf',.5);for(const k of ['N','E','W']){Q.dec('m.'+k,'WinElf',.5,8);Q.dec('m.'+k,'WinElf',.5,16)}
         Q.box('hub',[-1.5,1.5],[6.5,9.5],[20.5,23.5],'bark',{top:true});PX.planKit.sails(Q,0,8,22,18);tint(Q,{timber:'bark'});Q.prop('sacks',[-12,4])},
-      // a watermill: a hall of pale living wood under a leaf roof, its wheel turning in the race before it, fed by a flume on posts
-      watermill(Q,o){const K=SY(o),dw=Q.home('watermill','work');pod(Q,o,{w:14,d:16,c:[-4,-3],z:11,ax:'v',R:9,tall:1.2,dw,door:.5});
-        Q.bed([-15,15],[8,13],'water');Q.millWheel('wh',8,7,5,5,K.wood,2);Q.box('fl',[4,13],[6.5,9.5],[11,12],'plank',{top:true,topMat:'water'});Q.box('fp',[11,13],[6.5,8],[0,11],'bark',{top:true})},
+      // a watermill: a hall of pale living wood under a leaf roof, its wheel turning on its east wall in the race along it, fed by a
+      // flume on a post (the flume no further back than the hall: one out at the cell's edge cost the mill a tenth of its height, the fit's)
+      watermill(Q,o){const K=SY(o),dw=Q.home('watermill','work');pod(Q,o,{w:14,d:16,c:[3,-3],z:11,ax:'v',R:9,tall:1.2,dw,door:.5});
+        Q.bed([11,16],[-15,15],'water');Q.millWheel('wh',12,-3,5,5,K.wood,2,true);Q.box('fl',[11.5,14.5],[-12,-5],[11,12],'plank',{top:true,topMat:'water'});Q.box('fp',[12,14],[-12,-10],[0,11],'bark',{top:true})},
       // a store hall (the Court's warehouse): long, pale living wood under a leaf roof, its wide arched doors, a loft with its hatch and
       // a hoist of bark, a crate on the rope
       warehouse(Q,o){const K=SY(o),dw=Q.home('warehouse','store');Q.box('w',[-11,11],[-8,8],[0,12],K.wall,{dw});Q.roof('w','leaf','u',8,o.roofMat,{o:1,ov:1,lip:1,sweep:1,curl:1,vmat:K.vmat,prof:'sweep',tall:1.25,needle:'b'});
