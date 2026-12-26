@@ -1265,17 +1265,39 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       ok(model===walls.mod(damaged(heavy))&&model.mat.alphaTest>0&&model.geo.attributes.position.array.every(Number.isFinite),'the damaged wall reuses a finite cutout mesh');
       const scar={at:[3,4,5],holes:1,day:t.G.day};
       const heap=t.DefenceArt.of(S,scar).pieces.filter(q=>q.part==='rubble').map(q=>q.mod.R.damage);
-      ok(heap.length===3&&heap.filter(b=>b.heap>=0).length===2&&heap.every(b=>b.repair===3)&&
-        [0,5,10,14].map(age=>D.repair({...scar,day:t.G.day-age})).join()==='3,2,1,0','only the breach edges rise over the low rubble and scaffold tiers disappear over the repair period');
-      const wood=t.Defences.styled('vale','wall','palisade'),b=new t.WallBreak3D(wood,1,0);b.heap=-1;
-      ok(b.faces([]).every(f=>f.mat==='timber')&&heap.some(m=>m.faces([]).some(f=>f.mat==='base')),'breaches use snapped timbers or broken masonry');
+      ok(heap.length===3&&heap.filter(b=>b.heap.torn).length===2&&heap.every(b=>b.repair===3)&&
+        [0,5,10,14].map(age=>D.repair({...scar,day:t.G.day-age})).join()==='3,2,1,0','the wall\'s torn ends stand at the breach\'s edges only and scaffold tiers disappear over the repair period');
+      // (the owner, 2026-12-26: "Check wall collapse models and update accordingly": every wall falls as what it is made of)
+      const own=[],MX=t.PX.MODEL_EXTRA,generic=['base','rim','soffit','shade','timber'],faces=['valeCoursed','valeRubble','valeField','leagueCoursed','leagueLaced','leagueBrick','karnBlock','karnStrapped','sylvanSmooth','sylvanSlab','sylvanInlaid','hewnwall','logwall','wattlewall','elfhewn','elfwattle','elfstakes','stakes'].filter(m=>MX.textures[m]||t.PX.modelTones(m)||t.DefenceArt.timber[m]);
+      for(const face of faces){
+        const b=new t.WallBreak3D(row,1,3,face),pal=new Set([b.tones,b.logs].flat().map(c=>c.join()));
+        b.heap={torn:4,open:3,join:8,lie:[1,1,3,3]};const F=b.faces([]);
+        const tint=f=>{const [r,g,l]=t.Portal3D.color(f,1,1),near=[...pal].some(c=>{const q=c.split(',').map(Number),k=(r+g+l)/(q[0]+q[1]+q[2]);return Math.abs(r-q[0]*k)<9&&Math.abs(g-q[1]*k)<9&&Math.abs(l-q[2]*k)<9});return near};
+        const loose=F.filter(f=>f.paint);
+        if(!F.length||F.some(f=>generic.includes(f.mat))||!F.every(f=>[...f.O,...f.eu,...f.ev].every(Number.isFinite))||!loose.every(tint))own.push(face)
+      }
+      ok(faces.length>12&&!own.length,'a breach is of the wall\'s own stone, brick or timber, whatever its face',own.join());
+      const mid=new t.WallBreak3D(row,1,0,'valeCoursed');mid.heap={torn:0,open:0,join:15,lie:[1,1,3,3]};
+      const rim=(b,x)=>b.faces([]).map(f=>f.O).filter(p=>Math.abs(p[0]-x)<1e-6).length;
+      ok(rim(mid,0)>0&&(mid.heap={...mid.heap,join:0},rim(mid,0)===0),'two fallen pieces meet edge to edge, a mound\'s outer edge kept inside the wall\'s face');mid.heap.join=15;
+      const high=t.WallBreak3D.prototype.stone;let top=0;
+      try{t.WallBreak3D.prototype.stone=()=>{};for(const f of mid.faces([]))for(const p of [f.O,f.O.map((v,i)=>v+f.eu[i]*f.w),f.O.map((v,i)=>v+f.ev[i]*f.h)])if(p.every(Number.isFinite))top=Math.max(top,p[2])}finally{t.WallBreak3D.prototype.stone=high}
+      ok(top>1&&top<8,'the middle of a breach lies low enough to walk over',top.toFixed(1));
+      // (the owner, 2026-12-26: "Make sure these supporting planks are facing inside not expose to outside, otherwise enemy can climb")
+      const planks=(b,inner)=>{const was=b.frame,got=[];b.frame=function(...a){const i=this.out.length;was.apply(this,a);got.push(...this.out.slice(i))};b.faces([]);delete b.frame;return got.length>0&&got.every(f=>inner(f.O))};
+      const hurt=new D(lay,scar,new Set(),new Set([4]));
+      ok(planks(hurt.straight({R:{}},row,4,0,[false,true,false,false]).R.damage,p=>p[1]<0),'a mended wall\'s scaffold stands on its court side, none on its outer face');
+      const shut=new D({...lay,inside:()=>false},scar,new Set(),new Set([4])).straight({R:{}},row,4,0,[false,true,false,false]).R.damage;
+      ok(shut.spans[0].back===0,'and none where no court lies behind the wall');
       const check=([sx,sy],k)=>{
         const d={sx,sy,c:4,k,x:sx>0?2:6,y:sy>0?2:6},i=t.MapPlan.cell(d,1,1,n);
         const damage=new D(lay,{},new Set(),new Set([i])),R=t.DefenceArt.aslant(row,d,'grass','stone','stone',null);
         const part=damage.corner(R,row,d),s=part.damage.spans[0],m=walls.mod(part,true);
         const valid=part.transient&&!R.damage&&s.nx*sx<0&&s.ny*sy<0&&part.damage.spans.length<d.c&&
           m.geo.attributes.position.array.every(Number.isFinite)&&!walls.mods.has(part);
-        m.geo.dispose();m.mat.map.dispose();m.mat.dispose();return valid
+        m.geo.dispose();m.mat.map.dispose();m.mat.dispose();
+        const mend=new D(lay,scar,new Set(),new Set([i])).corner(R,row,d).damage,line=(d.c-2)*t.TILE;
+        return valid&&planks(mend,p=>p[0]*sx+p[1]*sy>line+t.TILE)
       };
       ok([[1,1],[-1,1],[-1,-1],[1,-1]].every(check),'each diagonal keeps damage local to the hit and out of the permanent mesh cache');
       const fight={pic:{falls:[]},kind:'stone',z:22};

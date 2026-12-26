@@ -85,6 +85,20 @@ class Fixture3D extends PropBatch3D{
     for(let i=0;i<5;i++)this.face(i%2?0xff7c22:0xffa321,[c[i],c[(i+1)%5],[-.25,1,0]])
   }
   chip(){this.drum(0,0,0,.74,1,.45,[0xffffff,0xd7d7d7,0xbcbcbc],5)}
+  // A wall coming down: a block with its corners knocked off, a length of log (each lying at a tilt), a ball of dust.
+  block(){
+    const P=[[-1,-1,-.8],[.9,-1,-1],[1,-.9,.8],[-.9,-1,1],[-.8,.9,-1],[1,1,-.7],[.8,.8,1],[-1,1,.8]].map(([x,y,z])=>[.5*x-.2*y,.46*y+.22*x+.12*z,.4*z-.08*y]);
+    for(const [c,q] of [[0xffffff,[4,7,6,5]],[0xb4b4b4,[0,1,2,3]],[0xdedede,[3,2,6,7]],[0xc6c6c6,[1,0,4,5]],[0xd2d2d2,[2,1,5,6]],[0xbebebe,[0,3,7,4]]])this.face(c,q.map(i=>P[i]))
+  }
+  log(){
+    const ring=(x,y,r)=>Array.from({length:6},(_,i)=>[x+Math.sin(i*1.047)*r*.3,y+Math.sin(i*1.047)*r,Math.cos(i*1.047)*r]),A=ring(-.5,-.16,.13),B=ring(.5,.16,.12);
+    this.belt(A,B,[0xffffff,0xcfcfcf,0xb4b4b4]);this.face(0xffffff,B);this.face(0xffffff,A.reverse())
+  }
+  dust(){
+    const ring=(y,r)=>Array.from({length:8},(_,i)=>[Math.cos(i*.785)*r,y,Math.sin(i*.785)*r]),R=[[-.46,.2],[-.2,.44],[.16,.46],[.44,.22]].map(([y,r])=>ring(y,r));
+    for(let i=0;i<3;i++)this.belt(R[i],R[i+1],[0xffffff]);
+    this.face(0xffffff,R[3]);this.face(0xffffff,R[0].reverse())
+  }
   spark(){this.drum(0,0,0,.65,1,.49,[0xffffff])}
   // A mound of coals a unit across: lumps, dark to white hot at its heart (lit by itself; its instance's colour breathes).
   coals(){
@@ -166,7 +180,7 @@ class Fire3D extends PropInstances3D{
     if(kind==='flame')return {geo:FlameCards3D.geo(),mat:FlameCards3D.mat(this.V,this.U)};
     const model=new Fixture3D(),fx=kind==='smoke'||kind==='spark';
     if(fx)model.spark();else model[kind]();
-    const mat=kind==='smoke'?this.smoke:fx||kind==='glass'||kind==='coals'?this.glow:this.solid;
+    const mat=kind==='smoke'||kind==='dust'?this.smoke:fx||kind==='glass'||kind==='coals'?this.glow:this.solid;
     return {geo:model.geometry(),mat}
   }
   lamp(x,y,z,k,angle,lit,street=false){

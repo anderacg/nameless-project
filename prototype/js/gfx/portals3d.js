@@ -217,6 +217,7 @@ class Portal3D{
     }else for(const s of [-1,1])this.box(s*r-1,s*r+1,.45,1.1,0,curve[0][1],'timber')
   }
   static color(f,u,v){
+    if(f.paint)return f.paint(u,v);// (a broken wall's: walldamage3d.js)
     const palette=Portal3D.palette;
     const rgb=palette[f.mat];
     if(!rgb){
