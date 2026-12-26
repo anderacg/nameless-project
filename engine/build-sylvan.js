@@ -125,13 +125,15 @@
   /* its other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each theme,
      races, cultures?"; look.detail.kinds), fine pictures (their coarse rows the kit's half): a lancet of one tall light, a gold vein
      branching up it as a leaf's (WinElfL); twin lights side by side under round heads (WinElfT); a door under a pointed head, a
-     gold vine climbing its leaves (DoorElfV); a round-headed door, a crescent of moon glass set in it (DoorElfM) */
+     gold vine climbing its leaves (DoorElfV); a round-headed door, a crescent of moon glass set in it (DoorElfM). Each has lit glass
+     (the letter a: the 2D view's night lights it, gfx/nightlights.js nightGlass, as the windows it stands for; the owner, 2026-12-26:
+     "Check the new windows lit at night"): a pane at the vein's heart, one in each twin light, the vine's buds, a star by the moon */
   const MORE=(()=>{const rows=(w,h,f)=>Array.from({length:h},(_,r)=>Array.from({length:w},(_,c)=>f(c,r,Math.abs(c-(w-1)/2))).join('')),
       door=(head,leaf)=>rows(14,20,(c,r,x)=>{const t=r<8?(8-r)/8:0,hw=7.2*head(t);return x>hw?'.':x>hw-1.6||r<1?'σ':leaf(c,r,x)});
-    return{WinElfL:['....σσ....','...σΧχσ...','..σΧχχξσ..','.σΧχyyχξσ.','.σχχyyξξσ.','σΧχyχχyξξσ','σχyχχχχyξσ','σχχχyyχχξσ','σχχχyyξξξσ','σχχyχχyξξσ','σχyχχξξyξσ','σχχχyyξξξσ','σσσσσσσσσσ','.σσσσσσσσ.'],
-      WinElfT:['.σσσ..σσσ.','σΧχχσσχχξσ','σΧχχσσχξξσ','σχχχσσχχξσ','σχχaσσχξξσ','σχχχσσaχξσ','σχχχσσχχξσ','σχχξσσχξξσ','σχχξσσχξξσ','σχξξσσχχξσ','σχχξσσχξξσ','σχξξσσξξξσ','σσσσσσσσσσ','.σσσσσσσσ.'],
-      DoorElfV:door(t=>1-t**1.6,(c,r)=>c===6||c===7?(r%2?'y':'k'):r>3&&(r%6===1&&(c===4||c===5)||r%6===2&&c===4||r%6===4&&(c===8||c===9)||r%6===5&&c===9)?'y':c%2?'ε':'δ'),
-      DoorElfM:door(t=>Math.sqrt(1-t*t),(c,r)=>{const a=Math.hypot(c-6.5,r-8.5),b=Math.hypot(c-8.4,r-7.6);return a<4.1&&b>3.4?'j':r===15&&c===9?'k':c%2?'ε':'δ'})}})();
+    return{WinElfL:['....σσ....','...σΧχσ...','..σΧχχξσ..','.σΧχyyχξσ.','.σχχyyξξσ.','σΧχyχχyξξσ','σχyχχχχyξσ','σχχχyyχχξσ','σχχχaaξξξσ','σχχyaayξξσ','σχyχχξξyξσ','σχχχyyξξξσ','σσσσσσσσσσ','.σσσσσσσσ.'],
+      WinElfT:['.σσσ..σσσ.','σΧχχσσχχξσ','σΧχχσσχξξσ','σχχχσσχχξσ','σχaaσσaaξσ','σχaaσσaaξσ','σχχχσσχχξσ','σχχξσσχξξσ','σχχξσσχξξσ','σχξξσσχχξσ','σχχξσσχξξσ','σχξξσσξξξσ','σσσσσσσσσσ','.σσσσσσσσ.'],
+      DoorElfV:door(t=>1-t**1.6,(c,r)=>c===6||c===7?(r%6>3?'a':r%2?'y':'k'):r>3&&(r%6===1&&(c===4||c===5)||r%6===2&&c===4||r%6===4&&(c===8||c===9)||r%6===5&&c===9)?'y':c%2?'ε':'δ'),
+      DoorElfM:door(t=>Math.sqrt(1-t*t),(c,r)=>{const a=Math.hypot(c-6.5,r-8.5),b=Math.hypot(c-8.4,r-7.6);return a<4.1&&b>3.4?'j':(r===6||r===7)&&(c===8||c===9)?'a':r===15&&c===9?'k':c%2?'ε':'δ'})}})();
   PX.registerBuildStyle('sylvan',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'elf',

@@ -42,6 +42,12 @@ Kit.suite(({ok,info})=>{
        if(B.some(r=>[...r].length!==w(B)))bad.push(k+' ragged');
        if(F&&(F.length!==2*B.length||F.some(r=>[...r].length!==2*w(B))))bad.push(k+' fine not twice it')}}
    ok(n>=20&&!bad.length,n+' new windows and doors, each the size of the one it stands for, its fine picture twice it ('+bad.slice(0,4).join('; ')+')')}
+  // lit at night (the owner, 2026-12-26: "Check the new windows lit at night"): every window of a people's has lit glass (NIGHT_LIGHTS.glass:
+  // the letters the 2D view's night lights, gfx/nightlights.js nightGlass), coarse and fine, the new ones as the ones they stand for
+  {const bad=[],G=Object.keys(t.NIGHT_LIGHTS.glass),lit=rows=>rows.join('').split('').filter(ch=>G.includes(ch)).length;let n=0;
+   for(const c of CULT)for(const base in L[c].kinds){if(!/^Win/.test(base))continue;for(const k of [base,...L[c].kinds[base].filter(Boolean)]){n++;
+     if(!lit(E.decals[k]))bad.push(k+' dark');if(E.fine[k]&&lit(E.fine[k])<4)bad.push(k+' fine dark')}}
+   ok(n>=20&&!bad.length,n+' windows, old and new: each has glass the night lights ('+bad.join('; ')+')')}
 
   // roofs: a half hip never over a gable with a window in it; steps over stone alone; every face a flat one of numbers
   {const bad=[];const n={clip:0,gablet:0,step:0,faces:0};
