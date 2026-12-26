@@ -764,7 +764,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     const p=t.pierOf(town),lv=t.bldLv(town,'port'),boats=t.estateBoats(town,lv);
     port.begin([town],2);const d=port.decks[0];
     port.moored(boats[0],d.y);port.end();
-    ok(count('pier')===1&&count('rope')>=2&&d.len===10+6*lv&&
+    ok(count(t.isHarbour(town)?'quay':'pier')===1&&count('rope')>=2&&d.len===10+6*lv&&// (a city's or a town's is a stone quay: tests/harbours.js)
       port.stand(p.x+d.dx*8,p.y+d.dz*8,0,-3)===d.y&&port.stand(p.x-d.dz*9,p.y+d.dx*9,0,-3)===-3,
       'a real port has its own pier, attached moorings and a raised deck only over its planks');
     const models=[...port.groups.values()];

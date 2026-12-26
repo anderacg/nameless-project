@@ -30,6 +30,60 @@ class HarborModel3D extends TimberModel3D{
     for(let i=0;i<3;i++)this.box(len-5,-2.8+i*.95,3.84,2,.26,.47,gold);
     for(const x of [len-6,len-4])this.box(x,-3.25,3.84,.35,3.6,.44,oak)
   }
+  // A harbour's quay: a mole of dressed stone under coping slabs, bollards along its edges, cargo and a crane at its head.
+  quay(len,look){
+    const D=OUTPOST_ART.dress,S={...D.plain,...D[look]},A=S.stone,half=HARBOUR.half;
+    this.box(len/2,-6,0,len-.5,5.3,2*half-.5,S.mortar);
+    for(let j=0;j<4;j++){
+      const y=-6+j*1.33,n=Math.ceil(len/4.2),w=len/n,shift=(j%2)*.5;
+      const tone=i=>j?A[(i+2*j)%5]:0x55605a;
+      for(const side of [-1,1])for(let i=0;i<n+(shift?1:0);i++){
+        const a=Math.max(0,i-shift),b=Math.min(n,i+1-shift);
+        this.box((a+b)/2*w,y,side*(half-.14),(b-a)*w-.1,1.25,.3,tone(i+side+1))
+      }
+      for(let i=0;i<3;i++)this.box(len-.14,y,(i-1)*2*half/3,.3,1.25,2*half/3-.1,tone(i))
+    }
+    for(let i=0;i<len;i+=3.5){
+      const w=Math.min(3.5,len-i);
+      this.box(i+w/2,-.68,0,w-.08,.68,2*half+.5,i%7?S.cap:A[2])
+    }
+    for(const z of [.9-half,half-.9])for(let x=3;x<len-1;x+=6.5){
+      this.lathe(x,0,z,[[0,.62],[1.1,.48],[1.25,.8],[1.75,.7]],[this.iron,0x5a5458],6)
+    }
+    this.cargo(6.4,1.4);
+    this.crane(len-6,0)
+  }
+  // Barrels, crates and a sack waiting on the quay.
+  cargo(x,z){
+    const [dark,oak,gold,light]=this.wood;
+    for(const [dx,dz] of [[0,0],[1.9,.9]]){
+      this.lathe(x+dx,0,z+dz,[[0,.74],[.95,.92],[1.9,.74]],[oak,gold,dark,gold],8);
+      for(const y of [.35,1.4])this.lathe(x+dx,y,z+dz,[[0,.9],[.16,.9]],[this.iron],8)
+    }
+    this.box(x-.4,0,z-3.2,2.1,1.7,2.1,gold);
+    this.box(x-.4,1.7,z-3.2,2.2,.16,2.2,dark);
+    this.box(x+1.7,0,z-2.6,1.5,1.2,1.5,light);
+    this.lathe(x+3.9,0,z-.6,[[0,.85],[.8,1],[1.5,.5],[1.75,.2]],[0xb9a987,0xa39373,0xcbbb99],6)
+  }
+  // A harbour crane: a braced king post on a cross foot, its jib out past the quay's head, a crate on its rope, a capstan behind.
+  crane(x,z){
+    const [dark,oak,gold]=this.wood,rope=0xcdb67a,tip=[x+6.4,12.3,z];
+    this.box(x,0,z,4.4,.5,.85,dark);
+    this.box(x,0,z,.85,.5,4.4,dark);
+    this.lathe(x,.5,z,[[0,.62],[9.2,.5]],[oak,dark,gold,oak],6);
+    for(const [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]])this.beam([x+dx,.5,z+dz],[x,4.6,z],.42,dark);
+    this.beam([x-2.6,8.2,z],tip,.62,oak);
+    this.beam([x,5.4,z],[x+3.4,10.8,z],.45,dark);
+    this.lathe(x,9.7,z,[[0,.75],[.5,.75]],[this.iron],6);
+    this.beam(tip,[tip[0],5.3,z],.16,rope);
+    this.box(tip[0],3.6,z,1.7,1.5,1.7,gold);
+    this.box(tip[0],5.1,z,1.86,.2,.3,dark);
+    this.box(tip[0],5.1,z,.3,.2,1.86,dark);
+    this.beam([x-2.6,8.2,z],[x-2.3,1.7,z],.16,rope);
+    this.lathe(x-2.3,.5,z,[[0,.9],[1.1,.9],[1.3,.6]],[gold,oak,dark],8);
+    this.beam([x-3.8,1.25,z],[x-.8,1.25,z],.22,oak);
+    this.beam([x-2.3,1.25,z-1.5],[x-2.3,1.25,z+1.5],.22,oak)
+  }
   hull(big,moored){
     const [dark,oak,gold,light]=this.wood;
     const L=big?13:6.6,W=big?4.7:2.15,H=big?4.5:2;
@@ -143,6 +197,7 @@ class Harbor3D extends PropInstances3D{
     const [type,v,size,moored,color]=key.split(':');
     const m=type==='landing'||type==='raft'?new FerryModel3D(+v):new HarborModel3D(+v);
     if(type==='pier')m.pier(+size);
+    else if(type==='quay')m.quay(+size,moored);
     else if(type==='rope')m.cord(0x685039);
     else if(type==='hull')m.hull(+size,+moored);
     else if(type==='rig')m.rig(+size,+moored,new THREE.Color(color).getHex());
@@ -156,8 +211,10 @@ class Harbor3D extends PropInstances3D{
       if(!p||!lv)continue;
       const len=10+6*lv,a=Harbor3D.angles[p.dir],dx=Math.cos(a),dz=-Math.sin(a);
       const y=liftAt(p.x-2*dx,p.y-2*dz)+.28;
-      this.decks.push({x:p.x,z:p.y,y,dx,dz,len});
-      this.add('pier:'+Math.abs(t.seed%3)+':'+len,p.x,y,p.y,1,a);
+      // (a city's or a town's: a stone quay in its builders' stone, wider than a jetty; world/lots.js HARBOUR)
+      const quay=isHarbour(t),look=quay&&OUTPOST_ART.dress[holdingCulture(t)]?holdingCulture(t):'';
+      this.decks.push(quay?{x:p.x,z:p.y,y,dx,dz,len,half:HARBOUR.half+.25}:{x:p.x,z:p.y,y,dx,dz,len});
+      this.add((quay?'quay:':'pier:')+Math.abs(t.seed%3)+':'+len+(quay?':'+look:''),p.x,y,p.y,1,a);
       for(const o of estateBoats(t,lv))if(inSight(o.x,o.y))this.moored(o,y)
     }
   }

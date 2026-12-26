@@ -705,7 +705,7 @@ function estateBoats(t,lv){
   const wet=(x,y)=>x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE&&tAt(Math.floor(x/TILE),Math.floor(y/TILE))===T_WATER;// (on the map: not the sea past its edge)
   const span=v?null:[Math.min(pr.x,pr.x+sg*len),Math.max(pr.x,pr.x+sg*len)];
   // the cog first (it needs the most room), then the rowing boats; each its own seed (the holding's, by its place in line)
-  const kinds=lv>=3?[['cog',1],['row',0]]:lv>=2?[['row',0],['row',1]]:[['row',0]];
+  const kinds=lv>=(isHarbour(t)?HARBOUR.cog:3)?[['cog',1],['row',0]]:lv>=2?[['row',0],['row',1]]:[['row',0]];
   for(const [kind,i] of kinds){const seed=t.seed+i*7;let done=false;
     for(const k of kind==='cog'?['cog','row']:['row']){if(done)break;const big=k==='cog',sp=shipSprite({seed,big,col:big?col:null,moored:true}),n=sp.width,hh=sp.hull,bx=opaqueBox(sp);
       // the places to try: [side (north-south pier: 1 east of it, -1 west; else 1 in front, -1 behind), how far out along it]

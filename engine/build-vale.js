@@ -135,11 +135,13 @@
       const h=house(Q,{w:38,d:16,c:[-7,2],z:12,rise:8,dw,door:.45,doorKind:L.door2,wins:4,chim:false,roof:L.roof,back:'door'});chimney(Q,[-21,0],11,23);
       const g=house(Q,{n:'wg',w:14,d:22,c:[19,3],st:2,form:'front',rise:8,dw:dw2,door:.5,wins:2,chim:false,roof:L.roof});Q.dec('wg.S',L.plaque,.5,g.z+1,true);chimney(Q,[22,-5],18,31);
       yard(Q,o,-7,(.45-.5)*38,10,36);shed(Q,'sh',[-14,-19],14,9,9,o.roofMat);stack(Q,'gs',2,-20,3.5);Q.prop('cart',[-27,-12],1)},
-    // a watch tower: pale stone, square, under a tile pyramid; its blue door, the shield over it, banners on its sides, slits; a low
-    // walled yard before it, its way in at the front, a rack of spears and a barrel
-    tower(Q,o){const L=o.look,st=L.fort,dw=Q.home('tower','defence');Q.flag=true;
-      Q.square('tw',[0,-3],11,[0,22],st,L.flat?{form:'battlements'}:{form:'pyramid',rise:7,mat:o.roofMat,o:1},{dw});
-      Q.dec('tw.S',L.door,.5);Q.dec('tw.S',L.plaque,.5,12);Q.dec('tw.S','Slit',.5,18);for(const k of ['E','W']){Q.dec('tw.'+k,L.banner,.5,7);Q.dec('tw.'+k,'Slit',.5,17)}Q.dec('tw.N','Slit',.5,12);
+    // a watch tower (the owner, 2026-12-26: twice as tall, a base, a middle and a fighting top): pale stone, square: a broad foot with
+    // its blue door, the shaft with the shield, banners and slits up it, a string course, and a timber hoarding stood out round its
+    // head under a tile pyramid (stone battlements where roofs are flat); a low walled yard before it, a rack of spears and a barrel
+    tower(Q,o){const L=o.look,st=L.fort,dw=Q.home('tower','defence'),H=o.low?27:33;Q.flag=true;
+      Q.box('tf',[-6.5,6.5],[-9.5,3.5],[0,9],st,{dw,top:true});Q.box('tw',[-5.5,5.5],[-8.5,2.5],[9,H],st,{dw});Q.box('tc',[-6.2,6.2],[-9.2,3.2],[H-2,H],st,{dw,top:true});
+      Q.square('tt',[0,-3],14,[H,H+5],L.flat?st:L.wood,L.flat?{form:'battlements'}:{form:'pyramid',rise:9,mat:o.roofMat,o:1},{dw});for(const k of ['S','E','W','N'])Q.dec('tt.'+k,'Slit',.5,1);
+      Q.dec('tf.S',L.door,.5);Q.dec('tw.S',L.plaque,.5,3);Q.dec('tw.S','Slit',.5,12);Q.dec('tw.S','Slit',.5,19);for(const k of ['E','W']){Q.dec('tw.'+k,L.banner,.5,5);Q.dec('tw.'+k,'Slit',.5,17)}Q.dec('tw.N','Slit',.5,10);
       for(const [n,u,v] of [['ya',[-10,-3.5],[7,8.5]],['yb',[3.5,10],[7,8.5]],['yc',[-10,-7.5],[-7,8.5]],['yd',[7.5,10],[-7,8.5]]])Q.box(n,u,v,[0,4],st,{top:true});
       Q.box('rk',[-7,-5],[0,4],[0,7],'timber',{top:true,topMat:'iron'});Q.prop('barrel',[6,4],0,1.5)},
     // a smithy: an open-front oak shed (planks on a stone footing) under the roof, the forge glowing in it, a tall brick chimney at its
@@ -315,12 +317,15 @@
       awning(Q,'a0',2,13,4,9,'awningB',5);awning(Q,'a1',14,25,4,9,'awning',5);for(const [u,v] of [[6,12],[18,12]])Q.prop('bench',[u,v]);
       Q.box('yw',[4,28],[-17,-15.5],[0,4],'stone',{top:true});Q.box('yw2',[26.5,28],[-17,2],[0,4],'stone',{top:true});
       for(const [u,v] of [[8,-12],[12,-12],[16,-12],[20,-12],[10,-8],[14,-8],[18,-8],[23,-6]])Q.prop('barrel',[u,v],0,1.8);anchor(Q,'an',-24,21)},
-    // a lighthouse (the League's watch): a tall round tower of whitewash with a teal band, its gallery, the lantern lit under a teal
-    // cap; its teal door, small windows up it, a banner; rocks at its foot, a mooring post
-    tower(Q,o){const L=o.look,dw=Q.home('tower','defence'),z=20;Q.flag=true;
-      Q.round('tw',[0,-1],5,[0,z],'whitewash',null,{dw});Q.round('bd',[0,-1],5.3,[11,13],'leagueTeal',null,{dw});Q.round('gl',[0,-1],7,[z,z+1],L.fort,{form:'lid',mat:'plank'},{dw});
-      Q.round('ln',[0,-1],3.5,[z+1,z+5],'glass',{form:'cone',rise:4,mat:'leagueTeal',o:1},{dw});
-      Q.dec('tw.S',L.door,.5);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,6);Q.dec('tw.S','Slit',.5,15);Q.dec('tw.E',L.banner,.5,1);
+    // a lighthouse (the League's watch; the owner, 2026-12-26: twice as tall, a base, a middle and a top): a stone foot with its teal
+    // door, a tall round shaft of whitewash with two teal bands and small windows up it, a railed gallery on a stone course, and the
+    // lantern lit under a teal cap; a banner; rocks at its foot, a mooring post
+    tower(Q,o){const L=o.look,dw=Q.home('tower','defence'),z=o.low?29:35,c=[0,-1];Q.flag=true;
+      Q.round('tf',c,6.5,[0,9],L.fort,{form:'lid',mat:L.fort},{dw});Q.round('tw',c,5,[9,z],'whitewash',null,{dw});for(const b of [z-19,z-9])Q.round('bd'+b,c,5.3,[b,b+2],'leagueTeal',null,{dw});
+      Q.round('gc',c,6,[z-2,z],L.fort,{form:'lid',mat:L.fort},{dw});Q.round('gl',c,7.5,[z,z+1],L.fort,{form:'lid',mat:'plank'},{dw});Q.round('rl',c,7.3,[z+3,z+3.6],'timber',null);
+      for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;Q.round('rp'+i,[c[0]+Math.cos(a)*7.1,c[1]+Math.sin(a)*7.1],.4,[z+1,z+3],'timber',null,{n:4,fine:true})}
+      Q.round('ln',c,3.5,[z+1,z+6],'glass',{form:'cone',rise:5,mat:'leagueTeal',o:1},{dw});
+      Q.dec('tf.S',L.door,.5);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,9);Q.dec('tw.S','Slit',.5,4);Q.dec('tw.S','Slit',.5,20);Q.dec('tw.E',L.banner,.5,12);
       for(const [a,b,k] of [[-8,4,1.6],[7,5,1.8],[-6,8,1.2],[9,1,1.2]])Q.prop('boulder',[a,b],0,k);Q.box('mp',[4,6],[8,10],[0,4],'log',{top:true})}
   };
   // the League's castles: the Vale's, a lighthouse for a tower (the keep's front-left corner, the citadel's right palace tower)

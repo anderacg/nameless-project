@@ -26,9 +26,9 @@
   const vent=(Q,n,c,z0,z1,dw)=>Q.round(n,c,1.3,[z0,z1],'karnCopper',{form:'cone',rise:2,mat:'karnCopper',o:1},{dw});
   // a part's roof: slate (o.roofMat), or in the desert flat behind a parapet
   const kroof=(Q,on,form,axis,rise,x)=>{const M=km(Q.o);return M.flat?Q.roof(on,'flat',null,0,M.stone,{parapet:2,pmat:M.cap}):Q.roof(on,form,axis,rise,Q.o.roofMat,Object.assign({o:1,ov:1,lip:1},x))};
-  // a square tower of the stone (w wide, z high): flat behind merlons capped in copper, or under a slate hip (cap: its rise; flat in
-  // the desert)
-  const ktower=(Q,n,c,w,z,M,dw,cap)=>{Q.box(n,[c[0]-w/2,c[0]+w/2],[c[1]-w/2,c[1]+w/2],[0,z],M.stone,{dw});
+  // a square tower of the stone (w wide, z high, from z0: a head stood on a shaft): flat behind merlons capped in copper, or under a
+  // slate hip (cap: its rise; flat in the desert)
+  const ktower=(Q,n,c,w,z,M,dw,cap,z0=0)=>{Q.box(n,[c[0]-w/2,c[0]+w/2],[c[1]-w/2,c[1]+w/2],[z0,z],M.stone,{dw});
     if(cap&&!M.flat)Q.roof(n,'hip','u',cap,Q.o.roofMat,{o:1,lip:1});else Q.roof(n,'flat',null,0,M.stone,{parapet:2,merlons:true,pmat:M.cap})};
   // an iron band round a box's walls at the height z (a string course: the Clans' metalwork, tying the masonry)
   const band=(Q,n,u,v,z)=>Q.box(n,[u[0]-1,u[1]+1],[v[0]-1,v[1]+1],[z,z+1],'iron',{thin:true});
@@ -297,12 +297,15 @@
       // a rune shrine (the Clans' chapel): squat granite under a steep slate gable, its rune door, a gilded rune stone and braziers
       chapel(Q,o){const M=km(o),dw=Q.home('chapel','worship');khouse(Q,{n:'n',w:16,d:16,c:[0,-4],z:12,form:'front',rise:8,dw,door:.5,doorKind:'Rune',wins:0});
         runestone(Q,'rs',[-10,7],9,M);for(const s of [-1,1])brazier(Q,'br'+s,[s*5,7],M)},
-      // a watch tower built into a retaining wall: a terrace across the front behind merlons, steps up to it, the tower square and
-      // flat-topped, warm slits on every side
-      tower(Q,o){const M=km(o),dw=Q.home('tower','defence');Q.flag=true;
+      // a watch tower built into a retaining wall (the owner, 2026-12-26: twice as tall, a base, a middle and a fighting top): a
+      // terrace across the front behind merlons, the tower square on a dark foot, iron bands up its shaft, its head stood out a
+      // course behind copper-capped merlons, warm slits on every side
+      tower(Q,o){const M=km(o),dw=Q.home('tower','defence'),H=o.low?29:33;Q.flag=true;
         Q.box('tr',[-11,11],[-3,6],[0,10],M.stone,{dw,top:true});mer(Q,'tm',[-11,11],[4,6],10,M,true);Q.dec('tr.S','DoorKarn'+M.dec,.5,0);for(const a of [.15,.85])Q.dec('tr.S','SlitKarn'+M.dec,a,4);
-        for(const s of [-1,1])butt(Q,'trb'+s,[s*7,6],7,M,dw);ktower(Q,'tw',[0,-5],12,18,M,dw);band(Q,'twi',[-6,6],[-11,1],13);
-        for(const a of [.25,.75])Q.dec('tw.S','SlitKarn'+M.dec,a,13);for(const k of ['E','W','N'])Q.dec('tw.'+k,'SlitKarn'+M.dec,.5,12)},
+        for(const s of [-1,1])butt(Q,'trb'+s,[s*7,6],7,M,dw);Q.box('tb',[-7,7],[-12,2],[0,13],M.base,{dw,top:true});Q.box('tw',[-6,6],[-11,1],[13,H],M.stone,{dw});
+        ktower(Q,'tt',[0,-5],15,H+5,M,dw,0,H);for(const z of [H-13,H-5])band(Q,'twi'+z,[-6,6],[-11,1],z);
+        for(const a of [.25,.75])Q.dec('tw.S','SlitKarn'+M.dec,a,10);Q.dec('tw.S','SlitKarn'+M.dec,.5,2);for(const k of ['E','W','N'])Q.dec('tw.'+k,'SlitKarn'+M.dec,.5,8);
+        for(const k of ['S','E','W','N'])Q.dec('tt.'+k,'SlitKarn'+M.dec,.5,1)},
       smithy:forgeHall,
       // a stone byre: granite under a steep slate gable with high eaves, its hay in the loft, its doors; a winter pen walled in
       // stone at its side, a trough and hay in it

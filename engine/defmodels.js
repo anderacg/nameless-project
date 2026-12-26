@@ -181,22 +181,32 @@
   // (a breach's heap: lumps of the wall's own material, the tallest a third of the wall; [x0, x1, y0, y1, its share of that])
   const HEAP=[[1,6,2,7,1],[5,11,6,12,.6],[9,15,3,8,.8],[2,7,9,14,.5],[8,13,10,15,.9],[12,16,7,11,.35],[0,4,6,10,.3]];
   const debris=(c,box)=>{const h=Math.max(2,Math.round(c.z*.3)),n=HEAP.length;HEAP.forEach((q,i)=>box('db',q[0],q[1],q[2],q[3],0,Math.max(1,Math.round(h*HEAP[(i+2*c.v)%n][4]))))};
-  PX.DEFENCE={styles:{},towers,gates,roof,debris,body,cutPts,grow,pieces};
+  PX.DEFENCE={styles:{},skins:{},towers,gates,roof,debris,body,cutPts,grow,pieces};
   // (a walk's boards: a plank's colours (model.js), a top's texture of its own)
   PX.MODEL_EXTRA.materials.boards=PX.ramp?PX.ramp('#8f6c49'):['#ad8a5c','#8f6c49','#6c5040','#52403a'];
+  /* (the elves' timber (the owner, 2026-12-26: "their own pale timber wall with green caps and slim posts"): silver wood, each
+     kind a brown one's texture (model.js TEX). skins: a wall row's face (its picture's material; its mat still what it is to the
+     rules) that names one has every timber part of its models in that wood, its towers' and gates' too (prototype
+     gfx/defenceart.js DefenceArt.raw)) */
+  Object.assign(PX.MODEL_EXTRA.materials,{elflog:['#ece5d2','#d0c6aa','#a69b80','#6e6652'],elfstakes:['#ece5d2','#d0c6aa','#a69b80','#6e6652'],
+    elfplank:['#e2d9c0','#c4b998','#998e72','#66604c'],elfboards:['#dcd2b8','#bdb190','#93886c','#625c48']});
+  Object.assign(PX.MODEL_EXTRA.textures,{elflog:'log',elfstakes:'stakes',elfplank:'plank',elfboards:'boards'});
+  PX.DEFENCE.skins.elfstakes={log:'elflog',stakes:'elfstakes',logend:'elflog',plank:'elfplank',boards:'elfboards'};
   PX.registerDefenceStyle=(name,rows)=>{if(PX.DEFENCE.styles[name])throw new Error('the defences of '+name+' are registered already');PX.DEFENCE.styles[name]=rows;return rows};
   // ---- the cultures (the owner's sheet of the five cultures' holdings, 2026-12-05; the Horde's roofs steeper, 2026-12-07: a low
   // pyramid as wide as its tower read from above as a flat square)
   // (the parts of a wall's section by culture (doc/CASTLE_PARTS_DESIGN.md §5): the League's batter lower, Karn's tall as if cut
   // from the rock, none on the elves' or the Horde's; no machicolations on theirs either, a gallery the great walls' alone; a
-  // hillfort's bank, the elves' a hedge along its crest, not stakes)
+  // hillfort's bank, the elves' a hedge along its crest, not stakes; the elves' palisade of their silver wood, its points capped
+  // in green copper, its log towers roofed in it)
   const white={mat:'leagueStone',batter:[4,2]},pale={mat:'sylvanStone',crown:[3,6,5],thick:3,batter:null,mach:null},dark={crown:[11,4,5],batter:[8,3]},
     stakes={mat:'stakes',top:'boards',crownMat:'log',crown:[3,6,0,2],para:4,thick:3,kerb:2,rail:[2,3,4],slit:0,bind:[.3,.72],batter:null,mach:null,gallery:null};
   PX.registerDefenceStyle('vale',{});
   PX.registerDefenceStyle('league',{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']},
     gatetower:{look:'roofed',roof:['pyramid',11,'leagueTeal']},corner:{look:'roofed',up:4,roof:['pyramid',13,'leagueTeal']},mid:{look:'roofed',roof:['pyramid',6,'leagueTeal']}}});
   PX.registerDefenceStyle('karn',{wall:{stone:dark,great:dark},tower:{square:{look:'round'},great:{look:'round'},gatetower:{look:'round'},corner:{out:7,up:1},mid:{look:'round',out:3}}});
-  PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale,bank:{crownMat:'leaf',crown:[9,5,0],para:3}},tower:{square:{look:'spire',out:2,roof:['cone',15,'verdigris']},great:{look:'spire',out:5,up:12,roof:['cone',26,'verdigris'],lamp:'150,230,244'},
+  PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale,bank:{crownMat:'leaf',crown:[9,5,0],para:3},palisade:{face:'elfstakes',crownMat:'verdigris'}},
+    tower:{log:{roof:['pyramid',9,'verdigris']},hoard:{roof:['pyramid',11,'verdigris']},lookout:{roof:['pyramid',14,'verdigris']},square:{look:'spire',out:2,roof:['cone',15,'verdigris']},great:{look:'spire',out:5,up:12,roof:['cone',26,'verdigris'],lamp:'150,230,244'},
     gatetower:{look:'spire',out:3,roof:['cone',19,'verdigris'],mach:null},corner:{look:'spire',out:4,up:4,roof:['cone',22,'verdigris']},mid:{look:'spire',out:1,up:-2,roof:['cone',11,'verdigris']}},
     gate:{gatehouse:{mach:null},greatgate:{mach:null}}});
   PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',16]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',16]},

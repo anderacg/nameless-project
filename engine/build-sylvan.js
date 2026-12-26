@@ -271,12 +271,24 @@
         pod(Q,o,{w,d:dd,z,ax:'v',R,dw,lamp:false,curl:false,wins:[],portal:true,pins:true});for(const k of ['E','W']){Q.dec('h.'+k,'Banner',.5,3);for(const e of [.02,.5])pinnacle(Q,o,'bt'+k+e,[(k==='E'?1:-1)*(w/2+.6),-dd/2+e*dd],[0,z],3)}
         spire(Q,o,'bc',[0,dd/2-3],2.2,[z+R-7,z+R],K.wall,7,null,{dw});Q.dec('bc.S','WinElfS',.5,1);
         Q.lift=0;for(const s of [-1,1])lantern(Q,o,'l'+s,[s*8,dd/2+4],6)},
-      // a warden's lookout (the Court's tower): a slender round tower of pale stone on a mossed foot, a gallery on brackets round its
-      // top with its railing, an open lantern of slim columns over it under a copper spire
-      tower(Q,o){const K=SY(o),dw=Q.home('tower','defence'),H=16;Q.flag=true;Q.round('rf',[0,0],6,[0,2],ST,{form:'lid',mat:'moss'});
-        Q.round('t',[0,0],4.6,[0,H],ST,{form:'lid',mat:ST},{dw});Q.round('cr',[0,0],5.6,[H-2,H-1],ST,{form:'lid',mat:ST});Q.round('gl',[0,0],6.6,[H-1,H],ST,{form:'lid',mat:ST});Q.round('rl',[0,0],6.6,[H+2,H+3],ST,null);
+      // a warden's lookout (the Court's tower; the owner, 2026-12-26: twice as tall, a base, a middle and a top): a slender round tower
+      // of pale stone on a mossed foot, a broader base with its door, a ring course midway up the shaft, a gallery on brackets round
+      // its top with its railing, an open lantern of slim columns over it under a copper spire
+      tower(Q,o){const K=SY(o),dw=Q.home('tower','defence'),H=o.low?22:30;Q.flag=true;Q.round('rf',[0,0],7,[0,2],ST,{form:'lid',mat:'moss'});
+        Q.round('tb',[0,0],5.6,[0,9],ST,{form:'lid',mat:ST},{dw});Q.round('t',[0,0],4.6,[9,H],ST,{form:'lid',mat:ST},{dw});Q.round('mr',[0,0],5.1,[H-12,H-11],ST,{form:'lid',mat:ST});Q.round('cr',[0,0],5.6,[H-2,H-1],ST,{form:'lid',mat:ST});Q.round('gl',[0,0],6.6,[H-1,H],ST,{form:'lid',mat:ST});Q.round('rl',[0,0],6.6,[H+2,H+3],ST,null);
         for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,c=Math.cos(a),q=Math.sin(a);Q.round('bl'+i,[c*6.3,q*6.3],.5,[H,H+2],ST,null,{n:4,fine:true});if(i%2===0||i<4)Q.round('co'+i,[c*3.6,q*3.6],.7,[H,H+6],ST,null,{n:6,fine:true})}
-        spire(Q,o,'lk',[0,0],4.2,[H+6,H+7],ST,9,{o:1});Q.dec('t.S','DoorElf',.5);for(const k of ['E','W','N'])Q.dec('t.'+k,'WinElfS',.5,8);Q.box('st0',[-2.5,2.5],[4.5,7.5],[0,1],ST,{top:true})},
+        spire(Q,o,'lk',[0,0],4.2,[H+6,H+7],ST,9,{o:1});Q.dec('tb.S','DoorElf',.5);for(const k of ['E','W','N'])Q.dec('t.'+k,'WinElfS',.5,4);for(const z of [3,H-17])Q.dec('t.S','WinElfS',.5,z);Q.box('st0',[-2.5,2.5],[5.5,8.5],[0,1],ST,{top:true})},
+      // a warden's flet (the Court's watchtower; the owner, 2026-12-26: "their own pale timber ... with green caps and slim posts"): a
+      // round deck on four slim posts of silver wood, braced, a baluster rail round it, slim columns over it under a copper cap, a
+      // ladder up its front (the shared log platform is the Horde's)
+      watchtower(Q,o){const dw=Q.home('watchtower','defence'),W='elfwood',H=8;Q.flag=true;Q.round('wf',[0,0],6,[0,1],ST,{form:'lid',mat:'moss'});
+        for(const [a,b] of [[-3.5,-3.5],[3.5,-3.5],[-3.5,3.5],[3.5,3.5]])Q.round('wp'+a+b,[a,b],.8,[0,H],W,null,{n:6,fine:true,dw});
+        brace(Q,'xs',[-3.5,3.5,2],[3.5,3.5,H-1],W);brace(Q,'xn',[3.5,-3.5,2],[-3.5,-3.5,H-1],W);brace(Q,'xe',[3.5,3.5,2],[3.5,-3.5,H-1],W);brace(Q,'xw',[-3.5,-3.5,2],[-3.5,3.5,H-1],W);
+        Q.round('dk',[0,0],6.2,[H,H+1],W,{form:'lid',mat:W},{dw});Q.round('rl',[0,0],6.2,[H+3,H+3.6],W,null);
+        for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,c=Math.cos(a),q=Math.sin(a);Q.round('bl'+i,[c*5.8,q*5.8],.45,[H+1,H+3],W,null,{n:4,fine:true});if(i%2===0)Q.round('co'+i,[c*4.4,q*4.4],.6,[H+1,H+6],W,null,{n:6,fine:true})}
+        spire(Q,o,'cp',[0,0],5.4,[H+6,H+6.6],W,5,{o:1,mat:'verdigris'});Q.cut('ld',-1.5,6.4,0,Array.from({length:H},(_,i)=>i%2?'t.t':'ttt'),{t:W},{dv:2});
+        // (the way up: a wicket in the rail at the ladder's head; the owner, 2026-12-26: "make sure structure can bee climbed or access")
+        Q.box('wg',[-3,3],[5.3,6],[H+1,H+6],W,{dw});Q.dec('wg.S','Hatch',.5)},
       // a smithy: pale living wood under a leaf roof, its forge open to the front in a stone arch, a great chimney of fieldstone; a leaf
       // awning on bark posts over the anvil, coal and a quenching trough
       smithy(Q,o){const K=SY(o),dw=Q.home('smithy','work');

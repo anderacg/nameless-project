@@ -115,12 +115,13 @@ class Outpost extends Site{
   // (what stands in the way, world px: its plinth, and its tower beside it (its picture's sizes: outpostSprite, its tower's model
   //  tw px a side, the pole's foot tw + gap px in, 2 px up; tw from the builders' size table, so its footing never makes its picture:
   //  an outpost's watch near you began with its tower's model, 40-55 ms in a frame; the owner, 2026-12-18: "Go with all three"); in
-  //  the 3D view, which stands a stake fence either side behind its tower and, of stone, a shelter by it, those too. Its sizes:
-  //  OUTPOST.foot)
+  //  the 3D view, which stands a stake fence either side behind its tower, a guard hut by it and, while it stands whole, a gate
+  //  before it between two stretches of fence, those too. Its sizes: OUTPOST.foot)
   plinthBox(){const [x,y,w,h]=OUTPOST.foot.plinth;return{x:this.x+x,y:this.y+y,w,h}}
   towerBox(){if(this.lv<2)return null;const T=OUTPOST.foot.tower,tw=outpostCell(this),X=this.x-tw-T.gap;return{x:X+tw*(1-T.w)/2,y:this.y+T.base-tw*T.back,w:tw*T.w,h:tw*T.d}}
   yardBoxes(t=this.towerBox()){if(!t||footView()!==3)return [];const Y=OUTPOST.foot.yard,x=t.x+t.w/2,z=t.y+t.h/2,box=(o,u)=>({x:u-o.w/2,y:z+o.z-o.d/2,w:o.w,h:o.d});
-    return [box(Y.fence,x-Y.fence.x),box(Y.fence,x+Y.fence.x)].concat(this.lv>=Y.shelter.lv?[box(Y.shelter,x+Y.shelter.x)]:[])}
+    const G=Y.gate,span=(a,b)=>({x:x+a,y:z+G.z-G.d/2,w:b-a,h:G.d});// (its gate's two stretches of fence, a post at each one's end by the way in)
+    return [box(Y.fence,x-Y.fence.x),box(Y.fence,x+Y.fence.x)].concat(this.lv>=Y.shelter.lv?[box(Y.shelter,x+Y.shelter.x)]:[],this.broken?[]:[span(-G.half-G.west,-G.half+G.post),span(G.half-G.post,G.half+G.east)])}
   footing(){const f=[this.plinthBox()],t=this.towerBox();if(t)f.push(t,...this.yardBoxes(t));return f}
   footSig(out){out.push(this,this.known()?this.lv:null,this.broken)}// (its level and state, never its picture: as its footing)
   pick(at){if(this.pickable()&&!at.outpost?.(this))this.box(at.box,at.camp)}
@@ -326,7 +327,7 @@ const OutpostTower={
       for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=r*C+c;T.built[i]=0;T.kind[i]=TKIND.open;T.road[i]=0;T.lvl[i]=w.lv;T.lift[i]=z;
         if(c===c1&&!lad(0,c,r))face(i,i+1,0);if(r===r1&&!lad(1,c,r))face(i,i+C,1);if(c===c0&&!lad(2,c,r))face(i,i-1,2);if(r===r0&&!lad(3,c,r))face(i,i-C,3)}}},
   // (its top, world px over its foot: a share of its model's height)
-  top(s){return outpostCell(s)*OUTPOST.tower.top[s.towerLv]},
+  top(s,view=footView()){return outpostCell(s)*(view===3?OUTPOST.tower.top3:OUTPOST.tower.top)[s.towerLv]},
   // (the outpost a fight is for: one you attack (its guards your foes), or one you hold (its guards beside you, world/quests.js HoldQuest))
   of(e){return e&&(e.kind==='outpost'?e.ref:e.post)||null},
   // (a fight for it: up to perch[lv] of its archers, no leader, their own group's, before the groups are made)
@@ -380,10 +381,11 @@ function ladderSprite(h,lean,seed){const key=h+'|'+lean+'|'+(seed%5);let c=LADDE
 
 /* its picture: its flag (a stepped stone plinth, an iron pole with a gilt finial, a crossbar, two banners hung from it in its
    realm's colours with its device, a rope's tassel at an end; ragged, no one's) and, level 2 and 3, a watchtower or a stone tower
-   (buildmodels.js) beside it in its realm's builders' style; ax, ay: the pole's foot. One picture a look */
+   (buildmodels.js: watchtower, posttower, each a 32 cell its footing is measured from) beside it in its realm's builders' style;
+   ax, ay: the pole's foot. One picture a look */
 const OUTPOST_PICS=new Map();
 // (its tower's model's spec, level 2 and 3: its realm's builders'; and the model's side, px, from their size table)
-const outpostSpec=s=>({type:s.lv>=3?'tower':'watchtower',culture:s.realm&&s.realm!=='player'&&FAC_CULTURE[s.realm]||'vale',seed:s.seed%7+1});
+const outpostSpec=s=>({type:s.lv>=3?'posttower':'watchtower',culture:s.realm&&s.realm!=='player'&&FAC_CULTURE[s.realm]||'vale',seed:s.seed%7+1});
 function outpostCell(s){const S=typeof PX!=='undefined'&&PX.MODEL_SIZES&&PX.MODEL_SIZES.types[outpostSpec(s).type];return S?S.cell:outpostSprite(s).width-22}
 function outpostSprite(s){const f=s.realm,col=f||s.band?s.col():null,dev=f?facDev(f):s.band?'skull':null,key=(col||'-')+(dev||'')+s.lv+s.seed%3+(s.broken?'b':'');let c=OUTPOST_PICS.get(key);if(c)return c;
   const A=OUTPOST_ART,W=22,H=40,g=pgrid(W,H),p=(x,y,c)=>pset(g,x,y,c),St=A.stone,I=A.iron,G=PPAL.gold;

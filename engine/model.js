@@ -387,7 +387,7 @@
         return[m,cl(b+(j?1:0)+(k<.14?1:0)-(r===5&&k>.8?1:0))]}
       case 'plank':return[m,cl(b+(iu%T.plank===T.plank-1?1:0)+(h<.05?1:0)+wx)];
       case 'log':{const r=iv%T.log;if((u<1||u>=f.fw-1)&&r>0&&r<T.log-1)return[m,cl(b-1)];return[m,cl(b+(r===0?1:0)-(r===T.log-1?1:0))]}
-      case 'stakes':{const x=iu%3;return['log',cl(b+(x===2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
+      case 'stakes':{const x=iu%3;return[m==='stakes'?'log':m,cl(b+(x===2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
       default:return null}}
   // (a deck's flagstones: a stone top big enough to stand on, a shade under its merlons' tops)
   const STONY={ashlar:1,stone:1,darkstone:1,sandstone:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
@@ -440,7 +440,7 @@
       if(m==='ember')return h<.25?['flame',2]:['iron',h<.6?3:2];// (a fire's ash and embers: the game's flame stands over it)
       if(m==='crop')return iv%2?['soil',cl(b+1)]:[m,cl(b+(h<.2?1:0))];if(m==='logend')return['log',iu%3===2?2:H(iu,iv>>1,sd+7)<.25?1:0];
       if(m==='water')return[m,h<.08?0:1];
-      if(m==='boards'){const [x,r,k]=pieceAt(iu,iv,12,3,sd+13);return[m,cl(b-1+(r===2?2:x===0?1:0)+(k<.2&&r===1?1:0)+(f.ts|0))]}// (a walk's planks across, their seams and joints)
+      if((TEX[m]||m)==='boards'){const [x,r,k]=pieceAt(iu,iv,12,3,sd+13);return[m,cl(b-1+(r===2?2:x===0?1:0)+(k<.2&&r===1?1:0)+(f.ts|0))]}// (a walk's planks across, their seams and joints)
       return[m,cl(b-1+sp+(f.ts|0))]}
     // walls: the chimney's cap, the band of shade under the eaves, the footing, weathering at the foot, the frame, the wall's courses
     if(f.cap&&v>=f.hz-1)return[m,0];
@@ -471,7 +471,7 @@
       case 'net':return[m,cl(b+((iu+iv)%2?2:0))];
       case 'elfwood':return[m,cl(b+(iu%3===1&&H(iu,iv>>2,sd+8)<.75?1:0)+(h<.03?1:0)+wx)];// (W5: living wood, its grain running up it)
       case 'bark':return[m,cl(b+(iu%2&&H(iu,iv>>1,sd+8)<.7?1:0)-(h>.94&&b>0?1:0))];
-      case 'stakes':return['log',cl(b+(iu%2?1:0)-(v>=f.hz-1&&iu%2===0?1:0))];// a palisade's stakes, their points lit
+      case 'stakes':return[m==='stakes'?'log':m,cl(b+(iu%2?1:0)-(v>=f.hz-1&&iu%2===0?1:0))];// a palisade's stakes, their points lit
       default:return[m,cl(b+sp+wx)]}
   }
   /* decals: tiny pictures on a wall, rows top to bottom; '.' shows the wall. t frame (timber), l lintel (stone), p a step, d e door
