@@ -259,6 +259,50 @@ buildings or structure 3d models need redesign", then "Go" to the first five of 
 
 Tests: `tests/harbours.js`, `tests/outposts3d.js`; the models' hashes re-recorded (`tests/buildmodels.js`).
 
+### 2.10 Five more redesigns (2026-12-26)
+
+The owner: "Go for ruins, League citadel, dwarf houses, landmarks and shared shapes" (the review's items 6 to 10).
+
+The owner, the same day: "for 2d concept, please use 3d model and convert to 2d sprite later. Only focus and design on 3d".
+So designs are made and judged in the 3D view; the 2D pictures come from the 3D models later.
+
+- **Ruins** (`engine/buildmodels.js` `ruins`, `PX.RUIN_FORMS`; `world/sites.js` `RUIN_FORM`, `RUIN_FOOT`, `RUIN_YARD`,
+  `Ruins.clear`, `Ruins#form`): a named Old Watchfort was one broken arch two men tall. A ruin is now 64 px (was 32), a place a
+  band can stand in, in the form its name asks (`spec.form`):
+  - a fort: a round tower's stump three men tall in the corner of its broken curtain wall, the gate's arch in the front wall;
+  - a gate: its arch between two broken towers, the wall running off both ways and a return of it running back;
+  - a hall: roofless, its tall gable end, the stumps of its arcade, its door's arch;
+  - a temple: a stepped platform, a row of columns under what is left of their lintel, an altar;
+  - a barrow: a grassed mound (a cairn of rock in the desert), its portal of great stones, standing stones round it.
+  Moss and ivy grow on them everywhere but in the desert; a wall's low stumps show their rough core. A ruin is placed where the tiles under its picture (`RUIN_FOOT`) are
+  open ground with nothing built on them, a road at most along its front; its court's earth is a little worn and no tree
+  stands in its walls (`gfx/worldart.js`, `RUIN_YARD`). Its guardians come out and go back in at its entrance (`world/sites.js` `doorOutOf`), not
+  its centre, which now lies behind its walls; a band the walls keep from the entrance slips in after `RUIN.late` seconds. A stream keeps off it (`data/world.js` `STREAM_KEEP.box.ruins`). A tomb
+  keeps the old 32 px rule (`Tomb.clear`).
+- **The League citadel's tower** (`engine/build-vale.js` `lighthouse`, `swapTower`): it was a blank cylinder with one band. Now
+  a lighthouse: a foot of sea stone with a teal door, a whitewashed shaft with slits and two teal bands, a railed gallery and a
+  glass lantern under a teal cap. The citadel's other towers have teal caps. The 3D view no longer widens the lantern
+  (`gfx/buildings3d.js` `turrets`): the model is built at its own size.
+- **The Clans' everyday houses** (`engine/build-karn.js`): the forge, townhouse, smithy, cottage and granary shared nearly one
+  outline. Now four: the cottage a longhouse on one floor with a central stack and an outshot at one end; the townhouse tall
+  (as it was); the forge and smithy a square shop under a low roof beside a furnace stack with a copper flue and an open work
+  bay; the granary two round bins under slate cones on a podium, with a loading bridge. The walls stay at least a third of
+  each house's height at its door (`tests/buildmodels.js`), so the cottage and the shop are not squat.
+- **Landmarks at a size to stand beside** (`SIZE.types`): a windmill is 64 px for every people (was 32, its body a man and a
+  half tall): a tower, post or smock mill for the Vale and the League, a banded stone tower for the Clans, a log tower for the
+  Horde, a domed tower for the Court. The Court's spire is 64 px too. The League's granary is a grain loft on six stone piers
+  with a stair, a cargo door and a hoist. Windmills and the spire stand in no world yet (the wiki and the gallery only), and
+  only a capital's citadel (128 px) is placed, so the 64 px citadel is as it was.
+- **Shapes no longer shared**: every people has its own `watchtower` (the Vale a jettied timber watch room on a stone foot;
+  the League a banded watch light with an open lookout; the Clans a squat stone tower with copper-capped merlons; the Horde
+  the log platform; the Court its flet). The League has its own crane (a round treadwheel house), lumber shed and mine head
+  (the Clans, the Horde and the Court already had theirs). In the 3D view an outpost is still its own yard model in each
+  people's colours (`doc/OUTPOSTS_DESIGN.md`); the watchtower model is the 2D view's and the wiki's.
+
+Tests: `tests/buildmodels.js` (the five ruin forms, the lighthouse's parts, the Clans' outlines, 64 px windmills, each people's
+watchtower; hashes re-recorded), `tests/sites.js` (each ruin the form its name says, nothing under it), `tests/world3d.js`
+(a ruined gate's arch open).
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -295,5 +339,7 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
 - Built (2026-12-26): parts that combine (§2.8): three windows, three doors and other roof shapes a people; `tests/buildparts.js`.
 - Built (2026-12-26): five redesigns (§2.9): the orcs' seats of power, taller towers, the elves' timber fort, outposts as fenced
   posts, harbours.
+- Built (2026-12-26): five more redesigns (§2.10): ruins in five forms at 64 px, the League's lighthouse, the Clans' houses in
+  four outlines, 64 px windmills and spire, each people's own watchtower and the League's own work places.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

@@ -22,7 +22,7 @@ Kit.suite(({ok,info})=>{
  {const D=K.DECAL,fl=k=>((D[k]||[]).join('').match(/[oOfF]/g)||[]).length,ks=Object.keys(D).filter(k=>/^(Win|Slit|Rune|Gate|Door)Karn/.test(k)),hot=ks.filter(fl);
   ok(ks.length>=10&&!hot.length,'the Clans\' windows, slits, runes, doors and gate no fire in them ('+ks.length+' decals)'+(hot.length?': '+hot.join(', '):''));
   ok(fl('ForgeKarn')>0&&fl('ForgeKarn')<=8,'their forge\'s mouth a small fire at its foot ('+fl('ForgeKarn')+' px)');
-  const FIRE=new Set(['firepit','smithy','forge','townhouse','chapel','church','keep','village','citadel','stonehall','lairhole','yurt','chiefyurt','warcamp']),bad=[];let n=0;
+  const FIRE=new Set(['firepit','smithy','forge','townhouse','chapel','church','keep','village','citadel','stonehall','lairhole','yurt','chiefyurt','warcamp','watchtower']),bad=[];let n=0;// (watchtower: its beacon brazier, 2026-12-26)
   for(const type of Object.keys(PX.MODEL_SIZES.types))if(!FIRE.has(type)&&!/^camp_/.test(type))for(const seed of [1,2,3,5]){const m=PX.buildingModel({type,culture:'karn',seed,yaw:0,detail:2});n++;if(Hs.pix(cvs(m.cell,m.cell),m))bad.push(type+' '+seed)}
   ok(n>=40&&!bad.length,'their houses, halls and works none ('+n+' models)'+(bad.length?': '+bad.join(', '):''))}
  // ---- in the world (a smithy's, else the first lot with a fire, of 12 px or more)

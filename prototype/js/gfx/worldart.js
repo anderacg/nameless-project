@@ -71,6 +71,8 @@ function worldArtPlan(){
     tramples.push([cx,cy,SP.yard.r[0],SP.yard.r[1],SP.yard.amt]);blob(cx,cy,SP.yard.clear[0],SP.yard.clear[1]);
     for(const q of L){const qx=q.x,qy=q.y-8,n=Math.max(1,Math.round(Math.hypot(qx-cx,qy-cy)/SP.path.step));tramples.push([qx,qy,SP.place.r[0],SP.place.r[1],SP.place.amt]);blob(qx,qy,SP.place.clear[0],SP.place.clear[1]);
       for(let i=1;i<n;i++){const x=Math.round(cx+(qx-cx)*i/n),y=Math.round(cy+(qy-cy)*i/n);tramples.push([x,y,SP.path.r,SP.path.r,SP.path.amt]);blob(x,y,SP.path.r+1,SP.path.r+1)}}}
+  // (a ruin's ground (world/sites.js RUIN_FOOT; the owner, 2026-12-26): no tree in its walls, its court's earth a little worn)
+  if(typeof W!=='undefined')for(const s of W.sites||[])if(s.type==='ruins'){tramples.push([s.x,s.y-24,RUIN_YARD.r[0],RUIN_YARD.r[1],RUIN_YARD.amt]);blob(s.x,s.y-24,RUIN_YARD.clear[0],RUIN_YARD.clear[1])}
   for(const t of TOWNS){const sp=bldSpots(t);for(const k in sp){const p=sp[k];if(k==='lumber'||k==='mine')tramples.push([p.x,p.y+3,9,5,.4])}}
   const P={clear,wall,dep,tramples,mo};
   P.cover={desert:coverOf('desert'),swamp:coverOf('swamp'),frost:snowCover()};P.snow=P.cover.frost;

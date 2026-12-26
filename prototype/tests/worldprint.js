@@ -1427,7 +1427,19 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'9e82c696',W4:'9eca8ee9',W5:'f7452ad6',W6:'97368125',W7:'ffaf7e38',W8:'411ea1d0',B2:'d7e13085'};
+const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'9e82c696',W4:'9eca8ee9',W5:'0bacaa6d',W6:'d593e2d9',W7:'db494056',W8:'588b5dd5',B2:'f4226240'};
+// (W5, W6, W7, W8 and B2 re-recorded 2026-12-26, on purpose, the owner's "Go for ruins, League citadel, dwarf houses, landmarks and
+//  shared shapes" (doc/BUILDINGS_DESIGN.md 2.10). W1 to W4 held. Split by a run with the ruins' new placing off (world/sites.js,
+//  data/world.js and gfx/worldart.js as they were, every new model in), which gave W5 68a8898c and W6, W7, W8 and B2 all held:
+//  W5 (f7452ad6 to 0bacaa6d): the painted world. Two things: the yards painted under the new models that stand in holdings, on
+//   other footprints (68a8898c in the split run; the Clans' cottage and forge for sure, W5 moved with their plans, the League's
+//   granary, lumber shed, mine head and crane may add to it); and each ruin's worn ground and the trees cleared from inside its
+//   walls (RUIN_YARD), on its new spot.
+//  W6 (97368125 to d593e2d9): the drawn views. Ruins alone (it held in the split run): a ruin is 64 px in its name's form and stands
+//   on open ground with nothing built under it (Ruins.clear, RUIN_FOOT), so the ruins in these views moved and are drawn anew.
+//  W7 (ffaf7e38 to db494056), W8 (411ea1d0 to 588b5dd5), B2 (d7e13085 to f4226240): the save after three days, every party's place
+//   and the save after the second begin. Ruins alone (all three held in the split run): the ruins' new spots are in the save, and
+//   the bands that keep to them or pass them walk from other places.)
 // (W3, W5, W7 and B2 re-recorded 2026-12-26, on purpose, the owner's "Go" on five redesigns (doc/BUILDINGS_DESIGN.md 2.9: the orcs'
 //  seats, taller towers, the elves' fort wall and watchtower, outposts as fenced posts, harbours) and "Check tower and watch tower
 //  size make sure structure can bee climbed or access". Split by a run with the harbours off (HARBOUR.kinds empty), which gave W3

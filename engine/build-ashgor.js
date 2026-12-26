@@ -330,9 +330,11 @@
         Q.box('dk',[-8,8],[-7,7],[H,H+1],'plank',{top:true,thin:true,dw});Q.round('g',[0,-1],6.5,[H+1,H+13],o.look.silo,{form:'cone',rise:5,mat:o.roofMat,o:1},{dw});
         for(const z of [H+4,H+9])Q.round('rb'+z,[0,-1],6.8,[z,z+1],'rope',null,{dw});Q.dec('g.S','Hatch',.5,1);Q.cut('ld',-6.5,7,0,Array.from({length:H+1},(_,i)=>i%2?'t.t':'ttt'),{t:'timber'},{dv:2});
         Q.prop('sacks',[-10,9],0,1.4);Q.prop('barrel',[10,9],0,1.4);Q.prop('sacks',[2,1],0,1.2)},
-      // a windmill of the Horde: a square of logs under a hide pyramid, four sails of hide on a lattice, its door
-      windmill(Q,o){const dw=Q.home('windmill','work');Q.square('m',[0,0],10,[0,14],'log',{form:'pyramid',rise:5,mat:o.roofMat,o:1},{dw});Q.dec('m.S','DoorAsh',.5);for(const k of ['E','W','N'])Q.dec('m.'+k,'WinAsh',.5,8);
-        Q.box('hub',[-1,1],[5,8],[11,13],'timber',{top:true});sails(Q,0,6.5,12,12);Q.prop('sacks',[-8,3],0,1.5)},
+      // a windmill of the Horde (64 px, 2026-12-26): a tall square of logs under a hide pyramid, four sails of hide on a lattice,
+      // its door
+      windmill(Q,o){const dw=Q.home('windmill','work');Q.square('m',[0,0],15,[0,24],'log',{form:'pyramid',rise:8,mat:o.roofMat,o:1},{dw});Q.dec('m.S','DoorAsh',.5);
+        for(const k of ['E','W','N']){Q.dec('m.'+k,'WinAsh',.5,7);Q.dec('m.'+k,'WinAsh',.5,15)}
+        Q.box('hub',[-1.5,1.5],[7.5,10.5],[20,23],'timber',{top:true});sails(Q,0,9,21.5,17);Q.prop('sacks',[-13,5],0,1.5);Q.prop('sacks',[13,7],0,1.5)},
       // a watermill: a hut of logs under a wagon roof of hide, its wheel turning in the race before it
       watermill(Q,o){const dw=Q.home('watermill','work');Q.box('m',[-12,4],[-10,4],[0,11],'log',{dw});Q.roof('m','vault','u',5,o.roofMat,{o:1,ov:1,lip:2});Q.dec('m.S','DoorAsh',.3);Q.dec('m.E','DoorAsh',.5);Q.dec('m.W','WinAsh',.5,5);
         if(yd(o).band)Q.dec('m.S','BandAshW',.5,6);Q.bed([-15,15],[8,13],'water');Q.millWheel('wh',8,7,5,5,'plank',2);Q.prop('sacks',[-8,8],0,1.4)},

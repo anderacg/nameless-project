@@ -55,6 +55,14 @@ try{
  const hid=of('hideout')[0];go(hid);ok(G.mode==='site'&&!G.enc&&new RegExp(hid.name).test(panel()),'reaching a '+hid.name.toLowerCase()+' opens its page (no fight yet)');
  t.act('site-attack');ok(G.enc&&G.enc.kind==='camp'&&G.enc.list.includes('chief')&&new RegExp(hid.name).test(panel()),'Attack: it fights with a chieftain');
  strong();t.act('auto');ok(hid.cleared&&hid.back===G.day+10,'beating it clears the hideout for 10 days');t.act('cont');done();
+ // ruins (the owner, 2026-12-26: "Go for ruins"): each in the form its name asks, 64 px, on open ground with nothing built under it
+ {const R=of('ruins'),[x0,y0,w,h]=t.RUIN_FOOT,bad=[],forms={};
+  for(const r of R){forms[r.form]=(forms[r.form]||0)+1;if(!t.PX.RUIN_FORMS.includes(r.form)||(t.RUIN_FORM[r.name]&&t.RUIN_FORM[r.name]!==r.form)||t.siteSprite(r).width!==64){bad.push(r.name+' form');continue}
+    for(let j=y0;j<=y0+h;j++)for(let i=x0;i<x0+w;i++){const k=t.tAt(r.tx+i,r.ty+j);if(t.occAt(r.tx+i,r.ty+j)||(k!==t.T_OPEN&&(j<y0+h||k!==t.T_ROAD))){bad.push(r.name+' '+i+','+j);j=99;break}}}
+  ok(R.length>5&&Object.keys(forms).length>=4&&!bad.length,R.length+' ruins, each the ruin its name says ('+Object.entries(forms).map(([k,n])=>n+' '+k).join(', ')+'), 64 px, on open ground with nothing built or laid under them'+(bad.length?' (not: '+bad.slice(0,5).join('; ')+')':''))}
+ // (a ruin's own come out, and go back in, at its entrance: a spot clear of its walls and stones)
+ {const bad=of('ruins').filter(r=>{const d=t.doorOutOf(r),e=r.entry();return !d||e&&(d.x!==e.x||d.y!==e.y)||r.footing().some(q=>d.x>=q.x&&d.x<q.x+q.w&&d.y>=q.y&&d.y<q.y+q.h)});
+  ok(!bad.length,'every ruin\'s way out is its entrance, clear of its walls and stones ('+of('ruins').length+')'+(bad.length?': '+bad.map(r=>r.name).join(', '):''))}
  // ruins
  let fights=0,chests=0,lore=0;
  for(let k=0;k<40;k++){const r=of('ruins')[k%of('ruins').length];r.cleared=false;r.looted=false;delete r.stirs;delete r.guard;go(r);const gg=P.gold;t.act('site-search');

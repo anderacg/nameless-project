@@ -8,6 +8,7 @@
    marchMeetAt, chaseReach): come from behind it, you walk round to its front. With a band, the first of your men there opens it.
    A cave, a ruin, a camp, an outpost the same, at its own entrance (site; the owner, 2026-12-23: "Do the same for caves, ruins
    and camps"). Asked only: nothing of it is saved, the world's draws untouched (data/holdings.js LOT_DOOR) ---------- */
+const SITE_DOORS=new WeakMap();// (a site's entrance as last worked out: LotDoors.site)
 class LotDoors{
   // (a lot's sides, each the way it looks (a unit step), in the order its door is looked for: its front (l.yaw: lots.js lotDoor),
   // then its sides, then its back, as its lane's is: lots.js lotLanes)
@@ -53,16 +54,17 @@ class LotDoors{
      point, as the generator laid it before a cave's mouth, a camp's yard, a tomb's arch; an outpost's tower door), {x, y, nx, ny,
      own: at it}. At it where a man has room there (no footing within LOT_DOOR.room px of him, on land); else out from it as from
      a building's door (stand): its front first (south, as every site's picture looks), then its sides and its back from the
-     middle of that side of its footing. Kept on it with its picture, its place and the view. null: off (LOT_DOOR.on, sites), or
+     middle of that side of its footing. Kept for it with its picture, its place and the view (SITE_DOORS: beside it, not on
+     it: a site's own fields go into the save and to the painters' workers, and a picture cannot be sent to one). null: off (LOT_DOOR.on, sites), or
      no ground to stand on at any side of it (it is met as before, where your army reaches its picture) */
   static site(s){const D=LOT_DOOR;if(!D.on||!D.sites)return null;const sp=siteSprite(s),v=footView();
-    if(s._drS===sp&&s._drV===v&&s._drX===s.x&&s._drY===s.y)return s._dr;s._drS=sp;s._drV=v;s._drX=s.x;s._drY=s.y;
+    const c=SITE_DOORS.get(s);if(c&&c.sp===sp&&c.v===v&&c.x===s.x&&c.y===s.y)return c.at;const keep=at=>(SITE_DOORS.set(s,{sp,v,x:s.x,y:s.y,at}),at);
     const F=siteOf(s).bodyFooting(),p=s.door(),a=sitePicBox(s,sp),b={x0:Math.min(a[0],p.x),y0:Math.min(a[1],p.y),x1:Math.max(a[2],p.x),y1:Math.max(a[3],p.y)};
     for(const r of F){b.x0=Math.min(b.x0,r.x);b.y0=Math.min(b.y0,r.y);b.x1=Math.max(b.x1,r.x+r.w);b.y1=Math.max(b.y1,r.y+r.h)}
     const pad=2*D.out+D.room+1,R=marchFootings(b.x0-pad,b.y0-pad,b.x1+pad,b.y1+pad).concat(F);
-    if(!LotDoors.barred(p,[0,1],0,R)&&!LotDoors.barred(p,[1,0],0,R)&&LotDoors.land(p.x,p.y))return s._dr={x:p.x,y:p.y,nx:0,ny:1,own:true};
-    for(const w of [[0,1],[-1,0],[1,0],[0,-1]]){const q=LotDoors.stand(w[1]>0?p:LotDoors.side(F,w,b),w,b,R);if(q){q.own=false;return s._dr=q}}
-    return s._dr=null}
+    if(!LotDoors.barred(p,[0,1],0,R)&&!LotDoors.barred(p,[1,0],0,R)&&LotDoors.land(p.x,p.y))return keep({x:p.x,y:p.y,nx:0,ny:1,own:true});
+    for(const w of [[0,1],[-1,0],[1,0],[0,-1]]){const q=LotDoors.stand(w[1]>0?p:LotDoors.side(F,w,b),w,b,R);if(q){q.own=false;return keep(q)}}
+    return keep(null)}
   // (px from door d to the nearest of your men, his middle: your hero's own where he walks alone; your point where your army is
   // not marched man by man. man: where that one stands, as last asked, and whether he walks no further (rest: at his place, or
   // given it up, march.js MarchArmy steerUnits))

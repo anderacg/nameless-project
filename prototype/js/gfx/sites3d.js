@@ -263,21 +263,23 @@ class Site3D extends Portal3D{
         this.box(-b.w*.49,-b.w*.23,b.front-2,b.front+.1,b.top-.2,b.top+.5,cover)
       }
     }
-    const door=ruin?'a':this.parts.has('h')?'h':'f';
+    // A barrow's portal leads into its mound, so it is dark like a tomb's.
+    const tomb=ruin&&this.parts.has('bp'),open=ruin&&!tomb;
+    const door=tomb?'bp':ruin?'a':this.parts.has('h')?'h':'f';
     if(!shrine&&this.parts.has(door)){
       const b=this.bounds(door,true),{x,w,front:y,top:z,mat}=b;
       this.removed.add(door);
       if(door==='h')this.out.push(...this.parts.get(door).filter(f=>f.rf||f.gable));
-      this.entrance(b,ruin);
+      this.entrance(b,open);
       if(!ruin&&this.parts.has('pl')){
         const pl=this.bounds('pl'),a=pl.front-pl.d,r=pl.w/2;
         this.removed.add('pl');this.removed.add('st');
         this.box(-r,r,a,y,0,b.z,pl.mat);
         for(const s of [-1,1])this.box(s<0?-r:6,s<0?-6:r,y,pl.front,0,b.z,pl.mat)
       }
-      const n=ruin?6:3;
+      const n=open?6:3;
       for(let i=0;i<n;i++){
-        const l=x-w/2+i*w/n,h=ruin?1+Math.floor(hs(i,0,this.seed)*6):1;
+        const l=x-w/2+i*w/n,h=open?1+Math.floor(hs(i,0,this.seed)*6):1;
         if(door!=='h')this.box(l,l+w/n-.25,y-b.d+.2,y,z,z+h,i%3===0?cover:mat)
       }
       if(!ruin){

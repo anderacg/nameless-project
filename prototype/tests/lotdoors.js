@@ -90,5 +90,10 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
     D.sites=false;try{const q=t.marchMeetAt(s);ok(s.entry()===null&&Math.abs(q.x-s.x)<.01&&Math.abs(q.y-s.y)<.01,'LOT_DOOR.sites off: no entrance, walked to its point as before')}finally{D.sites=true}}
    {const c=(t.W.sites||[]).find(s=>s instanceof t.Encampment);if(c)ok(c.entry()===null,'a travellers\' camp has none: met at its ground\'s edge, its services on their badges');else info('no travellers\' camp in this world')}
   }finally{for(const [s,v] of seen)s.seen=v;L.going.d=null}}
+ // (a site's entrance is kept beside it, not on it: its fields go into the save and to the painters' workers, and a picture
+ // cannot be sent to one: the plan's next change failed after you had walked to any site, 2026-12-26)
+ {const L=(t.W.sites||[]).filter(s=>s.entry),n=L.filter(s=>s.entry()).length,own=L.filter(s=>Object.keys(s).some(k=>k.startsWith('_dr'))).length;let sent=true;
+  try{structuredClone(t.saveRecord().world.sites)}catch(e){sent=false}
+  ok(n>20&&!own&&sent,'with '+n+' sites\' entrances worked out, the save\'s sites can still be sent to a painter\'s worker (nothing kept on a site: '+own+')')}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

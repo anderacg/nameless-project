@@ -123,16 +123,14 @@ class Fort3D{
   static turrets(parts){
     const keep=parts.get('dj')?.find(f=>f.name==='dj.S'),K=WORLD3D.fort;
     if(!keep)return;
-    // Scale each turret together with its parapet or lantern, about its own centre.
-    for(const name of ['dt-1','dt1','lh']){
+    // Scale each turret together with its parapet, about its own centre.
+    // (The League's lighthouse is built at its own size: engine/build-vale.js lighthouse.)
+    for(const name of ['dt-1','dt1']){
       const body=parts.get(name)?.filter(f=>f.cls==='wall');
       if(!body?.length)continue;
-      const b=this.bounds(body.flatMap(f=>f.P)),lamp=name==='lh';
-      const k=lamp?K.lantern:Math.max(1,Math.min(K.maxWidth,keep.fw*K.turret/b.w));
-      for(const key of lamp?['lh','lhb','lhg','lhl']:[name]){
-        const list=parts.get(key);
-        if(list)parts.set(key,list.map(f=>({...f,P:f.P.map(([x,y,z])=>[b.x+(x-b.x)*k,b.y+(y-b.y)*k,z])})))
-      }
+      const b=this.bounds(body.flatMap(f=>f.P));
+      const k=Math.max(1,Math.min(K.maxWidth,keep.fw*K.turret/b.w));
+      parts.set(name,parts.get(name).map(f=>({...f,P:f.P.map(([x,y,z])=>[b.x+(x-b.x)*k,b.y+(y-b.y)*k,z])})))
     }
   }
   static pitch(list,slope){

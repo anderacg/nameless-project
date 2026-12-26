@@ -287,14 +287,17 @@
         Q.dec('h.S','Lamp',1-door,7);for(const z of [13,20]){for(const a of [.27,.73])Q.dec('h.S',z===20?'WinS':L.win,a,z);for(const k of ['E','W','N'])Q.dec('h.'+k,L.win,.5,z)}Q.dec('h.N',L.win,.5,3);balcony(Q,'bc',-w/2+1,w/2-1,dd/2,19,L.trim);return}
       house(Q,{w,d:dd,st:3,form:'hip',rise:7,dw,door,chim:false,wins:0,roof:L.roof});chimney(Q,[w/2-3,-dd/2+3],25,33);Q.dec('h.S','Arch',1-door,0);
       for(const z of [13,20]){for(const a of [.27,.73])Q.dec('h.S',L.win,a,z);for(const k of ['E','W','N'])Q.dec('h.'+k,L.win,.5,z)}Q.dec('h.N',L.win,.5,3);balcony(Q,'bc',-w/2+1,w/2-1,dd/2,12,L.trim)},
-    // a granary: a long warehouse of sea stone on its raised quay, its gable to the water, teal cargo doors, a pulley beam out of the
-    // gable with its rope and a crate, hatches down its sides, steps up to the quay
-    granary(Q,o){const L=o.look,dw=Q.home('granary','store'),w=18,dd=18,H=3,z=13;
-      Q.box('qy',[-w/2-3,w/2+3],[-dd/2-2,dd/2+3],[0,H],'stone',{dw,top:true});Q.lift=H;
-      Q.box('w',[-w/2,w/2],[-dd/2,dd/2],[0,z],L.fort,{dw});Q.roof('w','gable','v',9,o.roofMat,{o:1,ov:1});Q.dec('w.S','DoorCargoLeague',.5);Q.dec('w.S','Hatch',.5,z+1,true);
-      for(const k of ['E','W'])for(const a of [.25,.75])Q.dec('w.'+k,'Hatch',a,5);Q.dec('w.N','DoorCargoLeague',.5);
-      Q.beam('pb',[0,dd/2-1,z+4],[0,dd/2+3,z+4],'timber');Q.box('rp',[-.5,.5],[dd/2+2,dd/2+3],[z+1,z+4],'rope',{thin:true});Q.lift=0;
-      Q.box('cr',[-1.5,1.5],[dd/2+1,dd/2+4],[H+z-2,H+z+1],'plank',{top:true});Q.box('sp',[w/2-1,w/2+3],[dd/2+3,dd/2+5],[0,1.5],'stone',{top:true});Q.prop('crate',[-w/2-1,dd/2+1.5],0,1.4);Q.prop('barrel',[-w/2+2,dd/2+1.5],0,1.4)},
+    // a granary (the owner, 2026-12-26: it read as a cottage): the League's grain loft, stood clear of the damp and the rats on
+    // six piers of sea stone, a cask and a crate in the shade under it; whitewash on a timber frame, its teal cargo door up a stone
+    // stair, hatches down its sides, a hoist beam out of the gable with its rope and a bale
+    granary(Q,o){const L=o.look,dw=Q.home('granary','store'),H=5,z=9,u=[-9,9],v=[-9,4];
+      for(const a of [u[0]+1,-1,u[1]-3])for(const b of [v[0]+1,v[1]-3])Q.box('gp'+a+b,[a,a+2],[b,b+2],[0,H],L.fort,{dw,top:true});
+      Q.box('gf',[u[0]-1,u[1]+1],[v[0]-1,v[1]+1],[H,H+1],'timber',{dw,thin:true});Q.lift=H+1;
+      Q.box('w',u,v,[0,z],'whitewash',{dw,frame:'timber'});Q.roof('w','gable','v',6,o.roofMat,{o:1,ov:1});Q.dec('w.S','DoorCargoLeague',.5);Q.dec('w.S','Hatch',.5,z+1,true);
+      for(const k of ['E','W'])for(const a of [.25,.75])Q.dec('w.'+k,'Hatch',a,3);Q.dec('w.N','Hatch',.5,3);
+      Q.beam('pb',[0,v[1]-1,z+4],[0,v[1]+4,z+4],'timber');Q.box('rp',[-.5,.5],[v[1]+3,v[1]+4],[z+3,z+4],'rope',{thin:true});Q.box('cr',[-1.5,1.5],[v[1]+2,v[1]+5],[z,z+3],'canvas',{top:true});Q.lift=0;
+      for(let j=0;j<3;j++)Q.box('st'+j,[-3,3],[v[1]+1+2*j,v[1]+3+2*j],[0,H+1-2*j-(j?1:0)],L.fort,{top:true});
+      Q.prop('barrel',[-5,-3],0,1.4);Q.prop('crate',[4,-4],0,1.4);Q.prop('sacks',[-12,8],0,1.4)},
     // a workshop: the sail loft (two storeys of whitewash, its gable to the front, a hatch with a sail hung out of it) and the boat
     // shed beside it open on posts, a hull on its trestles, an anchor
     warehouse(Q,o){const L=o.look,dw=Q.home('warehouse','work');
@@ -328,14 +331,51 @@
       Q.dec('tf.S',L.door,.5);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,9);Q.dec('tw.S','Slit',.5,4);Q.dec('tw.S','Slit',.5,20);Q.dec('tw.E',L.banner,.5,12);
       for(const [a,b,k] of [[-8,4,1.6],[7,5,1.8],[-6,8,1.2],[9,1,1.2]])Q.prop('boulder',[a,b],0,k);Q.box('mp',[4,6],[8,10],[0,4],'log',{top:true})}
   };
-  // the League's castles: the Vale's, a lighthouse for a tower (the keep's front-left corner, the citadel's right palace tower)
-  const lighthouse=(Q,n,c,z)=>{Q.round(n,c,4.5,[0,z],'whitewash',null);Q.round(n+'b',c,4.8,[Math.round(z*.55),Math.round(z*.55)+2],'leagueTeal',null);
-    Q.round(n+'g',c,6,[z,z+1],'stone',{form:'lid',mat:'plank'});Q.round(n+'l',c,3,[z+1,z+5],'glass',{form:'cone',rise:4,mat:'leagueTeal',o:1})};
-  const swapTower=(Q,name,c,z)=>{if(!Q.parts.some(p=>p.name===name))return;Q.parts=Q.parts.filter(p=>p.name!==name);Q.decals=Q.decals.filter(d=>!d.wall.startsWith(name+'.'));lighthouse(Q,'lh',c,z)};
+  // the League's castles: the Vale's, a lighthouse for a tower (the keep's front-left corner, the citadel's right palace tower).
+  // The lighthouse (the owner, 2026-12-26: it was a blank cylinder with one teal band): a stone foot, a whitewashed shaft with two
+  // teal bands and slits up it, a railed gallery on a stone course, the lantern under a teal cap. k: its size (a capital's 2);
+  // door: its foot's door on that face (a keep's corner tower none: it is entered from its wall, and faces the country)
+  const lighthouse=(Q,n,c,z,k=1,door=null)=>{const L=Q.o.look,r=3*k+1.5,fz=Math.max(8,Math.round(z*.2)),h=z-fz;
+    Q.round(n+'f',c,r+1.5,[0,fz],L.fort,{form:'lid',mat:L.fort});Q.round(n,c,r,[fz,z],'whitewash',null);
+    for(const b of [.3,.68])Q.round(n+'b'+b*100,c,r+.3,[fz+Math.round(h*b),fz+Math.round(h*b)+2],'leagueTeal',null);
+    Q.round(n+'c',c,r+1,[z-2,z],L.fort,{form:'lid',mat:L.fort});Q.round(n+'g',c,r+2.5,[z,z+1],L.fort,{form:'lid',mat:'plank'});Q.round(n+'r',c,r+2.3,[z+3,z+3.6],'timber',null);
+    for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;Q.round(n+'p'+i,[c[0]+Math.cos(a)*(r+2.1),c[1]+Math.sin(a)*(r+2.1)],.4,[z+1,z+3],'timber',null,{n:4,fine:true})}
+    Q.round(n+'l',c,r-1.5,[z+1,z+2+3*k],'glass',{form:'cone',rise:3+2*k,mat:'leagueTeal',o:1});
+    if(door)Q.dec(n+'f.'+door,L.door,.5);for(const a of [.14,.5,.86])Q.dec(n+'.S','Slit',.5,Math.round(h*a)-3);for(const f of ['E','W'])Q.dec(n+'.'+f,'Slit',.5,Math.round(h*.5)-3)};
+  const swapTower=(Q,name,c,z,k,door)=>{if(!Q.parts.some(p=>p.name===name))return;Q.parts=Q.parts.filter(p=>p.name!==name);Q.decals=Q.decals.filter(d=>!d.wall.startsWith(name+'.'));lighthouse(Q,'lh',c,z,k,door)};
   // (the League's townhouse with the detail kit's plot or goods beside it, away from its door)
   const lth=LG.townhouse;LG.townhouse=(Q,o)=>{lth(Q,o);const D=new Detail(o);if(D.on&&!o.stilts&&!o.look.flat)beside(Q,D,sideOf(Q),7,-7,7)};
   LG.keep=(Q,o,base)=>{V.keep(Q,o,base);swapTower(Q,'tSW',[-25,24],22)};
-  LG.citadel=(Q,o,base)=>{V.citadel(Q,o,base);const k=o.capital?2:1;swapTower(Q,'pt1',[17*k,-17*k],Math.round(30*(o.capital?1.6:1)))};
+  // (its towers' and great tower's caps the League's teal, as its walls' towers are, over the palace's tiles)
+  LG.citadel=(Q,o,base)=>{V.citadel(Q,o,base);const k=o.capital?2:1;for(const p of Q.parts)if(p.roof&&/^(pt|dt|djr)/.test(p.name)&&['cone','pyramid'].includes(p.roof.form))p.roof=Object.assign({},p.roof,{mat:'leagueTeal'});
+    swapTower(Q,'pt1',[17*k,-17*k],Math.round(30*(o.capital?1.6:1)),k,'S');Q.dec('lhf.E',o.look.banner,.5,3)};
+
+  /* the work places and the watch (the owner, 2026-12-26: "Go for ... shared shapes"; the Clans, the Horde and the Court had their
+     own mine, lumber shed and crane, the League the Vale's; the watchtower of every people but the Court was the Horde's log
+     platform) */
+  // (a plan's materials swapped: {from: to}, its walls, tops and roofs)
+  const tint=(Q,map)=>{for(const p of Q.parts){if(map[p.wall])p.wall=map[p.wall];if(p.topMat&&map[p.topMat])p.topMat=map[p.topMat];if(p.k==='roof'&&map[p.mat])p.mat=map[p.mat]}};
+  // the Vale's watchtower: a foot of stone with its door, a timber-framed watch room jettied out over it on every side, shuttered,
+  // under a steep hip, a lantern by the door
+  V.watchtower=(Q,o)=>{const L=o.look,dw=Q.home('watchtower','defence');Q.flag=true;Q.box('wf',[-4,4],[-5,3],[0,9],L.stone,{dw});Q.dec('wf.S',L.door,.5);for(const k of ['E','W','N'])Q.dec('wf.'+k,'Slit',.5,3);
+    Q.box('wr',[-5.5,5.5],[-6.5,4.5],[9,15],o.wall,{dw,frame:'timber'});Q.roof('wr','hip','u',6,o.roofMat,{o:1,ov:1,lip:1});for(const k of ['S','E','W','N'])Q.dec('wr.'+k,L.win,.5,1);
+    Q.prop('lantern',[6,5],0,1.2);Q.prop('barrel',[-7,4],0,1.2)};
+  // the League's watchtower: a watch light, a foot of sea stone with its teal door, a whitewashed shaft banded in teal, an open
+  // lookout on posts under a teal cap
+  LG.watchtower=(Q,o)=>{const L=o.look,dw=Q.home('watchtower','defence');Q.flag=true;Q.box('wf',[-4.5,4.5],[-5.5,3.5],[0,5],L.fort,{dw,top:true});Q.box('ws',[-3.5,3.5],[-4.5,2.5],[0,13],'whitewash',{dw});
+    Q.box('wb',[-3.8,3.8],[-4.8,2.8],[9,10.5],'leagueTeal',{thin:true});Q.dec('ws.S',L.door,.5);for(const k of ['E','W','N'])Q.dec('ws.'+k,'Slit',.5,6);
+    Q.box('wd',[-5,5],[-6,4],[13,14],'plank',{top:true,thin:true,dw});for(const [a,b] of [[-4.5,-5.5],[3.5,-5.5],[-4.5,2.5],[3.5,2.5]])Q.box('wp'+a+b,[a,a+1],[b,b+1],[14,18],'timber',{top:true});
+    Q.box('wc',[-5,5],[-6,4],[18,19],'timber',{thin:true});Q.roof('wc','hip','u',4,'leagueTeal',{o:1,ov:0,lip:1});Q.prop('barrel',[7,4],0,1.2)};
+  // the League's crane: a harbour's treadwheel crane, its round whitewashed wheel house on a foot of sea stone under a teal cap,
+  // the jib out of it over the yard, a rope to its hook and a hanging bale, cut blocks and a crate below
+  LG.crane=(Q,o)=>{const L=o.look,d=o.d,dw=Q.home('crane','work'),c=[-4,-3];Q.round('hf',c,7.5,[0,2],L.fort,{form:'lid',mat:L.fort},{dw});
+    Q.round('hs',c,6.5,[0,10],'whitewash',{form:'cone',rise:5,mat:'leagueTeal',o:1},{dw});Q.dec('hs.S',L.door,.5);Q.dec('hs.E',L.win,.5,4);Q.dec('hs.W',L.win,.5,4);
+    Q.beam('jb',[-2,1,10],[9,8,16],'timber');Q.beam('st',[-1,2,6],[5,5.5,13],'timber');Q.box('rp',[8.5,9.5],[7.5,8.5],[11,16],'rope',{thin:true});
+    Q.box('hk',[8,10],[7,9],[9,11],'iron',{top:true});Q.box('ld',[7,11],[6,10],[5,9],'canvas',{top:true});
+    Q.prop('block',[1,9],1,1.6);Q.prop('crate',[-9,8],0,1.4);if(d.chance(.5))Q.prop('barrel',[-12,4],0,1.3)};
+  // the League's lumber shed and mine head: the Vale's in whitewash on sea stone, their doors the League's teal
+  LG.lumbershed=(Q,o,base)=>{base(Q,o);tint(Q,{plank:'whitewash'});for(const p of Q.parts)if(p.name==='bk')p.foot=o.look.fort;Q.box('tb',[-10.3,10.3],[-8.3,-5.7],[8,9.5],'leagueTeal',{thin:true})};
+  LG.minehead=(Q,o,base)=>{base(Q,o);tint(Q,{plank:'whitewash',stone:o.look.fort})};
 
   /* the League's clusters */
   // a row of League houses wall to wall along the street (+v) from u0 to u1, their fronts at v1: narrow, two or three storeys, low
@@ -420,7 +460,7 @@
       forest:{roof:'shingle',walls:['daub','daub','plank'],yard:'porch'},highland:{walls:['stone','stone','whitewash'],rise:.8,yard:'terrace',townhouse:{upper:'stone'}},
       coast:{walls:['whitewash'],rise:.8,yard:'nets'}},
     own:{types:{}},
-    types:table(V,TYPES,wrapT),clusters:table(VC,KINDS,wrapC),centres:{},
+    types:table(V,TYPES.concat('watchtower'),wrapT),clusters:table(VC,KINDS,wrapC),centres:{},
     textures:{valeBrick:'stone',leagueStone:'stone'},
     materials:{valeBlue:['#86a8f0','#4068c8','#2c4a98','#1e2e62'],valeBrick:['#d88068','#b04e3c','#803630','#52262a'],valeClay:['#f0b07a','#cc7c4c','#9a5638','#643a2c'],
       leagueTeal:['#86e6d6','#36b4a6','#22827c','#18504e'],leagueStone:['#fcf9f0','#e6e0d2','#bcb4a6','#827a70']},// (the League's white walls: defmodels.js)

@@ -480,7 +480,7 @@ const EDGE_PLACE={step:4,steep:6,margin:8,r:[16,20],cost:{lot:1000,outpost:400},
    tiles), a bandits' camp the generator put on one moved off it (holding.js campOffEdge, camp tiles at most); an outpost pays twice what a hill's
    edge costs it (outposts.js stand); a tent, a fire, a camp's
    pieces, a road encounter's scene keep gap px from the water as drawn (ground.js WorldGround.stream), a fire its pit's box, fire */
-const STREAM_KEEP={pad:6,gap:2,camp:8,fire:[7,5,7,4],box:{any:[17,26,17,8],camp:[8,20,23,8],goblins:[23,52,37,8],hideout:[23,52,37,8],travelers:[44,38,44,28],cave:[19,32,19,14],outpost:[32,30,10,10]}};
+const STREAM_KEEP={pad:6,gap:2,camp:8,fire:[7,5,7,4],box:{any:[17,26,17,8],camp:[8,20,23,8],goblins:[23,52,37,8],hideout:[23,52,37,8],travelers:[44,38,44,28],cave:[19,32,19,14],outpost:[32,30,10,10],ruins:[34,58,34,10]}};
 const DENSITY={
   classic:{bandits:30,camps:12,monsterStart:48,monsterCap:60,critterStart:96,critterCap:120,caravans:72,refugees:42,ships:30,
     sites:{cave:30,hideout:24,ruins:21,shrine:18,goblins:12,crypt:14},daily:{bandits:1,monsters:3,critters:3}},

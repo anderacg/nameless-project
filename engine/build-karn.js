@@ -105,12 +105,16 @@
     Q.marks.gate=[0,v1,0]}
 
   /* the Clans' plans */
-  // the forge hall: granite under a steep slate gable, its forge mouth glowing to the front, copper vent pipes through its roof, an
-  // ore bunker at its side, the hearth's glow before it, anvil, coal and a quench trough
-  function forgeHall(Q,o){const M=km(o),dw=Q.home('forge','work'),h=khouse(Q,{n:'f',w:18,d:14,c:[1,-2],z:11,rise:7,dw,door:.5,doorKind:'ForgeKarn'+M.dec,wins:0});
-    for(const [i,u] of [-4,6].entries())vent(Q,'vp'+i,[u,-5],h.z-2,h.z+(h.flat?7:h.rise),dw);
-    Q.box('ob',[-14,-8],[-2,5],[0,4],M.stone,{dw,top:true,topMat:'rock'});Q.box('ob2',[-13,-9],[-1,4],[4,5],'rock',{top:true});
-    Q.box('hb',[-7,-3],[6,8],[0,2],M.stone,{top:true,topMat:'ember'});Q.prop('anvil',[7,8]);Q.prop('coal',[11,8]);Q.prop('trough',[-12,8])}
+  // the forge hall (the owner, 2026-12-26: the Clans' houses shared one outline): a square granite shop, its walls tall under a
+  // low slate roof, its forge mouth glowing to the front, and the great square stack of its furnace rising at its end, banded in
+  // iron, a copper flue out of its weathered head; an open work bay on posts before the stack, the anvil under it; an ore bunker
+  // before the shop, the hearth's glow, coal and a quench trough
+  function forgeHall(Q,o){const M=km(o),dw=Q.home('forge','work'),h=khouse(Q,{n:'f',w:14,d:11,c:[-3,-2.5],z:12,rise:3,dw,door:.5,doorKind:'ForgeKarn'+M.dec,wins:0,butt:false});
+    Q.square('fs',[8,-3],8,[0,15],M.stone,{form:'pyramid',rise:2,mat:M.base,o:0},{dw});for(const z of [8,13])band(Q,'fsi'+z,[4,12],[-7,1],z);
+    Q.round('fl',[8,-3],1.5,[16,18],'karnCopper',{form:'lid',mat:'ember'},{dw});Q.dec('fs.S','SlitKarn'+M.dec,.5,10);Q.dec('fs.E','SlitKarn'+M.dec,.5,10);
+    Q.box('wb',[4,12],[1,7],[8,9],'timber',{thin:true});kroof(Q,'wb','shed','u',2,{ov:0});for(const u of [4.5,10.5])Q.box('wp'+u,[u,u+1.5],[5.5,7],[0,8],'timber',{top:true});
+    Q.box('ob',[-10,-6],[4,7],[0,3],M.stone,{dw,top:true,topMat:'rock'});
+    Q.box('hb',[-4,0],[5,7],[0,2],M.stone,{top:true,topMat:'ember'});Q.prop('anvil',[8,4]);Q.prop('coal',[1,8]);Q.prop('trough',[-4,9])}
   // a stone hall: squat and broad under a hip, buttresses at its corners, its rune door, two chimney vents (4 households); in three
   // looks, by its dice: this; a hall on a terrace held by a granite retaining wall, stone steps up to its rune door between braziers,
   // a square tower banded in iron at its corner under a slate hip; or a tall hall, its steep gable to the front over a great door, a
@@ -272,9 +276,12 @@
       // a market stall: its counter of granite, its posts of iron, its awning the market's colour
       stall(Q,o,base){base(Q,o);const M=km(o);for(const p of Q.parts){if(p.name==='ct')p.wall=M.stone;if(/^po/.test(p.name))p.wall='iron'}},
       // --- 32 px ---
-      // a cottage: a granite ground floor, a dark timber storey over it, a steep slate roof, chimney vents (2 households)
-      cottage(Q,o){const d=o.d,dw=Q.home('cottage','home',2),form=d.pick(['gable','gable','front']),door=d.pick([.3,.5,.7]),h=khouse(Q,{w:16,d:14,z:11,up:4,form,rise:7,dw,door,vents:form==='front'?[[4,-4]]:[[-4,-1],[4,-1]]});kdress(Q,o,h,door,{gable:form==='gable'});
-        const p=d.pick(['barrel','woodpile','crate','']);if(p)Q.prop(p,[(door>.5?-1:1)*5,9+h.ft],p==='woodpile'?0:1)},
+      // a cottage (the owner, 2026-12-26: the Clans' houses shared one outline): a longhouse of granite on one floor under a
+      // slate roof, one broad stack of stone through its ridge, a lean-to outshot at one end (2 households)
+      cottage(Q,o){const d=o.d,M=km(o),dw=Q.home('cottage','home',2),door=d.pick([.3,.5,.7]),s=door>.5?-1:1,h=khouse(Q,{w:16,d:14,c:[-s*2,-1],z:11,form:'gable',rise:5,dw,door});
+        Q.chim([-s*2,-1],h.z+2,h.z+(h.flat?6:h.rise+1),5,{mat:M.stone,name:'hc'});const a=h.u[s>0?1:0];
+        Q.box('os',s>0?[a,a+4]:[a-4,a],[h.v[0]+2,h.v[1]-1],[0,6],M.stone,{dw});kroof(Q,'os','shed','v',2,{ov:0,hi:s>0?'b0':'b1'});Q.dec('os.S','Hatch',.5,0);
+        kdress(Q,o,h,door,{gable:false,beside:false});const p=d.pick(['barrel','woodpile','crate','']);if(p)Q.prop(p,[s*6,9+h.ft],p==='woodpile'?0:1)},
       // a town house: granite below, a jettied timber storey over the street, its gable to it (3 households); in three looks, by its
       // dice: this; a tall granite tower-house on a raised cellar, its door up a stair of stone, an iron band between its storeys, a
       // steep slate hip, a brazier and barrels at the stair's foot; or a smith's house long along the street, its forge's mouth glowing
@@ -307,22 +314,30 @@
         for(const a of [.25,.75])Q.dec('tw.S','SlitKarn'+M.dec,a,10);Q.dec('tw.S','SlitKarn'+M.dec,.5,2);for(const k of ['E','W','N'])Q.dec('tw.'+k,'SlitKarn'+M.dec,.5,8);
         for(const k of ['S','E','W','N'])Q.dec('tt.'+k,'SlitKarn'+M.dec,.5,1)},
       smithy:forgeHall,
+      // a watch tower (the owner, 2026-12-26: it was the Horde's log platform): a squat square tower of the stone on a battered
+      // foot, banded in iron, its head behind copper-capped merlons, warm slits, a brazier by its door
+      watchtower(Q,o){const M=km(o),dw=Q.home('watchtower','defence');Q.flag=true;Q.box('wf',[-6,6],[-7,5],[0,4],M.base,{dw,top:true});
+        ktower(Q,'wt',[0,-1],9,16,M,dw,0);band(Q,'wi',[-4.5,4.5],[-5.5,3.5],10);Q.dec('wt.S','DoorKarn'+M.dec,.5,0);for(const k of ['E','W','N'])Q.dec('wt.'+k,'SlitKarn'+M.dec,.5,6);Q.dec('wt.S','SlitKarn'+M.dec,.5,11);
+        brazier(Q,'br',[7,6],M)},
       // a stone byre: granite under a steep slate gable with high eaves, its hay in the loft, its doors; a winter pen walled in
       // stone at its side, a trough and hay in it
       barn(Q,o){const M=km(o),g=o.big|0,dw=Q.home('barn','store'),h=khouse(Q,{n:'b',w:18+g,d:14+(g>>1),c:o.plain?[0,0]:[-4-g/2,-3],z:g?14:12,form:'front',rise:8,dw,door:.5,doorKind:'Barn',wins:0});
         if(!h.flat)Q.dec('b.S','HayKarn',.5,h.z+1,true);else Q.prop('hay',[-4,-6],0,1.5,h.z+h.ft);if(o.plain)return;
         for(const [n,u,v] of [['pN',[7,15],[-10,-8]],['pE',[13,15],[-10,9]],['pS0',[7,9],[7,9]],['pS1',[12,15],[7,9]]])Q.box(n,u,v,[0,5],M.stone,{top:true});Q.prop('trough',[10,-1],1);Q.prop('hay',[-12,8],0,1)},
-      // a granary: a low granite storehouse on a podium, its iron-banded door up on a raised, snow-safe loading bridge on piers (with
-      // the kit its roof a px lower before the look's rise: never steeper than it was, its walls a third of it)
-      granary(Q,o){const M=km(o),dw=Q.home('granary','store');Q.box('gp',[-12,12],[-12,5],[0,5],M.stone,{dw,top:true});
-        Q.lift=5;khouse(Q,{n:'g',w:20,d:14,c:[0,-4],z:10,form:'hip',rise:new Detail(o).on?5:6,dw,door:.5,wins:0,footing:false,butt:false});Q.lift=0;
-        for(const a of [-12,12])for(const b of [-12,5])butt(Q,'gb'+a+b,[a,b],7,M,dw);
-        Q.box('lb',[-3,3],[5,14],[4,5],'plank',{top:true,thin:true});for(const s of [-1,1]){Q.box('lp'+s,[s*3-1,s*3+1],[11,13],[0,4],M.stone,{top:true});Q.box('lr'+s,[s*3-.5,s*3+.5],[5,14],[5,7],'iron',{top:true,thin:true})}
-        Q.prop('sacks',[8,9],0,1.5);Q.prop('sacks',[-9,8],0,1.5)},
-      // a windmill: a round granite tower on its battered ring under a slate cap, its sails, an iron hub
-      windmill(Q,o){const M=km(o),dw=Q.home('windmill','work');Q.round('mb',[0,0],7,[0,3],M.stone,{form:'lid',mat:M.stone},{dw});
-        Q.round('m',[0,0],5.5,[0,14],M.stone,M.flat?{form:'lid',mat:M.stone}:{form:'cone',rise:7,mat:o.roofMat,o:1},{dw});Q.dec('m.S','DoorKarn'+M.dec,.5,3);for(const k of ['N','E','W'])Q.dec('m.'+k,'WinKarn'+M.dec,.5,8);
-        Q.box('hub',[-1,1],[4.5,7.5],[11,13],'iron',{top:true});sails(Q,0,6,12,12);Q.prop('sacks',[-8,2])},
+      // a granary (the owner, 2026-12-26: the Clans' houses shared one outline): two round bins of granite on a podium, the great one
+      // banded in iron under a slate cone, the lesser at its shoulder, the door up on a raised, snow-safe loading bridge on piers
+      granary(Q,o){const M=km(o),dw=Q.home('granary','store'),c=[-3,-4],c2=[8,-7],cap=(rise)=>M.flat?{form:'lid',mat:M.stone}:{form:'cone',rise,mat:o.roofMat,o:1};
+        Q.box('gp',[-13,13],[-13,5],[0,4],M.stone,{dw,top:true});for(const a of [-13,13])for(const b of [-13,5])butt(Q,'gb'+a+b,[a,b],6,M,dw);
+        Q.round('g',c,8,[4,15],M.stone,cap(6),{dw});for(const z of [8,12])Q.round('gi'+z,c,8.3,[z,z+1],'iron',null,{dw});Q.round('g2',c2,4.5,[4,11],M.stone,cap(4),{dw});
+        Q.dec('g.S','DoorKarn'+M.dec,.5,0);Q.dec('g.E','Hatch',.5,6);Q.dec('g.W','Hatch',.5,6);Q.dec('g2.S','Hatch',.5,2);
+        Q.box('lb',[-6,0],[4,14],[3,4],'plank',{top:true,thin:true});for(const s of [-1,1]){Q.box('lp'+s,[-3+s*3-1,-3+s*3+1],[11,13],[0,3],M.stone,{top:true});Q.box('lr'+s,[-3+s*3-.5,-3+s*3+.5],[5,14],[4,6],'iron',{top:true,thin:true})}
+        Q.prop('sacks',[8,9],0,1.5);Q.prop('sacks',[-11,8],0,1.5)},
+      // a windmill (64 px, 2026-12-26): a round granite tower four men tall on its battered ring, banded in iron, under a slate
+      // cap, its door up two steps, its sails, an iron hub
+      windmill(Q,o){const M=km(o),dw=Q.home('windmill','work');Q.round('mb',[0,0],10,[0,4],M.stone,{form:'lid',mat:M.stone},{dw});
+        Q.round('m',[0,0],8,[0,26],M.stone,M.flat?{form:'lid',mat:M.stone}:{form:'cone',rise:10,mat:o.roofMat,o:1},{dw});for(const z of [11,19])Q.round('mi'+z,[0,0],8.3,[z,z+1],'iron',null,{dw});
+        Q.dec('m.S','DoorKarn'+M.dec,.5,4);for(const k of ['N','E','W']){Q.dec('m.'+k,'WinKarn'+M.dec,.5,8);Q.dec('m.'+k,'WinKarn'+M.dec,.5,15)}
+        Q.box('st',[-3,3],[9.5,13],[0,2],M.stone,{top:true});Q.box('hub',[-1.5,1.5],[7,10],[22,25],'iron',{top:true});sails(Q,0,8.5,23.5,18);Q.prop('sacks',[-13,4],0,1.5);Q.prop('sacks',[13,6],0,1.5)},
       // a watermill: granite under slate beside its race, its wheel turning on an iron axle from the wall
       watermill(Q,o){const M=km(o),dw=Q.home('watermill','work');khouse(Q,{w:14,d:18,c:[-6,-2],z:11,rise:6,dw,door:.4,wins:1,vents:[[-9,-6]]});
         Q.bed([-15,15],[9,14],'water');Q.box('ax',[1,7],[3,5],[5,6],'iron',{top:true});Q.millWheel('wh',6,3,6,5,'plank',2);Q.prop('sacks',[8,-8],0,1.5)},

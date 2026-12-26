@@ -1439,13 +1439,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    ok(level(-.6,K.start.pitch)&&level(K.start.yaw,K.start.pitch)&&level(.6,K.tilt[1])&&level(0,K.pitch)&&level(Math.PI/2,K.tilt[0])&&level(Math.PI,K.start.pitch)&&level(-2.2,K.tilt[1]),'round hall keeps its radius, as round on the ground at every turn (east, south, west of it too), its ground anchor and its foot on the ground, high and low tilt, and north');
    {const [hx,hy]=t.modelOffset(hall),hq=32/hall.cell;ok(Math.abs(mesh.position.z+(hall.cell-hy)*hq/t.PX.MODEL_CAMERA.depth-(770+32))<1e-9&&Math.abs(mesh.position.x-(984+hx*hq))<1e-9,'its plan from its picture\'s bottom edge back, at its true depth (the picture lays it at '+t.PX.MODEL_CAMERA.depth+' of it)')}
    mesh.geometry.dispose();mesh.material.dispose();
-   {const view={tex:im=>new T3.CanvasTexture(im),veiled:m=>m},site=(type,seed)=>{
-      const m=t.PX.buildingModel({type,seed,env:'grass',detail:2}),mesh=t.modelMesh(view,m,0,0,m.cell,undefined,t.Site3D);
+   {const view={tex:im=>new T3.CanvasTexture(im),veiled:m=>m},site=(type,seed,form)=>{
+      const m=t.PX.buildingModel({type,seed,form,env:'grass',detail:2}),mesh=t.modelMesh(view,m,0,0,m.cell,undefined,t.Site3D);
       mesh.position.set(0,0,0);mesh.updateMatrixWorld(true);return mesh
     };
     const hit=(mesh,x,h,z=26,dir=-1)=>new T3.Raycaster(new T3.Vector3(x,h,z),new T3.Vector3(0,0,dir)).intersectObject(mesh)[0]?.point.z;
-    const arch=site('ruins',10),tomb=site('crypt',3),cave=site('cave',2);
-    ok(hit(arch,-8,10)===undefined&&hit(arch,-8,10,-40,1)===undefined&&hit(arch,1,10,0)<0,'a ruined arch open from either side, its jamb solid');
+    // (a ruined gate, 64 px since 2026-12-26: its arch in the middle, a tower either side)
+    const arch=site('ruins',10,'gate'),tomb=site('crypt',3),cave=site('cave',2);
+    ok(hit(arch,0,8,80)===undefined&&hit(arch,0,8,-80,1)===undefined&&hit(arch,12,8,80)>0,'a ruined gate\'s arch open from either side, its jamb solid');
     ok(hit(tomb,0,8)+3<hit(tomb,9,8)&&hit(cave,0,8)+3<hit(cave,9,8),'the tomb and cave mouths sit back inside their surrounds');
     for(const mesh of [arch,tomb,cave])t.dropMesh(mesh);
     for(const [i,env] of ['grass','desert','swamp','frost'].entries()){

@@ -71,7 +71,7 @@ Kit.suite(({ok,info})=>{
    if(px)bad.push(z.name+' '+l.k+' '+px+' px')}
   ok(n>20&&!bad.length,'the estates\' flat ground ('+n+') lays nothing under their buildings: no square of soil or logs, the model\'s yard is theirs'+(bad.length?': '+bad.slice(0,5).join('; '):''))}
  // ---- sites and camps: their models, their fires and flags
- {const want={cave:32,ruins:32,shrine:16,camp:32,hideout:64,travelers:32,goblins:64},bad=[],seen=new Set();// (a goblin camp drawn as a hideout, the Horde's: structures.js SITE_KIND; a warren in the hills its tunnel, 32)
+ {const want={cave:32,ruins:64,shrine:16,camp:32,hideout:64,travelers:32,goblins:64},bad=[],seen=new Set();// (a goblin camp drawn as a hideout, the Horde's: structures.js SITE_KIND; a warren in the hills its tunnel, 32)
   // (a bandit lair (the owner, 2026-11-06): a cave's mouth, or on open ground their dugout (2026-12-19, it was a minehead), 32, its banner painted on)
   // (an outpost not among them: its own picture, a flag post of 22 px with its tower beside it from level 2: world/outposts.js
   // outpostSprite, tests/outposts.js)
