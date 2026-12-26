@@ -374,6 +374,45 @@ Tests: `tests/castlelook.js`; `tests/buildmodels.js` hashes re-recorded.
 
 Left: no elven castle stands in today's world, so theirs is seen in the wiki only.
 
+### 2.14 Round walls, wall styles and wall textures (2026-12-26)
+
+The owner: "Re design wall styles a variations. Are threre a circle?", then "Also wall textures". There was no circle: a round
+ring was laid as eight sides. Judged in the 3D view.
+
+**True curves** (`TOWN_WALL.turn`, `MapPlan#curve`, `trace.js` `inCorners`). A ring's corner may turn in a quarter circle, 5 to 27
+half tiles deep.
+- Each corner is as deep as its buildings, gates and the land allow (`curveFits`). The elves and the Horde always curve theirs,
+  the League mostly, the Vale half the time, the Clans never: their corners stay cut.
+- The wall, its walk, parapets, course, rails and buttresses run round in one piece (`DefenceArt.arc`, the engine's `band` part). A
+  long curve has a tower of eight sides at its middle, the longest two (`MapPlan.mids`).
+- The lines a man may walk, the watch's rounds, the breaches and the water before it follow the curve (`MapPlan.turnOut`,
+  `turnOn`, `southAt`; `wallwatch.js`, `walldamage3d.js`).
+- A curve brought down in part is cut straight across, step by step round it, with no sliver left in the gap (`DefenceArt.arcStands`).
+
+**Styles** (`engine/defmodels.js` `PX.registerDefenceLooks`; `world/defences.js` `Defences.look`, `dress`). Each people has a list for
+each of these, and a holding takes one of each by a hash of its place, so they combine:
+
+| | Masonry | Timber | Merlons | Course | Buttresses | Towers |
+|---|---|---|---|---|---|---|
+| Vale | coursed, rubble, fieldstone | stakes, laid logs, hewn planks | capped, plain, saddle | corbels, arcade, two strings | stepped, sloped, round | square with round corners, drums, all square |
+| League | white courses, brick-laced, brick | stakes, hewn planks | swallowtail, capped | arcade, brackets | none, round, stepped | hipped roofs, cones at the corners, cones |
+| Karn | drafted blocks, iron-strapped | stakes, laid logs | saddle, stepped, capped | brackets, two strings | sloped, stepped | drums, square |
+| Sylvan | smooth ashlar, tall slabs, copper inlay | pale stakes, planks, wattle | pointed, saddle | arcade, brackets | round, none | spires, square with copper roofs |
+| Ashgor | | logs, wattle, hewn planks | pointed | | | on legs at the corners, of logs |
+
+It is only a look: height, parapet, thickness and strength stay the row's, so no fight changes; for the same reason no style gives a tower a roof or takes
+it (archers stand on an open top, and shoot through slits in a roofed tower). A tower takes its wall's stone.
+
+**Textures** (`engine/model.js` `MASONRY`). Each repeats every 16 px, a tile of wall, so its courses run on from tile to tile. A
+stone is never as dark as the joints round it: the old patterns broke that, and whole patches of a wall lost their courses beside a
+crisp tower. In the 3D view walls now have the buildings' joint relief and light (rain, snow, sky), and wear laid over the whole
+ring by its place in the world, not tile by tile: lighter and darker patches, the rain's runs, damp from the ground up
+(`BUILD3D.lit.wear`).
+
+New parts in the engine: `taper` (a block whose top is another shape than its foot) and `band` (a wall round a curve).
+
+Tests: `tests/castlelook.js`.
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).

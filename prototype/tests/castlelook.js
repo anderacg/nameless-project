@@ -30,6 +30,37 @@ Kit.suite(({ok,info})=>{const t=T,PX=t.PX,DA=t.DefenceArt,D=t.DEFENCES,A=t.SETTL
   {const z=t.TOWNS.find(q=>q.kind==='castle'&&t.wallOf(q)>1&&t.TownWall.of(q)),was=DA.relief;let k=0;DA.relief=(...a)=>{k++;return was(...a)};
    const n=v=>{t.WORLD3D.on=v;k=0;const L=DA.of(...t.TownWall.specs(z,t.TownWall.of(z))[0]).pieces.length;return[k,L]};
    try{const flat=n(false),deep=n(true);ok(deep[0]>0&&flat[0]===0&&deep[1]>0&&flat[1]>0,z.name+'\'s ring: '+deep[0]+' wall pieces shaped in the 3D view, '+flat[0]+' in the 2D one')}finally{DA.relief=was;t.WORLD3D.on=on}}
+  /* ---- a holding's own style (the owner, 2026-12-26: "Re design wall styles a variations", "Also wall textures"): one of each of its
+     people's lists by its place, over its rows, the same each time; its look only */
+  {const L=PX.DEFENCE.looks,look=(c,x,y)=>t.Defences.look(c,{tx:x,ty:y}),N=[];for(let i=0;i<400;i++)N.push([i*7%193,i*13%211]);
+   for(const c of ['vale','league','karn','ashgor','sylvan']){const got=N.map(([x,y])=>look(c,x,y)),q=L[c],miss=[];
+    for(const m of ['stone','timber'])for(const k of ['face','merlon','course','butt'])for(const v of q[m][k]||[])if(!got.some(g=>(g[m][k]||null)===v))miss.push(m+' '+k+' '+v);
+    const n=new Set(got.map(g=>JSON.stringify(g))).size,faces=['stone','timber'].flatMap(m=>q[m].face||[]).filter(Boolean);
+    ok(!miss.length&&n>=3,c+': every kind of its list on some holding, '+n+' ways together'+(miss.length?' (never: '+miss.join(', ')+')':''));
+    ok(faces.every(f=>PX.MODEL_MAT.includes(f)&&PX.MASONRY[PX.MODEL_EXTRA.textures[f]])&&(q.timber.face||[]).filter(Boolean).every(f=>DA.wooden(f))&&(q.stone.face||[]).filter(Boolean).every(f=>!DA.wooden(f)),c+': its faces drawn, timber as timber and stone as stone ('+faces.join(', ')+')')}
+   {const flip=[];for(const c in L)for(const T of L[c].towers||[])for(const k in T||{}){const r=t.Defences.styled(c,'tower',k),n={...r,...T[k]};if(!!r.roof!==!!n.roof||r.out!==n.out||!PX.DEFENCE.towers[n.look])flip.push(c+' '+k)}
+    ok(!flip.length,'no style gives a tower a roof or takes it, or sets it further out (where its archers stand)'+(flip.length?'; not: '+flip.join(', '):''))}
+   ok(JSON.stringify(look('vale',12,30))===JSON.stringify(look('vale',12,30))&&t.Defences.look('vale',null)===null,'the same place, the same style; a wall of no holding plain');
+   const bad=[],set=new Set(),same=['z','over','para','thick','mat','up'];for(const z of t.TOWNS.filter(z=>t.wallOf(z)>0)){const d=t.MapPlan.of(z).def,lk=d.look,b=d.wallRow({k:'wall'});d.look=null;const a=d.wallRow({k:'wall'});d.look=lk;set.add(d.cul+JSON.stringify(d.look));if(same.some(k=>a[k]!==b[k]))bad.push(z.name)}
+   ok(!bad.length&&set.size>=8,'its look only, never its height, parapet or strength; '+set.size+' styles on the map'+(bad.length?' (not: '+bad.join(', ')+')':''))}
+  // ---- no stone of its masonry as dark as the joints round it
+  {const M=PX.MASONRY,dark=['coursed','smooth','rubble','brick'].filter(k=>{let n=0;for(let y=4;y<60;y++)for(let x=0;x<16;x++)n+=M[k]('stone',x,y,1,7,.5)[1]>=2;return n<56*16*.12||n>56*16*.65});
+   ok(!dark.length,Object.keys(M).length+' kinds of masonry; the joints of the plain ones show'+(dark.length?' (not: '+dark.join(', ')+')':''))}
+  /* ---- a corner that turns in a true curve ("Are threre a circle?"): between its two walls its band is as deep all along, its walk open
+     from end to end, no building in it, and a long one has towers along it */
+  {const MP=t.MapPlan,arcs=[],bad=[];for(const z of t.TOWNS.filter(z=>t.wallOf(z)>0)){const p=MP.of(z);for(const d of p.diags.filter(d=>d.arc)){arcs.push(z.name+' '+d.c);const c=d.c*T0,r=c+T0;
+     for(let i=1;i<24;i++){const a=Math.PI/2*i/24,at=q=>[c-q*Math.cos(a),c-q*Math.sin(a)];
+      if(!MP.turnOn(d,...at(r))||MP.turnOn(d,...at(c-3))||MP.turnOn(d,...at(c+2*T0+3)))bad.push(z.name+' '+d.k+' at '+Math.round(a*57)+' deg')}
+     if(d.c<t.TOWN_WALL.turn.min||d.c>t.TOWN_WALL.turn.most)bad.push(z.name+' '+d.k+' depth '+d.c)}
+     if(p.inLine().length)bad.push(z.name+' a building in its line')}
+   ok(arcs.length>=8&&!bad.length,arcs.length+' curved corners, each a band as deep all along ('+arcs.join(', ')+')'+(bad.length?'; not: '+bad.slice(0,5).join(', '):''));
+   // (its wall brought down in part: a gap cut straight across it, whole steps round the curve, none left standing alone)
+   {const DA=t.DefenceArt;let n=0;const lone=[];for(const z of t.TOWNS.filter(z=>t.wallOf(z)>0)){const p=MP.of(z);for(const d of p.diags||[]){if(!d.arc)continue;n++;
+       if(!DA.arcStands(d,p,new Set()).some(s=>s))lone.push(z.name+' '+d.k+' none stands');
+       for(const f of [.3,.5,.7]){const a=f*Math.PI/2,i=MP.cell(d,Math.floor(d.c-(d.c+.5)*Math.cos(a)),Math.floor(d.c-(d.c+.5)*Math.sin(a)),p.S),st=DA.arcStands(d,p,new Set([i]));
+         if(i>=0&&p.full[i]&&st.every(s=>s))lone.push(z.name+' '+d.k+' whole with a tile down');if(st.some((s,j)=>s&&j&&j<st.length-1&&!st[j-1]&&!st[j+1]))lone.push(z.name+' '+d.k+' one alone')}}}
+     ok(n>=8&&!lone.length,n+' curves with a tile down: a gap across the wall, no sliver of it left in it'+(lone.length?'; not: '+lone.slice(0,5).join(', '):''))}
+   ok(MP.mids(9).length===0&&MP.mids(15).length===1&&MP.mids(27).length===2,'a tower at the middle of a long curve, two on the longest')}
   // ---- the wall's height carries the rest
   ok(W.palisade.z<W.mantle.z&&W.mantle.z<W.stone.z&&W.stone.z<W.great.z,'palisade, outer, stone and great wall in order: '+[W.palisade,W.mantle,W.stone,W.great].map(w=>w.z).join(', '));
   for(const k of ['gatehouse','greatgate']){const g=D.gate[k],w=k==='greatgate'?W.great:W.stone;ok(g.arch[1]<w.z+g.rise-4&&g.arch[1]>=30,g.n+': its arch '+g.arch[1]+' px clears a rider and fits under its deck at '+(w.z+g.rise))}

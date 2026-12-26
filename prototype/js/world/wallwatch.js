@@ -112,8 +112,13 @@ class WatchGround{
     //  a fourth: how far on from the lane its walk's middle lies (north: less than none), where the 3D view stands him: world3d.js figures;
     //  a cut corner's too (the owner, 2026-12-16, "Ensure that the sprite is not look like floating": its band two half tiles deep, he
     //  stood in a southern corner's parapet and on a northern one's rail))
+    /* (a curve's: its band's middle, a point each half tile along it from where the stretch comes on to it to where it leaves; laid
+       once, at its first half tile there) */
+    const turn=(d,w,k,z,pts)=>{const T=TILE,c=d.c*T,on=j=>j>=0&&j<w.length&&p.zone[w[j]]>0&&p.diags[p.zone[w[j]]-1]===d;if(on(k-1))return;let e=k;while(on(e+1))e++;
+      const at=i=>{const x=(i%S)*T+8,y=((i/S)|0)*T+8;return clamp(Math.atan2(c-d.sy*(y-d.y*T),c-d.sx*(x-d.x*T)),0,Math.PI/2)},a=at(w[k]),b=at(w[e]),n=Math.max(1,Math.round(Math.abs(b-a)*(c+T)/T));
+      for(let j=0;j<=n;j++)pts.push([...MapPlan.turnAt(d,a+(b-a)*j/n,c+T),z,0])};
     const lane=w=>{const pts=[];w.forEach((i,k)=>{const x=i%S,y=(i-x)/S,z=p.def.wallRow(p.def.at(x,y)).z;let X,Y,M=0;
-      if(p.zone[i]){const d=p.diags[p.zone[i]-1];X=x*16+8;Y=MapPlan.southAt(d,X)-E;M=E-TILE}
+      if(p.zone[i]){const d=p.diags[p.zone[i]-1];if(d.arc){turn(d,w,k,z,pts);return}X=x*16+8;Y=MapPlan.southAt(d,X)-E;M=E-TILE}
       else{let x0=x*16,x1=x0+16,y0=y*16,y1=y0+16;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const j=(y+b)*S+x+a;if(x+a<0||y+b<0||x+a>=S||y+b>=S||!p.fore[j]||p.host[j]!==i)continue;x0=Math.min(x0,(x+a)*16);x1=Math.max(x1,(x+a+1)*16);y0=Math.min(y0,(y+b)*16);y1=Math.max(y1,(y+b+1)*16)}
         const row=j=>j>=0&&j<w.length&&((w[j]/S)|0)===y,hz=row(k-1)||row(k+1)||w.length===1&&x1-x0>y1-y0;if(hz){X=x*16+8;Y=y1-E;M=(y0+y1)/2-Y}else{X=(x0+x1)/2;Y=y*16+8}}
       const q=pts[pts.length-1];if(!q||Math.hypot(q[0]-X,q[1]-Y)>=2)pts.push([X,Y,z,M])});return pts};

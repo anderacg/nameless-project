@@ -41,7 +41,7 @@ class Defences{
   // only: the half tiles of its grid the kit is for (an outer town's curtain: its outer town's stretch, world/cityplan.js CityPlan#suburb);
   // none: all. A piece takes it where most of its tiles are such (kitOf); a row asked with no piece (the ring's: {k:'wall'}) is
   // its town wall's
-  constructor(lay,wall,cul,rise,kit,only){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;const K=kit&&DEFENCES.kits[kit];this.kit=K&&(wall>=2||K.any)?K:null;this.kitKey=this.kit?kit:null;this.only=this.kit&&only||null;this.kits=new WeakMap()}
+  constructor(lay,wall,cul,rise,kit,only){this.lay=lay;this.wall=wall;this.cul=cul||'vale';this.rise=rise|0;const K=kit&&DEFENCES.kits[kit];this.kit=K&&(wall>=2||K.any)?K:null;this.kitKey=this.kit?kit:null;this.only=this.kit&&only||null;this.look=Defences.look(this.cul,lay.t);this.kits=new WeakMap()}
   kitOf(p){const K=this.kit;if(!K||!this.only)return K;if(!p.tiles)return null;if(this.kits.has(p))return this.kits.get(p);const S=this.lay.S;let n=0;for(const i of p.tiles)if(this.only(i%S,(i-i%S)/S))n++;const o=2*n>p.tiles.length?K:null;this.kits.set(p,o);return o}
   // (its pieces of a type of their own: its holding's def, {a piece's name: its type}; saved with it (world/holding.js). ownKey:
   // for what is kept by its look)
@@ -56,10 +56,17 @@ class Defences{
   type(p){const B=DEFENCES.base,w=this.wall,d=this.own,own=d&&d[p.name],K=this.kitOf(p);if(own&&DEFENCES[p.k][own])return own;
     if(K)return p.k==='tower'?K.tower:p.k==='gate'?p.of.postern&&K.postern||p.of.road&&K.road||K.gate:K.wall;
     return p.k==='tower'?(p.great?B.great:B.at[p.place]||B.tower)[w]:p.k==='gate'?p.of.postern&&B.postern[w]||p.of.road&&B.road[w]||B.gate[w]:B.wall[w]}
-  row(p){const r=Defences.styled(this.cul,p.k,this.type(p));return p.k==='wall'?this.up(r):r}
+  /* (its holding's style (the owner, 2026-12-26: "Re design wall styles a variations"; engine/defmodels.js PX.DEFENCE.looks): one of each of its
+     culture's lists by its place, {stone, timber: what is laid over a wall's row, towers: over its towers'}; null: a wall of no holding's) */
+  static look(cul,t){const L=PX.DEFENCE.looks[cul];if(!L||!t||t.tx==null)return null;const K=Defences.looks,key=cul+t.tx+','+t.ty;if(K.has(key))return K.get(key);
+    const pick=(a,n)=>a[Math.floor(hash(t.tx,t.ty,DEFENCES.look+n)*a.length)],of=(q,n)=>{const o={};['face','merlon','course','butt'].forEach((k,i)=>{const v=q[k]&&pick(q[k],n+i);if(v)o[k]=v});return o},l={stone:of(L.stone,0),timber:of(L.timber,4),towers:pick(L.towers,8)};
+    K.set(key,l);return l}
+  dress(k,r){const L=this.look;if(!L||!r)return r;const o=k==='tower'?L.towers&&L.towers[r.id]:k!=='wall'||!r.z||r.mat==='soil'?null:r.mat==='stakes'?L.timber:L.stone;if(!o)return r;
+    const key=r.key+'~'+Object.values(o).map(v=>v&&v.join?v.join('.'):v).join('.'),K=Defences.rows;if(!K.has(k+key))K.set(k+key,Object.assign({},r,o,{key}));return K.get(k+key)}
+  row(p){const r=this.dress(p.k,Defences.styled(this.cul,p.k,this.type(p)));return p.k==='wall'?this.up(r):r}
   // (the wall a piece stands in: a stretch's own row; a tower's or a gate's, the stretches' it joins: all its wall level's till one differs)
-  wallRow(p){const K=this.kitOf(p);return p.k==='wall'?this.row(p):this.up(Defences.styled(this.cul,'wall',K?K.wall:DEFENCES.base.wall[this.wall]))}
+  wallRow(p){const K=this.kitOf(p);return p.k==='wall'?this.row(p):this.up(this.dress('wall',Defences.styled(this.cul,'wall',K?K.wall:DEFENCES.base.wall[this.wall])))}
   // (a wall's row risen by its rise, kept with the rest)
   up(r){const d=this.rise,K=Defences.rows;if(!d||!r||!r.z)return r;const key=r.key+'^'+d;if(!K.has('wall'+key))K.set('wall'+key,Object.assign({},r,{z:r.z+d,key}));return K.get('wall'+key)}
 }
-Defences.rows=new Map();
+Defences.rows=new Map();Defences.looks=new Map();

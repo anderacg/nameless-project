@@ -1427,7 +1427,20 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'1d3ae8e8',W2:'4a7a3193',W3:'9f97a13b',W4:'9b79a602',W5:'a8ea61db',W6:'1932cfc4',W7:'dabf32a0',W8:'ced2674c',B2:'02b3e9c9'};
+const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'0a8ffe92',W6:'b3f63531',W7:'734bd465',W8:'78dd5d85',B2:'c706cca6'};
+// (W1, W3 to W8 and B2 re-recorded 2026-12-26, on purpose: the owner, "Re design wall styles a variations. Are threre a circle?" and
+//  "Also wall textures" (doc/BUILDINGS_DESIGN.md 2.14). The curved corners alone (world/mapplan.js MapPlan#curve): with them off
+//  (TOWN_WALL.turn.of empty), the new wall styles and masonry in, all sixteen held. 12 of this world's rings curve; a curve shuts other
+//  tiles than the corner it stands in place of.
+//  W1 (1d3ae8e8 to 00c106cd): roads and tracks led round the curves: 176 tiles of 143360 (87 more road, 89 no longer).
+//  W3 (9f97a13b to de99e469): one lot of Coldmarch's stands elsewhere; every other holding's as they were.
+//  W4 (9b79a602 to bfc4d126): the claims reckoned along those roads: 51 tiles.
+//  W5 (a8ea61db to 0a8ffe92), W6 (1932cfc4 to b3f63531): the roads, the ground under the curves and Coldmarch's lot painted, the
+//   curves drawn.
+//  W7 (dabf32a0 to 734bd465), W8 (ced2674c to 78dd5d85), B2 (02b3e9c9 to c706cca6): bands walk those roads and round those walls, so
+//   the shared Math.random is drawn in another order (W8), and with it the saves after 3 days and after the second begin; the lot
+//   is in both saves.
+//  W2 and the sums held.)
 // (W5 and W6 re-recorded 2026-12-26, on purpose: the owner, "Redesign the castles buildings and structure since current castle looks
 //  so flat" (doc/BUILDINGS_DESIGN.md 2.13). W5 (02677dd4 to a8ea61db): the new keeps' and citadels' yards painted under them. W6
 //  (fb5ed3a3 to 1932cfc4): their models, and walls, towers and gates as tall as data/defences.js now has them. The band kept clear of

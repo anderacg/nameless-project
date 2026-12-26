@@ -78,6 +78,8 @@ const DEFENCES={
     wicket:{n:'Wicket',look:'house',rise:6,arch:[11,17,'sq'],leaf:[6,9]},
     postern:{n:'Postern',look:'house',rise:4,arch:[11,18],leaf:[6,10]}}
 };
+// (the salt a holding's walls draw their style by: world/defences.js Defences.look)
+DEFENCES.look=7759;
 /* (a line's kit (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.2, T1): the types its pieces are in place of base's, where its wall is
    stone or better (world/defences.js Defences kit). outer: a concentric castle's curtain, the line outside its main one: lower
    and thinner (mantle, a low stone wall with a walk), its towers half towers flush with its walk (half; open: open to the court,

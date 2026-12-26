@@ -34,7 +34,9 @@ Kit.suite(({ok,info})=>{const t=T,K=t.CASTLE_PLANS,X=K.lines;
    ok(R0.z<R1.z&&R1.z<I0.def.wallRow({k:'wall'}).z&&I1.def.rise===K.inner.rise&&I0.def.rise===2*K.inner.rise,'each line inward stands higher: walks at '+R0.z+', '+R1.z+', '+I0.def.wallRow({k:'wall'}).z+' px')}
   // (its main line a whole circuit, its gate the one way through; its keep's ward's wall ends on it, a drum there)
   {const per=2*(I1.rim.x1-I1.rim.x0)+2*(I1.rim.y1-I1.rim.y0);let n=0;for(let i=0;i<S*S;i++)if(I1.full[i])n++;
-   ok(I1.main&&I1.pre==='i2'&&!I1.ends.length&&n===per-2&&I1.gates.length===1,'its main line is a whole circuit, open only at its gate ('+n+' of '+per+' half tiles)');
+   // (nothing gets in from outside but by its gate; its corners square, cut or curved)
+   const g=I1.gates[0],gt=i=>{const x=i%S,y=(i-x)/S;return x>=g.x-1&&x<=g.x+g.w&&y>=g.y-1&&y<=g.y+g.h},seen=new Uint8Array(S*S),q=[0];seen[0]=1;let leak=0;while(q.length){const i=q.pop(),x=i%S,y=(i-x)/S;if(I1.inside(x,y))leak++;for(const [a,b] of [[x+1,y],[x-1,y],[x,y+1],[x,y-1]]){const j=b*S+a;if(a>=0&&b>=0&&a<S&&b<S&&!seen[j]&&!I1.full[j]&&!gt(j)){seen[j]=1;q.push(j)}}}
+   ok(I1.main&&I1.pre==='i2'&&!I1.ends.length&&!leak&&n>per*.8&&I1.gates.length===1,'its main line is a whole circuit, open only at its gate ('+n+' of '+per+' half tiles'+(leak?', '+leak+' reached from outside':'')+(I1.ends.length?', '+I1.ends.length+' ends':'')+')');
    ok(I1.towers.length>=4+2&&I0.ends.length===2&&I0.ends.every(e=>I1.ring[e.y*S+e.x]&&I1.towers.some(q=>q.drum&&Math.abs(q.x-e.x)<2&&Math.abs(q.y-e.y)<2)),'its keep\'s ward\'s wall ends on it twice, a drum of its own at each; '+I1.towers.length+' towers on it')}
   // (gates out of line)
   {const f=P.f,ns=!(f&1),[gx,gy]=P.at,[mx,my,ms]=P.mgate,[wx,wy]=P.wgate,a=ms===f?Math.abs(ns?mx-gx:my-gy):Infinity;

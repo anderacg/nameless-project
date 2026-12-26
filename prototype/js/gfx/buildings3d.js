@@ -261,7 +261,7 @@ class Walls3D{
     return M
   }
   // (is a turned face's colour c what else is on it, not its own stone, lit or shaded)
-  static other(f,c){const M=this.tones().get(c);return!!M&&!M.has(f.mat)}
+  static other(f,c){const M=this.tones().get(c),own=PX.DEFENCE.inlay[f.mat];return!!M&&!M.has(f.mat)&&!(own&&own.some(k=>M.has(k)))}
   mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(R.damage&&R.damage.cut(f,Q))return[0,0,0,0];
@@ -274,8 +274,9 @@ class Walls3D{
     const {geo,sheet}=facesMesh(tip?.length?parts.filter(f=>f.sm?.k!=='needle').concat(Yard3D.faces({},tip,z=>z)):parts,col,(P,f)=>{
       const [x,y,z]=cap&&f.rf?cap(P):P;
       return [x/2,(z+(f.prio||0)*.002)/2,y/2]
-    });
-    M={geo,mat:this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide,alphaTest:(own||R.damage?.spans.length) ? .5 : 0}),this.U)};if(shared)this.mods.set(R,M);return M}
+    },Build3D.relief);
+    // (its joints and its light a building's, worn by the weather: gfx/build3d.js lit)
+    M={geo,mat:Build3D.lit(this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide,alphaTest:(own||R.damage?.spans.length) ? .5 : 0}),this.U),0,1)};if(shared)this.mods.set(R,M);return M}
 }
 
 /* The holdings' buildings: each built lot its model's faces at the finer detail (lotModel), each face's own colours on a sheet of

@@ -46,6 +46,7 @@ class WallDamage3D{
     })
   }
   corner(R,r,d){
+    if(d.arc)return this.turn(R,r,d);
     const b=new WallBreak3D(r,d.k,this.repair),s=(d.c-2)*TILE,k=Math.SQRT1_2;
     // Project each standing cell centre onto the outer edge, halfway between the two rows.
     for(let j=-2;j<d.c;j++){
@@ -55,6 +56,19 @@ class WallDamage3D{
       if(!level||this.skip.has(inner)||this.skip.has(a)&&this.skip.has(c))continue;
       const u=(j+.5)*TILE;
       b.span(d.sx*u,d.sy*(s-u),-d.sx*k,-d.sy*k,TILE*k,level)
+    }
+    return b.spans.length?{...R,damage:b,transient:true}:R
+  }
+  // A curved corner: a span for each stretch of a tile along its outer face, by the half tile under its middle.
+  turn(R,r,d){
+    const b=new WallBreak3D(r,d.k,this.repair),c=d.c*TILE,n=Math.max(1,Math.round((c+TILE)*Math.PI/2/TILE));
+    const half=(c+2*TILE)*Math.PI/4/n,out=c+2*TILE-(r.batter?.[1]||0);
+    for(let j=0;j<n;j++){
+      const a=(j+.5)*Math.PI/2/n,cos=Math.cos(a),sin=Math.sin(a);
+      const at=k=>MapPlan.cell(d,Math.floor((c-(c+k*TILE)*cos)/TILE),Math.floor((c-(c+k*TILE)*sin)/TILE),this.W);
+      const inner=at(.5),outer=at(1.5),level=this.levels[inner]||this.levels[outer];
+      if(!level||this.skip.has(inner)||this.skip.has(outer))continue;
+      b.span(d.sx*(c-out*cos),d.sy*(c-out*sin),-d.sx*cos,-d.sy*sin,half,level)
     }
     return b.spans.length?{...R,damage:b,transient:true}:R
   }

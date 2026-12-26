@@ -17,7 +17,7 @@ Kit.suite(({ok,info})=>{
   const watch=(z,n=0,d=.25)=>counted(()=>{const r=t.TownWall.of(z),w=new WW(z);w.step(0,r);for(let i=0;i<n;i++)w.step(d,r);return w});
   // (where a man stands, on his ground's plan (the curtain's or a ward's): {i, X, Y}; is it the walk, a tower's floor, a cut corner's band)
   const at=(z,m)=>{const p=m.g.p,[ox,oy]=p.px(0,0),X=(m.x-ox)*2,Y=(m.y-oy)*2,hx=Math.floor(X/16),hy=Math.floor(Y/16);return{p,X,Y,hx,hy,i:hy*p.S+hx}};
-  const band=(p,X,Y)=>{const i=Math.floor(Y/16)*p.S+Math.floor(X/16),z=p.zone[i];if(!z)return false;const d=p.diags[z-1],c=d.c*16,u=d.sx*(X-d.x*16),v=d.sy*(Y-d.y*16);return u+v>=c-32-.5&&u+v<=c+.5};
+  const band=(p,X,Y)=>{const i=Math.floor(Y/16)*p.S+Math.floor(X/16),z=p.zone[i];if(!z)return false;const d=p.diags[z-1];if(d.arc)return t.MapPlan.turnOn(d,d.sx*(X-d.x*16),d.sy*(Y-d.y*16),.5);const c=d.c*16,u=d.sx*(X-d.x*16),v=d.sy*(Y-d.y*16);return u+v>=c-32-.5&&u+v<=c+.5};
   const gateCell=(p,hx,hy)=>p.gates.some(g=>hx>=g.x&&hx<g.x+g.w&&hy>=g.y&&hy<g.y+g.h);
   // (what is wrong with where man m of holding z stands, '' nothing)
   const wrong=(z,m,w)=>{const {p,X,Y,hx,hy,i}=at(z,m),r=t.TownWall.of(z),tile=Math.floor(m.y/TILE)*MW+Math.floor(m.x/TILE),skip=p.art.skip;
@@ -105,8 +105,8 @@ Kit.suite(({ok,info})=>{
    {const men=WW.of.get(z).men,mid=men.filter(m=>m.dz<0),byEnt=ents.every(e=>men.some(m=>m.ent===e&&e.py===m.y&&e.dz===m.dz));
     ok(byEnt&&men.every(m=>typeof m.dz==='number'&&m.dz<=0&&m.dz>-TILE)&&mid.length>0,'each told where his feet are in plan, and how far north the middle of his walk is ('+mid.length+' of '+men.length+' on an east-west walk, '+(mid[0]?mid[0].dz:0)+' px)')}
    // (a cut corner's lane told its walk's middle too: the owner, 2026-12-16, "Ensure that the sprite is not look like floating": on its band's south edge he stood in a southern corner's parapet, on a northern one's rail)
-   {let n=0,bad=0;for(const q of walled){const p=t.TownWall.of(q).plan;for(const b of D.get(q).geo.beats)for(const c of b.pts){if(c.length<4||!p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]||!band(p,c[0],c[1]))continue;n++;if(c[3]!==X.edge-TILE)bad++}}
-    ok(n>0&&!bad,'a cut corner\'s lane told the middle of its band ('+n+' points, each '+(X.edge-TILE)+' plan px on; '+bad+' not)')}
+   {let n=0,bad=0;for(const q of walled){const p=t.TownWall.of(q).plan;for(const b of D.get(q).geo.beats)for(const c of b.pts){if(c.length<4||!p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]||!band(p,c[0],c[1]))continue;n++;const d=p.diags[p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]-1];if(d.arc?Math.abs(c[3])>3||Math.abs(t.MapPlan.turnOut(d,d.sx*(c[0]-d.x*16),d.sy*(c[1]-d.y*16))+16)>8:c[3]!==X.edge-TILE)bad++}}
+    ok(n>0&&!bad,'a cut corner\'s lane told the middle of its band ('+n+' points, each '+(X.edge-TILE)+' plan px on, a curve\'s on it already (8 at most off, through its towers\' doors); '+bad+' not)')}
    Kit.goTo(far?far.x:P.x+X.forget*3,far?far.y:P.y);counted(()=>WW.step(.1));ok(!WW.of.has(z),'forgotten once you are far off');
    TW.on=false;counted(()=>WW.step(.1));ok(!WW.of.size,'none with the map’s walls off');TW.on=true;
    ok(!draws,'never a draw on the world’s Math.random ('+draws+')')}
