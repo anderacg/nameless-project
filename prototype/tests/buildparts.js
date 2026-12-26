@@ -48,6 +48,15 @@ Kit.suite(({ok,info})=>{
    for(const c of CULT)for(const base in L[c].kinds){if(!/^Win/.test(base))continue;for(const k of [base,...L[c].kinds[base].filter(Boolean)]){n++;
      if(!lit(E.decals[k]))bad.push(k+' dark');if(E.fine[k]&&lit(E.fine[k])<4)bad.push(k+' fine dark')}}
    ok(n>=20&&!bad.length,n+' windows, old and new: each has glass the night lights ('+bad.join('; ')+')')}
+  // a culture's own letters are kept whole (the owner, 2026-12-26: "Fix the orc hide door glow bug"; engine/model.js, each pixel's letter in
+  // 16 bits): the orcs' hide seam (their own letter for the shared *) is no glass, so the 2D view's night lights no hide door
+  {const own=E.decals.DoorAsh.join('').split('').filter(ch=>ch.charCodeAt(0)>255),seam=own.find(ch=>(ch.charCodeAt(0)&255)==='a'.charCodeAt(0)),D=L.ashgor,k0=D.kinds,bad=[];let n=0,lit=0;
+   D.kinds={WinAsh:[''],DoorAsh:[''],DoorAshLo:['']};PX.modelCacheClear();
+   try{for(const type of ['townhouse','cottage','tavern'])for(let seed=1;seed<=4;seed++){const m=PX.buildingModel({type,culture:'ashgor',seed,rank:seed%3,env:'grass'}),N=m.cell,ch=m.px.ch,cv=document.createElement('canvas');cv.width=cv.height=N;
+      const nl=t.nightGlass(cv,m),d=nl&&nl.pic?nl.pic.getContext('2d').getImageData(0,0,N,N).data:null;
+      for(let i=0;i<N*N;i++){if(d&&d[i*4+3])lit++;if(seam&&ch[i]===seam.charCodeAt(0)){n++;if(d&&d[i*4+3])bad.push(type+'/'+seed)}}}}
+   finally{D.kinds=k0;PX.modelCacheClear()}
+   ok(!!seam&&n>=40&&lit>0&&!bad.length,'the orcs\' own letters kept whole: '+n+' pixels of their hide doors\' seams, none lit at night as glass; their windows lit ('+lit+' px) ('+[...new Set(bad)].slice(0,4).join(', ')+')')}
 
   // roofs: a half hip never over a gable with a window in it; steps over stone alone; every face a flat one of numbers
   {const bad=[];const n={clip:0,gablet:0,step:0,faces:0};
