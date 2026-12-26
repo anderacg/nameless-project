@@ -35,6 +35,10 @@ Kit.suite(({ok,info})=>{
   {const m=tent('marquee'),eave=Math.max(...zs(live(m).filter(f=>f.part==='t'&&f.cls==='wall'&&f.P.length===4)));
    ok(doors.marquee.n===2&&eave>=7.5*k-e,'a marquee has its two doors, in walls a man high ('+eave/k+' px)');
    ok(doors.marquee.top<=eave-K.lid.under*k+e&&doors.marquee.top>=6*k,'its doors stop under its eave ('+doors.marquee.top.toFixed(1)+' of '+eave+'), a man\'s height')}
+  // (the owner, the same day, of a bell tent's door under half a man high: "check these as well whehther they are realistic enough
+  // to have doors or height like this": every tent a man walks into has a door of a man's height; a pup tent and a hide hut are crawled into; a yurt keeps
+  // its wooden door, "It's ok if it's have in realife")
+  {const low=['ridge','bell','tepee','pavilion','marquee'].filter(t=>doors[t].top<6*k);ok(!low.length,'a walk-in tent\'s door is a man\'s height (6 px and more)'+(low.length?': '+low.map(t=>t+' '+doors[t].top/k).join(', '):''))}
   ok(doors.porch.top<doors.ridge.top-2,'under a porch the door stops short of it ('+doors.porch.top.toFixed(1)+' against a ridge tent\'s '+doors.ridge.top.toFixed(1)+')');
   ok(doors.hut.top<=17*K.cone+e&&doors.hut.top<doors.tepee.top,'a low hut\'s door keeps under '+K.cone+' of its point ('+doors.hut.top.toFixed(1)+')');
 
