@@ -103,6 +103,21 @@ class Site3D extends Portal3D{
       this.rock(x+w*s*.45,y+2.6,0,w*.24,4,h*(.13+.16*rand(160+s)),mat)
     }
   }
+  // A dug way in (the owner, 2026-12-26: a real entrance, dark inside): a passage of the mound's own earth,
+  // its sides, roof and floor darker the deeper, the dark only at its end.
+  static adit={deep:10,wide:.4,wall:.8,floor:.15,sides:[1,.3],ground:[1.15,.25]};
+  adit({x,w,h,front:y,mat}){
+    const K=Site3D.adit,a=x-w*K.wide,b=x+w*K.wide,back=y-K.deep,t=K.wall,e=.06;
+    const dim=(g,lee)=>{Object.assign(this.out.at(-1),{gloom:g},lee&&{lee})};
+    // The shell stands out of the mound: the hole is cut through it, not painted on it.
+    this.box(a-t,a,back,y,0,h+t,mat);this.box(b,b+t,back,y,0,h+t,mat);this.box(a,b,back,y,h,h+t,mat);
+    this.face([[a,back+e,0],[b,back+e,0],[b,back+e,h],[a,back+e,h]],'dark');
+    // Each face's texels run along the passage; which end is the mouth follows its normal.
+    this.face([[a+e,back,0],[a+e,y,0],[a+e,y,h],[a+e,back,h]],mat);dim([K.sides[1],K.sides[0]]);
+    this.face([[b-e,y,0],[b-e,back,0],[b-e,back,h],[b-e,y,h]],mat);dim(K.sides);
+    this.face([[b,y,h-e],[b,back,h-e],[a,back,h-e],[a,y,h-e]],mat);dim(K.sides);
+    this.face([[a,y,K.floor],[a,back,K.floor],[b,back,K.floor],[b,y,K.floor]],mat);dim(K.ground,[0,1])
+  }
   excavation(type){
     const cave=type==='cave',mouth=this.bounds(cave?'f0':'a');
     if(mouth){
@@ -112,12 +127,12 @@ class Site3D extends Portal3D{
         this.removed.add(name);
         if(name==='lip')continue;
         const side=name==='jl'||name==='jr';
-        this.rock(b.x,b.y,0,b.w,b.d,b.h,b.mat,side?Infinity:mouth.front-3.5)
+        this.rock(b.x,b.y,0,b.w,b.d,b.h,b.mat,side?Infinity:mouth.front-(cave?3.5:Site3D.adit.deep+.5))
       }
       if(cave)this.cave(mouth);
       else{
         const {x,w,h,front:y}=mouth;
-        this.box(x-w*.4,x+w*.4,y-3.4,y-3,0,h,'dark');
+        this.adit(mouth);
         // (a bandits' dugout keeps its own rough logs: no mine's frame and iron by its mouth)
         if(type!=='lairhole')for(const s of [-1,1]){
           const u=x+s*w*.39;

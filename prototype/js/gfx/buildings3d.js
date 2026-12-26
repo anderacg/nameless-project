@@ -19,11 +19,13 @@ function* facesMeshSteps(faces,col,at,dress){const T=THREE;
   for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=col(r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
     D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}if(due(r))yield}
   if(dress)for(const r of rects){dress([r],D,S,H);if(due(r))yield}// (a building's relief and shade: gfx/build3d.js)
-  const pos=[],uv=[],idx=[];
-  for(const r of rects){const f=r.f,first=pos.length/3;
+  const pos=[],uv=[],idx=[],lee=[];
+  for(const r of rects){const f=r.f,first=pos.length/3;if(f.lee)lee.push([first,f.P.length,f.lee]);
     f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
   const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  // (a floor under cover (f.lee: the way out of it on the plan, gfx/flaps3d.js): lit from its way out, not from the sky, so no snow lies on it)
+  const N=geo.attributes.normal.array;for(const [a,n,[x,y]] of lee){const s=N[a*3+1]<0?-1:1;for(let i=a;i<a+n;i++){N[i*3]=s*x;N[i*3+1]=0;N[i*3+2]=s*y}}
   return{geo,sheet,wm,wins:lit?windowsOf(rects,at,pos):[]}}
 
 /* (a model's windows as lamps (WORLD3D.light.win; rects: facesMesh's faces, g their window texels; at: where a point of the model
@@ -305,8 +307,8 @@ function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.p
   // (its spires as high as they are to stand: lofty)
   // (its living trees apart: gfx/crowns3d.js; painted as the plan has them under V.dress)
   const [own,trees,bushes]=V.dress?[detail.faces(m,faces),[],[]]:Crowns3D.part(detail.faces(m,faces));
-  // (its cloth hung last: gfx/cloth3d.js)
-  const laid=Cloth3D.faces(m,Build3D.faces(m,Yard3D.faces(m,own,z=>up(z*q)/q),z=>up(z*q)/q)),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
+  // (its cloth hung last: gfx/cloth3d.js; then its tents' doors cut open: gfx/flaps3d.js)
+  const tall=z=>up(z*q)/q,laid=Flap3D.faces(m,Cloth3D.faces(m,Build3D.faces(m,Yard3D.faces(m,own,tall),tall)),tall),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
   mesh.userData.hearths=Build3D.hearthsOf(laid,at);// (its fires' beds: gfx/hearths.js burn)
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   if(trees.length||bushes.length)Crowns3D.stand(mesh,Crowns3D.mesh(V,U,trees,bushes,at,!!m.snow));
