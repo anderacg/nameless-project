@@ -108,10 +108,14 @@
     bed(u,v,mat){this.parts.push({k:'bed',name:'b'+this.parts.length,u,v,topMat:mat});return this}
     home(kind,role,storeys,dwellings){this.dwellings.push({kind,role:role||'home',storeys:storeys||1,dwellings});return this.dwellings.length-1}
     // a rotor: a mill's sails or its wheel round (u, z) in the plane v..v+dv (mats: its materials), drawn apart by the game turning
-    // (model.js m.rotors, PX.rotorFrame); in the model only its ghost, so its building keeps its size
-    rotor(kind,at,z,r,mats,dv){this.parts.push({k:'rotor',name:'rt'+this.parts.length,kind,at,z:z+this.lift,r,mats,dv:dv||1,face:0});return this}
-    // a watermill's wheel: a rotor while PX.ROTORS is on, else drawn into the model as any wheel
-    millWheel(name,u,v,z,r,mat,dv){return PX.ROTORS.on?this.rotor('wheel',[u,v],z,r,{rim:mat||'plank',spoke:'timber',hub:'iron'},dv):this.wheel(name,u,v,z,r,mat,dv)}
+    // (model.js m.rotors, PX.rotorFrame); in the model only its ghost, so its building keeps its size. side: it stands in the plane
+    // u..u+dv instead, round (v, z): on a side wall
+    rotor(kind,at,z,r,mats,dv,side){this.parts.push({k:'rotor',name:'rt'+this.parts.length,kind,at,z:z+this.lift,r,mats,dv:dv||1,face:side?1:0});return this}
+    // a watermill's wheel: a rotor while PX.ROTORS is on, else drawn into the model as any wheel. It hangs on its mill's wall, in the
+    // race along it (the owner, 2026-12-26: "Ok" to "fix the watermill's wheel so it hangs on the mill's wall"; it stood before the
+    // mill's corner, its axle past the wall): side, its plane along the wall, a px or two off it (its axle runs in: rotors3d.js shaft).
+    // A watermill's stands at its cell's east edge, its race out to it: its lot's water side in the world (world/lots.js MILL_LOT)
+    millWheel(name,u,v,z,r,mat,dv,side){return PX.ROTORS.on?this.rotor('wheel',[u,v],z,r,{rim:mat||'plank',spoke:'timber',hub:'iron'},dv,side):this.wheel(name,u,v,z,r,mat,dv,side)}
     // a cut-out standing in the plane v..v+dv (a wheel, sails, a sign, a ladder; dv 1 unless said): rows top to bottom, a material a
     // letter, each run of a row one thin box (u0 its left, z0 its foot); x.alongV stands it in the plane u..u+dv instead, its rows along v;
     // x.top false leaves the runs' tops off (a wheel: its spokes' tops would fill its gaps from above); x.sm: what its boxes stand
@@ -124,9 +128,9 @@
         this.box(name+'_'+this.parts.length,[Math.min(p[0],q[0])-h,Math.max(p[0],q[0])+h],[Math.min(p[1],q[1])-h,Math.max(p[1],q[1])+h],[Math.min(p[2],q[2]),Math.max(p[2],q[2])+t],mat,Object.assign({top:true,fine:true},level&&!own?null:{sm}));
       if(level)return bx(pt(0),pt(n));
       let s=pt(0),l=s;for(let i=1;i<=n;i++){const p=pt(i);if(p[0]===s[0]&&p[1]===s[1]){l=p;continue}bx(s,l);s=l=p}bx(s,l);return this}
-    // a wheel standing in the plane v..v+dv round (u, z): its rim (mat), dark spokes and an iron hub
-    wheel(name,u,v,z,r,mat,dv){const n=Math.ceil(r),rows=[];for(let j=n;j>=-n;j--){let s='';for(let i=-n;i<=n;i++){const d=Math.hypot(i,j);s+=d<.8?'i':Math.abs(d-r)<(r>=4?.6:.75)?'w':d<r&&(i===0||j===0||(r>=6&&Math.abs(Math.abs(i)-Math.abs(j))<.5))?'s':'.'}rows.push(s)}
-      return this.cut(name,u-n-.5,v,z-n,rows,{w:mat||'timber',s:'timber',i:'iron'},{dv:dv||1,top:dv>1?false:true,sm:{k:'wheel',mat:mat||'timber'}})}
+    // a wheel standing in the plane v..v+dv round (u, z): its rim (mat), dark spokes and an iron hub (side: in u..u+dv round (v, z))
+    wheel(name,u,v,z,r,mat,dv,side){const n=Math.ceil(r),rows=[];for(let j=n;j>=-n;j--){let s='';for(let i=-n;i<=n;i++){const d=Math.hypot(i,j);s+=d<.8?'i':Math.abs(d-r)<(r>=4?.6:.75)?'w':d<r&&(i===0||j===0||(r>=6&&Math.abs(Math.abs(i)-Math.abs(j))<.5))?'s':'.'}rows.push(s)}
+      return this.cut(name,(side?v:u)-n-.5,side?u:v,z-n,rows,{w:mat||'timber',s:'timber',i:'iron'},{dv:dv||1,alongV:!!side,top:dv>1?false:true,sm:{k:'wheel',mat:mat||'timber'}})}
     // rails on timber sleepers, flat on the ground, from a to b along u (or v), centred on c across
     rails(n,a,b,c,au){for(let k=a;k<b;k+=3)this.box(n+'s'+k,au?[k,k+1]:[c-3,c+3],au?[c-3,c+3]:[k,k+1],[0,1],'timber',{thin:true,flat:true,top:true});
       for(const s of [-2,2])this.box(n+'r'+s,au?[a,b]:[c+s-.5,c+s+.5],au?[c+s-.5,c+s+.5]:[a,b],[0,1],'iron',{thin:true,flat:true,top:true});return this}
@@ -337,11 +341,11 @@
     // (or its other look: a framed mill under its gable to the race, the wheel at its end in a timber-lined race, a sluice board and
     // sacks at its door)
     watermill(Q,o){const dw=Q.home('watermill','work');
-      if(o.d.int(0,1)){house(Q,{w:16,d:16,c:[-4,-3],z:12,form:'front',rise:7,wall:'daub',dw,door:.5,wins:1,chim:false});Q.bed([4,15],[-12,13],'water');
-        for(const u of [3,15])Q.box('rl'+u,[u,u+2],[-12,13],[0,2],'plank',{top:true});Q.millWheel('wh',9.5,-2,5,5,'plank',3);Q.box('sl',[3,16],[10,12],[0,3],'plank',{top:true});
-        Q.prop('sacks',[-9,8]);Q.prop('barrel',[0,8],0,1.4);return}
-      house(Q,{w:14,d:18,c:[-4,-2],z:11,rise:6,wall:'stone',dw,door:.25,wins:1,chim:[-8,-6]});
-      Q.bed([-15,15],[8,13],'water');Q.millWheel('wh',8,7,5,5,'plank',2)},
+      if(o.d.int(0,1)){house(Q,{w:16,d:16,c:[1,-3],z:12,form:'front',rise:7,wall:'daub',dw,door:.5,wins:1,chim:false});Q.bed([10,16],[-15,15],'water');
+        Q.millWheel('wh',11,-3,5,5,'plank',3,true);Q.box('sl',[10,16],[-14,-12],[0,4],'plank',{top:true});
+        Q.prop('sacks',[-10,8]);Q.prop('barrel',[-11,0],0,1.4);return}
+      house(Q,{w:14,d:18,c:[3,-2],z:11,rise:6,wall:'stone',dw,door:.25,wins:1,chim:[-1,-6]});
+      Q.bed([11,16],[-15,15],'water');Q.millWheel('wh',12,-2,5,5,'plank',2,true);Q.prop('sacks',[-10,6])},
     // a warehouse: long planks on a stone footing, its great doors, a loft over them with its hatch and a hoist, a crate on the rope
     warehouse(Q,o){const dw=Q.home('warehouse','store');Q.box('w',[-11,11],[-8,8],[0,12],'plank',{dw,foot:'stone'});Q.roof('w','gable','u',7,o.roofMat,{ov:1});
       Q.dec('w.S','Door2',.3);Q.dec('w.S','Win',.88,3);Q.dec('w.N','Door',.5);for(const k of ['E','W'])for(const a of [.3,.7])Q.dec('w.'+k,a<.5?'Hatch':'Win',a,4);

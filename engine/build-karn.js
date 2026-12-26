@@ -338,9 +338,10 @@
         Q.round('m',[0,0],8,[0,26],M.stone,M.flat?{form:'lid',mat:M.stone}:{form:'cone',rise:10,mat:o.roofMat,o:1},{dw});for(const z of [11,19])Q.round('mi'+z,[0,0],8.3,[z,z+1],'iron',null,{dw});
         Q.dec('m.S','DoorKarn'+M.dec,.5,4);for(const k of ['N','E','W']){Q.dec('m.'+k,'WinKarn'+M.dec,.5,8);Q.dec('m.'+k,'WinKarn'+M.dec,.5,15)}
         Q.box('st',[-3,3],[9.5,13],[0,2],M.stone,{top:true});Q.box('hub',[-1.5,1.5],[7,10],[22,25],'iron',{top:true});sails(Q,0,8.5,23.5,18);Q.prop('sacks',[-13,4],0,1.5);Q.prop('sacks',[13,6],0,1.5)},
-      // a watermill: granite under slate beside its race, its wheel turning on an iron axle from the wall
-      watermill(Q,o){const M=km(o),dw=Q.home('watermill','work');khouse(Q,{w:14,d:18,c:[-6,-2],z:11,rise:6,dw,door:.4,wins:1,vents:[[-9,-6]]});
-        Q.bed([-15,15],[9,14],'water');Q.box('ax',[1,7],[3,5],[5,6],'iron',{top:true});Q.millWheel('wh',6,3,6,5,'plank',2);Q.prop('sacks',[8,-8],0,1.5)},
+      // a watermill: granite under slate beside its race, its wheel turning on an iron axle from the wall (on its east wall, the race
+      // along it: buildmodels.js millWheel)
+      watermill(Q,o){const M=km(o),dw=Q.home('watermill','work');khouse(Q,{w:14,d:18,c:[2,-2],z:11,rise:6,dw,door:.4,wins:1,vents:[[-1,-6]]});
+        Q.bed([10,16],[-15,15],'water');Q.millWheel('wh',12,-2,6,5,'plank',2,true);Q.prop('sacks',[-11,6],0,1.5)},
       // a warehouse (the workshop's store): long granite under slate, iron-banded double doors, a crane arm over the yard
       warehouse(Q,o){const M=km(o),dw=Q.home('warehouse','store');khouse(Q,{n:'w',w:22,d:14,c:[-3,-3],z:11,rise:6,dw,door:.35,doorKind:'DoorKarn2'+M.dec,wins:1,vents:[[-9,-5]]});
         Q.beam('cp',[11,5,0],[11,5,15],'timber');Q.beam('cj',[11,5,14],[11,11,14],'timber');Q.beam('cb',[11,5,9],[11,9,14],'timber');

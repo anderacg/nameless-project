@@ -180,6 +180,18 @@ const Kit={
       if(w>.5&&h>.5)out.push(name(a)+' x '+name(b)+' ('+Math.round(w)+'x'+Math.round(h)+')')}
     return {n:L.length,out};
   },
+  /* the next new game takes n as its number (core/rng.js Rng.newGame; that one game: the next draws its own). A new game draws
+     its number from Math.random once its world's sites stand (core/session.js), so it follows every lot and site of the world,
+     and every named stream follows it. A battle fingerprint's fights begin on a new game, and their enemy's first ranks come
+     from one of those streams ('army ranks', world/armyranks.js): each fight gives the number its world drew when its values
+     were recorded, so a building more in the world leaves them be.
+     (2026-12-26: they had moved, none for a battle rule, with the harbours, the ruins and the mills (the owner's, tasks of
+     2026-12-26); with these numbers every case of battlesetup, battleresolution, actorrules, attackrules, battlecommands and
+     aishare gave its recorded value again on that world, and they are now given for good) */
+  game(n){
+    const R=T.Rng,own=R.newGame;
+    R.newGame=function(){R.newGame=own;own.call(this);this.game=n>>>0};
+  },
   // Math.random seeded while fn runs
   seeded(seed,fn){
     return Kit.stub(T.seeded(seed),fn);

@@ -1427,7 +1427,21 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'9e82c696',W4:'9eca8ee9',W5:'0bacaa6d',W6:'d593e2d9',W7:'db494056',W8:'588b5dd5',B2:'f4226240'};
+const EXPECT={W1:'1d3ae8e8',W2:'4a7a3193',W3:'9f97a13b',W4:'9b79a602',W5:'02677dd4',W6:'fb5ed3a3',W7:'dabf32a0',W8:'ced2674c',B2:'02b3e9c9'};
+// (W1, W3 to W8 and B2 re-recorded 2026-12-26, on purpose: the owner, "Ok" to "place windmills and watermills in the world (windmills
+//  at farm villages, watermills at river villages), and fix the watermill's wheel so it hangs on the mill's wall" (world/lots.js
+//  MILL_LOT, Layout#mill; doc/BUILDINGS_DESIGN.md 2.12; README "Mills in the world"). Measured with the mills off and on in one
+//  page (MILL_LOT.on): off, W1 is f30c427c as before and no lot stands elsewhere; on, 24 farming villages and hamlets have a mill
+//  and no other lot moved (the mills are laid once every holding's houses and works stand, before the tracks).
+//  W3 (9e82c696 to 9f97a13b): the 24 mill lots, and the ids of the small things laid after them.
+//  W1 (f30c427c to 1d3ae8e8): Greywell's windmill stands where the track to one of its works ran; the track runs round it (18
+//   tiles of track off, 11 on). Nothing else: climate and every other tile as they were.
+//  W4 (9eca8ee9 to 9b79a602): the claims reckoned along that track: 17 tiles at Greywell.
+//  W5 (0bacaa6d to 02677dd4), W6 (d593e2d9 to fb5ed3a3): the mills' yards painted, their models drawn, Greywell's track.
+//  W7 (db494056 to dabf32a0), W8 (588b5dd5 to ced2674c), B2 (f4226240 to 02b3e9c9): the mills are in the save, and bands walk
+//   round them, so the shared Math.random is drawn in another order (W8), and with it the saves after 3 days and after the
+//   second begin.
+//  W2 and the sums held.)
 // (W5, W6, W7, W8 and B2 re-recorded 2026-12-26, on purpose, the owner's "Go for ruins, League citadel, dwarf houses, landmarks and
 //  shared shapes" (doc/BUILDINGS_DESIGN.md 2.10). W1 to W4 held. Split by a run with the ruins' new placing off (world/sites.js,
 //  data/world.js and gfx/worldart.js as they were, every new model in), which gave W5 68a8898c and W6, W7, W8 and B2 all held:

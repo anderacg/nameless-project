@@ -333,9 +333,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   t.WorldCombat.live=()=>false;
   const cases=['field_win','field_loss','retreat_away','retreat_caught','carried_retreat','tournament_win','tournament_loss','siege_win','siege_loss','lord_win','lord_loss','monster_win','auto_win','auto_loss','auto_resolve'];
+  // (each case's new game's number, as its world drew it when these values were recorded: tests/kit.js Kit.game)
+  const GAMES=[2181026191,3745013186,1159284903,1932202061,4029352698,2573366961,3554867991,3489579897,3568101514,1265316898,207419621,829227045,1228413821,984577948,695429154];
   try{
     for(const [index,name] of cases.entries()){
-      Math.random=t.seeded(1100+index);t.act('begin','soldier');G.quietEvents=true;t.GUIDE.on=false;t.BDEPLOY.on=false;t.BAUTO.on=false;
+      Math.random=t.seeded(1100+index);Kit.game(GAMES[index]);t.act('begin','soldier');G.quietEvents=true;t.GUIDE.on=false;t.BDEPLOY.on=false;t.BAUTO.on=false;
       // World generation depends on boot-time road/layout state. Supply explicit campaign inputs instead of snapshotting random bystanders.
       W.lords=[];W.sites=[];W.monsters=[];W.exiles=[];W.rel={};W.lrel={};W.treas={};t.bandits.length=0;t.TOWNS.forEach(h=>h.crime=null);Math.random=t.seeded(2100+index);
       P.troops={hum_spear:6,hum_bow:3,hum_knight:2};P.comps={};P.gold=200;P.renown=30;P.morale=60;P.hp=25;P.sp=30;P.mp=8;P.sk.med={lv:3*PROF.per,xp:0};

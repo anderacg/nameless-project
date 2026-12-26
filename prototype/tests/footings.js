@@ -47,7 +47,10 @@ Kit.suite(({ok,info})=>{
  ok(['nook3','recruit3','stable3'].every(k=>!sum[k]||pc(k,'thr')<=3&&pc(k,'ghost')<=3),'the 3D view\'s own models (a market\'s stalls and carts, the barracks, the stables) block what they draw: '+['nook3','recruit3','stable3'].map(k=>k+' '+pc(k,'thr')+'/'+pc(k,'ghost')+'%').join(', '));
  ok(pc('centre3','ghost')<=25,'and blocks '+pc('centre3','ghost')+'% more with nothing there (its hull drawn round its fountain and its carts walled in its whole square)');
  ok(pc('centre3','thr')<=6,'a holding\'s centre in the 3D view walked through '+pc('centre3','thr')+'% of what it draws (was 32%)');
- ok(pc('site2','thr')<=25&&pc('site3','thr')<=25,'sites block what they draw: 2D '+pc('site2','thr')+'%, 3D '+pc('site3','thr')+'% walked through (were 59%, 87%)');
+ // (30, was 25, 2026-12-26: the two of each kind this samples are the world's first two, and with the mills laid (lots.js MILL_LOT)
+ //  they are others: two wide shrines (46% and 49% of 240 px² each) where a wide one and a small one stood (48% of 240, 37% of 70),
+ //  a ruin of another form. Each model's own share is what it was (bandit 13-19%, cave 12-13%, ruins 24-25%, crypt 15-28%): 27% for 24%)
+ ok(pc('site2','thr')<=30&&pc('site3','thr')<=25,'sites block what they draw: 2D '+pc('site2','thr')+'%, 3D '+pc('site3','thr')+'% walked through (were 59%, 87%)');
  // the 3D view's ground: a model's footing as deep again as the 2D map's, from the same foot
  {const R2=[{x:2,y:20,w:6,h:4}],a=t.footLay(R2,100,200,1,32,2)[0],c=t.footLay(R2,100,200,1,32,3)[0],d=t.PX.MODEL_CAMERA.depth;
   ok(c.h===a.h/d&&c.y+c.h===200+32-(32-24)/d&&a.y+a.h===224&&c.x===a.x,'a footing laid at its model\'s true depth in the 3D view ('+a.h+' px deep on the 2D map, '+c.h+' in 3D)')}

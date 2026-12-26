@@ -254,8 +254,10 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
     window.__setupMeasure=original.measure;(0,eval)('measureField=()=>({top:40,bot:560})');
     // (tournament_off: the tournament with the arena off, on the tournament's own seeds: today's open field, as recorded before it)
     const cases=['field','reinforced','chief_reuse','siege','beasts','tournament','deployment_off','narrow','wide','tournament_off'];
+    // (each case's new game's number, as its world drew it when these values were recorded: tests/kit.js Kit.game)
+    const GAMES=[388321074,2038439881,715624285,1101097162,1989637495,183975917,683993336,3681182325,2172618514];
     for(const [at,name] of cases.entries()){Kit.progress('battle setup case',{name});const index=name==='tournament_off'?cases.indexOf('tournament'):at;t.TOURNEY_ARENA.on=name!=='tournament_off';
-      Math.random=t.seeded(100+index);t.act('begin','soldier');G.quietEvents=true;t.GUIDE.on=false;
+      Math.random=t.seeded(100+index);Kit.game(GAMES[index]);t.act('begin','soldier');G.quietEvents=true;t.GUIDE.on=false;
       // (the snapshots hold your army's point on the map and the ground under it, fixed here: where a new game left you on the old hand-made map,
       // on the ground there, the road by Ashford's gate)
       P.x=584;P.y=680;t.WM.battleSite=()=>t.battleSiteOf({tx:36,ty:42,t:t.T_ROAD,c:'grass',name:'Road',kinds:[4,4,4,0,4,4,0,0,4],road:{ns:true}});

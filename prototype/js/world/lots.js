@@ -99,6 +99,17 @@ const HOUSES={vale:{village:['cottage','cottage','townhouse'],town:['townhouse',
   ashgor:{village:['yurt','yurt','hidehall'],town:['hidehall','yurt','hidehall']}};
 // (a stable's own yard: its building, how many tiles past its houses' ring it may stand, and how many past a moat's band it keeps)
 const STABLE_YARD={on:true,type:'stable',out:4,moat:2};
+/* a village's mill (the owner, 2026-12-26: "Ok" to "place windmills and watermills in the world (windmills at farm villages,
+   watermills at river villages)"; their models stood in no holding). Every rural holding (data/holdings.js rural) that farms has
+   one: a lot of its own kind ('mill': it houses nobody, holds no trade and is no estate; a lane leads to it, lotLanes): a watermill
+   on its bank where water lies along a free lot's side near its centre (never a brook: LOT_BROOK; its woods cleared for it, as
+   a slot's are), its wheel's wall to the water; else a windmill on open ground out by its farm's fields, or past its houses where
+   none is free there. Laid once its works stand, so none of them moves for it, before its tracks. MILL_LOT: on · water, wind: its
+   building, r (how near and how far it may stand, tiles: a watermill from its centre, a windmill from its farm, or that far past
+   its houses' ring), jit (its chance's weight) · water.wood: what a wooded tile in and round a watermill's lot counts, tiles (an
+   open bank before a cleared one) · wheel: where a watermill's wheel hangs by its lot's yaw (its model's east wall, its door
+   south: engine/buildmodels.js watermill) */
+const MILL_LOT={on:true,water:{type:'watermill',r:[2,8],jit:1.2,wood:.5},wind:{type:'windmill',r:[6,10],jit:1.6},wheel:{0:[1,0],2:[0,1],4:[-1,0],6:[0,-1]}};
 // (an estate's: the first that finds room, the farm's farmhouse where its farmstead does not)
 const ESTATE_LOT={farm:['farmstead','cottage'],pasture:['pasture','barn'],lumber:['lumbershed'],mine:['minehead'],quarry:['crane'],port:['fisherhut'],workshop:['warehouse'],smithy:['smithy'],brewery:['brewery'],granary:['granary'],market:['market']};
 // how many people a household is (a house holds 2-4: its model's homes, lotHouseholds; what one house of one tile held before the
@@ -514,6 +525,9 @@ class Layout{
     if(all)RingRoads.lead();
     // (the roads' paint read again once the tracks are laid: a heart's small things, the pens grown after and every later lot keep
     // off a track as painted too, as a loaded game's do: occRebuild)
+    // (first each one's mill, MILL_LOT: once every holding's houses and works stand, so none of them moves for a neighbour's mill
+    // (a spot taken shifts the draws of every search after it); before the tracks, which run round it as a load lays them)
+    for(const l of L)l.mill();
     for(const l of L)l.tracks(true);ROAD_PAINT=null;for(const l of L)l.heartNooks();if(last)tracksDone();
     // (the hearts' small things stand within the walls now: the roads led for the rings as they are, here and not in play; led
     // as before: the tracks laid again all the same, on the small things and the pens grown (tracksDone) as a load lays them
@@ -524,6 +538,22 @@ class Layout{
      size more bigger and have realistic portions". No room for it anywhere: a house keeps its stable, HoldSpots.assign) */
   stableYard(at){const t=this.t,Y=STABLE_YARD;if(!Y.on||!t.T.tabs.includes('stable'))return null;const n=lotSize(Y.type),R=seeded(t.seed*709+23),p=at(n,R);
     return p?this.add({k:'house',type:Y.type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'}):null}
+  // (its mill, MILL_LOT: a watermill on its bank, else a windmill by its farm; no room for either: none. Off its heart: the open
+  // ground before its hall keeps its well and its board where they stood)
+  mill(){const t=this.t,M=MILL_LOT;if(!M.on||!t.T.rural||!bldLv(t,'farm'))return null;const R=seeded(t.seed*757+13),w=this.millBank(R),K=w?M.water:M.wind,n=lotSize(K.type),f=this.at('farm'),keep=this.offHeart(n),
+      p=w||f&&lotSpot(t,n,'open',K.r[0],K.r[1],R,{jit:K.jit,keep,mid:[f.x+f.n/2-.5,f.y+f.n/2-.5]})||lotSpot(t,n,'open',t.T.ring,t.T.ring+K.r[1],R,{jit:K.jit,keep});
+    return p?this.add({k:'mill',type:K.type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built',...(w&&{yaw:w[2]})}):null}
+  // (a watermill's place: a lot of dry ground its own (lotFits) on its centre's bank, water all along one side (its wheel's: the
+  //  yaw that turns it there), its door on ground it is walked to; the nearest its centre, a chance among them. [x, y, yaw] or null)
+  millBank(R){const t=this.t,M=MILL_LOT,K=M.water,n=lotSize(K.type),[cx,cy]=centreMid(t),r=K.r[1],keep=this.offHeart(n);let best=null,bs=1e9;
+    for(let y=Math.floor(cy-r);y<=Math.ceil(cy+r);y++)for(let x=Math.floor(cx-r);x<=Math.ceil(cx+r);x++){const d=Math.hypot(x+n/2-.5-cx,y+n/2-.5-cy);
+      if(d<K.r[0]||d>r||!keep(x,y)||!lotFits(t,x,y,n,'town',true)||!lotWalks(t,x,y,n)||!ownBank(t,x+(n>>1),y+(n>>1)))continue;
+      for(const yaw of [0,2,4,6]){const [dx,dy]=M.wheel[yaw],[ex,ey]=lotDoor({x,y,n,yaw});let ok=walkTo(t,ex,ey)&&!occAt(ex,ey);
+        for(let i=0;i<n&&ok;i++)ok=tAt(dx?x+(dx>0?n:-1):x+i,dy?y+(dy>0?n:-1):y+i)===T_WATER;
+        if(!ok)continue;const s=d+woods(x,y,n)*K.wood+R()*K.jit;if(s<bs){bs=s;best=[x,y,yaw]}}}
+    return best}
+  // (whether a lot of n tiles at (x, y) stands off its heart's box: lotSpot's keep)
+  offHeart(n){const b=heartBox(this.t);return(x,y)=>!b||x+n<=b.x||x>=b.x+b.w||y+n<=b.y||y>=b.y+b.h}
   // (clear of its moat's band and the tiles its bridges land on, STABLE_YARD.moat past it: Silverbough's stood on its west gate's
   // landing, the road led over a corner of it. No moat: null)
   offMoat(n){const p=wallOf(this.t)>0&&MapPlan.of(this.t);if(!p||!p.moated())return null;const o=p.moatW()+STABLE_YARD.moat;

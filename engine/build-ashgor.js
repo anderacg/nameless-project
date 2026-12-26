@@ -335,9 +335,9 @@
       windmill(Q,o){const dw=Q.home('windmill','work');Q.square('m',[0,0],15,[0,24],'log',{form:'pyramid',rise:8,mat:o.roofMat,o:1},{dw});Q.dec('m.S','DoorAsh',.5);
         for(const k of ['E','W','N']){Q.dec('m.'+k,'WinAsh',.5,7);Q.dec('m.'+k,'WinAsh',.5,15)}
         Q.box('hub',[-1.5,1.5],[7.5,10.5],[20,23],'timber',{top:true});sails(Q,0,9,21.5,17);Q.prop('sacks',[-13,5],0,1.5);Q.prop('sacks',[13,7],0,1.5)},
-      // a watermill: a hut of logs under a wagon roof of hide, its wheel turning in the race before it
-      watermill(Q,o){const dw=Q.home('watermill','work');Q.box('m',[-12,4],[-10,4],[0,11],'log',{dw});Q.roof('m','vault','u',5,o.roofMat,{o:1,ov:1,lip:2});Q.dec('m.S','DoorAsh',.3);Q.dec('m.E','DoorAsh',.5);Q.dec('m.W','WinAsh',.5,5);
-        if(yd(o).band)Q.dec('m.S','BandAshW',.5,6);Q.bed([-15,15],[8,13],'water');Q.millWheel('wh',8,7,5,5,'plank',2);Q.prop('sacks',[-8,8],0,1.4)},
+      // a watermill: a hut of logs under a wagon roof of hide, its wheel turning on its east wall in the race along it
+      watermill(Q,o){const dw=Q.home('watermill','work');Q.box('m',[-6,10],[-10,4],[0,11],'log',{dw});Q.roof('m','vault','u',5,o.roofMat,{o:1,ov:1,lip:2});Q.dec('m.S','DoorAsh',.3);Q.dec('m.W','WinAsh',.5,5);
+        if(yd(o).band)Q.dec('m.S','BandAshW',.5,6);Q.bed([11,16],[-15,15],'water');Q.millWheel('wh',13,-3,5,5,'plank',2,true);Q.prop('sacks',[-10,8],0,1.4)},
       // a guarded supply tent (the Horde's warehouse): a great tent of hide on low felt walls, the clan band along it, its flap door,
       // crates and barrels stacked by it, a weapon rack (its guard's)
       warehouse(Q,o){const dw=Q.home('warehouse','store'),Y=yd(o);Q.box('w',[-9,7],[-9,5],[0,11],Y.felt||'canvas',{dw});Q.roof('w','gable','u',6,o.roofMat,{lip:2,finial:1,fmat:'bone'});
