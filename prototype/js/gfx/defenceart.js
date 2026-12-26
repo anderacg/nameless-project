@@ -427,7 +427,7 @@ DefenceArt.octas=(L,skip)=>{const X=SETTLE_ART.octa,T=TILE,W=L.S,D=L.def,out=[];
     if((d.ends||[])[1]&&up(cell(-1,c))&&up(cell(-1,c-1)))add('t'+n+'b','turn',d,r,(d.x-sx)*T,(d.y+sy*c)*T,[[0,sy],[by*sx,-sy]]);
     // (its ways the two of its sides nearest its ring's own way there)
     if(d.arc)MapPlan.mids(c).forEach((a,j)=>{const [x,y]=MapPlan.turnAt(d,a,(c+1)*T),k=Math.round(a/(Math.PI/4))*Math.PI/4,w=[Math.round(Math.sin(k)*2)&&sx,Math.round(Math.cos(k)*2)&&-sy];
-      if(up(Math.floor(y/T)*W+Math.floor(x/T)))add('m'+n+(j?'b':''),'mid',d,r,x,y,[w,w.map(v=>-v)])});
+      const h=Math.floor(y/T)*W+Math.floor(x/T);if(up(h)&&!(L.block&&L.block[h]))add('m'+n+(j?'b':''),'mid',d,r,x,y,[w,w.map(v=>-v)])});
     else if(c>=X.mid&&up(cell(m,c-1-m))&&up(cell(m,c-2-m))){const h=(c-1)*T/2;add('m'+n,'mid',d,r,d.x*T+sx*h,d.y*T+sy*h,[[sx,-sy],[-sx,sy]])}});
   (L.caps||[]).forEach((q,n)=>{if(up(q.y*W+q.x))add('e'+n,'end',null,D.wallRow(D.at(q.x,q.y)||{k:'tower'}),((q.x&~1)+1)*T,((q.y&~1)+1)*T,[q.dir])});
   return out};
@@ -533,10 +533,12 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
    point (x, y) within it (its footprint under its walk: the walls' tiles leave it out of their pictures; a px in from its
    faces, but to its outer column on a landing's side, J3)) */
 DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,n=c.T/T,P=c.T,w=c.wall,wz=w.z,g=c.out,B=PX.DEFENCE.body[c.row.look]||{},walk=(w.lv||0)>=1,
-    sy=c.y+n,cols=[...Array(n).keys()],x0=-g,x1=P+g,y1=P+g,dz=(x,y)=>!!L.zone&&L.zone[y*L.S+x]>0,way=(x,y)=>ring(x,y)&&!gate(x,y)&&!dz(x,y);
+    sy=c.y+n,cols=[...Array(n).keys()],x0=-g,x1=P+g,y1=P+g,/* (a cut corner's wall is no way straight on (J1); a curved one's two ends, a tile each, run straight) */dz=(x,y)=>{const d=L.zone&&L.diags[L.zone[y*L.S+x]-1];return !!d&&!(d.arc&&Math.max(d.sx>0?x-d.x:d.x-1-x,d.sy>0?y-d.y:d.y-1-y)>=d.c-2)},way=(x,y)=>ring(x,y)&&!gate(x,y)&&!dz(x,y);
   c.blind=DR.blind!==false&&cols.some(j=>X.out(c.x+j,sy))&&!cols.some(j=>way(c.x+j,sy));c.drawn=!Defences.gateEnd(L,q);c.ban=!!c.row.banner&&!!q.gate&&L.gates.some(e=>(e.side==='N'||e.side==='S')&&q.x>=e.x-1&&q.x<=e.x+e.w&&q.y>=e.y&&q.y<e.y+e.h);
   // (back: a half tower's open back (its row's open), the way into its castle, away from the country on its sides, by 45 degrees)
   if(c.row.open){let ox=0,oy=0;for(const j of cols){oy+=X.out(c.x+j,sy)-X.out(c.x+j,c.y-1);ox+=X.out(c.x+n,c.y+j)-X.out(c.x-1,c.y+j)}
+    // (on a curve, wall on every side of it: by its corner)
+    if(!ox&&!oy){const d=(L.diags||[]).find(d=>{const u=d.sx>0?c.x-d.x:d.x-1-c.x,v=d.sy>0?c.y-d.y:d.y-1-c.y;return d.arc&&u>=-2&&v>=-2&&u<d.c&&v<d.c});if(d){ox=-d.sx;oy=-d.sy}}
     if(ox||oy)c.back=Math.round(Math.atan2(-oy,-ox)/(Math.PI/4))*(Math.PI/4)}
   const k0=g+Math.max(0,Math.min(DR.cut,Math.floor((P-dw-2*F)/2)));c.ways={};c.land={};c.doors=[];c.miss=[];
   if(walk)for(const [k,x] of [['E',c.x+n],['W',c.x-1]]){const js=cols.filter(j=>way(x,c.y+j));if(js.length)c.ways[k]=[js[0]*T,(js[js.length-1]+1)*T]}

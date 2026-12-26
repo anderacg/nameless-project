@@ -238,6 +238,9 @@ class MapPlan{
     const near=(k,n)=>{lim[k]=Math.min(lim[k],n)},free=(k,c)=>c<=lim[k]&&by[k].every(n=>c<=n-X.gate||c===n-1);
     for(const g of gates){if(!g)continue;const ns=g.side==='N'||g.side==='S',lo=g.a-(ns?B.x0:B.y0),hi=(ns?B.x1:B.y1)-(g.a+g.w-1),[i,j]={N:[0,1],E:[1,2],S:[3,2],W:[0,3]}[g.side];by[i].push(lo);by[j].push(hi)}
     for(const d of P&&P.wards||[]){const L=d.x0-b.x0<2,R=b.x1-d.x1<2,N=d.y0-b.y0<2,So=b.y1-d.y1<2,m=2*Math.min(d.x1-d.x0+1,d.y1-d.y0+1)-X.gate;if(N&&L)near(0,m);if(N&&R)near(1,m);if(So&&R)near(2,m);if(So&&L)near(3,m)}
+    // (and outside every line within it that is not at that corner: its keep's wards', a concentric castle's main line)
+    for(const d of P?[...P.wards||[],P.main].filter(Boolean):[]){const W=2*(d.x0-b.x0),N=2*(d.y0-b.y0),E=2*(b.x1-d.x1),So=2*(b.y1-d.y1);
+      [[W,N],[E,N],[E,So],[W,So]].forEach(([p,q],k)=>{if(p<4&&q<4)return;let c=X.most;while(c>=X.min&&p-2<c&&q-2<c&&Math.hypot(c-p+2,c-q+2)>c-1)c--;near(k,c)})}
     const room=q=>[[0,1,w],[3,2,w],[0,3,h],[1,2,h]].every(([i,j,n])=>q[i]+q[j]<=Math.max(n-X.room,c0[i]+c0[j])),
       fits=(k,c)=>{const q=cs.slice(),a0=arc[k];q[k]=c;arc[k]=true;this.arc=arc;const ok=room(q)&&this.has(this.form(b,q))&&this.curveFits(k,c,was,line,S,rd,bs);arc[k]=a0;return ok};
     for(let k=0;k<4;k++){const c=Math.max(X.min,c0[k]|1);for(const q of c0[k]&&c0[k]<c?[c,c0[k]]:[c])if((c0[k]||!fixed)&&(free(k,q)||c0[k]===q)&&fits(k,q)){cs[k]=q;arc[k]=true;break}}
@@ -632,7 +635,10 @@ class MapPlan{
       const uv=(d,q)=>[d.sx>0?q.x-d.x:d.x-1-q.x,d.sy>0?q.y-d.y:d.y-1-q.y],at=(d,q,e)=>{const [u,v]=uv(d,q);return e?Math.abs(v-d.c)<=1&&u>=-2&&u<0:Math.abs(u-d.c)<=1&&v>=-2&&v<0};
       for(const d of this.diags){d.oct=stone&&d.c>=(d.arc?X.turn.min:O.min);if(d.oct)for(const q of this.towers)if(!q.gate&&(at(d,q,0)||at(d,q,1)||d.arc&&!q.drum&&uv(d,q).every(n=>n>=-2&&n<d.c)))lost.add(q)}
       if(stone)for(const q of this.towers){if(!q.end||q.gate||lost.has(q))continue;const w=[[1,0],[-1,0],[0,1],[0,-1]].filter(([i,j])=>this.at(q.x+i,q.y+j));if(w.length===1){lost.add(q);this.caps.push({x:q.x,y:q.y,dir:w[0],q})}}
-      const g=this.towers.find(q=>q.great),moved=!!g&&lost.has(g)&&this.towers.some(q=>!q.gate&&!lost.has(q));if(g&&!moved){lost.delete(g);this.caps=this.caps.filter(c=>c.q!==g)}
+      let g=this.towers.find(q=>q.great);const moved=!!g&&lost.has(g)&&this.towers.some(q=>!q.gate&&!q.drum&&!lost.has(q));
+      // (every other lost, its ring curved all round: the great one at a curve's end, not in the middle of it)
+      if(g&&!moved&&lost.has(g)&&!this.diags.some(d=>at(d,g,0)||at(d,g,1))){const e=this.towers.find(q=>lost.has(q)&&!q.drum&&this.diags.some(d=>at(d,q,0)||at(d,q,1)));if(e){g.great=false;g=e;g.great=true}}
+      if(g&&!moved){lost.delete(g);this.caps=this.caps.filter(c=>c.q!==g)}
       this.towers=this.towers.filter(q=>!lost.has(q));this.ends=lost.size;if(moved)this.crown();for(const c of this.caps)delete c.q;
       for(const d of this.diags)d.ends=[0,1].map(e=>d.oct&&!this.towers.some(q=>at(d,q,e)))}
     // (its outer half: beside its line first, then a corner's own)

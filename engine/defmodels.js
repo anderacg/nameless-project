@@ -235,14 +235,15 @@
   // (what else a kind of masonry shows than its own stone: prototype gfx/buildings3d.js Walls3D.other)
   PX.DEFENCE.inlay={valeField:['valeMortar'],leagueLaced:['leagueBrick'],karnStrapped:['iron'],sylvanInlaid:['verdigris'],sylvanSlab:['moss'],hewnwall:['iron'],elfhewn:['iron']};
   PX.DEFENCE.looks={};PX.registerDefenceLooks=(name,L)=>{if(PX.DEFENCE.looks[name])throw new Error('the looks of '+name+' are registered already');PX.DEFENCE.looks[name]=L;return L};
-  const drums={square:{look:'round'},mid:{look:'round',out:3}};
+  // (a tower's look never gives it a roof or takes it, nor sets it further out: archers stand on an open top and shoot through slits in a roofed one)
+  const cones=(...L)=>Object.fromEntries(L.map(([k,h])=>[k,{look:'spire',roof:['cone',h,'leagueTeal']}]));
   PX.registerDefenceLooks('vale',{stone:{face:['valeCoursed','valeRubble','valeField'],merlon:['cap','block','saddle'],course:['corbel','arcade','string'],butt:['step','slope','round']},
-    timber:{face:[null,'logwall','hewnwall'],merlon:['point','block']},towers:[null,drums,{square:{look:'roofed',roof:['pyramid',12,'slate']},gatetower:{look:'roofed',roof:['pyramid',14,'slate']}}]});
+    timber:{face:[null,'logwall','hewnwall'],merlon:['point','block']},towers:[null,{square:{look:'round'},mid:{look:'round'}},{corner:{look:'square'}}]});
   PX.registerDefenceLooks('league',{stone:{face:['leagueCoursed','leagueLaced','leagueBrick'],merlon:['tail','cap'],course:['arcade','bracket'],butt:['none','round','step']},
-    timber:{face:[null,'hewnwall'],merlon:['point','block']},towers:[null,{corner:{look:'spire',roof:['cone',20,'leagueTeal']}},{...drums,corner:{look:'round',roof:null}}]});
+    timber:{face:[null,'hewnwall'],merlon:['point','block']},towers:[null,cones(['corner',20]),cones(['corner',20],['square',15],['mid',11])]});
   PX.registerDefenceLooks('karn',{stone:{face:['karnBlock','karnStrapped'],merlon:['saddle','step','cap'],course:['bracket','string'],butt:['slope','step']},
     timber:{face:[null,'logwall'],merlon:['point']},towers:[null,{mid:{look:'square'},gatetower:{look:'square'}}]});
   PX.registerDefenceLooks('sylvan',{stone:{face:['sylvanSmooth','sylvanSlab','sylvanInlaid'],merlon:['point','saddle'],course:['arcade','bracket'],butt:['round','none']},
-    timber:{face:[null,'elfhewn','elfwattle'],merlon:['point']},towers:[null,{mid:{look:'round',roof:null}}]});
-  PX.registerDefenceLooks('ashgor',{stone:{},timber:{face:[null,'wattlewall','hewnwall'],merlon:['point']},towers:[null,{mid:{look:'square',roof:null}}]});
+    timber:{face:[null,'elfhewn','elfwattle'],merlon:['point']},towers:[null,{square:{look:'roofed',roof:['pyramid',12,'verdigris']},mid:{look:'roofed',roof:['pyramid',9,'verdigris']}}]});
+  PX.registerDefenceLooks('ashgor',{stone:{},timber:{face:[null,'wattlewall','hewnwall'],merlon:['point']},towers:[null,{corner:{look:'log'}}]});
 })(window.PX=window.PX||{});

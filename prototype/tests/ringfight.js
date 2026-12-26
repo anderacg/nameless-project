@@ -31,7 +31,8 @@ Kit.suite(({ok,info})=>{
   ok(!!a&&w instanceof t.RingWorks&&w.t===h&&t.RingWorks.live(h)===w,'the assault on '+h.name+' is a fight on the map, at its ring (world '+!!a+', works '+(w&&w.constructor.name)+')');
   {const [ox,oy]=p.px(0,0),f=a.field({x:ox,y:oy});let out=0;for(let i=0;i<S*S;i++)if(p.full[i]){const m=w.mid(i%S,(i/S)|0);if(!a.inside(m))out++}
    ok(w.n*cs===t.TILE/2*a.scale&&Math.abs(f.x-w.c0*cs)<1e-6&&Math.abs(f.y-w.r0*cs)<1e-6&&!out,'its field the map\'s own window: a half tile of the map '+w.n+' cells, the plan\'s corner on a cell\'s, the whole ring inside the fight\'s edge ('+out+' out)')}
-  {let walk=0,up=0,bad=0;for(let i=0;i<S*S;i++)if(w.K[i]===1||w.K[i]===2){walk++;w.cells(i%S,(i/S)|0,c=>{up++;if(!w.up[c]||T2.lift[c]<w.z||T2.lvl[c]<w.g0[c]+w.L||T2.built[c])bad++})}
+  // (an octa's floor off the walk level with the walk through it, whatever ground is under it)
+  {let walk=0,up=0,bad=0;for(let i=0;i<S*S;i++)if(w.K[i]===1||w.K[i]===2){walk++;w.cells(i%S,(i/S)|0,c=>{up++;if(!w.up[c]||T2.lift[c]<w.z||T2.lvl[c]<w.g0[c]+(p.ring[i]||p.fore[i]?w.L:0)||T2.built[c])bad++})}
    let shut=0;for(const g of w.gates)for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c]===1)shut++});
    ok(walk>20&&up===walk*w.n*w.n&&!bad&&shut===w.gates.reduce((n,g)=>n+g.tiles.length,0)*w.n*w.n,'the ring laid on its cells: '+walk+' half tiles of walk raised '+w.L+' levels, its men drawn up '+w.z+' px ('+bad+' wrong); its '+w.gates.length+' gates shut ('+shut+' cells)')}
   // (its moat (world/mapplan.js MapPlan#ditch; the owner, 2026-12-07: "build a moat"): water on the field, waded (a ford's); a ladder in it only where no dry ground is before the wall)
