@@ -82,7 +82,7 @@
   function shade(Q,o,n,u,v,z){const K=SY(o);for(const a of [u[0],u[1]-1])for(const b of [v[0],v[1]-1])Q.box(n+a+'_'+b,[a,a+1],[b,b+1],[0,z],'bark',{top:true});
     Q.box(n,u,v,[z,z+1],K.shade,{thin:true,keep:1});Q.roof(n,'leaf','u',3,K.shade,{o:1,ov:0,lip:1,sweep:1,curl:1,vmat:K.vmat})}
   // a plan's materials swapped (the generic plans in the Court's: timber to bark...)
-  const tint=(Q,map)=>{for(const p of Q.parts){if(map[p.wall])p.wall=map[p.wall];if(p.topMat&&map[p.topMat])p.topMat=map[p.topMat];if(p.k==='roof'&&map[p.mat])p.mat=map[p.mat]}};
+  const tint=(Q,map)=>{for(const p of Q.parts){if(p.k==='rotor')for(const k in p.mats)if(map[p.mats[k]])p.mats[k]=map[p.mats[k]];if(map[p.wall])p.wall=map[p.wall];if(p.topMat&&map[p.topMat])p.topMat=map[p.topMat];if(p.k==='roof'&&map[p.mat])p.mat=map[p.mat]}};
   // castle walls round a plan (planKit.curtain) in the Court's way: their towers under spires, moss along the walls' tops,
   // banners of moon lavender on the front towers
   const walls=(Q,...a)=>{curtain(Q,...a);for(const p of Q.parts){if(p.k==='tower'&&p.roof&&p.roof.form==='cone'&&!p.rough&&!p.roof.leaf)p.roof=Object.assign({},p.roof,{leaf:true,prof:'spire',tall:1.35,needle:true});if(/^cw/.test(p.name))p.topMat='moss'}

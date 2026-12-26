@@ -303,6 +303,23 @@ Tests: `tests/buildmodels.js` (the five ruin forms, the lighthouse's parts, the 
 watchtower; hashes re-recorded), `tests/sites.js` (each ruin the form its name says, nothing under it), `tests/world3d.js`
 (a ruined gate's arch open).
 
+### 2.11 Mills turning in 3D (2026-12-26)
+
+The owner: "Does windmill have animation?", then "Yes, mill and windmill". In the 2D view a mill's sails and wheel turn over its
+picture; in the 3D view they were not drawn at all. Now (`prototype/js/gfx/rotors3d.js` `Rotor3D`, numbers in `ROTORS3D`):
+
+- The model's ghost of a rotor says what it is (`engine/model.js`: `sm: {k: 'rotor', kind, mats}`); its box gives the hub, the
+  radius and the axle, which points away from the building's walls.
+- **Sails:** four stocks through a boss; each sail a lattice of laths, its cloth behind them, leaning back off the wind.
+- **Wheel:** two rims on spokes, eight floats between them, an iron axle into the mill; it stands a little in the race.
+- Each is its own mesh on the building's, turned about its axle at `PX.ROTORS.spin` turns a second from the clock and the
+  building's seed, the 2D rotor's speed and start. It lays no shadow of its own.
+- Each people's materials are its plan's; the elves' sails are of their own wood.
+
+Left: no holding places a mill yet; a watermill's wheel stands beside its house, its axle short of the wall.
+
+Tests: `tests/rotors3d.js`.
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -341,5 +358,6 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   posts, harbours.
 - Built (2026-12-26): five more redesigns (§2.10): ruins in five forms at 64 px, the League's lighthouse, the Clans' houses in
   four outlines, 64 px windmills and spire, each people's own watchtower and the League's own work places.
+- Built (2026-12-26): mills turning in the 3D view (§2.11): sails and wheel as meshes of their own; `tests/rotors3d.js`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

@@ -564,8 +564,9 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   const sized=(q,s,l)=>s===1&&!l?Object.assign({},q):Object.assign({},q,{r:q.r&&q.r*s,w:q.w&&q.w*s,d:q.d&&q.d*s,c:q.c&&q.c.map(x=>x*s),z:q.z.map(x=>x*s+l),roof:q.roof&&q.roof.rise?Object.assign({},q.roof,{rise:q.roof.rise*s}):q.roof});
   function expand(parts){const out=[];for(const p of parts){
     // (a rotor (a mill's sails, its wheel): drawn apart by the game, turning (m.rotors); here only its ghost, a disc in its plane the
-    // fit counts and nothing draws, so the building is the same size with or without it)
-    if(p.k==='rotor'){const [u,v]=p.at,r=p.r,f=(p.face|0)%2,w=p.dv||1;out.push({k:'box',name:p.name+'g',u:f?[u,u+w]:[u-r,u+r],v:f?[v-r,v+r]:[v,v+w],z:[p.z-r,p.z+r],wall:'timber',thin:true,ghost:true});continue}
+    // fit counts and nothing draws, so the building is the same size with or without it; its sm says what it is, for the 3D view,
+    // which lays it as itself, turning: gfx/rotors3d.js)
+    if(p.k==='rotor'){const [u,v]=p.at,r=p.r,f=(p.face|0)%2,w=p.dv||1;out.push({k:'box',name:p.name+'g',u:f?[u,u+w]:[u-r,u+r],v:f?[v-r,v+r]:[v,v+w],z:[p.z-r,p.z+r],wall:'timber',thin:true,ghost:true,sm:{k:'rotor',kind:p.kind,mats:p.mats||{}}});continue}
     if(p.k!=='prop'){out.push(p);continue}const f=p.face|0,[au,av]=p.at,k0=out.length,sms={};
     // (what its pieces stand for (sm: a kind), one for each kind it has: the 3D view lays it as itself, gfx/yard3d.js)
     PROP[p.type].forEach((q0,i)=>{const q=sized(q0,p.s||1,p.lift||0);if(q.sm)q.sm=sms[q.sm]||(sms[q.sm]={k:q.sm});const [cu,cv]=rotP(f,q.c||[0,0]),c=[au+cu,av+cv],n=(p.name||'prop')+'.'+i;

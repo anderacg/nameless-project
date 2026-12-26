@@ -310,6 +310,8 @@ function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.p
   mesh.userData.hearths=Build3D.hearthsOf(laid,at);// (its fires' beds: gfx/hearths.js burn)
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   if(trees.length||bushes.length)Crowns3D.stand(mesh,Crowns3D.mesh(V,U,trees,bushes,at,!!m.snow));
+  // (its mills' sails and wheel, each a mesh of its own on it, turning: gfx/rotors3d.js; a picture taken of it has the 2D map's over it)
+  if(!V.dress)for(const R of Rotor3D.parts(m,F,tall))Rotor3D.stand(mesh,yield* buildingMeshSteps(V,R.faces,(f,u,v)=>paint(m,f,u,v),at,U,0),R,at,m.seed);
   return mesh}
 // (snow: how much lies on it whatever the weather, a house in the frost's)
 function buildingMesh(...a){return PX.runSteps(buildingMeshSteps(...a))}
@@ -318,7 +320,7 @@ function* buildingMeshSteps(V,faces,paint,at,U,snow=0){
   const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=new T.Mesh(geo,mat);
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
-function dropMesh(mesh){const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
+function dropMesh(mesh){for(const o of mesh.userData.rotors||[])dropMesh(o);const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
 /* (where picture px (px, py) of model m's picture is in the model: [x, ground, up] on the face it shows there (the nearest that
    shows one within r px, under it first: a flag by its pole's top), else on the ground. For what a picture marks on itself (its
    fire, its flag: gfx/structures.js siteCanvas) stood at its own place by its model) */
