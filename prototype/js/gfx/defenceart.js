@@ -54,7 +54,7 @@ class DefenceArt{
   static raw(cell,env,wall,top,fill,paint,base){const N=cell,KR=DefenceArt.raws;let m=base&&KR.get(base);
     if(!m){const parts=[],decals=[],box=(name,x0,x1,y0,y1,z0,z1,x)=>{if(x&&x.bay&&(x.bay[0]||x.bay[1])){for(const [a,b,c,d,k,t] of PX.DEFENCE.pieces(x0,x1,y0,y1,x.cut,x.bay))box(name+(t?'b'+t:''),a,b,c,d,z0,z1,{...x,cut:k,bay:null});return}
         const k=x&&x.cut,kk=Array.isArray(k)?k:[k|0,k|0];return kk.some(q=>q>0)?box.prism(name,PX.DEFENCE.cutPts(x0,x1,y0,y1,kk[0]|0,kk[1]|0,kk[2]|0,kk[3]|0),z0,z1,x):parts.push(Object.assign({k:'box',name,u:[x0,x1],v:[2*y0,2*y1],z:[z0,z1],wall,top:true,topMat:top},x))};
-      box.prism=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[u,2*v]),z:[z0,z1],wall,top:true,topMat:top},x));fill(box,parts,decals);
+      box.prism=(name,pts,z0,z1,x)=>parts.push(Object.assign({k:'prism',name,pts:pts.map(([u,v])=>[u,2*v]),z:[z0,z1],wall,top:true,topMat:top},x));fill(box,parts,decals);const sk=PX.DEFENCE.skins[wall];if(sk)for(const p of parts)for(const k of ['wall','topMat'])if(sk[p[k]])p[k]=sk[p[k]];// (a skinned wall's timber: its wood)
       const M=PX.model({cell:N,yaw:0,seed:7,env,grain:2,parts,decals,dwellings:[],marks:{o:[0,0,0]}});m={img:M.img,o:M.marks.o,px:M.px,fit:M.scale};if(base)KR.set(base,m)}
     const [ox,oy]=m.o,q=(base&&paint?mkc(N,N,g=>g.drawImage(m.img,0,0)):m.img).getContext('2d',{willReadFrequently:true});if(paint)paint(q,ox,oy,{fi:m.px.fi,F:m.px.F,w:N});
     const D=q.getImageData(0,0,N,N).data;DefenceArt.dress(D,m.px,N,env);return{N,ox,oy,I:m.px,D,fit:m.fit}}
@@ -163,7 +163,7 @@ class DefenceArt{
     for(const i of L.joins||[])join.add(i);
     const ring=(x,y)=>x>=0&&y>=0&&x<W&&y<W&&(!!L.ring[y*W+x]||fore(x,y))&&!skip.has(y*W+x),solid=(x,y)=>ring(x,y)||join.has(y*W+x),gate=(x,y)=>L.gates.some(q=>x>=q.x&&x<q.x+q.w&&y>=q.y&&y<q.y+q.h),out=(x,y)=>!solid(x,y)&&!L.inside(x,y)&&!gate(x,y);
     // (a ring tile's wall: its stretch's row, under a tower the wall it stands in; a wall's face, its walk and its crown's materials)
-    const rowAt=(x,y)=>{const h=fore(x,y)?L.host[y*W+x]:-1;return D.wallRow(h<0?D.at(x,y):D.at(h%W,(h-h%W)/W))},face=r=>r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;
+    const rowAt=(x,y)=>{const h=fore(x,y)?L.host[y*W+x]:-1;return D.wallRow(h<0?D.at(x,y):D.at(h%W,(h-h%W)/W))},face=r=>r.face||r.mat||stone,walk=r=>r.top||face(r),cmat=r=>r.crownMat?{wall:r.crownMat,topMat:r.crownMat}:null;
     // (a parapet along a strip and its merlons; a palisade's: its stakes' points. Its walk's inner rail: lower, its own merlons
     // (data/defences.js rail; the owner's board, 2026-12-06: "Inner rail"), else a plain kerb)
     /* (its merlons centred on its strip, half a gap clear at each end, so a wall's run on from tile to tile at one beat; ends: a

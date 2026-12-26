@@ -79,7 +79,7 @@
      its cell (roof, chimney, spire); its picture never leaves its cell. A culture's own types bring theirs (registerBuildStyle) */
   const SIZE={types:{
       well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
-      cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[32,0],
+      cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[64,0],posttower:[32,0],
       smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
       tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
@@ -285,8 +285,20 @@
       Q.box('bc',[-2.5,2.5],[2,5],[13,18],st,{dw});Q.roof('bc','gable','v',2,o.roofMat,{o:0,ov:0});Q.dec('bc.S','Bell',.5,0);cross(Q,'x',0,3.5,19);
       Q.dec('n.S','Door2',.5);Q.dec('n.S','Lancet',.15,3);Q.dec('n.S','Lancet',.85,3);Q.dec('n.N','Lancet',.5,3);for(const k of ['E','W'])for(const a of [.22,.5,.78])Q.dec('n.'+k,'Lancet',a,3);
       },
-    // a tower: round, a lookout gallery wider than its body under a cone of the culture's roof; or square with battlements
-    tower(Q,o){const d=o.d,st=o.look.fort,dw=Q.home('tower','defence');Q.flag=true;
+    // a tower (the owner, 2026-12-26: "roughly twice as tall, with a clear base, a middle and a fighting top"): a broad foot with the
+    // door, the shaft with slits up it, and a fighting top wider than its body: round, a timber gallery under a cone of the culture's
+    // roof; or square, its top stood out on a course behind battlements (o.low: a storey shorter, a fort yard's, which shares its cell)
+    tower(Q,o){const d=o.d,st=o.look.fort,dw=Q.home('tower','defence'),H=o.low?26:32;Q.flag=true;
+      if(d.chance(.6)){Q.round('tf',[0,0],7.5,[0,9],st,{form:'lid',mat:st},{dw});Q.round('tw',[0,0],6,[9,H],st,null,{dw});Q.round('tc',[0,0],6.8,[H-2,H],st,{form:'lid',mat:st},{dw});
+        Q.round('hd',[0,0],8,[H,H+5],o.look.wood,{form:'cone',rise:10,mat:o.roofMat,o:1},{dw});for(const k of ['S','E','W','N'])Q.dec('hd.'+k,'Slit',.5,1);
+        Q.dec('tf.S','Door',.5);Q.dec('tw.S','Slit',.5,5);Q.dec('tw.S','Slit',.5,15);Q.dec('tw.N','Slit',.5,10);Q.dec('tw.E','Slit',.5,7);Q.dec('tw.W','Slit',.5,14)}
+      else{Q.box('tf',[-7,7],[-7,7],[0,9],st,{dw,top:true});Q.box('tw',[-6,6],[-6,6],[9,H+1],st,{dw});Q.box('tc',[-6.7,6.7],[-6.7,6.7],[H-1,H+1],st,{dw,top:true});
+        Q.square('tt',[0,0],15,[H+1,H+6],st,{form:'battlements'},{dw});for(const k of ['S','E','W','N'])Q.dec('tt.'+k,'Slit',.5,1);
+        Q.dec('tf.S','Door',.5);for(const a of [.3,.7])Q.dec('tw.S','Slit',a,13);Q.dec('tw.S','Slit',.5,4);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,9)}},
+    // an outpost's stone tower (prototype world/outposts.js, level 3): low and stout, as a tower was before it grew (2026-12-26), for
+    // an outpost's footing, its fight's deck and its picture's place are measured from this cell: round under a gallery and a cone of
+    // the culture's roof, or square with battlements
+    posttower(Q,o){const d=o.d,st=o.look.fort,dw=Q.home('posttower','defence');Q.flag=true;
       if(d.chance(.6)){Q.round('tw',[0,0],6,[0,15],st,null,{dw});Q.round('hd',[0,0],7.5,[15,19],o.look.wood,{form:'cone',rise:8,mat:o.roofMat,o:1},{dw});
         Q.dec('hd.S','Slit',.5,0);Q.dec('hd.E','Slit',.5,0);Q.dec('hd.W','Slit',.5,0);Q.dec('tw.S','Door',.5);Q.dec('tw.S','Slit',.5,11);Q.dec('tw.N','Slit',.5,10);Q.dec('tw.E','Slit',.5,7);Q.dec('tw.W','Slit',.5,7)}
       else{Q.square('tw',[0,0],12,[0,20],st,{form:'battlements'},{dw});Q.dec('tw.S','Door',.5);Q.dec('tw.S','Slit',.3,12);Q.dec('tw.S','Slit',.7,12);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,12)}},
@@ -618,7 +630,7 @@
     // a town's heart (the owner, 2026-11-06: one citadel a realm, its capital's): its hall at the back, flying its lord's flag, market
     // stalls and a cart on the cobbles before it
     // (a fort's heart: its tower, a barracks, a cart, its stores and firewood)
-    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-14,-14],0);piece(C,'cottage',[12,10],0);piece(C,'cart',[14,-16],0);piece(C,'crates',[-18,14],0);piece(C,'barrels',[-6,20],0);piece(C,'woodpile',[24,-10],0)}},
+    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-10,-2],0,{low:1});piece(C,'cottage',[13,7],0);piece(C,'cart',[14,-16],0);piece(C,'crates',[-20,14],0);piece(C,'barrels',[-3,17],0);piece(C,'woodpile',[24,-10],0)}},
     townhall:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'townhouse',[0,-14],0);piece(C,'stall',[-20,8],0);piece(C,'stall',[20,8],0);piece(C,'cart',[0,14],0);piece(C,'barrels',[-12,22],0);piece(C,'crates',[12,22],0)}},
     market:{role:'market',ground:'cobble',make:C=>{piece(C,'stall',[-18,-18],0);piece(C,'stall',[0,-22],0);piece(C,'stall',[18,-18],0);piece(C,'stall',[-22,4],3);piece(C,'stall',[22,4],1);
       piece(C,'barrels',[0,2],0);piece(C,'cart',[-14,22],0);piece(C,'crates',[14,22],0);piece(C,'barrels',[2,24],0)}},

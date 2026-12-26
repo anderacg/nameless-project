@@ -36,12 +36,14 @@
   // yurt's skirt); a felt flap window; a horned skull; the clan band's black zigzag on its red ring (BandAsh, a quarter of the ring a
   // side), and on a flat wall all of it (BandAshW); a timber gate of two braced leaves; an open hearth's glowing mouth
   const DOOR=['.ttt.','t+*+t','t+*+t','t+*+t','t===t','t+*+t','t+*+t','t+*+t','ppppp'],FUR=['.ttt.','t~~~t','t~:~t','t:~:t','t~~~t','t+*+t','t+*+t','t+*+t','ppppp'];
+  // (a war hall's great door: two leaves hung with the felt under an arched head of timber)
+  const HALL=['..ttttt..','.ttttttt.','t+*+t+*+t','t+*+t+*+t','t+*+t+*+t','t===t===t','t+*+t+*+t','t+*+t+*+t','t+*+t+*+t','t+*+t+*+t','ppppppppp'];
   const rowsOf=(w,fs)=>fs.map(f=>Array.from({length:w},(_,i)=>f(i)).join(''));
   const zig=w=>rowsOf(w,[i=>i%4===0?'=':'.',i=>i%4===2?'=':'.',()=>'=']),zigW=w=>rowsOf(w,[i=>i%4===0?'=':'+',i=>i%4===2?'=':'+',()=>'=']);
   const gate=(w,h)=>rowsOf(w,Array.from({length:h},(_,r)=>c=>{const m=w>>1,y=h-2-r;if(r===h-1)return'p';if(r===0||c===0||c===w-1||c===m-1||c===m||r===2)return't';
     const lc=c<m?c-1:w-2-c;return lc===Math.round(y*(m-3)/(h-4))?'t':c%2?'d':'e'}));
   const DECALS={DoorAsh:DOOR,DoorAshFur:FUR,DoorAshLo:DOOR.slice(-5),DoorAshFurLo:FUR.slice(-5),WinAsh:['tttt','tGgt','tttt'],SkullAsh:['^...^','^^^^^','.=^=.','..`..'],
-    BandAsh:zig(48),BandAshS:zig(24),BandAshW:zigW(64),GateAsh:gate(12,13),GlowAsh:['.lllll.','l#ooo#l','lOOOOOl','ppppppp']};
+    BandAsh:zig(48),BandAshS:zig(24),BandAshW:zigW(64),GateAsh:gate(12,13),DoorAshHall:HALL,GlowAsh:['.lllll.','l#ooo#l','lOOOOOl','ppppppp']};
 
   /* its other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each theme,
      races, cultures?"; look.detail.kinds), fine pictures (their coarse rows the kit's half): a window under its rolled hide, bone
@@ -141,6 +143,32 @@
   const sq=(Q,n,c,w,z,mat,x)=>Q.box(n,[c[0]-w/2,c[0]+w/2],[c[1]-w/2,c[1]+w/2],z,mat,x);
   // a log tower of a wall: a square of logs, a jutting plank gallery, a hide pyramid over it, a slit
   function logTower(Q,o,n,c,w,h){sq(Q,n,c,w,[0,h],'log');Q.square(n+'g',c,w+2,[h,h+4],'plank',{form:'pyramid',rise:4,mat:o.roofMat,o:1});Q.dec(n+'g.S','Slit',.5,0);Q.dec(n+'.S','Slit',.5,Math.round(h*.6))}
+  /* the Horde's seats of power (the owner, 2026-12-26: "You are the architect and designer, you can redesign the buildings and its
+     components", then "Go": a keep was a log tower with a hut, a citadel a ring of huts, a fort's heart a cottage's worth) */
+  // a war tower of logs at c (w its shaft, H its fighting floor): a wider foot of great logs with its door, the shaft and its
+  // slits, a hoarding of planks jutting on braces with the clan band round it, a steep hide roof, a horned skull on its peak
+  function warTower(Q,o,n,c,w,H,dw){const [cu,cv]=c,b=Math.round(H*.3),h=w/2,g=h+2.5,rise=Math.round(w*.9);
+    sq(Q,n+'f',c,w+3,[0,b],'log',{dw,top:true,topMat:'plank'});sq(Q,n,c,w,[b,H],'log',{dw});
+    Q.square(n+'g',c,w+5,[H,H+5],'plank',{form:'pyramid',rise,mat:o.roofMat,o:1},{dw});
+    for(const s of [-1,1]){Q.beam(n+'bs'+s,[cu+s*h,cv+h,H-4],[cu+s*g,cv+g,H],'timber');Q.beam(n+'bn'+s,[cu+s*h,cv-h,H-4],[cu+s*g,cv-g,H],'timber')}
+    Q.dec(n+'f.S','DoorAsh',.5);for(const at of [.3,.7])Q.dec(n+'.S','Slit',.5,Math.round((H-b)*at));for(const k of ['E','W','N'])Q.dec(n+'.'+k,'Slit',.5,Math.round((H-b)*.5));
+    for(const k of ['S','E','W','N'])Q.dec(n+'g.'+k,'Slit',.5,1);if(yd(o).band)Q.dec(n+'g.S','BandAshW',.5,0);
+    Q.cut(n+'k',cu-2,cv-1,H+5+rise-1,['b..b','bbbb','.bb.'],{b:'bone'},{dv:2,sm:{k:'skull'}});return H+5+rise}
+  // a skull gate across u0..u1 at v: two great posts, a lintel of logs, a great horned skull of bone on it, a trophy hung either side
+  function skullGate(Q,n,u0,u1,v,h){const m=(u0+u1)/2;for(const a of [u0,u1-2.5])Q.box(n+'p'+a,[a,a+2.5],[v-1.25,v+1.25],[0,h],'log',{top:true,sm:{k:'pole'}});
+    Q.box(n+'l',[u0-2,u1+2],[v-1,v+1],[h-3,h-1],'log',{top:true});
+    Q.cut(n+'s',m-4.5,v-1.5,h-1,['b.......b','bb.....bb','.bb...bb.','..bbbbb..','..b=b=b..','...bbb...','...b.b...'],{b:'bone','=':'ashgorBlack'},{dv:3,sm:{k:'skull'}})}
+  // the war hall: a long hall of great logs on a terrace of earth walled with logs, its gable to the front; a tall steep hide
+  // roof over low side aisles, crossed horned poles on both peaks, smoke crowns along its ridge, the clan band under its gable;
+  // steps up to its great door through a skull gate, the clan's standards beside it. s: {c, w, d (its nave's), z, rise, T (its
+  // terrace's height), a (an aisle's width), g (its gate's half width), dw}; returns its front edge (v) and its top
+  function warhall(Q,o,s){const Y=yd(o),[cu,cv]=s.c,w=s.w,d=s.d,z=s.z||13,rise=s.rise||Math.round(w*.7),T=s.T==null?3:s.T,a=s.a||5,g=s.g||7,dw=s.dw,u0=cu-w/2,u1=cu+w/2,v0=cv-d/2,v1=cv+d/2,L=Q.lift,f=v1+5;
+    Q.box('wt',[u0-a-2,u1+a+2],[v0-2,f],[0,T],'log',{top:true,topMat:'soil',dw});for(let k=1;k<=2;k++)Q.box('ws'+k,[cu-6,cu+6],[f+(k-1)*2,f+k*2],[0,T*(3-k)/3],'log',{top:true,topMat:'plank'});
+    Q.lift=L+T;house(Q,{n:'wh',w,d,c:[cu,cv],z,form:'front',rise,wall:'log',dw,door:.5,doorKind:'DoorAshHall',wins:0,chim:false,o:1,foot:false,lip:2});
+    for(const k of [-1,1]){const n='wa'+(k<0?'W':'E');Q.box(n,k<0?[u0-a,u0]:[u1,u1+a],[v0+2,v1-2],[0,z-5],'log',{dw});Q.roof(n,'shed','v',4,o.roofMat,k<0?{hi:'b1',ov:0,o:1}:{ov:0,o:1});Q.dec(n+'.S','Slit',.5,3)}
+    if(Y.band)Q.dec('wh.S','BandAshW',.5,z-2);for(const at of [.16,.84])Q.dec('wh.S','WinAsh',at,5);
+    for(const v of [v0,v1])crossed(Q,'wx'+v,cu,v,z+rise-1);for(const t of [.3,.7])Q.round('wc'+t,[cu,v0+d*t],1.8,[z+rise-2,z+rise+1],'timber',{form:'lid',mat:'dark'});
+    Q.lift=L;skullGate(Q,'wg',cu-g,cu+g,f+6,g+8);for(const k of [-1,1])standard(Q,'wst'+k,cu+k*(w/2+a),f-2,T+z+6,k);return{f:f+7,top:T+z+rise+3}}
   // the Horde's walls round u0..u1, v0..v1 by fortification: 1 a palisade of sharpened stakes, log towers at its corners; 2 on an earth
   // berm, taller; 3 taller again, a tower halfway along each side; the gate on the middle of the front between two log towers, a
   // walk over it, its braced timber leaves; k the scale (2 a capital's)
@@ -272,11 +300,9 @@
       // its door, a fire bowl before it, standing bones round it
       chapel(Q,o){const dw=Q.home('chapel','worship'),y=yurt(Q,o,{c:[0,-3],r:8.5,felt:'ashgorBlack',dw,rib:'bone'});raised(Q,o,'cr',[0,-3],y,2.6);
         for(const s of [-1,1]){trophy(Q,'tp'+s,s*10,7,15);Q.prop('tusk',[s*12,-8],0,2)}Q.prop('firepit',[0,10],0,1.5);Q.prop('boulder',[-6,11],0,1)},
-      // a log tower: a square of logs on its earth mound, a jutting gallery of planks under a hide pyramid, slits, its door, a standard
-      tower(Q,o){const dw=Q.home('tower','defence');Q.flag=true;mound(Q,o,'m',[0,0],10,2);
-        sq(Q,'tw',[0,0],10,[0,17],'log',{dw});Q.square('g',[0,0],13,[17,22],'plank',{form:'pyramid',rise:6,mat:o.roofMat,o:1},{dw});
-        Q.dec('tw.S','DoorAsh',.5);Q.dec('tw.S','Slit',.5,12);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,9);for(const k of ['S','E','W','N'])Q.dec('g.'+k,'Slit',.5,1);
-        if(yd(o).band)Q.dec('g.S','BandAshW',.5,0);standard(Q,'st',8,6,15,1)},
+      // a war tower (the owner, 2026-12-26: towers stood three people tall): on its earth mound, as tall as its cell lets it stand
+      // (warTower: its foot, its shaft, its fighting top), the clan's standard by its door
+      tower(Q,o){const dw=Q.home('tower','defence');Q.flag=true;mound(Q,o,'m',[0,0],10,2);warTower(Q,o,'tw',[0,0],10,34,dw);standard(Q,'st',9,7,16,1)},
       // --- 32 px: work places ---
       // a forge yurt (the Horde's smithy): a yurt, its smoke vent of iron through the crown, its forge to one side under a hide awning
       // with a hide windbreak: the hearth glowing, leather bellows, the anvil on its stump, charcoal crates, a quench barrel
@@ -351,14 +377,13 @@
         if(Y.band)Q.dec('h.S','BandAshW',.5,7);for(const at of [.2,.8])Q.dec('h.S','WinAsh',at,4);
         for(const s of [-1,1])yurt(Q,o,{n:'e'+s,c:[s*15,-2],r:8,z:12,rise:6,dw,door:false,band:false,ground:true});Q.round('mc',[0,-2],1.8,[19,21],'timber',{form:'lid',mat:'dark'});
         hearth(Q,'ck',-14,16);wagon(Q,'wg',12,16,Y.felt||'canvas');Q.prop('woodpile',[-24,-16],0);Q.prop('hay',[24,-14]);awning(Q,'la',[-26,-18],[4,12],7,o.roofMat);yardOf(Q,o,[0,-2],8)},
-      // a log keep (the Horde's castle): a great tower of logs on an earth mound, its gallery and hide roof, the chief's yurt beside
-      // it, a weapon rack and a stockpile in the yard, drums; walls by its fortification
+      // a war hall and its tower (the Horde's castle; the owner, 2026-12-26: it was a log tower with a hut): the war hall on its
+      // terrace to one side, the war tower by its front on a mound, a weapon rack, drums and fires in the yard; walls by its
+      // fortification
       keep(Q,o){const d=o.d,f=o.fort|0,dw=Q.home('keep','hall',3),L=d.chance(.5)?-1:1;Q.flag=true;
-        mound(Q,o,'mo',[L*9,-12],13,2);
-        sq(Q,'dj',[L*9,-12],16,[0,24],'log',{dw});Q.square('dg',[L*9,-12],19,[24,29],'plank',{form:'pyramid',rise:8,mat:o.roofMat,o:1},{dw});Q.dec('dj.S','DoorAsh',.5);Q.dec('dj.S','Slit',.3,13);Q.dec('dj.S','Slit',.7,13);
-        for(const k of ['S','E','W','N'])Q.dec('dg.'+k,'Slit',.5,1);if(yd(o).band)Q.dec('dg.S','BandAshW',.5,0);for(const k of ['E','W','N'])Q.dec('dj.'+k,'Slit',.5,13);
-        yurt(Q,o,{n:'cy',c:[-L*10,-9],r:9,z:12,dw});rack(Q,'rk',-L*4,8);drum(Q,'dr',L*12,8);Q.prop('barrel',[L*17,10],0,2);Q.prop('crate',[-L*16,10],0,2);
-        if(f)walls(Q,o,-28,28,-30,26,f,1);else{wagon(Q,'wg',-L*14,16,'canvas');standard(Q,'st',L*4,14,20,L)}},
+        const h=warhall(Q,o,{c:[-L*6,-9],w:18,d:28,z:13,rise:13,T:3,a:4,dw});mound(Q,o,'mo',[L*19,1],9,2);warTower(Q,o,'dj',[L*19,1],9,30,dw);
+        rack(Q,'rk',L*19,12);drum(Q,'dr',L*10,h.f+2);for(const k of [-1,1])Q.prop('firepit',[-L*6+k*11,h.f+2],0,1.5);Q.prop('barrel',[-L*23,14],0,2);Q.prop('crate',[-L*23,18],0,2);
+        if(f)walls(Q,o,-28,28,-30,26,f,1);else{wagon(Q,'wg',L*17,21,'canvas');trophy(Q,'tp',-L*22,23,15)}},
       // a log gate (the Horde's gatehouse, straight on): two log watch towers either side of the braced timber gate, a walk over it,
       // sharpened palisades on earth berms either side, the clan's standards, a signal fire on a tower
       gatehouse(Q,o){const dw=Q.home('gatehouse','defence'),h=11;Q.flag=true;
@@ -370,13 +395,14 @@
       village(Q,o){const f=(o.fort|0)>0,dw=Q.home('village','hall',1);Q.flag=true;chief(Q,o,[0,-12],12,dw,true);
         Q.prop('firepit',[0,10],0,2);for(const [u0,v0] of [[-9,8],[5,8]])rug(Q,'m'+u0,[u0,u0+4],[v0,v0+5]);Q.prop('sacks',[-19,8],0,2);Q.prop('barrel',[19,9],0,2);Q.prop('crate',[21,13],0,1.6);
         if(f)walls(Q,o,-29,29,-30,27,1,1);else Q.marks.gate=[0,28,0]},
-      // a wagon-fort (the town's centre, straight on; a city's at 128, spec.capital): the chief's great yurt among the clan's specialist
-      // yurts round the council fire, a ring of covered wagons inside, stockpiles; walls by its fortification (a capital's three, its
-      // great yurt on an earth mound)
+      // a wagon-fort (the town's centre, straight on): the chief's great yurt among the clan's specialist yurts round the council fire,
+      // covered wagons, stockpiles; walls by its fortification. A city's (128, spec.capital; the owner, 2026-12-26: it was a ring of
+      // huts round a bigger hut): the great war hall on its terrace between two war towers, an avenue of trophy poles to its skull
+      // gate, the council fire and its mats before it, the chief's great yurt to one side, the clan's yurts to the other; walls three
       citadel(Q,o){const d=o.d,k=o.capital?2:1,f=o.fort|0,dw=Q.home('citadel','hall',3),Y=yd(o);Q.flag=true;
-        if(o.capital){mound(Q,o,'mo',[0,-22],24,3);Q.lift=3;chief(Q,o,[0,-24],17,dw,true);Q.lift=0;
-          for(const [a,b,r] of [[-38,-30,9],[38,-30,9],[-44,-6,8],[44,-6,8],[-40,18,8],[40,18,8],[-20,30,7],[20,30,7]])yurt(Q,o,{n:'y'+a+b,c:[a,b],r,z:12,dw});
-          for(const [a,b] of [[-14,8],[14,8],[0,-50],[-26,-46],[26,-46]])wagon(Q,'wg'+a+b,a,b,Y.felt||'canvas');Q.prop('firepit',[0,16],0,2.5);for(const s of [-1,1])rug(Q,'rg'+s,[s*7-3,s*7+3],[12,20])}
+        if(o.capital){const h=warhall(Q,o,{c:[0,-24],w:28,d:44,z:16,rise:20,T:4,a:7,g:9,dw});for(const s of [-1,1]){mound(Q,o,'mo'+s,[s*37,-8],11,2);warTower(Q,o,'dj'+s,[s*37,-8],11,44,dw)}
+          chief(Q,o,[-38,30],13,dw,true);for(const [a,b,r] of [[38,22,9],[44,42,8],[24,40,7]])yurt(Q,o,{n:'y'+a+b,c:[a,b],r,z:12,dw});
+          for(const [a,b] of [[-44,-34],[44,-34],[-48,6]])wagon(Q,'wg'+a+b,a,b,Y.felt||'canvas');Q.prop('firepit',[0,h.f+12],0,2.5);for(const s of [-1,1]){rug(Q,'rg'+s,[s*7-3,s*7+3],[h.f+8,h.f+16]);for(const b of [6,18])trophy(Q,'tv'+s+b,s*13,h.f+b,16)}}
         else{chief(Q,o,[0,-10],11,dw,true);for(const s of [-1,1])yurt(Q,o,{n:'y'+s,c:[s*19,-6],r:6,z:11,rise:4,dw});
           for(const [a,b] of [[-15,13],[15,13]])wagon(Q,'wg'+a,a,b,Y.felt||'canvas');Q.prop('firepit',[0,14],0,1.8);Q.prop('barrel',[-22,8],0,1.6);Q.prop('sacks',[22,8],0,1.6)}
         if(f||o.capital&&!o.ring)walls(Q,o,-29*k,29*k,o.capital?-60:-30,27*k,f||3,k);else Q.marks.gate=[0,27*k,0]},
@@ -427,7 +453,11 @@
       workshop(C){piece(C,'warehouse',[-12,14],0);made(C,[16,-16],0,Q=>yurt(Q,Q.o,{r:8,z:12,dw:Q.home('workshop','work')}));here(C,Q=>{tanning(Q,'tf1',-20,-16);tanning(Q,'tf2',-8,-20)});piece(C,'crates',[24,8],0)},
       // a town quarter (128): family yurts in rows along two lanes, fences of logs behind, wagons, cooking fires, crates
       quarter(C){C.Q.ground=null;const d=C.d;for(const v of [-42,2,46])for(const u of [-48,-24,24,48])famYurt(C,[u+d.pick([-2,0,2]),v+d.pick([-2,0,2])],0,8.5);
-        here(C,Q=>{for(const v of [-22,22]){wagon(Q,'wg'+v,-8,v,'canvas');hearth(Q,'ck'+v,8,v+4)}});for(const v of [-58,-14,30]){logFence(C,'f'+v,[[-60,v],[-12,v]]);logFence(C,'g'+v,[[12,v],[60,v]])}piece(C,'crates',[0,0],0)}
+        here(C,Q=>{for(const v of [-22,22]){wagon(Q,'wg'+v,-8,v,'canvas');hearth(Q,'ck'+v,8,v+4)}});for(const v of [-58,-14,30]){logFence(C,'f'+v,[[-60,v],[-12,v]]);logFence(C,'g'+v,[[12,v],[60,v]])}piece(C,'crates',[0,0],0)},
+      // a fort's heart (the owner, 2026-12-26: it was a tower and a cottage): a war hall on its terrace, the war tower beside it, the
+      // warriors' yurt, a weapon rack, a drum, a fire, a covered wagon
+      fort(C){C.Q.flag=true;made(C,[0,0],0,Q=>{const o=Q.o,dw=Q.home('keep','hall',2),h=warhall(Q,o,{c:[-9,-9],w:16,d:22,z:12,rise:11,T:2,a:4,g:6,dw});
+        mound(Q,o,'mo',[15,-3],8,2);warTower(Q,o,'dj',[15,-3],8,22,dw);rack(Q,'rk',17,10);drum(Q,'dr',6,h.f);Q.prop('firepit',[-22,h.f],0,1.5)});famYurt(C,[17,22],0,6);here(C,Q=>wagon(Q,'wg',-17,25,'canvas'))}
     },true),centres:{}});
   // the chief's yurt at c (R its radius): its raised crown, standards, trophy poles, fire pits, meeting mats and steps before its door;
   // small: less round it (a village's)

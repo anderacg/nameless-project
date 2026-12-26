@@ -1427,7 +1427,21 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'34e3cce4',W6:'97368125',W7:'afba66ee',W8:'411ea1d0',B2:'dc9e2099'};
+const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'9e82c696',W4:'9eca8ee9',W5:'f7452ad6',W6:'97368125',W7:'ffaf7e38',W8:'411ea1d0',B2:'d7e13085'};
+// (W3, W5, W7 and B2 re-recorded 2026-12-26, on purpose, the owner's "Go" on five redesigns (doc/BUILDINGS_DESIGN.md 2.9: the orcs'
+//  seats, taller towers, the elves' fort wall and watchtower, outposts as fenced posts, harbours) and "Check tower and watch tower
+//  size make sure structure can bee climbed or access". Split by a run with the harbours off (HARBOUR.kinds empty), which gave W3
+//  6dc58718 and B2 dc9e2099 (both held), W5 5a4d3b2c, W7 d2437080:
+//  W3 (6dc58718 to 9e82c696): the holdings' lots. A city's or a town's port lot is a warehouse behind a stone quay, not a fisher's
+//   hut (world/lots.js HARBOUR, estateTypes): the one such port, Elderglen's. Nothing else in a lot changed.
+//  B2 (dc9e2099 to d7e13085): the save straight after begin holds the same lots: Elderglen's port lot alone.
+//  W5 (34e3cce4 to f7452ad6): the painted world holds each lot's ground kept clear of where its building's picture stands. The
+//   redrawn pictures stand otherwise (5a4d3b2c with the harbours off: the orcs' keep and citadel, every people's fort centre with
+//   its new towers), and Elderglen's warehouse stands where its hut did (to f7452ad6).
+//  W7 (afba66ee to ffaf7e38): the save after three days. With the harbours off it moves too (d2437080): those who walk to and round
+//   the redrawn buildings, whose doors and obstacles are their models', stand elsewhere three days on (which of them was not split
+//   further); then Elderglen's lot as in B2.
+//  W1, W2, W4, W6 (no redrawn building at its three spots) and W8 (600 frames) held)
 // (W5 and W6 re-recorded 2026-12-26, on purpose, the owner's "Can you add more variations of roof windows, doors etc to the structures
 //  for each theme, races, cultures? So it can be used for combinations": a building takes one of its people's three windows and one
 //  of its three doors, and another shape for its ridged roof (a half hip, a gablet, a stepped gable), each from its own dice

@@ -36,6 +36,13 @@ Its name by where it stands: "the Highmoor ford outpost", "the Iron Hill outpost
 
 The 3D map follows the roadside concept board. A folded standard carries the owner's device. A band flies a skull and an unclaimed post has short rags. The timber deck stands on braced legs. The stone tower has a door facing the sentry path, arrow slits and an open fighting deck. The guard hut and palisade are scenery and leave travel and battle routes unchanged. A broken tower keeps its footprint until repair.
 
+**A small fenced post** (2026-12-26, the owner's go to "a small fenced post with a watchtower, a guard hut and a gate, dressed for the culture that holds it"; `data/outposts.js` `OUTPOST.foot.yard`, `OUTPOST_ART.dress`; `gfx/outposts3d.js` `OutpostModel3D#gate`, `crest`, `stake`, `lookOf`; `world/outposts.js` `yardBoxes`):
+
+- From level 2 a post is a yard: the watch platform, a guard hut beside it (was level 3 only), a stake fence behind and a gate in front between two stretches of fence. Walkers go round the fence and in by the gate (the 3D view's obstacle boxes match the stakes). A broken post has lost its gate.
+- Each people dresses the same yard in its own way (`OUTPOST_ART.dress`): the Vale's oak and slate; the League's tarred timber and teal roofs; Karn's dark timber, granite and iron-tipped stakes; the elves' silver wood with green caps and spired gate posts; the Horde's dark logs, bone-capped stakes and a horned skull over the gate. A band's or an empty post keeps the plain look.
+- **Sizes a man can use** (the owner, 2026-12-26: "Check tower and watch tower size make sure structure can bee climbed or access"). A man is about 9 px tall in the 3D view, and the watch platform's deck stood 8.5: he could not walk under it. In the 3D view the deck now stands 16 high and the stone tower 19 (`OUTPOST.tower.top3`; `OutpostTower.top(s, view)`), so the ladder is a real climb, in a fight too (the men's lift and the ladder follow the same number). The stone tower's courses keep their size, its door is a man's height (10; was 5.7) and it has a second row of arrow slits (`OutpostModel3D#stone`). The 2D view keeps its own height (`top`), matched to its picture; it shows no yard, as before.
+- A level 3 post's stone tower is the model `posttower` (the low stout tower; a holding's `tower` is twice as tall since the same day), so its footing, its deck's height in a fight and its 2D picture are as before.
+
 ## 2. Where they stand
 
 - **Placed:** once a world is made, by a pure reckoning of the world (`Outposts.place`: its spots scored, ties broken by a hash of the tile), so a world always has the same outposts. The generator's own files are untouched: the G prints hold, and the W prints move once.

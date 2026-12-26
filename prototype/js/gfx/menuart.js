@@ -158,11 +158,12 @@ const MenuArt=(()=>{
     river(P){const hz=this.hz;
       for(let y=this.Y(.2);y<this.H;y++){const c=this.riverX(y),w=this.riverW(y)/2;for(let x=Math.round(c-w)-1;x<=Math.round(c+w)+1;x++){const e=x<c-w||x>c+w;
         P.px(e?A.water.bank:mix(this.skyAt(x,Math.max(0,hz-3-(y-hz)*.3)),A.water.deep,.25+(y-hz)/this.L*.25+(dith(x,y)<.3?.1:0)),x,y);if(!e&&PX.hash(x,y,12)>.94)this.glints.push([x,y])}}}
-    // a stone bridge across the river between two towers, each flying the realm's banner
+    // a stone bridge across the river between two towers (the low kind, an outpost's: a tower's own model is a 64 cell since
+    // 2026-12-26), each flying the realm's banner
     bridge(P){const y=this.Y(.47),c=this.riverX(y),w=this.riverW(y)/2+6,x0=Math.round(c-w),x1=Math.round(c+w);this.br={x0,x1,y};
       for(const ax of [c-w*.45,c+w*.45])for(let a=-5;a<=5;a++){const h=Math.round(Math.sqrt(25-a*a)*1.1);P.rect('#1b1624',ax+a,y-h+2,1,h+1)}
       for(let x=x0;x<=x1;x++){P.rect(x%5===0?'#4a3c46':'#6a5658',x,y-6,1,4);P.px('#a8857a',x,y-7);P.px('#2a2230',x,y-2)}
-      for(const [x,s] of [[x0-3,1],[x1+3,7]]){const m=PX.buildingModel({type:'tower',people:'human',seed:s,yaw:0,env:'grass'});this.items.push({img:dusk(m.img,.05,1,m.windows),x,y:y+1});this.flags.push([x,y+1-m.img.height+2,4])}}
+      for(const [x,s] of [[x0-3,1],[x1+3,7]]){const m=PX.buildingModel({type:'posttower',people:'human',seed:s,yaw:0,env:'grass'});this.items.push({img:dusk(m.img,.05,1,m.windows),x,y:y+1});this.flags.push([x,y+1-m.img.height+2,4])}}
     // the roads: up from the bridge to the castle, and from the bridge east to the edge (the column's)
     roads(P){const b=this.br,h=this.hill,W=this.W;this.road=[[b.x1+2,b.y-3],[this.u(.82),b.y+this.L*.1],[this.u(.95),b.y+this.L*.2],[W+30,b.y+this.L*.26]];
       this.road2=[[b.x0-2,b.y-3],[this.u(.52),b.y-this.L*.06],[h.x+30,h.y+this.L*.16],[h.x+8,h.y+6]];

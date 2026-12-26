@@ -232,6 +232,33 @@ its own dice, so they multiply (a people's houses of the same type: 24 to 79 dif
 
 Tests: `tests/buildparts.js`. The models' hashes re-recorded for it (`tests/buildmodels.js`).
 
+### 2.9 Five redesigns (2026-12-26)
+
+The owner: "You are the architect and designer, you can redesign the buildings and its components, please review and tell me which
+buildings or structure 3d models need redesign", then "Go" to the first five of the review's list.
+
+- **The orcs' seats of power** (`engine/build-ashgor.js` `warTower`, `skullGate`, `warhall`): the Horde's keep, its capital's
+  citadel and its fort's centre were tents and a low hall. Now a war hall of logs on a red stone foot under a hide roof, a horned
+  skull over its door, with war towers of logs and a skull gate; the capital's the largest.
+- **Towers, twice as tall** (`engine/buildmodels.js` `tower`, each people's own in its `build-*.js`): a foot, a shaft and a fighting
+  top, in a 64 cell (was 32). A fort's cluster keeps a lower one (`o.low`) so the cluster fits its cell. The low stout tower of
+  before stays as `posttower` (32 cell): a level 3 outpost's, whose footing and fight deck are measured from that cell, and the
+  title picture's bridge towers.
+- **The elves' timber fort** (`engine/defmodels.js` Sylvan `wall.palisade` `face`, `PX.DEFENCE.skins`; `gfx/defenceart.js` `face`):
+  a palisade of pale silver timber under green copper caps, its timber towers roofed in green. The row's material stays `stakes`,
+  so every rule that reads it holds; only the picture's skin changes. Their `watchtower` is a warden's flet: slim posts, a railed
+  deck, columns and a leaf cap, a wicket in the rail at the ladder's head (`engine/build-sylvan.js`).
+- **Ways in, checked** (the owner, 2026-12-26: "Check tower and watch tower size make sure structure can bee climbed or access"):
+  every people's tower has its own door at its foot, seen from the front; a watchtower its ladder and a hatch or wicket; the
+  outposts' platform and stone tower were too low for a man and stand higher in the 3D view (`doc/OUTPOSTS_DESIGN.md`).
+- **Outposts**: `doc/OUTPOSTS_DESIGN.md` "World map models".
+- **Harbours** (`world/lots.js` `HARBOUR`, `isHarbour`; `gfx/harbor3d.js` `HarborModel3D#quay`, `crane`, `cargo`): a city's or a
+  town's port is a harbour. Its building is a warehouse (new worlds'), its pier a stone quay in its builders' stone with mooring
+  posts, cargo and a crane at its head, and a cog lies moored at it from level 2 (any other port: 3). Villages, forts and castles
+  keep the wooden jetty. The quay's length, the dock and the boats' places are a pier's; the 2D view still draws the jetty.
+
+Tests: `tests/harbours.js`, `tests/outposts3d.js`; the models' hashes re-recorded (`tests/buildmodels.js`).
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -266,5 +293,7 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   it). First paint of each culture's biggest holding within 1.1x of without the kit. Picture: the scratchpad's `b2-cmp.png`.
 - Built (2026-12-24): the elves' redesign (§2.6); tests in `buildmodels`, `buildings`, `rounds3d`, `world3d`.
 - Built (2026-12-26): parts that combine (§2.8): three windows, three doors and other roof shapes a people; `tests/buildparts.js`.
+- Built (2026-12-26): five redesigns (§2.9): the orcs' seats of power, taller towers, the elves' timber fort, outposts as fenced
+  posts, harbours.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.
