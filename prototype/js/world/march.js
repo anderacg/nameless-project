@@ -391,7 +391,7 @@ function lotFooting(t,l){const s=lotSprite(t,l),X=l.x*TILE,Y=l.y*TILE,hold=l.k==
 // (a site's or camp's model, d its detail: its picture's own (gfx/structures.js siteCanvas mk: a camp's tents, a lair's mouth, as drawn),
 // else as siteSprite makes it (its snow aside: the same shape); a resting place has none: its graves are walked among, world/lineage.js)
 function siteModel(s,d=1){const sp=siteSprite(s);if(sp.mk)return sp.mk(d);const c=climAt(s.x,s.y),k=s instanceof BanditCamp?'bandit':SITE_KIND[s.type]?s.type:null;
-  return k?PX.clusterModel({kind:SITE_KIND[k],seed:s.seed*131+7,env:c,snow:0,detail:d}):PX.buildingModel({type:s.type,seed:s.seed,env:c,snow:0,glow:c==='desert'?'#e8c040':'#7fd8e8',detail:d})}
+  return k?PX.clusterModel({kind:SITE_KIND[k],seed:s.seed*131+7,env:c,snow:0,detail:d}):PX.buildingModel({type:s.type,seed:s.seed,form:s.form,env:c,snow:0,glow:c==='desert'?'#e8c040':'#7fd8e8',detail:d})}
 // (a standing picture's footing where the map stands it, its corner at (X, Y), k world px a px: its model's (mk(detail): its own,
 // gfx/structures.js siteCanvas mk), read once a view and kept on the picture; no model: its picture's foot (picFooting). A site's,
 // a lair's outwork's, a camp's tent's and piece's). A model with no wall to read (a tepee, a hut of boughs: cloth or thatch to the

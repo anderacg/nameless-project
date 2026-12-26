@@ -80,9 +80,9 @@
   const SIZE={types:{
       well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
       cottage:[32,2],townhouse:[32,3],fisherhut:[32,2],chapel:[32,0],tower:[64,0],posttower:[32,0],
-      smithy:[32,0],barn:[32,0],granary:[32,0],windmill:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
-      crane:[32,0],ruins:[32,0],cave:[32,0],crypt:[32,0],
-      tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
+      smithy:[32,0],barn:[32,0],granary:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
+      crane:[32,0],cave:[32,0],crypt:[32,0],
+      ruins:[64,0],windmill:[64,0],tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
     clusters:{row:64,stable:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
   /* the shared proportions (W4): a storey's walls (px: the door's 9 and its lintel's 3, then 7 a storey up), a roof's rise by its
@@ -175,9 +175,9 @@
   const crag=(Q,n,c,r,z,rise,rk,moss,rs)=>Q.round(n,c,r,[0,z],rk,{form:'cone',rise,mat:rk,o:0,lip:0,moss},{rough:.7,rs});
   // (a stone column (the owner, 2026-11-08: "stone pillars look not like stone pillar"): a square plinth, a round shaft, a square
   // capital; broken, its shaft snapped short and mossed, no capital. r: the shaft's radius)
-  const column=(Q,n,c,h,st,broken,r=1.4)=>{const [x,y]=c,p=r+.9;Q.box(n+'b',[x-p,x+p],[y-p,y+p],[0,1.5],st,{top:true});
-    if(broken){Q.round(n+'s',c,r,[1.5,h],st,{form:'lid',mat:'moss'});return}
-    Q.round(n+'s',c,r,[1.5,h-1.5],st,{form:'lid',mat:st});Q.box(n+'c',[x-p,x+p],[y-p,y+p],[h-1.5,h],st,{top:true,topMat:'moss'})};
+  const column=(Q,n,c,h,st,broken,r=1.4,ms='moss')=>{const [x,y]=c,p=r+.9;Q.box(n+'b',[x-p,x+p],[y-p,y+p],[0,1.5],st,{top:true});
+    if(broken){Q.round(n+'s',c,r,[1.5,h],st,{form:'lid',mat:ms});return}
+    Q.round(n+'s',c,r,[1.5,h-1.5],st,{form:'lid',mat:st});Q.box(n+'c',[x-p,x+p],[y-p,y+p],[h-1.5,h],st,{top:true,topMat:ms})};
   // castle walls round the plan u0..u1, v0..v1 at fort 1 (a palisade of stakes, log towers at the corners), 2 (stone walls, round
   // towers) or 3 (taller, a tower halfway along each side); the gate on the middle of the front, its gatehouse; towers' roofs cones of
   // the culture's roof or flat; k the scale (2 a capital's)
@@ -318,19 +318,21 @@
         Q.box('stp',[-2,2],[7,10],[0,3],'plank',{top:true});Q.prop('sacks',[7,9])}
       else{const st=o.look.silo;Q.round('g',[0,-1],7.5,[0,11],st,{form:'cone',rise:9,mat:o.roofMat,o:1},{dw});Q.round('gb',[0,-1],7.9,[0,1],'stone',null);
         Q.dec('g.S','Door',.5);Q.dec('g.E','Win',.5,5);Q.dec('g.W','Win',.5,5);Q.dec('g.N','Win',.5,5);Q.prop('sacks',[8,6])}},
-    // a windmill: its round tower under a cap, the door at its foot, its four great sails on the front round the hub, cloth on a lattice
-    // (in three looks: the round tower mill; a post mill, its planked body turning on a great post braced on four legs, its ladder
-    // and tail pole at the back; or a smock mill, a stone footing under a tall timber body and its cap, a gallery round it)
+    // a windmill (64 px; the owner, 2026-12-26: its body stood a man and a half): its round tower four men tall under a cap, the
+    // door at its foot, its four great sails on the front round the hub, cloth on a lattice (in three looks: the round tower mill
+    // on its foot; a post mill, its planked body turning on a great post braced on four legs, its ladder and tail pole at the
+    // back; or a smock mill, a stone footing under a tall timber body and its cap, a gallery round it)
     windmill(Q,o){const d=o.d,dw=Q.home('windmill','work'),v=d.int(0,2);
-      if(v===1){Q.box('pp',[-1,1],[-1,1],[0,7],'timber',{top:true});for(const [a,b] of [[-5,-5],[5,-5],[-5,5],[5,5]])Q.beam('lg'+a+b,[a,b,0],[a*.2,b*.2,5],'timber');
-        Q.box('m',[-5,5],[-5,4],[7,16],'plank',{dw,frame:'timber'});Q.roof('m','gable','v',5,o.roofMat,{ov:1,lip:1});Q.dec('m.S','Door',.5);Q.dec('m.E','Hatch',.5,3);Q.dec('m.W','Hatch',.5,3);Q.dec('m.N','Door',.5);
-        Q.beam('tp',[0,-5,8],[0,-11,1],'timber');Q.box('hub',[-1,1],[4,7],[12,14],'timber',{top:true});sails(Q,0,5.5,13,12);Q.prop('sacks',[-8,-6]);return}
-      if(v===2){Q.square('ft',[0,0],13,[0,4],'stone',{form:'flat',mat:'stone'},{dw});Q.round('m',[0,0],5.5,[4,15],'plank',{form:'cone',rise:5,mat:o.roofMat,o:1},{dw});
-        Q.round('gl',[0,0],7.5,[4,5],'timber',{form:'lid',mat:'plank'});Q.dec('ft.S','Door',.5);Q.dec('m.N','Win',.5,5);Q.dec('m.E','Win',.5,5);Q.dec('m.W','Win',.5,5);
-        Q.box('hub',[-1,1],[4.5,7.5],[12,14],'timber',{top:true});sails(Q,0,6,13,12);Q.prop('sacks',[-8,3]);return}
-      const wall=d.pick(['stone','whitewash','plank']);
-      Q.round('m',[0,0],5.5,[0,14],wall,{form:'cone',rise:6,mat:o.roofMat,o:1},{dw});Q.dec('m.S','Door',.5);Q.dec('m.N','Win',.5,8);Q.dec('m.E','Win',.5,8);Q.dec('m.W','Win',.5,8);
-      Q.box('hub',[-1,1],[4.5,7.5],[11,13],'timber',{top:true});sails(Q,0,6,12,12);Q.prop('sacks',[-7,1])},
+      if(v===1){Q.box('pp',[-1.5,1.5],[-1.5,1.5],[0,12],'timber',{top:true});for(const [a,b] of [[-8,-8],[8,-8],[-8,8],[8,8]])Q.beam('lg'+a+b,[a,b,0],[a*.2,b*.2,9],'timber');
+        Q.box('m',[-8,8],[-8,6],[12,27],'plank',{dw,frame:'timber'});Q.roof('m','gable','v',8,o.roofMat,{ov:1,lip:1});Q.dec('m.S','Door',.5);Q.dec('m.E','Hatch',.5,5);Q.dec('m.W','Hatch',.5,5);Q.dec('m.N','Door',.5);
+        for(const a of [-2,2])Q.beam('ld'+a,[a,-8,12],[a,-15,0],'timber');Q.beam('tp',[0,-8,14],[0,-19,1],'timber');Q.box('hub',[-1.5,1.5],[6,9],[20.5,23.5],'timber',{top:true});sails(Q,0,7.5,22,18);
+        Q.prop('sacks',[-13,-4]);Q.prop('cart',[14,8],1);return}
+      if(v===2){Q.square('ft',[0,0],20,[0,6],'stone',{form:'flat',mat:'stone'},{dw});Q.round('m',[0,0],8,[6,26],'plank',{form:'cone',rise:8,mat:o.roofMat,o:1},{dw});
+        Q.round('gl',[0,0],11,[6,7],'timber',{form:'lid',mat:'plank'});Q.dec('ft.S','Door',.5);for(const k of ['N','E','W']){Q.dec('m.'+k,'Win',.5,4);Q.dec('m.'+k,'Win',.5,12)}
+        Q.box('hub',[-1.5,1.5],[7,10],[21,24],'timber',{top:true});sails(Q,0,8.5,22.5,18);Q.prop('sacks',[-13,6]);Q.prop('cart',[15,8],1);return}
+      const wall=d.pick(['stone','whitewash','plank']);Q.round('mb',[0,0],9.5,[0,3],'stone',{form:'lid',mat:'stone'},{dw});
+      Q.round('m',[0,0],8,[0,26],wall,{form:'cone',rise:9,mat:o.roofMat,o:1},{dw});Q.dec('m.S','Door',.5,3);for(const k of ['N','E','W']){Q.dec('m.'+k,'Win',.5,9);Q.dec('m.'+k,'Win',.5,17)}
+      Q.box('st',[-3,3],[9,12],[0,2],'stone',{top:true});Q.box('hub',[-1.5,1.5],[7,10],[22,25],'timber',{top:true});sails(Q,0,8.5,23.5,19);Q.prop('sacks',[-13,4]);Q.prop('cart',[15,8],1)},
     // a watermill: stone under the people's roof, its paddle wheel turning in the race before it
     // (or its other look: a framed mill under its gable to the race, the wheel at its end in a timber-lined race, a sluice board and
     // sacks at its door)
@@ -444,24 +446,45 @@
       Q.prop('block',[0,7],1,2);Q.prop('block',[-3.5,9.5],0,1.5);if(d.chance(.5))Q.prop('block',[4,11.5],0,1.2);Q.box('wn',[-1,3],[3,5],[0,3],'plank',{top:true});Q.box('wh',[0,2],[5,6],[1,4],'iron',{top:true})},
 
     // --- sites ---
-    /* ruins, one of four by its seed: broken walls of stone round an old room, an arch standing in the tallest, their tops broken in
-       steps; a colonnade, its columns standing under a lintel or snapped short, their fallen drums by them; a round tower's stump,
-       its door an arch, a broken ring of wall round it; an old temple's stepped platform, a gate of columns on it. Ivy, moss, blocks */
-    ruins(Q,o){const d=o.d,st=o.look.fieldstone,rk={desert:'sandrock',swamp:'darkrock'}[o.env]||'rock',v=d.int(0,3);Q.role='ruins';
-      if(v===1){Q.box('pf',[-12,12],[-9,7],[0,1.5],rk,{top:true});const full=[];
-        for(const [i,x] of [-8,0,8].entries())for(const [j,y] of [-5,3].entries()){const br=!(j===0&&i<2)&&d.chance(.6),h=br?d.int(4,9):14;if(!br&&j===0)full.push(x);column(Q,'c'+i+j,[x,y],h,st,br)}
-        if(full.length>1)Q.box('ln',[full[0]-2.5,full[full.length-1]+2.5],[-7,-3],[14,15.5],st,{top:true,topMat:'moss'});
-        Q.prop('block',[d.int(-9,9),9],1,1.5);Q.prop('block',[d.int(-9,9),10],0,1.2);Q.prop('boulder',[11,9],0,1.2);if(d.chance(.6))Q.dec('pf.S','Ivy',.2,0);return}
-      if(v===2){const h=d.int(13,17);Q.round('tw',[-2,-3],6.5,[0,h],st,{form:'lid',mat:'moss'});Q.dec('tw.S','Arch',.5,0);if(d.chance(.7))Q.dec('tw.S','Ivy',.8,4);
-        Q.box('w0',[5,11],[-6,-4],[0,d.int(4,7)],rk,{top:true,topMat:'moss'});Q.box('w1',[-11,-8],[2,8],[0,d.int(3,5)],rk,{top:true,topMat:'moss'});Q.box('w2',[6,9],[2,6],[0,2],rk,{top:true,topMat:'moss'});
-        Q.prop('block',[3,6],1,1.5);Q.prop('block',[-6,10],0,1.3);Q.prop('boulder',[10,9],0,1.4);return}
-      if(v===3){Q.box('s0',[-12,12],[-9,8],[0,2],rk,{top:true});Q.box('s1',[-9,9],[-8,4],[2,4],rk,{top:true});Q.box('s2',[-6,6],[-7,0],[4,6],rk,{top:true});
-        Q.lift=6;column(Q,'l',[-4,-4],10,st,false,1.2);column(Q,'r',[4,-4],10,st,d.chance(.4),1.2);Q.box('ln',[-6.5,6.5],[-5.5,-2.5],[10,11.5],st,{top:true,topMat:'moss'});Q.lift=0;
-        Q.prop('block',[-10,10],1,1.4);Q.prop('block',[8,10],0,1.2);Q.prop('boulder',[11,6],0,1.2);if(d.chance(.5))Q.dec('s0.S','Ivy',.8,0);return}
-      const wall=(n,u,v,hs)=>{const L=u[1]-u[0]>v[1]-v[0],a0=L?u[0]:v[0],a1=L?u[1]:v[1],k=hs.length;hs.forEach((h,i)=>{const s=[a0+(a1-a0)*i/k,a0+(a1-a0)*(i+1)/k];Q.box(n+i,L?s:u,L?v:s,[0,h],st,{top:true,topMat:i%2?'moss':st})})};
-      Q.box('a',[-10,2],[-8,-6],[0,d.int(14,16)],st,{top:true,topMat:'moss'});Q.dec('a.S','Arch',.45,0);Q.dec('a.N','Arch',.55,0);if(d.chance(.6))Q.dec('a.S','Ivy',.9,3);
-      wall('b',[2,10],[-8,-6],[d.int(8,10),d.int(5,7),4]);wall('c',[-10,-8],[-6,8],[d.int(8,10),d.int(5,7),d.int(3,4)]);wall('e',[8,10],[-6,6],[d.int(5,7),3]);Q.box('f',[-8,-1],[6,8],[0,3],st,{top:true,topMat:'moss'});
-      Q.prop('block',[3,4]);Q.prop('block',[-3,10],1,1.5);Q.prop('boulder',[10,9],0,1.5)},
+    /* ruins (the owner, 2026-12-26: "Go for ruins"; a named Old Watchfort was one broken arch two men tall): 64 px, a place a band
+       can stand in, in the form its name asks (o.form, RUIN_FORMS; by its dice without one). A fort: a round tower's stump three
+       men tall in the corner of its broken curtain wall, the gate's arch standing in the front wall, an old hall's footing in the
+       court. A gate: its arch between two broken towers, the wall running off both ways and a return of it back. A hall: roofless, its tall gable end and
+       its window, the stumps of its arcade inside, its door's arch. A temple: its stepped platform, a row of columns under what is
+       left of their lintel, an altar. A barrow: a grassed mound, its portal of great stones, standing stones round it. Ivy, moss,
+       fallen blocks. Its parts' names are the map's 3D details' (gfx/sites3d.js stonework): tw, a, bp, s0-s2, ln, the walls b c e w */
+    ruins(Q,o){const CORE=8,d=o.d,st=o.look.fieldstone,rk={desert:'sandrock',swamp:'darkrock'}[o.env]||'rock',form=RUIN_FORMS.includes(o.form)?o.form:d.pick(RUIN_FORMS),L=d.chance(.5)?-1:1,ms=o.env==='desert'?rk:'moss';Q.role='ruins';
+      const U=(a,b)=>L>0?[a,b]:[-b,-a],mo={top:true,topMat:ms},ivy=(on,at,z)=>{if(o.env!=='desert'&&d.chance(.6))Q.dec(on,'Ivy',at,z)};
+      // (a broken wall: pieces along it, each its own height, every other one mossed, a low stump its rough core with the facing
+      // gone; i0 its first piece's number)
+      const wall=(n,u,v,hs,i0=0)=>{const A=u[1]-u[0]>v[1]-v[0],a0=A?u[0]:v[0],a1=A?u[1]:v[1],k=hs.length;hs.forEach((h,i)=>{const s=[a0+(a1-a0)*i/k,a0+(a1-a0)*(i+1)/k];Q.box(n+(i0+i),A?s:u,A?v:s,[0,h],h<=CORE?rk:st,{top:true,topMat:i%2?ms:h<=CORE?rk:st})})};
+      // (fallen stones; in the desert no boulder, which is mossed)
+      const rubble=pts=>{for(const [x,y,k,t] of pts)Q.prop(t&&o.env!=='desert'?t:'block',[L*x,y],k>1.4?1:0,k)};
+      if(form==='fort'){const h=d.int(24,29);Q.round('tw',[L*-13,-12],9,[0,h],st,{form:'lid',mat:ms});Q.dec('tw.S','Arch',.5,0);ivy('tw.S',.8,6);
+        wall('e',U(-5,22),[-23,-20],L>0?[d.int(11,14),d.int(6,9),d.int(3,5),d.int(7,10)]:[d.int(7,10),d.int(3,5),d.int(6,9),d.int(11,14)]);wall('c',U(19,22),[-20,18],[d.int(8,11),d.int(4,6),2,d.int(6,9),d.int(10,12)]);
+        Q.box('a',U(-8,12),[18,21],[0,d.int(15,17)],st,mo);Q.dec('a.S','Arch',.5,0);Q.dec('a.N','Arch',.5,0);ivy('a.S',.15,3);
+        wall('b',U(12,22),[18,21],L>0?[d.int(9,12),d.int(5,8)]:[d.int(5,8),d.int(9,12)]);wall('w',U(-22,-8),[18,21],L>0?[d.int(3,5),d.int(7,10)]:[d.int(7,10),d.int(3,5)]);wall('w',U(-22,-19),[-4,18],[d.int(8,11),3,d.int(5,8)],2);
+        Q.box('k',U(4,16),[-16,-6],[0,d.int(2,4)],rk,mo);rubble([[2,4,1.6],[10,8,1.3],[-12,8,1.5],[-4,25,1.2],[14,26,1.4,'boulder']]);return}
+      if(form==='gate'){const h=d.int(20,23);Q.box('a',[-9,9],[4,10],[0,h],st,mo);Q.dec('a.S','Arch',.5,0);Q.dec('a.N','Arch',.5,0);ivy('a.S',.12,8);
+        Q.box('c8',U(-18,-9),[2,12],[0,h+d.int(4,7)],st,mo);Q.dec('c8.S','Slit',.5,h-8);Q.box('c9',U(9,18),[2,12],[0,d.int(9,13)],st,mo);
+        wall('b',U(18,26),[5,9],L>0?[d.int(10,13),d.int(5,8),3]:[3,d.int(5,8),d.int(10,13)]);wall('w',U(-26,-18),[5,9],L>0?[d.int(4,6),d.int(9,12)]:[d.int(9,12),d.int(4,6)]);
+        wall('e',U(-26,-22),[-21,5],[d.int(6,9),d.int(2,4),d.int(5,8)]);rubble([[13,16,1.7],[16,21,1.3],[-6,18,1.4],[7,-4,1.5],[-14,-8,1.3],[20,-12,1.5,'boulder'],[-21,21,1.3,'boulder']]);return}
+      if(form==='hall'){const g=d.int(25,29),hs=[[d.int(13,15),d.int(9,12),d.int(4,6),d.int(8,11),d.int(11,13)],[d.int(10,13),d.int(3,5),d.int(6,9),2,d.int(7,10)]];
+        Q.box('g0',[-13,13],[-23,-20],[0,14],st,{top:true});Q.box('g1',[-9,9],[-23,-20],[14,g-5],st,mo);Q.box('g2',[-4.5,4.5],[-23,-20],[g-5,g],st,mo);Q.dec('g0.S','Arch',.5,5);Q.dec('g0.N','Arch',.5,5);
+        ivy('g0.S',.85,2);wall('b',[-16,-13],[-23,19],hs[L>0?0:1]);wall('c',[13,16],[-23,19],hs[L>0?1:0]);
+        Q.box('a',[-9,9],[19,22],[0,d.int(13,15)],st,mo);Q.dec('a.S','Arch',.5,0);Q.dec('a.N','Arch',.5,0);wall('e',[9,16],[19,22],[d.int(5,9)]);wall('w',[-16,-9],[19,22],[d.int(7,11)]);
+        for(const [i,x] of [-6,6].entries())for(const [j,y] of [-12,-1,10].entries()){const br=d.chance(.7);column(Q,'c'+i+j,[x,y],br?d.int(3,8):13,st,br,1.4,ms)}
+        rubble([[0,4,1.5],[2,-8,1.3],[-20,22,1.4],[21,14,1.3,'boulder']]);return}
+      if(form==='temple'){Q.box('s0',[-24,24],[-20,20],[0,2],rk,{top:true});Q.box('s1',[-20,20],[-18,13],[2,4],rk,{top:true});Q.box('s2',[-16,16],[-16,6],[4,6],rk,{top:true});
+        Q.lift=6;const full=[];for(const [i,x] of [-12,-4,4,12].entries()){const br=(i===0||i===3)&&d.chance(.6);if(!br)full.push(x);column(Q,'c'+i+'0',[x,2],br?d.int(5,10):17,st,br,1.7,ms)}
+        Q.box('ln',[full[0]-3,full[full.length-1]+3],[.3,3.7],[17,19],st,mo);for(const [i,x] of [-12,-4,4,12].entries())column(Q,'c'+i+'1',[x,-12],d.int(3,9),st,true,1.7,ms);
+        Q.box('alt',[-3.5,3.5],[-8,-4],[0,3],st,mo);Q.lift=0;ivy('s0.S',.82,0);rubble([[-21,24,1.5],[18,24,1.3],[26,10,1.4,'boulder'],[-27,-6,1.3,'boulder']]);return}
+      // (a barrow; a desert's a cairn of its rock)
+      const turf=o.env==='desert'?'sandrock':'moss';Q.round('md',[0,-6],19,[0,3],o.env==='desert'?'sandrock':'soil',{form:'cone',rise:9,mat:turf,o:0,lip:0},{rough:.25,rs:o.seed});
+      Q.box('bp',[-6.5,6.5],[9,15],[0,11],st,mo);Q.dec('bp.S','Arch',.5,0);
+      for(let k=0;k<11;k++){const t=(k+.5)/11*Math.PI*2,x=Math.sin(t)*25,y=-5-Math.cos(t)*23;if(Math.abs(x)<9&&y>0)continue;const fallen=d.chance(.2),h=fallen?1.5:d.int(5,9);
+        Q.box('ks'+k,[x-(fallen?3:1.5),x+(fallen?3:1.5)],[y-1.2,y+1.2],[0,h],rk,mo)}
+      rubble([[11,19,1.3],[-13,21,1.4,'boulder']])},
     // a cave: a natural outcrop, rough lumps of rock (never a dome, an arch or symmetry), its uneven dark mouth in a jagged face, grass
     // and moss on its crown, scree at its foot; sandstone in the desert, dark rock in the swamp, grey granite (the frost's snow on it)
     // (one of four by its seed: an outcrop; a tall cliff face hung with ivy, a crag jutting over its mouth; a low wide mound, its mouth
@@ -498,6 +521,8 @@
   };
   // the centres stand straight on; the rest have 4 facings
   const FRONT=['keep','citadel','gatehouse','village'];PX.MODEL_FRONT=FRONT;const SITES=['ruins','shrine','cave','crypt','lairhole'];PX.MODEL_SITES=SITES;
+  // (the forms a ruin takes: spec.form, a ruin's name's in the game (world/sites.js RUIN_FORM))
+  const RUIN_FORMS=['fort','gate','hall','temple','barrow'];PX.RUIN_FORMS=RUIN_FORMS;
 
   /* the cultures' styles (PX.registerBuildStyle, at the end): a culture's style table is LOOK0 with the cultures it builds on (from)
      and then its own laid over it, and in a climate that climate's overrides over that; its plans its own, else its from's, else
@@ -524,7 +549,7 @@
   function opts(spec,type,salt){const people=peopleOf(spec),culture=STYLES[spec.culture]?spec.culture:CULTURE_OF[people],seed=spec.seed|0,yaw=FRONT.includes(type)?0:((spec.yaw|0)%8+8)%8&6,
       d=PX.dice(PX.rng(seed*7919+salt*131+3)),env=spec.env||(spec.snow===true?'frost':'grass');
     const look=lookOf(culture,env),wall=look.wall||look.walls[seed%look.walls.length],roofMat=RURAL.includes(type)&&look.rural?look.rural:look.roof,glow=/e8c0|d8a0|gold/.test(spec.glow||'')?'gold':'glow';
-    return{type,people,culture,look,seed,yaw,d,env,wall,roofMat,vary:spec.vary,rank:spec.rank,lv:spec.lv|0||1,fort:spec.ring?0:spec.fort,stilts:!!spec.stilts,glow,capital:!!spec.capital,ring:!!spec.ring}}
+    return{type,people,culture,look,seed,yaw,d,env,wall,roofMat,vary:spec.vary,rank:spec.rank,lv:spec.lv|0||1,fort:spec.ring?0:spec.fort,stilts:!!spec.stilts,glow,capital:!!spec.capital,ring:!!spec.ring,form:spec.form||null}}
   const SNOW=spec=>spec.snow===true?1:spec.snow!=null?+spec.snow:spec.env==='frost'?1:0;
   let TYPES=[];const cellOf=(type,o)=>type==='citadel'&&o.capital?128:SIZE.types[type][0];
   // a type's plan (its culture's, else the generic): its building's households from the table
@@ -534,7 +559,7 @@
     const s=Q.spec();s.yaw=o.yaw;s.fitYaws=FRONT.includes(type)?[0]:[0,2,4,6];s.snow=SNOW(spec);s.role=s.role||(Q.dwellings[0]&&Q.dwellings[0].role)||null;return s};
   // the cache: a model a spec (its snow overlay a third of an amount at a time inside it)
   // (detail: drawn that many times finer, the same building (model.js PX.model); a model of its own in the cache)
-  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
+  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.form?['f'+s.form]:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
   const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;return s};
   // (made a step at a time (model.js PX.modelSteps): one being made is kept (JOBS), so whoever asks for it meanwhile takes its next
   //  steps, each in turn, and none is made twice; cached runs it to its end)

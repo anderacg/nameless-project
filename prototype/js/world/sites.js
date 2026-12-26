@@ -22,6 +22,13 @@ const CAVE_NAMES=['Wolfden','Bonehollow','Darkmaw','Echo Cave','Gloomhole','Drip
 const CRYPT_NAMES=[['Old Mausoleum','Silent Tomb','Kings’ Crypt','Pale Sepulchre','Hollow Tomb','Weeping Vault'],['Grey Barrow','Howe of Bones','Long Barrow','Raven Howe','Cold Mound','Witch Barrow'],
   ['Deep Dungeon','Black Stair','Forgotten Oubliette','Iron Dungeon','Lost Catacombs','Old Gaol']];
 const RUIN_NAMES=['Fallen Tower','Old Watchfort','Sunken Temple','Broken Arch','Kingsgrave','Ruined Abbey','Lost Hall','Crumbled Keep','Elder Barrow','Shattered Gate'];
+// (what each is the ruin of: its picture's form (buildmodels.js ruins, PX.RUIN_FORMS; the owner, 2026-12-26: a named Old Watchfort
+// was one broken arch: a tower's stump and broken wall lines fit the name))
+// (the tiles under a ruin's picture, from its own: [left, top, across, deep])
+const RUIN_FOOT=[-2,-3,5,4];
+// (its ground on the map's picture (gfx/worldart.js): r, amt: its worn earth's half-sizes (px) and strength; clear: nothing grows within)
+const RUIN_YARD={r:[34,32],amt:.3,clear:[42,40]};
+const RUIN_FORM={'Fallen Tower':'fort','Old Watchfort':'fort','Crumbled Keep':'fort','Broken Arch':'gate','Shattered Gate':'gate','Ruined Abbey':'hall','Lost Hall':'hall','Sunken Temple':'temple','Kingsgrave':'barrow','Elder Barrow':'barrow'};
 const SHRINE_NAMES={grass:'Standing Stones',forest:'Moon Grove',frost:'Frost Altar',desert:'Sun Obelisk',swamp:'Bog Idol'};
 const HIDEOUT_NAMES={bandits:'Bandit hideout',raiders:'Raider den',bog:'Bog raider camp'};
 const COMPASS=['east','southeast','south','southwest','west','northwest','north','northeast'];
@@ -248,8 +255,9 @@ class Cave extends Site{
    travellers' rail) are one (occ.s), shown and acted on through it; the others' pages are RUIN_OCC's. Its picture never changes.
    RUIN: wake, chest (the share of quiet searches with a chest), aware [base, a Scouting level, an Agility point], stealth [base,
    an Agility point, the night, a small band (−: a bigger one)], lore [base, an Intellect point], the hermit's prices and XP, a
-   map's price, drop (the cultists' and robbers' chance of gear), fight (how many of them: [from, to]), home (how near its door its woken guardians go back in, px) */
-const RUIN={wake:.3,chest:.75,aware:[.25,.05,.03],stealth:[.2,.03,.2,.15],small:12,lore:[.2,.06],hermit:{rumour:5,lore:10,xp:25},map:30,drop:.25,fight:[5,9],home:4};
+   map's price, drop (the cultists' and robbers' chance of gear), fight (how many of them: [from, to]), home (how near its door its woken guardians go back in, px), late (s on the
+   way home after which they slip in where they stand: a band the walls kept from its door) */
+const RUIN={wake:.3,chest:.75,aware:[.25,.05,.03],stealth:[.2,.03,.2,.15],small:12,lore:[.2,.06],hermit:{rumour:5,lore:10,xp:25},map:30,drop:.25,fight:[5,9],home:4,late:40};
 const awareChance=()=>{const A=RUIN.aware;return clamp(A[0]+A[1]*skill('scout')+A[2]*skill('athl'),.05,.95)};
 const stealthChance=()=>{const S=RUIN.stealth;return clamp(S[0]+S[1]*skill('athl')+(darkness()>.5?S[2]:0)+(partySize()<=RUIN.small?S[3]:-S[3]),.05,.9)};
 const loreChance=()=>clamp(RUIN.lore[0]+RUIN.lore[1]*attrCheck('int'),.05,.95);
@@ -329,12 +337,18 @@ function ruinOccupant(s){const R=seeded((s.seed*7919+(s.cyc||0)*104729)>>>0),c=c
   const o={k};if(RUIN_OCC[k].make)RUIN_OCC[k].make(s,o,R);return o}
 // occupants that are a site of their own: one of its kind on the ruin's point, of the ruin (within: its name, set before its setup
 // reads it: a hideout's band), made as genSites makes one
+// (where a place's own come out to a fight on the map, and a ruin's guardians go back in: its door; a ruin's, and theirs who lie
+// within one, its entrance (lotdoors.js LotDoors site): a ruin's point lies among its walls and fallen stones (2026-12-26, ruins
+// 64 px), where they could not walk, so its guardians never went back in)
+const doorOutOf=s=>{const r=s instanceof Ruins?s:s.within?W.sites.find(x=>x instanceof Ruins&&x.x===s.x&&x.y===s.y):null,e=r&&r.entry();return e?{x:e.x,y:e.y}:s.door()};
 function occupantSite(s,type,more){const o=Object.assign(Object.create(SITE_CLASS[type].prototype),{i:s.i,type,tx:s.tx,ty:s.ty,x:s.x,y:s.y,seed:s.seed,seen:true,cleared:false,back:0,within:s.name},more);o.setup(W.sites,climAt(s.x,s.y));return o}
 class Ruins extends Site{
-  // (its picture two tiles wide and deep since stage 3, structures.js siteSprite: no road on the tiles round it it may stand on)
-  static clear(tx,ty){if(!super.clear(tx,ty))return false;for(let j=-1;j<=0;j++)for(let i=-1;i<=1;i++)if(tAt(tx+i,ty+j)===T_ROAD)return false;return true}
+  // (its picture 64 px since 2026-12-26 (buildmodels.js ruins): the tiles under it (RUIN_FOOT) all open ground with nothing built on
+  // them, so no wood's trees, no water and no road stand in its walls; the row before it open or road)
+  static clear(tx,ty){const [x0,y0,w,h]=RUIN_FOOT;for(let j=y0;j<=y0+h;j++)for(let i=x0;i<x0+w;i++){const t=tAt(tx+i,ty+j);if(occAt(tx+i,ty+j)||t!==T_OPEN&&(j<y0+h||t!==T_ROAD))return false}return true}
   get screen(){const s=this.occSite;return s?s.screen:PAGE_SCREEN}
   setup(sites){this.name=unusedName(RUIN_NAMES,sites)}
+  get form(){return RUIN_FORM[this.name]||'fort'}
   restore(){if(this.occ&&this.occ.s)siteOf(this.occ.s)}
   get chest(){return{gold:40,gear:.9,finds:'ruin'}}
   // its occupants that are a site of their own, while they hold it
@@ -381,7 +395,7 @@ class Ruins extends Site{
      leader), fought there as any beast is (kind monster, from its door: worldbattle.js DoorOut); after, as many as are left stay
      about the ruin (its home) as beasts do, at you again as beasts are. Slain by you (monster:slain): the treasure (guardsSlain);
      gone otherwise: it lies unguarded (free); nothing to fight, back in at its door (walkHome) */
-  rouse(g){G.site=null;delete this.guard;const d=this.door(),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
+  rouse(g){G.site=null;delete this.guard;const d=doorOutOf(this),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
     W.monsters.push(m);this.woke=true;delete this.stirs;startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m),door:d})}
   awake(){return W.monsters.find(m=>m.ruin===this.name&&m.n>0)||null}
   // (its guardians inside, awake but not alert to you (the owner, 2026-12-05: "you can go in if not alert and fight in there"): you
@@ -389,9 +403,10 @@ class Ruins extends Site{
   guardFight(g){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),inside:Interior.pick(Interior.menOf(this))})}
   static of(m){return m?.ruin?W.sites.find(s=>s instanceof Ruins&&s.name===m.ruin)||null:null}
   /* (its guardians out with nothing to fight (BEAST_MIND): back to its door and in (the owner, 2026-12-05: "for monsters outside it
-     should walk back inside"), far from you at once (farStep); inside, awake but not alert (guard: Attack, guardFight). True once in */
-  walkHome(m,d){const o=this.door(),dx=o.x-m.x,dy=o.y-m.y,r=Math.hypot(dx,dy);m.a=Math.atan2(dy,dx);
-    return r<=RUIN.home||!walk(m,dx/r,dy/r,Math.min(r,moveStep(Speed.pace('beastWander'),d)))?this.goIn(m):false}
+     should walk back inside"), far from you at once (farStep); inside, awake but not alert (guard: Attack, guardFight). Its door is its entrance (doorOutOf);
+     a band the walls keep from it slips in after RUIN.late s on the way (homing). True once in */
+  walkHome(m,d){const o=doorOutOf(this),dx=o.x-m.x,dy=o.y-m.y,r=Math.hypot(dx,dy);m.a=Math.atan2(dy,dx);m.homing=(m.homing||0)+d;
+    return r<=RUIN.home||m.homing>RUIN.late||!walk(m,dx/r,dy/r,Math.min(r,moveStep(Speed.pace('beastWander'),d)))?this.goIn(m):false}
   goIn(m){W.monsters=W.monsters.filter(x=>x!==m);delete this.woke;if(!this.looted&&m.n>0)this.guard={id:m.id,n:m.n,lv:m.lv,...(m.lead?{lead:true}:{})};return true}
   guardsSlain(){delete this.woke;if(this.looted)return;const x=this.lairWon();worldEmit('site:cleared',{site:this});log('In '+this.name+','+x.replace(/<[^>]+>/g,''),'good')}
   // (its guardians out about it: who and how many; Leave, or meet them on the map)
@@ -433,7 +448,8 @@ worldOn('monster:slain',d=>{const m=d?.monster;if(m?.ruin)W.sites.find(s=>s inst
    Crypt is a great house's.) */
 class Tomb extends Cave{
   static ground(tx,ty){return tAt(tx,ty)===T_OPEN}
-  static clear(tx,ty){return Ruins.clear(tx,ty)}
+  // (its picture two tiles wide and deep, structures.js siteSprite: no road on the tiles round it it may stand on)
+  static clear(tx,ty){if(!Site.clear(tx,ty))return false;for(let j=-1;j<=0;j++)for(let i=-1;i<=1;i++)if(tAt(tx+i,ty+j)===T_ROAD)return false;return true}
   static point(tx,ty){return Site.point(tx,ty)}
   static reachRow(ty){return ty}
   get look(){return(this.seed%3+3)%3}
@@ -700,7 +716,7 @@ class Hideout extends Lair{
   foes(){return this.life?SiteLife.roster(this):makeEnemies(this.garrison(),true,this.band)}
   garrison(){return rint(...this.tune.foes)+Math.floor(G.day/15)}
   // (inside: who goes in with you, battle/interior.js; none chosen, the best of your band)
-  attack(own,inside,out){const I=out?{door:this.door()}:{inside:inside||Interior.pick()},L=this.keep(own||this.foes()),bands=this.bands||[];
+  attack(own,inside,out){const I=out?{door:doorOutOf(this)}:{inside:inside||Interior.pick()},L=this.keep(own||this.foes()),bands=this.bands||[];
     startEncounter({kind:'camp',ref:this,n:L.length-1,list:L.concat(...bands.map(b=>b.troops)),band:this.band,title:this.name+(bands.length?', '+bands.length+' band'+(bands.length>1?'s':'')+' sheltering inside':''),...I})}
   // (its plunder: the gold x tune's, and maybe another piece of gear)
   plunder(res){if(this.hoardNow)return ' Their hoard is not on them: it lies in their stash ('+this.hoardSay()+'). Take it while the place lies empty.';
@@ -761,7 +777,7 @@ class GoblinCamp extends Hideout{
     n=camp(unusedName(spare.length?spare:GOBLINS.names,[]));this.name=this.tunnel?n.replace(/ Camp$/,' Warren'):n;this.ld=newChief('goblins',this.newLv(),sites)}
   shelters(b){return b.camp===this.i}
   // (stormed: its own, as scouted or rolled now, and its warbands sheltering in it tonight, as a bandit camp's: world.js campFight)
-  attack(own,inside,out){startEncounter({kind:'camp',ref:this,list:this.keep(own||this.foes()).concat(this.sheltering()),band:this.band,...(out?{door:this.door()}:{inside:inside||Interior.pick()})})}
+  attack(own,inside,out){startEncounter({kind:'camp',ref:this,list:this.keep(own||this.foes()).concat(this.sheltering()),band:this.band,...(out?{door:doorOutOf(this)}:{inside:inside||Interior.pick()})})}
   flag(){return{k:'rag',col:GOBLINS.col,dev:'skull'}}
   // (a hideout's plunder, and their pile of stolen goods: one of GOBLINS.loot)
   plunder(res){const L=GOBLINS.loot,g=L.goods[rint(0,L.goods.length-1)],n=invAdd('good',g,rint(L.n[0],L.n[1]));
@@ -872,7 +888,7 @@ function valuablesFound(where,who){
 // fought on the map from its door (your scouts seen: Site door))
 function caveFight(s,lv,inside,out){
   s.lv=lv||monLevel()+1;
-  startEncounter({kind:'cave',ref:s,lv:s.lv,list:s.lair.list,...(out?{door:s.door()}:{inside:inside||Interior.pick(Interior.menOf(s))})});
+  startEncounter({kind:'cave',ref:s,lv:s.lv,list:s.lair.list,...(out?{door:doorOutOf(s)}:{inside:inside||Interior.pick(Interior.menOf(s))})});
 }
 
 /* the window (window.js): a page (PAGE_SCREEN: the site's page, G.siteTab a step inside it), or the site's areas down the rail,

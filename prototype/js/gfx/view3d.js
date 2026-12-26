@@ -43,7 +43,7 @@ const WORLD3D={
   // whole; the sheet made again whole every fresh ms while any of it changes; slot sizes kept for sending at most
   sheets:{slot:8,part:.35,most:16,fresh:1000,sizes:64},
   // Roof rise and eave projection as fractions of span. Turret width is relative to the keep.
-  fort:{hip:.44,spire:.64,eave:.065,turret:.42,maxWidth:1.55,lantern:1.55,merlonPitch:1.5},
+  fort:{hip:.44,spire:.64,eave:.065,turret:.42,maxWidth:1.55,merlonPitch:1.5},
   // the ground's heights: a vertex each step px of the land, as high as its lift (relief)
   step:4,
   // New ground meshes per live frame after a jump or cache load.

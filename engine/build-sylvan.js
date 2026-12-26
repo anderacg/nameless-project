@@ -211,11 +211,13 @@
         Q.box('s0',[-3,3],[v1+1,v1+3],[0,1],ST,{top:true});Q.box('s1',[-3,3],[v1+1,v1+2],[1,2],ST,{top:true});
         for(const s of [-1,1])Q.box('rt'+s,[s*4.5-1,s*4.5+1],[v1+1,v1+3],[0,2],ST,{top:true,topMat:'moss'});
         if(o.look.sylvan)sdress(Q,o,{u:[-w/2,w/2],v:[-v1,v1],D},D.v%2?1:-1,dw,true,D.v%2?-1:1)}},
-      // a spire (the elves', W5; redesigned 2026-12-24): a slender round tower of pale stone on a mossed foot, a gallery on it with four
-      // pinnacles, a narrower drum of lancets over that and a tall copper spire, a gold needle on its tip
-      spire:{cell:32,dwellings:0,plan(Q,o){const dw=Q.home('spire','worship');Q.round('rf',[0,0],5.6,[0,2],ST,{form:'lid',mat:'moss'});
-        Q.round('s',[0,0],4.2,[0,12],ST,{form:'lid',mat:ST},{dw});Q.round('bal',[0,0],5.4,[11,12],ST,{form:'lid',mat:ST});for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])pinnacle(Q,o,'pn'+a+b,[a*3.6,b*3.6],[12,14],3);
-        spire(Q,o,'dr',[0,0],3,[12,19],ST,11,{tall:1.5},{dw});Q.dec('s.S','DoorElf',.5);for(const k of ['E','W','N'])Q.dec('s.'+k,'WinElf',.5,3);for(const k of ['S','E','W','N'])Q.dec('dr.'+k,'WinElfS',.5,1)}},
+      // a spire (the elves', W5; redesigned 2026-12-24; 64 px since 2026-12-26: it stood two men tall): a slender round tower of
+      // pale stone on a mossed foot, three men to its gallery with four pinnacles, a narrower drum of lancets over that and a tall
+      // copper spire, a gold needle on its tip
+      spire:{cell:64,dwellings:0,plan(Q,o){const dw=Q.home('spire','worship');Q.round('rf',[0,0],9,[0,3],ST,{form:'lid',mat:'moss'});
+        Q.round('s',[0,0],6.5,[0,24],ST,{form:'lid',mat:ST},{dw});Q.round('bal',[0,0],8.5,[22.5,24],ST,{form:'lid',mat:ST});for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])pinnacle(Q,o,'pn'+a+b,[a*5.6,b*5.6],[24,27],5);
+        spire(Q,o,'dr',[0,0],4.5,[24,32],ST,13,{tall:1.5},{dw});Q.dec('s.S','DoorElf',.5);for(const k of ['E','W','N']){Q.dec('s.'+k,'WinElf',.5,5);Q.dec('s.'+k,'WinElf',.5,14)}
+        Q.dec('s.S','WinElf',.5,14);for(const k of ['S','E','W','N'])Q.dec('dr.'+k,'WinElfS',.5,2)}},
     })},
     // its plans for the shared types, clusters and centres: (Q, o, base), (C, base), {tier: {type} or {kind}}
     types:finAll({
@@ -308,10 +310,11 @@
         if(o.seed%2){pod(Q,o,{w:13,d:11,z:8,ax:'v',R:10,wall:K.wood,dw,doorKind:'DoorElfPod',lamp:false,wins:[]});Q.dec('h.S',K.lamp,.85,5)}
         else{spire(Q,o,'g',[0,0],6.5,[0,9],K.wood,10,null,{dw});Q.dec('g.S','DoorElfPod',.5);Q.dec('g.S',K.lamp,.85,6);for(const k of ['E','W','N'])Q.dec('g.'+k,'Hatch',.5,4)}
         Q.lift=0;for(let i=0;i<H-1;i++)Q.box('s'+i,[-2,2],[7+(H-2-i)*1.5,8.5+(H-2-i)*1.5],[i,i+1],'plank',{top:true});Q.prop('sacks',[8,10])},
-      // a windmill: a round tower of pale living wood on a mossed root flare under a leaf cone, its sails on the front round the hub
-      windmill(Q,o){const K=SY(o),dw=Q.home('windmill','work');Q.round('rf',[0,0],7,[0,1.5],ST,{form:'lid',mat:'moss'});
-        spire(Q,o,'m',[0,0],5.5,[0,14],K.wall,8,{prof:'dome'},{dw});Q.dec('m.S','DoorElf',.5);for(const k of ['N','E','W'])Q.dec('m.'+k,'WinElf',.5,8);
-        Q.box('hub',[-1,1],[4.5,7.5],[11,13],'bark',{top:true});PX.planKit.sails(Q,0,6,12,12);tint(Q,{timber:'bark'});Q.prop('sacks',[-7,1])},
+      // a windmill (64 px, 2026-12-26): a round tower of pale living wood four men tall on a mossed root flare under a leaf dome,
+      // its sails on the front round the hub
+      windmill(Q,o){const K=SY(o),dw=Q.home('windmill','work');Q.round('rf',[0,0],10,[0,2],ST,{form:'lid',mat:'moss'});
+        spire(Q,o,'m',[0,0],7.5,[0,25],K.wall,12,{prof:'dome'},{dw});Q.dec('m.S','DoorElf',.5);for(const k of ['N','E','W']){Q.dec('m.'+k,'WinElf',.5,8);Q.dec('m.'+k,'WinElf',.5,16)}
+        Q.box('hub',[-1.5,1.5],[6.5,9.5],[20.5,23.5],'bark',{top:true});PX.planKit.sails(Q,0,8,22,18);tint(Q,{timber:'bark'});Q.prop('sacks',[-12,4])},
       // a watermill: a hall of pale living wood under a leaf roof, its wheel turning in the race before it, fed by a flume on posts
       watermill(Q,o){const K=SY(o),dw=Q.home('watermill','work');pod(Q,o,{w:14,d:16,c:[-4,-3],z:11,ax:'v',R:9,tall:1.2,dw,door:.5});
         Q.bed([-15,15],[8,13],'water');Q.millWheel('wh',8,7,5,5,K.wood,2);Q.box('fl',[4,13],[6.5,9.5],[11,12],'plank',{top:true,topMat:'water'});Q.box('fp',[11,13],[6.5,8],[0,11],'bark',{top:true})},
