@@ -218,8 +218,10 @@ its own dice, so they multiply (a people's houses of the same type: 24 to 79 dif
   dark. Now each has panes of `a` (the lancet at its vein's heart, the twin lights one each), the elves' new doors a little lit
   glass as their own has (the vine's buds, a star by the moon), and the orcs' plank door a lit hatch. `tests/buildparts.js`
   checks that every window of a people's, old and new, has glass the night lights.
-  Known, left as it was: an orc's hide door glows in the 2D view by chance alone (the model keeps each pixel's letter in a byte,
-  and the orcs' own letter for the hide's dark seam falls on `a`); the 3D view does not light it.
+- **An orc's hide door no longer glows** (the owner, 2026-12-26: "Fix the orc hide door glow bug"). The model kept each pixel's
+  letter in a byte, and the orcs' own letter for the hide's dark seam fell on glass's `a`: the 2D view's night lit the seams of
+  every hide door as windows (the 3D view never did). The letter is kept whole now (`engine/model.js`, 16 bits), so only glass is
+  lit, in both views alike; the snow's rule for a door's letters reads them whole too (`snowOf`).
 
 | People | Windows | Doors | Roofs |
 |---|---|---|---|

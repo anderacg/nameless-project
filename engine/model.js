@@ -683,8 +683,10 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         if(dd>depth[q]+1e-6){depth[q]=dd;fid[q]=fi;PT[q*3]=wx;PT[q*3+1]=wy+t;PT[q*3+2]=t}}}
     yield;const CS=castShade(F,M,PT,fid,DK);yield;work=0;
     // shade every pixel a face won; note the walls' feet on the ground (for tufts) and the doors' steps (for a worn apron)
-    // (and what each pixel is, for the season's overlays: its face, its (u, v) on it, its height, its tone by the light, its decal's letter)
-    const RP=ramps(),col=new Uint8Array(B*3),A=new Uint8Array(B),DEC=new Int16Array(B),FL=new Uint8Array(B),GZ=new Uint8Array(B),SU=new Float32Array(B),SV=new Float32Array(B),SZ=new Float32Array(B),SB=new Uint8Array(B),SC=new Uint8Array(B),SM=new Uint8Array(B);
+    // (and what each pixel is, for the season's overlays: its face, its (u, v) on it, its height, its tone by the light, its decal's letter:
+    //  the letter whole, 16 bits. In a byte a culture's own letter fell on a shared one: the orcs' hide seam on glass's a, so their hide
+    //  doors were lit as windows in the 2D view's night; the owner, 2026-12-26: "Fix the orc hide door glow bug")
+    const RP=ramps(),col=new Uint8Array(B*3),A=new Uint8Array(B),DEC=new Int16Array(B),FL=new Uint8Array(B),GZ=new Uint8Array(B),SU=new Float32Array(B),SV=new Float32Array(B),SZ=new Float32Array(B),SB=new Uint8Array(B),SC=new Uint16Array(B),SM=new Uint8Array(B);
     for(let q=0;q<B;q++){const fi=fid[q];if(fi<0)continue;if(++work>MODEL_STEPS.shade){work=0;yield}const f=F[fi],d=sub([PT[q*3],PT[q*3+1],PT[q*3+2]],f.O),u=dot(d,f.eu)*f.su+(f.uo||0),v=dot(d,f.ev),s=dot(f.ln||(f.ln=litN(f)),L);
       const b=Math.min(3,toneOf(f.cls==='lip'?'roof':f.cls,s)+(f.ncs?0:CS[q])+(f.sh|0));let mat,t,dk=0,step=false;
       for(const dc of f.dec){const du=Math.floor(u)-dc.u0,dv=Math.floor(v)-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h){const ch=dc.rows[dc.h-1-dv][du];if(ch!=='.'){[mat,t]=DCOL[ch];if('gGde'.includes(ch))t=Math.min(3,t+(b>1?1:0));
@@ -799,7 +801,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     const RW=stepRows(N),img=PX.canvas(N,N),g=img.getContext('2d', { willReadFrequently: true }),im=g.createImageData(N,N),D=im.data,body=new Uint8Array(N*N),fine=new Uint8Array(N*N),gap=new Uint8Array(N*N),gz=new Uint8Array(N*N),nv=hx(NAVY);
     // (the faces for the game (px.F): the dressing's (free) without their points, so never a building's own footing nor its offset
     // (march.js modelFooting, modelOffset); px.D the dressing's with them: what the 2D map's picture draws by it, a footing of its own)
-    const I={F:free?F.map(f=>f.free?Object.assign({},f,{P:[]}):f):F,D:free?F.filter(f=>f.free):[],fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint8Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
+    const I={F:free?F.map(f=>f.free?Object.assign({},f,{P:[]}):f):F,D:free?F.filter(f=>f.free):[],fi:new Int16Array(N*N).fill(-1),u:new Float32Array(N*N),v:new Float32Array(N*N),z:new Float32Array(N*N),b:new Uint8Array(N*N),ch:new Uint16Array(N*N),m:new Uint8Array(N*N),dp:new Float32Array(N*N)},
       take=(c,q)=>{I.dp[c]=R.DP?R.DP[q]:0;I.fi[c]=R.fid[q];I.u[c]=R.SU[q];I.v[c]=R.SV[q];I.z[c]=R.SZ[q];I.b[c]=R.SB[q];I.ch[c]=R.SC[q];I.m[c]=R.SM[q]};
     yield;
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!x&&y&&!(y%RW))yield;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=M||Y>=M)continue;const q=Y*M+X;if(A[q]){body[y*N+x]=FL[q]===1?2:1;fine[y*N+x]=FL[q]===2;gz[y*N+x]=GZ[q];const i=(y*N+x)*4;D[i]=col[q*3];D[i+1]=col[q*3+1];D[i+2]=col[q*3+2];D[i+3]=255;take(y*N+x,q)}}
