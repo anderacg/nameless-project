@@ -706,11 +706,13 @@ In desktop Chromium, a 220 × 168 map-pixel sample at 2× resolution included a 
 
 ### Siege damage and repair
 
-Implemented for the map's siege walls and the same pieces in town. `RingWorks.pic` tracks live damage by map tile. `WallDamage3D` maps it to the wall's outer row and the affected spans of a diagonal corner. The picture key changes at 75%, 50% and 25% strength. The deck stays in place until the existing collapse opens the route. Stone leaves broken masonry and timber leaves splintered stakes.
+Implemented for the map's siege walls and the same pieces in town. `RingWorks.pic` tracks live damage by map tile. `WallDamage3D` maps it to the wall's outer row and the affected spans of a diagonal corner. The picture key changes at 75%, 50% and 25% strength. The deck stays in place until the existing collapse opens the route.
 
-Straight variants share instanced meshes. Damaged corners belong to their ring and are disposed with it. A fresh collapse uses the battle clock and the existing effect batches for up to four bursts of eight chips and four dust puffs each. Reduced motion suppresses the bursts.
+A breach is made of the wall's own material (2026-12-26). Its torn ends step down in broken courses with the rubble fill showing, or in snapped stakes with the walk's beams hanging out. The mound between them is that wall's stones, brick lumps or logs: highest at the ends, low enough in the middle to walk over, a few rolled out onto open ground. Snow lies on it where it lies on the wall. The numbers are in `WALL_BREAK`.
 
-After battle, `Scars` still saves battered sections and breaches. Scaffold tiers come down in thirds of its repair period. Starting another siege restores the saved damage without replaying the collapse. The extra live stages have no effect on movement or save data.
+Straight variants share instanced meshes. Damaged corners belong to their ring and are disposed with it. A fresh collapse uses the battle clock and the existing effect batches for up to four bursts, each of sixteen blocks or logs falling from their own heights in the wall's colour and eighteen puffs of dust. Reduced motion suppresses the bursts.
+
+After battle, `Scars` still saves battered sections and breaches. The scaffold stands on the court's side of the wall, never on its outer face, where an enemy could climb it (the owner, 2026-12-26). Its tiers come down in thirds of the repair period. Starting another siege restores the saved damage without replaying the collapse. The extra live stages have no effect on movement or save data.
 
 ### Construction and ruins
 
