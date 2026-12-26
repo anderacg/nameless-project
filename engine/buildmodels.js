@@ -769,6 +769,7 @@
     porch:[.3,.4,.5],             // a hood over the door's
     box:.3,                       // a ground-floor window's chance of a flower box under its shutters (an accent; the shutters the culture's colour)
     rises:[1,1.15,.85],           // a house's roofs' rise by its look: neighbours of different heights
+    top:{span:8,rise:4},          // the least span and rise of a roof that takes another shape (look.detail.tops)
     chimney:.85,                  // a house's chance of a chimney where its plan gave none (look.detail.chimneys)
     dress:{bed:.5,goods:.5,hedge:.5},// beside a house: a plot's rows flowers (else crops); a shop's barrels and crates (else a plot); a hedge round the plot (else a fence)
     pats:['post','cross','chevron','close','square'],// timber framing, after the roof's colour and the walls' (model.js FRAME_PAT)
@@ -790,27 +791,42 @@
     winB:[['.llll.','AtGgtB','BtggtA','rcrrcr','.bbbb.'],['.llllllllll.','ABttttttttAB','BAtGgttGgtBA','ABtggttggtAB','BAttttttttBA','ABtggttggtAB','.rcrrcrcrrc.','crcrcrrcrcrc','.bbbbbbbbbb.','..b......b..']],
     door:[['.lll.','ltttl','lAgAl','lABAl','liiil','lABkl','lABAl','liiil','ppppp'],
       ['..llllll..','.llttttll.','lltttttttl','ltABggBAtl','ltABggBAtl','ltABAABAtl','ltiiiiiitl','ltABAABAtl','ltABAABAtl','ltABAAkAtl','ltABAABAtl','ltABAABAtl','ltiiiiiitl','ltABAABAtl','ltABAABAtl','llllllllll','pppppppppp','pppppppppp']]};
+  /* the kit's other openings (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each
+     theme, races, cultures? So it can be used for combinations"), fine pictures alone (their coarse rows halved from them: half): an
+     arched window in a stone surround (Win<name>A), a wide casement of six lights in a painted frame (Win<name>L); an arched plank
+     door, strapped, a ring on it (Door<name>A), a ledged and braced one in a timber frame (Door<name>Z). A culture's look.detail.kinds
+     says which of a building's openings go through them */
+  const KIT_MORE={
+    WinA:['...llllll...','..lttttttl..','.ltGgttGgtl.','.ltggttggtl.','.ltggttggtl.','.lttttttttl.','.ltggttggtl.','.ltggttggtl.','.llllllllll.','..l......l..'],
+    WinL:['.llllllllll.','.AAAAAAAAAA.','.AGgBGgBGgA.','.AggBggBggA.','.ABBBBBBBBA.','.AggBggBggA.','.AggBggBggA.','.AAAAAAAAAA.','.llllllllll.','..l......l..'],
+    DoorA:['...llll...','..lttttl..','.ltABBAtl.','ltABAABAtl','ltABAABAtl','ltiiiiiitl','ltABAABAtl','ltABAABAtl','ltABAABAtl','ltABAAkAtl','ltABAAkAtl','ltABAABAtl','ltiiiiiitl','ltABAABAtl','ltABAABAtl','llllllllll','pppppppppp','pppppppppp'],
+    DoorZ:['tttttttttt','tttttttttt','ttBBBBBBtt','ttABAABAtt','ttAAAABBtt','ttAAABBAtt','ttAABBAAtt','ttABBAAAtt','ttBBBBBBtt','ttABAAkAtt','ttAAAABBtt','ttAAABBAtt','ttAABBAAtt','ttABBAAAtt','ttBBBBBBtt','ttABAABAtt','pppppppppp','pppppppppp']};
+  // (a fine picture's coarse rows: of each 2 x 2 its commonest letter, a solid one before an empty one, the earlier on a tie)
+  const half=rows=>Array.from({length:rows.length>>1},(_,r)=>Array.from({length:rows[0].length>>1},(_,c)=>{const q=[...rows[2*r].slice(2*c,2*c+2),...rows[2*r+1].slice(2*c,2*c+2)],n=ch=>q.filter(x=>x===ch).length-(ch==='.'?.5:0);
+    return q.reduce((a,ch)=>n(ch)>n(a)?ch:a)}).join(''));
   const SIGN_ICON={Mug:['.yyy..','.yyyy.','.yyy..'],Anvil:['hhhhh.','.hhh..','hhhhh.'],Sheaf:['y.y.y.','.yyy..','.y.y..'],Crate:['tttt..','t..t..','tttt..'],
     Barrel:['.ddd..','iiiii.','.ddd..'],Bread:['.yyy..','yyyyy.','......']};
   const KIT={decals:{KitJoists:['t.t.t.t.t.t.t.t']},fine:{KitJoists:['tt..'.repeat(7)+'tt','tt..'.repeat(7)+'tt']},alts:BUILD_DETAIL.alts};
   for(const [k,ic] of Object.entries(SIGN_ICON)){KIT.decals['KitSign'+k]=['tttt..','..t.t.','.tttt.','.tyyt.','.tttt.'];
     KIT.fine['KitSign'+k]=['tttttttt....','tttttttt....','.....t..t...','.....t..t...','..tttttttttt',...ic.map(r=>'..tb'+r.replace(/\./g,'b')+'t.'),'..tbbbbbbbbt','..tttttttttt']}
   // (a culture's own windows and door from the patterns, for its registerBuildStyle's decals and fine: Win<name>S, Win<name>B,
-  // Door<name>K; A, B its letters, lit and shade)
+  // Door<name>K, and the others (KIT_MORE); A, B its letters, lit and shade)
   const kitDecals=(name,A,B)=>{const out={decals:{},fine:{}},put=(n,[c,f])=>{out.decals[n]=sub(c,A,B);out.fine[n]=sub(f,A,B)};
-    put('Win'+name+'S',KIT_ROWS.winS);put('Win'+name+'B',KIT_ROWS.winB);put('Door'+name+'K',KIT_ROWS.door);return out};
+    put('Win'+name+'S',KIT_ROWS.winS);put('Win'+name+'B',KIT_ROWS.winB);put('Door'+name+'K',KIT_ROWS.door);
+    for(const [k,f] of Object.entries(KIT_MORE))put(k.replace(/^(Win|Door)/,'$1'+name),[half(f),f]);return out};
   for(const k in KIT)for(const [n,v] of Object.entries(KIT[k]))EXTRA[k][n]=v;
 
   /* a building's details (in a cluster each building's: its part names' prefix), from its own dice: its look number v (spec.vary,
      else from its seed), its rank (spec.rank, else a town type's 1, else 0). From v: its roof's colour by its material (look.detail.
      roofs[rank][material]: the alts it goes through, '' its own), then (s, v over the roofs' count) its walls' colour (look.detail.
      walls[material]), its framing (BUILD_DETAIL.pats) and its roofs' rise (rises): two of different v differ in their roof or in their
-     walls or framing (sig). on false (BUILD_DETAIL.on off, or a look without detail): nothing */
+     walls or framing (sig). From its seed (pick): which of its people's windows and doors it has (kind) and its roofs' shape (top),
+     so these combine with the rest. on false (BUILD_DETAIL.on off, or a look without detail): nothing */
   class Detail{
     // (green: hedges grow here; none in the desert, the owner, 2026-12-13: "Dont let them spawn in desert". Its chance still rolled,
     // so the rest of a building's dressing is as it was)
     constructor(o,k){const D=BUILD_DETAIL,L=o.look.detail;this.o=o;this.L=L||{};this.on=!!(D.on&&L);this.green=o.env!=='desert';
-      const v0=o.vary!=null?o.vary|0:Math.floor(PX.hash(o.seed|0,7,57)*D.vary);this.v=(v0+(k|0))%D.vary;
+      const v0=o.vary!=null?o.vary|0:Math.floor(PX.hash(o.seed|0,7,57)*D.vary);this.v=(v0+(k|0))%D.vary;this.k=k|0;
       this.rank=Math.max(0,Math.min(2,o.rank!=null?o.rank|0:TOWN.includes(o.type)?1:0));this.d=PX.dice(PX.rng((o.seed|0)*7907+this.v*613+(k|0)*97+4051));
       this.R=(this.L.roofs||[])[this.rank]||{};const n=Math.max(1,(this.R.tile||this.R.thatch||[]).length),s=Math.floor(this.v/n),
         tl=Math.max(1,...Object.values(this.L.walls||{}).map(a=>a.length));this.s=s;
@@ -818,14 +834,23 @@
     // (its roof's alt on a material, its walls' on theirs: '' none)
     alt(mat){const a=this.R[mat];return a&&a.length?a[this.v%a.length]:''}
     tint(mat){const a=(this.L.walls||{})[mat];return a&&a.length?a[this.s%a.length]:''}
+    // (one of n by the building's own dice, salt apart from its other choices: its openings' and its roof's shape, so they combine)
+    pick(n,salt){return Math.floor(PX.hash((this.o.seed|0)+this.k*131,this.v,salt)*n)%n}
+    // (another kind for a decal's: look.detail.kinds {kind: its others, '' its own}; a building's doors all one, its windows all one)
+    kind(kind){const a=(this.L.kinds||{})[kind];return a&&a[this.pick(a.length,/^Door/.test(kind)?71:73)]||kind}
+    /* another shape for a ridged roof p on its box b (look.detail.tops[rank][form]: fields laid over the roof, {} its own: a half
+       hip's clip, a gablet, a stepped gable's step, a leaf roof's prof; walls: only over walls of these): on a roof wide and high
+       enough for it (BUILD_DETAIL.top), a half hip never over a gable with a window in it (gabled: it would be cut) */
+    top(p,b,gabled){const a=((this.L.tops||[])[this.rank]||{})[p.form],K=BUILD_DETAIL.top;if(!a||!a.length||p.rise<K.rise||((p.axis||'u')==='u'?b.v[1]-b.v[0]:b.u[1]-b.u[0])<K.span)return;
+      const {walls,...t}=a[this.pick(a.length,79)];if(!(t.clip&&gabled)&&!(walls&&!walls.includes(b.wall)))Object.assign(p,t)}
     // (a chance by rank: BUILD_DETAIL[k][rank])
     may(k){return this.on&&this.d.chance(BUILD_DETAIL[k][this.rank])}
     /* finish a plan (the style's last word on each type and cluster; each part and decal once, p.kd): its framed houses of two
        storeys jettied (look.detail.jetty: the upper floor out over the ground floor front and back, the joists' ends under it); a
        chimney on a house without one (look.detail.chimneys); its pitched roofs the building's colour and rise (its wings' and dormers' with
        it), an eave's shade under each; its walls their colour; its framed walls in its pattern; its windows and door the culture's kit ones (look.detail.win:
-       {from: the kinds it swaps, prefix}, a flower box under some of the ground floor's; door: [from, to]); a shop's sign by its type
-       (look.detail.signs) */
+       {from: the kinds it swaps, prefix}, a flower box under some of the ground floor's; door: [from, to]), then the building's own
+       of each (look.detail.kinds); its ridged roofs another shape (look.detail.tops); a shop's sign by its type (look.detail.signs) */
     static finish(Q,o){if(!BUILD_DETAIL.on||!o.look.detail)return Q;const L=o.look.detail,boxes={},by=new Map(),S1=RULE.storey[1],
         grp=n=>{const i=n.indexOf('.');return i<0?'':n.slice(0,i)},wg=w=>grp(w.slice(0,w.lastIndexOf('.'))),of=g=>{if(!by.has(g))by.set(g,new Detail(o,by.size));return by.get(g)},
         dec=(wall,kind,at,z)=>Q.decals.push({wall,kind,at,z});// (a cluster's Q is its plain plan, not a Plan: pushed as Plan#dec and #chim do, its parts' z already lifted)
@@ -839,12 +864,15 @@
           const a=(b.u[1]-b.u[0])*(b.v[1]-b.v[0]);if(!main[g]||a>main[g].a)main[g]={a,b,r:p}}
         for(const [g,{b,r}] of Object.entries(main)){if(!of(g).d.chance(BUILD_DETAIL.chimney))continue;const au=(r.axis||'u')==='u',at=au?[b.u[1]-4,(b.v[0]+b.v[1])/2-1]:[b.u[1]-3,b.v[0]+3];
           Q.parts.push({k:'chimney',name:(g?g+'.':'')+'kc'+Q.parts.length,at,w:3,z:[b.z[1]-1,b.z[1]+Math.round(r.rise*of(g).rise)+2],mat:o.look.chimney||'stone'})}}
+      const gabled=new Set(Q.decals.filter(d=>d.gable).map(d=>d.wall.slice(0,d.wall.lastIndexOf('.'))));
       for(const p of Q.parts){if(p.kd)continue;p.kd=1;const D=of(grp(p.name||p.on||''));
         if(p.k==='roof'&&!p.keep&&/^(gable|hip)$/.test(p.form)){const b=boxes[p.on];if(!b||b.thin||b.keep)continue;const a=D.alt(p.mat);if(a)p.alt=a;p.es=BUILD_DETAIL.eave;
-          p.rise=Math.max(3,Math.round(p.rise*D.rise))}
+          p.rise=Math.max(3,Math.round(p.rise*D.rise));D.top(p,b,gabled.has(p.on))}
+        else if(p.k==='roof'&&!p.keep&&boxes[p.on]&&!boxes[p.on].thin&&!boxes[p.on].keep)D.top(p,boxes[p.on])
         else if(p.k==='box'&&!p.thin&&!p.keep){const t=D.tint(p.wall);if(t)p.alt=t;if(p.frame)p.fpat=D.pat}}
       const W=L.win||{},dr=L.door||[];
-      Q.decals.forEach((dc,i)=>{if(dc.kd)return;dc.kd=1;if(W.from&&W.from.includes(dc.kind))dc.kind=W.prefix+(dc.z<=3&&PX.hash(o.seed|0,i,13)<BUILD_DETAIL.box?'B':'S');else if(dc.kind===dr[0])dc.kind=dr[1]});
+      Q.decals.forEach((dc,i)=>{if(dc.kd)return;dc.kd=1;if(W.from&&W.from.includes(dc.kind))dc.kind=W.prefix+(dc.z<=3&&PX.hash(o.seed|0,i,13)<BUILD_DETAIL.box?'B':'S');else if(dc.kind===dr[0])dc.kind=dr[1];
+        if(L.kinds)dc.kind=of(wg(dc.wall)).kind(dc.kind)});
       // (no sign of its own: one beside its front door, where the wall is tall enough and nothing else is there)
       const sg=L.signs&&L.signs[o.type];if(sg&&!Q.decals.some(d=>/^KitSign/.test(d.kind))){const s=Q.decals.find(d=>/^Sign/.test(d.kind)&&!d.gable);if(s)s.kind=sg;
         else{const dc=Q.decals.find(d=>/^Door/.test(d.kind)&&/\.S$/.test(d.wall)&&!wg(d.wall)),b=dc&&boxes[dc.wall.slice(0,-2)];
@@ -852,7 +880,7 @@
             if(H>=9&&!Q.decals.some(d=>d.wall===dc.wall&&d!==dc&&Math.abs(d.at-at)*W<8&&d.z<z+5&&d.z+5>z))dec(dc.wall,sg,at,z)}}}
       return Q}}
   /* the kit's pieces for a style's plans (h: house()'s result {u, v, z, rise}; n names the parts) */
-  const DK={Detail,BUILD_DETAIL,decals:kitDecals,
+  const DK={Detail,BUILD_DETAIL,decals:kitDecals,half,
     // a cross-gable: a wing w wide at c along the front, its gable to the street, jutting a px (x.jut, 1 unless said), its ridge under
     // the house's; the front's windows behind it moved onto it, a window in its gable (x: on the house's name, wall, frame, z0 its
     // foot: an upper floor's wing on a jetty)

@@ -1427,7 +1427,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'f81dde90',W6:'40d0549c',W7:'afba66ee',W8:'411ea1d0',B2:'dc9e2099'};
+const EXPECT={W1:'f30c427c',W2:'4a7a3193',W3:'6dc58718',W4:'9eca8ee9',W5:'34e3cce4',W6:'97368125',W7:'afba66ee',W8:'411ea1d0',B2:'dc9e2099'};
+// (W5 and W6 re-recorded 2026-12-26, on purpose, the owner's "Can you add more variations of roof windows, doors etc to the structures
+//  for each theme, races, cultures? So it can be used for combinations": a building takes one of its people's three windows and one
+//  of its three doors, and another shape for its ridged roof (a half hip, a gablet, a stepped gable), each from its own dice
+//  (engine/buildmodels.js Detail#kind, Detail#top; look.detail.kinds, tops; tests/buildparts.js). W6: the buildings' pictures differ
+//  at the first two spots, by day and night (a3cd77e2 7b8098a3 95b2274f 4cd74341 to f03f5a6e aadf9a54 648316e7 3ea062bf); the
+//  third (0f7c7055 1f35c463) holds. W5: the painted world holds each lot's ground with its snow, kept clear of where its
+//  building's picture stands; a roof of another shape stands a few pixels otherwise, so of the 285 lots three of Karn's differ, by a
+//  pixel of ground at Ironhold's stable and a few of snow by Dunvein's pasture and Karngate's yard (measured lot by lot, with kinds
+//  and tops off and on: no lot's scale, door or ground otherwise; a building is fitted as with its plain roof, engine/model.js
+//  plainRoofs). Draw-side only: W1-W4, W7, W8, B2 and the sums hold. Were W5 f81dde90, W6 40d0549c)
 // (W6 re-recorded 2026-12-25, on purpose, the owner's "Make sure building's props are maych with the building theme, like military
 //  barrack should have different theme": what the map draws by a building follows its trade (gfx/structures.js LOT_DRESS.theme,
 //  lotTrade, dressTrade): a barracks and a stable, houses' lots, lose their flower garden or bench for piled pikes, shields and a

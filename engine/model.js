@@ -42,7 +42,8 @@
 //       its edges (a holding's wall across a cut corner, prototype gfx/defenceart.js DefenceArt)
 //     {k:'roof', on:boxName, form:'gable'|'hip'|'shed'|'flat'|'vault'|'leaf', axis:'u'|'v' (the ridge), rise, mat, o, ov (overhang
 //       at the eaves and at the verges, steps), lip (px), finial, hi ('b1': a shed high at the front), parapet, merlons (flat), sweep,
-//       curl, vmat (leaf)}
+//       curl, vmat (leaf), clip (a gable's: that share of its top hipped, a half hip), gablet (a hip's: that share of its top a
+//       little gable; gmat its wall's), step (a gable's: its end walls carried up in steps that wide)}
 //     {k:'tower', name, c:[u,v], r (round) or w (square), dv (its depth that many times its width), z:[z0,z1], wall, roof:{form:'cone'|'pyramid'|'battlements'|'water'|'lid',
 //       rise, mat}} (a round one with water is a well); {k:'chimney', at:[u,v], w, d, z:[z0,z1], mat}
 //     {k:'fence', pts:[[u,v],...], gates:[[from,to,segment]], h, mat}: posts and rails, unoutlined; {k:'bed', u, v, topMat ('crop'
@@ -154,7 +155,7 @@
   // where a house shares its wall with the next), e its lip (px), R its rise
   function roof(F,G,r,B,bp){
     const au=(r.axis||'u')==='u',[A0,A1,B0,B1]=au?[B.U0,B.U1,B.V0,B.V1]:[B.V0,B.V1,B.U0,B.U1],P=au?(a,b,z)=>G.W(a,b,z):(a,b,z)=>G.W(b,a,z);
-    const D=(da,db)=>au?G.dir(da,db):G.dir(db,da),o=Math.round((r.o==null?1:r.o)*G.sc.o),ov=r.ov==null?o:Math.round(r.ov*G.sc.o),e=r.lip==null?1:r.lip,zt=B.Z1,R=G.Z(r.rise||4),m=r.mat,Bm=(B0+B1)/2,sd=Object.assign({mat:m,part:bp.name,rf:r},r.alt?{alt:r.alt}:null);
+    const D=(da,db)=>au?G.dir(da,db):G.dir(db,da),o=Math.round((r.o==null?1:r.o)*G.sc.o),ov=r.step?0:r.ov==null?o:Math.round(r.ov*G.sc.o),e=r.lip==null?1:r.lip,zt=B.Z1,R=G.Z(r.rise||4),m=r.mat,Bm=(B0+B1)/2,sd=Object.assign({mat:m,part:bp.name,rf:r},r.alt?{alt:r.alt}:null);
     const name=side=>bp.name+'.'+(au?{a0:'W',a1:'E',b0:'N',b1:'S'}:{a0:'N',a1:'S',b0:'W',b1:'E'})[side],wallOf=side=>F.find(f=>f.name===name(side)&&!f.gable)||{mat:bp.wall,cls:'wall',name:name(side)};
     const slope=(pts,out,O,eu)=>face(F,pts,Object.assign({cls:'roof',out,O,eu:nrm(sub(eu,O)),su:1/G.step,ev:null,prio:2},sd));
     const lip=(a,b,out)=>e&&face(F,[sub(a,[0,0,e]),sub(b,[0,0,e]),b,a],Object.assign({cls:'lip',out,O:a,eu:nrm(sub(b,a)),su:1/G.step,ev:[0,0,1],prio:3},sd));
@@ -210,17 +211,45 @@
       // (r.needle: a gilded needle on its ridge's ends ('b' both, 'f' the front's or the east's alone))
       if(r.needle)for(const a of r.needle==='b'?[as[0]+1,as[m]-1]:[as[m]-1]){const q=P(a,Bm,zt+R+S);needle(F,q[0],q[1],q[2],bp.name,r)}
       loft(F,i0,zt,r.tall);return}
-    const hip=r.form==='hip',ins=hip?Math.min((B1-B0)/2+o,(A1-A0)/2+o):0;
+    /* a ridged roof's ends (the owner, 2026-12-26: "Can you add more variations of roof windows, doors etc to the structures for each
+       theme, races, cultures?"): a gable's or a hip's, and between them a half hip (a gable's r.clip: that share of its top hipped,
+       its gable wall a trapezoid under it) and a gablet (a hip's r.gablet: that share of its top a little gable over the hip; only
+       where it has a ridge to stand at). W the slopes' half span, ins how far the ridge stops short of each end, zc the height
+       where an end turns from one to the other, wc the roof's half width there */
+    const hip=r.form==='hip',hw=(B1-B0)/2,W=hw+o,gl=hip&&r.gablet&&(A1-A0)/2+o>W+2?Math.min(.6,r.gablet):0,cp=!hip&&r.clip?Math.min(.7,r.clip):0,
+      ins=hip?gl?W*(1-gl):Math.min(W,(A1-A0)/2+o):cp*W,zc=gl?R*(1-gl):cp?R*(1-cp):0,wc=gl?W*gl:cp?W*cp:0,mid=gl||cp;
     // the two long slopes (b1 toward the front, b0 away), the ends (gable walls or hips), the lips along every edge
-    const f0=P(A0-ov,B1+o,zt),f1=P(A1+ov,B1+o,zt),k0=P(A1+ov,B0-o,zt),k1=P(A0-ov,B0-o,zt),r0=P(A0-ov+ins,Bm,zt+R),r1=P(A1+ov-ins,Bm,zt+R);
-    slope([f0,f1,r1,r0],up(0,1),f0,f1);slope([k0,k1,r0,r1],up(0,-1),k0,k1);lip(f0,f1,D(0,1));lip(k0,k1,D(0,-1));
-    if(hip){slope([k1,f0,r0],up(-1,0),k1,f0);slope([f1,k0,r1],up(1,0),f1,k0);lip(k1,f0,D(-1,0));lip(f1,k0,D(1,0))}
-    else{gableEnd(A0,'a0');gableEnd(A1,'a1');
+    const f0=P(A0-ov,B1+o,zt),f1=P(A1+ov,B1+o,zt),k0=P(A1+ov,B0-o,zt),k1=P(A0-ov,B0-o,zt),r0=P(A0-ov+ins,Bm,zt+R),r1=P(A1+ov-ins,Bm,zt+R),
+      // (where an end turns: at its own end a half hip's, at the ridge's end a gablet's; [a0 back, a0 front, a1 front, a1 back])
+      ac=gl?ins:0,m0k=P(A0-ov+ac,Bm-wc,zt+zc),m0f=P(A0-ov+ac,Bm+wc,zt+zc),m1f=P(A1+ov-ac,Bm+wc,zt+zc),m1k=P(A1+ov-ac,Bm-wc,zt+zc);
+    slope(mid?[f0,f1,m1f,r1,r0,m0f]:[f0,f1,r1,r0],up(0,1),f0,f1);slope(mid?[k0,k1,m0k,r0,r1,m1k]:[k0,k1,r0,r1],up(0,-1),k0,k1);lip(f0,f1,D(0,1));lip(k0,k1,D(0,-1));
+    if(hip){slope(gl?[k1,f0,m0f,m0k]:[k1,f0,r0],up(-1,0),k1,f0);slope(gl?[f1,k0,m1k,m1f]:[f1,k0,r1],up(1,0),f1,k0);lip(k1,f0,D(-1,0));lip(f1,k0,D(1,0));
+      // (a gablet's little wall, of the roof's verge board or the walls' own)
+      if(gl)for(const [q,s] of [[[m0f,m0k,r0],'a0'],[[m1k,m1f,r1],'a1']])face(F,q,Object.assign({},wallOf(s),{out:D(s==='a0'?-1:1,0),gable:true,frame:null,dec:[],mat:r.gmat||wallOf(s).mat}))}
+    else{if(cp){// (a half hip: the gable walls up to where the hips begin, the two hips, a lip under each)
+        for(const [a,s] of [[A0,'a0'],[A1,'a1']])face(F,[P(a,B0,zt),P(a,B1,zt),P(a,Bm+hw*cp,zt+zc),P(a,Bm-hw*cp,zt+zc)],Object.assign({},wallOf(s),{out:D(s==='a0'?-1:1,0),gable:true}));
+        slope([m0k,m0f,r0],up(-1,0),m0k,m0f);slope([m1f,m1k,r1],up(1,0),m1f,m1k);lip(m0k,m0f,D(-1,0));lip(m1f,m1k,D(1,0))}
+      else{gableEnd(A0,'a0');gableEnd(A1,'a1')}
       // a finial at each end of the ridge (2 px square: a carved post's head, never a 1 px stick)
-      if(r.finial)for(const a of [A0-ov,A1+ov-2]){const bm=Math.round(Bm)-1,q=au?{U0:a,U1:a+2,V0:bm,V1:bm+2}:{U0:bm,U1:bm+2,V0:a,V1:a+2};const i0=F.length,sm={k:'finial',out:D(a<=A0?-1:1,0)};box(F,G,{name:bp.name+'.fin',wall:r.fmat||'timber',top:true},Object.assign(q,{Z0:zt+R-1,Z1:zt+R+2}));for(let i=i0;i<F.length;i++)F[i].sm=sm}
-      // the verges: the roof's edge along each gable, a board as thick as its lip
-      if(e)for(const [a,s] of [[A0-ov,-1],[A1+ov,1]])for(const bb of [B1+o,B0-o]){const lo=P(a,bb,zt),hi=P(a,Bm,zt+R);
-        face(F,[sub(lo,[0,0,e]),sub(hi,[0,0,e]),hi,lo],Object.assign({cls:'lip',out:D(s,0),O:lo,eu:nrm(sub(hi,lo)),su:1,ev:[0,0,1],prio:3},sd))}}
+      if(r.finial)for(const a of [A0-ov+ins,A1+ov-2-ins]){const bm=Math.round(Bm)-1,q=au?{U0:a,U1:a+2,V0:bm,V1:bm+2}:{U0:bm,U1:bm+2,V0:a,V1:a+2};const i0=F.length,sm={k:'finial',out:D(a<(A0+A1)/2?-1:1,0)};box(F,G,{name:bp.name+'.fin',wall:r.fmat||'timber',top:true},Object.assign(q,{Z0:zt+R-1,Z1:zt+R+2}));for(let i=i0;i<F.length;i++)F[i].sm=sm}
+      // the verges: the roof's edge along each gable (up to its half hip), a board as thick as its lip
+      if(e&&!r.step)for(const [a,s] of [[A0-ov,-1],[A1+ov,1]])for(const sg of [1,-1]){const lo=P(a,Bm+sg*W,zt),hi=P(a,Bm+sg*wc,zt+(cp?zc:R));
+        face(F,[sub(lo,[0,0,e]),sub(hi,[0,0,e]),hi,lo],Object.assign({cls:'lip',out:D(s,0),O:lo,eu:nrm(sub(hi,lo)),su:1,ev:[0,0,1],prio:3},sd))}
+      if(r.step)crowSteps(F,r,{P,D,A0,A1,Bm,hw,W,zt,R,wallOf,part:bp.name,sw:Math.max(1,r.step*G.sc.o||0),t:Math.max(1,Math.round(G.sc.o)),cap:Math.max(1,G.Z(1.5)),su:1/G.step})}
+  }
+  /* a stepped gable (corbie steps: the Clans' stone gables; r.step: a step's width): at each end of the roof its gable wall carried
+     up past the slopes in steps, as thick as t, each a column from the gable's own edge up to cap over the roof at its inner side,
+     none over the ridge (so a stepped roof stays inside the plain one's bounds: plainRoofs), the middle one at it; the outermost stands on the eave's overhang, a kneeler. Its faces the gable wall's own (its
+     stone's courses run on), a top on each step, a riser between two */
+  function crowSteps(F,r,{P,D,A0,A1,Bm,hw,W,zt,R,wallOf,part,sw,t,cap,su}){
+    const ds=[0,sw*.75];while(ds.at(-1)+sw*1.5<W)ds.push(ds.at(-1)+sw);ds.push(W);
+    const top=j=>Math.min(R,(j?R*(1-ds[j]/W):R)+cap),hyp=d=>d<hw?R*(1-d/hw):0;
+    for(const [ao,ai,s] of [[A0,A0+t,'a0'],[A1,A1-t,'a1']]){const out=D(s==='a0'?-1:1,0),end=wallOf(s),gab=x=>Object.assign({},end,{out:x,gable:true,frame:null,step:true,dec:[]});
+      for(const sg of [1,-1]){const side=Object.assign({},wallOf(sg>0?'b1':'b0'),{out:D(0,sg),gable:true,frame:null,step:true,dec:[]});
+        for(let j=0;j+1<ds.length;j++){const d0=ds[j],d1=ds[j+1],T=zt+top(j),b0=Bm+sg*d0,b1=Bm+sg*d1,low=a=>[P(a,b0,zt+hyp(d0)),...(d0<hw&&hw<d1?[P(a,Bm+sg*hw,zt)]:[]),P(a,b1,zt+hyp(d1))];
+          face(F,[...low(ao),P(ao,b1,T),P(ao,b0,T)],gab(out));face(F,[...low(ai),P(ai,b1,T),P(ai,b0,T)],gab(out.map(v=>-v)));
+          face(F,[P(ao,b0,T),P(ao,b1,T),P(ai,b1,T),P(ai,b0,T)],{cls:'top',mat:end.mat,alt:end.alt,out:[0,0,1],O:P(ao,b0,T),eu:D(0,sg),su,ev:D(s==='a0'?1:-1,0),fw:d1-d0,fh:t,part});
+          const Tn=j+2<ds.length?zt+top(j+1):zt;if(T-Tn>.01)face(F,[P(ao,b1,Tn),P(ai,b1,Tn),P(ai,b1,T),P(ao,b1,T)],side)}}}
   }
   // a roof's needle, its foot at (x, y, z): a slim gilded box in the picture, turned thin and tall in the 3D view (sm: gfx/yard3d.js)
   function needle(F,x,y,z,n,r){const i0=F.length;box(F,{W:(u,v,w)=>[u,v,w],dir:(a,b)=>[a,b,0],step:1,sc:{u:1,v:1,z:1,o:1},Z:v=>v},{name:n+'.nd',wall:r.nmat||'gold',top:true,fine:true},{U0:x-1,U1:x+1,V0:y-1,V1:y+1,Z0:z-1,Z1:z+(r.nh||3)});const sm={k:'needle'};for(let i=i0;i<F.length;i++)Object.assign(F[i],{sm,rf:r})}
@@ -592,6 +621,9 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     return out.sort((a,b)=>b.s-a.s)})();
   // (the scale found for a plan turned to its fitYaws, kept: PX.modelFitClear() forgets them)
   const FITS=new Map();PX.modelFitClear=()=>FITS.clear();
+  // (a spec with its roofs' other shapes off: a half hip, a gablet and a stepped gable lie inside the plain roof's bounds, so a building is
+  // fitted as with its plain roof and stands at the same scale whichever it has: its walls, its door and its ground the same)
+  const shaped=p=>p.k==='roof'&&(p.clip||p.gablet||p.step),plainRoofs=s=>s.parts&&s.parts.some(shaped)?Object.assign({},s,{parts:s.parts.map(p=>shaped(p)?Object.assign({},p,{clip:0,gablet:0,step:0}):p)}):s;
 
   /* depth (the owner, 2026-12-03: "Please make sure on the inside detail it should have a correct angle and depth, level of detail how
      shading work"). An opening (a window's glass, a dark mouth: RECESS.open; a door's every letter but its frame's, RECESS.frame,
@@ -750,9 +782,9 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // scale it ends on, already drawn and cleaned for the test, kept (last): never drawn again, the same pixels)
     // (lead: the facing that last ran over, tried first: it most often runs over again, so a scale is turned down after one build, not
     // up to all of them; the same scale found)
-    if(!sc){let i=-1,lead=0;const at0=y=>Object.assign({},at(y),{detail:0}),over=function*(y,S){const B=yield* buildSteps(at0(y),S),[w,h]=extent(B.F),k=B.G.d?1:0;return!(w<=fit0-k&&h<=fit0-k)},
+    if(!sc){let i=-1,lead=0;const at0=y=>plainRoofs(Object.assign({},at(y),{detail:0})),over=function*(y,S){const B=yield* buildSteps(at0(y),S),[w,h]=extent(B.F),k=B.G.d?1:0;return!(w<=fit0-k&&h<=fit0-k)},
         next=function*(){for(i++;i<SCALES.length;i++){yield;if(yield* over(yaws[lead],SCALES[i]))continue;let j=0;for(;j<yaws.length;j++){if(j===lead)continue;yield;if(yield* over(yaws[j],SCALES[i])){lead=j;break}}if(j===yaws.length)return SCALES[i]}return null},
-        test=function*(y){const r=yield* renderSteps(at0(y),sc);yield* cleanSteps(r);const ok=fits(r);if(y===(spec.yaw|0)&&DK===1)last={sc,r};return ok},
+        test=function*(y){const r=yield* renderSteps(at0(y),sc);yield* cleanSteps(r);const ok=fits(r);if(y===(spec.yaw|0)&&DK===1&&plainRoofs(bare)===bare)last={sc,r};return ok},
         all=function*(){for(const y of yaws){yield;if(!(yield* test(y)))return false}return true};
       sc=(yield* next())||SCALES[SCALES.length-1];
       for(let k=0;k<12;k++){if((yield* all())||sc.u<.2)break;sc=(k<3&&(yield* next()))||{u:sc.u*.92,v:sc.v*.92,z:sc.z*.92,o:0}}if(key){if(FITS.size>2000)FITS.clear();FITS.set(key,sc)}}
