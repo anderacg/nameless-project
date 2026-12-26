@@ -54,6 +54,12 @@ Kit.suite(({ok,info})=>{const t=T,PX=t.PX,DA=t.DefenceArt,D=t.DEFENCES,A=t.SETTL
      if(d.c<t.TOWN_WALL.turn.min||d.c>t.TOWN_WALL.turn.most)bad.push(z.name+' '+d.k+' depth '+d.c)}
      if(p.inLine().length)bad.push(z.name+' a building in its line')}
    ok(arcs.length>=8&&!bad.length,arcs.length+' curved corners, each a band as deep all along ('+arcs.join(', ')+')'+(bad.length?'; not: '+bad.slice(0,5).join(', '):''));
+   // (its wall brought down in part: a gap cut straight across it, whole steps round the curve, none left standing alone)
+   {const DA=t.DefenceArt;let n=0;const lone=[];for(const z of t.TOWNS.filter(z=>t.wallOf(z)>0)){const p=MP.of(z);for(const d of p.diags||[]){if(!d.arc)continue;n++;
+       if(!DA.arcStands(d,p,new Set()).some(s=>s))lone.push(z.name+' '+d.k+' none stands');
+       for(const f of [.3,.5,.7]){const a=f*Math.PI/2,i=MP.cell(d,Math.floor(d.c-(d.c+.5)*Math.cos(a)),Math.floor(d.c-(d.c+.5)*Math.sin(a)),p.S),st=DA.arcStands(d,p,new Set([i]));
+         if(i>=0&&p.full[i]&&st.every(s=>s))lone.push(z.name+' '+d.k+' whole with a tile down');if(st.some((s,j)=>s&&j&&j<st.length-1&&!st[j-1]&&!st[j+1]))lone.push(z.name+' '+d.k+' one alone')}}}
+     ok(n>=8&&!lone.length,n+' curves with a tile down: a gap across the wall, no sliver of it left in it'+(lone.length?'; not: '+lone.slice(0,5).join(', '):''))}
    ok(MP.mids(9).length===0&&MP.mids(15).length===1&&MP.mids(27).length===2,'a tower at the middle of a long curve, two on the longest')}
   // ---- the wall's height carries the rest
   ok(W.palisade.z<W.mantle.z&&W.mantle.z<W.stone.z&&W.stone.z<W.great.z,'palisade, outer, stone and great wall in order: '+[W.palisade,W.mantle,W.stone,W.great].map(w=>w.z).join(', '));

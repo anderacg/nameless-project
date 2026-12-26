@@ -387,6 +387,7 @@ half tiles deep.
   long curve has a tower of eight sides at its middle, the longest two (`MapPlan.mids`).
 - The lines a man may walk, the watch's rounds, the breaches and the water before it follow the curve (`MapPlan.turnOut`,
   `turnOn`, `southAt`; `wallwatch.js`, `walldamage3d.js`).
+- A curve brought down in part is cut straight across, step by step round it, with no sliver left in the gap (`DefenceArt.arcStands`).
 
 **Styles** (`engine/defmodels.js` `PX.registerDefenceLooks`; `world/defences.js` `Defences.look`, `dress`). Each people has a list for
 each of these, and a holding takes one of each by a hash of its place, so they combine:

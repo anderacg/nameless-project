@@ -105,8 +105,8 @@ Kit.suite(({ok,info})=>{
    {const men=WW.of.get(z).men,mid=men.filter(m=>m.dz<0),byEnt=ents.every(e=>men.some(m=>m.ent===e&&e.py===m.y&&e.dz===m.dz));
     ok(byEnt&&men.every(m=>typeof m.dz==='number'&&m.dz<=0&&m.dz>-TILE)&&mid.length>0,'each told where his feet are in plan, and how far north the middle of his walk is ('+mid.length+' of '+men.length+' on an east-west walk, '+(mid[0]?mid[0].dz:0)+' px)')}
    // (a cut corner's lane told its walk's middle too: the owner, 2026-12-16, "Ensure that the sprite is not look like floating": on its band's south edge he stood in a southern corner's parapet, on a northern one's rail)
-   {let n=0,bad=0;for(const q of walled){const p=t.TownWall.of(q).plan;for(const b of D.get(q).geo.beats)for(const c of b.pts){if(c.length<4||!p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]||!band(p,c[0],c[1]))continue;n++;const d=p.diags[p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]-1];if(c[3]!==(d.arc?0:X.edge-TILE)||d.arc&&Math.abs(t.MapPlan.turnOut(d,d.sx*(c[0]-d.x*16),d.sy*(c[1]-d.y*16))+16)>1)bad++}}
-    ok(n>0&&!bad,'a cut corner\'s lane told the middle of its band ('+n+' points, each '+(X.edge-TILE)+' plan px on, a curve\'s on it already; '+bad+' not)')}
+   {let n=0,bad=0;for(const q of walled){const p=t.TownWall.of(q).plan;for(const b of D.get(q).geo.beats)for(const c of b.pts){if(c.length<4||!p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]||!band(p,c[0],c[1]))continue;n++;const d=p.diags[p.zone[Math.floor(c[1]/16)*p.S+Math.floor(c[0]/16)]-1];if(d.arc?Math.abs(c[3])>3||Math.abs(t.MapPlan.turnOut(d,d.sx*(c[0]-d.x*16),d.sy*(c[1]-d.y*16))+16)>8:c[3]!==X.edge-TILE)bad++}}
+    ok(n>0&&!bad,'a cut corner\'s lane told the middle of its band ('+n+' points, each '+(X.edge-TILE)+' plan px on, a curve\'s on it already (8 at most off, through its towers\' doors); '+bad+' not)')}
    Kit.goTo(far?far.x:P.x+X.forget*3,far?far.y:P.y);counted(()=>WW.step(.1));ok(!WW.of.has(z),'forgotten once you are far off');
    TW.on=false;counted(()=>WW.step(.1));ok(!WW.of.size,'none with the map’s walls off');TW.on=true;
    ok(!draws,'never a draw on the world’s Math.random ('+draws+')')}

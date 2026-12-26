@@ -312,9 +312,10 @@ class DefenceArt{
         bx=[d.x*T+(d.sx>0?-2*T:-c),d.x*T+(d.sx>0?c:2*T),d.y*T+(d.sy>0?-2*T:-c),d.y*T+(d.sy>0?c:2*T)],tws=tw.filter(q=>q.drawn&&q.x*T-q.out<bx[1]&&q.x*T+q.T+q.out>bx[0]&&q.y*T-q.out<bx[3]&&q.y*T+q.T+q.out>bx[2]),
         key=(DefenceArt.models?'3:S':'S')+[r.key,face(r),env,d.c,d.k,d.arc?'o':'',sw,ocs.map(o=>o.i.replace(/\d+/,'')+o.a).join(''),tws.map(q=>[q.x*T-d.x*T,q.y*T-d.y*T,q.T,q.out,q.low.join('.'),q.row.look,q.wall.z,q.hut||''].join('.')).join(';')].join();
       // (a tile of its square, counted from its corner: does its wall stand there; a tile outside its line: one beside it within. whole: all of it stands, its strips kept by its look)
-      yield;const up=(u,v)=>{const i=MapPlan.cell(d,u,v,W);return i>=0&&!!L.ring[i]&&!skip.has(i)},beside=(u,v)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(up(u+i,v+j))return true;return false},stands=(u,v)=>d.arc?up(u,v)||!L.full[MapPlan.cell(d,u,v,W)]&&beside(u,v):u+v>=d.c-2?up(u,v):up(u+1,v)||up(u,v+1);let whole=true;
-      if(d.arc){for(let v=-2;v<d.c;v++)for(let u=-2;u<d.c;u++)if(MapPlan.turnOn(d,(u+.5)*T,(v+.5)*T)&&!stands(u,v))whole=false}else for(let v=-1;v<d.c;v++)for(const u of [d.c-1-v,d.c-2-v])if(u>=-1&&u<d.c&&!up(u,v))whole=false;
-      const loc=(px,ys)=>[d.sx>0?px:-1-px,d.sy>0?ys:-1-ys],own=(px,ys,z)=>{const [u,v]=loc(px,ys);return u>=-2*T&&v>=-2*T&&u<c&&v<c&&stands(Math.floor(u/T),Math.floor(v/T))&&!ocs.some(o=>DefenceArt.inOcta(o,d.x*T+px,d.y*T+ys,1))&&!tws.some(q=>q.solid(d.x*T+px,d.y*T+ys,z))},make=()=>DefenceArt.strips(R,sw,own,
+      // (a curve's: by its steps round it (arcs), a half tile of wall each, so a gap's ends are cut straight across it; one left alone between two gaps falls too)
+      yield;const arcs=d.arc?DefenceArt.arcStands(d,L,skip):null,up=(u,v)=>{const i=MapPlan.cell(d,u,v,W);return i>=0&&!!L.ring[i]&&!skip.has(i)},stands=(u,v)=>u+v>=d.c-2?up(u,v):up(u+1,v)||up(u,v+1);let whole=!arcs||arcs.every(s=>s);
+      if(!arcs)for(let v=-1;v<d.c;v++)for(const u of [d.c-1-v,d.c-2-v])if(u>=-1&&u<d.c&&!up(u,v))whole=false;
+      const loc=(px,ys)=>[d.sx>0?px:-1-px,d.sy>0?ys:-1-ys],own=(px,ys,z)=>{const [u,v]=loc(px,ys);return u>=-2*T&&v>=-2*T&&u<c&&v<c&&(arcs?arcs[Math.min(arcs.length-1,Math.floor(Math.atan2(c-v-.5,c-u-.5)/(Math.PI/2)*arcs.length))]:stands(Math.floor(u/T),Math.floor(v/T)))&&!ocs.some(o=>DefenceArt.inOcta(o,d.x*T+px,d.y*T+ys,1))&&!tws.some(q=>q.solid(d.x*T+px,d.y*T+ys,z))},make=()=>DefenceArt.strips(R,sw,own,
         (px,ys,z)=>{if(z<=r.z-SETTLE_ART.back)return false;const [u,v]=loc(px,ys);if(d.arc){const o=MapPlan.turnOut(d,u,v);return d.sy>0?!!r.kerb&&o<=3-2*T:o>-(r.thick||2)-(r.batter?r.batter[1]:0)-1}return d.sy>0?!!r.kerb&&u+v>=c-3:u+v<c-2*T+DefenceArt.across(r)+1});
       // (its strips share its model for the 3D view (gfx/world3d.js Walls3D: laid once, its strips with it): mod.band; one with a
       //  part fallen, own: what of it stands)
@@ -384,6 +385,12 @@ class DefenceArt{
       if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T+X0-no-9:rx*T+X1+no,far-T/2-nt.z+3,far-T/2,'flag')}
     for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!fore(x,y)&&!aslant(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }
+/* (which steps of curve d's wall stand, plan L, skip the half tiles brought down: a half tile of wall each, from its side's end round to
+   its top's; one with no line under it does not, nor one a fallen half tile lies in, nor one alone between two that do not) */
+DefenceArt.arcStands=(d,L,skip)=>{const c=d.c,n=Math.max(1,Math.round((c+1)*Math.PI/2)),cell=(u,v)=>MapPlan.cell(d,u,v,L.S),
+    st=[...Array(n)].map((_,j)=>{const a=(j+.5)/n*Math.PI/2;return[.5,1.25].some(r=>{const i=cell(Math.floor(c-(c+r)*Math.cos(a)),Math.floor(c-(c+r)*Math.sin(a)));return i>=0&&!!L.ring[i]})});
+  if(skip.size)for(let v=-2;v<c;v++)for(let u=-2;u<c;u++){const i=cell(u,v);if(i>=0&&L.full[i]&&skip.has(i))st[Math.min(n-1,Math.floor(Math.atan2(c-v-.5,c-u-.5)/(Math.PI/2)*n))]=false}
+  return st.map((s,j)=>s&&(j<1||j>n-2||st[j-1]||st[j+1]))};
 DefenceArt.kept=new Map();DefenceArt.raws=new Map();
 // (a parapet's thickness measured across a wall aslant, along its square's side: its own by the root of two)
 DefenceArt.across=r=>Math.round((r.thick||2)*1.4);
