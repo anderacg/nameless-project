@@ -125,8 +125,8 @@ class Hero3D{
     if(kit.flag||L.mount&&!mountLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,m=marchWalks(u)?1:0;
     const torch=kit.torch>0,far=this.stride(0)*k,E=Units3D.steep(pose,(u.walk||0)/far)||(u.stance&&!m&&!cut?{clip:u.stance,t:Units3D.loop(u.stance,u.id),lean:0}:null);
-    const dir=u.dir??marchFacing(P),y=n.up+dy,S=L.mount?this.mounted(u,L,n.footX,y,n.footZ,k,dir,!!m,null,cut,0,up):null;if(L.mount&&!S)return false;
-    this.place(L,n.footX,y,n.footZ,k,dir,S?{phase:0,attack:0,block:0,draw:0,hit:0,cut,clip:'seat',t:S.t}:{
+    const dir=u.dir??marchFacing(P),y=n.up+dy,R=L.mount?Beasts3D.wheeling(u,dir,k):null,X=n.footX+(R?R.x:0),Z=n.footZ+(R?R.z:0),S=L.mount?this.mounted(u,L,X,y,Z,k,dir,!!m,R?R.r:null,cut,0,up):null;if(L.mount&&!S)return false;
+    this.place(L,X,y,Z,k,dir,S?{phase:0,attack:0,block:0,draw:0,hit:0,cut,clip:'seat',t:S.t,lean:R?BEAST3D.crouch*R.r:0}:{
       move:m,run:0,phase:(u.walk||0)*2*Math.PI/far,time:reducedMotion()?0:Time.t,
       hit:0,attack:0,block:0,draw:0,cut,rest:!E,...E
     },torch,S);

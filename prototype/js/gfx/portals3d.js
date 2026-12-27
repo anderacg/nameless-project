@@ -180,7 +180,7 @@ class Portal3D{
             for(const f of [.24,.72])this.box(-r,r,mid-1.2,mid+1.2,h*f,h*f+1.4,'iron')
           }
         }else{
-          const bottom=shut?0:Math.max(h*.65,h-6),bars=Math.max(3,Math.round(r/2)*2+1);
+          const bottom=shut?0:Math.max(h*.65,h-6,Math.min(h-1.5,DEFENCES.rider)),bars=Math.max(3,Math.round(r/2)*2+1);
           for(let k=0;k<bars;k++){
             const x=(k/(bars-1)*2-1)*(r-1);
             this.box(x-.55,x+.55,mid-.6,mid+.6,bottom,h+.4,'iron')

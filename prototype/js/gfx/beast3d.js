@@ -22,8 +22,8 @@ const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u)
    second); hold, how much slower than it broke into a gait it drops out of it; slope: rad it tilts with the ground at most, look px
    of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe; turn: how fast one no one guides comes round (rad
    a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second); flinch: rad all of one struck at a run
-   pitches from the blow, its stride kept */
-const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1};
+   pitches from the blow, its stride kept; gather: px of a figure a mount's hind legs come under it as it rears to wheel, crouch: rad its rider leans in to its neck then */
+const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5};
 
 class Beasts3D{
   constructor(men){this.men=men;this.going=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
@@ -116,8 +116,15 @@ class Beasts3D{
   }
   // (a dead one's way, by its name (sprites.js deathOf); on its side, its back to you however it faced: its legs to you, it looked to be trotting)
   static fall(how,dir){return 'fall:'+how+((how==='side'||how==='wing')&&Math.cos(dir)<0?'~':'')}
+  // (one wheeling in a gate (march.js marchWheel): r how far its mount is up on its hind legs, gathered under it in the middle of the
+  // passage: x and z px off its place; null while it is not)
+  static wheeling(u,dir,k){
+    const w=MARCH_WHEELS.get(u),r=marchRise(w);if(!r)return null;
+    const q=BEAST3D.gather*k;return{r,x:(Math.cos(dir)*q-Math.sin(w.from)*w.mid)*r,z:(Math.sin(dir)*q+Math.cos(w.from)*w.mid)*r}
+  }
   // A rider on the march (unit3d.js march): v what he holds, G what he carries.
   march(u,L,v,G,x,y,z,k,dir,go,cut){
+    const W=Beasts3D.wheeling(u,dir,k);if(W){this.gait(u,BEASTS3D[mountKind(L)],x,z,k,false);return this.ride(L,v,x+W.x,y,z+W.z,k,dir,'rear',W.r,0,'seat',0,BEAST3D.crouch*W.r,cut)}
     const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,g.clip==='run'?.12:0,cut)
   }
   /* a rider fallen with his mount (sprites.js deathOf): it goes down on its side or its belly, he out of the saddle beside it, flung

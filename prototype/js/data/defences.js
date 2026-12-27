@@ -46,10 +46,13 @@
      [high, out] (px), the pitch over it worse (battle/siegeworks.js SIEGE_FIGHT.pitch.mach). An east or west gate, seen from its side: leaf: each of its doors [wide,
      high] (px); over its way a gatehouse of the same recipe across its wall, its arch toward you (2026-12-06; was a walk across it).
      base.postern: a postern's type by its wall (2026-12-07; world/mapplan.js MapPlan#rule: a small gate a tile wide, no towers
-     of its own): a palisade's wicket, a stone wall's postern.
+     of its own): a palisade's wicket, a stone wall's postern. Riders come by it too, so it clears one as every gate does (the owner,
+     2026-12-27: "Make sure all units not clipping with walls etc."): DEFENCES.rider px, a tall helm's top on his mount; dike: a bank's,
+     raised over it so far.
    A culture's own look of a type is the engine's (engine/defmodels.js PX.registerDefenceStyle, PX.DEFENCE.styles): what it says
    of a type is laid over the type's row (Defences.styled) ---------- */
 const DEFENCES={
+  rider:25,
   base:{wall:['fence','palisade','stone','great'],tower:[null,'log','square','square'],gate:['gap','posts','gatehouse','gatehouse'],great:[null,'lookout','great','great'],
     at:{corner:[null,'hoard','corner','corner'],mid:[null,'stake','mid','mid'],road:[null,'log','gatetower','gatetower'],gate:[null,'log','gatetower','gatetower']},road:['gap','posts','gatehouse','greatgate'],postern:['gap','wicket','postern','postern']},
   wall:{
@@ -72,11 +75,12 @@ const DEFENCES={
     gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true,mach:[3,2]}},
   gate:{
     gap:{n:'Open way'},
-    posts:{n:'Timber gate',look:'house',rise:16,arch:[18,22,'sq'],leaf:[9,11]},
+    posts:{n:'Timber gate',look:'house',rise:16,arch:[18,26,'sq'],leaf:[9,11]},
+    dike:{n:'Bank gate',look:'house',rise:20,arch:[18,26,'sq'],leaf:[9,11]},
     gatehouse:{n:'Gatehouse',look:'house',rise:16,arch:[22,36],leaf:[10,20],mach:[3,2]},
     greatgate:{n:'Great gate',look:'house',rise:20,arch:[24,40],leaf:[10,22],mach:[4,2]},
-    wicket:{n:'Wicket',look:'house',rise:6,arch:[11,17,'sq'],leaf:[6,9]},
-    postern:{n:'Postern',look:'house',rise:4,arch:[11,18],leaf:[6,10]}}
+    wicket:{n:'Wicket',look:'house',rise:10,arch:[14,26,'sq'],leaf:[6,9]},
+    postern:{n:'Postern',look:'house',rise:4,arch:[15,31],leaf:[6,10]}}
 };
 // (the salt a holding's walls draw their style by: world/defences.js Defences.look)
 DEFENCES.look=7759;
@@ -87,7 +91,7 @@ DEFENCES.look=7759;
    (fort G, T5): an earth bank (soil, a turf walk, its foot spread by its batter) crowned with stakes (the elves': a hedge,
    engine/defmodels.js), stake platforms for its towers, timber gates; any: at any wall level (a fort's palisade); ditch: a dry ditch dug round it (world/townwalls.js TOWN_WALL.ditch) */
 DEFENCES.kits={outer:{wall:'mantle',tower:'half',gate:'posts',road:'gatehouse',postern:'postern'},
-  bank:{wall:'bank',tower:'stake',gate:'posts',road:'posts',postern:'wicket',any:true,ditch:true}};
+  bank:{wall:'bank',tower:'stake',gate:'dike',road:'dike',postern:'dike',any:true,ditch:true}};
 for(const k of ['wall','tower','gate'])for(const id in DEFENCES[k])DEFENCES[k][id].id=id;
 // (a culture's own look of a type: the engine's, engine/defmodels.js PX.registerDefenceStyle; its old name)
 const DEFENCE_STYLE=PX.DEFENCE.styles;
