@@ -3,7 +3,8 @@
 // owner, 2026-12-09: "the holding's garrison is seen on its walls in peace. Sentries walk the wall walk through the tower doors,
 // archers in the towers, guards at the gates. Their number follows the real garrison; fewer at night, with torches"): as many as
 // its garrison gives, its caps; fewer at night, the sentries and guards with torches; every man on the walk, a tower's open top
-// or open ground inside a gate, never off them, on a breach or in a gate's way; every door a beat goes by a walk door; all at
+// or open ground by a gate, never off them, on a breach or in a gate's way; every gate with its man (the owner, 2026-12-27), before it in
+// peace, inside under siege; every door a beat goes by a walk door; all at
 // their posts under siege, the besiegers' side first; near you only; never drawing on the world's Math.random. Round 2 (W12-W15):
 // a roofed tower's man inside, its slit lit at night and a face at it by day, a ward at its walk door; an inner ward's own watch;
 // laid out again only on a change; busy the one number for more.
@@ -28,9 +29,10 @@ Kit.suite(({ok,info})=>{
    return p.ring[i]||p.fore[i]||p.block[i]||band(p,X,Y)?'':'sentry off the walk'};
   // ---- how many: a share of the garrison, by its caps; none with none
   day();const D=new Map(walled.map(z=>[z,watch(z)]));
-  // (as many as W1 and W13 give: a ward's share to its caps, the curtain the rest to its own)
+  // (as many as W1 and W13 give: a ward's share to its caps, the curtain the rest to its own; more where the gates would take them all: X.gates)
   const expect=(z,w,sh)=>{const n=Math.max(1,Math.round(z.gar*sh*X.busy)),r=t.TownWall.of(z),cap=(k,m)=>Math.min(Math.ceil(k/X.perTile*X.busy),Math.round(m*X.busy)),
-    ws=w.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-ws.reduce((a,b)=>a+b,0);return ws.reduce((a,b)=>a+b,0)+Math.min(left,cap(r.parts.length,X.most[z.kind]||X.most.other))};
+    ws=w.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-ws.reduce((a,b)=>a+b,0);
+   let all=z.gar;const man=(G,n)=>{const k=G?G.gates.length:0,m=Math.min(all,k?Math.max(n,k+Math.ceil(n*X.gates)):n);all-=m;return m};return man(w.geo,Math.min(left,cap(r.parts.length,X.most[z.kind]||X.most.other)))+ws.reduce((a,n,i)=>a+man(w.wards[i],n),0)};
   // (fewer only where its walls have no more posts for one man each: WALL_WATCH.alone)
   {const bad=walled.filter(z=>{const w=D.get(z),e=expect(z,w,X.share.day);return w.men.length!==e&&!(w.short&&w.men.length<e)});
    ok(walled.length&&!bad.length,'by day a share of each garrison stands its walls ('+X.share.day+', one for '+X.perTile+' tiles of wall, '+Object.keys(X.most).map(k=>k+' '+X.most[k]).join(', ')+' at most): '+walled.slice(0,6).map(z=>z.name+' '+z.gar+' → '+D.get(z).men.length).join(', ')+(bad.length?' (not: '+bad.map(z=>z.name).join(', ')+')':''))}
@@ -40,6 +42,13 @@ Kit.suite(({ok,info})=>{
    ok(k('sentry')&&k('archer')&&k('guard'),'sentries, archers and guards among them ('+k('sentry')+', '+k('archer')+', '+k('guard')+')');
    const sh=walled.flatMap(z=>D.get(z).men.filter(m=>m.kind==='archer').map(m=>[z,m])),rng=([z,m])=>(z.races||[]).some(r=>t.RACES[r].ranged===m.type);
    ok(sh.every(rng),'the archers the garrison’s shooters: '+[...new Set(sh.map(q=>q[1].type))].join(', '))}
+  // ---- a man at every gate (the owner, 2026-12-27: "Make sure there's a guard defends gates"), by day, by night and under siege: before
+  // it in peace, looking out (with only water there, inside), inside it under siege
+  {const OUT={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]},big=walled.filter(z=>z.gar>0),bad=[];let n=0,out=0,wet=0;
+   const look=(z,w,how)=>{for(const G of [w.geo,...w.wards])if(G)for(const q of G.gates){const m=w.men.find(m=>m.g===G&&m.key.endsWith('g'+q.n+'.0')),[ox,oy]=OUT[q.g.side];n++;if(!m){if(w.men.length<z.gar)bad.push(z.name+' '+how+' '+q.g.side+' none');continue}
+     const d=(m.x-q.door.x)*ox+(m.y-q.door.y)*oy;if(how==='siege'){if(d>0&&q.spots!==q.out)bad.push(z.name+' siege '+q.g.side+' outside')}else if(q.out===q.spots)wet++;else{out++;if(d<=0||Math.cos(m.dir)*ox+Math.sin(m.dir)*oy<.99)bad.push(z.name+' '+how+' '+q.g.side+' '+Math.round(d))}}};
+   for(const z of big){day();look(z,watch(z),'day');night();look(z,watch(z),'night');day();const r=t.TownWall.of(z),w=new WW(z);w.sieger=()=>({x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});counted(()=>w.step(0,r));look(z,w,'siege')}
+   ok(n&&out>wet&&!bad.length,'a man at every gate, by day, by night and under siege ('+n+' looks; '+out+' before it looking out, '+wet+' with only water there)'+(bad.length?' (not: '+bad.slice(0,6).join('; ')+')':''))}
   // ---- one man to a post in peace (the owner, 2026-12-21: "For those on wall they tend to be single unit (except during siege)")
   // (walls made four times as busy and garrisons of 200, so every wall has more men than posts: in peace those posts stay single, under siege they pair)
   {const g0=new Map(walled.map(z=>[z,z.gar])),b0=X.busy;try{X.busy=4;for(const z of walled)z.gar=200;const B=walled.map(z=>watch(z)),two=B.flatMap(w=>w.men.filter(m=>/\.1$/.test(m.key)));
@@ -50,7 +59,7 @@ Kit.suite(({ok,info})=>{
   {const bad=[];let n=0,hidden=0,moved=0;for(const z of walled){const r=t.TownWall.of(z),w=D.get(z),x0=w.men.map(m=>m.x);
     counted(()=>{for(let i=0;i<160;i++){w.step(.25,r);for(const m of w.men){if(m.hid){hidden++;continue}n++;const e=wrong(z,m,w);if(e)bad.push(z.name+' '+m.kind+' '+e+' at '+Math.round(m.x)+','+Math.round(m.y))}}});
     moved+=w.men.filter((m,i)=>m.kind==='sentry'&&Math.abs(m.x-x0[i])+Math.abs(m.y-w.men[i].y)>0).length}
-   ok(n&&!bad.length,'every man on the walk, an open tower top or the ground inside a gate, never on a breach or in a gate’s way ('+n+' looks over 40 s, '+hidden+' inside a tower)'+(bad.length?' (not: '+bad.slice(0,4).join('; ')+')':''));
+   ok(n&&!bad.length,'every man on the walk, an open tower top or the ground by a gate, never on a breach or in a gate’s way ('+n+' looks over 40 s, '+hidden+' inside a tower)'+(bad.length?' (not: '+bad.slice(0,4).join('; ')+')':''));
    ok(moved>0&&hidden>0,'the sentries walk their beats ('+moved+' moved), and go into the towers by their doors')}
   // ---- their doors: each a tower's walk door (DefenceArt.fit, to 'walk') or a way through a tower of eight sides
   {const bad=[];let nd=0,thr=0;for(const z of walled){const g=D.get(z).geo;for(const b of g.beats){thr+=b.hid.filter(Boolean).length;for(const q of b.doors){nd++;if(q.d?!(q.d.to==='walk'&&q.at.doors.includes(q.d)):!(q.way&&q.at.ways.includes(q.way)))bad.push(z.name+' '+b.n)}}}

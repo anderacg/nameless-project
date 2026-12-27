@@ -36,8 +36,8 @@ const OUTPOST={on:true,guards:[0,3,6,10],hold:4,r:44,renown:4,thanks:6,regrow:1,
   // out), z px behind, each w by d; from level lv a guard hut (shelter); gate (the owner's go, 2026-12-26: "a small fenced post
   // with a watchtower, a guard hut and a gate, dressed for the culture that holds it"): its gate z px before the tower's middle,
   // its posts half px either side of it (each post px out from its middle), a stretch of stake fence west px to its west and
-  // east px to its east (to the tower's corner: the flag's side stays open), d deep
-  foot:{plinth:[-8,2,16,6],tower:{w:.5,d:.3,back:.45,base:10,gap:5},yard:{fence:{x:9.2,z:-10.2,w:12.4,d:1.1},shelter:{lv:2,x:-16,z:-1,w:8,d:6},gate:{z:12.5,half:4.6,post:.95,west:10.8,east:4.1,d:1.1}}},
+  // east px to its east (to the tower's corner: the flag's side stays open), d deep; its guard stands guard px out from its east post [x, z], the others' rounds stopping no nearer him than clear px
+  foot:{plinth:[-8,2,16,6],tower:{w:.5,d:.3,back:.45,base:10,gap:5},yard:{fence:{x:9.2,z:-10.2,w:12.4,d:1.1},shelter:{lv:2,x:-16,z:-1,w:8,d:6},gate:{z:12.5,half:4.6,guard:[1.6,4],clear:10,post:.95,west:10.8,east:4.1,d:1.1}}},
   // land: the land a held one claims round it for its realm (world/territory.js, as a holding's reach: travel cost from its tile),
   // reach[lv] by its level (one fewer while its tower lies broken); its tiles its realm's nearest holding's
   land:{reach:[0,5,7,9]},

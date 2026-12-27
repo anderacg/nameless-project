@@ -1427,7 +1427,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'0a8ffe92',W6:'b3f63531',W7:'734bd465',W8:'78dd5d85',B2:'c706cca6'};
+const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'0a8ffe92',W6:'b3f63531',W7:'a6772ae9',W8:'78dd5d85',B2:'c706cca6'};
+// (W7 re-recorded 2026-12-27 (734bd465 to a6772ae9), on purpose: the owner, "Make sure there's a guard defends gates etc." and "Make
+//  sure all units not clipping with walls etc.": an outpost's sentries keep out of its hut and tower, in file where a wall leaves no
+//  room (world/outposts.js OutpostWatch.knot). The two saves differ in the place and steps of two men alone, at Wardenhall's iron
+//  diggings, one of whom stood in its hut. Every other value and the sums held.)
 // (W1, W3 to W8 and B2 re-recorded 2026-12-26, on purpose: the owner, "Re design wall styles a variations. Are threre a circle?" and
 //  "Also wall textures" (doc/BUILDINGS_DESIGN.md 2.14). The curved corners alone (world/mapplan.js MapPlan#curve): with them off
 //  (TOWN_WALL.turn.of empty), the new wall styles and masonry in, all sixteen held. 12 of this world's rings curve; a curve shuts other

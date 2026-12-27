@@ -27,7 +27,8 @@ function gateSpot(t){const cx=t.tx,cy=t.ty+2,c=[];
 // you put on the map at a holding's gate (gateSpot), going nowhere (inside its ring: in it, your band camped at its gate if it must wait: world/retinue.js setDown)
 function heroAtGate(t){const s=gateSpot(t);P.x=s.x;P.y=s.y;P.tx=P.ty=null;P.stuck=0;Retinue.setDown()}
 // on a bridge, anyone crossing keeps to the middle of its deck, and never past its rails (router.js deckKeep)
-const bridgeAt=(tx,ty)=>tAt(tx,ty)!==T_ROAD?0:tAt(tx-1,ty)===T_WATER&&tAt(tx+1,ty)===T_WATER?1:tAt(tx,ty-1)===T_WATER&&tAt(tx,ty+1)===T_WATER?2:0;
+// (straight over it only: where the road turns in the water, as before Redmaw's north gate, it is no lane, and held whoever came to it from going on, 2026-12-27)
+const bridgeAt=(tx,ty)=>{if(tAt(tx,ty)!==T_ROAD)return 0;const W=tAt(tx-1,ty)===T_WATER,E=tAt(tx+1,ty)===T_WATER,N=tAt(tx,ty-1)===T_WATER,S=tAt(tx,ty+1)===T_WATER;return W&&E&&!N&&!S?1:N&&S&&!W&&!E?2:0};
 const WALK_TRY=[0,.6,-.6,1.2,-1.2,1.9,-1.9];// (the headings a step tries, rad from straight)
 // (what stands in the way: the one list, as the marching army's men walk round it (world/footgrid.js FootWalk). foot: his goal
 // {x, y} when the step heads elsewhere (a way's next point: router.js wayTravel); false: not his rule (FOOT_WALK.free: a site's own
