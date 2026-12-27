@@ -27,12 +27,14 @@ class WallWatch{
   sieger(){const t=this.t;for(const l of W.lords)if(!l.dead&&l.state==='siege'&&l.tgt===t.name)return l;return mySiege(t)}
   /* (how many of its garrison show (W1, W9, W13, W15): {c: on its curtain, w: on each of its wards'}; a ward's share of them, to
      its caps, the curtain the rest to its own; more where its gates would take them all (WALL_WATCH.gates; the owner, 2026-12-27:
-     "Make sure there's a guard defends gates"): a man for each gate and that share of the others still about, as its garrison allows) */
+     "Make sure there's a guard defends gates"): its men for each gate (guards) and that share of the others still about, as its garrison allows, a man
+     for every gate of its wards' kept back first) */
   counts(r,night,siege){const X=WALL_WATCH,t=this.t,g=(t.gar|0)+GuardTalk.empty(t),k=(siege?X.siegeMost:1)*X.busy,cap=(n,m)=>Math.min(Math.ceil(n/X.perTile*k),Math.round(m*k));
     if((t.gar|0)<=0)return{c:0,w:this.wards.map(()=>0)};const n=Math.max(1,Math.round(g*X.share[siege?'siege':night?'night':'day']*X.busy)),
       w=this.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-w.reduce((a,b)=>a+b,0);
-    let all=g;const man=(G,n)=>{const k=G?G.gates.length:0,m=Math.min(all,k?Math.max(n,k+Math.ceil(n*X.gates)):n);all-=m;return m};
-    return{c:man(this.geo,Math.min(left,cap(r.parts.length,X.most[t.kind]||X.most.other))),w:w.map((n,i)=>man(this.wards[i],n))}}
+    let all=g,later=this.wards.reduce((a,G)=>a+(G?G.gates.length:0),0);
+    const man=(G,n)=>{const k=G?G.manned(siege):0,m=Math.min(Math.max(all-later,Math.min(all,G?G.gates.length:0)),k?Math.max(n,k+Math.ceil(n*X.gates)):n);all-=m;return m},ward=(G,n)=>{later-=G?G.gates.length:0;return man(G,n)};
+    return{c:man(this.geo,Math.min(left,cap(r.parts.length,X.most[t.kind]||X.most.other))),w:w.map((n,i)=>ward(this.wards[i],n))}}
   // (its grounds, the curtain's and its wards', as its pictures stand now: changed since they were read)
   stale(p){if(!this.geo||this.geo.art!==p.art)return true;const I=p.lines||[];if(I.length!==this.wards.length)return true;
     for(let i=0;i<I.length;i++)if((this.wards[i]&&this.wards[i].art)!==(I[i].art||null))return true;return false}
@@ -45,15 +47,15 @@ class WallWatch{
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
     const F=GuardTalk.chase(this,d);for(const m of this.men)if(!m.after(d,F))m.step(d,this)}
   /* (who stands where (W2, W12, W13): on each ground, a man at every gate first, its main gate's before any (under siege the one
-     nearest the camp), then its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
-     (the door wards among them), then the gatehouses and, under siege only (WALL_WATCH.alone), the second guards and the second
-     sentries: one man to a post in peace, one whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh) */
+     nearest the camp), then the second at each (guards), then its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
+     (the door wards among them), then the gatehouses and, under siege only (WALL_WATCH.alone), the second
+     sentries: one man to a post up on the walls in peace, one whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh) */
   roster(r,night,camp){const X=WALL_WATCH,t=this.t,N=this.counts(r,night,!!camp),near=q=>camp?Math.hypot(q.x-camp.x,q.y-camp.y):0,out=[];let short=false;// (short: a ground with fewer posts than men for it)
     this.o=watchArmy(t);
     const by=a=>camp?a.slice().sort((u,v)=>near(u.mid)-near(v.mid)):a,mix=X.mix[camp?'siege':night?'night':'day'];
     [this.geo,...this.wards].forEach((G0,gi)=>{const n=gi?N.w[gi-1]:N.c;if(!G0||!n)return;const pre=gi?'w'+gi:'',beats=by(G0.beats),tops=by(G0.tops),gates=by(G0.gates),first={gate:[],beat:[],top:[],door:[]},then={gate:[],beat:[],top:[],door:[]},o=[];
-      for(const g of gates)first.gate.push({k:'gate',g,i:0,key:pre+'g'+g.n+'.0'});for(const b of beats)first.beat.push({k:'beat',b,i:0,key:pre+'b'+b.n+'.0'});for(const q of tops)first.top.push({k:'top',q,key:pre+'t'+q.n});
-      for(const g of gates)if(g.spots.length>1&&(camp||!X.alone))then.gate.push({k:'gate',g,i:1,key:pre+'g'+g.n+'.1'});if(!night||camp)for(const h of by(G0.houses))then.gate.push({k:'house',q:h,key:pre+'h'+h.n});
+      for(let i=0;i<X.guards;i++)for(const g of gates)if(i<g[camp?'spots':'out'].length)first.gate.push({k:'gate',g,i,key:pre+'g'+g.n+'.'+i});for(const b of beats)first.beat.push({k:'beat',b,i:0,key:pre+'b'+b.n+'.0'});for(const q of tops)first.top.push({k:'top',q,key:pre+'t'+q.n});
+      if(!night||camp)for(const h of by(G0.houses))then.gate.push({k:'house',q:h,key:pre+'h'+h.n});
       for(const q of by(G0.doors))first.door.push({k:'door',q,key:pre+'d'+q.n});for(const b of beats)if(b.tiles>=X.beat&&(camp||!X.alone))then.beat.push({k:'beat',b,i:1,key:pre+'b'+b.n+'.1'});
       for(const s of first.gate.splice(0,n)){s.G=G0;o.push(s)}
       for(const L of [first,then]){let left=true;while(o.length<n&&left){left=false;for(const k of mix){if(o.length>=n)break;const s=L[k].shift();if(s){s.G=G0;o.push(s);left=true}}}}
@@ -157,10 +159,18 @@ class WatchGround{
       this.doors.push({n:this.doors.length,x:m.x,y:m.y,z:C[2]/2,dep,ly:dep-WALL_WATCH.foot-1,face:X<this.rc?Math.PI:0,mid:m})}}
   // (a plan point on the map, px)
   world(X,Y){return{x:this.ox+X/2,y:this.oy+Y/2}}
-  // (where gate g's guards stand before it, WALL_WATCH.before, looking out; ok: open ground at a plan point; none: only water there)
-  before(g,ok){const B=WALL_WATCH.before,T=16,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side],cx=(g.x+g.w/2)*T,cy=(g.y+g.h/2)*T,half=(ny?g.w:g.h)*T/2,deep=(ny?g.h:g.w)*T/2,face=Math.atan2(ny,nx);
-    for(const o of B.out)for(const e of B.side){const L=[];for(const k of [-1,1]){const X=cx+nx*(deep+o*2)+(ny?k*(half+e*2):0),Y=cy+ny*(deep+o*2)+(nx?k*(half+e*2):0);if(ok(X,Y)){const m=this.world(X,Y);L.push({x:m.x,y:m.y,z:0,dep:m.y,ly:m.y,face})}}if(L.length)return L}
-    return []}
+  // (how many its gates' guards are, in peace or under siege: WALL_WATCH.guards each, as they have room)
+  manned(siege){return this.gates.reduce((n,g)=>n+Math.min(WALL_WATCH.guards,g[siege?'spots':'out'].length),0)}
+  // (where gate g's guards stand before it, WALL_WATCH.before, looking out: one either side of its way, level where both sides are
+  // open; ok: open ground at a plan point; none: only water there)
+  before(g,ok){const B=WALL_WATCH.before,T=16,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side],cx=(g.x+g.w/2)*T,cy=(g.y+g.h/2)*T,half=(ny?g.w:g.h)*T/2,deep=(ny?g.h:g.w)*T/2,face=Math.atan2(ny,nx),first=[null,null];
+    for(const o of B.out)for(const e of B.side){const L=[-1,1].map(k=>[cx+nx*(deep+o*2)+(ny?k*(half+e*2):0),cy+ny*(deep+o*2)+(nx?k*(half+e*2):0)]).map(q=>ok(...q)?q:null);if(L[0]&&L[1])return this.guards(L,ok,face,face);L.forEach((q,k)=>{if(q&&!first[k])first[k]=q})}
+    return this.guards(first,ok,face,face)}
+  // (a gate's guards' places from the plan points L found either side of its way (null: none there), facing a and b; one side alone, the
+  // second beside the first, WALL_WATCH.before.by from him)
+  guards(L,ok,a,b){const Q=L.map((q,k)=>q&&{X:q[0],Y:q[1],face:k?b:a}).filter(Boolean),d=WALL_WATCH.before.by*2;
+    if(Q.length===1){const q=Q[0],n=[[d,0],[-d,0],[0,d],[0,-d]].map(([x,y])=>({X:q.X+x,Y:q.Y+y,face:q.face})).find(q=>ok(q.X,q.Y));if(n)Q.push(n)}
+    return Q.map(({X,Y,face})=>{const m=this.world(X,Y);return{x:m.x,y:m.y,z:0,dep:m.y,ly:m.y,face}})}
   /* (its open tower tops (W3): each that stands with no roof, its archer behind its front parapet, facing out; cut at its merlons.
      Its gates' guards (W5): two to each with doors, either side of its way, on open ground: before it in peace (before), inside it
      under siege; its gatehouses' tops (north, south)) */
@@ -175,9 +185,10 @@ class WatchGround{
       this.tops.push({n:n++,c,X,Y,x:m.x,y:m.y,dz:Math.min(0,(c.y*T+c.T-IN-Y)/2),z:c.z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(c.z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:X<this.rc?Math.PI:0,mid:m})}
     const ok=(X,Y)=>{const x=Math.floor((ox+X/2)/TILE),y=Math.floor((oy+Y/2)/TILE),i=y*MW+x;return x>=0&&y>=0&&x<MW&&y<MH&&WM.kind[i]!==T_WATER&&!isWater(x,y)&&walkTile(i)&&!MapPlan.built(i)&&!TownWall.at(x,y)&&!this.r.gates.includes(i)};
     const gs=p.gates.map((g,i)=>({g,i,row:p.def.row(p.def.at(g.x,g.y))})).filter(q=>q.row&&q.row.look).sort((a,b)=>(b.g.side==='N'||b.g.side==='S'?b.g.w:b.g.h)-(a.g.side==='N'||a.g.side==='S'?a.g.w:a.g.h)||a.i-b.i);n=0;
-    for(const {g,row} of gs){const ns=g.side==='N'||g.side==='S',spots=[];
+    for(const {g,row} of gs){const ns=g.side==='N'||g.side==='S',in2=[null,null];
       for(const k of [0,1])for(const dd of g.side==='S'?WALL_WATCH.back:[T,2*T]){const X=ns?(k?(g.x+g.w)*T-6:g.x*T+6):g.side==='W'?(g.x+g.w)*T+dd:g.x*T-dd,Y=ns?(g.side==='N'?(g.y+g.h)*T+dd:g.y*T-dd):(k?(g.y+g.h)*T-5:g.y*T+5);
-        if(!ok(X,Y))continue;const m=this.world(X,Y);spots.push({x:m.x,y:m.y,z:0,dep:m.y,ly:m.y,face:ns?(k?Math.PI:0):g.side==='W'?Math.PI:0});break}
+        if(!ok(X,Y))continue;in2[k]=[X,Y];break}
+      const spots=this.guards(in2,ok,g.side==='W'?Math.PI:0,ns||g.side==='W'?Math.PI:0);
       const out=this.before(g,ok),at=out.length?out:spots;if(!at.length)continue;const m=at.reduce((a,q)=>({x:a.x+q.x/at.length,y:a.y+q.y/at.length}),{x:0,y:0});this.gates.push({n:n++,g,spots:spots.length?spots:out,out:at,mid:m,door:this.world((g.x+g.w/2)*T,(g.y+g.h/2)*T)});
       // (its gatehouse's top, a north or south one standing: behind its south crown, at its height)
       if(!ns||Scars.down(p,sc,g))continue;const w=p.def.wallRow(p.def.at(g.x,g.y)),dp=2*T,gy=g.y,z=w.z+(row.rise||0),X=g.x*T+g.w*T/2,Y=gy*T+dp-(w.thick||2)-E,q=this.world(X,Y),fr=gy*T+dp+2;

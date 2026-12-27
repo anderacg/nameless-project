@@ -7,8 +7,9 @@
    2026-12-23: "there's no bandits around their camp but I can attack or detected", freed near one); clash: how near one of its people
    another band must come for the two to fight, on the map (the owner, 2026-12-24: "the non player detection range to start fighting
    each other is too far"); line: its people's line in that fight (out from its point, the second rank behind, the step along it);
-   cower: hours its people who live keep out of a fight, once beaten in one */
-const SITE_LIFE={near:600,scan:.7,sight:85,night:.65,shout:45,wake:2.5,leash:120,raid:3,raidHours:5,heal:.08,look:1.8,alarm:1,picket:.5,spare:12,mouth:[16,12],clash:30,line:[8,5,4],cower:6};
+   cower: hours its people who live keep out of a fight, once beaten in one; watch: how many keep a camp's or a hideout's watch, and a
+   stronghold's; gate: px off its gate's middle each of its two there stands */
+const SITE_LIFE={near:600,scan:.7,sight:85,night:.65,shout:45,wake:2.5,leash:120,raid:3,raidHours:5,heal:.08,look:1.8,alarm:1,picket:.5,spare:12,watch:[2,4],gate:9,mouth:[16,12],clash:30,line:[8,5,4],cower:6};
 class ResidentForce extends Party{
   constructor(site){super();this.residentSite=site;this.uid='site'+site.i;this.tc={};this.refresh()}
   // (in a fight on the map it keeps the place the fight gave it: fights.js fightPlace)
@@ -51,8 +52,8 @@ class SiteLife{
     // (a dugout's watch out at its way in, the others below; else one of a hideout's two at its fire, the other up at the lookout)
     if(s.tunnel&&mode==='watch'){const D=s.door(),[x,y]=SITE_LIFE.mouth;return{x:D.x+(p.id%2?-x:x)+(p.beat%2?3:-3),y:D.y+y+(p.beat>1?3:0)}}
     const L=s instanceof Hideout?s.layout():[];if(!L.length)return null;
-    // (a stronghold's watch: one at its gate first (the owner, 2026-12-27: "Make sure there's a guard defends gates"), the others at its lookouts, by his id)
-    if(mode==='watch'){const g=L.find(q=>q.k==='gate'),K=L.filter(q=>q.k.startsWith('look'));if(g){const i=this.fighters(s).filter(o=>o.role==='watch').indexOf(p),q=i>0&&K.length?K[(i-1)%K.length]:g;return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
+    // (a stronghold's watch: its gate and its lookouts by turns, the first at its gate, so two of four stand there, either side of its way (SITE_LIFE.gate px off it; the owner, 2026-12-27: "Guard should be atleast two person right?"))
+    if(mode==='watch'){const g=L.find(q=>q.k==='gate'),K=L.filter(q=>q.k.startsWith('look'));if(g){const i=Math.max(0,this.fighters(s).filter(o=>o.role==='watch').indexOf(p)),q=i%2&&K.length?K[(i>>1)%K.length]:g;return{x:q.x+(q===g?(i%4?-1:1)*SITE_LIFE.gate:(p.id%3-1)*4),y:q.y+4}}
       const W=L.filter(q=>q.k.startsWith('look')||q.k==='gate');if(W.length===1)W.unshift(null);const q=W.length?W[p.id%W.length]:L[0];if(!q)return null;return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
     if(mode==='train'&&p.beat%2){const q=L[(p.id+p.beat)%L.length];return{x:q.x+((p.id%3)-1)*5,y:q.y+5}}
     return null}
@@ -113,19 +114,19 @@ class SiteLife{
       if(scan&&!this.inBattle(s))this.defend(s);
     }
   }
-  // (a camp's watch of two kept up: its fallen replaced by its raiders, else its cooks, up out of a dugout; else it stood unwatched
+  // (a camp's watch of two, a stronghold's of four (SITE_LIFE.watch), kept up: its fallen replaced by its raiders, else its cooks, up out of a dugout; else it stood unwatched
   //  after the fight that took you)
-  static relieve(s,people){const on=people.filter(p=>p.hp>0&&!p.away);let n=2-on.filter(p=>p.role==='watch').length;
+  static relieve(s,people){const on=people.filter(p=>p.hp>0&&!p.away);let n=SITE_LIFE.watch[s.grade>0&&!s.tunnel?1:0]-on.filter(p=>p.role==='watch').length;
     for(const role of ['raider','cook'])for(const p of on)if(n>0&&p.role===role){n--;p.role='watch';p.goal=null;p.waiting=0;if(s.tunnel)Object.assign(p,this.post(s,p,'watch'))}}
   static routines(s,people,d){const night=Clock.frac>=ENCAMP.day.dusk||Clock.frac<ENCAMP.day.dawn,up=this.roused(s);
     const post=s instanceof Outpost?OutpostWatch.of.get(s):null,patrol=post?.men;
     const fight=this.fightOf(s);
     for(const p of people){if(fight&&p.hp>0&&!p.away&&!this.under(s,p)){this.toFight(s,p,fight,d);continue}
       if(patrol?.includes(p))continue;p.walking=false;if(p.hp<=0||p.away)continue;
-      const gate=p===post?.gate,watch=gate||p.role==='watch',mode=watch?'watch':night&&!up?'sleep':p.role==='cook'?'cook':p.role==='chief'?'rest':'train';p.mode=mode;
+      const at=post?.at[post.gate.indexOf(p)],gate=!!at,watch=gate||p.role==='watch',mode=watch?'watch':night&&!up?'sleep':p.role==='cook'?'cook':p.role==='chief'?'rest':'train';p.mode=mode;
       if(p.waiting>0){p.waiting-=d;continue}
       if(!p.goal){p.beat=(p.beat+1)%4;const a=(p.beat+(p.id%8)/8)*Math.PI/2,r=watch?30:mode==='sleep'?4:12,C=this.centre(s);p.goal=this.post(s,p,mode)||{x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*.5};
-        if(s instanceof Outpost){const S=[...s.rounds(),s.door(p.id%3,3)];p.goal=gate?post.at:S[(p.beat+p.id)%S.length];p.route=s.around(p,p.goal)}
+        if(s instanceof Outpost){const S=[...s.rounds(),s.door(p.id%3,3)];p.goal=at||S[(p.beat+p.id)%S.length];p.route=s.around(p,p.goal)}
       }
       const q=p.route?.[0]||p.goal,dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),step=Math.min(dd,footStep('walk',d));
       if(dd>1){const x=p.x,y=p.y;walk(p,dx,dy,step,null,false);const moved=Math.hypot(p.x-x,p.y-y);p.walk+=moved;p.walking=moved>.01;if(Math.abs(dx)>.2)p.dir=dx<0?Math.PI:0}

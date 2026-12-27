@@ -102,11 +102,13 @@ class Outpost extends Site{
     return Array.from({length:k},(_,j)=>{const a=Math.PI*(.12+.76*(j+.5)/k+sh);return{x:this.x+Math.cos(a)*X.r,y:this.y+11+Math.sin(a)*X.r*.3}})}
   // (where its watch rests: by its tower's door; with no tower standing, below the flag's foot (i of n: a spot of one's own there))
   door(i=0,n=1){const f=this.towerLv&&this.towerBox();return f?{x:f.x+f.w/2,y:f.y+f.h+1,tower:true}:{x:this.x+(i-(n-1)/2)*9,y:this.y+13,tower:false}}
-  // (its yard's gate's guard (the owner, 2026-12-27: "Make sure there's a guard defends gates"): before the gate's east post, out of
-  // its way; null: no gate standing (OUTPOST.foot yard, gfx/outposts3d.js))
-  gatePost(){const f=this.towerLv&&this.towerBox(),Y=OUTPOST.foot.yard.gate;return f?{x:f.x+f.w/2+Y.half+Y.guard[0],y:f.y+f.h/2+Y.z+Y.guard[1]}:null}
-  // (the posts of those on their rounds: all but one the gate's guard stands at)
-  rounds(){const g=this.gatePost(),L=this.posts();return g?L.filter(p=>Math.hypot(p.x-g.x,p.y-g.y)>OUTPOST.foot.yard.gate.clear):L}
+  // (its yard's gate's guards (the owner, 2026-12-27: "Make sure there's a guard defends gates", "Guard should be atleast two person
+  // right?"): before the gate's posts, east then west, out of its way; none: no gate standing (OUTPOST.foot yard, gfx/outposts3d.js))
+  gatePosts(){const f=this.towerLv&&this.towerBox(),Y=OUTPOST.foot.yard.gate;return f?[1,-1].map(k=>({x:f.x+f.w/2+k*(Y.half+Y.guard[0]),y:f.y+f.h/2+Y.z+Y.guard[1]})):[]}
+  // (how many stand there of its n men: the second only once three are left for the rounds)
+  gateMen(n){return !this.gatePosts().length||n<2?0:Math.max(1,Math.min(OUTPOST.sentries.gate,n-OUTPOST.sentries.most))}
+  // (the posts of those on their rounds: all but those the gate's guards stand at)
+  rounds(){const g=this.gatePosts();return this.posts().filter(p=>g.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>OUTPOST.foot.yard.gate.clear))}
   // (the corners to walk by from a to b, if the straight way crosses its plinth or tower: [] none, else those of the box in the way
   // (4 px clear of it))
   around(a,b){const F=this.footing(),inB=(f,x,y,m)=>x>f.x-m&&x<f.x+f.w+m&&y>f.y-m&&y<f.y+f.h+m,cross=(p,q,m)=>{for(let u=0;u<=1;u+=.05){const x=p.x+(q.x-p.x)*u,y=p.y+(q.y-p.y)*u;if(F.some(f=>inB(f,x,y,m)))return true}return false};
@@ -282,12 +284,12 @@ class OutpostWatch{
   static of=new WeakMap();static C={x:0,y:0};
   // (its stops: its posts, then its door to rest at)
   static stops(s){return [...s.rounds(),s.door()]}
-  // (its men on their rounds together, and the one at its yard's gate (w.gate, at w.at), if it has more than one)
+  // (its men on their rounds together, and those at its yard's gate (w.gate, at w.at))
   static step(d){const X=OUTPOST.sentries;
-    for(const s of W.sites||[]){if(s.type!==OUTPOST_TYPE)continue;const at=s.gatePost(),n=Math.min(X.most,(s.guards||0)-(at&&s.guards>1?1:0));
+    for(const s of W.sites||[]){if(s.type!==OUTPOST_TYPE)continue;const at=s.gatePosts(),g=s.gateMen(s.guards||0),n=Math.min(X.most,(s.guards||0)-g);
       if(!n||!s.realm||!FACS[s.realm]||B?.world||s.residents?.fight||Math.hypot(s.x-P.x,s.y-P.y)>X.near){this.of.delete(s);continue}// (in a fight on the map: its men at the fight's line, sitelife.js toFight)
       let w=this.of.get(s);if(!w){const D=s.door(),R=seeded((s.seed||1)*977+13);w={k:this.stops(s).length-1,x:D.x,y:D.y,way:[],wait:R()*X.rest,h:0,look:0,moving:false,men:[],R,trail:this.file(s,D)};this.of.set(s,w)}
-      const F=SiteLife.fighters(s);w.men=F.slice(0,n);w.gate=at&&F[n]||null;w.at=at;this.lead(s,w,d);this.knot(s,w,n,d)}}
+      const F=SiteLife.fighters(s);w.men=F.slice(0,n);w.gate=F.slice(n,n+g);w.at=at;this.lead(s,w,d);this.knot(s,w,n,d)}}
   // (its leader: standing out his stand, else on to the next stop, round its plinth (Outpost around); there, a stand (at its door,
   // the rest), facing out from the flag)
   static lead(s,w,d){const X=OUTPOST.sentries;w.moving=false;if(w.wait>0){w.wait-=d;return}const S=this.stops(s);

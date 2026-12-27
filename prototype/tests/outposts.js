@@ -71,11 +71,13 @@ Kit.suite(({ok,info})=>{
  // tower like garrison"; 2026-11-15: "The speed is too fast and not matching with walking speed. They should be a group of three
  // sentry guarding around there"; world/outposts.js OutpostWatch): three of its guards together, post to post at a man on foot's
  // gait (data/world.js ON_FOOT, everyone's), a stand at each, a rest by its door after a round; in your sight, each drawn as a marcher
- {const X=S.sentries,OW=t.OutpostWatch,s=all().find(x=>x.guards>3&&x.gatePost()&&t.FACS[x.realm]&&x.realm!=='player');P.x=s.x;P.y=s.y+30;s.seen=true;OW.of.delete(s);OW.step(.05);
+ {const X=S.sentries,OW=t.OutpostWatch,s=all().find(x=>x.guards>3&&x.gatePosts().length&&t.FACS[x.realm]&&x.realm!=='player');P.x=s.x;P.y=s.y+30;s.seen=true;OW.of.delete(s);OW.step(.05);
   const w=OW.of.get(s),ents=[],cam={x:P.x-200,y:P.y-150};t.frame();s.draw(ents,cam,200);
   ok(w&&w.men.length===3&&ents.length===s.guards+1&&w.men.every(u=>s.residents.people.includes(u))&&typeof s.sentryType()==='string','all real guards drawn, three of those same residents patrol together ('+s.sentryType()+')');
-  // (the owner, 2026-12-27: "Make sure there's a guard defends gates": one more at its yard's gate, looking out, none of the three)
-  {const g=s.gatePost(),m=w.gate;for(let i=0;i<900;i++)t.SiteLife.routines(s,s.residents.people,.1);ok(m&&!w.men.includes(m)&&Math.hypot(m.x-g.x,m.y-g.y)<2&&!m.walking&&Math.sin(m.dir)>.9&&t.walkAt(g.x,g.y)&&!s.footing().some(f=>g.x>f.x&&g.x<f.x+f.w&&g.y>f.y&&g.y<f.y+f.h)&&s.rounds().every(p=>Math.hypot(p.x-g.x,p.y-g.y)>S.foot.yard.gate.clear),'a fourth stands at its yard\'s gate, looking out, the others\' rounds clear of him')}
+  // (the owner, 2026-12-27: "Make sure there's a guard defends gates", "Guard should be atleast two person right?": two more at its
+  // yard's gate, looking out, none of the three; of four one, of two or three one with the others on the rounds)
+  {const at=s.gatePosts(),G2=w.gate;for(let i=0;i<900;i++)t.SiteLife.routines(s,s.residents.people,.1);ok(G2.length===2&&s.rounds().length>1&&G2.every((m,i)=>{const g=at[i];return !w.men.includes(m)&&Math.hypot(m.x-g.x,m.y-g.y)<2&&!m.walking&&Math.sin(m.dir)>.9&&t.walkAt(g.x,g.y)&&!s.footing().some(f=>g.x>f.x&&g.x<f.x+f.w&&g.y>f.y&&g.y<f.y+f.h)&&s.rounds().every(p=>Math.hypot(p.x-g.x,p.y-g.y)>S.foot.yard.gate.clear)}),'two more stand either side of its yard\'s gate, looking out, the others\' rounds clear of them');
+   ok([1,2,3,4,5,6,10].map(n=>s.gateMen(n)).join()==='0,1,1,1,2,2,2','the second only once three are left for the rounds')}
   const pace=t.footStep(X.gait,1),F=s.footing(),on=p=>F.some(f=>p.x>f.x&&p.x<f.x+f.w&&p.y>f.y&&p.y<f.y+f.h),last=OW.stops(s).length-1;
   let fast=0,c={walk:0,stand:0},apart=0,onF=0,far=0,rests=0,was=w.k,steps=0;w.wait=0;
   for(let i=0;i<8000;i++){const x0=w.x,y0=w.y,f0=t.footFrame(w.men[1].walk);OW.step(.05);const v=Math.hypot(w.x-x0,w.y-y0)/.05;fast=Math.max(fast,v);c[w.moving?'walk':'stand']++;
@@ -88,7 +90,7 @@ Kit.suite(({ok,info})=>{
   ok(!onF&&far<X.r*3+20,'never on its plinth or in its tower, near the flag (at most '+Math.round(far)+' px)');
   // (and at each other fenced outpost, from the moment they come out: none in what stands there, no two standing on one spot)
   const x0=P.x,y0=P.y,bad=[];let n=0,near=99;
-  for(const o of t.W.sites.filter(o=>o.type===s.type&&o!==s&&o.realm&&t.FACS[o.realm]&&o.gatePost()&&o.guards>3)){n++;P.x=o.x+60;P.y=o.y+60;t.SiteLife.ensure(o);OW.of.delete(o);const E=o.footing();let hit=0,one=99;
+  for(const o of t.W.sites.filter(o=>o.type===s.type&&o!==s&&o.realm&&t.FACS[o.realm]&&o.gatePosts().length&&o.guards>3)){n++;P.x=o.x+60;P.y=o.y+60;t.SiteLife.ensure(o);OW.of.delete(o);const E=o.footing();let hit=0,one=99;
     for(let i=0;i<4000;i++){OW.step(.05);const v=OW.of.get(o);if(!v)break;for(const u of v.men)if(E.some(f=>u.x>f.x&&u.x<f.x+f.w&&u.y>f.y&&u.y<f.y+f.h))hit++;
       if(v.men.every(u=>!u.walking))v.men.forEach((u,j)=>v.men.forEach((q,k)=>{if(k>j)one=Math.min(one,Math.hypot(u.x-q.x,u.y-q.y))}))}
     near=Math.min(near,one);if(hit||one<5)bad.push(o.name+' in '+hit+' near '+one.toFixed(1))}
