@@ -155,7 +155,7 @@ class WatchGround{
   world(X,Y){return{x:this.ox+X/2,y:this.oy+Y/2}}
   /* (its open tower tops (W3): each that stands with no roof, its archer behind its front parapet, facing out; cut at its merlons.
      Its gates' guards (W5): two inside each with doors, either side of its way, on open ground; its gatehouses' tops (north, south)) */
-  posts(sc){const p=this.p,art=this.art,T=16,E=WALL_WATCH.edge,f=WALL_WATCH.foot,ox=this.ox,oy=this.oy,hs0=this.t.seed|0;let n=0;
+  posts(sc){const p=this.p,art=this.art,T=16,IN=WALL_WATCH.inset,E=WALL_WATCH.edge,f=WALL_WATCH.foot,ox=this.ox,oy=this.oy,hs0=this.t.seed|0;let n=0;
     const tw=art.towers.filter(c=>c.drawn).sort((a,b)=>(b.q.gate?2:b.q.great?1:0)-(a.q.gate?2:a.q.great?1:0)||hash(a.q.x,a.q.y,hs0)-hash(b.q.x,b.q.y,hs0));
     const SL=WALL_WATCH.slit,dw=SETTLE_ART.door.size[0];
     for(const c of tw){const w=c.wall,fr=c.y*T+c.T+c.out;
@@ -163,7 +163,7 @@ class WatchGround{
       if(c.row.roof){const ds=c.doors.filter(d=>d.side==='S'&&d.diag==null),lx=[c.T/2,c.T/4,3*c.T/4].find(x=>ds.every(d=>Math.abs(x-d.x0-dw/2)>dw/2+SL.w+2));if(lx==null)continue;
         const m=this.world(c.x*T+lx,fr);this.tops.push({n:n++,c,roof:true,x:m.x,y:m.y,z:c.z*SL.at/2,dep:m.y+f,ly:m.y-1,clip:null,face:0,mid:m});continue}
       const X=c.x*T+c.T/2,Y=fr-(w.thick||2)-E,m=this.world(X,Y);
-      this.tops.push({n:n++,c,X,Y,x:m.x,y:m.y,z:c.z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(c.z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:X<this.rc?Math.PI:0,mid:m})}
+      this.tops.push({n:n++,c,X,Y,x:m.x,y:m.y,dz:Math.min(0,(c.y*T+c.T-IN-Y)/2),z:c.z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(c.z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:X<this.rc?Math.PI:0,mid:m})}
     const ok=(X,Y)=>{const x=Math.floor((ox+X/2)/TILE),y=Math.floor((oy+Y/2)/TILE),i=y*MW+x;return x>=0&&y>=0&&x<MW&&y<MH&&WM.kind[i]!==T_WATER&&!isWater(x,y)&&walkTile(i)&&!MapPlan.built(i)&&!TownWall.at(x,y)&&!this.r.gates.includes(i)};
     const gs=p.gates.map((g,i)=>({g,i,row:p.def.row(p.def.at(g.x,g.y))})).filter(q=>q.row&&q.row.look).sort((a,b)=>(b.g.side==='N'||b.g.side==='S'?b.g.w:b.g.h)-(a.g.side==='N'||a.g.side==='S'?a.g.w:a.g.h)||a.i-b.i);n=0;
     for(const {g,row} of gs){const ns=g.side==='N'||g.side==='S',spots=[];
@@ -172,7 +172,7 @@ class WatchGround{
       if(!spots.length)continue;const m=spots.reduce((a,q)=>({x:a.x+q.x/spots.length,y:a.y+q.y/spots.length}),{x:0,y:0});this.gates.push({n:n++,g,spots,mid:m});
       // (its gatehouse's top, a north or south one standing: behind its south crown, at its height)
       if(!ns||Scars.down(p,sc,g))continue;const w=p.def.wallRow(p.def.at(g.x,g.y)),dp=2*T,gy=g.y,z=w.z+(row.rise||0),X=g.x*T+g.w*T/2,Y=gy*T+dp-(w.thick||2)-E,q=this.world(X,Y),fr=gy*T+dp+2;
-      this.houses.push({n:this.houses.length,x:q.x,y:q.y,z:z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:g.side==='N'?Math.PI:0,mid:q})}}
+      this.houses.push({n:this.houses.length,x:q.x,y:q.y,dz:Math.min(0,(gy*T+dp-IN-Y)/2),z:z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:g.side==='N'?Math.PI:0,mid:q})}}
 }
 /* ---------- one man of the watch: his post (a beat, a top, a gate's side, a gatehouse), where he is and what he does ---------- */
 class WallMan extends Person{
@@ -183,7 +183,7 @@ class WallMan extends Person{
     if(s.k==='beat'){const b=s.b,R=w.R;if(this.b!==b){this.b=b;this.s=R()*b.len;this.v=R()<.5?1:-1;this.k=0;this.wait=0}
       if(camp){const vis=[];for(let k=0;k<b.hid.length;k++)if(!b.hid[k])vis.push(k);const k=vis[Math.min(vis.length-1,Math.floor((s.i+.5)/2*vis.length))];this.s=(b.L[k]+b.L[k+1])/2;this.k=k;this.v=0;this.wait=0}
       this.at();if(camp)this.dir=camp.x<this.x?Math.PI:0;return this}
-    const q=s.k==='gate'?s.g.spots[Math.min(s.i,s.g.spots.length-1)]:s.q;this.b=null;Object.assign(this,{x:q.x,y:q.y,z:q.z,dz:0,dep:q.dep,ly:q.ly,clip:q.clip??null,dir:camp&&s.k!=='gate'?(camp.x<q.x?Math.PI:0):q.face,face:q.face,walking:false,hid:!!q.roof,inside:!!q.roof});
+    const q=s.k==='gate'?s.g.spots[Math.min(s.i,s.g.spots.length-1)]:s.q;this.b=null;Object.assign(this,{x:q.x,y:q.y,z:q.z,dz:q.dz||0,dep:q.dep,ly:q.ly,clip:q.clip??null,dir:camp&&s.k!=='gate'?(camp.x<q.x?Math.PI:0):q.face,face:q.face,walking:false,hid:!!q.roof,inside:!!q.roof});
     if(this.kind==='archer'){this.peek=false;this.wait=w.R()*(this.inside?WALL_WATCH.face.gap[1]:WALL_WATCH.look[1])}return this}
   // (where he is on his beat at s: its segment k, his plan point there, the map's; inside a tower unseen)
   at(){const b=this.b,L=b.L,n=b.hid.length;let k=Math.min(Math.max(0,this.k),n-1);while(k<n-1&&this.s>L[k+1])k++;while(k>0&&this.s<L[k])k--;this.k=k;

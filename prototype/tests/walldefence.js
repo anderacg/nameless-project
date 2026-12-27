@@ -37,8 +37,8 @@ Kit.suite(({ok,info})=>{
    ok(!!g&&W.front.has(g.side)&&m.length>0&&m.every(u=>w.high(u.x,u.y)&&t.WallRules.before(g,u,k,2*k,g.half+1.5*k)),'over the gate you storm (its '+t.SIDE_N[g.side]+' one): '+m.length+' of its shooters, on its towers\' tops or the walk beside it')}
   {const L=sq('line'),g=W.gates[0],m=L.flatMap(men),out=m.map(u=>t.WallRules.out(g,u));
    ok(L.length>0&&m.length>0&&m.every(u=>w.within(u)&&!w.high(u.x,u.y))&&Math.max(...out)<-k&&m.every(u=>t.WallRules.along(g,u)<g.half+2*k),'the gate\'s passage: a second line of '+m.length+' of its foot inside the leaves ('+Math.round(-Math.max(...out))+' px in at least), facing out ('+L.every(q=>Math.abs(Math.cos(q.g.face)*g.nx+Math.sin(q.g.face)*g.ny-1)<1e-6)+')')}
-  {const R=sq('reserve'),m=R.flatMap(men),st=w.stairs.filter(l=>w.K[l.i]),near=m.length&&Math.min(...st.map(l=>d(l,t.centroid(m))));
-   ok(m.length>0&&m.every(u=>w.within(u)&&!w.high(u.x,u.y))&&near<4*k,'a reserve of '+m.length+' by the stairs ('+Math.round(near)+' px from the nearest)')}
+  {const R=sq('reserve'),m=R.flatMap(men),st=w.climbs(),near=m.length&&Math.min(...st.map(l=>d(l,t.centroid(m))));
+   ok(m.length>0&&m.every(u=>w.within(u)&&!w.high(u.x,u.y))&&near<4*k,'a reserve of '+m.length+' by a way up, a stair or a gate tower\'s door ('+Math.round(near)+' px from the nearest)')}
   {const q=W.sq.find(o=>o.g.resolve&&o.g.resolve.initialCount>men(o).length),r=q&&q.g.resolve;
    ok(!!q,'a squad\'s morale its company\'s: '+(q?men(q).length:0)+' of a company of '+(r&&r.initialCount)+', shaken by a loss as it would be')}
   ok(them.every(u=>w.high(u.x,u.y)||w.within(u)),'all '+them.length+' of them posted: on the walls or inside the ring');

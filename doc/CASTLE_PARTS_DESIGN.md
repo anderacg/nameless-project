@@ -86,8 +86,8 @@ Ref: the reference pictures that show the part.
 | Machicolations | 2, 3 | **Missing.** Pitch is poured on a ram's crew in the assault (`SIEGE_FIGHT.pitch`), but nothing on the gate shows where from | |
 | Hoarding | 4 | Half: a palisade's corner tower has a jettied gallery (`tower.hoard`). The gallery along a stretch is designed (`FORTIFICATIONS_DESIGN.md` §3), not built | |
 | Inner curtain higher than the outer | 2 | **Missing** (L6) | |
-| Stone stair along the wall | 1 | Built for north walls, in the walked town only. Not drawn on the map | `scene/battlements.js` `WallWalk` |
-| Timber stair with a landing and handrails | 6 | Half: a palisade's stair is timber, with no landing and no rail | `WallWalk.art` |
+| Stone stair along the wall | 1 | Built on the map for every wall (2026-12-27, §3.4) | `world/wallstairs.js` `WallStairs` |
+| Timber stair with a landing and handrails | 6 | Built on the map for every wall (2026-12-27, §3.4) | `world/wallstairs.js` `WallStairs` |
 | Door from the walk into a tower | 1, 3 | Built | `engine/defmodels.js` (doors, landings) |
 
 **The towers**
@@ -227,6 +227,14 @@ The view looks north, so a flight can only be seen in some places. Each kind fit
 - **The tower stair**: E at the tower's ground door ("Up the tower"), a short fade (`fade` seconds), and you stand at its walk door. The same down.
 - **How many**: as today, one for each stretch of walk about `BATTLEMENTS.every` px, the kind chosen by the side the wall is on.
 - **On the map**: the same flights are drawn (a picture only; you climb in the walked town).
+
+**Built on the world map** (2026-12-27; the owner: "Make sure paths on walls are walkable and accessible via stairs or buildings e.g. guardhouse"). The walked town these three kinds were drawn for is gone (2026-12-19), so the map has its own:
+
+- **Stairs** (`world/wallstairs.js` `WallStairs`, `WallFlight`; numbers `WALL_STAIRS`). A flight along the court side of its wall to a landing, or straight up to the walk where there is no room along it. Stone with a stone wall, timber on posts with a palisade. The walk's rail is open at its head. Each joined length of walk gets its first by a gate, then one wherever the nearest is `every` half tiles off, its best places first. Never on a lot, a road, a gate's way, water or a cut corner.
+- **Doors.** A gate's towers have a door at their foot on the court's side, where that ground is open. A tower's walk doors were there.
+- **One set for all.** The pictures, the 3D models, the obstacles (`Footings`), a siege's men (`battle/ringworks.js`) and you use the same flights and doors.
+- **You go up** (`world/wallwalk.js` `WallWays`, `WallWalk`; numbers `WALL_WALK`). Tap the walk, a stair or an open tower's top. Your band goes to the foot of the soonest way up and waits there with your mount. You climb on foot and walk where the sentries do, through the towers by their doors and over the gatehouses. Tap the ground, or give any order, and you come down by the way nearest to it, then the order goes on. A sentry up there with you is met where he stands. Not on the walls of a holding that is hostile, shut, under siege or whose gate refuses you. A fight, a camp or a stay takes you off them at once. None of it is saved.
+- **Tests:** `tests/wallways.js` (every walk of every walled holding reached from the ground; the stairs on clear ground; you up, along, down and on, with no jump).
 
 ### 3.5 The wards: a court, and what stands in it (L2, L3)
 

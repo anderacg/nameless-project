@@ -366,6 +366,8 @@ js/world/townwalls.js walls round holdings on the map (TOWN_WALL, TownWall; on a
                       stand (picOf, TOWN_WALL.rise: the map grows nothing against them); its moats as the map's
                       painter reads them, still water (moats); its pictures made ahead in spare time (warm, WALL_WARM). Fences round
                       holdings with no walls are off (TOWN_WALL.fences, FENCE, fenceOf: their new picture is not made)
+js/world/wallstairs.js the stairs up onto a ring's walls and its gate towers' doors on the ground (WALL_STAIRS, WallStairs, WallFlight):
+                      one list for the pictures, the 3D, the obstacles and a siege; wallwalk.js you up on them (WALL_WALK, WallWays, WallWalk)
 js/world/wallwatch.js the garrison on its walls on the map (WallWatch, WatchGround, WallMan; doc/FORTIFICATIONS_DESIGN.md §10): a
                       share of a walled holding's garrison near you, sentries on beats through the towers' walk doors, archers
                       on open tower tops, guards inside the gates; fewer at night, with torches; a roofed tower's men inside
@@ -2493,6 +2495,9 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
   - **Laid out once:** a watch is laid out again only when its pictures, day or night, its garrison, its holder or its siege change; the siege read with no list made, its camp found only on a change; no key string.
   - **`WALL_WATCH.busy`:** times the share and every cap (1): the one number for busier walls on a phone.
 - **Tests:** `tests/wallwatch.js` (the counts by the garrison and its caps, a ward's share; a roofed tower's man inside, his slit, the door wards; an inner ward's watch; busy; laid out once; every man on the walk, an open tower top or a gate's dry ground, never on a breach or in a gate's way; every door a beat goes by a walk door; fewer at night, torches only then; a breach and a battered stretch with no beat; a siege; near you only; no draw on `Math.random`).
+
+**Up on the walls, on the map** (2026-12-27; the owner: "Make sure paths on walls are walkable and accessible via stairs or buildings e.g. guardhouse"; `world/wallstairs.js`, `world/wallwalk.js`; doc/CASTLE_PARTS_DESIGN.md §3.4). Every walk has a way up: stairs inside the wall, doors at the foot of the gate towers, over the gatehouses. Tap the walk and you climb it, your band waiting at the foot; tap the ground and you come down. A siege's men use the same stairs.
+- **Tests:** `tests/wallways.js`; the siege's side in `ringfight`, `walldefence`.
 
 **The watch of a holding without walls, and its estates' guards** (2026-12-21; the owner: "Can you make guards/garrison visible unit on the world. Or is it already there?"; `world/townwatch.js` `TownWatch`, `WatchPosts`, `TownMan`; its numbers `TOWN_WATCH` in `data/wallwatch.js`). A walled holding's garrison was on its walls; a hamlet's, a village's or a town's without walls showed nowhere, nor did an estate's guards.
 - **How many:** a share of the garrison (`share` 0.6 by day, 0.35 at night), at least one, at most its kind's cap (`most`: hamlet 2, village 4, town 6); none with no garrison, none sacked, none behind walls (theirs are on them).

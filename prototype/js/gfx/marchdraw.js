@@ -50,7 +50,7 @@ class SeenFade{
   static wrap(a,f){return a<1?()=>this.draw(a,f):f}
 }
 function marchDraw(ents,o,cam){
-  if(!WORLD_BATTLE.on)return false;const army=MarchArmy.of(o);army.sync();marchCircle(ents,o,cam,undefined,undefined,army);
+  if(!WORLD_BATTLE.on)return false;const army=MarchArmy.of(o);army.sync();const up=o===P&&!!WallWalk.now;if(!up||army.units.length>1)marchCircle(ents,o,cam,undefined,undefined,army);// (up: your hero on a holding's walls, his band below: world/wallwalk.js)
   // (another's men only those in your sight, each by his own ground (worldobject.js spotted, manSpotted): a host's van seen as it comes
   // on, the rest still in the fog; yours and your companions' all)
   const own=o===P||o.faction==='player',S=!own&&SIGHT_EYES.armies&&G.mode==='world'&&!B?yourSight():null;
@@ -58,7 +58,7 @@ function marchDraw(ents,o,cam){
   // (camped by a gate, its fire lit: some of them about it, the rest here on foot, their mounts there: gatefile.js camps)
   // (yours inside a ring's walls, your band camped at its gate: you and those with you on foot, your horses left there: world/retinue.js)
   const camp=o===P?null:GateFile.campMen(o),foot=!!camp||o===P&&!!P.gateCamp;if(foot||army.camped){army.camped=foot;for(const u of army.units)u.afoot=foot}
-  for(const u of army.units){if(camp&&camp.has(u.id))continue;const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
+  for(const u of army.units){if(camp&&camp.has(u.id))continue;if(up&&u.type==='hero'){ents.push(...WallWalk.ents(u,cam)||[]);continue}const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
   // (a beast's marker over its middle)
   const u0=army.units[0];if(u0&&o.mapKind==='monster')ents.push({x:o.x,y:o.y,f:()=>BANNERQ.push({o,marker:{h:marchSprite(u0,o).height*WORLD_BATTLE.sprite/WORLD_BATTLE.scale,col:o.look().col}})});return true;
 }
@@ -142,11 +142,11 @@ function drawMarcherAt(u,o,cam){
   // (what he carries besides, gfx/marchgear.js: his army's flag (on a spear of its own, his body bare; else at his back, before
   // his body), a torch after dark)
   // (on the wing: up by his flight, his wings beating, his shadow under him: world/flight.js MapFlight)
-  const act=marchAct(u),fl=MapFlight.of(u,o);MARCH_UP.set(u,act.dy+fl.up);subT(u);const k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(u.x-cam.x),y=Math.round(u.y-cam.y-act.dy)-fl.up,sx=Math.cos(u.dir??marchFacing(o))<0?-k:k,G=marchGear(u,o,x,y,sx);
+  const act=u.wall?WallWalk.act(u):marchAct(u),fl=MapFlight.of(u,o);MARCH_UP.set(u,act.dy+fl.up);subT(u);const k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(u.x-cam.x),y=Math.round(u.y-cam.y-act.dy)-fl.up,sx=Math.cos(u.dir??marchFacing(o))<0?-k:k,G=marchGear(u,o,x,y,sx);
   // (his body bare, his weapon apart in his hand, as in battle: weapons.js mapHeld (a sword worn out of sight: SHEATH); a flag-bearer's
   // (your hero's, carrying your banner) only if it is sheathed (SHEATH.show), his hands on the pole; none for a beast)
   // (M3: he may stand as a model, in the 3D view (gfx/unit3d.js))
-  const M3=ctx.__tape?.units,L3=!M3?.on||u.type==='hero'?null:S.beast?beastLook(u.type,o.mapKind==='monster'?1:0,u.row==='leader'?0:u.id%6):fl.air?null:marchLook(u,o),solid=!!L3&&unitLooks(L3),pose=act.pose??marchClimbPose(u,o);
+  const M3=ctx.__tape?.units,L3=!M3?.on||u.type==='hero'?null:S.beast?beastLook(u.type,o.mapKind==='monster'?1:0,u.row==='leader'?0:u.id%6):fl.air?null:marchLook(u,o),solid=!!L3&&unitLooks(L3),pose=act.pose??(u.wall?undefined:marchClimbPose(u,o));
   // (K: in the 2D view, his picture taken of his model (gfx/spritebake.js): his weapon, his stride and the way he faces its own; none
   // (not made yet, too small on the screen, not his): his sprite. With one his sprite is only his standing one, what is measured by it)
   const K=ctx.__tape?null:SpriteBake.marcher(u,o,G,pose,fl);if(K)G.sx=K.sx*k;
@@ -155,7 +155,7 @@ function drawMarcherAt(u,o,cam){
   // (in water, the world lab's way: under it from his feet up as deep as it is where he stands (WATER.cut figure px, eased between its bands: wadeCut; worldterrain.js
   //  drawnDepth: his tile's depth eased in from the drawn bank, none on the drawn bank); his body under it faint and wavering, the water's line about him
   //  a wavy ring of foam, a ripple spreading from him (the owner, 2026-11-16: "the water that wrap around unit looks too flat"))
-  const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
+  const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&!u.wall&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
   if(o===P&&u.type==='hero'&&ctx.__tape?.hero){
     const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col)),L=u.stance?easeLook(look):u.afoot?footLook(look):look;
     if(ctx.__tape.hero.march(u,L,G,act.dy,act.pose,cut,fl.up)){
@@ -171,7 +171,7 @@ function drawMarcherAt(u,o,cam){
   if(fl.air)MapFlight.shadow(x,y+fl.up,fl.air,s.width*k);
   if(K)wadeDraw(s,x,y,K.sx*k,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(K,0,0);K.draw();G.front(K,0,0)},K);
   else wadeDraw(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,()=>{G.back(s,bx,by);if(H&&H.back)ctx.drawImage(H.w,bx+H.x,by+H.y);ctx.drawImage(s,bx,by);if(H&&!H.back){ctx.drawImage(H.w,bx+H.x,by+H.y);drawGrip(s,bx,by,marchLook(u,o))}G.front(s,bx,by)});
-  if(!cut&&!S.fly&&!fl.air&&!deck&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)
+  if(!cut&&!S.fly&&!fl.air&&!deck&&!u.wall&&typeof grassOver==='function'){const ob=opaqueBox(s);grassOver(u.x,u.y,s.width*k/2,((ob[2]-ob[0]+1)/2+1)*k)}}// (on a bridge's deck: no water at his legs, no grass)
 // (a man seated or knelt (u.stance: data/rest.js REST.ease) in the 2D view: his picture s let down on its legs, the camps' people's
 // way (world/encampments.js CampFolk, ENCAMP.folk.sit), kept by his picture)
 const lowStance=u=>!!u.stance&&!marchWalks(u)&&/^(rest|crouch)/.test(u.stance),LOW_PICS=new WeakMap();
