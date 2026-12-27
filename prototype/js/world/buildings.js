@@ -129,7 +129,7 @@ class Buildings{
   // its walls breached on capture: a level lost
   breach(){
     const t=this.t;
-    t.wall=Math.max(0,wallOf(t)-1);if(t.work&&(t.work.k==='wall'||t.work.k==='lines'))t.work=null;t.layout.sync()}
+    t.wall=Math.max(0,wallOf(t)-1);if(!t.wall)delete t.scar;if(t.work&&(t.work.k==='wall'||t.work.k==='lines'))t.work=null;t.layout.sync()}
 
   /* projects. Building takes time: more people build faster (between 0.6 and 2 times the pace of a holding of its usual size) */
   speed(){

@@ -68,7 +68,7 @@ class RingWorks extends WallRules{
     this.pic={side:sc?sc.side:'S',gate:false,holes:0,at:[],gws:[],hurt:[],day:G.day,wear:new Map(),falls:[]};
     this.gates=p.gates.map(g=>this.gate(g)).concat(p.gaps.map(w=>this.bar(w)));
     // (with the garrison's own order, its inner wards a second ring (WardWalk.of): each ward's gate a gate, open till the curtain is broken)
-    this.wards=WALL_GARRISON.on&&WALL_GARRISON.ward.on?WardWalk.of(p):[];for(const W of this.wards)if(W.gate){const g=this.gate(W.gate);g.ward=W;g.open=true;W.g=g;this.gates.push(g)}
+    this.wards=RingWorks.wardsOf(p);for(const W of this.wards)if(W.gate){const g=this.gate(W.gate);g.ward=W;g.open=true;W.g=g;this.gates.push(g)}
     // (its lines within the curtain, outermost first (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): a concentric castle's main line,
     // then its keep's ward; any other's wards one line, as before)
     {const main=W=>W.I.main&&!W.I.ends.length,M=this.wards.filter(main);this.rows=M.length?[M,this.wards.filter(W=>!main(W))]:[this.wards]}
@@ -116,13 +116,14 @@ class RingWorks extends WallRules{
   half(x,y){const S=this.plan.S,k=this.n*this.cs,hx=Math.floor((x-this.c0*this.cs)/k),hy=Math.floor((y-this.r0*this.cs)/k);return hx<0||hy<0||hx>=S||hy>=S?-1:hy*S+hx}
   /* (a gate: its half tiles on the ring's line, its strength, and its face: the middle of its outer side (x, y), the way out (nx,
      ny), half its width along the wall. An open way: its tile's, barred) */
-  gate(g){const p=this.plan,S=p.S,ns=g.side==='N'||g.side==='S',len=ns?g.w:g.h,tiles=[],k=this.n*this.cs,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side];let mx=0,my=0;
-    for(let i=0;i<len;i++){const [x,y]=p.row(g,g.a+i,0);tiles.push(y*S+x);const m=this.mid(x,y);mx+=m.x/len;my+=m.y/len}
+  gate(g){const p=this.plan,S=p.S,tiles=RingWorks.gateTiles(p,g),len=tiles.length,k=this.n*this.cs,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side];let mx=0,my=0;
+    for(const i of tiles){const m=this.mid(i%S,(i-i%S)/S);mx+=m.x/len;my+=m.y/len}
     // (mach: its machicolations, the pitch over it worse (SIEGE_FIGHT.pitch.mach))
     const hp=SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1],D=p.def,pc=D.at(g.x,g.y),mach=!!(pc&&D.row(pc).mach);return{of:g,side:g.side,tiles,hp,hp0:hp,open:false,x:mx+nx*k/2,y:my+ny*k/2,nx,ny,half:len*k/2,mach}}
-  bar(w){const p=this.plan,S=p.S,[x,y]=p.spot(w),tiles=[],k=this.n*this.cs,m=this.mid(x+.5,y+.5),t=this.a.field(this.t),dx=m.x-t.x,dy=m.y-t.y,ns=Math.abs(dy)>=Math.abs(dx),nx=ns?0:Math.sign(dx)||1,ny=ns?Math.sign(dy)||1:0;
-    for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(x+i<S&&y+j<S&&p.full[(y+j)*S+x+i])tiles.push((y+j)*S+x+i);
+  bar(w){const p=this.plan,[x,y]=p.spot(w),tiles=RingWorks.barTiles(p,w),k=this.n*this.cs,m=this.mid(x+.5,y+.5),t=this.a.field(this.t),dx=m.x-t.x,dy=m.y-t.y,ns=Math.abs(dy)>=Math.abs(dx),nx=ns?0:Math.sign(dx)||1,ny=ns?Math.sign(dy)||1:0;
     const hp=Math.round((SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1])*RING_FIGHT.bar);return{bar:true,w,side:ns?(ny>0?'S':'N'):nx>0?'E':'W',tiles,hp,hp0:hp,open:false,x:m.x+nx*k,y:m.y+ny*k,nx,ny,half:k}}
+  static gateTiles(p,g){const n=g.side==='N'||g.side==='S'?g.w:g.h;return Array.from({length:n},(_,i)=>{const [x,y]=p.row(g,g.a+i,0);return y*p.S+x})}
+  static barTiles(p,w){const S=p.S,[x,y]=p.spot(w),o=[];for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]])if(x+i<S&&y+j<S&&p.full[(y+j)*S+x+i])o.push((y+j)*S+x+i);return o}
   /* laid on the cells: K, each half tile's part (1 a stretch's walk, 2 a tower's top, 3 a gate or a barred way, shut; 4 its line
      where no wall stands, water, rock or a building in it (world/mapplan.js lay): no way on the map, so none here; 0 none, or
      fallen); up, the cells raised; no, those of 4; g0, the ground's own levels under it. A walk L levels over the ground it
@@ -130,24 +131,27 @@ class RingWorks extends WallRules{
      its line and its outer half (world/mapplan.js MapPlan#widen fore: a deck two half tiles deep, its shooters at the parapet
      and a way past behind them; the owner's board, 2026-12-06: "Passing lane", "Defender positions"), a tower's top its whole
      tile of the map (block) */
-  lay(){const T=this.T,p=this.plan,S=p.S,N=T.C*T.R,K=this.K=new Uint8Array(S*S),U=this.up=new Uint8Array(N),Z=this.no=new Uint8Array(N);T.lift=T.lift||new Uint8Array(N);this.g0=T.lvl.slice();
-    for(let i=0;i<S*S;i++)if(p.ring[i]||p.fore[i])K[i]=1;else if(p.full[i])K[i]=4;
-    // (a tower of eight sides on the walk (gfx/defenceart.js DefenceArt.octas): its whole floor the walk's, at the height of the walk
-    // through it (on: the half tiles of its walk under it, by which its others are raised); oct: its half tiles)
-    const oc=this.oct=new Uint8Array(S*S),on=new Map();for(const o of p.octs||(p.octs=DefenceArt.octas(p))){const own=[];
-      for(let hy=Math.floor((o.y-o.a)/16);hy*16<o.y+o.a;hy++)for(let hx=Math.floor((o.x-o.a)/16);hx*16<o.x+o.a;hx++){const i=hy*S+hx;if(hx>=0&&hy>=0&&hx<S&&hy<S&&DefenceArt.inOcta(o,hx*16+8,hy*16+8)){oc[i]=1;own.push(i)}}
-      const w=own.filter(i=>K[i]===1);if(w.length)for(const i of own)if(!K[i]){K[i]=1;on.set(i,w)}}
-    // (a tower's top: but south of an east or west gate, where none is drawn: the walk's own height there (the owner's west gate
-    // at Ashford, 2026-12-07: its men stood a tower's height over a bare wall))
-    const top=q=>!Defences.gateEnd(p,q);for(const q of p.towers)if(K[q.y*S+q.x]&&top(q))K[q.y*S+q.x]=2;for(let i=0;i<S*S;i++)if(K[i]===1&&p.block[i]&&top(p.towers[p.block[i]-1]))K[i]=2;for(const g of this.gates)if(!g.open)for(const i of g.tiles)K[i]=3;
-    // (its inner wards' walls (WardWalk.of): each one's walk K 1, its drums' tops K 2; wd, each half tile's ward (1 on), 0 the curtain's)
-    const wd=this.wd=new Uint8Array(S*S);this.wards.forEach((W,n)=>{for(const i of W.walk){K[i]=1;wd[i]=n+1}for(const d of W.drums)for(const i of d){K[i]=2;wd[i]=n+1}});
+  lay(){const T=this.T,p=this.plan,S=p.S,N=T.C*T.R,{K,oct,on,wd}=RingWorks.parts(p,this.wards,this.gates.filter(g=>!g.open).flatMap(g=>g.tiles)),U=this.up=new Uint8Array(N),Z=this.no=new Uint8Array(N);T.lift=T.lift||new Uint8Array(N);this.g0=T.lvl.slice();Object.assign(this,{K,oct,wd});
     for(let i=0;i<S*S;i++){const k=K[i],hx=i%S,hy=(i-hx)/S;if(!k)continue;if(k===3){this.cells(hx,hy,c=>{T.built[c]=1});continue}if(k===4){this.cells(hx,hy,c=>{Z[c]=1});continue}
       let g=0;if(on.has(i))for(const j of on.get(i))this.cells(j%S,(j-j%S)/S,c=>{g=Math.max(g,this.g0[c])});else this.cells(hx,hy,c=>{g=Math.max(g,T.lvl[c])});this.cells(hx,hy,c=>{U[c]=1;T.built[c]=0;T.kind[c]=TKIND.open;T.road[c]=0;T.lvl[c]=g+this.L;T.lift[c]=k===2?this.towerAt(i).z:wd[i]?this.wards[wd[i]-1].z:this.z})}
     // (its moat (world/mapplan.js MapPlan#ditch): water waded slowly (a ford's: the field's deep water is no way at all, and a
     // breach behind it would be none), its fill (the strip it joins a river or lake by) the same, a ladder's foot in it only where there is no dry ground before the wall;
     // a dry ditch's earth (a hillfort's, TOWN_WALL.ditch) crossed as a marsh is, slow, its foot dry ground for a ladder)
     if(p.moat)for(const w of p.moat.water.concat(p.moat.fill)){const [x,y]=p.spot(w),k=p.moat.dry?TKIND.marsh:TKIND.ford;for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]])this.cells(x+a,y+b,c=>{if(!U[c]){T.kind[c]=k;T.built[c]=0;T.road[c]=0;if(T.wet)T.wet[c]=p.moat.dry?0:1}})}}
+  // (the plan's half of it, no fight needed (world/scars.js Scars.storm asks too): shut, the half tiles of its shut gates)
+  static parts(p,wards,shut){const S=p.S,K=new Uint8Array(S*S);
+    for(let i=0;i<S*S;i++)if(p.ring[i]||p.fore[i])K[i]=1;else if(p.full[i])K[i]=4;
+    // (a tower of eight sides on the walk (gfx/defenceart.js DefenceArt.octas): its whole floor the walk's, at the height of the walk
+    // through it (on: the half tiles of its walk under it, by which its others are raised); oct: its half tiles)
+    const oc=new Uint8Array(S*S),on=new Map();for(const o of p.octs||(p.octs=DefenceArt.octas(p))){const own=[];
+      for(let hy=Math.floor((o.y-o.a)/16);hy*16<o.y+o.a;hy++)for(let hx=Math.floor((o.x-o.a)/16);hx*16<o.x+o.a;hx++){const i=hy*S+hx;if(hx>=0&&hy>=0&&hx<S&&hy<S&&DefenceArt.inOcta(o,hx*16+8,hy*16+8)){oc[i]=1;own.push(i)}}
+      const w=own.filter(i=>K[i]===1);if(w.length)for(const i of own)if(!K[i]){K[i]=1;on.set(i,w)}}
+    // (a tower's top: but south of an east or west gate, where none is drawn: the walk's own height there (the owner's west gate
+    // at Ashford, 2026-12-07: its men stood a tower's height over a bare wall))
+    const top=q=>!Defences.gateEnd(p,q);for(const q of p.towers)if(K[q.y*S+q.x]&&top(q))K[q.y*S+q.x]=2;for(let i=0;i<S*S;i++)if(K[i]===1&&p.block[i]&&top(p.towers[p.block[i]-1]))K[i]=2;for(const i of shut)K[i]=3;
+    // (its inner wards' walls (WardWalk.of): each one's walk K 1, its drums' tops K 2; wd, each half tile's ward (1 on), 0 the curtain's)
+    const wd=new Uint8Array(S*S);wards.forEach((W,n)=>{for(const i of W.walk){K[i]=1;wd[i]=n+1}for(const d of W.drums)for(const i of d){K[i]=2;wd[i]=n+1}});
+    return{K,oct:oc,on,wd}}
   // (is half tile (hx, hy) in its moat's water or fill, or a moated one's in the world's water by it, a river's ford (all of it
   // water since 2026-12-10, TownWall.moats: Ashford's ladders went to its river before its moat))
   wet(hx,hy){const m=this.plan.moat,v=this.plan.tile(hx,hy);return!!m&&(!m.dry&&(m.water.includes(v)||m.fill.includes(v))||tiles[v]===T_WATER||tiles[v]===T_FORD)}
@@ -159,17 +163,26 @@ class RingWorks extends WallRules{
      side: what falls is noted and drawn by them, world/scars.js Scars), round the ring in turn, RING_FIGHT.section of them
      together at most, none across a tower or a gate. Each {w: its map tiles, tiles: its half tiles, hp, hp0, down, x, y: its
      middle, nx, ny: the way out, side}; secOf: each half tile's. A tower does not fall: top, its top for a shot's cover only) */
-  sections(){const p=this.plan,S=p.S,E=SIEGE_ENGINE,X=RING_FIGHT,h=E.hp[Math.min(3,this.w)]||E.hp[1],by=new Map(),R=p.rim,mx=(R.x0+R.x1+1)/2,my=(R.y0+R.y1+1)/2,D=[[1,0],[0,1],[-1,0],[0,-1]];
-    this.secs=[];this.secOf=new Int16Array(S*S).fill(-1);this.top={tower:false,down:false};
+  sections(){const S=this.plan.S,E=SIEGE_ENGINE,h=E.hp[Math.min(3,this.w)]||E.hp[1],D=[[1,0],[0,1],[-1,0],[0,-1]];
+    this.secOf=new Int16Array(S*S).fill(-1);this.top={tower:false,down:false};
+    this.secs=RingWorks.stretches(this.plan,this).map(({w,tiles,q,side,ward},n)=>{let x=0,y=0;for(const i of tiles){const m=this.mid(i%S,(i-i%S)/S);x+=m.x/tiles.length;y+=m.y/tiles.length;this.secOf[i]=n}
+      return{w,tiles,hp:h,hp0:h,tower:false,down:false,x,y,nx:D[q][0],ny:D[q][1],side,ward}})}
+  // (the same stretches off plan p and its parts (parts), no fight needed: {w, tiles, q (0 east, 1 south, 2 west, 3 north: the way out), side, ward})
+  static stretches(p,{K,wd,wards}){const S=p.S,X=RING_FIGHT,R=p.rim,mx=(R.x0+R.x1+1)/2,my=(R.y0+R.y1+1)/2,D=[[1,0],[0,1],[-1,0],[0,-1]],out=[];
     // (the curtain's, then each inner ward's (ward: its WardWalk; its way out away from the ward's court, off its own wall))
-    for(const [n,W] of [[0,null],...this.wards.map((W,j)=>[j+1,W])]){const by=new Map(),I=W&&W.I,cx=I?(I.B.x0+I.B.x1+1)/2:mx,cy=I?(I.B.y0+I.B.y1+1)/2:my;
+    for(const [n,W] of [[0,null],...wards.map((W,j)=>[j+1,W])]){const by=new Map(),I=W&&W.I,cx=I?(I.B.x0+I.B.x1+1)/2:mx,cy=I?(I.B.y0+I.B.y1+1)/2:my;
       const outOf=I?(a,b)=>a>=0&&b>=0&&a<S&&b<S&&!I.inside(a,b)&&!I.full[b*S+a]&&!I.fore[b*S+a]:(a,b)=>!p.inside(a,b)&&!p.was(a,b);
-      for(let i=0;i<S*S;i++)if(this.K[i]===1&&this.wd[i]===n){const hx=i%S,w=p.tile(hx,(i-hx)/S);if(!by.has(w))by.set(w,[]);by.get(w).push(i)}
+      for(let i=0;i<S*S;i++)if(K[i]===1&&wd[i]===n){const hx=i%S,w=p.tile(hx,(i-hx)/S);if(!by.has(w))by.set(w,[]);by.get(w).push(i)}
       const ang=w=>{const [x,y]=p.spot(w);return Math.atan2(y+1-cy,x+1-cx)},near=(a,b)=>Math.abs(a%MW-b%MW)<=1&&Math.abs(Math.floor(a/MW)-Math.floor(b/MW))<=1,ws=[...by.keys()].sort((a,b)=>ang(a)-ang(b));
-      const add=w=>{const tiles=w.flatMap(q=>by.get(q)),n=[0,0,0,0];let x=0,y=0;
-        for(const i of tiles){const hx=i%S,hy=(i-hx)/S,m=this.mid(hx,hy);x+=m.x/tiles.length;y+=m.y/tiles.length;for(let q=0;q<4;q++){const [a,b]=this.past(hx,hy,q);if(outOf(a,b))n[q]++}}
-        const q=n.indexOf(Math.max(...n)),s={w,tiles,hp:h,hp0:h,tower:false,down:false,x,y,nx:D[q][0],ny:D[q][1],side:'ESWN'[q],ward:W};for(const i of tiles)this.secOf[i]=this.secs.length;this.secs.push(s)};
-      let run=[];for(const w of ws){if(run.length&&(run.length>=X.section||!near(run[run.length-1],w))){add(run);run=[]}run.push(w)}if(run.length)add(run)}}
+      const add=w=>{const tiles=w.flatMap(q=>by.get(q)),n=[0,0,0,0];
+        for(const i of tiles){const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++)if(outOf(hx+D[q][0],hy+D[q][1]))n[q]++}
+        const q=n.indexOf(Math.max(...n));out.push({w,tiles,q,side:'ESWN'[q],ward:W})};
+      let run=[];for(const w of ws){if(run.length&&(run.length>=X.section||!near(run[run.length-1],w))){add(run);run=[]}run.push(w)}if(run.length)add(run)}
+    return out}
+  static wardsOf(p){return WALL_GARRISON.on&&WALL_GARRISON.ward.on?WardWalk.of(p):[]}
+  // (its curtain's stretches as a fight begins with every gate shut)
+  static curtain(p){const wards=RingWorks.wardsOf(p),shut=[...p.gates.flatMap(g=>RingWorks.gateTiles(p,g)),...p.gaps.flatMap(w=>RingWorks.barTiles(p,w))];
+    return RingWorks.stretches(p,{...RingWorks.parts(p,wards,shut),wards}).filter(s=>!s.ward)}
   // (a half tile's side q (0 east, 1 south, 2 west, 3 north): the half tile past it; its middle cell's edge there, a way up or down)
   past(hx,hy,q){return[hx+[1,0,-1,0][q],hy+[0,1,0,-1][q]]}
   edge(hx,hy,q,j=this.n>>1){const n=this.n,c=this.c0+hx*n+(q===0?n-1:q===2?0:j),r=this.r0+hy*n+(q===1?n-1:q===3?0:j);return(r*this.T.C+c)*4+q}
