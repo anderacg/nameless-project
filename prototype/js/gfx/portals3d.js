@@ -26,6 +26,12 @@ class Portal3D{
       add(x,y,dx/n,1/n,d.z);
       if(!diag&&d.to==='walk')used.add(d.side)
     }
+    // The way in from the court at the foot of a gate's tower (world/wallstairs.js).
+    if(L.tile&&!L.of&&!c.doors.some(d=>d.to==='ground'))for(const d of WallStairs.of(L).doors){
+      if(d.q!==c.q)continue;
+      const [dx,dy]=WALL_DIRS[d.side];
+      add(T/2+dx*r,T/2+dy*r,dx,dy,0)
+    }
     // Rear faces and round towers have no visible door in the north-facing sprite.
     if(c.wall.lv&&(!b.inset||c.hut)){
       const n=T/TILE,way=(x,y)=>ring(x,y)&&!gate(x,y)&&!L.zone?.[y*L.S+x];

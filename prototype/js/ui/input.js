@@ -169,7 +169,8 @@ function worldGo(wx,wy){
   if(MapCam.afar)return FarView.tap(wx,wy);// (the map from afar: a holding's mark or land you have seen, gfx/farview.js)
   // (seamless: a foe clicked or tapped is attacked at once; held, its ring: Attack, Talk, Follow, Look: ring.js ringOpen)
   {const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&wuiKind(o)==='foe'&&!o.fight){Talk.clear();return worldApproach(o)}}
-  if(!partyRing(pickAt(wx,wy),wx,wy))worldMove(wx,wy);
+  const o=pickAt(wx,wy);if(!o&&WallWalk.tap(wx,wy))return;// (on a wall's walk or its stairs: up onto it, world/wallwalk.js)
+  if(!partyRing(o,wx,wy))worldMove(wx,wy);
 }
 // travel to a point, or meet what is there (Follow ends: world.js followStop)
 // (a new trip: by road, if that mode is on, asks again whether a road is near: world.js byRoadTo)
