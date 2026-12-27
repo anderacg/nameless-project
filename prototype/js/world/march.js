@@ -147,8 +147,9 @@ const marchCart=(o,at=o)=>{const d=o.dir<0?-1:1;return MARCH_CART.map(([x,r])=>(
 // On reversal, swap the order of march first. A countermarch restores it once the column halts.
 // Avoid water deeper than the guide’s route. Hold the previous limit until the tail clears the crossing.
 // Give up unreachable slots after a stall. A new order resets the progress check.
-// nose: px a mount keeps off walls past its rider's own room; long: px its nose and its rump are along it (marchClear, marchFits)
-const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,nose:2,long:[7,-6],formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
+// nose: px a mount keeps off walls past its rider's own room; long: px its nose and its rump are along it, broad: either side (marchClear, marchFits)
+// wheel: seconds a mount takes to turn back where it must rear to do it; up: the share of them it goes up in, and comes down (marchWheel)
+const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,nose:2,long:[7,-6],broad:1.2,wheel:.7,up:.28,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
   about:{on:true,cos:-.7,leg:200,halt:.6,pass:6,side:1.2,look:16,slow:.7,most:20,loop:{on:true,gap:10,end:0,pace:.8,ease:1,margin:2}}};
 // Trace a ring around occupied positions. Merge nearby groups and smooth small changes across ticks.
 const MARCH_RING={on:true,draw:false,meet:true,pad:2,merge:10,cell:3,grow:14,shrink:4,threshold:1,tol:.4,jump:12,eps:.004,most:30000};
@@ -243,10 +244,29 @@ const marchBody=u=>marchBodyOf(u.type)*WORLD_BATTLE.sprite/WORLD_BATTLE.scale;
 // owner, 2026-12-27, "Make sure all units not clipping with walls etc."; your hero's too while he rides); in the 3D view, where the walls stand so)
 const marchRides=type=>footView()===3&&(type==='hero'?!!mountDef():!!ST[type]?.mounted);
 const marchClear=u=>u.type==='hero'&&marchRides('hero')?JOSTLE.mount*WORLD_BATTLE.sprite/WORLD_BATTLE.scale/2+MARCH_MOVE.nose:marchBody(u)/2+(marchRides(u.type)?MARCH_MOVE.nose:0);
-// (a mount turned so, its nose and its rump (MARCH_MOVE.long px along it) not in what stands: in a gate's passage, narrower than it is
-// long, it keeps the way it has till it is through; one that turns back turns all the same, never walking backwards)
-const marchFits=(u,a,nav)=>MARCH_MOVE.long.every(l=>{const p={x:u.x+Math.cos(a)*l,y:u.y+Math.sin(a)*l};return !nav.contains(p)||nav.open(p)});
-const marchSwing=(u,to,dt,nav)=>{const a=marchTurn(u.dir,to,dt);return u.dir==null||!marchRides(u.type)||Math.cos(to-u.dir)<-.2||marchFits(u,a,nav)||!marchFits(u,u.dir,nav)?a:u.dir};
+// (a mount turned so, its nose and its rump (MARCH_MOVE.long px along it, broad px either side) not in what stands)
+const marchFits=(u,a,nav)=>{const c=Math.cos(a),s=Math.sin(a),w=MARCH_MOVE.broad;return MARCH_MOVE.long.every(l=>[w,-w].every(d=>{const p={x:u.x+c*l-s*d,y:u.y+s*l+c*d};return !nav.contains(p)||nav.open(p)}))};
+// (the way nearest to a that it may stand: in a gate's passage, narrower than it is long, along it; on the side it faces (at), if given;
+// null for none. A man on foot, any)
+const marchStand=(u,a,nav,at=null)=>{if(!marchRides(u.type)||marchFits(u,a,nav))return a;
+  for(let q=.15;q<1.8;q+=.15)for(const w of [a+q,a-q])if((at==null||Math.cos(w-at)>=0)&&marchFits(u,w,nav))return w;return null};
+/* a mount comes round so, its nose and its rump kept out of what stands (the owner, 2026-12-27, "Fix the horses still grazing the gate
+   pillars"): in a passage it stands along it, whichever way it steers. One that turns back (never walking backwards) goes round by the
+   side that is open; neither is, and it stops, rears and wheels on its hind legs, as a trained horse does (MARCH_WHEELS: a marcher's wheel, no copy of him has it) */
+const MARCH_WHEELS=new WeakMap();
+const marchSwing=(u,to,dt,nav)=>{const at=u.dir;if(at==null||!marchRides(u.type))return marchTurn(at,to,dt);
+  const back=Math.cos(to-at)<-.2,way=marchStand(u,to,nav,back?null:at);if(way==null)return marchFits(u,at,nav)?at:marchTurn(at,to,dt);
+  if(back&&Math.cos(way-at)<-.2){const by=Math.atan2(Math.sin(way-at),Math.cos(way-at)),far=by-Math.sign(by||1)*Math.PI*2,open=b=>[.2,.35,.5,.65,.8].every(q=>marchFits(u,at+b*q,nav));
+    if(!open(by)){const o=open(far);MARCH_WHEELS.set(u,{from:at,by:o?far:by,up:!o,t:0,mid:o?0:marchMid(u,at,nav)});return at}}
+  const a=marchTurn(at,way,dt);return marchFits(u,a,nav)||!marchFits(u,at,nav)?a:at};
+// (one halted, or set down there and not turned yet, comes round to stand along the passage)
+const marchSettle=(u,o,dt,nav)=>{if(!marchRides(u.type))return;const a=u.dir??marchFacing(o);if(marchFits(u,a,nav))return;if(u.dir==null)u.dir=marchStand(u,a,nav)??a;else u.hd=u.dir=marchSwing(u,a,dt,nav)};
+// (how far off its left the passage's middle is, as it faces a: it rears there)
+function marchMid(u,a,nav){const x=-Math.sin(a),y=Math.cos(a),room=s=>{let d=0;while(d<8&&nav.open({x:u.x+x*s*d,y:u.y+y*s*d}))d+=.5;return d};return (room(1)-room(-1))/2}
+// (its wheel, dt on: up, round, down again; then it goes the way it faces. marchRise: how far up it is, 0 to 1)
+const marchRise=w=>{if(!w||!w.up)return 0;const q=w.t/MARCH_MOVE.wheel,s=Math.max(0,Math.min(1,q/MARCH_MOVE.up,(1-q)/MARCH_MOVE.up));return s*s*(3-2*s)};
+const marchWheel=(u,dt)=>{const w=MARCH_WHEELS.get(u),up=w.up?MARCH_MOVE.up:0;w.t+=dt;const s=Math.max(0,Math.min(1,(w.t/MARCH_MOVE.wheel-up)/(1-2*up)));u.dir=w.from+w.by*s*s*(3-2*s);
+  if(w.t>=MARCH_MOVE.wheel){u.hd=u.dir;MARCH_WHEELS.delete(u)}};
 const marchRoomK=row=>{const F=FORMS[mapForm(row.form)]||FORMS.line;return Math.max(1,marchBodyOf(row.type)/Math.min(F.gx,F.gy))};
 const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.st!=='ruined'&&l.k!=='field'&&l.k!=='pasture'&&l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0).map(l=>{
   const b=opaqueBox(lotSprite(t,l)),h=Math.min(12,l.n*TILE*.3);return{x:l.x*TILE+b[0],y:l.y*TILE+Math.max(b[1],b[3]-h),w:b[2]-b[0]+1,h};
@@ -1335,6 +1355,13 @@ class MarchArmy{
     const { nav, dt, column, moved, useCentre, gap } = frame;
     for (const unit of this.units) {
       unit.squeeze = false;
+      if (MARCH_WHEELS.has(unit)) {
+        marchWheel(unit, dt);
+        unit.vel = 0;
+        unit.rest = false;
+        continue;
+      }
+      if (unit.rest || unit.dir == null) marchSettle(unit, this.owner, dt, nav);
       if (unit.gateAt) {
         if (this.time < unit.gateAt) {
           unit.rest = true;
@@ -1727,7 +1754,7 @@ class MarchArmy{
   formEnd(T,d,moved){if(this.loop||moved>.001){for(const u of this.units)u.fb=null;return}let short=0,left=0;const o=this.owner,C=MARCH_MOVE.menCentre,gx=C?this.gx:o.x,gy=C?this.gy:o.y,r=marchOuter(o);
     for(const u of this.units){if(u.dead||!u.goal||u.gave)continue;if(u.rest){u.fb=null;continue}short++;const gd=Math.hypot(u.x-u.goal.x,u.y-u.goal.y);
       if(Math.hypot(u.x-gx,u.y-gy)>r){u.fb=null;left++;continue}// (left behind: he follows on)
-      if(u.fb==null||gd<u.fb-MARCH_MOVE.formGain){u.fb=gd;u.fbt=0;left++}else if((u.fbt+=d)>=MARCH_MOVE.formTry){if(this.trade(u)){left++;continue}u.gave=true;u.rest=true;u.vel=0;u.plan=null;u.flow=null;u.rescue=false;u.tight=false;u.hd=u.dir=this.face}else left++}
+      if(u.fb==null||gd<u.fb-MARCH_MOVE.formGain){u.fb=gd;u.fbt=0;left++}else if((u.fbt+=d)>=MARCH_MOVE.formTry){if(this.trade(u)){left++;continue}u.gave=true;u.rest=true;u.vel=0;u.plan=null;u.flow=null;u.rescue=false;u.tight=false;u.hd=u.dir=marchStand(u,this.face,this.ground)??this.face}else left++}
     if(short&&!left&&!T.done){T.done=true;this.forming=null}}
   // (two of a group in each other's way, each short of his place: they trade places when that is less to walk, rather than give them up)
   trade(u){const far=(a,b)=>Math.hypot(a.x-b.goal.x,a.y-b.goal.y);let v=null,best=MARCH_MOVE.formGain;

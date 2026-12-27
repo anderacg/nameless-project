@@ -10,7 +10,7 @@ Status: **designed, not built** (2026-12-07; the owner: "Now recheck and redesig
 - The **curtain** is a holding's outer wall.
 - A **ward** is a walled yard. A castle has an outer ward and an inner ward.
 - The **keep** is the lord's great tower, the last place to fall. A city's is its citadel, a fort's its hall.
-- A **gatehouse** is the main gate between two towers. A **postern** is a small back door for men on foot.
+- A **gatehouse** is the main gate between two towers. A **postern** is a small back door, high enough for a rider (2026-12-27, `DEFENCES.rider`).
 - The **court** is a ward's open middle.
 - A **slot** is a place in the plan where one building stands.
 - The **front** is the side the main gate is on.

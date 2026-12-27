@@ -40,7 +40,18 @@ Kit.suite(({ok,info})=>{
    W3.on=false;ok(t.marchClear({type:h})===t.marchBody({type:h})/2,'in the 2D view as before');W3.on=true;
    const nav={contains:()=>true,open:p=>Math.abs(p.x)<4},u={type:h,x:0,y:0,dir:Math.PI/2},m={...u,type:f},turn=(o,to)=>{for(let i=0;i<60;i++)o.dir=t.marchSwing(o,to,.05,nav);return o.dir};
    const a=turn({...u},0),b=turn({...m},0),c=turn({...u},-Math.PI/2),d=v=>Math.abs(Math.atan2(Math.sin(v),Math.cos(v)));
-   ok(Math.abs(Math.cos(a)*t.MARCH_MOVE.long[0])<4.01&&d(b)<.05,'in a passage 8 px wide a mount doesn\'t swing across it, a man on foot does');ok(d(c+Math.PI/2)<.05,'one told to turn back does')}
+   ok(Math.abs(Math.cos(a)*t.MARCH_MOVE.long[0])<4.01&&d(b)<.05,'in a passage 8 px wide a mount doesn\'t swing across it, a man on foot does');ok(c===Math.PI/2,'it is told to turn back: it stops for it')}
+  // ---- a mount turning back in a gate rears and wheels, in the middle of it; in the open it just turns
+  {const h=Object.keys(t.ST).find(k=>t.ST[k].mounted),W=t.MARCH_WHEELS,K=t.MARCH_MOVE,nav={contains:()=>true,open:p=>Math.abs(p.x)<4},wide={contains:()=>true,open:()=>true},one=p=>p.x>-6.5,D=.02,back=(u,to,n)=>{let low=0,up=0,i=0;for(;i<200;i++){const w=W.get(u);if(w){if(!t.marchFits(u,u.dir,n)){if(w.up&&t.marchRise(w)<.99)low++;up=Math.max(up,t.marchRise(w))}t.marchWheel(u,D)}else{if(i&&Math.cos(u.dir-to)>.99)break;u.dir=t.marchSwing(u,to,D,n)}}return{low,up,s:i*D}};
+   const u={type:h,x:1.5,y:0,dir:Math.PI/2},o={...u,x:0};t.marchSwing(u,-Math.PI/2,D,nav);const w=W.get(u);ok(w&&w.up&&Math.abs(Math.abs(w.mid)-1.5)<=.5&&!W.has({...u}),'it wheels in the middle of the passage, '+(w&&w.mid)+' px off its place; a copy of it does not');
+   const r=back(o,-Math.PI/2,nav);ok(!r.low&&r.up>.99&&Math.cos(o.dir+Math.PI/2)>.99&&!W.has(o)&&r.s<K.wheel+.2,'it is up on its hind legs all the while it stands across, and round in '+r.s.toFixed(2)+' s');
+   const q={...o,dir:Math.PI/2},f=back(q,-Math.PI/2,wide);ok(!f.up&&Math.cos(q.dir+Math.PI/2)>.99,'in the open it turns as before');
+   const z={type:h,x:0,y:0,dir:Math.PI/2+.3},side={contains:()=>true,open:one};t.marchSwing(z,-Math.PI/2+.1,D,side);const y=W.get(z);ok(y&&!y.up&&y.by<0,'by a wall its nose would meet it goes round by the open side, not up');
+   const c={type:h,x:-1,y:0,dir:.9},m={...c,dir:null},e={x:0,y:0,dir:1};for(let i=0;i<60;i++)t.marchSettle(c,e,.05,nav);t.marchSettle(m,e,.05,nav);ok(t.marchFits(c,c.dir,nav)&&t.marchFits(m,m.dir??0,nav),'one halted or set down there stands along it')}
+  // ---- every gate clears a rider: its opening, and its portcullis drawn up in it
+  {const D=t.DEFENCES,low=[],G=D.gate,ST=Object.values(t.PX.DEFENCE.styles||{}),sets=[[D.base.wall,D.base.gate],[D.base.wall,D.base.road],[D.base.wall,D.base.postern],...Object.values(D.kits).flatMap(k=>[k.gate,k.road,k.postern].map(g=>[[k.wall],[g]]))];
+   for(const [ws,gs] of sets)gs.forEach((g,i)=>{if(!G[g].arch)return;for(const s of [null,...ST]){const w={...D.wall[ws[i]],...(s?.wall?.[ws[i]]||{})},r={...G[g],...(s?.gate?.[g]||{})},h=Math.min(w.z+r.rise-3,r.arch[1]);if(h<D.rider)low.push(ws[i]+'/'+g+' '+h)}});
+   ok(!low.length,'every gate of every wall clears '+D.rider+' px, a rider'+(low.length?': '+low.slice(0,4):''))}
   // ---- two of a group in each other's way trade places; one in his place never does
   {const A=t.MarchArmy.prototype,u=(x,g,i)=>({x,y:0,goal:{x:g,y:0},index:i,row:0,type:'hum_knight'}),a=u(15,0,0),b=u(8,12,1),c=u(40,40,2),M={units:[a,b,c]};
    ok(A.trade.call(M,a)&&a.index===1&&b.index===0&&a.goal.x===12&&b.goal.x===0&&c.index===2,'two short of their places in each other\'s way trade them');ok(!A.trade.call(M,a),'and once only')}
