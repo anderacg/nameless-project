@@ -912,7 +912,7 @@ function fightEnts(T){const w=B.world,E=battleEnts(),up=(x,y,on)=>(fieldLift(x,y
   // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
   //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
   for(const c of corpseEnts(camView())){const up_=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);if(f===2&&ctx.__tape?.units?.falls(c.corpse,c.q,World3D.now.footX,World3D.now.up,World3D.now.footZ))return;drawBody(ctx,c.corpse,c.q,c.k,f)},wx=w.world(c).x,u=up(c.x,c.y,on);
-    L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up_}).y,wx,up:u,lay:0,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,wx,up:u,lay:1,nf:true,f:at(2)})}
+    L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up_}).y,wx,up:u,lay:0,low:!on,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,wx,up:u,lay:1,low:!on,nf:true,f:at(2)})}
   return L.sort(byLay)}
 // (a canvas the field's size, only the part in view: the same pixels as drawing it whole)
 function drawInView(img){const v=camView(),vx=v.x,vy=v.y,W=img.width,H=img.height,x0=clamp(Math.floor(vx)-2,0,W),y0=clamp(Math.floor(vy)-2,0,H),x1=clamp(Math.ceil(vx+v.w)+2,0,W),y1=clamp(Math.ceil(vy+v.h)+2,0,H);

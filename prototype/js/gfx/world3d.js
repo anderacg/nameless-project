@@ -294,9 +294,13 @@ const World3D={
     for(;i<Q.length;i++){const p=Q[i];p.x=(p.x/k-F.fx)*s;p.y=(p.y/k-F.fy)*s;p.S=Math.round(Math.max(N.min,Math.min(N.max,p.S*r*s/k))/r)}},
   // (its men drawn whatever your sight of the map (own); yours (mine) and the foes you see (foe) shown where trees or land hide
   //  them, each in its tint (Sheet3D xray); the fallen and what stands on the field not)
+  // (where man e of the fight is drawn: on the ground, off the piers and walls he is pressed to (footgrid.js room: r px round a man, a mount), the
+  //  fallen (low: not on a wall) where they fell so)
+  ROOM:{foot:1.2,mount:2},
+  room(e,man){const o=e.id;if(e.low)return FootGrid.room(e.wx,e.y,this.ROOM.foot);return !man||o.lifted||(o.z||0)>1||B?.works?.high?.(o.x,o.y)?{x:e.wx,y:e.y}:FootGrid.room(e.wx,e.y,this.ROOM[o.s?.mounted||o.s?.beast?'mount':'foot'])},
   fight(ents,cam){const w=B.world,G=this.tape.units.flags;warBanners3D(G,(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,worldEffectScale()/w.scale]});
     const k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
-    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse;ents.push({x:e.wx,y:e.y,lift:e.up,own:true,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
+    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,lift:e.up,own:true,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };
 // (booted with the page: the library loading while the world is made; the game's page once its files have run, core/boot.js)
 if(WORLD3D.on)(self.GAME_READY||new Promise(r=>addEventListener('load',r))).then(()=>World3D.boot());

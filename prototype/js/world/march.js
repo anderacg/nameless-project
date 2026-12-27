@@ -147,7 +147,8 @@ const marchCart=(o,at=o)=>{const d=o.dir<0?-1:1;return MARCH_CART.map(([x,r])=>(
 // On reversal, swap the order of march first. A countermarch restores it once the column halts.
 // Avoid water deeper than the guide’s route. Hold the previous limit until the tail clears the crossing.
 // Give up unreachable slots after a stall. A new order resets the progress check.
-const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
+// nose: px a mount keeps off walls past its rider's own room; long: px its nose and its rump are along it (marchClear, marchFits)
+const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,nose:2,long:[7,-6],formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
   about:{on:true,cos:-.7,leg:200,halt:.6,pass:6,side:1.2,look:16,slow:.7,most:20,loop:{on:true,gap:10,end:0,pace:.8,ease:1,margin:2}}};
 // Trace a ring around occupied positions. Merge nearby groups and smooth small changes across ticks.
 const MARCH_RING={on:true,draw:false,meet:true,pad:2,merge:10,cell:3,grow:14,shrink:4,threshold:1,tol:.4,jump:12,eps:.004,most:30000};
@@ -238,6 +239,14 @@ const marchKind=type=>{let k=MARCH_KINDS.get(type);if(!k){const s=ST[type]||ST.m
 const marchTurn=(a,to,dt)=>a==null?to:a+Math.atan2(Math.sin(to-a),Math.cos(to-a))*(1-Math.exp(-dt/MARCH_MOVE.face));
 const marchBodyOf=type=>{const s=ST[type]||{};return s.big?18:s.mounted?JOSTLE.mount:JOSTLE.foot};
 const marchBody=u=>marchBodyOf(u.type)*WORLD_BATTLE.sprite/WORLD_BATTLE.scale;
+// (half the ground he keeps off walls: his body's, and MARCH_MOVE.nose more on a mount, whose head is that far out before its rider: the
+// owner, 2026-12-27, "Make sure all units not clipping with walls etc."; your hero's too while he rides); in the 3D view, where the walls stand so)
+const marchRides=type=>footView()===3&&(type==='hero'?!!mountDef():!!ST[type]?.mounted);
+const marchClear=u=>u.type==='hero'&&marchRides('hero')?JOSTLE.mount*WORLD_BATTLE.sprite/WORLD_BATTLE.scale/2+MARCH_MOVE.nose:marchBody(u)/2+(marchRides(u.type)?MARCH_MOVE.nose:0);
+// (a mount turned so, its nose and its rump (MARCH_MOVE.long px along it) not in what stands: in a gate's passage, narrower than it is
+// long, it keeps the way it has till it is through; one that turns back turns all the same, never walking backwards)
+const marchFits=(u,a,nav)=>MARCH_MOVE.long.every(l=>{const p={x:u.x+Math.cos(a)*l,y:u.y+Math.sin(a)*l};return !nav.contains(p)||nav.open(p)});
+const marchSwing=(u,to,dt,nav)=>{const a=marchTurn(u.dir,to,dt);return u.dir==null||!marchRides(u.type)||Math.cos(to-u.dir)<-.2||marchFits(u,a,nav)||!marchFits(u,u.dir,nav)?a:u.dir};
 const marchRoomK=row=>{const F=FORMS[mapForm(row.form)]||FORMS.line;return Math.max(1,marchBodyOf(row.type)/Math.min(F.gx,F.gy))};
 const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.st!=='ruined'&&l.k!=='field'&&l.k!=='pasture'&&l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0).map(l=>{
   const b=opaqueBox(lotSprite(t,l)),h=Math.min(12,l.n*TILE*.3);return{x:l.x*TILE+b[0],y:l.y*TILE+Math.max(b[1],b[3]-h),w:b[2]-b[0]+1,h};
@@ -267,7 +276,8 @@ const marchFootprints=(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>l.s
 // rock: a boulder's room its width's k (most px at most), back of it behind its picture's foot on the 2D map; log: its end
 // discs end px in from its ends; out: px past its chunk's edge a disc may lie and be found; ways: the ways out tried for a place
 // in one (trunkOff)
-const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,way:16,pen:1.5,cuts:[2.5,5,7.5],strip:2,near:96,
+// lane: a gate's way kept open between its piers: side px in from its tile's sides, out px past it (wallstairs.js gateLanes)
+const MARCH_FOOT={foot:1.5,low:2,head:8,gate:/gate/i,gap:2.5,way:16,pen:1.5,cuts:[2.5,5,7.5],strip:2,lane:{side:4,out:16},near:96,
   trunk:{on:true,march:true,r:1.5,skin:.02,far:12,held:.5,turn:3,slip:.75,most:4,calm:2,pass:4.5,stand:.3,
     rock:{k:.4,most:4.5,back:.4},log:{end:1},out:8,ways:8},
   // free: what is drawn standing and blocks nothing, on purpose, each with why (Footings; tests/obstacles.js: a standing kind has
@@ -423,6 +433,8 @@ const siteFooting=s=>siteOf(s).footing();
 const Footings={kinds:[],
   add(k){if(this.kinds.some(o=>o.name===k.name))throw new Error('Two footing kinds called '+k.name);this.kinds.push(k);return k},
   in(x0,y0,x1,y1){return this.kinds.flatMap(k=>k.boxes(x0,y0,x1,y1))},
+  // (the lanes a kind keeps open between its footings, a gate's: no slit of them shut, MarchGround shutSlits)
+  lanes(x0,y0,x1,y1){return this.kinds.flatMap(k=>k.lanes?k.lanes(x0,y0,x1,y1):[])},
   sig(x0,y0,x1,y1){const out=[footView()];for(const k of this.kinds)k.sig(x0,y0,x1,y1,out);return out}};
 // (the lots standing: not a ruin (MARCH_FOOT.free); a farm's and a pasture's steading as any building's: the owner, 2026-12-25, their
 // barns were walked through)
@@ -535,9 +547,9 @@ class MarchGround{
     }
     if(!fly&&MARCH_MOVE.slit)this.shutSlits(Math.floor(MARCH_MOVE.slit/cs));
   }
-  // Close narrow gaps between solid footings before pathfinding.
-  shutSlits(n){const g=this.grid,f=this.foot,run=(at,len)=>{for(let k=0,s=-1;k<=len;k++){const i=k<len?at(k):-1,open=i>=0&&g.cost[i]>0;
-      if(open){if(s<0)s=k;continue}if(s>0&&i>=0&&k-s<=n&&(f[i]||f[at(s-1)]))for(let j=s;j<k;j++){g.cost[at(j)]=0;f[at(j)]=1}s=-1}};
+  // Close narrow gaps between solid footings before pathfinding (a gate's lane kept: Footings.lanes).
+  shutSlits(n){const g=this.grid,f=this.foot,K=PATHS.footing?Footings.lanes(this.x,this.y,this.x1,this.y1):[],lane=K.length?layFootings(K,this.x,this.y,g.C,g.R,g.cs,new Uint8Array(f.length)):null,run=(at,len)=>{for(let k=0,s=-1;k<=len;k++){const i=k<len?at(k):-1,open=i>=0&&g.cost[i]>0;
+      if(open){if(s<0)s=k;continue}if(s>0&&i>=0&&k-s<=n&&(f[i]||f[at(s-1)])&&!(lane&&lane[at(s)]))for(let j=s;j<k;j++){g.cost[at(j)]=0;f[at(j)]=1}s=-1}};
     for(let r=0;r<g.R;r++)run(c=>r*g.C+c,g.C);for(let c=0;c<g.C;c++)run(r=>r*g.C+c,g.R)}
   // (still true to the land: no world version since (terrain, a crossing shut, a holding's walls: router.js WAYV) and its buildings and
   // sites as they were (marchBlocksSig))
@@ -554,9 +566,9 @@ class MarchGround{
   dip(a,b){if(this.cap>=255||!this.contains(a)||!this.contains(b))return false;const g=this.grid;return g.cost[routeIx(g,b.x-this.x,b.y-this.y)]>this.cap&&!(g.cost[routeIx(g,a.x-this.x,a.y-this.y)]>this.cap)}
   // (a place of his: ground he stands on, its water no deeper than his army's way goes: MARCH_MOVE.wet)
   place(p){return this.stand(p)&&(this.fly||this.wet>=4||waterBand(Math.floor(p.y/TILE)*MW+Math.floor(p.x/TILE))<=this.wet)}
-  // (PATHS.clear: a man's (one with a type) half his body (marchBody), the room he keeps off walls; else, or one squeezing out of a
+  // (PATHS.clear: a man's (one with a type) half his body (marchClear), the room he keeps off walls; else, or one squeezing out of a
   // pocket (tight: MarchArmy step), none)
-  body(p){return PATHS.clear&&p.type&&!p.tight?marchBody(p)/2:0}
+  body(p){return PATHS.clear&&p.type&&!p.tight?marchClear(p):0}
   // (PATHS.clear: his room kept to the line's end (route.js lineRoom): no step, way or goal brings him nearer a wall than it, or than he is)
   clear(a,b,cap=255){if(!this.contains(a)||!this.contains(b))return false;const g=this.grid,ax=a.x-this.x,ay=a.y-this.y,bx=b.x-this.x,by=b.y-this.y,r=this.body(a);return lineClear(g,ax,ay,bx,by,cap)&&(!r||lineRoom(g,ax,ay,bx,by,r,false))}
   // (may man u walk straight to his goal q: clear, through no water too deep (cap); PATHS.clear, reckoned again only when he or it changes cell (u.sk: kept on him),
@@ -1420,7 +1432,7 @@ class MarchArmy{
         unit.vel *= 0.5;
         continue;
       }
-      unit.dir = marchTurn(unit.dir, unit.hd, dt);
+      unit.dir = marchSwing(unit, unit.hd, dt, nav);
       neighbors.move(unit, target.x, target.y);
       unit.walk += stride;
       unit.stepT = (unit.stepT || 0) + dt;
@@ -1495,7 +1507,7 @@ class MarchArmy{
         unit.y - nav.y,
         target.x - unit.x,
         target.y - unit.y,
-        marchBody(unit) / 2,
+        marchClear(unit),
         MARCH_SLIDE
       )
     ) {
@@ -1715,14 +1727,18 @@ class MarchArmy{
   formEnd(T,d,moved){if(this.loop||moved>.001){for(const u of this.units)u.fb=null;return}let short=0,left=0;const o=this.owner,C=MARCH_MOVE.menCentre,gx=C?this.gx:o.x,gy=C?this.gy:o.y,r=marchOuter(o);
     for(const u of this.units){if(u.dead||!u.goal||u.gave)continue;if(u.rest){u.fb=null;continue}short++;const gd=Math.hypot(u.x-u.goal.x,u.y-u.goal.y);
       if(Math.hypot(u.x-gx,u.y-gy)>r){u.fb=null;left++;continue}// (left behind: he follows on)
-      if(u.fb==null||gd<u.fb-MARCH_MOVE.formGain){u.fb=gd;u.fbt=0;left++}else if((u.fbt+=d)>=MARCH_MOVE.formTry){u.gave=true;u.rest=true;u.vel=0;u.plan=null;u.flow=null;u.rescue=false;u.tight=false;u.hd=u.dir=this.face}else left++}
+      if(u.fb==null||gd<u.fb-MARCH_MOVE.formGain){u.fb=gd;u.fbt=0;left++}else if((u.fbt+=d)>=MARCH_MOVE.formTry){if(this.trade(u)){left++;continue}u.gave=true;u.rest=true;u.vel=0;u.plan=null;u.flow=null;u.rescue=false;u.tight=false;u.hd=u.dir=this.face}else left++}
     if(short&&!left&&!T.done){T.done=true;this.forming=null}}
+  // (two of a group in each other's way, each short of his place: they trade places when that is less to walk, rather than give them up)
+  trade(u){const far=(a,b)=>Math.hypot(a.x-b.goal.x,a.y-b.goal.y);let v=null,best=MARCH_MOVE.formGain;
+    for(const w of this.units){if(w===u||w.dead||!w.goal||w.row!==u.row||w.type!==u.type)continue;const g=far(u,u)+far(w,w)-far(u,w)-far(w,u);if(g>best){best=g;v=w}}
+    if(!v)return false;[u.index,v.index]=[v.index,u.index];[u.goal,v.goal]=[v.goal,u.goal];for(const w of [u,v]){w.gave=false;w.fb=null;w.plan=null;w.flow=null}return true}
   // (falling into a column, SLOTFILL off (on: refill): each group's places (by index, front to back) to its men in the order they
   // stand along the way it goes (heading: not its facing, which turns slowly), the foremost first, so none walks back through his
   // file to a place at its front)
   // (PATHS.slide: where a man stuck against a wall steps back to, PATHS.back px off the wall nearest him (route.js routeGap), when one
   // is within that of his room: open ground he may walk to straight; null: no wall near, or nowhere to step)
-  backOff(u,nav){if(!nav.contains(u))return null;const r=marchBody(u)/2;if(!(nav.gap(u,r+PATHS.back)<r+PATHS.back)||!(ROUTE_GAP.nx||ROUTE_GAP.ny))return null;
+  backOff(u,nav){if(!nav.contains(u))return null;const r=marchClear(u);if(!(nav.gap(u,r+PATHS.back)<r+PATHS.back)||!(ROUTE_GAP.nx||ROUTE_GAP.ny))return null;
     const p={x:u.x+ROUTE_GAP.nx*PATHS.back,y:u.y+ROUTE_GAP.ny*PATHS.back};return nav.clear(u,p)&&nav.stand(p)&&!nav.dip(u,p)?p:null}
   fileIn(){const cx=Math.cos(this.heading),cy=Math.sin(this.heading),by=new Map();for(const u of this.units){if(u.dead)continue;let a=by.get(u.row);if(!a)by.set(u.row,a=[]);a.push(u)}
     for(const a of by.values()){const ix=a.map(u=>u.index).sort((p,q)=>p-q);a.sort((u,v)=>(v.x-u.x)*cx+(v.y-u.y)*cy).forEach((u,i)=>{u.index=ix[i]})}}
