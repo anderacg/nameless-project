@@ -112,6 +112,8 @@ class TownFolk{
     {const A=TOWNFOLK.apart,b=(jobs||[]).find(j=>j.post&&j.post.lot===l&&Math.abs(j.post.x-o.x)<A&&Math.abs(j.post.y-o.y)<A);if(b){o.x=b.post.x-A>=X?b.post.x-A:b.post.x+A;o.dir=o.at[0]>=o.x?1:-1}}
     // (its way in: the door's own tile, then straight into the lot's yard before it, so never across another lot)
     o.way=[d,{x:clamp(d.x,X,E),y:clamp(d.y,Y,S)}];return Math.hypot(o.x-d.x,o.y-d.y)<=3*TILE?Object.assign(o,{k,lot:l}):null}
+  // (his post in this view: found on the lot's picture, in the 3D view it is moved off what the model has there, its anvil, a post)
+  static clear(q){if(!q.on)q.on={x:q.x,y:q.y};Object.assign(q,footView()===3?FootGrid.off(q.on.x,q.on.y):q.on)}
   // (at work at his post, and there now)
   static working(p){return !!p.post&&p.mode==='work'}
   static atPost(p){return this.working(p)&&Math.abs(p.x-p.post.x)<.5&&Math.abs(p.y-p.post.y)<.5}
@@ -160,7 +162,7 @@ class TownFolk{
   static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]),x=q.x+p.R()*8-4,y=q.y+p.R()*6-2;return FootGrid.off(x,y)}
   // he turns to a new thing to do: his spot and the point he stands at there, the way to it looked for (route); out of his house,
   // he steps out of his door
-  static aim(C,p,m){p.mode=m;p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&C.danger;p.wait=0;
+  static aim(C,p,m){p.mode=m;if(p.post&&m==='work')this.clear(p.post);p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&C.danger;p.wait=0;
     if(p.hid&&m!=='home'){p.hid=false;const d=this.stand(C,p,p.home);p.x=d.x;p.y=d.y}p.pend=!p.hid;p.wp=[]}
   // (the way to his stand, at most TOWNFOLK.searches a frame; none found: he stands where he is)
   static route(C,p){if(this.budget<=0)return false;this.budget--;p.pend=false;let w=C.walk.way(p.x,p.y,p.stand);

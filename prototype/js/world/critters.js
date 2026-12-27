@@ -127,7 +127,7 @@ function flockOut(c,F,i,n,gap,now,moving){const L=WILD_LIFE.flock,v0=c.coat||0,h
    herdWade: one in the drawn water all the same (crossing a brook its herd stands in, or on its way round a pool) wades as a man
    does, by the one rule (marchdraw.js wadeAt: none on a bridge's deck or ice), a man's figure px made its own by their two scales, WILD_LIFE.wade.most of it
    at most (its back and head out: swimming) */
-function flockOk(c,x,y,dry){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH||!passable(tAt(tx,ty))||!ledgePass(c.x,c.y,x,y))return false;
+function flockOk(c,x,y,dry){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH||!passable(tAt(tx,ty))||!ledgePass(c.x,c.y,x,y)||footView()===3&&FootGrid.at(x,y))return false;
   if(dry&&typeof drawnWet==='function'&&drawnWet(x,y))return false;return CRITTERS[c.id].live?grazeOk(c.id,x,y,c.pen):!(OCC&&occAt(tx,ty))}
 function flockLand(c,q){const dry=typeof drawnWet!=='function'||!drawnWet(c.x,c.y);for(const k of WILD_LIFE.flock.pull)if(flockOk(c,c.x+q[0]*k,c.y+q[1]*k,dry))return k===1?q:[q[0]*k,q[1]*k];return [0,0]}
 // (an animal pushed (dx, dy) by its neighbour, but never from ground it may stand on to ground it may not)
@@ -305,6 +305,8 @@ const HERD_MIND={think(c,d,hide){
     // (still bolting from a hunt (HERD_SCATTER.run): on the way its animals ran, at their speed slowed and spent as any flight's
     //  (EscapeStamina), till it tires of it or is stopped)
     else if(c.run>0){c.run-=d;if(!EscapeStamina.run(c,null,moveStep(D.spd*Math.min(1,speedAt(c.x,c.y)||1),d),n=>walk(c,Math.cos(c.a),Math.sin(c.a),n,(x,y)=>habitatOk(c.id,x,y)),false,d/WORLD_PACE))c.run=0;c.hx=c.x;c.hy=c.y;c.idle=false;c.st='flee'}
+    // (stood in a thing, put down or bedded there before it was built or seen: out of it by the nearest way first)
+    else if(footView()===3&&FootWalk.leave(c,moveStep(Speed.pace(D.live?'herdTame':'herd'),d)))c.st='walk';
     // (else, its moment between flights (between: wary, bedded down; not on a holding's ground, which it walks off first), or grazing
     //  and wandering, now and then to water)
     else if(D.live||wildTame(c.x,c.y)||!this.between(c,D,d)){c.t-=d;if(c.t<=0){const R=critRng();c.t=2+R.next()*4;c.a=R.next()*6.283;c.idle=R.chance(.5);c.st=null;

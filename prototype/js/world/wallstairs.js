@@ -75,3 +75,20 @@ class WallStairs{
 WallFlight.near=(x0,y0,x1,y1)=>WALL_STAIRS.on&&TOWN_WALL.on?TOWNS.flatMap(t=>{if(t.x<x0-900||t.x>x1+900||t.y<y0-900||t.y>y1+900)return[];const r=TownWall.of(t);if(!r)return[];
   const at=Scars.of(t)?.at;return WallStairs.of(r.plan).flights.filter(f=>{const b=f.foot||(f.foot=f.box);return b.x<x1&&b.y<y1&&b.x+b.w>x0&&b.y+b.h>y0&&!(at&&f.wall.some(i=>at.includes(r.plan.tile(i%r.plan.S,(i/r.plan.S)|0))))})}):[];
 Footings.add({name:'wall stairs',boxes:(x0,y0,x1,y1)=>WallFlight.near(x0,y0,x1,y1).map(f=>f.foot),sig(x0,y0,x1,y1,out){for(const f of WallFlight.near(x0,y0,x1,y1))out.push(f)}});
+// (the walls themselves, where they stand past the tiles they shut (the owner, 2026-12-27: "Make sure all units not clipping with walls
+// etc."): towers' feet, batters, a gate's piers, read off the 3D view's own models (gfx/buildings3d.js Walls3D foot); the 2D view
+// draws none past its tiles)
+const wallsNear=(x0,y0,x1,y1)=>footView()===3&&TOWN_WALL.on?TOWNS.flatMap(t=>{if(t.x<x0-900||t.x>x1+900||t.y<y0-900||t.y>y1+900)return[];const r=TownWall.of(t);
+  return r&&(r.x0-1)*TILE<x1&&(r.y0-1)*TILE<y1&&(r.x1+2)*TILE>x0&&(r.y1+2)*TILE>y0?[[World3D.walls.footing(t),World3D.walls.lanes(t)]]:[]}):[];
+/* the gates' lanes of plan p (its curtain's and its wards'), world px: each down the middle of its passage, MARCH_FOOT.lane.side in from
+   its tiles each side (its piers stand that far in it as drawn), or, of a gate wider than one tile, each opening as wide between
+   what stands in it (B, the walls' footing): its arches; MARCH_FOOT.lane.out past its tiles both ways */
+const gateLanes=(p,B)=>[...p.gates,...(p.lines||[]).flatMap(I=>I.gates||[])].flatMap(g=>{const [ox,oy]=p.px(0,0),K=MARCH_FOOT.lane,n=g.side==='N'||g.side==='S',u=TILE/2,x=ox+g.x*u,y=oy+g.y*u,w=(n?g.w:g.h)*u,d=(n?g.h:g.w)*u,L=[];
+  if(w>TILE){let e=0;const I=B.filter(q=>n?q.y<y+d&&q.y+q.h>y:q.x<x+d&&q.x+q.w>x).map(q=>n?[q.x-x,q.x+q.w-x]:[q.y-y,q.y+q.h-y]).filter(q=>q[1]>0&&q[0]<w).sort((q,v)=>q[0]-v[0]);
+    for(const [s,t] of [...I,[w,w]]){if(s-e>=TILE-2*K.side)L.push([e,s]);if(t>e)e=t}}
+  if(!L.length)L.push([K.side,w-K.side]);
+  return L.map(([a,b])=>n?{x:x+a,y:y-K.out,w:b-a,h:d+2*K.out}:{x:x-K.out,y:y+a,w:d+2*K.out,h:b-a})});
+// (box b but its part in lane l)
+const boxLess=(b,l)=>{const x0=Math.max(b.x,l.x),y0=Math.max(b.y,l.y),x1=Math.min(b.x+b.w,l.x+l.w),y1=Math.min(b.y+b.h,l.y+l.h);if(x0>=x1||y0>=y1)return[b];
+  return[{x:b.x,y:b.y,w:b.w,h:y0-b.y},{x:b.x,y:y1,w:b.w,h:b.y+b.h-y1},{x:b.x,y:y0,w:x0-b.x,h:y1-y0},{x:x1,y:y0,w:b.x+b.w-x1,h:y1-y0}].filter(q=>q.w>0&&q.h>0).map(q=>({...b,...q}))};
+Footings.add({name:'walls',lanes:(x0,y0,x1,y1)=>wallsNear(x0,y0,x1,y1).flatMap(([,L])=>L),boxes:(x0,y0,x1,y1)=>wallsNear(x0,y0,x1,y1).flatMap(([F])=>F.filter(b=>b.x<x1&&b.y<y1&&b.x+b.w>x0&&b.y+b.h>y0)),sig(x0,y0,x1,y1,out){for(const [F] of wallsNear(x0,y0,x1,y1))out.push(F)}});

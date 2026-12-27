@@ -183,7 +183,7 @@ class Walls3D{
       let o=this.rings.get(t);
       if(o&&o.A!==A){this.drop(t);o=null}
       if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
-      this.place(o)
+      this.place(o);Walls3D.foot(t,r,A)
     }
     for(const t of this.rings.keys())if(!seen.has(t))this.drop(t)
   }
@@ -262,13 +262,57 @@ class Walls3D{
   }
   // (is a turned face's colour c what else is on it, not its own stone, lit or shaded)
   static other(f,c){const M=this.tones().get(c),own=PX.DEFENCE.inlay[f.mat];return!!M&&!M.has(f.mat)&&!(own&&own.some(k=>M.has(k)))}
-  mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),faces=F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
+  // (a module's faces as they stand: {faces, cap, parts}; null: none)
+  static solid(R,aslant){
+    const faces=R.I.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3&&(!aslant||/^d/.test(f.part||'')));if(!faces.length)return null;
+    const body=Fort3D.batter(faces);
+    return {faces,cap:Fort3D.cap(faces),parts:R.damage?R.damage.faces(body):Portal3D.faces(R,body)}
+  }
+  /* A ring's own footing (march.js Footings; the owner, 2026-12-27: "Make sure all units not clipping with walls etc."): each piece cut
+     across at a man's height (footCut). Its tiles are shut already (townwalls.js): kept are the rects that reach past them, a tower's
+     round foot, a batter, a gate's piers in its passage. A stair has its own (wallstairs.js); a broken piece whose ground is open
+     is a breach, climbed over. Read while the ring stands in the view, one new module a frame (sync), so none waits for it; kept with
+     the ring's art; none till then. */
+  static NONE=[];
+  footing(t){return this.rings.get(t)?.A._foot||Walls3D.NONE}
+  lanes(t){return this.rings.get(t)?.A._lanes||Walls3D.NONE}
+  static stands(q){return !!q.mod?.R&&!q.room&&!q.crest&&q.part!=='stair'&&!Portal3D.overlay(q)}
+  static foot(t,r,A,most=1){
+    if(A._foot)return A._foot;
+    for(let i=A._cut||0;i<A.length;i++){
+      const q=A[i];A._cut=i;
+      if(Walls3D.stands(q)&&!Walls3D.cuts.has(q.mod.R)){if(!most--)return null;Walls3D.cut(q.mod.R,!!q.mod.band)}
+    }
+    const gates=new Set(r.gates),shut=new Set(r.shut.filter(i=>!gates.has(i))),bands=new Set();let out=[];
+    for(const q of A){
+      if(!Walls3D.stands(q))continue;
+      const b=q.mod.band;if(b){if(bands.has(b))continue;bands.add(b)}
+      const at=q.ty*MW+q.tx;if(q.mod.R.damage&&!shut.has(at)&&!gates.has(at))continue;
+      for(const c of Walls3D.cut(q.mod.R,!!b)){
+        const x=q.x-q.mod.dx/2+c.x,y=q.y-q.mod.dy/2+c.y;let past=false;
+        for(let j=Math.floor(y/TILE);!past&&j*TILE<y+c.h;j++)for(let i=Math.floor(x/TILE);i*TILE<x+c.w;i++)if(!shut.has(j*MW+i)){past=true;break}
+        if(past)out.push({ring:t,x,y,w:c.w,h:c.h})
+      }
+    }
+    A._lanes=gateLanes(r.plan,out);
+    for(const l of A._lanes)out=out.flatMap(b=>boxLess(b,l));
+    // (the walkers' squares laid again at once: a fight on the map stands still in the time they are looked at by)
+    FootGrid.map.clear();
+    return A._foot=out
+  }
+  static cuts=new WeakMap();
+  static cut(R,aslant){
+    let C=Walls3D.cuts.get(R);if(C)return C;
+    const M=Walls3D.solid(R,aslant);
+    C=M?footCut(M.parts.flatMap(f=>{const P=f.P.map(([x,y,z])=>[x/2,y/2,z/2]);return P.slice(2).map((p,i)=>[P[0],P[i+1],p])})):[];
+    Walls3D.cuts.set(R,C);return C
+  }
+  mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),solid=Walls3D.solid(R,aslant);if(!solid)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(R.damage&&R.damage.cut(f,Q))return[0,0,0,0];
       if(own&&!own(Math.floor(Q[0]),Math.round(Q[1]),Q[2]))return[0,0,0,0];
       if(x>=0&&y>=0&&x<N&&y<N){const i=y*N+x;if(I.fi[i]===ix.get(f.source||f)&&D[i*4+3]&&(!Walls3D.turned(f.source||f)||Walls3D.other(f,D[i*4]<<16|D[i*4+1]<<8|D[i*4+2])))return[D[i*4],D[i*4+1],D[i*4+2],255]}return PX.faceTexel({seed:7},f,u,v)};
-    const cap=Fort3D.cap(faces);
-    const body=Fort3D.batter(faces),parts=R.damage?R.damage.faces(body):Portal3D.faces(R,body);
+    const {cap,parts}=solid;
     // (its spire's needle, on its tip as the cap has it: gfx/yard3d.js)
     const tip=cap&&parts.filter(f=>f.sm?.k==='needle').map(f=>({...f,rf:null,P:f.P.map(cap)}));
     const {geo,sheet}=facesMesh(tip?.length?parts.filter(f=>f.sm?.k!=='needle').concat(Yard3D.faces({},tip,z=>z)):parts,col,(P,f)=>{

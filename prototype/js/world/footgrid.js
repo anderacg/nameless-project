@@ -26,10 +26,11 @@
      he is out the far side, as he walked before this rule, and as a man among the trunks is (march.js trunkHold). No one is kept;
    - on a way of the router's, his goal for all this is the point of that way FOOT_WALK.beyond px on along it, on open ground: he
      comes back to his way just beyond the thing, and goes on by it from there (router.js wayBeyond, wayRejoin);
-   - with no goal (a herd's heading): walk tries its other headings, as at water.
+   - with no goal (a herd's heading): walk tries its other headings, as at water; one standing in a thing (put down there, or the
+     thing built or first seen round it) steps out of it first, to open ground within FOOT_WALK.leave px (FootWalk.leave).
    Round you only (FOOT_WALK.near px: where anyone is seen stepping; the world far off steps as before).
    Not for (FOOT_WALK.free, each with why; tests/footwalk.js holds every name to a reason). No Math.random */
-const FOOT_WALK={on:true,cell:4,span:32,pad:96,every:.5,keep:384,near:640,reach:24,beyond:72,aim:24,lane:1,calm:2,out:24,off:10,
+const FOOT_WALK={on:true,cell:4,span:32,pad:96,every:.5,keep:384,near:640,reach:24,beyond:72,aim:24,lane:1,calm:2,out:24,off:10,leave:24,room:9,
   free:{
     hero:'you, and the way drawn ahead of you: your men and you are marched round this list one by one (march.js MarchArmy), and your own way goes round the buildings and in at the door (router.js WAY_FOOT, lotdoors.js)',
     marched:'a band whose men are marched round it (march.js marchLive): its point is no one to see, its men walk round the list themselves',
@@ -67,6 +68,12 @@ class FootGrid{
   static off(x,y,r=FOOT_WALK.off){if(!this.at(x,y))return{x,y};const cs=FOOT_WALK.cell,cx=(Math.floor(x/cs)+.5)*cs,cy=(Math.floor(y/cs)+.5)*cs,K=Math.ceil(r/cs);let best=null,bd=r;
     for(let j=-K;j<=K;j++)for(let i=-K;i<=K;i++){const X=cx+i*cs,Y=cy+j*cs,d=Math.hypot(X-x,Y-y);if(d<bd&&!this.at(X,Y)){bd=d;best={x:X,y:Y}}}
     return best||{x,y}}
+  /* where a body r px round is drawn when its point is (x, y): clear of what stands, in the nearest open cell within FOOT_WALK.room px
+     (nor in a wall's own tile, but one on it already: a breach), r px off its shut sides; none: where it is. No step of his: a siege's gate is fought in as wide as its tile, its piers as drawn
+     stand in that (gfx/world3d.js fight; the owner, 2026-12-27, "Make sure all units not clipping with walls etc.") */
+  static room(x,y,r){const cs=FOOT_WALK.cell,R=FOOT_WALK.room,K=Math.ceil(R/cs);let i=Math.floor(x/cs),j=Math.floor(y/cs);const wall=(x,y)=>TownWall.at(Math.floor(x/TILE),Math.floor(y/TILE)),on=wall(x,y),shut=(i,j)=>{const X=(i+.5)*cs,Y=(j+.5)*cs;return this.at(X,Y)!==0||!on&&wall(X,Y)};
+    if(shut(i,j)){let bd=R,I=null,J=0;for(let b=j-K;b<=j+K;b++)for(let a=i-K;a<=i+K;a++){const d=Math.hypot(Math.max(a*cs-x,0,x-(a+1)*cs),Math.max(b*cs-y,0,y-(b+1)*cs));if(d<bd&&!shut(a,b)){bd=d;I=a;J=b}}if(I===null)return{x,y};i=I;j=J}
+    const x0=i*cs+(shut(i-1,j)?r:0),x1=(i+1)*cs-(shut(i+1,j)?r:0),y0=j*cs+(shut(i,j-1)?r:0),y1=(j+1)*cs-(shut(i,j+1)?r:0);return{x:clamp(x,Math.min(x0,x1),x1),y:clamp(y,Math.min(y0,y1),y1)}}
 }
 onWorld(()=>FootGrid.map.clear());
 class FootWalk{
@@ -93,6 +100,8 @@ class FootWalk{
   static out(x,y){const cs=FOOT_WALK.cell,r=FOOT_WALK.off,cx=(Math.floor(x/cs)+.5)*cs,cy=(Math.floor(y/cs)+.5)*cs,K=Math.ceil(r/cs),O=this.OUT;let bd=r;
     for(let j=-K;j<=K;j++)for(let i=-K;i<=K;i++){const X=cx+i*cs,Y=cy+j*cs,d=Math.hypot(X-x,Y-y);if(d<bd&&!FootGrid.at(X,Y)&&this.open(X,Y)){bd=d;O.x=X;O.y=Y}}
     return bd<r?O:null}
+  // (o, standing in a thing with nowhere to be in it, a step out by the nearest way; true while it goes)
+  static leave(o,step){if(!this.minds(o)||!FootGrid.at(o.x,o.y))return false;const q=FootGrid.off(o.x,o.y,FOOT_WALK.leave),dx=q.x-o.x,dy=q.y-o.y;return (dx!==0||dy!==0)&&walk(o,dx,dy,Math.min(step,Math.hypot(dx,dy)),null)}
   // (ground walk would step on, by its own rules: no water, no ring of walls he is not in, nothing its caller bars)
   static open(x,y){return walkAt(x,y)&&(this.inWall||!TownWall.at(Math.floor(x/TILE),Math.floor(y/TILE)))&&(!this.bar||this.bar(x,y))}
   // (a lane he may walk straight: clear of what stands, and on such ground all the way, the line and FOOT_WALK.lane px either
