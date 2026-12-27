@@ -9,7 +9,7 @@
 // snow on the broad roofs. Every house, working place, cluster and holding centre is the Clans' own; the camps and the small objects
 // (tents, wagons, carts, crates, barrels) are the shared ones.
 (function(PX){
-  const {crag,sails,piece,made,prop:P,detail:DK,yard:YARD,stableYard,herdYard,stallsAt}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {crag,sails,piece,made,prop:P,hallDeck,detail:DK,yard:YARD,stableYard,herdYard,stallsAt}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   // the Clans' tunables: a roof's rise by its span (steep, to shed the snow), the plinth round every building, the swamp's raised
   // footing (px)
   const KT={rise:.6,plinth:1,footing:4};
@@ -212,7 +212,7 @@
   PX.registerBuildStyle('karn',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'dwarf',
-      roof:'slate',rural:null,walls:['karnGranite'],frame:null,stone:'karnGranite',fort:'karnGranite',fieldstone:'karnGranite',wood:'plank',silo:'karnGranite',felt:null,
+      roof:'slate',rural:null,walls:['karnGranite'],frame:null,stone:'karnGranite',fort:'karnGranite',fieldstone:'karnGranite',wood:'plank',boards:['flush','slant'],silo:'karnGranite',felt:null,
       trim:'iron',accent:'karnCopper',ground:null,
       forms:['gable','gable','front','hip'],cones:false,hall:'stonehall',door:'DoorKarn',win:'WinKarn',finial:'timber',
       townhouse:{lower:'karnGranite',upper:'log'},
@@ -395,14 +395,14 @@
          side, buttressed; its door in a gabled porch as high as the door (2026-12-27: on the donjon's low foot most of it was cut off); the
          Clans' walls by its fortification */
       keep(Q,o){const M=km(o),f=o.fort|0,dw=Q.home('keep','hall',3);Q.flag=true;Q.ground='cobble';
-        Q.box('tr',[-26,26],[-30,-4],[0,9],M.stone,{dw,top:true});for(const a of [.17,.29,.71,.83])Q.dec('tr.S','ArchKarn'+M.dec,a,0);steps(Q,'ts',0,9,-4,9,M);
-        for(const s of [-1,1]){ktower(Q,'bn'+s,[s*24,-6],9,18,M,dw);band(Q,'bnb'+s,[s*24-4.5,s*24+4.5],[-10.5,-1.5],13);Q.dec('bn'+s+'.S','SlitKarn'+M.dec,.5,7);mer(Q,'tm'+s,s<0?[-20,-5]:[5,20],[-6,-4.5],9,M,true)}
-        Q.box('db',[-12,12],[-30,-7],[0,13],M.stone,{dw,top:true});ktower(Q,'dj',[0,-18.5],20,38,M,dw,11);for(const z of [22,32])band(Q,'djb'+z,[-10,10],[-28.5,-8.5],z);
-        Q.box('dp',[-6,6],[-9,-5.5],[0,19],M.stone,{dw});kroof(Q,'dp','gable','v',3,{ov:0});Q.dec('dp.S','DoorKarn2'+M.dec,.5,9);for(const a of [.3,.7])Q.dec('dj.S','WinKarn'+M.dec,a,24);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])for(const z of [17,26])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,z);
-        for(const s of [-1,1]){ktower(Q,'dt'+s,[s*10,-9],6,42,M,dw);ktower(Q,'du'+s,[s*10,-27],6,41,M,dw);Q.dec('dt'+s+'.S','SlitKarn'+M.dec,.5,33);
-          Q.box('wg'+s,s<0?[-23,-10]:[10,23],[-27,-11],[0,19],M.stone,{dw});kroof(Q,'wg'+s,'gable','v',8,{ov:0});Q.dec('wg'+s+'.S','WinKarn'+M.dec,.6*(s<0?1:0)+.4*(s>0?1:0),12);for(const v of [-24,-19,-14])Q.box('wb'+s+v,s<0?[-24.4,-23]:[23,24.4],[v-1,v+1],[9,16],M.stone,{top:true});
-          Q.dec('wg'+s+'.'+(s<0?'W':'E'),'WinKarn'+M.dec,.5,12);brazier(Q,'by'+s,[s*8,5],M)}
-        if(f)kcurtain(Q,-28,28,-31,27,f,1,M);else{Q.prop('cart',[-18,16],1);Q.prop('barrel',[17,8])}},
+        Q.box('tr',[-26,26],[-30,3],[0,9],M.stone,{dw,top:true});for(const a of [.17,.29,.71,.83])Q.dec('tr.S','ArchKarn'+M.dec,a,0);steps(Q,'ts',0,9,3,9,M);
+        for(const s of [-1,1]){ktower(Q,'bn'+s,[s*24,1],9,18,M,dw);band(Q,'bnb'+s,[s*24-4.5,s*24+4.5],[-3.5,5.5],13);Q.dec('bn'+s+'.S','SlitKarn'+M.dec,.5,7);mer(Q,'tm'+s,s<0?[-20,-5]:[5,20],[1,2.5],9,M,true)}
+        Q.box('db',[-13,13],[-30,-3.5],[0,13],M.stone,{dw,top:true});ktower(Q,'dj',[0,-17],24,38,M,dw,13);for(const z of [22,32])band(Q,'djb'+z,[-12,12],[-29,-5],z);
+        Q.box('dp',[-6,6],[-6,-2],[0,19],M.stone,{dw});kroof(Q,'dp','gable','v',3,{ov:0});Q.dec('dp.S','DoorKarn2'+M.dec,.5,9);for(const a of [.3,.7])Q.dec('dj.S','WinKarn'+M.dec,a,24);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])for(const z of [17,26])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,z);
+        for(const s of [-1,1]){ktower(Q,'dt'+s,[s*12,-5.5],6,42,M,dw);ktower(Q,'du'+s,[s*12,-28],6,41,M,dw);Q.dec('dt'+s+'.S','SlitKarn'+M.dec,.5,33);
+          Q.box('wg'+s,s<0?[-24.5,-12]:[12,24.5],[-29,-6],[0,19],M.stone,{dw});kroof(Q,'wg'+s,'gable','v',8,{ov:0});Q.dec('wg'+s+'.S','WinKarn'+M.dec,.6*(s<0?1:0)+.4*(s>0?1:0),12);for(const v of [-25,-17.5,-10])Q.box('wb'+s+v,s<0?[-25.9,-24.5]:[24.5,25.9],[v-1,v+1],[9,16],M.stone,{top:true});
+          Q.dec('wg'+s+'.'+(s<0?'W':'E'),'WinKarn'+M.dec,.5,12);brazier(Q,'by'+s,[s*8,12],M)}
+        if(f)kcurtain(Q,-28,28,-31,27,f,1,M);else{Q.prop('cart',[-18,18],1);Q.prop('barrel',[17,12])}},
       // a gatehouse built into a retaining wall (straight on): the wall across, its walk behind merlons, the gate block forward of it
       // with its monumental gate, square towers either side, warm slits; the barracks' hall behind under slate
       gatehouse(Q,o){const M=km(o),dw=Q.home('gatehouse','defence');Q.flag=true;
@@ -415,9 +415,9 @@
       // a village's centre (straight on): the clan hall (look.village) on a terrace held by a granite retaining wall, steps up its
       // middle; the green below with the clan's goods, a brazier; fortified, a low granite wall round it
       village(Q,o){const M=km(o),V=o.look.village,f=(o.fort|0)>0,dw=Q.home('village','hall',1);Q.flag=true;
-        Q.box('tr',[-25,25],[-29,-5],[0,5],M.stone,{dw,top:true});steps(Q,'ts',0,8,-5,5,M);
-        Q.lift=5;khouse(Q,{n:'hl',w:32,d:16,c:[0,-17],z:12,form:V.form,rise:V.rise,dw,door:.5,doorKind:V.door,wins:4,vents:[[-9,-19],[9,-19]],footing:false});Q.lift=0;
-        for(const s of [-1,1])runestone(Q,'rs'+s,[s*21,-7],8,M);
+        Q.box('tr',[-25,25],[-30,0],[0,5],M.stone,{dw,top:true});steps(Q,'ts',0,8,0,5,M);
+        Q.lift=5;khouse(Q,{n:'hl',w:32,d:22,c:[0,-17],z:12,form:V.form,rise:V.rise&&V.rise+3,dw,door:.5,doorKind:V.door,wins:4,vents:[[-9,-20],[9,-20]],footing:false});hallDeck(Q,'hd',0,-6,{wall:V.wall||M.stone,post:M.stone,door:'DoorKarn'+M.dec});Q.lift=0;
+        for(const s of [-1,1])runestone(Q,'rs'+s,[s*21,-2],8,M);
         
         const g=V.goods;Q.prop(g[0]==='barrels'?'barrel':g[0],[12,8]);Q.prop(g[1]==='crates'?'crate':g[1],[16,14]);brazier(Q,'by',[6,12],M);
         if(f){const e=29,b=27;for(const [n,u,v] of [['pN',[-e,e],[-b-3,-b-1]],['pW',[-e,-e+2],[-b-3,b]],['pE',[e-2,e],[-b-3,b]],['pS0',[-e,-6],[b-2,b]],['pS1',[6,e],[b-2,b]]])Q.box(n,u,v,[0,7],M.stone,{top:true});
@@ -427,10 +427,10 @@
       // braziers and fountain; a capital's great donjon rising behind; the Clans' walls by its fortification
       citadel(Q,o){const M=km(o),rk=rkOf(o),moss=mossOf(o),cap=o.capital,k=cap?2:1,kz=cap?1.4:1,f=o.fort|0,dw=Q.home('citadel','hall',3);Q.flag=true;Q.ground='cobble';
         const vb=cap?-56:-30;crag(Q,'m0',[-22*k,vb+6*k],9*k,10*k,9*k,rk,moss,o.seed);crag(Q,'m1',[22*k,vb+5*k],8*k,9*k,8*k,rk,moss,o.seed+1);
-        const tv=cap?[-50,-16]:[-28,-8],th=Math.round(9*kz);Q.box('t1',[-21*k,21*k],tv,[0,th],M.stone,{dw,top:true});
+        const tv=cap?[-50,-10]:[-28,-5],th=Math.round(9*kz);Q.box('t1',[-21*k,21*k],tv,[0,th],M.stone,{dw,top:true});
         for(const a of (cap?[.08,.2,.32,.68,.8,.92]:[.1,.27,.73,.9]))Q.dec('t1.S','ArchKarn'+M.dec,a,0);steps(Q,'ts',0,8*k,tv[1],th,M);
         if(cap){ktower(Q,'dj',[0,-44],22,52,M,dw);for(const s of [-1,1])ktower(Q,'dt'+s,[s*11,-36],6,56,M,dw);Q.dec('dj.S','RuneKarn'+M.dec,.5,44);for(const z of [32,40])for(const a of [.3,.7])Q.dec('dj.S','SlitKarn'+M.dec,a,z)}
-        Q.lift=th;khouse(Q,{n:'hl',w:cap?44:28,d:cap?16:12,c:[0,(tv[0]+tv[1])/2+(cap?2:-1)],z:cap?15:13,form:'hip',rise:cap?12:9,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:cap?4:3,
+        Q.lift=th;khouse(Q,{n:'hl',w:cap?44:28,d:cap?25:16,c:[0,cap?-25.5:-17],z:cap?15:13,form:'hip',rise:cap?16:11,dw,door:.5,doorKind:'DoorKarn2'+M.dec,wins:cap?4:3,
           vents:[[-8*k,tv[0]+4*k],[8*k,tv[0]+4*k]],footing:false,butt:!cap});Q.lift=0;
         for(const s of [-1,1]){ktower(Q,'pt'+s,[s*18*k,(tv[0]+tv[1])/2],8*k,cap?38:28,M,dw,cap?0:6);Q.dec('pt'+s+'.S','SlitKarn'+M.dec,.5,cap?28:20);Q.dec('pt'+s+'.S','WinKarn'+M.dec,.5,cap?18:12)}
         // (a capital's lower town: clan houses either side of the great stair)

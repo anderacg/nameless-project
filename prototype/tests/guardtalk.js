@@ -48,11 +48,16 @@ Kit.suite(({ok,info})=>{
  // (from here the fights on the map, begun at once, as the game has them: WORLD_BATTLE, SEAMLESS)
  t.WORLD_BATTLE.on=true;t.SEAMLESS.on=true;
  // ---- up on a wall: he calls down; attacked, he is fought alone (the owner: "it's the same as 1 unit")
- {const w=walled.find(w=>{near(w);return GF.all().some(f=>f.t===w&&f.up())});if(w){const f=GF.all().find(f=>f.t===w&&f.up());world();f.meet();
+ {const w=walled.find(w=>{near(w);return GF.all().some(f=>f.t===w&&f.up()&&!f.m.deck)});if(w){const f=GF.all().find(f=>f.t===w&&f.up()&&!f.m.deck);world();f.meet();
    const h=panel();t.act('gd-attack');const e=G.enc;
    ok(/He calls down/.test(h)&&/Attack him/.test(h)&&e&&e.kind==='guards'&&e.list.length===1&&e.list[0]===f.m.type&&f.reachRadius()===X.call,'a '+f.m.kind+' up on the walls of '+w.name+' calls down to you from '+X.call+' px; attacked, he is fought alone ('+(e?e.list.join():'none')+')');
    {const b=t.B,u=foes(b)[0],q=u&&at(b,u),d=q?Math.hypot(q.x-P.x,q.y-P.y):-1;ok(!!b&&!!b.world&&G.mode==='battle'&&foes(b).length===1&&d>=0&&d<=X.down+20,'fought on the map, at once, no field of its own: he comes down to the wall\'s foot before you ('+d.toFixed(0)+' px from you, '+X.down+' and what the ground allows; '+(b?b.world?G.mode:'a field of its own':'no fight')+')')}
    end()}else info('no man up on a wall in sight')}
+ // ---- up on his lord's house (the owner, 2026-12-27: "garrisoned or guarded like ... balcony or tower top"; world/lorddecks.js): the
+ // same, answered from beside the house, fought before it; slain, his place stands empty a while, the garrison's number as it was
+ {const w=t.TOWNS.find(w=>w.lots&&!w.ruined()&&w.gar>0&&w.owner&&w.owner!=='player'&&(near(w),GF.all().some(f=>f.t===w&&f.m.deck)));if(w){const f=GF.all().find(f=>f.t===w&&f.m.deck),l=t.WatchPosts.lord(w),k=f.m.key,g0=w.gar;world();
+   P.x=t.lotMid(l).x+3;P.y=(l.y+l.n)*t.TILE+20;const far=Math.hypot(f.x-P.x,f.y-P.y);ok(far<=t.worldBattleReach(f),'one up on the '+l.type+' of '+w.name+' ('+Math.round(f.m.up)+' px) answers from beside it ('+Math.round(far)+' px off, '+Math.round(t.worldBattleReach(f))+' at most)');
+   f.meet();const h=panel();t.act('gd-attack');const e=G.enc;ok(/He calls down from above/.test(h)&&/Up on the /.test(h)&&e&&e.kind==='guards'&&e.list.length===1&&!!t.B&&!!t.B.world,'calls down; attacked, he comes down and is fought alone, on the map');end()}else info('no man up on a lord\'s house')}
  // ---- Attack: the guards at his post, his realm hostile; won, the fallen off the garrison, the holding remembers
  near(z);{const f=GF.all().find(f=>f.t===z&&!f.up()),L=GT.party(f),Q=GT.posts(f),fac=z.owner;world();f.meet();t.act('gd-attack');const e=G.enc;
   ok(e&&e.kind==='guards'&&e.mine&&e.list.length===L.length&&L.length<=X.most&&e.ref.town===z.name,'Attack: a fight with the '+L.length+' guards at his post ('+L.join(', ')+')');

@@ -413,6 +413,20 @@ New parts in the engine: `taper` (a block whose top is another shape than its fo
 
 Tests: `tests/castlelook.js`.
 
+### 2.15 Places for a garrison (2026-12-27)
+
+The owner: "make sure the building portions is realistic and can be garrisoned ... multi layer floor or structure like balcony or
+tower top". Every lord's seat was measured for a level floor in the open a man (8.2 px tall) has room on. The cities, the Clans'
+castle and fort had them; the halls, the town halls, the orcs' seats and most forts had none, or a ring of 2 px. Each now has one:
+
+- **A balcony over a hall's door** (`hallDeck`, the core's kit): a deck 13 px up on two posts, railed on three sides, a door on to it
+  in a dormer of the hall's own wall and roof. Every people's village hall; the Clans' in stone.
+- **A watch turret** (`watchTurret`): of the people's own stone, square behind battlements (the Sylvan's round), with its door and
+  slits, 22 px; beside a town hall. The Horde's of logs: an open deck on four braced posts behind stakes, a ladder up its front;
+  by a chief's hall, a keep, a fort's war hall, and two before a citadel's.
+- **Fort towers**: the Vale's open behind battlements (it had a pyramid roof), the League's and the Sylvan's galleries wide enough to
+  walk (9 and 10.6, from 7.5 and 6.6). The League's lighthouses the same (4 px past the shaft, from 2.5).
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -456,5 +470,6 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   wall; `tests/mills.js`.
 - Built (2026-12-26): castles that do not look flat (§2.13): taller walls, shaped faces, steeper roofs, new keeps and citadels;
   `tests/castlelook.js`.
+- Built (2026-12-27): places for a garrison (§2.15); `tests/townwatch.js`, `tests/guardtalk.js`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

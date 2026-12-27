@@ -140,7 +140,7 @@
     // head under a tile pyramid (stone battlements where roofs are flat); a low walled yard before it, a rack of spears and a barrel
     tower(Q,o){const L=o.look,st=L.fort,dw=Q.home('tower','defence'),H=o.low?27:33;Q.flag=true;
       Q.box('tf',[-6.5,6.5],[-9.5,3.5],[0,9],st,{dw,top:true});Q.box('tw',[-5.5,5.5],[-8.5,2.5],[9,H],st,{dw});Q.box('tc',[-6.2,6.2],[-9.2,3.2],[H-2,H],st,{dw,top:true});
-      Q.square('tt',[0,-3],14,[H,H+5],L.flat?st:L.wood,L.flat?{form:'battlements'}:{form:'pyramid',rise:9,mat:o.roofMat,o:1},{dw});for(const k of ['S','E','W','N'])Q.dec('tt.'+k,'Slit',.5,1);
+      Q.square('tt',[0,-3],14,[H,H+5],L.flat||o.low?st:L.wood,L.flat||o.low?{form:'battlements'}:{form:'pyramid',rise:9,mat:o.roofMat,o:1},{dw});for(const k of ['S','E','W','N'])Q.dec('tt.'+k,'Slit',.5,1);
       Q.dec('tf.S',L.door,.5);Q.dec('tw.S',L.plaque,.5,3);Q.dec('tw.S','Slit',.5,12);Q.dec('tw.S','Slit',.5,19);for(const k of ['E','W']){Q.dec('tw.'+k,L.banner,.5,5);Q.dec('tw.'+k,'Slit',.5,17)}Q.dec('tw.N','Slit',.5,10);
       for(const [n,u,v] of [['ya',[-10,-3.5],[7,8.5]],['yb',[3.5,10],[7,8.5]],['yc',[-10,-7.5],[-7,8.5]],['yd',[7.5,10],[-7,8.5]]])Q.box(n,u,v,[0,4],st,{top:true});
       Q.box('rk',[-7,-5],[0,4],[0,7],'timber',{top:true,topMat:'iron'});Q.prop('barrel',[6,4],0,1.5)},
@@ -226,7 +226,7 @@
       Q.prop('crate',[s*21,7],0,1.6);Q.prop('sacks',[s*22,11],0,1.6);Q.prop('barrel',[s*-9,-3],0,1.6)},
     // a citadel: the generic, its formal court planted in beds either side of the fountain, the culture's banners on its towers and
     // front walls
-    citadel(Q,o,base){base(Q,o);const L=o.look,k=o.capital?2:1;for(const s of [-1,1])Q.bed(s<0?[-18*k,-6*k]:[6*k,18*k],[7*k,13*k],'crop');
+    citadel(Q,o,base){base(Q,o);const L=o.look,k=o.capital?2:1;for(const s of [-1,1])Q.bed(s<0?[-18*k,-6*k]:[6*k,18*k],[11*k,17*k],'crop');
       for(const n of ['pt-1','pt1'])Q.dec(n+'.S',L.banner,.5,4);if(Q.parts.some(p=>p.name==='cwS0')){Q.dec('cwS0.S',L.banner,.5,2);Q.dec('cwS1.S',L.banner,.5,2)}
       if(L.flat)for(const s of [-1,1])palm(Q,'pm'+s,s*22*k,-4*k,9,o.seed+s)},
     // a gatehouse: the generic, the culture's banners on its towers
@@ -323,10 +323,10 @@
     // a lighthouse (the League's watch; the owner, 2026-12-26: twice as tall, a base, a middle and a top): a stone foot with its teal
     // door, a tall round shaft of whitewash with two teal bands and small windows up it, a railed gallery on a stone course, and the
     // lantern lit under a teal cap; a banner; rocks at its foot, a mooring post
-    tower(Q,o){const L=o.look,dw=Q.home('tower','defence'),z=o.low?29:35,c=[0,-1];Q.flag=true;
+    tower(Q,o){const L=o.look,dw=Q.home('tower','defence'),z=o.low?29:35,c=[0,-1],g=o.low?9:7.5;Q.flag=true;
       Q.round('tf',c,6.5,[0,9],L.fort,{form:'lid',mat:L.fort},{dw});Q.round('tw',c,5,[9,z],'whitewash',null,{dw});for(const b of [z-19,z-9])Q.round('bd'+b,c,5.3,[b,b+2],'leagueTeal',null,{dw});
-      Q.round('gc',c,6,[z-2,z],L.fort,{form:'lid',mat:L.fort},{dw});Q.round('gl',c,7.5,[z,z+1],L.fort,{form:'lid',mat:'plank'},{dw});Q.round('rl',c,7.3,[z+3,z+3.6],'timber',null);
-      for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;Q.round('rp'+i,[c[0]+Math.cos(a)*7.1,c[1]+Math.sin(a)*7.1],.4,[z+1,z+3],'timber',null,{n:4,fine:true})}
+      Q.round('gc',c,6,[z-2,z],L.fort,{form:'lid',mat:L.fort},{dw});Q.round('gl',c,g,[z,z+1],L.fort,{form:'lid',mat:'plank'},{dw});Q.round('rl',c,g-.2,[z+3,z+3.6],'timber',null);
+      for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;Q.round('rp'+i,[c[0]+Math.cos(a)*(g-.4),c[1]+Math.sin(a)*(g-.4)],.4,[z+1,z+3],'timber',null,{n:4,fine:true})}
       Q.round('ln',c,3.5,[z+1,z+6],'glass',{form:'cone',rise:5,mat:'leagueTeal',o:1},{dw});
       Q.dec('tf.S',L.door,.5);for(const k of ['E','W','N'])Q.dec('tw.'+k,'Slit',.5,9);Q.dec('tw.S','Slit',.5,4);Q.dec('tw.S','Slit',.5,20);Q.dec('tw.E',L.banner,.5,12);
       for(const [a,b,k] of [[-8,4,1.6],[7,5,1.8],[-6,8,1.2],[9,1,1.2]])Q.prop('boulder',[a,b],0,k);Q.box('mp',[4,6],[8,10],[0,4],'log',{top:true})}
@@ -338,8 +338,8 @@
   const lighthouse=(Q,n,c,z,k=1,door=null)=>{const L=Q.o.look,r=3*k+1.5,fz=Math.max(8,Math.round(z*.2)),h=z-fz;
     Q.round(n+'f',c,r+1.5,[0,fz],L.fort,{form:'lid',mat:L.fort});Q.round(n,c,r,[fz,z],'whitewash',null);
     for(const b of [.3,.68])Q.round(n+'b'+b*100,c,r+.3,[fz+Math.round(h*b),fz+Math.round(h*b)+2],'leagueTeal',null);
-    Q.round(n+'c',c,r+1,[z-2,z],L.fort,{form:'lid',mat:L.fort});Q.round(n+'g',c,r+2.5,[z,z+1],L.fort,{form:'lid',mat:'plank'});Q.round(n+'r',c,r+2.3,[z+3,z+3.6],'timber',null);
-    for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;Q.round(n+'p'+i,[c[0]+Math.cos(a)*(r+2.1),c[1]+Math.sin(a)*(r+2.1)],.4,[z+1,z+3],'timber',null,{n:4,fine:true})}
+    Q.round(n+'c',c,r+1,[z-2,z],L.fort,{form:'lid',mat:L.fort});Q.round(n+'g',c,r+4,[z,z+1],L.fort,{form:'lid',mat:'plank'});Q.round(n+'r',c,r+3.8,[z+3,z+3.6],'timber',null);
+    for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4;Q.round(n+'p'+i,[c[0]+Math.cos(a)*(r+3.6),c[1]+Math.sin(a)*(r+3.6)],.4,[z+1,z+3],'timber',null,{n:4,fine:true})}
     Q.round(n+'l',c,r-1.5,[z+1,z+2+3*k],'glass',{form:'cone',rise:3+2*k,mat:'leagueTeal',o:1});
     if(door)Q.dec(n+'f.'+door,L.door,.5);for(const a of [.14,.5,.86])Q.dec(n+'.S','Slit',.5,Math.round(h*a)-3);for(const f of ['E','W'])Q.dec(n+'.'+f,'Slit',.5,Math.round(h*.5)-3)};
   const swapTower=(Q,name,c,z,k,door)=>{if(!Q.parts.some(p=>p.name===name))return;Q.parts=Q.parts.filter(p=>p.name!==name);Q.decals=Q.decals.filter(d=>!d.wall.startsWith(name+'.'));lighthouse(Q,'lh',c,z,k,door)};
@@ -348,7 +348,7 @@
   LG.keep=(Q,o,base)=>{V.keep(Q,o,base);swapTower(Q,'tSW',[-25,24],22)};
   // (its towers' and great tower's caps the League's teal, as its walls' towers are, over the palace's tiles)
   LG.citadel=(Q,o,base)=>{V.citadel(Q,o,base);const k=o.capital?2:1;for(const p of Q.parts)if(p.roof&&/^(pt|dt|du|wt|djr)/.test(p.name)&&['cone','pyramid'].includes(p.roof.form))p.roof=Object.assign({},p.roof,{mat:'leagueTeal'});
-    swapTower(Q,'pt1',[19*k,-19*k],Math.round(32*(o.capital?1.6:1)),k,'S');Q.dec('lhf.E',o.look.banner,.5,3)};
+    swapTower(Q,'pt1',[19*k,-20*k],Math.round(32*(o.capital?1.6:1)),k,'S');Q.dec('lhf.E',o.look.banner,.5,3)};
 
   /* the work places and the watch (the owner, 2026-12-26: "Go for ... shared shapes"; the Clans, the Horde and the Court had their
      own mine, lumber shed and crane, the League the Vale's; the watchtower of every people but the Court was the Horde's log
@@ -436,7 +436,7 @@
     // generic's (decals), its banner, plaque, sign and double door, its chimneys' brick, its awnings, its yards (yard), its green
     // (village: wheat), the roofs' rise and eaves (rise, eave) and flat roofs (flat, flatMat: the desert), the barn's walls
     look:{people:'human',
-      roof:'tile',rural:'thatch',walls:['whitewash','whitewash','daub'],frame:'timber',stone:'stone',fort:'stone',fieldstone:'stone',wood:'plank',silo:'stone',felt:'canvas',
+      roof:'tile',rural:'thatch',walls:['whitewash','whitewash','daub'],frame:'timber',stone:'stone',fort:'stone',fieldstone:'stone',wood:'plank',silo:'stone',felt:'canvas',boards:['lap','batten','ledge'],
       trim:'valeBlue',accent:'gold',ground:null,
       forms:['gable','gable','front','hip'],cones:true,hall:'longhouse',door:'DoorVale',win:'WinVale',finial:'timber',
       townhouse:{upper:'whitewash',lower:'stone'},townRise:9,
@@ -467,7 +467,8 @@
     letters,decals,fine});
   // the Salt League: the Vale's plans where it has none of its own, its look over the Vale's
   PX.registerBuildStyle('league',{from:'vale',
-    look:{people:'human',roof:'tile',rural:null,walls:['whitewash','whitewash','daub'],frame:null,trim:'leagueTeal',accent:'awningB',
+    // (fort: its keeps, citadels and towers of its walls' own white stone, not grey: the owner, 2026-12-27, a keep circled in its ring)
+    look:{people:'human',fort:'leagueStone',boards:['flush','lap','slant'],roof:'tile',rural:null,walls:['whitewash','whitewash','daub'],frame:null,trim:'leagueTeal',accent:'awningB',
       forms:['hip','hip','gable','front'],door:'DoorLeague',win:'WinLeague',townhouse:{upper:'whitewash',lower:'stone'},
       village:{form:'hip',rise:8,wall:'whitewash',door:'DoorLeague2',chim:false,goods:['nets','barrel']},
       decals:{Door:'DoorLeague',Door2:'DoorLeague2',WinS:'WinLeague',Sign:'SignFish',DoorVale:'DoorLeague',DoorVale2:'DoorLeague2',WinVale:'WinLeague'},door2:'DoorLeague2',

@@ -384,11 +384,14 @@
   // (a course's piece at (iu, iv), pieces w by h, each course half a piece on from the one under it: [x along the piece, r up
   // it from its lower edge, the piece's own hash])
   const pieceAt=(iu,iv,w,h,sd)=>{const c=Math.floor(iv/h),o=(c&1)*(w>>1),x=((iu+o)%w+w)%w;return[x,iv-c*h,H(Math.floor((iu+o)/w),c,sd)]};
+  /* (a worn piece: flecks of the next tone over it, never the whole of it: a block or a slate all in its joints' own tone was lost among
+     them, and a wall showed holes where every fifth block should be; the owner, 2026-12-27, a League keep circled: "Recheck texture") */
+  const worn=(iu,iv,sd)=>H(iu,iv>>1,sd+53)<.34;
   // (a roof's texture at grain 2, from its eave up; null: the coarse one's)
   function roofFine(tx,m,iu,iv,b,sd,h){const T=GRAIN;
     switch(tx){
       case 'tile':{const [x,r,k]=pieceAt(iu,iv,T.tile[0],T.tile[1],sd+3);if(r===T.tile[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.12?1:0)-(k>.86?1:0))]}
-      case 'slate':{const [x,r,k]=pieceAt(iu,iv,T.slate[0],T.slate[1],sd+3);if(r===T.slate[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.24?1:0)-(k>.86?1:0))]}
+      case 'slate':{const [x,r,k]=pieceAt(iu,iv,T.slate[0],T.slate[1],sd+3);if(r===T.slate[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.24&&worn(iu,iv,sd)?1:0)-(k>.86?1:0))]}
       case 'shingle':{const [x,r,k]=pieceAt(iu,iv,T.shingle[0],T.shingle[1],sd+3);if(r===T.shingle[1]-1)return[m,cl(b+1+(k<.3?1:0))];if(!x&&k<.75)return[m,cl(b+1)];return[m,cl(b+(k<.25?1:0)-(h>.95?1:0))]}
       case 'thatch':{const c=Math.floor(iv/T.thatch),r=iv-c*T.thatch;if(r===T.thatch-1&&H(iu,c,sd+2)<.75)return[m,cl(b+1)];if(r===0&&H(iu>>1,c,sd+5)<.5)return[m,cl(b-1)];return[m,cl(b+(H(iu,c,sd)<.22?1:0)-(h>.93?1:0))]}
       default:return null}}
@@ -405,6 +408,39 @@
   const laid=(iu,iv,hs,sd,cuts=LAY)=>{const T=hs.reduce((a,b)=>a+b,0),t=Math.floor(iv/T);let y=iv-t*T,i=0;while(y>=hs[i])y-=hs[i++];const c=(t*hs.length+i)%(3*hs.length),w=cuts[Math.floor(H(c,1,sd)*cuts.length)];let x=((iu+Math.floor(H(c,2,sd)*WRAP))%WRAP+WRAP)%WRAP,j=0;while(x>=w[j])x-=w[j++];
     return{x,w:w[j],r:y,h:hs[i],k:H(c,j+3,sd),c}};
   const great=(iu,iv,sd)=>{const c=Math.floor(iv/8),x=((iu+(c&1)*8)%16+16)%16;return{x,r:iv-c*8,k:H(c%6,Math.floor(((iu+(c&1)*8)%16+16)%16/16),sd)}};
+  /* wood (the owner, 2026-12-27: "I feel like the wooden textures has only vertical line"): every plank face had one dark upright line in
+     4 px, whichever way it lay. A face now has the kind its shape asks for (woodOf): a beam, a rail or a post its grain along it; a barrel
+     its staves; a crate its frame; a floor its boards along it, butted; a wall its boards by its building's list (spec.boards, a people's
+     own: buildmodels.js look.boards; else WOOD.walls), one kind a building, its gables another (WOOD.gable). Grain 2 only.
+     thin: a member no more px across; small: a crate no more px each way; row: a kind's boards px deep; cut: an upright board's widths */
+  const WOOD={on:true,thin:4,small:10,walls:['lap','batten','ledge','flush'],gable:{lap:'batten',flush:'batten',batten:'lap',ledge:'lap',slant:'batten'},
+    row:{lap:4,flush:6,deck:4},cut:[5,4,6,5]};PX.MODEL_WOOD=WOOD;
+  const woodOf=(f,sd)=>{const w=f.fw||9,z=(f.cls==='wall'?f.hz:f.fh)||9;if(f.round)return'stave';if(!f.gable&&Math.min(w,z)<=WOOD.thin)return w>=z?'beam':'post';
+    if(f.cls!=='wall')return w>=z?'deck':'deckv';if(!f.gable&&Math.max(w,z)<=WOOD.small)return'crate';
+    const L=f.boards||WOOD.walls,k=L[Math.floor(H(sd,f.dw|0,11)*L.length)];return f.gable?WOOD.gable[k]||k:k};
+  // (along: a px's place along its board, across it, the board's own number: its shade, a streak of grain, a knot now and then)
+  const grainOf=(a,c,n,sd)=>{const s=H(n,1,sd+61),k=H(a>>4,n,sd+67),d=Math.abs((a&15)-7)+Math.abs(c-2)*2;return(s<.26?1:s>.8?-1:0)+(k<.16&&d<2?2:H(a>>2,c+n*7,sd+63)<.17?1:0)};
+  const WOODS={
+    // (weatherboards: each laps the one under it, its lower edge lit, its shade on the next)
+    lap(iu,iv,f,sd){const h=WOOD.row.lap,c=Math.floor(iv/h),r=iv-c*h,x=iu+Math.floor(H(c,2,sd)*19),j=((x%19)+19)%19===0;return r===h-1?2:j?1:r===0?-1:Math.min(1,grainOf(x,r,c*5+Math.floor(x/19),sd))},
+    // (wide boards laid flush, nailed at their ends)
+    flush(iu,iv,f,sd){const h=WOOD.row.flush,c=Math.floor(iv/h),r=iv-c*h,x=iu+Math.floor(H(c,2,sd)*23),e=((x%23)+23)%23;return r===0||e===0?2:(e===2||e===21)&&(r===2||r===4)?2:r===h-1?-1:grainOf(x,r-1,c*5+Math.floor(x/23),sd)},
+    // (upright boards of uneven widths, butted here and there)
+    batten(iu,iv,f,sd){const C=WOOD.cut,T=20,t=Math.floor(iu/T);let x=iu-t*T,i=0;while(x>=C[i])x-=C[i++];const n=t*4+i,j=(iv+Math.floor(H(n,3,sd)*26))%26;return x===0?2:j===0?1:x===1&&H(n,4,sd)<.6?-1:grainOf(iv,x,n,sd)},
+    // (upright boards on two cross rails, nailed)
+    ledge(iu,iv,f,sd){const z=f.hz,lo=Math.max(3,Math.round(z*.2)),hi=Math.round(z*.68);for(const y of[lo,hi]){if(iv===y-1)return 2;if(iv===y||iv===y+1)return iu%5===2&&iv===y?2:iv===y?0:-1}return WOODS.batten(iu,iv,f,sd)},
+    // (boards aslant between posts, turned about from bay to bay)
+    slant(iu,iv,f,sd){const P=16,t=Math.floor(iu/P),x=iu-t*P;if(x<2)return x?1:-1;const q=(t&1?x-iv:x+iv)+400,k=H(Math.floor(q/5),t,sd+61);return q%5===0?2:k<.3?1:k>.8?-1:0},
+    beam:(iu,iv,f,sd)=>iu<1||iu>=f.fw-1?1:Math.min(1,grainOf(iu,iv,1,sd)),post:(iu,iv,f,sd)=>Math.min(1,grainOf(iv,iu,2,sd)),
+    stave:(iu,iv,f,sd)=>iu%3===2?1:grainOf(iv,iu%3,Math.floor(iu/3),sd)>0?1:0,
+    crate(iu,iv,f,sd){const w=Math.ceil(f.fw)-1,z=Math.ceil(f.hz)-1;if(iu<1||iv<1||iu>=w||iv>=z)return-1;if(iu===1||iv===z-1)return 2;return Math.abs(iu/w-iv/z)<.09?-1:iv%3===0?1:0},
+    deck(iu,iv,f,sd){const h=WOOD.row.deck,c=Math.floor(iv/h),r=iv-c*h,x=iu+Math.floor(H(c,2,sd)*21),e=((x%21)+21)%21;return r===0||e===0?2:e===2&&r===2?1:Math.min(1,grainOf(x,r-1,c*5+Math.floor(x/21),sd))},
+    deckv:(iu,iv,f,sd)=>WOODS.deck(iv,iu,f,sd)};
+  const wood=(m,f,iu,iv,b,sd)=>{const k=f.wk||(f.wk=woodOf(f,sd));return[m,cl(b+WOODS[k](iu,iv,f,sd))]};
+  // (logs laid one on another: bark in streaks, a knot, butted here and there)
+  const logs=(iu,iv,sd)=>{const T=GRAIN.log,c=Math.floor(iv/T),r=iv-c*T,x=iu+Math.floor(H(c,2,sd)*29),e=((x%29)+29)%29;return r===0?1:e===0?2:(r===T-1?-1:0)+(H(x>>2,c*3+r,sd+63)<.2?1:0)+(H(x>>4,c,sd+67)<.12&&(x&15)===7&&r===2?2:0)};
+  // (the elves' living wood: its grain runs up it in slow bends, parting round a knot here and there)
+  const grown=(iu,iv,sd)=>{const x=iu+Math.round(Math.sin(iv*.21+H(iu>>4,1,sd)*6)*1.3),k=(x%5+5)%5,n=Math.floor(x/5),y=iv+Math.floor(H(n,7,sd)*31),q=(y%31+31)%31,d=Math.abs(q-9)+Math.abs(k-2)*2;return d<2?2:d<5&&d>2?1:k===0?(H(n,iv>>3,sd+9)<.85?1:0):H(x,iv>>2,sd+63)<.12?1:0};
   const MASONRY={
     // (squared stone in even courses)
     coursed(m,iu,iv,b,sd,h){const c=Math.floor(iv/4),x=((iu+(c&1)*4)%8+8)%8,r=iv-c*4,k=H(((iu+(c&1)*4)>>3)&1,c%12,sd+7);if(!r||!x)return[m,cl(b+1)];return[m,cl(b-(k>.7||r===3&&k>.4?1:0)+(h<.04?1:0))]},
@@ -440,18 +476,20 @@
     switch(tx){
       case 'stone':{const [bw,bh]=T.stone,[x,r,k]=pieceAt(iu,iv,bw,bh,sd+7),q=(Math.floor(iv/bh)&1)?5:3;
         if(!run(f)&&(u<q||u>=f.fw-q))return[m,r===0?cl(b+1):cl(b-1)];if(r===0||x===0||!run(f)&&(iu===q||iu===Math.ceil(f.fw)-q-1))return[m,cl(b+1)];
-        return[m,cl(b+(k<.22?1:0)-(r===bh-1&&k>.75?1:0)+wx)]}
+        return[m,cl(b+(k<.22&&worn(iu,iv,sd)?1:0)-(k>.86||r===bh-1&&k>.5?1:0)+wx)]}
       // (dressed stone, the elves': great smooth blocks, their joints fine and here and there lost, moss creeping up from its foot)
       case 'ashlar':{const [x,r,k]=pieceAt(iu,iv,12,6,sd+7),j=r===0?H(iu>>1,iv,sd+9)<.8:x===0&&k>.25;if(v0(f)&&iv<4&&H(iu>>1,iv>>1,sd+19)<.3-iv*.07)return['moss',cl(b+(h<.5?0:1))];
-        return[m,cl(b+(j?1:0)+(k<.14?1:0)-(r===5&&k>.8?1:0))]}
-      case 'plank':return[m,cl(b+(iu%T.plank===T.plank-1?1:0)+(h<.05?1:0)+wx)];
-      case 'log':{const r=iv%T.log;if((u<1||u>=f.fw-1)&&r>0&&r<T.log-1)return[m,cl(b-1)];return[m,cl(b+(r===0?1:0)-(r===T.log-1?1:0))]}
-      case 'stakes':{const x=iu%3;return[m==='stakes'?'log':m,cl(b+(x===2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
+        return[m,cl(b+(j||k<.14&&worn(iu,iv,sd)?1:0)-(r===5&&k>.8?1:0))]}
+      case 'plank':{if(!WOOD.on)return[m,cl(b+(iu%T.plank===T.plank-1?1:0)+(h<.05?1:0)+wx)];const t=wood(m,f,iu,iv,b,sd);t[1]=cl(t[1]+wx);return t}
+      case 'timber':return WOOD.on?[m,cl(b+WOODS[f.fw>=f.hz?'beam':'post'](iu,iv,f,sd))]:null;
+      case 'elfwood':return WOOD.on?[m,cl(b+grown(iu,iv,sd)+wx)]:null;
+      case 'log':{const r=iv%T.log;if((u<1||u>=f.fw-1)&&r>0&&r<T.log-1)return[m,cl(b-1)];return[m,cl(b+(WOOD.on?logs(iu,iv,sd):(r===0?1:0)-(r===T.log-1?1:0)))]}
+      case 'stakes':{const x=iu%3;const k=WOOD.on?H(Math.floor(iu/3),iv>>2,sd+63):1;return[m==='stakes'?'log':m,cl(b+(x===2||x===1&&k<.2?1:0)-(x===0||iv>=f.hz-2?1:0))]}
       default:return null}}
   // (a deck's flagstones: a stone top big enough to stand on, a shade under its merlons' tops)
   const STONY={ashlar:1,stone:1,darkstone:1,sandstone:1,rubble:1,field:1,block:1,strapped:1,brick:1,laced:1,slab:1,inlaid:1,coursed:1,smooth:1},deck=f=>f.fw==null||f.fw>=6&&f.fh>=12;
   // (a wall's walk: slabs that meet from tile to tile)
-  const flag=(m,iu,iv,b,sd,on)=>{if(on){const q=laid(iu,iv,[5,6,5],sd+11,SLAB);return[m,cl(!q.r||!q.x?b+2:b+1+(q.k<.3?1:0)-(q.k>.85?1:0))]}const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3?1:0))]};
+  const flag=(m,iu,iv,b,sd,on)=>{if(on){const q=laid(iu,iv,[5,6,5],sd+11,SLAB);return[m,cl(!q.r||!q.x?b+2:b+1+(q.k<.3&&worn(iu,iv,sd)?1:0)-(q.k>.85?1:0))]}const [x,r,k]=pieceAt(iu,iv,GRAIN.flag[0],GRAIN.flag[1],sd+11);return[m,cl(r===0||x===0?b+2:b+1+(k<.3&&worn(iu,iv,sd)?1:0)-(k>.85?1:0))]};
   /* timber framing patterns (the detail kit, buildmodels.js PX.detailKit; the owner, 2026-12-09: "improve the holding building styles
      and details", half-timbered with dark beams on pale plaster): a framed wall's part.fpat, in each bay between its posts (x across
      the bay from its post, iv up from the foot, P the bay's width, rail the cross-beam's row): cross, a St Andrew's cross under the
@@ -500,6 +538,7 @@
       if(m==='ember')return h<.25?['flame',2]:['iron',h<.6?3:2];// (a fire's ash and embers: the game's flame stands over it)
       if(m==='crop')return iv%2?['soil',cl(b+1)]:[m,cl(b+(h<.2?1:0))];if(m==='logend')return['log',iu%3===2?2:H(iu,iv>>1,sd+7)<.25?1:0];
       if(m==='water')return[m,h<.08?0:1];
+      if(g>1&&WOOD.on&&(TEX[m]||m)==='plank'){const t=wood(m,f,iu,iv,b-1+(f.ts|0),sd);t[1]=cl(t[1]);return t}
       if((TEX[m]||m)==='boards'){const [x,r,k]=pieceAt(iu,iv,12,3,sd+13);return[m,cl(b-1+(r===2?2:x===0?1:0)+(k<.2&&r===1?1:0)+(f.ts|0))]}// (a walk's planks across, their seams and joints)
       return[m,cl(b-1+sp+(f.ts|0))]}
     // walls: the chimney's cap, the band of shade under the eaves, the footing, weathering at the foot, the frame, the wall's courses
@@ -673,7 +712,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         box(F,G,{name:p.name||'chimney',wall:p.mat||'stone',top:true,topMat:'iron',cap:true},{U0,U1:Math.max(U0+1,G.U(cu+h)),V0,V1:Math.max(V0+1,G.V(cv+hd)),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])})}
       // (each face its building, the part's dw or its roof's box's: for the tests and the game to tell its buildings' pixels)
       const dw=p.dw!=null?p.dw:p.on?(parts.find(q=>q.name===p.on)||{}).dw:undefined;
-      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(p.ghost)F[i].ghost=true;if(p.sm)F[i].sm=p.sm;if(p.free)F[i].free=freeKey(p)}}
+      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(spec.boards)F[i].boards=spec.boards;if(p.ghost)F[i].ghost=true;if(p.sm)F[i].sm=p.sm;if(p.free)F[i].free=freeKey(p)}}
     return{F,G,yaw,parts,base,beds}}
   // how much room it takes on screen (its points' extent)
   function extent(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const f of F)for(const p of f.P){const y=p[1]-p[2];if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(y<y0)y0=y;if(y>y1)y1=y}return[x1-x0,y1-y0]}

@@ -16,7 +16,7 @@
 // cone steeper or flatter, so a camp's yurts are never one; a hide porch on posts over a door; a family yurt now and then its store,
 // a lesser yurt joined at its back (more often in a town), meat drying or a trophy pole behind it; its wagon roofs and gables coloured with their walls. The oxblood band, its doors and windows kept.
 (function(PX){
-  const {house,piece,made,prop:P,fire,detail:DK,yard:YARD,stableYard}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {house,piece,made,prop:P,fire,watchTurret,detail:DK,yard:YARD,stableYard}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   /* the Horde's own colours, decal letters and decals (model.js, through PX.MODEL_EXTRA) */
   // oxblood red and black (the clan band, doors, banners, mats), fur (the frost's door flaps)
   const MATS={ashgorOx:['#cc5a4c','#9e3834','#70262a','#481b20'],ashgorBlack:['#5e5658','#403a3e','#2b262a','#1b181c'],ashgorFur:['#cfc0a4','#a08e72','#736250','#4c4036']};
@@ -203,7 +203,7 @@
   PX.registerBuildStyle('ashgor',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'orc',
-      roof:'hide',rural:null,walls:['canvas'],frame:null,stone:'stone',fort:'log',fieldstone:'stone',wood:'log',silo:'hide',felt:'canvas',
+      roof:'hide',rural:null,walls:['canvas'],frame:null,stone:'stone',fort:'log',fieldstone:'stone',wood:'log',boards:['batten','slant','ledge'],silo:'hide',felt:'canvas',
       trim:'ashgorBlack',accent:'ashgorOx',ground:null,
       forms:['gable','gable','front','hip'],cones:true,hall:'chiefyurt',door:'DoorAsh',win:'WinAsh',finial:'bone',
       village:{form:'vault',wall:'log',chim:false,goods:['woodpile','hay']},
@@ -384,7 +384,7 @@
       // fortification
       keep(Q,o){const d=o.d,f=o.fort|0,dw=Q.home('keep','hall',3),L=d.chance(.5)?-1:1;Q.flag=true;
         const h=warhall(Q,o,{c:[-L*6,-9],w:18,d:28,z:13,rise:13,T:3,a:4,dw});mound(Q,o,'mo',[L*19,1],9,2);warTower(Q,o,'dj',[L*19,1],9,30,dw);
-        rack(Q,'rk',L*19,12);drum(Q,'dr',L*10,h.f+2);for(const k of [-1,1])Q.prop('firepit',[-L*6+k*11,h.f+2],0,1.5);Q.prop('barrel',[-L*23,14],0,2);Q.prop('crate',[-L*23,18],0,2);
+        watchTurret(Q,'wt',[-L*22,3],20,{w:8});rack(Q,'rk',L*19,12);drum(Q,'dr',L*10,h.f+2);for(const k of [-1,1])Q.prop('firepit',[-L*6+k*11,h.f+2],0,1.5);Q.prop('barrel',[-L*23,14],0,2);Q.prop('crate',[-L*23,18],0,2);
         if(f)walls(Q,o,-28,28,-30,26,f,1);else{wagon(Q,'wg',L*17,21,'canvas');trophy(Q,'tp',-L*22,23,15)}},
       // a log gate (the Horde's gatehouse, straight on): two log watch towers either side of the braced timber gate, a walk over it,
       // sharpened palisades on earth berms either side, the clan's standards, a signal fire on a tower
@@ -394,7 +394,7 @@
         Q.box('g',[-6,6],[-2,2],[0,h+5],'plank',{dw});Q.dec('g.S','GateAsh',.5);Q.box('gw',[-6,6],[-3,3],[h+5,h+7],'log',{top:true,topMat:'plank'});drum(Q,'dr',-14,8);Q.prop('firepit',[14,8],0,1.6);Q.marks.gate=[0,2,0]},
       // a clan's gathering ground (the village's centre, straight on): the chief's yurt at the back, the council fire on its mats
       // before it, trophy poles, a stockpile; fortified, a palisade round it all, its gate at the front
-      village(Q,o){const f=(o.fort|0)>0,dw=Q.home('village','hall',1);Q.flag=true;chief(Q,o,[0,-12],12,dw,true);
+      village(Q,o){const f=(o.fort|0)>0,dw=Q.home('village','hall',1);Q.flag=true;chief(Q,o,[0,-12],12,dw,true);watchTurret(Q,'wt',[22,-6],16);
         Q.prop('firepit',[0,10],0,2);for(const [u0,v0] of [[-9,8],[5,8]])rug(Q,'m'+u0,[u0,u0+4],[v0,v0+5]);Q.prop('sacks',[-19,8],0,2);Q.prop('barrel',[19,9],0,2);Q.prop('crate',[21,13],0,1.6);
         if(f)walls(Q,o,-29,29,-30,27,1,1);else Q.marks.gate=[0,28,0]},
       // a wagon-fort (the town's centre, straight on): the chief's great yurt among the clan's specialist yurts round the council fire,
@@ -402,10 +402,10 @@
       // huts round a bigger hut): the great war hall on its terrace between two war towers, an avenue of trophy poles to its skull
       // gate, the council fire and its mats before it, the chief's great yurt to one side, the clan's yurts to the other; walls three
       citadel(Q,o){const d=o.d,k=o.capital?2:1,f=o.fort|0,dw=Q.home('citadel','hall',3),Y=yd(o);Q.flag=true;
-        if(o.capital){const h=warhall(Q,o,{c:[0,-24],w:28,d:44,z:16,rise:20,T:4,a:7,g:9,dw});for(const s of [-1,1]){mound(Q,o,'mo'+s,[s*37,-8],11,2);warTower(Q,o,'dj'+s,[s*37,-8],11,44,dw)}
+        if(o.capital){const h=warhall(Q,o,{c:[0,-24],w:28,d:44,z:16,rise:20,T:4,a:7,g:9,dw});for(const s of [-1,1]){watchTurret(Q,'wt'+s,[s*20,40],24);mound(Q,o,'mo'+s,[s*37,-8],11,2);warTower(Q,o,'dj'+s,[s*37,-8],11,44,dw)}
           chief(Q,o,[-38,30],13,dw,true);for(const [a,b,r] of [[38,22,9],[44,42,8],[24,40,7]])yurt(Q,o,{n:'y'+a+b,c:[a,b],r,z:12,dw});
           for(const [a,b] of [[-44,-34],[44,-34],[-48,6]])wagon(Q,'wg'+a+b,a,b,Y.felt||'canvas');Q.prop('firepit',[0,h.f+12],0,2.5);for(const s of [-1,1]){rug(Q,'rg'+s,[s*7-3,s*7+3],[h.f+8,h.f+16]);for(const b of [6,18])trophy(Q,'tv'+s+b,s*13,h.f+b,16)}}
-        else{chief(Q,o,[0,-10],11,dw,true);for(const s of [-1,1])yurt(Q,o,{n:'y'+s,c:[s*19,-6],r:6,z:11,rise:4,dw});
+        else{chief(Q,o,[0,-10],11,dw,true);watchTurret(Q,'wt',[-23,-20],18,{w:8});for(const s of [-1,1])yurt(Q,o,{n:'y'+s,c:[s*19,-6],r:6,z:11,rise:4,dw});
           for(const [a,b] of [[-15,13],[15,13]])wagon(Q,'wg'+a,a,b,Y.felt||'canvas');Q.prop('firepit',[0,14],0,1.8);Q.prop('barrel',[-22,8],0,1.6);Q.prop('sacks',[22,8],0,1.6)}
         if(f||o.capital&&!o.ring)walls(Q,o,-29*k,29*k,o.capital?-60:-30,27*k,f||3,k);else Q.marks.gate=[0,27*k,0]},
     }),
@@ -459,7 +459,7 @@
       // a fort's heart (the owner, 2026-12-26: it was a tower and a cottage): a war hall on its terrace, the war tower beside it, the
       // warriors' yurt, a weapon rack, a drum, a fire, a covered wagon
       fort(C){C.Q.flag=true;made(C,[0,0],0,Q=>{const o=Q.o,dw=Q.home('keep','hall',2),h=warhall(Q,o,{c:[-9,-9],w:16,d:22,z:12,rise:11,T:2,a:4,g:6,dw});
-        mound(Q,o,'mo',[15,-3],8,2);warTower(Q,o,'dj',[15,-3],8,22,dw);rack(Q,'rk',17,10);drum(Q,'dr',6,h.f);Q.prop('firepit',[-22,h.f],0,1.5)});famYurt(C,[17,22],0,6);here(C,Q=>wagon(Q,'wg',-17,25,'canvas'))}
+        mound(Q,o,'mo',[15,-3],8,2);warTower(Q,o,'dj',[15,-3],8,22,dw);rack(Q,'rk',17,10);drum(Q,'dr',6,h.f);Q.prop('firepit',[-22,h.f],0,1.5)});famYurt(C,[17,22],0,6);here(C,Q=>watchTurret(Q,'wt',[-26,-12],18));here(C,Q=>wagon(Q,'wg',-17,25,'canvas'))}
     },true),centres:{}});
   // the chief's yurt at c (R its radius): its raised crown, standards, trophy poles, fire pits, meeting mats and steps before its door;
   // small: less round it (a village's)

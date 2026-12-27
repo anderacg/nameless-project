@@ -13,7 +13,7 @@
 // copper too) by its look, its stone white, moonlit or honeyed; a house's roof steeper or flatter; a lesser wing at its side; a young
 // tree or a hedge and a crystal beside it, flower planters at its stair.
 (function(PX){
-  const {curtain,crag,piece,made,prop:P,detail:DK,yard:YARD,stableYard,herdYard,railPen,stallsAt}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
+  const {curtain,crag,piece,made,prop:P,watchTurret,detail:DK,yard:YARD,stableYard,herdYard,railPen,stallsAt}=PX.planKit,{Detail,BUILD_DETAIL:BD}=DK;
   // the Court's say (look.sylvan, by climate): its houses' walls, its living wood, its verge, its lantern (a decal) and its crystals'
   // light, its shades (the desert's canvas); a living tree's crown by the climate's species (the map's: grass oak, frost pine, desert
   // palm, swamp willow)
@@ -137,7 +137,7 @@
   PX.registerBuildStyle('sylvan',{
     // the style table (buildmodels.js LOOK0 its shape)
     look:{people:'elf',
-      roof:'verdigris',rural:null,walls:[ST],frame:null,stone:ST,fort:ST,fieldstone:ST,wood:'plank',silo:'plank',felt:null,
+      turret:{round:true,w:10,slit:'WinElfS'},roof:'verdigris',rural:null,walls:[ST],frame:null,stone:ST,fort:ST,fieldstone:ST,wood:'plank',boards:['batten','flush'],silo:'plank',felt:null,
       trim:'moon',accent:'moon',ground:null,
       forms:['gable','gable','front','hip'],cones:true,hall:'elfhall',door:'DoorElf',win:'WinElf',finial:'gold',
       // a village's hall of pale stone under a swept copper roof, no chimney, arched door and windows, a lantern by its door
@@ -276,9 +276,9 @@
       // a warden's lookout (the Court's tower; the owner, 2026-12-26: twice as tall, a base, a middle and a top): a slender round tower
       // of pale stone on a mossed foot, a broader base with its door, a ring course midway up the shaft, a gallery on brackets round
       // its top with its railing, an open lantern of slim columns over it under a copper spire
-      tower(Q,o){const K=SY(o),dw=Q.home('tower','defence'),H=o.low?22:30;Q.flag=true;Q.round('rf',[0,0],7,[0,2],ST,{form:'lid',mat:'moss'});
-        Q.round('tb',[0,0],5.6,[0,9],ST,{form:'lid',mat:ST},{dw});Q.round('t',[0,0],4.6,[9,H],ST,{form:'lid',mat:ST},{dw});Q.round('mr',[0,0],5.1,[H-12,H-11],ST,{form:'lid',mat:ST});Q.round('cr',[0,0],5.6,[H-2,H-1],ST,{form:'lid',mat:ST});Q.round('gl',[0,0],6.6,[H-1,H],ST,{form:'lid',mat:ST});Q.round('rl',[0,0],6.6,[H+2,H+3],ST,null);
-        for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,c=Math.cos(a),q=Math.sin(a);Q.round('bl'+i,[c*6.3,q*6.3],.5,[H,H+2],ST,null,{n:4,fine:true});if(i%2===0||i<4)Q.round('co'+i,[c*3.6,q*3.6],.7,[H,H+6],ST,null,{n:6,fine:true})}
+      tower(Q,o){const K=SY(o),dw=Q.home('tower','defence'),H=o.low?22:30,g=o.low?10.6:6.6;Q.flag=true;Q.round('rf',[0,0],7,[0,2],ST,{form:'lid',mat:'moss'});
+        Q.round('tb',[0,0],5.6,[0,9],ST,{form:'lid',mat:ST},{dw});Q.round('t',[0,0],4.6,[9,H],ST,{form:'lid',mat:ST},{dw});Q.round('mr',[0,0],5.1,[H-12,H-11],ST,{form:'lid',mat:ST});Q.round('cr',[0,0],5.6,[H-2,H-1],ST,{form:'lid',mat:ST});Q.round('gl',[0,0],g,[H-1,H],ST,{form:'lid',mat:ST});Q.round('rl',[0,0],g,[H+2,H+3],ST,null);
+        for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,c=Math.cos(a),q=Math.sin(a);Q.round('bl'+i,[c*(g-.3),q*(g-.3)],.5,[H,H+2],ST,null,{n:4,fine:true});if(i%2===0||i<4)Q.round('co'+i,[c*3.6,q*3.6],.7,[H,H+6],ST,null,{n:6,fine:true})}
         spire(Q,o,'lk',[0,0],4.2,[H+6,H+7],ST,9,{o:1});Q.dec('tb.S','DoorElf',.5);for(const k of ['E','W','N'])Q.dec('t.'+k,'WinElfS',.5,4);for(const z of [3,H-17])Q.dec('t.S','WinElfS',.5,z);Q.box('st0',[-2.5,2.5],[5.5,8.5],[0,1],ST,{top:true})},
       // a warden's flet (the Court's watchtower; the owner, 2026-12-26: "their own pale timber ... with green caps and slim posts"): a
       // round deck on four slim posts of silver wood, braced, a baluster rail round it, slim columns over it under a copper cap, a
@@ -362,7 +362,7 @@
         pod(Q,o,{n:'hl',w:20,d:12,c:[0,-5],z:15,ax:'v',R:13,dw,door:.5,wins:[.16,.84],portal:true,pins:true});Q.dec('hl.S','Banner',.3,8);Q.dec('hl.S','Banner',.7,8);
         for(const s of [-1,1]){spire(Q,o,'t'+s,[s*16,-10],4.2,[0,24],K.wall,13,null,{dw});Q.round('tb'+s,[s*16,-10],5.4,[18,19],ST,{form:'lid',mat:ST});Q.dec('t'+s+'.S','WinElf',.5,10);Q.dec('t'+s+'.S','DoorElfPod',.5);for(const k of ['E','W','N'])Q.dec('t'+s+'.'+k,'WinElfS',.5,12);
           Q.box('bd'+s,s<0?[-13,-4]:[4,13],[-14,-11],[18,19],ST,{top:true,thin:true});Q.cut('br'+s,s<0?-13:4,-11,19,['sssssssss','s..s..s.s'],{s:ST})}
-        Q.round('pool',[-12,9],4,[0,1],ST,{form:'water'});for(const s of [-1,1])lantern(Q,o,'ln'+s,[s*7,6],7);tree(Q,o,'yt',[13,8],1.2,8,10,12,false,true);
+        Q.round('pool',[-12,9],4,[0,1],ST,{form:'water'});for(const s of [-1,1])lantern(Q,o,'ln'+s,[s*7,6],7);tree(Q,o,'yt',[13,8],1.2,8,10,12,false,true);watchTurret(Q,'wt',[21,18],20,o.look.turret);
         if(f)walls(Q,-27,27,-30,26,f,true,1)},
       // a gate (straight on): an arch of pale stone under a copper roof between two warden towers under spires, a walkway with
       // its railing linking their tops over the gate, banners; walls either side

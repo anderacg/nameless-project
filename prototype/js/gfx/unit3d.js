@@ -303,7 +303,7 @@ class Units3D{
   watch(m){
     const n=World3D.now,L=!m.inside&&n&&this.on?marchLook(m,m.w.o):null;if(!unitLooks(L))return false;
     const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,v=(tl?UNIT_TORCH:0)|Units3D.sheathed(w),t=(m.walk||0)/this.stride(L,v,k),low=m.walking?'walk':'idle',lt=m.walking?t:Units3D.idle(m.id);
-    if(!this.put(L,v,n.footX,n.up+this.line(m.z||0),n.footZ,k,this.turned(m,m.dir),low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
+    if(!this.put(L,v,n.footX,n.up+(m.up??this.line(m.z||0)),n.footZ,k,this.turned(m,m.dir),low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
     if(tl){const P=this.spot(UNIT_SPOT.flame),F=World3D.fires;F.burn(P.x,P.y,P.z,m.id,tl,k*.55);F.light(P.x,P.y,P.z,m.id,T.light,tl*Math.min(T.glow,T.band/Math.max(1,m.w.torches)))}
     return true
   }

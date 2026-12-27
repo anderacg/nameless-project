@@ -22,17 +22,18 @@
    empty by how he fared, slain or fled (fell). The men themselves stay art (never saved): only what you do with them is the world's ---------- */
 class GuardFigure extends Person{
   constructor(m,t){super();this.m=m;this.t=t}
-  // (where he shows: up on a wall, over his ground by its height)
-  get x(){return this.m.x} get y(){return this.m.y-(this.m.z||0)}
+  // (where he shows: up on a wall, over his ground by its height; up on his lord's house (lorddecks.js) he is met from beside it, at his
+  //  ground, and picked where he shows)
+  get x(){return this.m.x} get y(){return this.m.y-(this.m.deck?0:this.m.z||0)}
   get mapKind(){return 'guard'}
   get fac(){return this.t.owner} get faction(){return this.t.owner}
   get meetsAnyTime(){return true}
   here(){const m=this.m,t=this.t;return !m.hid&&!m.inside&&!t.gone&&(TownWatch.men(t).includes(m)||!!WallWatch.of.get(t)?.men.includes(m)||GuardFigure.sentry(t)===m)}
   inView(V){return this.here()&&yourSight(V).sees(this.m.x,this.m.y,1.3)}
-  pick(at){if(this.inView(at.V))at.add(this,5,5)}
+  pick(at){const m=this.m;if(this.inView(at.V))at.add(this,5,5+(m.deck?footView()===3?m.up*World3D.V.rise:m.z:0))}
   // (up on a wall or a tower: he calls down from it, and is fought alone)
   up(){return (this.m.z||0)>0}
-  reachRadius(){return this.up()?GUARD_TALK.call:REACH}
+  reachRadius(){const l=this.m.deck&&WatchPosts.lord(this.t);return l?boxReach(this,LordDecks.box(l))+GUARD_TALK.down+4:this.up()?GUARD_TALK.call:REACH}
   meet(){GuardTalk.meet(this)}
   name(){const r=(this.t.races||[])[0],N=FOLK_NAMES[r]||FOLK_NAMES.human;return N[(this.m.id>>>3)%N.length]}
   tip(){return '<b>'+htmlText(ST[this.m.type]?.n||'Guard')+'</b><small>'+GuardTalk.post(this)+'</small><span class="act">Click: talk'+(GuardTalk.threat(this.t)?', help defend':'')+'</span>'}
@@ -52,7 +53,7 @@ class GuardFigure extends Person{
 }
 class GuardTalk{
   // (what he guards, in a line)
-  static post(f){const m=f.m,t=f.t,k=m.post0?.est;return k?'Guard of the '+ESTATES[k].n.toLowerCase()+' of '+t.name:m.kind==='hall'?'Guard of the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='round'?'On his rounds of '+t.name:m.kind==='beat'?'Walking the road into '+t.name:
+  static post(f){const m=f.m,t=f.t,k=m.post0?.est;return k?'Guard of the '+ESTATES[k].n.toLowerCase()+' of '+t.name:m.kind==='hall'?'Guard of the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='about'?'On his rounds of the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='deck'?'Up on the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='round'?'On his rounds of '+t.name:m.kind==='beat'?'Walking the road into '+t.name:
     m.kind==='barracks'?'Sentry of the barracks of '+t.name:m.kind==='captain'?'Captain of the watch of '+t.name:m.kind==='sentry'?'Sentry on the walls of '+t.name:m.kind==='archer'?'Archer in a tower of '+t.name:m.kind==='warden'?'At a tower door of '+t.name:'Of the watch of '+t.name}
   /* (the threat to holding t now, the first of: its besieger; a battle near it with its realm's men in it (s: their side); the nearest
      band or beast near it, in no fight. {k, o, n: its name, why: why you can't help}; null none) */
@@ -73,7 +74,7 @@ class GuardTalk{
     if(this.foes(t))R.push({act:'gd-attack',label:this.attackSay(t,L.length)});
     const line=this.say(own?'mine':hostile?'hostile':c?'crime':T?T.k:'quiet',t,T),cr=c&&!hostile?' You owe '+c.fine+' gold.':'';
     new Conversation(new PieceSpeaker({role:'guard',t,key:'guard:'+t.name,name:f.name(),sub:this.post(f),fig:()=>f.sprite(),
-      facts:'<p class="muted">'+(f.up()?'He calls down from the wall. ':'')+L.length+' guard'+(L.length>1?'s':'')+' at his post'+(fc?', of the <span style="color:'+fc.col+'">'+fc.n+'</span>':'')+' (power '+rating(L)+' vs your '+partyPower()+').'+cr+'</p>',replies:R}))
+      facts:'<p class="muted">'+(f.up()?'He calls down from '+(f.m.deck?'above':'the wall')+'. ':'')+L.length+' guard'+(L.length>1?'s':'')+' at his post'+(fc?', of the <span style="color:'+fc.col+'">'+fc.n+'</span>':'')+' (power '+rating(L)+' vs your '+partyPower()+').'+cr+'</p>',replies:R}))
       .say(line).show({close:['dlg-close',null,'Leave']})}
   // (whether you may turn on t's guards (not your own, nor your realm's), and the choice's words)
   static foes(t){return t.owner!=='player'&&!(t.owner&&P.fac===t.owner)}
@@ -126,7 +127,7 @@ class GuardTalk{
   // (his shout as they see you: coming at you, or holding their ground)
   static shout(m,t,dare){const n=performance.now()/1000;if(n-(this.said.get(t)??-1e9)<GUARD_TALK.chase.shout)return;this.said.set(t,n);Speech.say(GuardFigure.fig(m,t),this.say(dare?'arms':'hostile',t))}
   // (mine: you turned on them; else they fell on you)
-  static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est,hall:m.kind==='hall'})),was=foeAt(t);G.gd=null;closeDialog();
+  static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est,hall:TownWatch.household(m)})),was=foeAt(t);G.gd=null;closeDialog();
     if(!mine);else if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
     return startEncounter({kind:'guards',mine,again:mine&&was,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men},list:L,word:'guards',title:'The guards of '+t.name})}
   /* what fight e with them (slain: the kinds slain) leaves at their posts (t.gp, kept in the save), each man's own by how he fared
