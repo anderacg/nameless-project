@@ -248,7 +248,7 @@
         DoorKarn2:['=========','=_______=','=diiiiie=','=dekhkde=','=dedhdee=','=diiiiie=','=dedhdee=','=diiiiie=','ppppppppp'],
         WinKarn:['====','_aG_','_Gg_','____'],RuneKarn:['k__','kk_','k_k','kk_','k__'],SlitKarn:['_','G','a','g','_'],
         ForgeKarn:['============','=__________=','=_########_=','=_########_=','=_########_=','=_###oo###_=','=_##fOOf##_=','=_iiiiiiii_=','pppppppppppp'],
-        ArchKarn:['.===.','=___=','=###=','=###=','=###=','=###=','=###='],BannerKarn:['iii','!!!','!k!','!^!','!!!','!.!'],HayKarn:['_____','_+*+_','+*+*+','+++++']};
+        ArchKarn:['.===.','=___=','=###=','=###=','=###=','=###=','=###=','=###='],BannerKarn:['iii','!!!','!k!','!^!','!!!','!.!'],HayKarn:['_____','_+*+_','+*+*+','+++++']};
       // (the monumental gate: an arch of dressed stone round iron-banded doors, studded, its keystone a gilded rune)
       const G=[],gw=14,gh=17,cx=(gw-1)/2,R=gw/2-.5;for(let r=0;r<gh;r++){let s='';for(let c=0;c<gw;c++){const d=Math.hypot(c-cx,r<R?R-r:0);
         s+=d>R+.01?'.':r===0&&Math.abs(c-cx)<1?'k':d>R-2.01?'=':r<R-2?'_':c===6||c===7?'h':(r-4)%4===0?'i':(r+c)%5===0?'k':c<6?'d':'e'}G.push(s)}D.GateKarn=G;
@@ -392,12 +392,13 @@
       /* a mountain keep (straight on; the owner, 2026-12-26: "Redesign the castles ... since current castle looks so flat"): a broad
          terrace held on arches, its edge battlemented, a square bastion at each front corner, steps up its middle; on it the donjon,
          massive on its sloped foot, iron bands at its floors, a turret at each corner over its slate roof; a gabled hall either
-         side, buttressed; the Clans' walls by its fortification */
+         side, buttressed; its door in a gabled porch as high as the door (2026-12-27: on the donjon's low foot most of it was cut off); the
+         Clans' walls by its fortification */
       keep(Q,o){const M=km(o),f=o.fort|0,dw=Q.home('keep','hall',3);Q.flag=true;Q.ground='cobble';
         Q.box('tr',[-26,26],[-30,-4],[0,9],M.stone,{dw,top:true});for(const a of [.17,.29,.71,.83])Q.dec('tr.S','ArchKarn'+M.dec,a,0);steps(Q,'ts',0,9,-4,9,M);
         for(const s of [-1,1]){ktower(Q,'bn'+s,[s*24,-6],9,18,M,dw);band(Q,'bnb'+s,[s*24-4.5,s*24+4.5],[-10.5,-1.5],13);Q.dec('bn'+s+'.S','SlitKarn'+M.dec,.5,7);mer(Q,'tm'+s,s<0?[-20,-5]:[5,20],[-6,-4.5],9,M,true)}
         Q.box('db',[-12,12],[-30,-7],[0,13],M.stone,{dw,top:true});ktower(Q,'dj',[0,-18.5],20,38,M,dw,11);for(const z of [22,32])band(Q,'djb'+z,[-10,10],[-28.5,-8.5],z);
-        Q.dec('db.S','DoorKarn2'+M.dec,.5,9);for(const a of [.3,.7])Q.dec('dj.S','WinKarn'+M.dec,a,24);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])for(const z of [17,26])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,z);
+        Q.box('dp',[-6,6],[-9,-5.5],[0,19],M.stone,{dw});kroof(Q,'dp','gable','v',3,{ov:0});Q.dec('dp.S','DoorKarn2'+M.dec,.5,9);for(const a of [.3,.7])Q.dec('dj.S','WinKarn'+M.dec,a,24);Q.dec('dj.S','RuneKarn'+M.dec,.5,24);for(const k of ['E','W','N'])for(const z of [17,26])Q.dec('dj.'+k,'SlitKarn'+M.dec,.5,z);
         for(const s of [-1,1]){ktower(Q,'dt'+s,[s*10,-9],6,42,M,dw);ktower(Q,'du'+s,[s*10,-27],6,41,M,dw);Q.dec('dt'+s+'.S','SlitKarn'+M.dec,.5,33);
           Q.box('wg'+s,s<0?[-23,-10]:[10,23],[-27,-11],[0,19],M.stone,{dw});kroof(Q,'wg'+s,'gable','v',8,{ov:0});Q.dec('wg'+s+'.S','WinKarn'+M.dec,.6*(s<0?1:0)+.4*(s>0?1:0),12);for(const v of [-24,-19,-14])Q.box('wb'+s+v,s<0?[-24.4,-23]:[23,24.4],[v-1,v+1],[9,16],M.stone,{top:true});
           Q.dec('wg'+s+'.'+(s<0?'W':'E'),'WinKarn'+M.dec,.5,12);brazier(Q,'by'+s,[s*8,5],M)}

@@ -8,7 +8,7 @@ Kit.suite(({ok})=>{
   const view={scene:new THREE.Scene(),veiled:m=>m},batch=new t.Outposts3D(view);
   const bounds={x:0,y:0,w:200,h:200},cam=new THREE.OrthographicCamera(-50,50,50,-50,1,1000);
   const s=Object.assign(Object.create(t.Outpost.prototype),{type:'outpost',x:94,y:100,seed:3,owner:'vale',lv:1,seen:true});
-  const count=k=>batch.groups.get(k)?.n||0;
+  const count=k=>batch.groups.get(k)?.n||0,fences=()=>t.OUTPOST.foot.yard.fence.runs.filter(([a,b])=>count('fence:'+(b-a))).length;
   const draw=b=>{
     const ents=[];batch.begin(bounds,b);s.draw(ents,bounds,200,batch);batch.end();
     return ents.length
@@ -17,11 +17,19 @@ Kit.suite(({ok})=>{
   try{
     window.liftAt=()=>0;
     const pics=t.OUTPOST_PICS.size;
-    ok(!draw()&&count('standard')===1&&count('device:vale')===1&&!count('fence'),'the claim post stands alone without a second sprite');
+    ok(!draw()&&count('standard')===1&&count('device:vale')===1&&!fences(),'the claim post stands alone without a second sprite');
     s.lv=2;draw();
     ok(count('timber:16')===1&&count('ladder:16')===1&&count('rail:timber:sidegap')===1,'the watch platform opens onto its ladder');
     ok(t.OutpostTower.top(s,3)===16&&t.OutpostTower.top(s,2)<10,'its deck stands near two men high in the 3D view (a man about 9 px): he walks under it and climbs to it');
-    ok(count('shelter')===1&&count('gate')===1&&count('fence')===2,'a watch post is a fenced yard: a guard hut, a gate, a palisade');
+    ok(count('shelter')===1&&count('gate')===1&&fences()===2,'a watch post is a fenced yard: a guard hut, a gate, a palisade');
+    // (the owner, 2026-12-27, of a hut its own guards stood taller than: "Make sure structure building is in correct proportion")
+    {
+      const man=16.4*t.WORLD_BATTLE.sprite/t.WORLD_BATTLE.scale,Y=t.OUTPOST.foot.yard,size=k=>{const g=batch.groups.get(k).geo;g.computeBoundingBox();return g.boundingBox};
+      const hut=size('shelter'),pale=size('fence:'+(Y.fence.runs[0][1]-Y.fence.runs[0][0])),b=s.footing()[1],west=b.x+b.w/2+Y.shelter.x-Y.shelter.w/2;
+      ok(hut.max.y>man*1.7&&Y.shelter.w>man*1.4&&Y.shelter.d>man*1.2&&hut.max.x-hut.min.x>=Y.shelter.w,'its hut is a house to its guards: '+hut.max.y.toFixed(1)+' high, a man '+man.toFixed(1));
+      ok(pale.max.y>man*.8&&pale.max.y<man*1.25,'its palisade stands to a man\'s head ('+pale.max.y.toFixed(1)+')');
+      ok(west>=s.x+t.OUTPOST_PLACE.body[0]*t.TILE-t.TILE/2&&Y.shelter.x+Y.shelter.w/2<-b.w/2,'its hut stands clear of its tower, on the tiles kept free for the post')
+    }
     {
       const was=[t.WORLD3D.on,t.World3D.state],G=t.OUTPOST.foot.yard.gate,tb=s.towerBox(),X=tb.x+tb.w/2,Z=tb.y+tb.h/2;
       try{
@@ -39,7 +47,7 @@ Kit.suite(({ok})=>{
     }
     s.owner='vale';draw();
     s.lv=3;draw();
-    ok(count('stone:19')===1&&count('shelter')===1&&count('fence')===2&&!count('ladder:16'),'a stone post has a guard hut and a palisade');
+    ok(count('stone:19')===1&&count('shelter')===1&&fences()===2&&!count('ladder:16'),'a stone post has a guard hut and a palisade');
     ok(t.OUTPOST_PICS.size===pics,'visible models use the footprints without making 2D pictures');
     const f=s.footing()[1],X=f.x+f.w/2,Z=f.y+f.h/2;
     for(const side of [0,1,2,3]){

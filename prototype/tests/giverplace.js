@@ -23,6 +23,8 @@ Kit.suite(({ok,info})=>{
     if(!t.Router.reach(gate,f))why.push('no way from its gate');
     if(why.length)bad.push(h.name+' '+f.g.role+': '+why.join(', '));if(GF.hidden(x,y))hid.push(h.name+' '+f.g.role)}}
   ok(n>0&&!bad.length,n+' givers in '+towns.length+' holdings: each on open ground, a tile of their own, off every door\'s tile and guard\'s place, a walk from the gate'+(bad.length?': '+bad.join('; '):''));
+  const inway=towns.filter(h=>{const c=t.WatchPosts.lord(h);if(!c)return false;const [x,y]=t.lotDoor(c);return GF.of(h).some(f=>Math.floor(f.x/TILE)===x&&f.y>y*TILE&&f.y<(y+F.way)*TILE)});
+  ok(!inway.length,'none in the way in to a lord\'s door, between his guards'+(inway.length?': '+inway.map(h=>h.name).join(', '):''));
   ok(hid.length<=n*.1,'in the open, not behind a building or among trees: '+hid.length+' of '+n+' hidden'+(hid.length?' ('+hid.join(', ')+')':''));
   // ---- hidden: a building just south (within GIVER_FIG.hide.south tiles), a low nook never
   {const clear=(x,y)=>t.tAt(x,y)!==t.T_FOREST,all=towns.flatMap(h=>h.lots.filter(l=>l.st!=='ruined')),
@@ -33,7 +35,7 @@ Kit.suite(({ok,info})=>{
    if(op)ok(!GF.hidden(op.x,op.y+op.n),'south of a building, open ground below: not hidden');else info('no open tile south of a building to try')}
   // ---- the guards' places are the watch's own: where its men stand, by its hall and its estates
   {const h=towns.find(x=>!(t.wallOf(x)>0)&&(x.gar|0)>0&&!x.ruined()&&t.WatchPosts.stands(x).length>=2);
-   if(h){t.heroAtGate(h);Kit.frames(3);const S=t.WatchPosts.stands(h),men=t.TownWatch.men(h).filter(m=>m.kind==='centre'||m.kind==='estate'),off=men.filter(m=>!S.some(p=>Math.hypot(p.x-m.px,p.y-m.py)<1));
+   if(h){t.heroAtGate(h);Kit.frames(3);const S=t.WatchPosts.stands(h),men=t.TownWatch.men(h).filter(m=>m.kind==='hall'||m.kind==='estate'),off=men.filter(m=>!S.some(p=>Math.hypot(p.x-m.px,p.y-m.py)<1));
     ok(men.length>0&&!off.length,h.name+': each of its '+men.length+' standing guards (its hall\'s pair, its estates\') stands at one of WatchPosts.stands ('+S.length+')');
     ok(GF.of(h).every(f=>men.every(m=>Math.hypot(m.px-f.x,m.py-f.y)>=F.clear)),'and none of its givers within '+F.clear+' px of one')}else info('no unwalled holding with a watch: not tried')}
   // ---- a lord's job, done: told to the steward of his realm's nearest holding where he stands, walked to from its board

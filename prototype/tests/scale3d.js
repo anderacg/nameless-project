@@ -17,10 +17,26 @@ Kit.suite(({ok,info})=>{
     const m=t.PX.buildingModel({culture,type,seed:3,env:'grass',detail:2}),q=.5,n=m.cell*q;
     for(const f of m.px.F)for(const d of f.dec||[])if(/door/i.test(d.kind)){const top=t.tallOf((d.v0+d.h)*q);if(top<man)doors.push(culture+' '+type+' '+top.toFixed(1))}
     const a=box(t.modelMesh(view,m,0,0,n)),b=box(t.modelMesh(view,m,0,0,n,undefined,t.Fort3D,t.tallOf));
-    if([a.min.x-b.min.x,a.max.x-b.max.x,a.min.z-b.min.z,a.max.z-b.max.z].some(d=>Math.abs(d)>1e-4)||Math.abs(b.max.y-t.tallOf(a.max.y))>.02+(K.high-1)*(t.BUILD3D.ridge.w+t.BUILD3D.ridge.up))same.push(culture+' '+type)// (its ridge's cap stands its true size on the raised roof: gfx/build3d.js)
+    if([a.min.x-b.min.x,a.max.x-b.max.x,a.min.z-b.min.z,a.max.z-b.max.z].some(d=>Math.abs(d)>.31)||Math.abs(b.max.y-t.tallOf(a.max.y*t.trueHeight(m)))>.02+(K.high*t.trueHeight(m)-1)*(t.BUILD3D.ridge.w+t.BUILD3D.ridge.up))same.push(culture+' '+type)// (its ridge's cap stands its true size on the raised roof, and a wall raised enough for one gets a trim board, .3 px out: gfx/build3d.js)
   }
   info('a man '+man.toFixed(1)+' map px');
   ok(!doors.length,'every house door stands over a man\'s head: '+(doors.join()||'five peoples'));
+  // ---- every building and cluster of every people: its doors and arches over his head, and any roof on posts (a stall's awning, a shade
+  //      before a door, a well's roof) over your hero's (gfx/headroom3d.js), its posts still reaching it
+  {const low=new Set(),short=new Set(),q=.5,part=(F,re)=>F.filter(f=>re.test(String(f.part)));let n=0,k=0;
+   for(const culture of ['vale','karn','sylvan','ashgor','league'])for(const env of ['grass','desert'])for(const type of [...t.PX.BUILDING_TYPES,...t.PX.CLUSTER_MODELS])for(const seed of [3,4]){
+     const spec={culture,seed,env,detail:2},m=t.PX.CLUSTER_MODELS.includes(type)?t.PX.clusterModel({...spec,kind:type}):t.PX.buildingModel({...spec,type}),hi=t.trueHeight(m),F=m.px.F.filter(f=>f.P&&!f.ghost).map(f=>hi>1?t.taller(f,hi):f),name=culture+' '+env+' '+type;
+     for(const f of F)for(const d of f.dec||[])if(/^(Door|Arch|Gate)/.test(d.kind)){n++;const h=t.tallOf((d.v0+d.h)*q);if(h<man)low.add(name+' '+d.kind+' '+h.toFixed(1))}
+     const up=t.Headroom3D.faces(F,q,z=>t.tallOf(z*q)/q);if(up===F)continue;
+     const moved=new Set(up.filter((f,i)=>f!==F[i]).map(f=>f.part));k+=moved.size;
+     for(const p of moved){const a=t.Headroom3D.box(up.filter(f=>f.part===p)),b=t.Headroom3D.box(F.filter(f=>f.part===p));if(b.z0<1?a.z0!==b.z0||!(a.z1>b.z1):!(t.tallOf(a.z0*q)>man))short.add(name+' '+p)}
+     if(type==='stall'&&![...moved].some(p=>/aw/.test(p))||type==='well'&&![...moved].some(p=>/wr/.test(p)))short.add(name+' not raised')}
+   ok(n>200&&!low.size,'every door and arch of every building stands over a man\'s head: '+([...low].slice(0,8).join('; ')||n));
+   ok(k>40&&!short.size,'every awning and well\'s roof hangs over it, on posts from the ground: '+([...short].slice(0,8).join('; ')||k+' parts raised'))}
+  // ---- the barracks and the stable, models of their own: the leaves of their doors over his head too, under their eaves (the owner,
+  //      2026-12-27: "Make sure structure building is in correct proportion")
+  {const low=[],top=(C,name,tier)=>{const S=Object.assign(Object.create(C.prototype),{tier}),oak=[];S.box=(x0,x1,y0,y1,z0,z1,mat)=>{if(mat==='oak'&&x1-x0>1.5)oak.push(z1)};S.beam=S.face=S.solid=S.window=()=>{};S[name](11);const h=Math.max(...oak);if(!(h>man))low.push(C.name+' '+h);return h};
+   const b=top(t.Barracks3D,'door',0),r=top(t.Stable3D,'rear',0);ok(!low.length,'a barracks\' door ('+b+') and a stable\'s back door ('+r+') stand over a man\'s head: '+(low.join()||'both'))}
   ok(!same.length,'raised, a house keeps its ground: '+(same.join()||'ten houses'));
   // ---- its sides: windows and doors their own size, stones too, whichever way a wall runs
   {const m=t.PX.buildingModel({culture:'vale',type:'townhouse',seed:3,env:'grass',detail:2}),D=t.PX.MODEL_CAMERA.depth,F=m.px.F.filter(f=>!f.ghost&&f.P&&f.P.length>=3);

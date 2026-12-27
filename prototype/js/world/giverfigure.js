@@ -41,9 +41,10 @@ class GiverFigure extends Person{
       if(passable(tiles[j])&&tiles[j]!==T_FORD&&!(occAt(x,y)>0)&&!K.shut.has(j)&&!K.doors.has(j)&&!K.used.has(j)&&!K.posts.some(p=>Math.hypot(p.x-px,p.y-py)<F.clear))C.push([this.hidden(x,y)?1:0,Math.hypot(x-dx,y-dy),y,x])}
     C.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]||a[3]-b[3]);const c=C[0]||[0,0,dy,dx];K.used.add(c[2]*MW+c[3]);return{x:(c[3]+.5)*TILE,y:(c[2]+.5)*TILE}}
   /* (what a holding's givers keep off: its walls' shut tiles; each building's door tile, free for whoever goes in (a nook has no
-     door); where its guards stand (townwatch.js WatchPosts.stands: the pair before its hall, an estate's own), GIVER_FIG.clear px
+     door), and before its lord's door the way in between his guards, GIVER_FIG.way tiles of it; where its guards stand (townwatch.js WatchPosts.stands: the pair before its hall, an estate's own), GIVER_FIG.clear px
      of them; used: the tiles its givers have taken, one each) */
-  static keep(t){return{shut:new Set(TownWall.of(t)?.shut||[]),doors:new Set((t.lots||[]).filter(l=>l.k!=='nook').map(l=>{const [x,y]=lotDoor(l);return y*MW+x})),posts:WatchPosts.stands(t),used:new Set()}}
+  static keep(t){const c=WatchPosts.lord(t),W=[];if(c){const [x,y]=lotDoor(c);for(let k=1;k<GIVER_FIG.way;k++)W.push((y+k)*MW+x)}
+    return{shut:new Set(TownWall.of(t)?.shut||[]),doors:new Set((t.lots||[]).filter(l=>l.k!=='nook').map(l=>{const [x,y]=lotDoor(l);return y*MW+x}).concat(W)),posts:WatchPosts.stands(t),used:new Set()}}
   /* (whether one standing on tile (x, y) would be hidden as the map looks, north up: trees on it, or a building within
      GIVER_FIG.hide.south tiles south of it, its roof over him (a nook only hard by, and not the low ones: GIVER_FIG.hide.low)) */
   static hidden(x,y){const H=GIVER_FIG.hide;if(tAt(x,y)===T_FOREST)return true;

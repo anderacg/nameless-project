@@ -60,7 +60,7 @@ Kit.suite(({ok,info})=>{
   {const b=t.B,F=foes(b),off=F.map(u=>{const q=at(b,u);return Math.min(...Q.map(p=>Math.hypot(p.x-q.x,p.y-q.y)))});
    ok(!!b&&!!b.world&&G.mode==='battle'&&F.length===L.length&&Q.length===L.length&&off.every(d=>d<=20)&&new Set(F.map(u=>u.post)).size===F.length,'fought on the map, at once, no field of its own: each guard starts where he stood ('+off.map(d=>d.toFixed(0)).join()+' px off their posts; '+(b?b.world?G.mode:'a field of its own':'no fight')+')');
    ok(t.WORLD_BATTLE_KINDS.includes('guards')&&t.seamless(e)&&!b?.world?.made,'no window before it, and none of them made away from his post')}
-  const g0=z.gar,line=GT.won(e,e.list.slice(0,2));ok(z.gar===g0-Math.min(2,e.list.length)&&t.crimeAt(z)&&/garrison/.test(line),'won: the fallen off its garrison ('+g0+' → '+z.gar+'), and its guards want you: '+line.trim());
+  const g0=z.gar,line=GT.won(e,e.list.slice(0,2));ok(z.gar===g0-e.ref.men.slice(0,2).filter(m=>!m.hall&&!m.est).length&&t.crimeAt(z)&&/garrison|dead/.test(line),'won: the fallen off its garrison ('+g0+' → '+z.gar+'), and its guards want you: '+line.trim());
   ok(t.foeFac(e)===fac,'their realm the one you fight');end()}
  // ---- a free folk's holding (no realm over it) has guards to attack too (the owner, 2026-12-24: "These guards or garrison should
  //      be able to attacked by player right?"): its folk turn hostile, every realm thinks less of you

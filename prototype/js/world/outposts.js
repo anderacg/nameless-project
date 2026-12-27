@@ -128,7 +128,7 @@ class Outpost extends Site{
   towerBox(){if(this.lv<2)return null;const T=OUTPOST.foot.tower,tw=outpostCell(this),X=this.x-tw-T.gap;return{x:X+tw*(1-T.w)/2,y:this.y+T.base-tw*T.back,w:tw*T.w,h:tw*T.d}}
   yardBoxes(t=this.towerBox()){if(!t||footView()!==3)return [];const Y=OUTPOST.foot.yard,x=t.x+t.w/2,z=t.y+t.h/2,box=(o,u)=>({x:u-o.w/2,y:z+o.z-o.d/2,w:o.w,h:o.d});
     const G=Y.gate,span=(a,b)=>({x:x+a,y:z+G.z-G.d/2,w:b-a,h:G.d});// (its gate's two stretches of fence, a post at each one's end by the way in)
-    return [box(Y.fence,x-Y.fence.x),box(Y.fence,x+Y.fence.x)].concat(this.lv>=Y.shelter.lv?[box(Y.shelter,x+Y.shelter.x)]:[],this.broken?[]:[span(-G.half-G.west,-G.half+G.post),span(G.half-G.post,G.half+G.east)])}
+    return Y.fence.runs.map(([a,b])=>({x:x+a,y:z+Y.fence.z-Y.fence.d/2,w:b-a,h:Y.fence.d})).concat(this.lv>=Y.shelter.lv?[box(Y.shelter,x+Y.shelter.x)]:[],this.broken?[]:[span(-G.half-G.west,-G.half+G.post),span(G.half-G.post,G.half+G.east)])}
   footing(){const f=[this.plinthBox()],t=this.towerBox();if(t)f.push(t,...this.yardBoxes(t));return f}
   footSig(out){out.push(this,this.known()?this.lv:null,this.broken)}// (its level and state, never its picture: as its footing)
   pick(at){if(this.pickable()&&!at.outpost?.(this))this.box(at.box,at.camp)}

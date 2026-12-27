@@ -341,22 +341,31 @@ function sideFace(f){const D=PX.MODEL_CAMERA.depth;if(D===1||!f.eu||Math.abs(f.e
 const loftZ=(tz,z)=>tz&&z>tz[0]?tz[0]+(z-tz[0])*tz[1]:z;
 function lofty(f){const t=f.tz;if(!t)return f;const e=f.ev&&[f.ev[0],f.ev[1],f.ev[2]*t[1]],l=e&&Math.hypot(...e)||1,at=([x,y,z])=>[x,y,loftZ(t,z)];
   return{...f,P:f.P.map(at),O:f.O&&at(f.O),ev:e&&e.map(v=>v/l)}}
+// (how much higher a holding's building stands in 3D than its model m: as high as its plan has it. The fit squeezes a tall one down till
+//  its picture fits the 2D map's square (m.scale.z, engine/model.js: a League townhouse to .6 of its height, its doors cut by its
+//  eaves); nothing here has a square to fit. The owner, 2026-12-27: "Make sure structure building is in correct proportion")
+const trueHeight=m=>m.scale&&m.scale.z>0&&m.scale.z<1?1/m.scale.z:1;
+// (face f stretched to k times its height: its walls longer, its windows as far up them, each its own size, the shade under its
+//  eaves (ae, aed) as deep)
+function taller(f,k){const e=f.ev&&[f.ev[0],f.ev[1],f.ev[2]*k],l=e&&Math.hypot(...e)||1,n=f.tn&&[f.tn[0],f.tn[1],f.tn[2]/k],d=n&&Math.hypot(...n)||1,at=([x,y,z])=>[x,y,z>0?z*k:z];
+  return{...f,P:f.P.map(at),O:f.O&&at(f.O),ev:e&&e.map(v=>v/l),tn:n?n.map(v=>v/d):f.tn,fh:f.fh&&f.fh*l,hz:f.hz&&f.hz*k,ae:f.ae&&f.ae+f.hz*(k-1),aed:f.aed&&f.aed+f.hz*(k-1),dec:f.dec&&f.dec.map(q=>({...q,v0:Math.round(q.v0*l)}))}}
 // (modelMeshSteps: a step at a time, facesMeshSteps'; V.dress: with the dressing beside it (px.D: a hedge, a garden, a yard's tree),
 //  which the 2D map draws and the 3D view does not: gfx/stillbake.js)
 function modelMesh(...a){return PX.runSteps(modelMeshSteps(...a))}
-function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,faces=(V.dress?F.concat(m.px.D||[]):F).filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(f=>lofty(sideFace(f)));
+function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;const [ex,ey]=off,q=n/m.cell,D=PX.MODEL_CAMERA.depth,hi=up===tallOf?trueHeight(m):1,faces=(V.dress?F.concat(m.px.D||[]):F).filter(f=>!f.ghost&&f.P&&f.P.length>=3).map(f=>{const g=lofty(sideFace(f));return hi>1?taller(g,hi):g});
   const paint=detail.texel?detail.texel.bind(detail):PX.faceTexel;
   // (its round and slanted parts last, round and straight: gfx/rounds3d.js, at their true height already)
   // (its spires as high as they are to stand: lofty)
   // (its living trees apart: gfx/crowns3d.js; painted as the plan has them under V.dress)
   const [own,trees,bushes]=V.dress?[detail.faces(m,faces),[],[]]:Crowns3D.part(detail.faces(m,faces));
   // (its cloth hung last: gfx/cloth3d.js; then its tents' doors cut open: gfx/flaps3d.js)
-  const tall=z=>up(z*q)/q,laid=Flap3D.faces(m,Cloth3D.faces(m,Build3D.faces(m,Yard3D.faces(m,own,tall),tall)),tall),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
+  // (its awnings and roofs on posts over people's heads first: gfx/headroom3d.js)
+  const tall=z=>up(z*q)/q,laid=Flap3D.faces(m,Cloth3D.faces(m,Build3D.faces(m,Yard3D.faces(m,Headroom3D.faces(own,q,tall),tall),tall)),tall),at=([X,gs,zz],f)=>[X*q,f.tall?zz*q:up((zz+(f.prio||0)*.002)*q),gs*q/D],mesh=yield* buildingMeshSteps(V,laid,(f,u,v)=>paint(m,f,u,v),at,U,m.snow?1:0);
   mesh.userData.hearths=Build3D.hearthsOf(laid,at);// (its fires' beds: gfx/hearths.js burn)
   mesh.position.set(x+ex*q,0,y+(m.cell-(m.cell-ey)/D)*q);
   if(trees.length||bushes.length)Crowns3D.stand(mesh,Crowns3D.mesh(V,U,trees,bushes,at,!!m.snow));
   // (its mills' sails and wheel, each a mesh of its own on it, turning: gfx/rotors3d.js; a picture taken of it has the 2D map's over it)
-  if(!V.dress)for(const R of Rotor3D.parts(m,F,tall))Rotor3D.stand(mesh,yield* buildingMeshSteps(V,R.faces,(f,u,v)=>paint(m,f,u,v),at,U,0),R,at,m.seed);
+  if(!V.dress)for(const R of Rotor3D.parts(m,F,z=>tall(z*hi)))Rotor3D.stand(mesh,yield* buildingMeshSteps(V,R.faces,(f,u,v)=>paint(m,f,u,v),at,U,0),R,at,m.seed);
   return mesh}
 // (snow: how much lies on it whatever the weather, a house in the frost's)
 function buildingMesh(...a){return PX.runSteps(buildingMeshSteps(...a))}
@@ -470,7 +479,7 @@ class Lots3D{
   // (where px (px, py) of its building's picture, n px wide, stands by its model: [x, y, up], the map px under it and its height
   //  over that ground; null while its building is not laid. For its flag, on its roof's top: gfx/structures.js holdingEnts)
   spot(l,px,py,n){const o=this.lots.get(l);if(!o||!o.mesh||!o.mesh.visible)return null;const key=px+','+py+','+n;let q=o.spots.get(key);
-    if(!q){const k=o.bn/n,Q=modelSpot(o.m,px,py,o.m.cell/n);q=[o.bx+Q[0]*k,o.by+Q[2]*k,tallOf(Q[1]*k)];o.spots.set(key,q)}return q}
+    if(!q){const k=o.bn/n,Q=modelSpot(o.m,px,py,o.m.cell/n);q=[o.bx+Q[0]*k,o.by+Q[2]*k,tallOf(Q[1]*k*trueHeight(o.m))];o.spots.set(key,q)}return q}
   night(a){for(const o of this.lots.values())glowAt(o.mesh,a)}
   // (has its building windows that are lamps: its one light before its door is not lit then, world3d.js lamps)
   lit(l){const o=this.lots.get(l);return !!(o&&o.mesh&&o.mesh.visible&&o.mesh.userData.wins.length)}

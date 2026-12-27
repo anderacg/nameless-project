@@ -2,9 +2,10 @@
 /* ---------- the watch of a holding without walls, and its estates' guards (the owner, 2026-12-21: "Can you make guards/garrison
    visible unit on the world"; data/wallwatch.js TOWN_WATCH) ----------
    A walled holding's garrison shows on its walls (wallwatch.js WallWatch); one without walls (a hamlet, a village, a town that has
-   raised none) showed none of it. Now a share of its garrison stands guard in pairs where its roads come in past its houses and
-   before its centre, and one walks each watched road between them; one goes round it, on his rounds along a loop just past its
-   houses (the owner, 2026-12-21: "They also patrol around the area as well"; WatchPosts rounds); fewer at night, with torches. Each estate built, at any
+   raised none) showed none of it. Now a share of its garrison stands guard in pairs where its roads come in past its houses,
+   and one walks each watched road between them; one goes round it, on his rounds along a loop just past its houses (the owner, 2026-12-21: "They also patrol around the area as well"; WatchPosts rounds); fewer at
+   night, with torches. Before the lord's door of every holding, walled or not, stand two men day and night (the owner, 2026-12-27: "Make sure that there also the guards at lords house or castle";
+   TOWN_WATCH.hall: his household, beside the garrison; a castle had only its walls and gates manned). Each estate built, at any
    holding, has its own guards before its building: the posts a raid on it would face (estates.js Estate#guards' own: GUARDS.base
    + GUARDS.per a level, the fallen missing until their places are filled). Drawn as the wall watch's men (WallWatch.draw); art
    only: never saved, nothing the world reads, their own seeded stream (the world's Math.random untouched) ---------- */
@@ -14,13 +15,16 @@ class TownWatch{
   static step(d){const X=TOWN_WATCH;if(!X.on||B){if(this.of.size)this.of.clear();return}
     for(const t of this.of.keys())if(!TOWNS.includes(t)||Math.hypot(t.x-P.x,t.y-P.y)>X.forget)this.of.delete(t);
     for(const t of TOWNS){if(t.gone||!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>X.near)continue;let w=this.of.get(t);if(!w)this.of.set(t,w=new TownWatch(t));w.step(d)}}
-  // (the men of holding t's watch now: kind 'way' | 'centre' | 'beat' | 'estate', and an estate's its kind)
+  // (the men of holding t's watch now: kind 'way' | 'hall' | 'beat' | 'estate', and an estate's its kind)
   static men(t){const w=this.of.get(t);return w?w.men:[]}
   constructor(t){Object.assign(this,{t,R:seeded(((t.seed|0)*2246822519^0x7a7c4)>>>0),men:[],key:null,ground:null,o:null,torches:0})}
   // (how many of its garrison stand watch now: none behind walls (theirs are on them), sacked or with no garrison; those slain at
   //  their posts counted still: their posts are left empty, roster)
   count(night){const X=TOWN_WATCH,t=this.t,g=(t.gar|0)+GuardTalk.empty(t);if((t.gar|0)<=0||wallOf(t)>0||t.ruined())return 0;
     return Math.min(X.most[t.kind]||X.most.other,Math.max(1,Math.round(g*X.share[night?'night':'day'])))}
+  // (how many stand at its lord's door (TOWN_WATCH.hall): his own household, beside the garrison; none where it has no lord's hall,
+  //  sacked or with no garrison to hold it)
+  static hall(t){return (t.gar|0)<=0||t.ruined()||!WatchPosts.lord(t)?0:TOWN_WATCH.hall.men}
   // (an estate's guards shown: its own posts standing (none for one not built, or sacked), to TOWN_WATCH.estate.most)
   guards(k){const t=this.t,lv=bldLv(t,k);if(!lv||t.ruined())return 0;return Math.min(TOWN_WATCH.estate.most,Math.max(0,GUARDS.base+GUARDS.per*lv-estatePick(t,k).guardsDown()))}
   // (a moment: laid out again only when what it shows changed (its lots, day or night, its garrison, its holder, its estates'
@@ -28,11 +32,11 @@ class TownWatch{
   step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t,true),t.owner,wallOf(t)>0,t.ruined(),...E.map(l=>l.k+this.guards(l.k))].join();
     if(key!==this.key){this.key=key;if(!this.ground||this.ground.n!==L.length)this.ground=new WatchPosts(t);this.roster(night,E)}
     const F=GuardTalk.chase(this,d);for(const m of this.men)if(!m.after(d,F))m.step(d,this)}
-  /* (who stands where: its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix (each kind's own list in its order), then each estate's
-     guards; a post whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
-  roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,n=this.count(night),out=[];
+  /* (who stands where: its lord's door first, then its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix
+     (each kind's own list in its order), then each estate's guards; a post whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
+  roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,out=Gd.hall.slice(0,TownWatch.hall(t)),n=out.length+this.count(night);
     this.o=watchArmy(t);
-    const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),centre:Gd.centre.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
+    const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     // (an estate's: its posts but those whose men fell or fled, as many as it has guards)
     for(const l of E){const g=this.guards(l.k),S=Gd.posted(t,l);for(let i=0,k=0;i<S.length&&k<g;i++){const key='e'+l.k+i;if(!GuardTalk.vacant(t,key)){out.push({...S[i],key,est:l.k,i});k++}}}
@@ -47,15 +51,14 @@ class TownWatch{
       const e=m.ent;e.x=e.lx=m.x;e.y=e.ly=m.y;e.a=a;ents.push(e)}}
 }
 /* ---------- where a holding's watch may stand, read once off its lots and roads (again when its lots change): ways (a pair where
-   each of its roads, then tracks, leaves its houses, TOWN_WATCH.out tiles past them), centre (a pair before its centre), beats
+   each of its roads, then tracks, leaves its houses, TOWN_WATCH.out tiles past them), hall (the pair before its lord's door), beats
    (each watched road from its centre out to its way's guards), rounds (a loop round its houses, TOWN_WATCH.out tiles past them, on
    its people's ground: townfolk.js TownWalk, never through a building, a field or water), and before each estate's building its
    guards' places ---------- */
 class WatchPosts{
-  constructor(t){const X=TOWN_WATCH,sec=[];Object.assign(this,{t,n:t.lots.length,ways:[],centre:[],beats:[],rounds:[]});
+  constructor(t){const X=TOWN_WATCH,sec=[];Object.assign(this,{t,n:t.lots.length,ways:[],hall:WatchPosts.hall(t),beats:[],rounds:[]});
     const H=t.lots.filter(l=>!ESTATES[l.k]),bx0=Math.min(...H.map(l=>l.x))-X.out,by0=Math.min(...H.map(l=>l.y))-X.out,bx1=Math.max(...H.map(l=>l.x+l.n))+X.out,by1=Math.max(...H.map(l=>l.y+l.n))+X.out;
     const cm=WatchPosts.front(t),cy=cm.y;
-    for(const s of [-1,1]){const x=cm.x+s*X.gap/2;if(this.ok(x,cy))this.centre.push({k:'centre',key:'c'+s,x,y:cy,face:s<0?Math.PI:0})}
     // (its roads out, roads first: each from its end at the holding to the first tile past its houses)
     const R=(WM.roads||[]).filter(r=>(r.a===t.name||r.b===t.name)&&r.path.length>1).sort((a,b)=>(a.kind==='road'?0:1)-(b.kind==='road'?0:1));let n=0;
     for(const r of R){if(n>=X.ways)break;const p=r.path,at=i=>({x:(i%MW+.5)*TILE,y:(Math.floor(i/MW)+.5)*TILE}),a=at(p[0]),z=at(p[p.length-1]),P0=Math.hypot(a.x-t.x,a.y-t.y)<=Math.hypot(z.x-t.x,z.y-t.y)?p:p.slice().reverse();
@@ -77,12 +80,21 @@ class WatchPosts{
     for(let i=1;i<=pts.length;i++){const g=pts[i%pts.length],w=Wk.way(at.x,at.y,g);if(!w)continue;for(const q of w){L+=Math.hypot(q.x-at.x,q.y-at.y);loop.push(q);at=q}if(i<pts.length)stops.push(L)}
     if(at.x!==pts[0].x||at.y!==pts[0].y||stops.length<3||L<X.least*TILE)return;
     this.rounds.push({k:'round',key:'r0',pts:loop,stops,loop:true,face:0})}
-  // (before its centre's door, px: where its pair stands, TOWN_WATCH.gap apart, and its beats begin)
+  // (before its centre, px: where its beats begin)
   static front(t){const c=lotCentre(t),m=c?lotMid(c):t;return{x:m.x,y:(c?(c.y+c.n)*TILE:t.y)+TOWN_WATCH.front}}
+  // (its centre where that is a lord's: its keep, citadel or hall; null none)
+  static lord(t){const c=t.lots&&lotCentre(t);return c&&c.st!=='ruined'&&TOWN_WATCH.hall.of[c.type]?c:null}
+  /* (the places of the pair before its lord's door, one to either side of it, looking out over whoever comes: off its lot, on
+     open ground, by nothing that stands there (its board, a barrow: footgrid.js), fire px off the braziers either side of its gate
+     (nightlights.js), the nearest such; key: his post's) */
+  static hall(t){const l=this.lord(t);if(!l)return [];const X=TOWN_WATCH.hall,R=NIGHT_LIGHTS.brazier,W0=WatchPosts.prototype,d=LotDoors.at(t,l),mx=lotMid(l).x,x0=d&&d.ny>0?d.x:mx,y0=(l.y+l.n)*TILE,out=[];
+    const hot=(x,f)=>Math.hypot(Math.abs(x-mx)-R.apart,f-R.down)<X.fire;
+    for(const s of [-1,1]){let q=null;for(const f of X.front)for(const a of X.side)if(!q&&!hot(x0+s*a,f)&&W0.ok(x0+s*a,y0+f)&&!FootGrid.at(x0+s*a,y0+f))q={k:'hall',key:'c'+s,x:x0+s*a,y:y0+f,face:Math.PI/2-s*.3};if(q)out.push(q)}
+    return out}
   /* (where its standing guards' places are, read off its lots alone, no watch made (world/giverfigure.js: its givers keep off
-     them): the pair before its centre where it has no walls (its garrison is on them: TownWatch#count), each built estate's own) */
-  static stands(t){const X=TOWN_WATCH,W0=WatchPosts.prototype,f=WatchPosts.front(t);
-    return [...(wallOf(t)>0?[]:[-1,1].map(s=>({x:f.x+s*X.gap/2,y:f.y})).filter(p=>W0.ok(p.x,p.y))),...(t.lots||[]).filter(l=>ESTATES[l.k]&&l.st==='built').flatMap(l=>W0.posted(t,l))]}
+     them): the pair before its lord's door, each built estate's own) */
+  static stands(t){const W0=WatchPosts.prototype;
+    return [...WatchPosts.hall(t),...(t.lots||[]).filter(l=>ESTATES[l.k]&&l.st==='built').flatMap(l=>W0.posted(t,l))]}
   // (an estate's guards' places as its guards may fill them: the first of them, as many as it has posts for, TOWN_WATCH.estate.most at most)
   posted(t,l){const S=this.estate(l);return S.slice(0,Math.min(S.length,TOWN_WATCH.estate.most,GUARDS.base+GUARDS.per*bldLv(t,l.k)))}
   // (a place one may stand at: on open ground, no building's lot, no water)

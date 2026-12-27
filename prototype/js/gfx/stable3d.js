@@ -77,16 +77,16 @@ class Stable3D extends Shop3D{
     }
   }
   rear(h){
-    this.box(-3.88,3.88,-13.29,-12.94,.32,8.32,'dark');
+    this.box(-3.88,3.88,-13.29,-12.94,.32,9.3,'dark');
     for(const s of [-1,1]){
       const x=s*1.78;
-      this.box(x-1.68,x+1.68,-13.51,-13.2,.42,8.02,'oak');
-      this.beam([x-s*1.52,-13.58,7.54],[x+s*1.52,-13.58,1.12],.53,'cut');
-      for(const z of [1.12,7.04])this.box(x-1.66,x+1.66,-13.82,-13.51,z,z+.45,'beam');
+      this.box(x-1.68,x+1.68,-13.51,-13.2,.42,9,'oak');
+      this.beam([x-s*1.52,-13.58,8.5],[x+s*1.52,-13.58,1.12],.53,'cut');
+      for(const z of [1.12,8])this.box(x-1.66,x+1.66,-13.82,-13.51,z,z+.45,'beam');
       this.box(4*s-.39,4*s+.39,-13.6,-12.9,.3,h,'beam')
     }
-    this.box(-4.62,4.62,-13.88,-13.26,7.93,8.59,'cut');
-    if(this.tier)for(const x of [-9,0,9])this.box(x-2.25,x+2.25,-13.15,-12.95,10.16,h-.87,'dark')
+    this.box(-4.62,4.62,-13.88,-13.26,9,9.66,'cut');
+    if(this.tier)for(const x of [-9,0,9])this.box(x-2.25,x+2.25,-13.15,-12.95,10.4,h-.87,'dark')
   }
   // A hay door above the middle bay with a projecting hoist.
   loft(h){
