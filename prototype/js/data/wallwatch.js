@@ -32,15 +32,34 @@ const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort
    2026-12-27: "Make sure that there also the guards at lords house or castle"): so many men (men) before its lord's door, day and
    night, walls or none: the lord's own household, beside the garrison and none of its count (its gates and walls keep every man),
    as an estate's guards are; of: the centres that are a lord's, and what each is called (a hamlet's farmyard is none); side: px to
-   either side of its door's middle one may stand, the first open; front: px out before its lot, the same; fire: px they keep off its gate's braziers; mix: the order its posts
+   either side of its door's middle one may stand, the first open; front: px out before its lot, the same; fire: px they keep off its gate's braziers; round (the owner, 2026-12-27: "having guared patrol
+   around mansion"): so many more of them walking a round of the house itself, by its centre, about: tiles off its walls; up ("structure
+   like balcony or tower top"): so many up on its decks (LORD_DECKS); mix: the order its posts
    are filled, by day and by night (way: a pair where a road comes in past its houses, beat: one walking that road to its centre,
    round: one on his rounds, a loop round its houses: round its on; snap, tiles a corner of it may move to open ground; least,
    its shortest in tiles); ways: the roads watched at most (roads first, then tracks); out: tiles past its houses a way's pair stands; front: px
    before a building its guards stand; gap: px between two side by side; stand: world seconds at a beat's end [least, most]; gait;
    estate.most: the most of an estate's guards shown (its own posts, as a raid would face them); near, forget: px from you a
    holding is watched, and forgotten */
-const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town:6,other:4},hall:{men:2,of:{keep:'keep',citadel:'citadel',fort:'stronghold',townhall:'hall',village:'hall'},side:[10,13,16,19,22,7],front:[6,3,9,12],fire:6},mix:{day:['way','round','beat'],night:['way','round','beat']},round:{on:true,snap:3,least:12},
+const TOWN_WATCH={on:true,share:{day:.6,night:.35},most:{hamlet:2,village:4,town:6,other:4},hall:{men:2,of:{keep:'keep',citadel:'citadel',fort:'stronghold',townhall:'hall',village:'hall'},side:[10,13,16,19,22,7],front:[6,3,9,12],fire:6,round:{keep:2,citadel:2,fort:1,townhall:1,village:1},up:{keep:3,citadel:4,fort:1,townhall:1,village:1},about:1},mix:{day:['way','round','beat'],night:['way','round','beat']},round:{on:true,snap:3,least:12},
   ways:2,out:1,front:6,gap:10,stand:[4,9],gait:'stroll',estate:{most:4},near:720,forget:1000};
+/* GUEST_WATCH: the guard a lord at home (or you, or a companion's party) keeps at the lord's house, beside its household
+   (world/guestwatch.js GuestWatch; the owner, 2026-12-27: "When the lord garison in his palace then it should be more guards etc"). on;
+   per: a man for so many of his army inside, least and most: no fewer, no more; mix: the order their places are filled (hall: a pair
+   out past the household's before the door, then another; corner: at the house's corners; deck: up on it; about: on its rounds); row: px such a pair
+   stands out past the one before; out: px a corner's man stands off the round's way; clear: px from where a giver of work stands */
+const GUEST_WATCH={on:true,per:10,least:2,most:10,mix:['hall','hall','deck','corner','corner','about','deck','about','hall','hall'],row:9,out:7,clear:9};
+/* CAMP_GUARD: the guard of a big army's camp (world/campguard.js CampGuard; the owner, 2026-12-27: "Some of them may display as guards
+   or patrol around that stayed area"). on; from: a camp of fewer men keeps none but its fire's watch; per: a man on guard for so
+   many, in pairs, most at most; out: px past its tents they stand, the next where no side has room so near; pair: px between the two; ways: the ways round the camp looked for a
+   place; patrol: an army of from men has two more walking round it, out px past its tents, by points places, one gap px behind the
+   other, a round of least px at least, at gait, standing stop s at each quarter of it; clear: px from a tent and from a tied mount */
+const CAMP_GUARD={on:true,from:24,per:16,most:8,out:[18,32,46],pair:9,ways:24,patrol:{from:50,out:30,points:14,gap:9,least:160,gait:'stroll',stop:6},clear:[14,9]};
+/* LORD_DECKS: the places up on a lord's house a man may stand (world/lorddecks.js LordDecks). on; from: px up at least; room: px of
+   level floor to each side of him at least; wide: with so much, a roomy one, manned first; mid: px from its building's middle a deck
+   counts as over it (he looks out over the door); pace: px of its outer edge he walks up and down, a shorter one he stands at; tall: how
+   much a px of height counts beside one across, spreading them; not: what no man stands on (a tree's crown) */
+const LORD_DECKS={on:true,from:12,room:1.5,wide:3,mid:5,pace:7,tall:1,not:['canopy','blossom']};
 /* GUARD_TALK: a guard met where he stands (world/guardtalk.js GuardTalk; the owner, 2026-12-21: "Make sure that guard or garrison can
    be interact to attack or help defense somethings"). on; call: px from a man up on a wall or a tower he answers you at, from its
    foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; down: px before you a man

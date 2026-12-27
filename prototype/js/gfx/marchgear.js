@@ -72,10 +72,11 @@ function torchSprite(skin,f,lean){const on=FLAMES.on,key=(on?'fT'+(lean|0)+',':'
    marchSprite's bare body); back(s, bx, by) before his body, front(s, bx, by) after it, in drawMarcher's frame (s his sprite, bx,
    by its corner) */
 class MarchKit{
+  // (guard: the marcher one on a camp's guard is (world/campguard.js), brand: he has its torch; he carries no flag)
   of(u,o,x,y,sx){this.owner=o;this.u=u;this.x=x;this.y=y;this.sx=sx;this.flag=null;this.torch=0;this.bare=false;this.r=null;const G=MARCH_GEAR,m=G.cull;
-    if(!(G.flags||G.torches)||x<-m||y<-m||x>VW+m||y>VH+m)return this;const A=MARCH_ARMIES.get(o),R=A&&marchRoles(A),r=R&&R.get(u);if(!r)return this;this.r=r;this.lit=R.lit||1;
-    if(r.flag&&G.flags){const b=o.banner?.();if(b&&typeof b==='object'){this.flag=b;this.bare=!!r.pole}}
-    if(r.torch&&G.torches&&Clock.isNight)this.torch=Math.min(1,Clock.darkness()/G.fade);return this}
+    if(!(G.flags||G.torches)||x<-m||y<-m||x>VW+m||y>VH+m)return this;const A=MARCH_ARMIES.get(o),R=A&&marchRoles(A),r=R&&R.get(u.guard||u);if(!r)return this;this.r=r;this.lit=R.lit||1;
+    if(r.flag&&!u.guard&&G.flags){const b=o.banner?.();if(b&&typeof b==='object'){this.flag=b;this.bare=!!r.pole}}
+    if((u.guard?u.brand:r.torch)&&G.torches&&Clock.isNight)this.torch=Math.min(1,Clock.darkness()/G.fade);return this}
   // (a flag's wave: still while he stands, MARCH_GEAR.flutter a second as he walks)
   wave(){return marchWalks(this.u)?Math.floor((this.u.stepT||0)*MARCH_GEAR.flutter)%2:0}
   // (the same flags as in battle (the owner, 2026-11-07: "the same sprites", "check the flags"): the battle's back pole and banner

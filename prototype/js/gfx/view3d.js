@@ -37,6 +37,9 @@ const WORLD3D={
   // fine px a game px of the sheets; the sheets' width; a picture's reach from its foot at most (px); how many buildings are laid a frame
   // what stands with a model of its own off the lots (Stood3D): its pictures' models made a frame, its frames kept undrawn
   stood:{make:1,keep:600},
+  // its foot on a step of the ground (buildings3d.js footDown): what of it stands this near its own ground is its foot (px), a
+  // ground this much lower under it hangs it, its foot goes down to that, no further than most
+  foot:{flat:.6,gap:1.2,most:24},
   fine:2,sheet:2048,reach:360,lots:2,
   // the figures' sheets (Sheet3D): a picture's slot its size up to the next slot px, so one that grows or shrinks a px keeps its
   // place; the pictures drawn again sent on their own while they are most at most and under part of the sheet, else the sheet

@@ -391,6 +391,15 @@ function modelSpot(m,px,py,s){const Q=modelPoint(m,px*s,py*s,3*s),[ex,ey]=modelO
    its picture (World3D model, called as it is drawn: the picture's corner on the map, its size), as the buildings are (modelMesh).
    A picture's model is made once (protos) and stood wherever that picture is drawn; WORLD3D.stood.make of them made a frame, a
    picture a card until its own is. One not drawn a frame is hidden, and let go after stood.keep frames */
+/* A building's or a place's foot on a step of the ground (the owner, 2026-12-27: "Make sure strucutres or buildings are not collapse"):
+   its model stands at one height, so where it reaches past a step's edge it hung in the air (a pasture's barn, a stable's end, caves,
+   7 px up). mesh, its ground at up, its size k: its walls' feet go down to the lowest ground under them, a foundation, what of it is
+   in the higher ground unseen; its floors stay. How far, px (0: level ground, the mesh as it was). lift: the ground's height there */
+function footDown(mesh,up,k=1,lift=up3){const K=WORLD3D.foot,g=mesh.geometry,p=g.attributes.position,I=g.index,at=I?i=>I.getX(i):i=>i,X=mesh.position.x,Z=mesh.position.z;let low=up;const F=[];
+  for(let i=0;i<(I||p).count;i+=3){const v=[at(i),at(i+1),at(i+2)],y=v.map(j=>p.getY(j));if(Math.min(...y)>K.flat||Math.max(...y)<=K.flat)continue;
+    for(let j=0;j<3;j++)if(y[j]<=K.flat){F.push(v[j]);low=Math.min(low,lift(X+p.getX(v[j])*k,Z+p.getZ(v[j])*k))}}
+  const d=Math.min(K.most,up-low);if(d<K.gap)return 0;
+  const G=mesh.geometry=g.clone();for(const i of F)G.attributes.position.setY(i,p.getY(i)-d/k);G.computeBoundingSphere();G.boundingBox=null;return d}
 class Stood3D{
   constructor(V){this.V=V;this.protos=new Map();this.none=new WeakSet();this.list=[];this.tick=0;this.made=0}
   begin(){this.tick++;this.made=0}
@@ -404,14 +413,14 @@ class Stood3D{
   // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
   //  cleared site's half): true once it stands, its picture not to be drawn then)
   put(cv,x,y,k,up,a=1,rise=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
-    if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);if(p.crown)mesh.add(Crowns3D.copy(p.crown));this.V.scene.add(mesh);p.n++;o={cv,x,y,k,mesh,p};this.list.push(o)}
+    if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);if(p.crown)mesh.add(Crowns3D.copy(p.crown));this.V.scene.add(mesh);p.n++;mesh.position.set(x+p.ox*k,up,y+p.oz*k);footDown(mesh,up,k);o={cv,x,y,k,mesh,p};this.list.push(o)}
     o.t=this.tick;o.mesh.visible=true;o.mesh.scale.y=k*rise;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
     o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null
   //  until its model is made)
   spot(cv,px,py){const p=this.protos.get(cv);if(!p)return null;const key=px+','+py;let q=p.spots.get(key);
     if(!q){q=modelSpot(p.m,px,py,p.s);p.spots.set(key,q)}return q}
-  end(){const K=WORLD3D.stood.keep;this.list=this.list.filter(o=>{if(o.t===this.tick)return true;o.mesh.visible=false;if(this.tick-o.t<K)return true;this.V.scene.remove(o.mesh);if(--o.p.n<=0)this.free(o.cv);return false})}
+  end(){const K=WORLD3D.stood.keep;this.list=this.list.filter(o=>{if(o.t===this.tick)return true;o.mesh.visible=false;if(this.tick-o.t<K)return true;this.V.scene.remove(o.mesh);if(o.mesh.geometry!==o.p.geo)o.mesh.geometry.dispose();if(--o.p.n<=0)this.free(o.cv);return false})}
   free(cv){const p=this.protos.get(cv);if(!p)return;p.geo.dispose();p.crown?.geometry.dispose();p.mat.map?.dispose();p.mat.emissiveMap?.dispose();p.mat.dispose();p.dim?.dispose();this.protos.delete(cv)}
   night(a){for(const p of this.protos.values())if(p.mat.emissiveMap)p.mat.emissiveIntensity=a*WORLD3D.light.glow}
   // (the windows of those standing this frame, in your sight, as lamps: windowLamps)
@@ -437,7 +446,7 @@ class Lots3D{
           if(on){this.market.lot(l,X+N/2,Y+N/2,N,up3);this.small.add(l)}
           continue
         }
-        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage,shop,live);this.lots.set(l,o||{key,stage,mesh:null})}
+        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage,shop,live);if(o&&!stage)Lots3D.found(o.mesh,up3(X+N/2,Y+N-1));this.lots.set(l,o||{key,stage,mesh:null})}
         if(o&&o.mesh){
           o.mesh.visible=on;
           if(on)o.mesh.position.y=up3(X+N/2,Y+N-1);
@@ -469,6 +478,8 @@ class Lots3D{
     });
     return true
   }
+  // (its foundation, on a step of the ground: footDown)
+  static found(mesh,up){const g=mesh.geometry;if(g&&footDown(mesh,up))g.dispose();return mesh}
   make(t,l,key,stage=Worksite3D.stage(t,l),shop=null,live=true){
     if(shop&&!stage){
       const o=new (Shop3D.model(shop,l))(t,l,live).build(this.V,l);

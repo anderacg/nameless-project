@@ -72,7 +72,7 @@ class WallWatch{
       const e=m.ent,g=m.afoot;e.x=m.x;e.lx=m.x;e.y=g?m.y:m.dep;e.ly=g?m.y:m.ly;e.py=m.y;e.dz=m.dz;e.a=a;ents.push(e)}}
   /* (a man drawn (march.js drawMarcherAt's figure): his battle sprite at the map's scale, his weapon in hand; on a top cut at its
      merlons; at night a torch in his free hand, else in place of his weapon, its light into the frame's (W7)) */
-  static draw(m){if(m.inside)return WallWatch.slit(m);const w=m.w,o=w.o,cam=WallWatch.cam,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(m.x-cam.x),y=Math.round(m.y-cam.y-m.z),now=performance.now()/1000,
+  static draw(m){if(m.inside)return WallWatch.slit(m);const w=m.w,o=m.army,cam=WallWatch.cam,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(m.x-cam.x),y=Math.round(m.y-cam.y-m.z),now=performance.now()/1000,
       I=m.walking?null:idleLife(m.id,now,'foot'),s=marchSprite(m,o,I&&I.pose,true),L=marchLook(m,o),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/WALL_WATCH.torch.fade):0,hand=tl>0?s.free||s.hand:null,
       H=hand===s.hand&&hand?null:mapHeld(L,s,m.walking,marcherStep(m)),sx=Math.cos(m.dir)<0?-k:k,bx=-Math.floor(s.width/2)+(I&&I.dx||0),by=-s.height+2;
     ctx.save();if(m.clip!=null){const cy=Math.round(m.clip-cam.y);ctx.beginPath();ctx.rect(x-32,cy-96,64,96);ctx.clip()}
@@ -85,7 +85,7 @@ class WallWatch{
   /* (a roofed tower's slit, its man inside (W12): at night lit, its light into the frame's (as a torch's, in their count); by day
      dark, his face at it while he looks out) */
   static slit(m){const X=WALL_WATCH.slit,cam=WallWatch.cam,x=Math.round(m.x-cam.x-X.w/2),y=Math.round(m.y-cam.y-m.z-X.h/2),tl=Clock.isNight?Math.min(1,darkness()/WALL_WATCH.torch.fade):0;
-    rect(ctx,'#2a2630',x-1,y-1,X.w+2,X.h+2);if(tl<=0){rect(ctx,'#14121a',x,y,X.w,X.h);if(m.peek)rect(ctx,pal(marchLook(m,m.w.o).skin||'skin')[1],x,y+1,X.w,X.h-1);return}
+    rect(ctx,'#2a2630',x-1,y-1,X.w+2,X.h+2);if(tl<=0){rect(ctx,'#14121a',x,y,X.w,X.h);if(m.peek)rect(ctx,pal(marchLook(m,m.army).skin||'skin')[1],x,y+1,X.w,X.h-1);return}
     rect(ctx,'#f4c84e',x,y,X.w,X.h);if(WallWatch.q!==LIGHTQ){WallWatch.q=LIGHTQ;WallWatch.lit=0}
     if(WallWatch.lit<WALL_WATCH.torch.most&&LIGHTQ.length<FLAMES.lights-NIGHT_LIGHTS.keep){const Q=m.light;Q.x=x+X.w/2;Q.y=y+X.h/2;Q.r=X.light;Q.s=tl*X.glow;Q.id=m.id;Q.g=Math.round(m.z);LIGHTQ.push(Q);WallWatch.lit++}}
 }
@@ -199,6 +199,8 @@ class WatchGround{
 class WatchMan extends Person{
   // (on the ground, not up on a wall or a tower)
   get afoot(){return !(this.z>0)}
+  // (the army he is of: his watch's own, or a lord's at rest there: guestwatch.js)
+  get army(){return this.src||this.w.o}
   /* (off his post: F (GuardTalk.chase) after you while he sees you, he dares and his post is within reach, and on you where he meets
      you (GuardTalk.fallOn); then back to it, on his feet all the way; a foe he does not dare, he stands and faces, but falls on one
      come close to him, or to the gate he guards (door); a band or a beast near him he faces too (GuardTalk.menace). true: his

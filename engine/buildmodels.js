@@ -51,6 +51,8 @@
     // a shrine's and ruins' stone (fieldstone), a lookout's planks (wood), a round granary's walls (silo), a yurt's (felt; null its
     // first wall); trim, accent and ground: the culture's trim and accent (its own plans), its yards' ground (null: the type's own)
     roof:'tile',rural:null,walls:['whitewash'],wall:null,frame:null,stone:'stone',fort:'stone',fieldstone:'stone',wood:'plank',silo:'stone',felt:null,
+    // how its plank walls are boarded, one way a building (model.js WOODS: lap, flush, batten, ledge, slant)
+    boards:['lap','batten','ledge','flush'],
     trim:null,accent:null,ground:null,
     // forms: a house's roof (one by the seed), towers' cones (castles' towers by chance; false flat), its hall (a type)
     forms:['gable','gable','front','hip'],cones:true,hall:'longhouse',
@@ -379,18 +381,20 @@
        at each corner over its battlements, its door in a crenellated forebuilding before it; the great hall beside it, buttressed
        between its tall windows, and the chapel's gable coming forward at its end, a stair turret where they meet. Its towers under
        cones, the great tower too is roofed: a steep roof rising inside its battlements (the owner, 2026-11-10: "the castle building
-       looks a bit odd for the balcony vs tower roof"). Walls by its fortification */
+       looks a bit odd for the balcony vs tower roof"). Walls by its fortification. Every seat here near as deep as it is wide (the owner,
+       2026-12-27: "the some castles or lord house buildings are only wide but depth is too short"): the keep's hall 14 deep before, 22
+       now, a village's 16 and 22, a capital's palace 28 and 38, a fort's 16 and 26 (tests/buildmodels.js: a seat's depth) */
     keep(Q,o){const d=o.d,st=o.look.fort,cone=o.look.cones&&d.chance(.7),f=o.fort|0,dw=Q.home('keep','hall',3),L=d.chance(.5)?-1:1,U=(a,b)=>L>0?[a,b]:[-b,-a],at=t=>L>0?t:1-t,cap=r=>cone?{form:'cone',rise:r,mat:o.roofMat}:Object.assign({mat:st},TURRET);Q.flag=true;Q.ground='cobble';
-      Q.box('df',U(-.5,22.5),[-28.5,-5.5],[0,4],st,{top:true});Q.square('dj',[L*11,-17],20,[0,33],st,{form:'battlements'},{dw});for(const z of [13,24])Q.box('dl'+z,U(.2,21.8),[-27.8,-6.2],[z,z+1.5],st,{thin:true,top:true});
-      if(cone)Q.square('djr',[L*11,-17],14,[31,35],st,{form:'pyramid',rise:10,mat:o.roofMat},{dw});
-      for(const a of [-1,1]){Q.round('dt'+a,[L*11+a*10,-7],3,[0,cone?39:37],st,cap(8),{dw});Q.round('du'+a,[L*11+a*10,-27],3,[0,cone?38:36],st,cap(7),{dw})}
-      Q.box('fb',U(5,17),[-7,2],[0,13],st,{dw});Q.roof('fb','flat',null,0,st,{parapet:1.5,merlons:true});Q.dec('fb.S','Door2',.5);
+      Q.box('df',U(-.5,22.5),[-28.5,-4.5],[0,4],st,{top:true});Q.square('dj',[L*11,-16.5],22,[0,33],st,{form:'battlements'},{dw});for(const z of [13,24])Q.box('dl'+z,U(-.8,22.8),[-28.3,-4.7],[z,z+1.5],st,{thin:true,top:true});
+      if(cone)Q.square('djr',[L*11,-16.5],16,[31,35],st,{form:'pyramid',rise:11,mat:o.roofMat},{dw});
+      for(const a of [-1,1]){Q.round('dt'+a,[L*11+a*11,-5.5],3,[0,cone?39:37],st,cap(8),{dw});Q.round('du'+a,[L*11+a*11,-27.5],3,[0,cone?38:36],st,cap(7),{dw})}
+      Q.box('fb',U(5,17),[-6,5],[0,13],st,{dw});Q.roof('fb','flat',null,0,st,{parapet:1.5,merlons:true});Q.dec('fb.S','Door2',.5);
       Q.dec('dj.S','Lancet2',.5,17);Q.dec('dj.S','Lancet',.5,27);for(const k of ['E','W','N'])for(const z of [16,26])Q.dec('dj.'+k,'Lancet',.5,z);
-      Q.box('hl',U(-23,1),[-24,-10],[0,16],st,{dw});Q.roof('hl','gable','u',10,o.roofMat,{finial:1});for(const t of [.55,.92])Q.dec('hl.S','Lancet2',at(t),5);Q.dec('hl.S','Door',at(.73));for(const t of [.2,.5,.8])Q.dec('hl.N','Lancet2',t,5);
-      for(const u of [-8,-2.6])Q.box('hb'+u,U(u-.8,u+.8),[-10,-8.4],[0,12],st,{top:true});for(const u of [-22,-15,-8,-2])Q.box('hc'+u,U(u-.8,u+.8),[-25.6,-24],[0,12],st,{top:true});Q.chim([L*-17,-20],16,30);
-      Q.box('ch',U(-24,-13),[-12,5],[0,12],st,{dw});Q.roof('ch','gable','v',9,o.roofMat,{finial:1});Q.dec('ch.S','Lancet2',.5,3);Q.dec('ch.S','Lancet',.5,12,true);
-      {const e=L>0?'W':'E',q=L>0?'E':'W';for(const t of [.25,.75]){Q.dec('ch.'+e,'Lancet',t,4)}Q.dec('ch.'+q,'Lancet',.7,4)}for(const u of [-24,-13])for(const v of [4.2,-3])Q.box('cb'+u+v,U(u-1.4,u+1.4),[v-1,v+1],[0,9],st,{top:true});
-      Q.round('sr',[L*-12.5,-9.5],3,[0,22],st,cap(8),{dw});Q.dec('sr.S','Slit',.5,14);
+      Q.box('hl',U(-23,1),[-29,-7],[0,16],st,{dw});Q.roof('hl','gable','u',13,o.roofMat,{finial:1});for(const t of [.55,.92])Q.dec('hl.S','Lancet2',at(t),5);Q.dec('hl.S','Door',at(.73));for(const t of [.2,.5,.8])Q.dec('hl.N','Lancet2',t,5);
+      for(const u of [-8,-2.6])Q.box('hb'+u,U(u-.8,u+.8),[-7,-5.4],[0,12],st,{top:true});for(const u of [-22,-15,-8,-2])Q.box('hc'+u,U(u-.8,u+.8),[-30.4,-29],[0,12],st,{top:true});Q.chim([L*-17,-23],16,32);
+      Q.box('ch',U(-24,-13),[-9,13],[0,12],st,{dw});Q.roof('ch','gable','v',9,o.roofMat,{finial:1});Q.dec('ch.S','Lancet2',.5,3);Q.dec('ch.S','Lancet',.5,12,true);
+      {const e=L>0?'W':'E',q=L>0?'E':'W';for(const t of [.2,.5,.8]){Q.dec('ch.'+e,'Lancet',t,4)}Q.dec('ch.'+q,'Lancet',.7,4)}for(const u of [-24,-13])for(const v of [12.2,5.5,-1.5])Q.box('cb'+u+v,U(u-1.4,u+1.4),[v-1,v+1],[0,9],st,{top:true});
+      Q.round('sr',[L*-12.5,-6.5],3,[0,22],st,cap(8),{dw});Q.dec('sr.S','Slit',.5,14);
       if(f)curtain(Q,-27,27,-30,26,f,cone,1);else Q.prop('barrel',[L*21,2])},
     // a gatehouse (straight on): a gate arch with its portcullis in a block between two great towers, battlements, walls either side
     gatehouse(Q,o){const d=o.d,st=o.look.fort,cone=o.look.cones&&d.chance(.7),dw=Q.home('gatehouse','defence');Q.flag=true;
@@ -400,8 +404,8 @@
     // a village's centre (straight on): its culture's hall at the back (look.village), the green with the village's
     // goods; fortified, a palisade of stakes round it all, its gate at the front
     village(Q,o){const f=(o.fort|0)>0,V=o.look.village,dw=Q.home('village','hall',1);Q.flag=true;
-      house(Q,{n:'hl',w:32,d:16,c:[0,-14],z:12,rise:V.rise,form:V.form,dw,finial:1,fmat:V.fmat||o.look.finial,door:.5,doorKind:V.door,wins:4,wall:V.wall||o.wall,
-        chim:Array.isArray(V.chim)?V.chim.slice():V.chim,foot:V.foot,pick:V.pick,win:V.win,vmat:V.vmat,prof:V.prof});
+      house(Q,{n:'hl',w:32,d:22,c:[0,-15.5],z:12,rise:V.rise&&V.rise+3,form:V.form,dw,finial:1,fmat:V.fmat||o.look.finial,door:.5,doorKind:V.door,wins:4,wall:V.wall||o.wall,
+        chim:Array.isArray(V.chim)?V.chim.slice():V.chim,foot:V.foot,pick:V.pick,win:V.win,vmat:V.vmat,prof:V.prof});hallDeck(Q,'hd',0,-4.5,{wall:V.wall||o.wall,post:V.post});
       if(V.lamp)Q.dec('hl.S',...V.lamp);
 
       const g=V.goods;Q.prop(g[0],[12,8]);Q.prop(g[1],[16,14]);
@@ -412,20 +416,20 @@
        wing's front corner, ledges and buttresses down its walls, the great tower rising behind it all (a capital's under four
        turrets); walls by its fortification. (2026-12-26, as the keep: it was one long house between two bare drums) */
     citadel(Q,o){const d=o.d,k=o.capital?2:1,kz=o.capital?1.6:1,st=o.look.fort,cone=o.look.cones&&d.chance(.7),f=o.fort|0,dw=Q.home('citadel','hall',3),cap=r=>cone?{form:'cone',rise:r,mat:o.roofMat}:Object.assign({mat:st},TURRET);Q.flag=true;Q.ground='cobble';
-      const Z=z=>Math.round(z*kz),hip=d.chance(.5),v0=-24*k,v1=-10*k;Q.box('pf',[-16.8*k,16.8*k],[v0-1,v1+1],[0,3],st,{top:true});Q.box('pl',[-16*k,16*k],[v0,v1],[0,Z(17)],st,{dw});Q.roof('pl',hip?'hip':'gable','u',Z(9),o.roofMat,{finial:1});
+      const Z=z=>Math.round(z*kz),hip=d.chance(.5),v0=-26.5*k,v1=-7.5*k;Q.box('pf',[-16.8*k,16.8*k],[v0-1,v1+1],[0,3],st,{top:true});Q.box('pl',[-16*k,16*k],[v0,v1],[0,Z(17)],st,{dw});Q.roof('pl',hip?'hip':'gable','u',Z(12),o.roofMat,{finial:1});
       Q.box('pll',[-16*k-.8,16*k+.8],[v0-.8,v1+.8],[Z(10),Z(10)+1.5],st,{thin:true,top:true});
       Q.box('pc',[-5*k,5*k],[v1,v1+5*k],[0,Z(15)],st,{dw});Q.roof('pc','gable','v',Z(8),o.roofMat,{finial:1});Q.dec('pc.S','Door2',.5);Q.dec('pc.S','Lancet2',.5,Z(15)+1,true);
       for(const s of [-1,1]){Q.box('pb'+s,s<0?[-5*k-1,-5*k+1.4]:[5*k-1.4,5*k+1],[v1+5*k-1,v1+5*k+1.4],[0,Z(12)],st,{top:true});for(const a of k>1?[.24,.31]:[.28])Q.dec('pl.S','Lancet2',s<0?a:1-a,Z(3));
-        const u=s<0?[-20*k,-10*k]:[10*k,20*k],n='wg'+s;Q.box(n,u,[v1-2*k,v1+13*k],[0,Z(12)],st,{dw});Q.roof(n,'gable','v',Z(8),o.roofMat,{finial:1});
-        Q.dec(n+'.S','Lancet2',.5,Z(4));Q.dec(n+'.S','Lancet',.5,Z(12)+1,true);for(const e of ['E','W'])for(const a of k>1?[.35,.55,.75]:[.4,.75])Q.dec(n+'.'+e,'Lancet2',a,Z(3));
-        for(const a of k>1?[-1,4,9]:[4,9])Q.box(n+'b'+a,s<0?[-20*k-1.4,-20*k]:[20*k,20*k+1.4],[v1+a*k-1,v1+a*k+1],[0,Z(9)],st,{top:true});
-        Q.round('wt'+s,[s*20*k,v1+13*k],2.4*k,[0,Z(16)],st,cap(Z(6)),{dw});Q.dec('wt'+s+'.S','Slit',.5,Z(9));
-        Q.round('pg'+s,[s*19*k,-19*k],5*k+1,[0,Z(4)],st,{form:'lid',mat:st});Q.round('pt'+s,[s*19*k,-19*k],5*k,[0,Z(29)],st,cap(Z(11)),{dw});Q.round('pr'+s,[s*19*k,-19*k],5*k+.8,[Z(20),Z(20)+1.5],st,{form:'lid',mat:st});Q.dec('pt'+s+'.S','Lancet',.5,Z(22))}
+        const u=s<0?[-20*k,-10*k]:[10*k,20*k],n='wg'+s;Q.box(n,u,[v1-2*k,v1+15*k],[0,Z(12)],st,{dw});Q.roof(n,'gable','v',Z(8),o.roofMat,{finial:1});
+        Q.dec(n+'.S','Lancet2',.5,Z(4));Q.dec(n+'.S','Lancet',.5,Z(12)+1,true);for(const e of ['E','W'])for(const a of k>1?[.3,.47,.64,.81]:[.4,.75])Q.dec(n+'.'+e,'Lancet2',a,Z(3));
+        for(const a of k>1?[-1,4,9,13]:[4,9])Q.box(n+'b'+a,s<0?[-20*k-1.4,-20*k]:[20*k,20*k+1.4],[v1+a*k-1,v1+a*k+1],[0,Z(9)],st,{top:true});
+        Q.round('wt'+s,[s*20*k,v1+15*k],2.4*k,[0,Z(16)],st,cap(Z(6)),{dw});Q.dec('wt'+s+'.S','Slit',.5,Z(9));
+        Q.round('pg'+s,[s*19*k,-20*k],5*k+1,[0,Z(4)],st,{form:'lid',mat:st});Q.round('pt'+s,[s*19*k,-20*k],5*k,[0,Z(29)],st,cap(Z(11)),{dw});Q.round('pr'+s,[s*19*k,-20*k],5*k+.8,[Z(20),Z(20)+1.5],st,{form:'lid',mat:st});Q.dec('pt'+s+'.S','Lancet',.5,Z(22))}
       for(const a of k>1?[.1,.3,.5,.7,.9]:[.2,.5,.8])Q.dec('pl.N','Lancet2',a,Z(4));
       if(o.capital){Q.square('dj',[0,-40],26,[0,Z(36)],st,{form:'battlements'},{dw});for(const z of [20,30])Q.box('dl'+z,[-14,14],[-54,-26],[Z(z)-2,Z(z)],st,{thin:true,top:true});if(cone)Q.square('djr',[0,-40],18,[Z(36)-2,Z(36)+2],st,{form:'pyramid',rise:14,mat:o.roofMat},{dw});
         for(const s of [-1,1]){Q.round('dt'+s,[s*13,-28],4,[0,Z(cone?43:41)],st,cap(12),{dw});Q.round('du'+s,[s*13,-52],4,[0,Z(cone?42:40)],st,cap(11),{dw})}Q.dec('dj.S','Lancet2',.5,Z(31));for(const e of ['E','W','N'])for(const z of [16,25])Q.dec('dj.'+e,'Lancet2',.5,Z(z))}
       else{Q.square('dj',[0,-21],13,[0,30],st,{form:'battlements'},{dw});if(cone)Q.square('djr',[0,-21],9,[28,31],st,{form:'pyramid',rise:9,mat:o.roofMat},{dw});for(const e of ['E','W','N'])Q.dec('dj.'+e,'Lancet',.5,21)}
-      Q.round('ft',[0,10*k],3.5*k,[0,2],'stone',{form:'water'});Q.round('fp',[0,10*k],1.2,[0,6],'stone',{form:'lid',mat:'stone'});
+      Q.round('ft',[0,11*k],3.5*k,[0,2],'stone',{form:'water'});Q.round('fp',[0,11*k],1.2,[0,6],'stone',{form:'lid',mat:'stone'});
       if(f||o.capital&&!o.ring)curtain(Q,-27*k,27*k,(o.capital?-56:-30),27*k,f||3,cone,k)},
 
     // --- 32 px: work places ---
@@ -584,7 +588,7 @@
   // the cache: a model a spec (its snow overlay a third of an amount at a time inside it)
   // (detail: drawn that many times finer, the same building (model.js PX.model); a model of its own in the cache)
   const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.form?['f'+s.form]:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
-  const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;return s};
+  const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;s.boards=lookOf(cultureOf(spec)).boards;return s};// (boards: how its people lay theirs, engine/model.js WOOD)
   // (made a step at a time (model.js PX.modelSteps): one being made is kept (JOBS), so whoever asks for it meanwhile takes its next
   //  steps, each in turn, and none is made twice; cached runs it to its end)
   const JOBS=new Map();
@@ -615,6 +619,27 @@
       SIZE.types[type][0]>16?{roofMat:C.o.roofMat}:{},x||{});
     if(C.spec.detail>1&&SIZE.types[type][0]===16)(C.Q.placements??=[]).push({type,at,face:face|0,id:'q'+C.n,seed:o.seed});
     const Q=planOf(type,o);if(x&&x.cut)for(const k of x.cut)Q.parts=Q.parts.filter(p=>p.k!==k);kit().place(C.Q,{parts:Q.parts,decals:Q.decals,dwellings:Q.dwellings},at,face|0,'q'+(C.n++)+'.')}
+  /* where a lord's men stand up on his house (the owner, 2026-12-27: "make sure the building portions is realistic and can be
+     garrisoned ... or multi layer floor or structure like balcony or tower top"): a balcony over a hall's door, and a watch turret in
+     a seat's yard. The game finds a deck by its shape alone (world/lorddecks.js): flat, open to the sky, a man's room on it */
+  // a balcony over a hall's door, its front wall at v, its middle at u: the deck H up on two posts, a rail round it, the door on to it in a
+  // dormer of the hall's own wall and roof. x: {w, d: its size, wall, post, door}
+  function hallDeck(Q,n,u,v,x){const o=Q.o,w=x.w||14,d=x.d||7,H=x.H||13,p=x.post||'timber',a=u-w/2,b=u+w/2,e=v+d;
+    for(const s of [a,b-1.4])Q.box(n+'p'+s,[s,s+1.4],[e-1.4,e],[0,H-1],p,{top:true});Q.box(n,[a,b],[v,e],[H-1,H],p==='timber'||p==='bark'?'plank':p,{top:true});
+    for(const [k,U,W] of [['s',[a,b],[e-.6,e]],['w',[a,a+.6],[v,e]],['e',[b-.6,b],[v,e]]])Q.box(n+'r'+k,U,W,[H+2,H+2.8],p,{top:true,thin:true});
+    for(let i=0;i<=6;i++){const q=a+.3+(w-.6)*i/6;Q.box(n+'b'+i,[q-.3,q+.3],[e-.6,e],[H,H+2],p,{thin:true})}for(const s of [a,b-.6])for(const q of [v+1.5,v+3.5])Q.box(n+'c'+s+q,[s,s+.6],[q,q+.6],[H,H+2],p,{thin:true});
+    Q.box(n+'d',[u-4,u+4],[v-7,v+.2],[H-1,H+9],x.wall||o.wall);Q.roof(n+'d','gable','v',4,o.roofMat,{o:1,ov:1,lip:1});Q.dec(n+'d.S',x.door||'Door',.5,1)}
+  // a watch turret at c, its floor H up: of the culture's stone, square behind battlements (round: a drum in a ring of merlons), its door at its
+  // foot, slits up it; of logs (the Horde's), an open deck on four braced posts behind sharpened stakes, a ladder up its front
+  function watchTurret(Q,n,c,H,x){const o=Q.o,st=o.look.fort,[u,v]=c,w=x&&x.w||9,h=w/2;
+    if(st==='log'){for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])Q.box(n+'p'+a+b,[u+a*(h-1)-.8,u+a*(h-1)+.8],[v+b*(h-1)-.8,v+b*(h-1)+.8],[0,H-1],'log',{top:true});
+      Q.beam(n+'xs',[u-h+1,v+h-1,2],[u+h-1,v+h-1,H-3],'timber');Q.beam(n+'xn',[u+h-1,v-h+1,2],[u-h+1,v-h+1,H-3],'timber');Q.box(n,[u-h,u+h],[v-h,v+h],[H-1,H],'plank',{top:true});
+      for(const [k,U,W] of [['w',[u-h,u-h+.8],[v-h,v+h]],['e',[u+h-.8,u+h],[v-h,v+h]],['n',[u-h,u+h],[v-h,v-h+.8]],['s0',[u-h,u-1.8],[v+h-.8,v+h]],['s1',[u+1.8,u+h],[v+h-.8,v+h]]])Q.box(n+'r'+k,U,W,[H,H+2.6],'stakes',{top:true,topMat:'log'});
+      Q.cut(n+'l',u-1.5,v+h,0,Array.from({length:H},(_,i)=>i%2?'t.t':'ttt'),{t:'timber'},{dv:1});return}
+    const dk=o.look.door,slit=x&&x.slit||'Slit';Q.box(n+'f',[u-h-.6,u+h+.6],[v-h-.6,v+h+.6],[0,2],st,{top:true});
+    if(x&&x.round){Q.round(n,c,h,[0,H],st,Object.assign({mat:st},TURRET));Q.round(n+'c',c,h+.6,[H-2,H-1],st,{form:'lid',mat:st})}
+    else{Q.square(n,c,w,[0,H],st,{form:'battlements'});Q.box(n+'c',[u-h-.6,u+h+.6],[v-h-.6,v+h+.6],[H-2,H-1],st,{top:true,thin:true})}
+    Q.dec(n+'.S',dk,.5,1);Q.dec(n+'.S',slit,.5,H-7);for(const k of ['E','W','N'])Q.dec(n+'.'+k,slit,.5,Math.round(H*.55))}
   // a plan made in place (a house of a row, a stable, an inn): built by f into a Plan of the cluster's look, then set down
   function made(C,at,face,f,x){const P=new Plan(Object.assign({},C.o,x||{}),C.Q.cell);f(P);kit().place(C.Q,{parts:P.parts,decals:P.decals,dwellings:P.dwellings},at,face|0,'m'+(C.n++)+'.')}
   const P=(C,type,at,face,s)=>C.Q.parts.push({k:'prop',name:'x'+C.Q.parts.length,type,at,face:face|0,s:s||2});
@@ -679,8 +704,8 @@
     // a town's heart (the owner, 2026-11-06: one citadel a realm, its capital's): its hall at the back, flying its lord's flag, market
     // stalls and a cart on the cobbles before it
     // (a fort's heart: its tower, a barracks, a cart, its stores and firewood)
-    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-10,-2],0,{low:1});piece(C,'cottage',[13,7],0);piece(C,'cart',[14,-16],0);piece(C,'crates',[-20,14],0);piece(C,'barrels',[-3,17],0);piece(C,'woodpile',[24,-10],0)}},
-    townhall:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'townhouse',[0,-14],0);piece(C,'stall',[-20,8],0);piece(C,'stall',[20,8],0);piece(C,'cart',[0,14],0);piece(C,'barrels',[-12,22],0);piece(C,'crates',[12,22],0)}},
+    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-10,-15],0,{low:1});made(C,[13,6],0,Q=>house(Q,{w:20,d:26,z:14,rise:12,form:'front',wall:Q.o.look.fort,dw:Q.home('fort','hall',2),finial:1,fmat:Q.o.look.finial,door:.5,wins:2,ov:0,chim:[7,-8]}));piece(C,'cart',[-21,2],0);piece(C,'crates',[-20,14],0);piece(C,'barrels',[-4,14],0);piece(C,'woodpile',[14,-20],0)}},
+    townhall:{role:'centre',ground:'cobble',flag:true,make:C=>{made(C,[0,-15],0,Q=>house(Q,{w:26,d:24,st:2,rise:12,form:Q.o.d.pick(['hip','gable']),dw:Q.home('townhall','hall',2),finial:1,fmat:Q.o.look.finial,door:.5,wins:2,chim:[8,-6]}));piece(C,'stall',[-20,8],0);piece(C,'stall',[20,8],0);piece(C,'cart',[0,14],0);piece(C,'barrels',[-12,22],0);piece(C,'crates',[12,22],0);made(C,[23,-26],0,Q=>watchTurret(Q,'wt',[0,0],22,Q.o.look.turret))}},
     market:{role:'market',ground:'cobble',make:C=>{piece(C,'stall',[-18,-18],0);piece(C,'stall',[0,-22],0);piece(C,'stall',[18,-18],0);piece(C,'stall',[-22,4],3);piece(C,'stall',[22,4],1);
       piece(C,'barrels',[0,2],0);piece(C,'cart',[-14,22],0);piece(C,'crates',[14,22],0);piece(C,'barrels',[2,24],0)}},
     // a mill: the watermill on its race, a granary, sacks and a cart
@@ -930,7 +955,7 @@
         if(p.k==='roof'&&!p.keep&&/^(gable|hip)$/.test(p.form)){const b=boxes[p.on];if(!b||b.thin||b.keep)continue;const a=D.alt(p.mat);if(a)p.alt=a;p.es=BUILD_DETAIL.eave;
           p.rise=Math.max(3,Math.round(p.rise*D.rise));D.top(p,b,gabled.has(p.on))}
         else if(p.k==='roof'&&!p.keep&&boxes[p.on]&&!boxes[p.on].thin&&!boxes[p.on].keep)D.top(p,boxes[p.on])
-        else if(p.k==='box'&&!p.thin&&!p.keep){const t=D.tint(p.wall);if(t)p.alt=t;if(p.frame)p.fpat=D.pat}}
+        else if(p.k==='box'&&!p.thin&&!p.keep){const t=D.tint(p.wall);if(t)p.alt=t;if(p.frame&&p.wall!=='plank')p.fpat=D.pat}}
       const W=L.win||{},dr=L.door||[];
       Q.decals.forEach((dc,i)=>{if(dc.kd)return;dc.kd=1;if(W.from&&W.from.includes(dc.kind))dc.kind=W.prefix+(dc.z<=3&&PX.hash(o.seed|0,i,13)<BUILD_DETAIL.box?'B':'S');else if(dc.kind===dr[0])dc.kind=dr[1];
         if(L.kinds)dc.kind=of(wg(dc.wall)).kind(dc.kind)});
@@ -970,5 +995,5 @@
     // joists' ends along a jettied floor's foot (wall: the lower wall's name, z its top)
     joists:(Q,wall,z)=>Q.dec(wall,'KitJoists',.5,z-1)};
   PX.detailKit=DK;
-  PX.planKit={Plan,RULE,house,dormer,lean,stilts,cross,sails,crag,curtain,shed,plans:T,piece,made,prop:P,row,stable,fire,clusters:CL,detail:DK,yard:YARD,stableYard,railPen,herdYard,stallsAt};
+  PX.planKit={Plan,RULE,house,dormer,lean,stilts,cross,sails,crag,curtain,shed,plans:T,piece,made,prop:P,row,stable,fire,hallDeck,watchTurret,clusters:CL,detail:DK,yard:YARD,stableYard,railPen,herdYard,stallsAt};
 })(window.PX=window.PX||{});

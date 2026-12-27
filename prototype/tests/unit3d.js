@@ -72,7 +72,7 @@ function run(r){
       r.ok(sat&&has('rest:cross')&&f.d===1.2&&f.w===1.2,'asked to sit, he sits, turned the way asked (a fire)');r.ok(kn&&has('crouch:pray'),'a kneeling pilgrim\'s picture: a model at his prayer');r.ok(lain&&has('lie')&&!no,'one lying: a model on his back; a picture of one standing is not taken for him');
       const P=UNIT_LOOP,l0=Units3D.loop('rest',0);Time.t+=P.rest/4;const l1=Units3D.loop('rest',0),d=((l1-l0)%1+1)%1;Time.t=was;
       r.ok(Math.abs(d-.25)<1e-6&&l0>=0&&l0<1&&Units3D.loop('rest:cross',2)>=0&&Units3D.loop('kneel',0)===1&&Units3D.loop('atk:overhead',1)<1,'each goes round in its own time ('+P.rest+' s seated, '+P.atk+' s a blow); a stance with no round is its last picture')}
-    M.begin(1);const m={id:3,z:9,dir:0,walk:0,walking:false,torch:false,type:'hum_guard',row:'g1',w:{o:{look:()=>({col:'#3a6ac0'})},torches:1}};const g=M.watch(m),up=M.data[1],i=M.watch({...m,inside:true});
+    M.begin(1);const o={look:()=>({col:'#3a6ac0'})},m={id:3,z:9,dir:0,walk:0,walking:false,torch:false,type:'hum_guard',row:'g1',army:o,w:{o,torches:1}};const g=M.watch(m),up=M.data[1],i=M.watch({...m,inside:true});
     r.ok(g&&up>9&&!i,'a wall\'s guard stands up on it, one at a slit stays a shape in it')}
 
   // ---- room given up

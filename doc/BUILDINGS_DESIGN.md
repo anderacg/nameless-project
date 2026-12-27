@@ -413,6 +413,50 @@ New parts in the engine: `taper` (a block whose top is another shape than its fo
 
 Tests: `tests/castlelook.js`.
 
+### 2.15 Places for a garrison (2026-12-27)
+
+The owner: "make sure the building portions is realistic and can be garrisoned ... multi layer floor or structure like balcony or
+tower top". Every lord's seat was measured for a level floor in the open a man (8.2 px tall) has room on. The cities, the Clans'
+castle and fort had them; the halls, the town halls, the orcs' seats and most forts had none, or a ring of 2 px. Each now has one:
+
+- **A balcony over a hall's door** (`hallDeck`, the core's kit): a deck 13 px up on two posts, railed on three sides, a door on to it
+  in a dormer of the hall's own wall and roof. Every people's village hall; the Clans' in stone.
+- **A watch turret** (`watchTurret`): of the people's own stone, square behind battlements (the Sylvan's round), with its door and
+  slits, 22 px; beside a town hall. The Horde's of logs: an open deck on four braced posts behind stakes, a ladder up its front;
+  by a chief's hall, a keep, a fort's war hall, and two before a citadel's.
+- **Fort towers**: the Vale's open behind battlements (it had a pyramid roof), the League's and the Sylvan's galleries wide enough to
+  walk (9 and 10.6, from 7.5 and 6.6). The League's lighthouses the same (4 px past the shaft, from 2.5).
+
+### 2.16 Depth, foundations, wood and stone (2026-12-27)
+
+**Depth.** The owner: "some castles or lord house buildings are only wide but depth is too short". Every lord's seat was measured in
+3D (width by depth, map px); each one's main body is now at least 55% as deep as it is wide (`tests/buildmodels.js`):
+
+| Seat | Was | Now |
+| --- | --- | --- |
+| A capital's palace (Vale, League) | 64 x 28 | 64 x 38, its wings longer |
+| The Clans' citadel hall | 44 x 16 | 44 x 25, on a terrace 40 deep |
+| Keep (Vale, League) | tower 20, hall 24 x 14 | tower 22, hall 24 x 22, a longer chapel and forebuilding |
+| Keep (the Clans) | terrace 52 x 26, tower 20 | terrace 52 x 33, tower 24, its halls 23 deep |
+| Village hall (every people but the Horde) | 32 x 16 | 32 x 22, a steeper roof |
+| Fort | a cottage by its tower | a stone hall 20 x 26, its gable to the yard, the tower behind it |
+| Town hall | a townhouse | a hall 26 x 24 on two floors |
+
+The Court's and the Horde's citadels and the Horde's fort were deep enough. A chief's yurt is round.
+
+**Foundations.** The owner: "Make sure strucutres or buildings are not collapse". No two buildings run into each other. The land
+rises in steps of 7 px and a model stood at the height of its front's middle: 16 of 446 hung in the air at a corner. Its walls' feet
+now go down to the lowest ground under them (`gfx/buildings3d.js` `footDown`, `WORLD3D.foot`; `tests/build3d.js`), its floors stay.
+
+**Wood.** The owner: "I feel like the wooden textures has only vertical line". Every plank face had one dark upright line in 4 px. A
+face now has the boards its shape asks for (`engine/model.js` `PX.MODEL_WOOD`, `woodOf`): beams and posts their grain along them,
+casks staves, crates a frame and a brace, decks boards across; a wall its people's own (`look.boards`): weatherboards, wide flush
+boards, uneven upright boards, boards on rails, boards aslant. Logs lie with knots and butts; the elves' wood bends round its knots. A
+boarded wall between posts has no framing pattern over it (a barn was near black with it). Thatch is short strands with ragged butts.
+
+**Stone.** The owner circled a League keep: "Recheck texture". A darker block or slate was painted whole in its joints' own tone and
+vanished among them: it shows as flecks now (`worn`). The League's keeps, citadels and towers are of its walls' own white stone.
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).
@@ -456,5 +500,8 @@ Two layers: the model's own (inside its cell) and the map's (beside its lot).
   wall; `tests/mills.js`.
 - Built (2026-12-26): castles that do not look flat (§2.13): taller walls, shaped faces, steeper roofs, new keeps and citadels;
   `tests/castlelook.js`.
+- Built (2026-12-27): places for a garrison (§2.15); `tests/townwatch.js`, `tests/guardtalk.js`.
+- Built (2026-12-27): seats as deep as they should be, foundations over a step in the ground, wood and stone patterns (§2.16);
+  `tests/buildmodels.js`, `tests/build3d.js`.
 - Left: a free roof is named by hand in Karn and Ashgor (`DK.free` leaves a roof without a name, and `freeKey` would not drop it
   with its box); better in the core.

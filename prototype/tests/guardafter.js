@@ -18,8 +18,8 @@ Kit.suite(({ok,info})=>{
  const open=t.TOWNS.filter(z=>t.wallOf(z)<=0&&z.lots&&!z.ruined()&&z.owner&&z.owner!=='player'&&(z.gar|0)>=5&&z.owner!==P.fac);
  const calm=z=>{world();delete z.gp;z.crime=null;z.gar=Math.max(z.gar,8);W.patrols=[];for(const l of W.lords){l.x=9;l.y=9;l.inside=null}t.bandits.length=0;W.monsters=[]};
  const z=open.find(z=>{calm(z);near(z);return GF.all().some(f=>f.t===z&&!f.up()&&!f.m.post0?.est)});ok(!!z,'a holding with its guards out: '+z?.name);
- // (own: of the garrison; an estate's guards and the lord's household at his door are beside it)
- const own=m=>!m.post0?.est&&m.kind!=='hall';
+ // (own: of the garrison; an estate's guards and the lord's household at, round and up on his house are beside it)
+ const own=m=>!m.post0?.est&&!TW.household(m);
  const guard=(z,est)=>GF.all().find(f=>f.t===z&&!f.up()&&(est?!!f.m.post0?.est:own(f.m)));
  for(const [how,third] of [['won'],['withdrawn'],['lost'],['won',true],['withdrawn',true]]){
   calm(z);near(z);const f=guard(z),g0=z.gar,men0=TW.men(z).filter(own).length;GT.attack(f);const e=G.enc,L=e.ref.men.filter(m=>!m.est&&!m.hall).length,all=e.list.length,n=how==='won'?all:1,rep0=t.repAt(z.name);
@@ -31,8 +31,8 @@ Kit.suite(({ok,info})=>{
  {const rec=JSON.parse(JSON.stringify(z.saveRec()));const n=GT.empty(z);delete z.gp;z.loadRec(rec);ok(n>0&&GT.empty(z)===n&&z.gar===rec[1],'kept in the save');
   const d0=G.day;G.day+=t.GUARD_TALK.empty+1;ok(GT.empty(z)===0,'filled again '+t.GUARD_TALK.empty+' days after');near(z);ok(TW.men(z).filter(own).length>0,'its guards out again');G.day=d0}
  // ---- a holding's man up on its wall: the one post empty
- {const w=t.TOWNS.filter(w=>t.wallOf(w)>0&&w.lots&&w.owner&&w.owner!=='player'&&t.TownWall.of(w)).find(w=>{calm(w);near(w);return GF.all().some(f=>f.t===w&&f.up())});
-  if(w){const f=GF.all().find(f=>f.t===w&&f.up()),k=f.m.key,g0=w.gar;GT.attack(f);end(1,'won');world();near(w);ok(w.gar===g0-1&&GT.vacant(w,k)&&!(WW.of.get(w)?.men||[]).some(m=>m.key===k),'a '+f.m.kind+' of the walls of '+w.name+' slain: his post empty, the garrison one fewer')}else info('no man up on a wall')}
+ {const w=t.TOWNS.filter(w=>t.wallOf(w)>0&&w.lots&&w.owner&&w.owner!=='player'&&t.TownWall.of(w)).find(w=>{calm(w);near(w);return GF.all().some(f=>f.t===w&&f.up()&&!f.m.deck)});
+  if(w){const f=GF.all().find(f=>f.t===w&&f.up()&&!f.m.deck),k=f.m.key,g0=w.gar;GT.attack(f);end(1,'won');world();near(w);ok(w.gar===g0-1&&GT.vacant(w,k)&&!(WW.of.get(w)?.men||[]).some(m=>m.key===k),'a '+f.m.kind+' of the walls of '+w.name+' slain: his post empty, the garrison one fewer')}else info('no man up on a wall')}
  // ---- the lord's household at his door: beside the garrison, their posts empty all the same, and back in their time
  {calm(z);near(z);const f=GF.all().find(f=>f.t===z&&f.m.kind==='hall'),g0=z.gar;ok(!!f,'a guard before the lord\'s door of '+z.name+' to attack');if(f){GT.attack(f);const M=G.enc.ref.men,h=M.filter(m=>m.hall),o=M.filter(m=>!m.hall&&!m.est).length;end(99,'won');world();near(z);
    ok(h.length>0&&z.gar===g0-o&&h.every(m=>GT.vacant(z,m.key))&&!TW.men(z).some(m=>h.some(q=>q.key===m.key)),'his '+h.length+' slain: their posts empty, the garrison '+o+' fewer');

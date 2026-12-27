@@ -1427,7 +1427,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'0a8ffe92',W6:'438ffb67',W7:'a6772ae9',W8:'78dd5d85',B2:'c706cca6'};
+const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'e0109475',W6:'e772c47f',W7:'f6aa0c66',W8:'c87d40c7',B2:'c706cca6'};
+// (W5, W6, W7, W8 re-recorded 2026-12-27 (0a8ffe92 to e0109475, 438ffb67 to e772c47f, a6772ae9 to f6aa0c66, 78dd5d85 to c87d40c7), on
+//  purpose: the owner, "I still feel like the some castles or lord house buildings are only wide but depth is too short" and "Recheck
+//  texture": keeps, citadels, forts' centres and halls reach farther back on their lots, with new stone, timber and thatch
+//  (engine/build-*.js, engine/buildmodels.js), so the painted buildings differ (W5, W6) and their footings are deeper, so the walkers
+//  near them step round and the week goes on from there (W7, W8). The world as made (W1 to W4), B2 and the sums held; the guards of a
+//  lord at home and the camp of an army over its beds, added after, changed none.)
 // (W6 re-recorded 2026-12-27 (b3f63531 to 438ffb67), on purpose: the owner, "Make sure that there also the guards at lords house or
 //  castle": two men stand before the lord's door of Ashford's citadel and of Millbrook's village hall now, and their quest givers keep
 //  off those places and the way in between them (world/giverfigure.js keep, GIVER_FIG.way): Ashford's steward and priest and

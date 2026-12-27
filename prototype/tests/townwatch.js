@@ -14,7 +14,7 @@ Kit.suite(({ok,info})=>{
  const watch=(z,n=0,d=.25)=>counted(()=>{const w=new TW(z);w.step(0);for(let i=0;i<n;i++)w.step(d);return w});
  const open=t.TOWNS.filter(z=>t.wallOf(z)<=0&&z.lots&&!z.ruined()),walled=t.TOWNS.filter(z=>t.wallOf(z)>0&&z.lots);
  const want=(z,sh)=>(z.gar|0)<=0?0:Math.min(X.most[z.kind]||X.most.other,Math.max(1,Math.round(z.gar*sh)));
- const hold=w=>w.men.filter(m=>m.kind!=='estate'&&m.kind!=='hall'),hall=w=>w.men.filter(m=>m.kind==='hall'),ests=w=>w.men.filter(m=>m.kind==='estate');
+ const hold=w=>w.men.filter(m=>m.kind!=='estate'&&!TW.household(m)),hall=w=>w.men.filter(m=>m.kind==='hall'),ests=w=>w.men.filter(m=>m.kind==='estate');
  ok(open.length&&walled.length,'holdings without walls ('+open.length+': '+[...new Set(open.map(z=>z.kind))]+') and with ('+walled.length+')');
  // ---- how many: a share of its garrison, to its kind's cap; none with none, none behind walls
  day();const D=new Map(open.map(z=>[z,watch(z)]));
@@ -44,6 +44,22 @@ Kit.suite(({ok,info})=>{
  night();const dark=lords.filter(z=>hall(watch(z)).length!==2);day();ok(!dark.length,'both there at night');
   ok(none.every(z=>!hall(watch(z)).length),'none where there is no lord\'s hall ('+[...new Set(none.map(z=>z.kind))]+')');
   const z=lords.find(z=>t.wallOf(z)>0),g0=z.gar;try{z.gar=1;const one=hall(watch(z)).length;z.gar=0;ok(one===2&&!hall(watch(z)).length,'his own household, beside the garrison: two with one man in it, none once '+z.name+' has none')}finally{z.gar=g0}}
+ // ---- his house garrisoned (the owner, 2026-12-27: "having guared patrol around mansion or multi layer floor or structure like balcony
+ // or tower top"): men on a round of it and men up on it (world/lorddecks.js), each on a level floor with room for him, open to the sky,
+ // whatever the culture and the kind; a chimney, a prop or a tree's crown never one; beside the garrison as the pair at his door
+ {const H=X.hall,LD=t.LordDecks,Q=t.LORD_DECKS,lords=t.TOWNS.filter(z=>z.lots&&!z.ruined()&&(z.gar|0)>0&&t.WatchPosts.lord(z)),W=new Map(lords.map(z=>[z,D.get(z)||watch(z)])),of=(z,k)=>W.get(z).men.filter(m=>m.kind===k),kd=z=>t.WatchPosts.lord(z).type;
+  const kinds=[...new Set(lords.map(z=>z.races[0]+' '+kd(z)))],bare=lords.filter(z=>!of(z,'deck').length);
+  ok(!bare.length,'a man up on every lord\'s house: '+lords.reduce((a,z)=>a+of(z,'deck').length,0)+' at '+lords.length+' ('+kinds.length+' kinds)'+(bare.length?'; none: '+bare.map(z=>z.name+' '+z.races[0]+' '+kd(z)).join(', '):''));
+  ok(lords.every(z=>of(z,'deck').length<=H.up[kd(z)]&&of(z,'about').length<=H.round[kd(z)]),'never more than its kind has');
+  const still=lords.filter(z=>!of(z,'about').length);ok(still.length<=lords.length*.1,'a round of the house walked at '+(lords.length-still.length)+' of '+lords.length+(still.length?' (no way round: '+still.map(z=>z.name).join(', ')+')':''));
+  const off=[],low=[];for(const z of lords){const l=t.WatchPosts.lord(z),b=LD.box(l);for(const m of of(z,'deck')){if(m.x<b.x0||m.x>b.x1||m.y<b.y0||m.y>b.y1)off.push(z.name);if(!(m.up>=Q.from&&m.z>0&&!m.afoot))low.push(z.name+' '+m.up)}}
+  ok(!off.length&&!low.length,'each over the house itself, '+Q.from+' px up or more, never coming down after you'+(off.length||low.length?': '+off.concat(low).join(', '):''));
+  const z=lords.find(z=>kd(z)==='citadel')||lords[0],w=watch(z),ab=w.men.filter(m=>m.kind==='about'),dk=w.men.filter(m=>m.kind==='deck'),l=t.WatchPosts.lord(z),b=LD.box(l),bad=[],went=new Set();
+  const near=()=>dk.every(m=>m.x>=b.x0&&m.x<=b.x1&&(!m.deck.pts||Math.min(...[0,.25,.5,.75,1].map(u=>Math.hypot(m.x-m.deck.pts[0].x-(m.deck.pts[1].x-m.deck.pts[0].x)*u,m.y-m.deck.pts[0].y-(m.deck.pts[1].y-m.deck.pts[0].y)*u)))<=m.b.len/8+1));let kept=true;
+  counted(()=>{for(let i=0;i<1200;i++){w.step(.25);kept=kept&&near();for(const m of ab){went.add(m.key+(m.x<(b.x0+b.x1)/2?'w':'e')+(m.y<(b.y0+b.y1)/2?'n':'s'));if(m.x>b.x0+4&&m.x<b.x1-4&&m.y>b.y0+4&&m.y<b.y1-4&&t.FootGrid.at(m.x,m.y)===2)bad.push(Math.round(m.x)+','+Math.round(m.y))}}});
+  ok(went.size===ab.length*4&&!bad.length,'at '+z.name+' '+ab.length+' walk all round it, through no wall of it'+(bad.length?': '+bad.slice(0,3).join(' '):''));
+  ok(kept,'those up on it keep to their own floors\' edge');
+  const g0=z.gar;try{z.gar=0;ok(!watch(z).men.some(m=>TW.household(m)),'none once it has no garrison')}finally{z.gar=g0}}
  // ---- a sentry walks his road, stands at its ends and turns
  {const z=open.find(z=>hold(D.get(z)).some(m=>m.kind==='beat'));if(z){const w=watch(z),m=w.men.find(m=>m.kind==='beat'),x0=m.x,y0=m.y,ws=[];let turned=false,v=m.v;
    counted(()=>{for(let i=0;i<600;i++){w.step(.25);ws.push(m.walking);if(m.v!==v){turned=true;v=m.v}}});const bad=[];

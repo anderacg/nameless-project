@@ -29,8 +29,8 @@ class Party extends Living{
   // in sight (fog): within your sight, or nearer when it is in woods (map.js hiddenAt)
   inView(V){return this.onMap()&&spotted(this,V)}
   // a click: on its ring; marched man by man, on any of its men or inside its outline (world.js pickAt army, march.js MarchArmy
-  // hit), else on its leader's figure (a lord's whole horse: render.js partyFig, opaqueBox); and on its banner
-  pick(at){if(!this.onMap())return;at.add(this,10,4);if(!at.army?.(this)&&Math.hypot(this.x-at.x,this.y-at.y)<32){const F=partyFig(this,this.look(),0);at.fig(this,F.s,F.x,F.y,F.flip)}}
+  // hit) or about his camp by a gate (gatefile.js about), else on its leader's figure (a lord's whole horse: render.js partyFig, opaqueBox); and on its banner
+  pick(at){if(!this.onMap())return;at.add(this,10,4);for(const u of GateFile.about(this))at.add(this,5,5,u);if(!at.army?.(this)&&Math.hypot(this.x-at.x,this.y-at.y)<32){const F=partyFig(this,this.look(),0);at.fig(this,F.s,F.x,F.y,F.flip)}}
   // its banner, on its card (ui.js tipFlag) and its men's flags (marchgear.js) (sprites.js bannerSprite: k its shape, col its field,
   // dev its device), null for none; and the map row of its leader's head, its label over it (render.js armyTagAt)
   banner(){return null}

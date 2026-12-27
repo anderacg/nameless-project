@@ -40,13 +40,13 @@ class Drill{
   static yard(q,b){const X=DRILL,t=q.t,l=HoldSpots.barracks(t),S=[];if(!X.on||!l||l.st!=='built')return S;
     if(footView()===3&&typeof Barracks3D!=='undefined'&&Lots3D.own(t,l)==='recruit')for(const s of Barracks3D.drills(l))if(s.kind!=='butt'||b.ok(s))S.push(s);
     const d=b.doors('barracks').find(d=>b.ok(d));if(d){const two=this.pair(d.x+d.nx*X.out,d.y+d.ny*X.out,-d.ny,d.nx);if(two.every(s=>b.ok(s)))S.push(...two)}
-    return this.crew(this.fit(MarchArmy.of(P)),S)}
+    return this.crew(this.fit(MarchArmy.of(P),StaySplit.who()),S)}
   /* your camp c's ground, its tents L: {x, y, props: [{kind, x, y, a: the way it looks}], men}; null: none (too few men, no fit
      ground, a fight has it). Kept while the camp and its men are the same */
   static of(c,L){const X=DRILL,A=X.on&&REST.on&&(c.o||P)===P&&c.folk&&WORLD_BATTLE.on?MarchArmy.of(P):null;if(!A)return null;A.sync();
-    const M=this.lay.get(c.key),sig=c.x+','+c.y+'|'+L.length;if(M&&M.sig===sig&&M.rows===marchRows(P)&&M.A===A)return M.g;
-    const men=this.fit(A,new Set(CampSite.folkOf(c,L).map(u=>u.id))),g=A.units.length>X.camp.men&&men.length?this.ground(c,L):null;
-    if(g)g.men=this.crew(men,g.S);this.lay.set(c.key,{sig,rows:marchRows(P),A,g});return g}
+    const M=this.lay.get(c.key),sig=c.x+','+c.y+'|'+L.length;if(M&&M.sig===sig&&M.rows===marchRows(P)&&M.A===A&&M.only===c.only)return M.g;
+    const men=this.fit(A,new Set(CampSite.folkOf(c,L).map(u=>u.id))).filter(u=>!c.only||c.only.has(u.id)),g=(c.only?.size??A.units.length)>X.camp.men&&men.length?this.ground(c,L):null;
+    if(g)g.men=this.crew(men,g.S);this.lay.set(c.key,{sig,rows:marchRows(P),A,only:c.only,g});return g}
   // (a ground about (x, y): its dummy and its butt, each with the place of the man at it)
   static spots(x,y){const X=DRILL,C=X.camp,d={x:x+C.dummy[0],y:y+C.dummy[1]},b={x:x+C.butt[0],y:y+C.butt[1]};
     return{x,y,props:[{kind:'dummy',...d,a:0},{kind:'butt',...b,a:Math.PI}],S:[{kind:'dummy',x:d.x+X.reach,y:d.y,dir:Math.PI},{kind:'butt',x:b.x-X.range,y:b.y,dir:0}]}}
