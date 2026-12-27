@@ -55,6 +55,12 @@ Kit.suite(({ok,info})=>{
    // ---- its windows still light at night: the sheet's window texels as before
    const count=on=>{K.on=on;try{const {wins,wm}=t.facesMesh(on?laid(m):t.Yard3D.faces(m,faces(m),id),(f,u,v)=>t.PX.faceTexel(m,f,u,v),p=>p,on?t.Build3D.relief:null);return wm?wins.length:0}finally{K.on=true}},w0=count(false),w1=count(true);
    ok(w0>0&&w1===w0,'its lit windows as many as before ('+w0+', '+w1+')')}
+  // ---- its foundation: over a step in the ground its walls' feet go down to the lowest under them, its top stays; on level ground
+  // the mesh as it was, and a slope steeper than its reach no further than that (buildings3d.js footDown; the owner, 2026-12-27:
+  // "Make sure strucutres or buildings are not collapse")
+  {const X=THREE,box=()=>{const g=new X.BoxGeometry(10,8,10);g.translate(0,4,0);const m=new X.Mesh(g);m.position.set(50,20,50);return m},ys=m=>{const p=m.geometry.attributes.position,o=[];for(let i=0;i<p.count;i++)o.push(p.getY(i));return[Math.min(...o),Math.max(...o)]},
+     A=box(),B=box(),C=box(),D=box(),g=A.geometry,a=t.footDown(A,20,1,()=>20),b=t.footDown(B,20,1,x=>x<50?13:20),c=t.footDown(C,20,2,x=>x<50?13:20),d=t.footDown(D,20,1,()=>-200);
+   ok(a===0&&A.geometry===g&&b===7&&ys(B).join()==='-7,8'&&c===7&&ys(C)[0]===-3.5&&d===t.WORLD3D.foot.most,'a building over a step in the ground stands on a foundation down to its foot ('+b+' px, its top where it was), on level ground as it is ('+a+'), never more than '+d+' px')}
   // ---- the sheet: a joint's edges lit and shaded, a wall's foot and eaves darker, glass left alone
   {const S=16,H=16,img=new Uint8ClampedArray(S*H*4),g=new Uint8Array(8*8),r={f:{mat:'stone',vb:[0,8],low:true,eave:1},w:8,h:8,ax:1,ay:1,v0:0,g},
      px=(i,j)=>img[((1+j)*S+1+i)*4],set=(i,j,v)=>{const o=((1+j)*S+1+i)*4;img[o]=img[o+1]=img[o+2]=v;img[o+3]=255};

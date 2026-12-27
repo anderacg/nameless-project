@@ -393,7 +393,8 @@
       case 'tile':{const [x,r,k]=pieceAt(iu,iv,T.tile[0],T.tile[1],sd+3);if(r===T.tile[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.12?1:0)-(k>.86?1:0))]}
       case 'slate':{const [x,r,k]=pieceAt(iu,iv,T.slate[0],T.slate[1],sd+3);if(r===T.slate[1]-1)return[m,cl(b+1+(x?0:1))];if(!x)return[m,cl(b+1)];return[m,cl(b+(k<.24&&worn(iu,iv,sd)?1:0)-(k>.86?1:0))]}
       case 'shingle':{const [x,r,k]=pieceAt(iu,iv,T.shingle[0],T.shingle[1],sd+3);if(r===T.shingle[1]-1)return[m,cl(b+1+(k<.3?1:0))];if(!x&&k<.75)return[m,cl(b+1)];return[m,cl(b+(k<.25?1:0)-(h>.95?1:0))]}
-      case 'thatch':{const c=Math.floor(iv/T.thatch),r=iv-c*T.thatch;if(r===T.thatch-1&&H(iu,c,sd+2)<.75)return[m,cl(b+1)];if(r===0&&H(iu>>1,c,sd+5)<.5)return[m,cl(b-1)];return[m,cl(b+(H(iu,c,sd)<.22?1:0)-(h>.93?1:0))]}
+      case 'thatch':{const y=iv+Math.floor(H(iu>>1,7,sd)*3),c=Math.floor(y/T.thatch),r=y-c*T.thatch,s=H(iu,(iv+Math.floor(H(iu,3,sd)*5))>>2,sd);// (straw: short strands down the slope, a course's butts ragged, never a ruled row: with the strands a course long it read as basket work)
+        if(r===T.thatch-1&&H(iu,c,sd+2)<.6)return[m,cl(b+1)];if(r===0&&H(iu,c,sd+5)<.4)return[m,cl(b-1)];return[m,cl(b+(s<.2?1:0)-(s>.9?1:0))]}
       default:return null}}
   // sheet copper gone green (the elves' roofs, 2026-12-24): standing seams from eave to ridge, their lit side pale (a cone's one a facet, so
   // they run on up to its tip), sheets lapped across now and then, the weather's streaks down it, brown metal bare here and there

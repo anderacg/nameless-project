@@ -704,7 +704,7 @@
     // a town's heart (the owner, 2026-11-06: one citadel a realm, its capital's): its hall at the back, flying its lord's flag, market
     // stalls and a cart on the cobbles before it
     // (a fort's heart: its tower, a barracks, a cart, its stores and firewood)
-    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-10,-2],0,{low:1});made(C,[14,-1],0,Q=>house(Q,{w:20,d:26,z:14,rise:12,form:'front',wall:Q.o.look.fort,dw:Q.home('fort','hall',2),finial:1,fmat:Q.o.look.finial,door:.5,wins:2,ov:0,chim:[7,-8]}));piece(C,'cart',[-10,-22],0);piece(C,'crates',[-20,14],0);piece(C,'barrels',[-3,17],0);piece(C,'woodpile',[14,-22],0)}},
+    fort:{role:'centre',ground:'cobble',flag:true,make:C=>{piece(C,'tower',[-10,-15],0,{low:1});made(C,[13,6],0,Q=>house(Q,{w:20,d:26,z:14,rise:12,form:'front',wall:Q.o.look.fort,dw:Q.home('fort','hall',2),finial:1,fmat:Q.o.look.finial,door:.5,wins:2,ov:0,chim:[7,-8]}));piece(C,'cart',[-21,2],0);piece(C,'crates',[-20,14],0);piece(C,'barrels',[-4,14],0);piece(C,'woodpile',[14,-20],0)}},
     townhall:{role:'centre',ground:'cobble',flag:true,make:C=>{made(C,[0,-15],0,Q=>house(Q,{w:26,d:24,st:2,rise:12,form:Q.o.d.pick(['hip','gable']),dw:Q.home('townhall','hall',2),finial:1,fmat:Q.o.look.finial,door:.5,wins:2,chim:[8,-6]}));piece(C,'stall',[-20,8],0);piece(C,'stall',[20,8],0);piece(C,'cart',[0,14],0);piece(C,'barrels',[-12,22],0);piece(C,'crates',[12,22],0);made(C,[23,-26],0,Q=>watchTurret(Q,'wt',[0,0],22,Q.o.look.turret))}},
     market:{role:'market',ground:'cobble',make:C=>{piece(C,'stall',[-18,-18],0);piece(C,'stall',[0,-22],0);piece(C,'stall',[18,-18],0);piece(C,'stall',[-22,4],3);piece(C,'stall',[22,4],1);
       piece(C,'barrels',[0,2],0);piece(C,'cart',[-14,22],0);piece(C,'crates',[14,22],0);piece(C,'barrels',[2,24],0)}},
@@ -955,7 +955,7 @@
         if(p.k==='roof'&&!p.keep&&/^(gable|hip)$/.test(p.form)){const b=boxes[p.on];if(!b||b.thin||b.keep)continue;const a=D.alt(p.mat);if(a)p.alt=a;p.es=BUILD_DETAIL.eave;
           p.rise=Math.max(3,Math.round(p.rise*D.rise));D.top(p,b,gabled.has(p.on))}
         else if(p.k==='roof'&&!p.keep&&boxes[p.on]&&!boxes[p.on].thin&&!boxes[p.on].keep)D.top(p,boxes[p.on])
-        else if(p.k==='box'&&!p.thin&&!p.keep){const t=D.tint(p.wall);if(t)p.alt=t;if(p.frame)p.fpat=D.pat}}
+        else if(p.k==='box'&&!p.thin&&!p.keep){const t=D.tint(p.wall);if(t)p.alt=t;if(p.frame&&p.wall!=='plank')p.fpat=D.pat}}
       const W=L.win||{},dr=L.door||[];
       Q.decals.forEach((dc,i)=>{if(dc.kd)return;dc.kd=1;if(W.from&&W.from.includes(dc.kind))dc.kind=W.prefix+(dc.z<=3&&PX.hash(o.seed|0,i,13)<BUILD_DETAIL.box?'B':'S');else if(dc.kind===dr[0])dc.kind=dr[1];
         if(L.kinds)dc.kind=of(wg(dc.wall)).kind(dc.kind)});
