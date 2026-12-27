@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- the guards met where they stand (the owner, 2026-12-21: "Make sure that guard or garrison can be interact to attack or
    help defense somethings"; data/wallwatch.js GUARD_TALK) ----------
-   A man of a holding's watch (townwatch.js TownMan: at its roads, before its centre, on its rounds, at its estates; wallwatch.js
+   A man of a holding's watch (townwatch.js TownMan: at its roads, before its lord's door, on its rounds, at its estates; wallwatch.js
    WallMan: on its walls, towers and gates) is a world object while he is out in your sight (GuardFigure): walked up to, he talks (a
    man up on a wall or a tower calls down to you at its foot, GUARD_TALK.call). Help defend, while his holding has a threat
    (GuardTalk.threat): a siege (you ride at the besiegers: the garrison sallies beside you, engage.js startEncounter), a battle near
@@ -52,7 +52,7 @@ class GuardFigure extends Person{
 }
 class GuardTalk{
   // (what he guards, in a line)
-  static post(f){const m=f.m,t=f.t,k=m.post0?.est;return k?'Guard of the '+ESTATES[k].n.toLowerCase()+' of '+t.name:m.kind==='round'?'On his rounds of '+t.name:m.kind==='beat'?'Walking the road into '+t.name:
+  static post(f){const m=f.m,t=f.t,k=m.post0?.est;return k?'Guard of the '+ESTATES[k].n.toLowerCase()+' of '+t.name:m.kind==='hall'?'Guard of the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='round'?'On his rounds of '+t.name:m.kind==='beat'?'Walking the road into '+t.name:
     m.kind==='barracks'?'Sentry of the barracks of '+t.name:m.kind==='captain'?'Captain of the watch of '+t.name:m.kind==='sentry'?'Sentry on the walls of '+t.name:m.kind==='archer'?'Archer in a tower of '+t.name:m.kind==='warden'?'At a tower door of '+t.name:'Of the watch of '+t.name}
   /* (the threat to holding t now, the first of: its besieger; a battle near it with its realm's men in it (s: their side); the nearest
      band or beast near it, in no fight. {k, o, n: its name, why: why you can't help}; null none) */
@@ -126,18 +126,18 @@ class GuardTalk{
   // (his shout as they see you: coming at you, or holding their ground)
   static shout(m,t,dare){const n=performance.now()/1000;if(n-(this.said.get(t)??-1e9)<GUARD_TALK.chase.shout)return;this.said.set(t,n);Speech.say(GuardFigure.fig(m,t),this.say(dare?'arms':'hostile',t))}
   // (mine: you turned on them; else they fell on you)
-  static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est})),was=foeAt(t);G.gd=null;closeDialog();
+  static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),men=this.men(f).map(m=>({key:m.key,type:m.type,est:m.post0?.est,hall:m.kind==='hall'})),was=foeAt(t);G.gd=null;closeDialog();
     if(!mine);else if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
     return startEncounter({kind:'guards',mine,again:mine&&was,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men},list:L,word:'guards',title:'The guards of '+t.name})}
   /* what fight e with them (slain: the kinds slain) leaves at their posts (t.gp, kept in the save), each man's own by how he fared
      (e.fates: battle/resolution.js postFates; settled by chance, the slain by their kinds, the rest fled): a slain one off the
-     garrison, an estate's own off its guards (estates.js guardsFell), his post empty GUARD_TALK.empty days, each more slain a day
+     garrison, an estate's own off its guards (estates.js guardsFell), one of the lord's household off neither (TOWN_WATCH.hall), his post empty GUARD_TALK.empty days, each more slain a day
      longer; won, one who ran, his empty GUARD_TALK.fled days ('~' before a post's key: no man fewer in the garrison for it); not
      won, he walks back to it from where he was (homeward). {n: slain, gar: of them of its garrison} */
   static fell(e,slain,won){const t=townBy(e.ref.town),X=GUARD_TALK,S=(slain||[]).slice(),V=Timed.of(t,'gp'),N={n:0,gar:0},back={};
     const fate=e.fates?new Map(e.fates.map(f=>[f.key,f])):null,dead=m=>{if(fate)return !!fate.get(m.key)?.slain;const i=S.indexOf(m.type);if(i>=0)S.splice(i,1);return i>=0};
     let last=G.day+X.empty-1;for(const k in t.gp||{})if(k[0]!=='~'&&t.gp[k]>G.day)last=Math.max(last,t.gp[k]);
-    for(const m of e.ref.men){if(dead(m)){N.n++;if(m.est){estateOf(t,m.est).guardsFell(1);V.set('~'+m.key,t.gd[m.est][t.gd[m.est].length-1]-G.day)}else{N.gar++;V.set(m.key,++last-G.day)}}
+    for(const m of e.ref.men){if(dead(m)){N.n++;if(m.est){estateOf(t,m.est).guardsFell(1);V.set('~'+m.key,t.gd[m.est][t.gd[m.est].length-1]-G.day)}else if(m.hall)V.set('~'+m.key,X.empty);else{N.gar++;V.set(m.key,++last-G.day)}}
       else if(won)V.extend('~'+m.key,X.fled);else if(fate?.get(m.key))back[m.key]=fate.get(m.key)}
     this.away.set(t,back);t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
   static away=new WeakMap();

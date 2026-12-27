@@ -108,6 +108,10 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.pus
 // (2026-12-26, on purpose, the owner's "Go for ruins, League citadel, dwarf houses, landmarks and shared shapes"
 //  (doc/BUILDINGS_DESIGN.md 2.10): ruins: 64 px, one of five forms; cottage, smithy, forge, granary: the Clans' own outlines, among
 //  their peoples; windmill, spire: on a 64 cell, well over a man; watchtower: the Vale's and the Clans' own among its peoples. Every other value held)
+// (re-recorded 2026-12-27, on purpose, here and in karn's block alone: the owner, "Make sure structure building is in correct
+//  proportion": the Clans' arched door a course higher, so a man goes in upright, and their keep's door under a gabled porch. Here
+//  tavern, keep, citadel; karn: tavern, keep, citadel, cluster:inn, cluster:market, cluster:stable, cluster:pasture.
+//  Every other value held, the other four peoples' blocks whole)
 const EXPECT={
  // (re-recorded 2026-12-26, on purpose, here and in the Ashgor and Sylvan blocks alone: the owner, "Check the new windows lit at night". In
  //  the 2D view's night the elves' two new windows were dark (crystal, none of the glass letters the night lights: NIGHT_LIGHTS.glass), and
@@ -173,9 +177,9 @@ const EXPECT={
  //  other type and cluster unchanged)
  camp_ridge:'9e2dad29', camp_bell:'b8e9860c', camp_tepee:'0fc54ad5', camp_yurt:'5b6d09af', camp_pavilion:'28c02d94', camp_leanto:'42179eac', camp_pup:'b5f5a085',camp_marquee:'79167e0c',camp_porch:'b39d8f48',camp_hut:'d4c46cfd', camp_barrels:'cec81734', camp_crates:'84e17250', camp_sacks:'5febf2a9', camp_logs:'b16ade54', camp_wagon:'9391e40d', camp_cart:'8ac8a896', camp_stall:'0c1ad435', camp_shrine:'07407116', camp_rack:'a3051e89', camp_mound:'0d7d2e27',
  cottage:'dcc12e12',townhouse:'ea04f888',fisherhut:'0ee4d25a',chapel:'88620340',stall:'d1c02366',tower:'68c939ee',posttower:'61510d73',yurt:'fe7d99ee',
- longhouse:'14f79048',tavern:'a4ee8bff',smithy:'56205e86',church:'b6fc42d0',barn:'47ee966d',granary:'79255b65',windmill:'d15d85cc',
+ longhouse:'14f79048',tavern:'43bf5fe7',smithy:'56205e86',church:'b6fc42d0',barn:'47ee966d',granary:'79255b65',windmill:'d15d85cc',
  watermill:'b707c16e',warehouse:'5a32e972',gatehouse:'561e0d29',hidehall:'a0422335',watchtower:'7f36a764',treehouse:'b528840e',
- elfhall:'915e7411',spire:'e9a6bc51',stonehall:'0b1ffa78',forge:'61a339b4',keep:'b36a4231',citadel:'8548882c',well:'29170608',firepit:'4dfdc935',
+ elfhall:'915e7411',spire:'e9a6bc51',stonehall:'0b1ffa78',forge:'61a339b4',keep:'d883253e',citadel:'ab89257d',well:'29170608',firepit:'4dfdc935',
  tent:'0d331115',wagon:'35128b10',minehead:'b0540fc9',lumbershed:'4949920c',crane:'ee03e4bd',village:'6a97f970',signpost:'fd1436d2',
  cart:'8bad0a8a',haystack:'562c7dd6',woodpile:'d9385d53',fence:'4ccfec38',crates:'753d393b',barrels:'e2b5f4f3',chiefyurt:'d2fb1a1c',
  warcamp:'265c20a9',horselines:'9ac47468',ruins:'26d2fbcd',shrine:'035a1194',cave:'707d29c6',crypt:'f6dd49b0',lairhole:'04553797','cluster:row':'caec67ab',
@@ -274,14 +278,14 @@ const EXPECT_CULTURE={
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
  // karn (build-karn.js)
  karn:{camp_ridge:'33ecb29d', camp_bell:'d6964659', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'2ec5b02e',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'7b453619',townhouse:'67f08293',fisherhut:'28331c85',chapel:'bbd7e2ba',stall:'c07411cd',tower:'6b10dac7',posttower:'cb11b80e',
-  longhouse:'b089df06',tavern:'2442c6fc',smithy:'bef62894',church:'286c0fba',barn:'ff4d311b',granary:'a6bc9b57',windmill:'c7cbf257',
-  watermill:'8ca89ee8',warehouse:'3e7806b5',gatehouse:'3ff04c02',stonehall:'a313f3a4',forge:'bef62894',keep:'29359b68',
-  citadel:'883d0d2c',well:'b893380f',firepit:'0a002a6b',tent:'70697566',wagon:'ebbcc1ea',minehead:'74fe89ba',lumbershed:'405cdcaf',crane:'995b786c',
+  longhouse:'b089df06',tavern:'eecb749c',smithy:'bef62894',church:'286c0fba',barn:'ff4d311b',granary:'a6bc9b57',windmill:'c7cbf257',
+  watermill:'8ca89ee8',warehouse:'3e7806b5',gatehouse:'3ff04c02',stonehall:'a313f3a4',forge:'bef62894',keep:'f162e78e',
+  citadel:'4c75ff80',well:'b893380f',firepit:'0a002a6b',tent:'70697566',wagon:'ebbcc1ea',minehead:'74fe89ba',lumbershed:'405cdcaf',crane:'995b786c',
   village:'7c0f7004',signpost:'dc762292',cart:'e504930e',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',crates:'b74cafea',
   barrels:'24824d32',ruins:'ad13a6b0',shrine:'975ff5b1',cave:'14ac40a6',crypt:'2573f80f',lairhole:'82342164','cluster:row':'ba8f4d5b','cluster:yard':'55403780',
-  'cluster:farmstead':'14a2c220','cluster:smithy':'296abe11','cluster:inn':'39dde086','cluster:chapel':'ca667a14',
-  'cluster:market':'54437642','cluster:mill':'1bbd945a','cluster:lumber':'165fd97b','cluster:mine':'6837bfb3',
-  'cluster:quarry':'bfd0993a','cluster:fishery':'7a14d472','cluster:pasture':'0db6e24c','cluster:stable':'605a9aad','cluster:brewery':'29c31ea2',
+  'cluster:farmstead':'14a2c220','cluster:smithy':'296abe11','cluster:inn':'253bb813','cluster:chapel':'ca667a14',
+  'cluster:market':'581aa81d','cluster:mill':'1bbd945a','cluster:lumber':'165fd97b','cluster:mine':'6837bfb3',
+  'cluster:quarry':'bfd0993a','cluster:fishery':'7a14d472','cluster:pasture':'c28ff05d','cluster:stable':'afb9e863','cluster:brewery':'29c31ea2',
   'cluster:granary':'e9bc7d99','cluster:workshop':'44b4d88e','cluster:quarter':'e7433959','cluster:camp':'9052e487',
   'cluster:hideout':'d2351da2','cluster:travelers':'0f1608e3','cluster:townhall':'588ebcaa','cluster:fort':'21505212',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},

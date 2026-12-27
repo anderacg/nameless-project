@@ -19,6 +19,10 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
   ok(!wall.length,'off every footing'+(wall.length?' (in one: '+wall.slice(0,6)+')':''));
   ok(!far.length,'at its own lot'+(far.length?' (px out: '+far.slice(0,6)+')':''));
   ok(front>=n*.8,'on its front, the rest at a side (a wall or a strait lane before it): '+front+' of '+n);ok(model>=n*.6,'read off its model\'s own door: '+model+' of '+n)}
+ // ======== a holding's centre with a gate: its great door at its front's middle, never a cellar's arch or a wing's side door
+ {const C=t.TOWNS.map(h=>[h,t.lotCentre(h)]).filter(([h,l])=>l&&l.st==='built').map(([h,l])=>[h,l,t.lotModel(h,l,1)]).filter(([,,m])=>m.gateX!=null&&m.px),mid=l=>t.lotMid(l).x;
+  const has=C.filter(([h,l,m])=>{const off=t.modelOffset(m);return m.px.F.some(f=>!f.ghost&&f.cls==='wall'&&f.eu&&f.O&&f.n&&f.n[1]>D.face&&(f.dec||[]).some(d=>d.main!==false&&!(f.gable&&!d.onGable)&&D.kinds.test(d.kind)&&Math.abs(f.O[0]+f.eu[0]*(d.u0+d.w/2-(f.uo||0))/f.su+off[0]-m.gateX)<=D.mid))}),off=has.filter(([h,l])=>Math.abs(L.at(h,l).x-mid(l))>D.mid+1);
+  ok(has.length>0&&!off.length,'a centre with a gate is entered at it ('+has.length+' of '+C.length+' have one)'+(off.length?' (not: '+off.map(([h,l])=>h.name+' '+Math.round(L.at(h,l).x-mid(l)))+')':''))}
  // ======== a building whose door looks north: before its north wall, wherever its lot's point is
  const town=t.TOWNS.filter(h=>h.kind==='town'&&!t.foeAt(h)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
  ok(!!town,'a town to visit ('+(town&&town.name)+')');if(!town)return;

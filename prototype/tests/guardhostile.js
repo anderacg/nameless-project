@@ -12,9 +12,9 @@ Kit.suite(({ok,info})=>{
  const world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.gd=null;G.encCool=0;G.paused=false;t.Captivity.held=null;if(t.B)t.BattleSetup.undo()};
  const calm=z=>{world();delete z.gp;delete z.gd;z.crime=null;P.hostile={};z.gar=Math.max(z.gar,12);W.patrols=[];for(const l of W.lords){l.x=9;l.y=9;l.inside=null}t.bandits.length=0;W.monsters=[];LD.rest=new WeakMap();TW.of.clear()};
  const go=(x,y)=>{Kit.goTo(x,y);P.tx=null;G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2}},run=(s,stop)=>{for(let i=0;i<s*10&&!stop?.();i++)TW.step(.1)};
- const z=t.TOWNS.find(z=>{if(!(t.wallOf(z)<=0&&z.lots&&!z.ruined()&&z.owner&&z.owner!=='player'&&z.owner!==P.fac&&(z.gar|0)>=5))return false;calm(z);go(z.x+12,z.y+40);TW.step(.1);return TW.men(z).some(m=>m.kind==='centre')});
+ const z=t.TOWNS.find(z=>{if(!(t.wallOf(z)<=0&&z.lots&&!z.ruined()&&z.owner&&z.owner!=='player'&&z.owner!==P.fac&&(z.gar|0)>=5))return false;calm(z);go(z.x+12,z.y+40);TW.step(.1);return TW.men(z).some(m=>m.kind==='hall')});
  ok(!!z,'an open holding with guards before its centre: '+z?.name);if(!z)return;
- const men=()=>TW.men(z),c=()=>men().find(m=>m.kind==='centre'),off=()=>men().filter(m=>m.off);
+ const men=()=>TW.men(z),c=()=>men().find(m=>m.kind==='hall'),off=()=>men().filter(m=>m.off);
  // (open ground lo to hi px from the nearest of its men, one may walk from)
  const clear=(lo,hi)=>{const m=c();for(let r=lo;r<hi+80;r+=8)for(let a=0;a<24;a++){const x=m.x+Math.cos(a*Math.PI/12)*r,y=m.y+Math.sin(a*Math.PI/12)*r,d=Math.min(...men().map(q=>Math.hypot(q.x-x,q.y-y)));
   if(d>=lo&&d<=hi&&t.walkAt(x,y)&&!t.lotOf(Math.floor(x/t.TILE),Math.floor(y/t.TILE))&&!t.hiddenAt(x,y)&&t.Router.reach({x,y},m))return{x,y}}return null};
@@ -33,7 +33,7 @@ Kit.suite(({ok,info})=>{
   const L=men().filter(m=>keys.includes(m.key)&&!m.b);ok(z.gar===gar0&&t.repAt(z.name)===rep0,'none slain in a fight they began: nothing held against you for it');
   ok(L.every(m=>m.off),'after it they are where they stood, on their way back');run(90);ok(men().every(m=>!m.off)&&L.every(m=>Math.hypot(m.x-m.post0.x,m.y-m.post0.y)<1),'back at their posts')}
  // ---- lost sight of you: back
- {calm(z);go(z.x+12,z.y+40);TW.step(.1);const at=clear(75,105);go(at.x,at.y);P.hostile[z.owner]=G.day+20;run(.4);const n=off().length;go(at.x,at.y+400);run(90);ok(n>0&&!off().length&&!G.enc,'lost sight of you, the '+n+' go back')}
+ {calm(z);go(z.x+12,z.y+40);TW.step(.1);const at=clear(75,105);go(at.x,at.y);P.hostile[z.owner]=G.day+20;run(.4);const n=off().length,far=[400,-400,600,-600].flatMap(k=>[[0,k],[k,0]]).map(([x,y])=>({x:at.x+x,y:at.y+y})).find(p=>t.walkAt(p.x,p.y)&&men().every(m=>Math.hypot(m.px-p.x,m.py-p.y)>X.chase.see*2));go(far.x,far.y);run(90);ok(n>0&&!off().length&&!G.enc,'lost sight of you, the '+n+' go back')}
  // ---- too many for them: they hold, but the one you come close to
  {calm(z);P.troops={hum_knight:40};go(z.x+12,z.y+40);TW.step(.1);const m=c();P.hostile[z.owner]=G.day+20;go(m.x,m.y+70);run(3);const near=men().filter(m=>Math.hypot(m.x-P.x,m.y-P.y)<X.chase.close).length;
   ok(near||!off().length&&!G.enc,'outmatched, they hold their posts');const s=c();if(s&&!G.enc){ok(Math.abs(Math.cos(s.dir)-Math.cos(Math.atan2(P.y-s.y,P.x-s.x)))<.01,'and face you');go(s.x,s.y+X.chase.close-6);run(20,()=>!!G.enc);ok(G.enc?.kind==='guards'&&!G.enc.mine,'come close, they fall on you all the same')}world();P.troops={}}
@@ -57,12 +57,12 @@ Kit.suite(({ok,info})=>{
    world();q.gone=true;W.patrols=[];LD.check=0;LD.look(1);ok(!W.patrols.length,'one sortie at you a day')}
   P.troops={hum_knight:60};LD.rest=new WeakMap();W.patrols=[];w.gar=12;LD.check=0;LD.look(1);ok(!W.patrols.length,'none where all it can spare would be beaten');P.troops={}}
  // ---- the very men, slain or fled; the price of a second fight
- {calm(z);P.troops={hum_knight:10};go(z.x+12,z.y+40);TW.step(.1);const f=GF.all().find(f=>f.t===z&&f.m.kind==='centre'),h0=P.honor[z.owner]||0;GT.attack(f);const e=G.enc,b=t.B,L=b.units.filter(u=>u.post),dead=L[L.length-1],dk=dead.post.key,all=L.map(u=>u.post.key),g0=z.gar;
+ {calm(z);P.troops={hum_knight:10};go(z.x+12,z.y+40);TW.step(.1);const f=GF.all().find(f=>f.t===z&&f.m.kind==='hall'),h0=P.honor[z.owner]||0;GT.attack(f);const e=G.enc,b=t.B,L=b.units.filter(u=>u.post),dead=L[L.length-1],dk=dead.post.key,all=L.map(u=>u.post.key),g0=z.gar,hs=!!e.ref.men.find(m=>m.key===dk)?.hall,till=()=>z.gp[(hs?'~':'')+dk];
   dead.hp=0;b.kills++;b.slain.push(dead.type);b.over=true;b.win=true;t.finishBattle();const h1=P.honor[z.owner]||0;world();TW.step(0);
-  ok(z.gar===g0-1&&z.gp[dk]>G.day+X.fled&&all.every(k=>GT.vacant(z,k)),'won, one slain of '+all.length+': his own post ('+dk+') empty '+(z.gp[dk]-G.day)+' days, those of the rest who ran '+X.fled);
+  ok(z.gar===g0-(hs?0:1)&&till()>G.day+X.fled&&all.every(k=>GT.vacant(z,k)),'won, one slain of '+all.length+': his own post ('+dk+') empty '+(till()-G.day)+' days, those of the rest who ran '+X.fled);
   ok(!men().some(m=>all.includes(m.key)),'none of them back at his post');const d0=G.day;G.day+=X.fled;TW.step(0);ok(!GT.vacant(z,all.find(k=>k!==dk)||'')&&GT.vacant(z,dk),'then those who ran are back, the slain man not');G.day=d0;
   ok(h1<h0,'your first attack: honour with its realm '+h0+' to '+h1);
-  delete z.gp;P.hostile[z.owner]=G.day+2;P.troops={hum_knight:40};TW.of.clear();TW.step(0);const f2=GF.all().find(f=>f.t===z&&f.m.kind==='centre');GT.attack(f2);const b2=t.B;b2.over=true;b2.win=false;b2.retreat=true;t.finishBattle();const h2=P.honor[z.owner]||0;world();
+  delete z.gp;P.hostile[z.owner]=G.day+2;P.troops={hum_knight:40};TW.of.clear();TW.step(0);const f2=GF.all().find(f=>f.t===z&&f.m.kind==='hall');GT.attack(f2);const b2=t.B;b2.over=true;b2.win=false;b2.retreat=true;t.finishBattle();const h2=P.honor[z.owner]||0;world();
   ok(h2<h1&&P.hostile[z.owner]>=G.day+X.again.days,'turned on again: honour '+h1+' to '+h2+', hostile '+X.again.days+' days anew')}
  // ---- the captain of the watch, slain: none at his door
  {const w=t.TOWNS.find(w=>w.lots&&t.Givers.of(w).some(g=>g.role==='captain'));if(w){const has=()=>t.GiverFigure.of(w).some(f=>f.g.role==='captain');const a=has();t.Timed.of(w,'gp').extend('captain',3);const n=has();delete w.gp;ok(a&&!n&&has(),'the captain of '+w.name+' slain: gone from the map till his place is filled')}else info('no captain')}

@@ -32,12 +32,14 @@ const OUTPOST={on:true,guards:[0,3,6,10],hold:4,r:44,renown:4,thanks:6,regrow:1,
   // foot: what stands in the way at one (world/outposts.js Outpost footing), px from its point: plinth: its flag's stepped plinth
   // [x, y, w, h] (its picture's: outpostSprite); tower: its tower's foot, w and d of its model's side wide and deep, its back that
   // much of its side up from base px under the point, the model gap px left of the pole; yard: what the 3D view stands round its
-  // tower (gfx/outposts3d.js place, which reads these), from the tower's middle: its two stake fences (side: one either side, x px
-  // out), z px behind, each w by d; from level lv a guard hut (shelter); gate (the owner's go, 2026-12-26: "a small fenced post
+  // tower (gfx/outposts3d.js place, which reads these), from the tower's middle: its two stake fences (runs: from x px to x px),
+  // z px behind, d deep, as high as a man's shoulders; from level lv a guard hut (shelter), w by d, a man's door in it and room for the
+  // watch (the owner, 2026-12-27, of one its own guards stood taller than: "Make sure structure building is in correct proportion");
+  // gate (the owner's go, 2026-12-26: "a small fenced post
   // with a watchtower, a guard hut and a gate, dressed for the culture that holds it"): its gate z px before the tower's middle,
   // its posts half px either side of it (each post px out from its middle), a stretch of stake fence west px to its west and
   // east px to its east (to the tower's corner: the flag's side stays open), d deep; its two guards stand guard px out from its posts [x, z], the others' rounds stopping no nearer them than clear px
-  foot:{plinth:[-8,2,16,6],tower:{w:.5,d:.3,back:.45,base:10,gap:5},yard:{fence:{x:9.2,z:-10.2,w:12.4,d:1.1},shelter:{lv:2,x:-16,z:-1,w:8,d:6},gate:{z:12.5,half:4.6,guard:[1.6,4],clear:10,post:.95,west:10.8,east:4.1,d:1.1}}},
+  foot:{plinth:[-8,2,16,6],tower:{w:.5,d:.3,back:.45,base:10,gap:5},yard:{fence:{runs:[[-25.5,-3],[3,15.4]],z:-10.2,d:1.1},shelter:{lv:2,x:-17,z:-1.5,w:13,d:10.6},gate:{z:12.5,half:4.6,guard:[1.6,4],clear:10,post:.95,west:20.9,east:4.1,d:1.1}}},
   // land: the land a held one claims round it for its realm (world/territory.js, as a holding's reach: travel cost from its tile),
   // reach[lv] by its level (one fewer while its tower lies broken); its tiles its realm's nearest holding's
   land:{reach:[0,5,7,9]},

@@ -1427,7 +1427,12 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'0a8ffe92',W6:'b3f63531',W7:'a6772ae9',W8:'78dd5d85',B2:'c706cca6'};
+const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'0a8ffe92',W6:'438ffb67',W7:'a6772ae9',W8:'78dd5d85',B2:'c706cca6'};
+// (W6 re-recorded 2026-12-27 (b3f63531 to 438ffb67), on purpose: the owner, "Make sure that there also the guards at lords house or
+//  castle": two men stand before the lord's door of Ashford's citadel and of Millbrook's village hall now, and their quest givers keep
+//  off those places and the way in between them (world/giverfigure.js keep, GIVER_FIG.way): Ashford's steward and priest and
+//  Millbrook's reeve and innkeeper stand elsewhere by the door, in the first two spots' views by day and by night (5ba5e727 65800277 d0cc3dd7
+//  bc65f9c7). The third spot's pictures, every other value and the sums held.)
 // (W7 re-recorded 2026-12-27 (734bd465 to a6772ae9), on purpose: the owner, "Make sure there's a guard defends gates etc." and "Make
 //  sure all units not clipping with walls etc.": an outpost's sentries keep out of its hut and tower, in file where a wall leaves no
 //  room (world/outposts.js OutpostWatch.knot). The two saves differ in the place and steps of two men alone, at Wardenhall's iron

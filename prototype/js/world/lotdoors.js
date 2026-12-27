@@ -14,16 +14,19 @@ class LotDoors{
   // then its sides, then its back, as its lane's is: lots.js lotLanes)
   static ways(l){const y=l.k==='centre'?0:l.yaw|0;return[y,y+2,y+6,y+4].map(q=>q%8).map(q=>q===2?[-1,0]:q===4?[0,-1]:q===6?[1,0]:[0,1])}
   // (of model m's doors, the one on a wall that looks the way w, the lowest of them, the first made: its foot's middle [x, y], px of
-  // its picture's ground (march.js modelOffset); null: none looks that way)
-  static decal(m,w){const F=m.px&&m.px.F,off=F&&m.cell?modelOffset(m):null;if(!off)return null;let best=null,bz=Infinity;
+  // its picture's ground (march.js modelOffset); null: none looks that way. mid: a holding's centre's, its great door instead: the
+  // widest, the lowest of those, and before them one at its front's middle (gateX) within mid px, up its steps or not (a dwarves'
+  // keep was entered and guarded at its cellar's arch, an elves' and an orcs' citadel at a wing's side door))
+  static decal(m,w,mid=0){const F=m.px&&m.px.F,off=F&&m.cell?modelOffset(m):null;if(!off)return null;let best=null,bz=Infinity;
     for(const f of F){if(f.ghost||f.cls!=='wall'||!f.eu||!f.O||!f.n||f.n[0]*w[0]+f.n[1]*w[1]<LOT_DOOR.face)continue;
-      for(const d of f.dec||[]){if(d.main===false||f.gable&&!d.onGable||!LOT_DOOR.kinds.test(d.kind)||f.O[2]>=bz)continue;
-        const a=(d.u0+d.w/2-(f.uo||0))/f.su;best=[f.O[0]+f.eu[0]*a+off[0],f.O[1]+f.eu[1]*a+off[1]];bz=f.O[2]}}
+      for(const d of f.dec||[]){if(d.main===false||f.gable&&!d.onGable||!LOT_DOOR.kinds.test(d.kind))continue;
+        const a=(d.u0+d.w/2-(f.uo||0))/f.su,x=f.O[0]+f.eu[0]*a+off[0],z=f.O[2]-(mid?d.w*1e3+(w[1]>0&&m.gateX!=null&&Math.abs(x-m.gateX)<=mid?1e6:0):0);
+        if(z<bz){best=[x,f.O[1]+f.eu[1]*a+off[1]];bz=z}}}
     return best}
   // (its door on the map, world px: its model's, laid as lotFooting lays its footing; a model of the view's own: a stable's barn's, else null; null: no door)
   static model(t,l,w){const v=footView();const own=v===3&&typeof Lots3D!=='undefined'&&Lots3D.own(t,l);
     if(own){const d=own==='stable'&&StableYard3D.fits(l)&&StableYard3D.door(l);return d&&d.nx===w[0]&&d.ny===w[1]?d:null}
-    const s=lotSprite(t,l),N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),p=LotDoors.decal(m,w);if(!p)return null;
+    const s=lotSprite(t,l),N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),p=LotDoors.decal(m,w,l.k==='centre'?LOT_DOOR.mid*m.cell/N:0);if(!p)return null;
     const r=footLay([{x:p[0],y:p[1],w:0,h:0}],l.x*TILE+N*(1-k)/2,l.y*TILE+N*(1-k),k*N/m.cell,m.cell,v)[0];return{x:r.x,y:r.y}}
   // (the middle of the side that looks the way w of the footing F: its box, the box b with none)
   static side(F,w,b){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const r of F){x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}

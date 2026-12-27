@@ -160,13 +160,14 @@ class OutpostModel3D extends TimberModel3D{
   }
   // One sharpened stake; a culture may cap its point.
   stake(x,j){
-    const S=this.dress,h=3.73+hs(j,2,21)*1.35;
+    const S=this.dress,h=5.9+hs(j,2,21)*1.35;
     this.lathe(x,-.43,0,[[0,.76],[h,.76],[h+1.27,.08]],S.stake,5);
     if(S.tip)this.lathe(x,h-.5,0,[[0,.84],[.42,.84],[1.5,.07]],[S.tip],5)
   }
-  fence(){
-    for(let j=0;j<9;j++)this.stake((j-4)*1.39,j);
-    this.box(0,1.37,.75,12.38,.65,.55,this.dress.rail)
+  fence(w){
+    const n=Math.round(w/1.39);
+    for(let j=0;j<n;j++)this.stake((j+.5-n/2)*w/n,j);
+    for(const y of [1.6,4.7])this.box(0,y,.75,w,.65,.55,this.dress.rail)
   }
   // The yard's way in: two posts under a lintel and the builders' crest, a stretch of stake fence either side.
   gate(){
@@ -183,7 +184,7 @@ class OutpostModel3D extends TimberModel3D{
     this.crest(w);
     const side=(a,b,k)=>{
       for(let x=a+.7,j=k;x<b-.3;x+=1.39,j++)this.stake(x,j);
-      this.box((a+b)/2,1.37,-.75,b-a,.65,.55,this.dress.rail)
+      for(const y of [1.6,4.7])this.box((a+b)/2,y,-.75,b-a,.65,.55,this.dress.rail)
     };
     side(-G.half-G.west,-G.half-.9,3);
     side(G.half+.9,G.half+G.east,11)
@@ -214,24 +215,35 @@ class OutpostModel3D extends TimberModel3D{
       this.box(0,top-.12,0,2*x+.5,.34,.5,ridge)
     }
   }
+  // The watch's hut: a man's door, a window by it, eaves he walks under; its plan is OUTPOST.foot's.
   shelter(){
-    const [dark,oak]=this.wood,S=this.dress,[low,shade,ridge]=S.roof;
-    this.box(0,-.31,0,8,1.31,6,0x877b70);
-    this.box(0,1,0,7.52,4.81,5.56,S.wall[0]);
+    const [dark,oak]=this.wood,S=this.dress,[low,shade,ridge]=S.roof,{w,d}=OUTPOST.foot.yard.shelter;
+    const x=w/2-.5,z=d/2-.5,eave=11.2,top=15.4,pitch=(top-eave)/z;
+    this.box(0,-.31,0,w,1.31,d,0x877b70);
+    this.box(0,1,0,2*x-.4,eave-1,2*z-.4,S.wall[0]);
     for(const i of [-1,1]){
-      for(const j of [-1,1])this.box(i*3.74,.91,j*2.76,.56,5.15,.56,dark);
-      this.box(0,5.58,i*2.82,8.56,.65,.53,oak);
-      this.face(S.wall[1],[[i*3.76,5.74,-2.78],[i*3.76,5.74,2.78],[i*3.76,8,0]])
+      for(const u of [-x,x])this.box(u,.91,i*z,.66,eave-.8,.66,dark);
+      this.box(0,eave-.6,i*z,w+.3,.7,.62,oak);
+      this.box(i*x,5.4,0,.5,.5,2*z,oak);
+      this.face(S.wall[1],[[i*x,eave,i*z],[i*x,eave,-i*z],[i*x,top-.4,0]]);
+      this.box(i*x,eave-.1,0,.6,top-eave-.5,.6,oak)
     }
-    this.box(-1.17,.94,2.82,2.61,4.55,.35,dark);
-    this.box(-1.17,1.02,3.04,1.94,4.06,.21,oak);
-    this.box(1.62,3,2.83,1.54,1.67,.19,0x523933);
-    this.box(1.62,2.73,3,2.11,.29,.64,oak);
-    for(const side of [-1,1])for(let j=0;j<4;j++){
-      const z=side*j*.95,h=8.57-j*.72;
-      this.face(j%2?low:shade,[[-4.74,h,z],[4.74,h,z],[4.74,h-.83,z+side*1.12],[-4.74,h-.83,z+side*1.12]])
+    this.box(-2.1,.94,z,5.5,9.5,.4,dark);
+    for(let i=0;i<4;i++)this.box(-3.72+i*1.08,1.02,z+.24,1.02,9,.21,i%2?oak:0x7d4c30);
+    for(const y of [2.6,7.9])this.box(-2.5,y,z+.4,3.3,.42,.16,this.iron);
+    this.box(-.75,5.2,z+.42,.4,.62,.26,0xe4ac4f);
+    this.box(-2.1,-.1,z+.75,5,.6,1.1,0x9a8f84);
+    this.box(3.4,5.2,z,2.7,3.1,.3,0x523933);
+    this.box(3.4,5.2,z+.12,.3,3.1,.24,oak);
+    this.box(3.4,4.85,z+.2,3.3,.4,.7,oak);
+    this.box(3.4,8.25,z+.12,3.3,.4,.45,oak);
+    const n=5,run=(z+1.1)/n;
+    for(const side of [-1,1])for(let j=0;j<n;j++){
+      const a=side*j*run,b=a+side*(run+.2),h=top-j*run*pitch,l=h-.95*run*pitch-.12,X=side*(x+1);
+      this.face(j%2?low:shade,[[X,h,a],[-X,h,a],[-X,l,b],[X,l,b]])
     }
-    this.box(0,8.44,0,9.71,.39,.58,ridge)
+    for(const i of [-1,1])for(const side of [-1,1])this.beam([i*(x+.95),top-.2,0],[i*(x+.95),top-.2-(z+1.1)*pitch,side*(z+1.1)],.5,dark);
+    this.box(0,top-.2,0,2*x+2.3,.45,.7,ridge)
   }
 }
 
@@ -247,7 +259,7 @@ class Outposts3D extends PropInstances3D{
     if(part==='device')m.device(arg);
     else if(part==='cloth')m.cloth(arg==='rag');
     else if(part==='rail')m.rail(arg==='stone',cut.includes('end'),cut.includes('gap'));
-    else if(part==='ladder')m.ladder(+arg);
+    else if(part==='ladder'||part==='fence')m[part](+arg);
     else if(part==='timber'||part==='stone')m[part](+arg,!!cut);
     else m[part]();
     return {geo:m.geometry(),mat:this.solid}
@@ -286,12 +298,13 @@ class Outposts3D extends PropInstances3D{
     if(!f)return false;
     const X=f.x+f.w/2,Z=f.y+f.h/2;
     return test(X,Z,18,s.broken?6.5:OutpostTower.top(s,3)+3,12)||
-      s.lv>=Y.shelter.lv&&test(X+Y.shelter.x,Z+Y.shelter.z,9.5,9,8)||test(X,Z+Y.fence.z,31,s.broken?3:6,1.6)||
+      s.lv>=Y.shelter.lv&&test(X+Y.shelter.x,Z+Y.shelter.z,Y.shelter.w+2,16,Y.shelter.d+2)||
+      Y.fence.runs.some(([a,b])=>test(X+(a+b)/2,Z+Y.fence.z,b-a,s.broken?4:8,1.6))||
       !s.broken&&test(X,Z+G.z,G.half*2+4,15,2)
   }
   place(s){
     const b=this.bounds;
-    if(s.x<b.x-12||s.x>b.x+b.w+44||s.y<b.y-18||s.y>b.y+b.h+26)return;
+    if(s.x<b.x-12||s.x>b.x+b.w+50||s.y<b.y-18||s.y>b.y+b.h+26)return;
     this.visible.add(s);
     const plinth=s.plinthBox(),foot=s.towerBox(),Y=OUTPOST.foot.yard,z0=plinth.y+plinth.h/2;
     this.flag(s.flag(),s.x,up3(s.x,z0),z0);
@@ -309,9 +322,9 @@ class Outposts3D extends PropInstances3D{
       return p.concat(look).join(':')
     };
     this.add(dress(type+':'+h+(s.broken?':broken':'')),x,y,z,1,0,1,tint);
-    for(const side of [-1,1]){
-      const X=x+side*Y.fence.x,Z=z+Y.fence.z;
-      this.add(dress('fence'),X,up3(X,Z),Z,1,0,s.broken?.55:1,tint)
+    for(const [a,b] of Y.fence.runs){
+      const X=x+(a+b)/2,Z=z+Y.fence.z;
+      this.add(dress('fence:'+(b-a)),X,up3(X,Z),Z,1,0,s.broken?.55:1,tint)
     }
     if(s.lv>=Y.shelter.lv)this.add(dress('shelter'),x+Y.shelter.x,up3(x+Y.shelter.x,z+Y.shelter.z),z+Y.shelter.z,1,0,1,tint);
     if(s.broken)return;

@@ -7,7 +7,7 @@ class Barracks3D extends Shop3D{
     return {...this.finish(V,l,[-4.64,2.94,6.36]),guard:this.turn(3.9,7.6,0)}
   }
   hall(){
-    const rank=this.tier,fort=rank===2,h=[9,13,12][rank],end=fort?5:13;
+    const rank=this.tier,fort=rank===2,h=[11,13,12][rank],end=fort?5:13;
     const shell=fort?'stone':rank?'plaster':'oak';
     this.box(-13.4,end+.4,-13.3,1.3,-.65,2.1,'stone');
     this.box(-13,end,-13,1,2,h,shell);
@@ -33,27 +33,27 @@ class Barracks3D extends Shop3D{
     if(fort)this.tower()
   }
   door(){
-    this.box(-3.1,3.1,1.27,1.69,0,8.34,'dark');
+    this.box(-3.1,3.1,1.27,1.69,0,9.9,'dark');
     for(const s of [-1,1]){
       const x=1.16*s;
-      this.box(x-1.07,x+1.07,1.6,1.79,.21,7.2,'oak');
-      for(const h of [1.39,5.58])this.box(x-1.09,x+1.09,1.75,1.94,h,h+.51,'iron');
-      this.box(x*.45-.18,x*.45+.18,1.76,2.05,3.48,4.05,'brass');
-      this.box(s*2.87-.43,s*2.87+.43,1.42,2.07,.17,8.14,'beam')
+      this.box(x-1.07,x+1.07,1.6,1.79,.21,9,'oak');
+      for(const h of [1.6,7])this.box(x-1.09,x+1.09,1.75,1.94,h,h+.51,'iron');
+      this.box(x*.45-.18,x*.45+.18,1.76,2.05,4.4,4.97,'brass');
+      this.box(s*2.87-.43,s*2.87+.43,1.42,2.07,.17,9.7,'beam')
     }
-    this.box(-3.58,3.58,1.3,2.24,7.3,8.23,'cut');
+    this.box(-3.58,3.58,1.3,2.24,9.1,10,'cut');
     this.box(-3.3,3.3,1.23,2.7,.03,.34,'stone')
   }
   porch(){
     for(const s of [-1,1]){
       const x=s*3.54;
-      this.box(x-.4,x+.4,4.5,5.3,0,8.73,'beam');
-      this.beam([x,4.9,6.25],[s*1.36,4.9,8.4],.48,'cut');
-      this.face([[0,1.11,11.73],[0,5.89,11.73],[s*4.97,5.89,8.68],[s*4.97,1.11,8.68]],'roof');
-      this.beam([0,5.85,11.78],[s*4.98,5.85,8.69],.46,'cut')
+      this.box(x-.4,x+.4,4.5,5.3,0,9.73,'beam');
+      this.beam([x,4.9,7.25],[s*1.36,4.9,9.4],.48,'cut');
+      this.face([[0,1.11,12.73],[0,5.89,12.73],[s*4.97,5.89,9.68],[s*4.97,1.11,9.68]],'roof');
+      this.beam([0,5.85,12.78],[s*4.98,5.85,9.69],.46,'cut')
     }
-    this.solid([[-4.62,8.25],[4.62,8.25],[0,11.53]],5,5.63,'oak');
-    this.box(-4.7,4.7,4.57,5.76,8,8.66,'beam')
+    this.solid([[-4.62,9.25],[4.62,9.25],[0,12.53]],5,5.63,'oak');
+    this.box(-4.7,4.7,4.57,5.76,9,9.66,'beam')
   }
   tower(){
     this.box(3.9,14.15,-13.64,1.85,-.48,19.91,'stone');

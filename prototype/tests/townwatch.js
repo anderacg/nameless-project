@@ -1,8 +1,9 @@
 'use strict';
 // The watch of a holding without walls and its estates' guards (world/townwatch.js TownWatch, data/wallwatch.js TOWN_WATCH; the
 // owner, 2026-12-21: "Can you make guards/garrison visible unit on the world"): a share of the garrison of a hamlet, a village or a
-// town without walls, to its caps, none with none; pairs where its roads come in past its houses and before its centre, a sentry
-// walking a road between them; fewer at night, with torches; none behind walls (theirs are on them); each estate built its own
+// town without walls, to its caps, none with none; pairs where its roads come in past its houses, a sentry
+// walking a road between them; fewer at night, with torches; none behind walls (theirs are on them); two before the lord's
+// door of every holding, walled or not (2026-12-27: "Make sure that there also the guards at lords house or castle"); each estate built its own
 // guards before its building, as many as a raid would face, the fallen missing; on open ground; near you only; drawn among the
 // map's figures; never drawing on the world's Math.random.
 Kit.suite(({ok,info})=>{
@@ -13,7 +14,7 @@ Kit.suite(({ok,info})=>{
  const watch=(z,n=0,d=.25)=>counted(()=>{const w=new TW(z);w.step(0);for(let i=0;i<n;i++)w.step(d);return w});
  const open=t.TOWNS.filter(z=>t.wallOf(z)<=0&&z.lots&&!z.ruined()),walled=t.TOWNS.filter(z=>t.wallOf(z)>0&&z.lots);
  const want=(z,sh)=>(z.gar|0)<=0?0:Math.min(X.most[z.kind]||X.most.other,Math.max(1,Math.round(z.gar*sh)));
- const hold=w=>w.men.filter(m=>m.kind!=='estate'),ests=w=>w.men.filter(m=>m.kind==='estate');
+ const hold=w=>w.men.filter(m=>m.kind!=='estate'&&m.kind!=='hall'),hall=w=>w.men.filter(m=>m.kind==='hall'),ests=w=>w.men.filter(m=>m.kind==='estate');
  ok(open.length&&walled.length,'holdings without walls ('+open.length+': '+[...new Set(open.map(z=>z.kind))]+') and with ('+walled.length+')');
  // ---- how many: a share of its garrison, to its kind's cap; none with none, none behind walls
  day();const D=new Map(open.map(z=>[z,watch(z)]));
@@ -25,12 +26,24 @@ Kit.suite(({ok,info})=>{
  ok(walled.every(z=>!hold(watch(z)).length),'behind walls none of these: its garrison is on its walls (wallwatch.js)');
  // ---- where: pairs at its ways past its houses, before its centre, a sentry on a road; all on open ground
  {const all=open.flatMap(z=>hold(D.get(z)).map(m=>[z,m])),k=s=>all.filter(([,m])=>m.kind===s).length;
-  ok(k('way')&&k('centre')&&k('beat'),'guards at its ways ('+k('way')+'), before its centres ('+k('centre')+'), sentries on its roads ('+k('beat')+')');
+  ok(k('way')&&k('beat'),'guards at its ways ('+k('way')+'), sentries on its roads ('+k('beat')+')');
   const bad=all.filter(([z,m])=>{const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE),i=y*MW+x;return !t.walkTile(i)||t.isWater(x,y)||m.kind!=='beat'&&m.kind!=='round'&&t.lotOf(x,y)});
   ok(!bad.length,'each on open ground, those who stand off every building\'s lot'+(bad.length?': '+bad.slice(0,4).map(([z,m])=>z.name+' '+m.kind+' '+Math.round(m.x)+','+Math.round(m.y)).join('; '):''));
   const box=z=>{const H=z.lots.filter(l=>!t.ESTATES[l.k]);return[Math.min(...H.map(l=>l.x)),Math.min(...H.map(l=>l.y)),Math.max(...H.map(l=>l.x+l.n)),Math.max(...H.map(l=>l.y+l.n))]},
    inside=all.filter(([z,m])=>{if(m.kind!=='way')return false;const [x0,y0,x1,y1]=box(z),x=m.x/TILE,y=m.y/TILE;return x>x0&&x<x1&&y>y0&&y<y1});
   ok(!inside.length,'a way\'s pair stands out past its houses, where the road comes in'+(inside.length?': '+inside.map(([z])=>z.name).join(', '):''))}
+ // ---- before the lord's door (the owner, 2026-12-27: "Make sure that there also the guards at lords house or castle"): two men at every
+ // keep, citadel, stronghold and hall, walled or not, day and night, one to either side of the door, in nothing that stands there
+ {const lords=t.TOWNS.filter(z=>z.lots&&!z.ruined()&&(z.gar|0)>=2&&t.WatchPosts.lord(z)),none=t.TOWNS.filter(z=>z.lots&&!lords.includes(z)),W=new Map(lords.map(z=>[z,hall(D.get(z)||watch(z))]));
+  const few=lords.filter(z=>W.get(z).length!==2);ok(lords.some(z=>t.wallOf(z)>0)&&lords.some(z=>t.wallOf(z)<=0)&&!few.length,'two guards before the lord\'s door at each of '+lords.length+' holdings ('+[...new Set(lords.map(z=>t.lotCentre(z).type))]+')'+(few.length?': '+few.map(z=>z.name+' '+W.get(z).length).join(', '):''));
+  const off=lords.filter(z=>{const c=t.lotCentre(z),d=t.LotDoors.at(z,c),x=d&&d.ny>0?d.x:t.lotMid(c).x,[a,b]=W.get(z).map(m=>m.x).sort((a,b)=>a-b),y=(c.y+c.n)*TILE;return !(a<x-6&&b>x+6&&a>x-24&&b<x+24)||W.get(z).some(m=>m.y<y||m.y>y+14)});
+  ok(!off.length,'one to either side of its door, clear of the way in'+(off.length?': '+off.map(z=>z.name).join(', '):''));
+  const inside=lords.filter(z=>W.get(z).some(m=>t.FootGrid.at(m.x,m.y)||t.lotOf(Math.floor(m.x/TILE),Math.floor(m.y/TILE))));ok(!inside.length,'in nothing that stands there'+(inside.length?': '+inside.map(z=>z.name).join(', '):''));
+  {const Q=t.NIGHT_LIGHTS.brazier,hot=lords.filter(z=>{const l=t.WatchPosts.lord(z),mx=t.lotMid(l).x,y=(l.y+l.n)*t.TILE+Q.down;return t.WatchPosts.hall(z).some(p=>[-1,1].some(s=>Math.hypot(p.x-mx-s*Q.apart,p.y-y)<t.TOWN_WATCH.hall.fire))});
+   ok(!hot.length,'none in a brazier of its gate'+(hot.length?' (in one: '+hot.map(z=>z.name)+')':''))}
+ night();const dark=lords.filter(z=>hall(watch(z)).length!==2);day();ok(!dark.length,'both there at night');
+  ok(none.every(z=>!hall(watch(z)).length),'none where there is no lord\'s hall ('+[...new Set(none.map(z=>z.kind))]+')');
+  const z=lords.find(z=>t.wallOf(z)>0),g0=z.gar;try{z.gar=1;const one=hall(watch(z)).length;z.gar=0;ok(one===2&&!hall(watch(z)).length,'his own household, beside the garrison: two with one man in it, none once '+z.name+' has none')}finally{z.gar=g0}}
  // ---- a sentry walks his road, stands at its ends and turns
  {const z=open.find(z=>hold(D.get(z)).some(m=>m.kind==='beat'));if(z){const w=watch(z),m=w.men.find(m=>m.kind==='beat'),x0=m.x,y0=m.y,ws=[];let turned=false,v=m.v;
    counted(()=>{for(let i=0;i<600;i++){w.step(.25);ws.push(m.walking);if(m.v!==v){turned=true;v=m.v}}});const bad=[];

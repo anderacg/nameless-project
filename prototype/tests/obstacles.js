@@ -43,7 +43,7 @@ Kit.suite(({ok,info})=>{const t=T,TL=t.TILE,W=t.W,F=t.Footings,P=t.P;Kit.begin('
    const O=W.sites.filter(s=>s instanceof t.Outpost),X=t.OUTPOST.foot;let two=0,yard=0,n3=0;
    for(const s of O){const a=s.footing(),b=in3D(()=>s.footing()),tw=s.towerBox();if(a.length===(tw?2:1)&&a[0].w===X.plinth[2]&&JSON.stringify(a[0])===JSON.stringify(s.plinthBox()))two++;
     if(!tw)continue;n3++;const want=2+(s.lv>=X.yard.shelter.lv?1:0)+(s.broken?0:2),Y=b.slice(2),cx=tw.x+tw.w/2,cz=tw.y+tw.h/2;
-    if(Y.length===want&&Y.every(good)&&Math.abs(Y[0].x+Y[0].w/2-(cx-X.yard.fence.x))<1e-6&&Math.abs(Y[1].x+Y[1].w/2-(cx+X.yard.fence.x))<1e-6&&Math.abs(Y[0].y+Y[0].h/2-(cz+X.yard.fence.z))<1e-6)yard++}
+    if(Y.length===want&&Y.every(good)&&X.yard.fence.runs.every(([a,b],i)=>Math.abs(Y[i].x-cx-a)<1e-6&&Math.abs(Y[i].w-b+a)<1e-6)&&Math.abs(Y[0].y+Y[0].h/2-(cz+X.yard.fence.z))<1e-6)yard++}
    ok(O.length>5&&two===O.length&&n3>0&&yard===n3,'an outpost: its plinth and tower on the 2D map ('+two+' of '+O.length+'), its stake fences, shelter and the two stretches of fence by its gate besides where the 3D view stands them ('+yard+' of '+n3+' with a tower)')
   }finally{for(const [s,v] of seen)s.seen=v}}
  // ---- fences (the owner, 2026-12-26: "Make sure that fences or other blockers are blocked path"): a fence with a gate in it blocks
