@@ -36,7 +36,7 @@ class CampSite{
   static t0=new Map();static seen=new Map();static lay=new Map();static spots=new Map();static men=new Map();static walk=new Map();
   // (its pitching begins now, unless it has begun)
   static pitch(key){if(!this.t0.has(key))this.t0.set(key,performance.now()/1000)}
-  static strike(key){Picket.lay.delete(key);this.t0.delete(key);this.lay.delete(key);this.spots.delete(key);this.seen.delete(key);this.men.delete(key);this.walk.delete(key)}
+  static strike(key){Picket.lay.delete(key);this.t0.delete(key);this.lay.delete(key);this.spots.delete(key);this.seen.delete(key);this.men.delete(key);this.walk.delete(key);CampGuard.lay.delete(key)}
   static tents(n,per=CAMP_SITE.men,most=CAMP_SITE.most){return clamp(Math.ceil((n||1)/per),1,most)}
   // (its pitching's length, s; whether it goes up still)
   static span(k){const X=CAMP_SITE;return (k-1)*X.gap+X.pole+X.rise+X.fire}
@@ -80,14 +80,14 @@ class CampSite{
   static pic(s,clim,i=1,c){return CampArt.army(i,s,clim,c&&c.faction&&FACS[c.faction]?FACS[c.faction].col:null)}
   /* a camp on the map: c {key, x, y (its fire), n (its men), per (men to a tent: CAMP_SITE.men unless said), most (tents at most), rings (at most: 5),
      banner (its banner's look, or none), seed, pic (q, i, clim: tent i's picture; none: an army's, CampSite.pic, or a makeshift's, rough),
-     makeshift (bedrolls by its fire; ring, space: its ring's, else CAMP_SITE's), down (struck: s since), yours (your own band's
+     makeshift (bedrolls by its fire; ring, space: its ring's, else CAMP_SITE's), down (struck: s since), only (the ids of its men camped here: stay.js), yours (your own band's
      under another army's name, drawn whether you see it or not (own), as your camp is: world/retinue.js)}. Each tent by its feet among
      everyone, going up in its turn; the fire and the banner's pole at its middle */
   static draw(ents,cam,c){const X=CAMP_SITE,now=performance.now()/1000,t0=this.t0.get(c.key),elapsed=t0==null?1e9:now-t0,L=this.layoutOf(c),clim=CLIMS[climate[Math.floor(c.y/TILE)*MW+Math.floor(c.x/TILE)]]||'grass';this.seen.set(c.key,now);
     const own=this.own(c),pk=own&&P.camp.pack,walk=pk&&(pk.visual??1)>=1?this.packWalk(c,L):null,S=this.span(L.length);
     const T=walk?(walk.out?0:S):pk?(pk.visual??1)*(1-campPackProgress())*S:own?campPitchProgress()*S:c.down!=null?Math.max(0,Math.min(S,elapsed)-c.down):elapsed;// (down: s since it was struck, its tents coming down, the last up first: retinue.js)
     L.forEach((q,i)=>{const p=walk?walk.tent[i]:T-i*X.gap;if(p<=0)return;const pic=c.pic?c.pic(q,i,clim):c.makeshift?this.rough(q,i,clim):this.pic(q.s,clim,i,c);ents.push({x:q.x,y:q.y,nf:1,st:inSight(q.x,q.y),own:!!c.yours,f:()=>this.tent(pic,q,p,cam)})});
-    const lit=(L.length-1)*X.gap+X.pole+X.rise;if(walk)for(const w of walk.men)ents.push({x:w.x,y:w.y,own:1,f:()=>drawMarcher(w,P,cam)});else if(T>=lit+X.fire){this.folk(ents,cam,c,L);Drill.draw(ents,cam,c,L)}if(walk||T>=lit+X.fire)Picket.draw(ents,cam,c,L);// (the same moment as burning, below)
+    const lit=(L.length-1)*X.gap+X.pole+X.rise;if(walk)for(const w of walk.men)ents.push({x:w.x,y:w.y,own:1,f:()=>drawMarcher(w,P,cam)});else if(T>=lit+X.fire){this.folk(ents,cam,c,L);Drill.draw(ents,cam,c,L);CampGuard.draw(ents,cam,c,L)}if(walk||T>=lit+X.fire)Picket.draw(ents,cam,c,L);// (the same moment as burning, below)
     ents.push({x:c.x,y:c.y+1,nf:1,own:!!c.yours,f:()=>{const fx=Math.round(c.x-cam.x),fy=Math.round(c.y-cam.y);
       // (its pit under the flame (gfx/campart.js CampArt.pit: by its seed and its ground), lit, or its first smoke as it is lit, a
       // fine px a puff)
@@ -105,14 +105,16 @@ class CampSite{
       const b=L[0]?{x:L[0].x+11,y:L[0].y}:{x:c.x+10,y:c.y},back=3,B=fire&&c.banner&&c.banner();
       if(B&&typeof B==='object'&&World3D.flagAt(B,b.x,b.y-back,seed,flagSizes(CAMP_FLAG),CAMP_FLAG.pole))return;
       if(c.banner)BANNERQ.push({o:{x:b.x,y:b.y,faction:c.faction||'player',banner:c.banner,headY:()=>Math.round(b.y-back)+BANNER_GAP}})}})}
-  // (army A of o's men who may be about its camp, k of them, picked through its ranks; not you, a beast, nor another's leader)
-  static up(A,o,k){const men=A.units.filter(u=>!u.dead&&u.type!=='hero'&&!ST[u.type]?.beast&&(o===P||u.row!=='leader')),step=Math.max(1,Math.floor(men.length/Math.max(1,k)));return Array.from({length:k},(_,i)=>men[i*step]).filter(Boolean)}
+  // (army A of o's men who may be about its camp: not you, a beast, nor another's leader; only: the ids of those camped there, the
+  //  rest in their beds (stay.js StaySplit); up: k of them, picked through its ranks)
+  static those(A,o,only){return A.units.filter(u=>!u.dead&&u.type!=='hero'&&!ST[u.type]?.beast&&(o===P||u.row!=='leader')&&(!only||only.has(u.id)))}
+  static up(A,o,k,only){const men=this.those(A,o,only),step=Math.max(1,Math.floor(men.length/Math.max(1,k)));return Array.from({length:k},(_,i)=>men[i*step]).filter(Boolean)}
   // (your camp's people this frame: who is up (folkOf), each a stand-in of his marcher kept while the same are up, drawn as a marcher
   // standing (gfx/marchdraw.js drawMarcher), turned to the fire)
   static folkOf(c,L){const F=CAMP_SITE.folk,o=c.o||P,A=F.on&&c.folk&&WORLD_BATTLE.on&&typeof MarchArmy!=='undefined'?MarchArmy.of(o):null;if(!A)return [];A.sync();// (your army as it marches: made here if you camped before it ever set out, a game loaded in camp)
-    const men=A.units.filter(u=>!u.dead&&u.type!=='hero'&&!ST[u.type]?.beast&&(o===P||u.row!=='leader')),hero=c.heroAway?null:A.units.find(u=>u.type==='hero'),night=darkness()>.5;
+    const men=this.those(A,o,c.only),hero=c.heroAway?null:A.units.find(u=>u.type==='hero'),night=darkness()>.5;
     let k=Math.min(F.most,Math.ceil(men.length/F.per));if(night)k=Math.ceil(k/F.watch);
-    const who=[...(hero?[hero]:[]),...this.up(A,o,k)],sig=who.map(u=>u.id).join(',')+'|'+c.x+','+c.y+'|'+L.length+'|'+(P.gear.mount||'')+night;let M=this.men.get(c.key);if(M&&M.sig===sig)return M.list;
+    const who=[...(hero?[hero]:[]),...this.up(A,o,k,c.only)],sig=who.map(u=>u.id).join(',')+'|'+c.x+','+c.y+'|'+L.length+'|'+(P.gear.mount||'')+night;let M=this.men.get(c.key);if(M&&M.sig===sig)return M.list;
     const ns=Math.min(who.length,F.seats),list=who.map((u,i)=>{const seat=i<ns||!L.length,a=CampFolk.seatAngle(i%ns,ns),q=L[(i-ns)%Math.max(1,L.length)],
       x=seat?Math.round(c.x+Math.cos(a)*F.seat):q.x+((i-ns)%2?F.door[0]:-F.door[0]),y=seat?Math.round(c.y+Math.sin(a)*F.seat*CAMP_SITE.squash):q.y+F.door[1];
       // (at his ease, turned to the fire; by night the last of them keeps watch, on his feet and looking out: REST.ease)

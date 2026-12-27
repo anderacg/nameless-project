@@ -9,9 +9,9 @@ class Picket{
   static lay=new Map();
   // (camp c's lines, its tents L: [{x, y (the rope's middle), rows, rope, mounts}], kept while the camp and its men are the same)
   static of(c,L){const o=c.o,A=REST.on&&o&&c.folk&&WORLD_BATTLE.on?MarchArmy.of(o):null;if(!A)return [];A.sync();const M=this.lay.get(c.key),sig=c.x+','+c.y+'|'+L.length+'|'+(o===P?P.gear.mount||'':'');
-    if(M&&M.sig===sig&&M.rows===marchRows(o)&&M.A===A)return M.lines;const lines=this.make(c,L,A);this.lay.set(c.key,{sig,rows:marchRows(o),A,lines});return lines}
-  static make(c,L,A){const X=REST.camp,by={stable:[],pack:[],wild:[]},first=new Set([A.units.find(u=>u.type==='hero'),...CampSite.up(A,c.o,CAMP_SITE.folk.most)].filter(Boolean));
-    for(const u of [...first,...A.units.filter(u=>!first.has(u))]){const m=!u.dead&&Billets.mountOf(u,c.o);if(!m)continue;const l=by[REST.mounts[m]||'wild'];if(l.length<X.line[REST.mounts[m]||'wild'])l.push(u)}
+    if(M&&M.sig===sig&&M.rows===marchRows(o)&&M.A===A&&M.only===c.only)return M.lines;const lines=this.make(c,L,A);this.lay.set(c.key,{sig,rows:marchRows(o),A,only:c.only,lines});return lines}
+  static make(c,L,A){const X=REST.camp,by={stable:[],pack:[],wild:[]},first=new Set([c.only?null:A.units.find(u=>u.type==='hero'),...CampSite.up(A,c.o,CAMP_SITE.folk.most,c.only)].filter(Boolean));
+    for(const u of [...first,...A.units.filter(u=>!first.has(u)&&(!c.only||c.only.has(u.id)))]){const m=!u.dead&&Billets.mountOf(u,c.o);if(!m)continue;const l=by[REST.mounts[m]||'wild'];if(l.length<X.line[REST.mounts[m]||'wild'])l.push(u)}
     const lines=[];let way=0,r0=X.r[0];for(const k of ['stable','pack','wild']){const U=by[k];if(!U.length)continue;const l=this.place(c,L,lines,U.length,k==='wild',k==='pack'?way+Math.PI:way,k==='wild'?r0:X.r[0]);if(!l)continue;if(!lines.length){way=l.way;r0=l.r}
       l.mounts=l.at.slice(0,U.length).map((q,i)=>GateFile.left(c.o,U[i],q));lines.push(l)}
     return lines}

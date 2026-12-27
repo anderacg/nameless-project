@@ -77,7 +77,7 @@ function pickAt(wx,wy){
   for(const o of badges){const b=o.box;if(!b||!o.here())continue;const [ax,ay]=aim(o.x,o.y);if(ax<b[0]||ax>=b[2]||ay<b[1]||ay>=b[3]||!S.sees(o.x,o.y,1.2))continue;
     const d=Math.hypot(ax-(b[0]+b[2])/2,ay-(b[1]+b[3])/2);if(d<md){marker=o;md=d}}
   if(marker)return marker.picks?marker.picks():marker;// (an estate's badge: its estate)
-  const c=[],add=(o,r,dy)=>{const [wx,wy]=aim(o.x,o.y),d=Math.hypot(o.x-wx,o.y-(dy||0)-wy);if(d<r&&S.sees(o.x,o.y,1.2))c.push([d,o])};
+  const c=[],add=(o,r,dy,u=o)=>{const [wx,wy]=aim(u.x,u.y),d=Math.hypot(u.x-wx,u.y-(dy||0)-wy);if(d<r&&S.sees(u.x,u.y,1.2))c.push([d,o])};// (u: a man of o's, where he stands)
   // structures answer anywhere on what is drawn of them, ranked as near as their own spot (a holding's gate) but never nearer
   // than 12 pixels away, so someone clicked on top of one is picked, and a click on the gate still picks the holding
   const box=(o,x0,y0,x1,y1,dy)=>{const [wx,wy]=aim((x0+x1)/2,y1);if(wx>=x0&&wx<x1&&wy>=y0&&wy<y1&&S.sees(o.x,o.y,1.2))c.push([Math.min(12,Math.hypot(o.x-wx,o.y-(dy||0)-wy))+Math.hypot(o.x-wx,o.y-wy)/1000,o])};

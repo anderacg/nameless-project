@@ -20,8 +20,9 @@ const roomFor=(t,n)=>{const q=t&&t.T&&t.T.quarter;return q&&n>q?'A '+(t.label||t
 class GateFile{
   static list=[];
   // (o goes into t: its marchers, copied, file in, each on his legs (Billets legs), all quicker where the way is long: REST.most)
-  static start(o,t){const X=GATE_FILE,R=REST;if(!X.on||!WORLD_BATTLE.on||!t)return;const a=typeof marchLive==='function'&&marchLive(o);if(!a)return;
-    const g=gateGoal(t),d=u=>Math.hypot(u.x-g.x,u.y-g.y),men=a.units.filter(u=>!u.dead).sort((p,q)=>d(p)-d(q)).slice(0,X.most).map((u,i)=>({...u,out:false,afoot:false,walking:false,tg:null,plan:null,goal:null,wait:i*X.gap}));
+  // (camped: the ids of those who go to their camp by the gate instead: stay.js StaySplit)
+  static start(o,t,camped){const X=GATE_FILE,R=REST;if(!X.on||!WORLD_BATTLE.on||!t)return;const a=typeof marchLive==='function'&&marchLive(o);if(!a)return;
+    const g=gateGoal(t),d=u=>Math.hypot(u.x-g.x,u.y-g.y),men=a.units.filter(u=>!u.dead&&!camped?.has(u.id)).sort((p,q)=>d(p)-d(q)).slice(0,X.most).map((u,i)=>({...u,out:false,afoot:false,walking:false,tg:null,plan:null,goal:null,wait:i*X.gap}));
     if(!men.length)return;const b=R.on?new Billets(o,t,men):null,f={o,g,men,t:0,rest:0,nav:b&&b.nav,quick:1};for(const u of men)u.legs=b?b.legs(u):[{...g,end:'door'}];
     if(b)f.quick=clamp(Math.max(...men.map(u=>{let l=0,p=u;for(const q of u.legs){l+=Math.hypot(q.x-p.x,q.y-p.y);p=q}return l}))/footPace(X.gait)/R.most,1,R.quick);
     this.drop(o);Quarters.drop(o);f.at=t;f.b=b;this.list.push(f)}
@@ -30,12 +31,13 @@ class GateFile{
   //  characters from quest, events etc enter the building like army do"); x, y its own, moved as it walks)
   static walkIn(o,t){const X=GATE_FILE;if(!X.on||!t||typeof o?.draw!=='function')return;const g=gateGoal(t);this.list.push({o,g,fig:true,men:[{x:o.x,y:o.y,wait:0,legs:[{...g,end:'door'}]}],t:0,rest:0,nav:null,quick:1})}
   // (o out of t: its march laid afresh, every man at the gate, a step apart, to walk out to his place)
-  static out(o,t){const X=GATE_FILE;if(!X.on||!X.out||!WORLD_BATTLE.on||!t||typeof MarchArmy==='undefined'||Math.hypot(o.x-P.x,o.y-P.y)>vis()+MARCH_MOVE.active)return;
-    const was=this.list.find(f=>f.o===o&&!f.a),q=Quarters.drop(o);this.drop(o);MARCH_ARMIES.delete(o);const a=MarchArmy.of(o),g=gateGoal(t);a.units.forEach((u,i)=>{u.x=g.x+((i%3)-1)*X.spread;u.y=g.y+Math.floor(i/3)%3;u.plan=null;u.walking=false;u.gateAt=i?a.time+i*X.gap:0});if(REST.on)this.comeOut(o,t,a,was,q)}
+  // (camp: {x, y, ids}: those of its men who come from a camp by the gate, not out of t)
+  static out(o,t,camp){const X=GATE_FILE;if(!X.on||!X.out||!WORLD_BATTLE.on||!t||typeof MarchArmy==='undefined'||Math.hypot(o.x-P.x,o.y-P.y)>vis()+MARCH_MOVE.active)return;
+    const was=this.list.find(f=>f.o===o&&!f.a),q=Quarters.drop(o);this.drop(o);MARCH_ARMIES.delete(o);const a=MarchArmy.of(o),g=gateGoal(t);a.units.forEach((u,i)=>{u.x=g.x+((i%3)-1)*X.spread;u.y=g.y+Math.floor(i/3)%3;u.plan=null;u.walking=false;u.gateAt=i?a.time+i*X.gap:0});if(REST.on)this.comeOut(o,t,a,was,q,camp)}
   // (army a's men, seen come out of t: from where each was on his way in (file was), from his mount or his post inside (q: Quarters), else
   // from his bed's door or his mount's place as the billets have it, one after another at each; your hero is out at once, by the hall)
-  static comeOut(o,t,a,was,q){const X=REST.out,men=a.units.filter(u=>!u.dead&&!(o===P&&u.type==='hero')).slice(0,GATE_FILE.most);if(!men.length)return;const b=new Billets(o,t,men,gateGoal(t)),turn=new Map(),stood=[...(was?.men||[]),...(q?.mounts||[])],about=[...(was?.men||[]),...(q?.men||[])];
-    const f={o,at:t,a,g:gateGoal(t),t:0,nav:b.nav,quick:1,men:men.map(u=>{const m=stood.find(p=>(p.mount||p.tied)&&p.id===u.id),w=!m&&about.find(p=>!p.mount&&p.id===u.id&&p.type===u.type&&p.seen!==0),d=m||w||b.from(u),k=w?null:Math.round(d.x)+','+Math.round(d.y),n=k?turn.get(k)||0:0;if(k)turn.set(k,n+1);u.out=true;
+  static comeOut(o,t,a,was,q,camp){const X=REST.out,men=a.units.filter(u=>!u.dead&&!(o===P&&u.type==='hero')).slice(0,GATE_FILE.most);if(!men.length)return;const b=new Billets(o,t,men,gateGoal(t)),turn=new Map(),stood=[...(was?.men||[]),...(q?.mounts||[])],about=[...(was?.men||[]),...(q?.men||[])];
+    const f={o,at:t,a,g:gateGoal(t),t:0,nav:b.nav,quick:1,men:men.map(u=>{const m=stood.find(p=>(p.mount||p.tied)&&p.id===u.id),w=!m&&about.find(p=>!p.mount&&p.id===u.id&&p.type===u.type&&p.seen!==0),c=!m&&!w&&camp?.ids.has(u.id)&&b.nav.contains(camp)?{x:camp.x+(u.id%5-2)*6,y:camp.y+(u.id%3)*5,nx:0,ny:1}:null,d=m||w||c||b.from(u),k=w?null:Math.round(d.x)+','+Math.round(d.y),n=k?turn.get(k)||0:0;if(k)turn.set(k,n+1);u.out=true;
       return{...u,ref:u,out:false,gateAt:0,x:d.x,y:d.y,dir:d.dir??Math.atan2(d.ny||1,d.nx||0),wait:n*X.gap,door:m||w?null:{x:d.x,y:d.y},stand:m?.mount?m:null,gate:d.gate,walking:false,way:null,fade:0}})};
     f.quick=clamp(Math.max(...f.men.map(u=>Math.hypot(u.x-u.ref.x,u.y-u.ref.y)*1.3))/footPace(GATE_FILE.gait)/X.most,1,X.quick);this.list.push(f)}
   /* (men of o's who leave its march for its camp by a gate (yours, as you walk into a ring with a few: world/retinue.js pitch): each
@@ -102,7 +104,9 @@ class GateFile{
   // (the men of o's camp by a gate who are about its fire, and its beasts on their line, so not in its ranks: o's camp as last
   //  drawn, its fire lit; null: none)
   static campOut=new Map();
-  static campMen(o){const k=REST.on&&!fightHolds(o)&&this.campOut.get(o);return k?new Set([...CampSite.men.get(k)?.list||[],...Picket.beasts(k)].map(u=>u.id)):null}
+  static campMen(o){const k=REST.on&&!fightHolds(o)&&this.campOut.get(o);return k?new Set([...CampSite.men.get(k)?.list||[],...Picket.beasts(k),...CampGuard.on(k)].map(u=>u.id)):null}
+  // (the men seen about that camp: a tap on one is a tap on o, parties.js pick)
+  static about(o){const k=this.campOut.get(o);return k?[...CampSite.men.get(k)?.list||[],...CampGuard.on(k)]:[]}
   static camps(ents,cam,V){Retinue.draw(ents,cam);this.campOut.clear();if(!GATE_FILE.camp){CampSite.purge();return}const S=yourSight(V);
     for(const l of [...W.lords.filter(l=>l.state==='rest'),...cparties().filter(p=>p.order==='stay'&&p.campOut)]){if(l.dead||l.inside||l.fight)continue;const t=townBy(l.mapKind==='cparty'?l.campOut:l.tgt),g=t&&gateGoal(t);if(!g||Math.hypot(l.x-g.x,l.y-g.y)>16||!roomFor(t,l.troops.length)||!S.sees(l.x,l.y))continue;
       const key=(l.mapKind==='cparty'?'c:'+l.cid:'l:'+l.id),n=l.troops.length,s=CampSite.spotNear(t,n,key);if(!s)continue;

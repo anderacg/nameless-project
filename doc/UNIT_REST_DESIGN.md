@@ -1,6 +1,6 @@
 # Where your men rest: each kind in its own place
 
-Status: **all four steps are built**: going in, staying, coming out and camps (2026-12-23; §7 to §9), the look and speed (2026-12-24; §10). Not yet seen on a real phone. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
+Status: **all four steps are built**: going in, staying, coming out and camps (2026-12-23; §7 to §9), the look and speed (2026-12-24; §10); an army too big for its beds split, a big camp's guard and a lord's guard at home (2026-12-27; §12). Not yet seen on a real phone. The owner: "Can you make unit rest according to its type, right now all units walk into the building including mount units."
 
 **Words used here:** a **holding** is a hamlet, village, town, city, fort or castle; to **stay** is to take lodgings in one (`world/stay.js`); the **picket line** is a rope between stakes that horses are tied to.
 
@@ -172,3 +172,14 @@ The owner, 2026-12-24: "Go step 4".
 - **Checked by eye:** 3D: a city's barracks yard by day, a camp by day; 2D: a camp by day. Suites `drill` (new), `quarters`, `picket`, `campfolk`, `billets`, `barracks`, `barracks3d`, `siege3d`, `gait3d`.
 
 **Not checked:** a real phone; the yards of the dwarf, orc and elf barracks by eye (their places come from the same model coordinates).
+
+## 12. An army too big for its beds, a camp's guard, and a lord's guard at home, as built
+
+(The owner, 2026-12-27: "When the lord garison in his palace then it should be more guards etc", "I want to make a realistic display where your army will require to stay military camp ( if there are hundreds or the normal castle, forts, stronghold, keep or that structure cannot handle many units there). Some of them may display as guards or patrol around that stayed area".)
+
+- **Your army, split** (`world/stay.js` `StaySplit`): a holding quarters its kind's number of men (`HOLDING_TYPES` `quarter`: hamlet 12, village 30, town and fort 120, castle 200, city 300). An army over that used to camp by the gate whole. Now the beds fill first (companions, men on foot, then riders) and only the rest camp, with as many tents as those men need. No man is seen in both. Lose men until all have beds, and the camp is struck. The price is as it was: you alone pay while a camp stands by the gate.
+- **A camp's guard** (`world/campguard.js` `CampGuard`, `CAMP_GUARD` in `data/wallwatch.js`): a camp of 24 men or more sets sentries past its tents, in pairs looking out, a man for every 16, 8 at most. From 50 men two more walk round it, standing a while on each side; where rock or water bars the way they go there and back. One of each pair has a torch at night. They are the army's own men on foot, others than those by the fire and at drill. Every such camp has them: yours in the field, yours by a gate, a lord's or a companion's by a gate. A tap on a man of a lord's camp is a tap on the lord.
+- **A lord at home** (`world/guestwatch.js` `GuestWatch`, `GUEST_WATCH`): while he rests inside, men of his own army stand guard at the holding's lord's house beside its household: more before the door, at the house's corners, up on it and on the round of it; one for every 10 men he has inside, 2 to 10. Bowmen go up on the house first. They wear his colours and leave with him. A tap on one names his lord; one slain is off that lord's army, not off the garrison (`GuardTalk.fell`). A companion's party inside does the same, and so do you while you stay: your own men are no foe of yours. With several inside, the one with the most men has his there.
+- **Left as it is:** a lord's or a companion's army over the beds still camps whole, since it can be met and attacked there; it is not split.
+- **Rules kept:** drawn only, but for the slain: nothing saved, no chance drawn.
+- **Checked:** suites `guestwatch`, `campguard` (new), `townwatch`, `guardtalk`, `guardafter`, `gatefile`, `quarters`, `picket`, `drill`, `stay`.
