@@ -285,7 +285,7 @@ function terrainEnts(ents,cam){const r=sceneRes();if(!TGRASS.stand)Wind.read(cam
   //  (a flat one laid into the chunk's picture (bake) is drawn with it; each other's entry made once and kept with it, the camera read
   //  as it draws: TER_CAM)
   const wide=SpriteBake.live()?STILL_BAKE.trees.pad:0,px0=cam.x-wide,px1=cam.x+VW+wide;TER_CAM=cam;
-  for(const c of recs)for(const p of c.props){if(p.bake)continue;const X=p.x-p.ax/r,Y=p.y-p.ay/r;if(X>px1||X+p.s.width/r<px0||p.y<y0||Y>y1||!vs(p.x,p.y))continue;if(vs(p.x,p.y)===2)Leaves.seen(p);// (a tree in your sight may let a leaf go: gfx/wind.js)
+  for(const c of recs)for(const p of c.props){if(p.bake)continue;const X=p.x-p.ax/r,Y=p.y-p.ay/r;if(X>px1||X+p.s.width/r<px0||p.y<y0||Y>y1||!vs(p.x,p.y)||(p.tree||p.plant||p.kind==='stump')&&CampSite.cleared(p.x,p.y))continue;if(vs(p.x,p.y)===2)Leaves.seen(p);// (a tree in your sight may let a leaf go: gfx/wind.js)
     ents.push(p._e&&p._e.r===r?p._e:(p._e=propEnt(p,r)))}}
 let TER_CAM={x:0,y:0};
 // (a tree's picture taken of its 3D model (gfx/stillbake.js) in its painted one's place, on the same foot, cut where that one is:

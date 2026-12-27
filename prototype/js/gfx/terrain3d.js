@@ -131,7 +131,7 @@ class Ground3D{
   // (the small ones, WORLD3D.brush: out of your sight a bush's simpler model; the map zoomed out, drawn only near the camera's middle)
   forest(b,far=MapCam.band()!=='street'||World3D.pace.get('scale')<1){
     const all=CHEAT.noFog||!VIEW_SEEN.on,N=WORLD3D.brush,S=all||!N.on?null:yourSight(),R=Ground3D.near(),m=MapCam.mid,cell=v=>Math.round(v/N.cell),
-      key=[b.x,b.y,b.w,b.h,far,all?-1:seenTick,S?cell((S.x0+S.x1)/2)+':'+cell((S.y0+S.y1)/2):'',R<Infinity?cell(m.x)+':'+cell(m.y)+':'+Math.round(R):''].join();
+      key=[b.x,b.y,b.w,b.h,far,all?-1:seenTick,S?cell((S.x0+S.x1)/2)+':'+cell((S.y0+S.y1)/2):'',R<Infinity?cell(m.x)+':'+cell(m.y)+':'+Math.round(R):'',CampSite.rev].join();
     if(key===this.treeView)return;
     this.treeView=key;
     const trees=this.trees,coarse=R<Infinity&&far;
@@ -140,7 +140,7 @@ class Ground3D{
       const r=p.rec.fr||1;
       for(const o of p.forest){
         const {x,y}=o;
-        if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h||!all&&!seenAt(x,y))continue;
+        if(x<b.x||x>b.x+b.w||y<b.y||y>b.y+b.h||!all&&!seenAt(x,y)||CampSite.cleared(x,y))continue;
         const g=o.tree||R===Infinity?1:Math.min(1,(R-Math.hypot(x-m.x,y-m.y))/N.soft);
         if(g<=0)continue;
         if(o.plant){
