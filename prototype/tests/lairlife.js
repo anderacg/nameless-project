@@ -66,13 +66,15 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,SL=t.SiteLife,LL=t.LAIR_LIFE;windo
    for(const p of up){p.hp=p.max;p.mode='watch';p.away=false;p.x=q.x;p.y=q.y+4}SL.picket(h,w);const b2=t.bandits.find(b=>b.residentHome===h.i&&b.picket);b2.x=h.x;b2.y=h.y;b2.returnAt=0;SL.returnRaid(b2,1,true);
    ok(SL.roused(h)&&up.every(p=>!p.away&&p.hp>0),'if they get away, they are back at its fire and the camp is roused')}
   finally{window.startEncounter=se;window.hiddenAt=hid;G.clock=gc;if(h.residents)h.residents.alarm=null}}
- // (a stronghold: a hideout of 14 or more, by its first count or grown to it; a second lookout, a gate over its way in, its watch at all three)
+ // (a stronghold: a hideout of 14 or more, by its first count or grown to it; a second lookout, a gate over its way in, its watch at all three, two of its four at the gate: the owner, 2026-12-27, "Guard should be atleast two person right?")
  {const SS=SP.strong,strong=open.filter(h=>h.grade),dens=open.filter(h=>!h.grade);info('strongholds '+strong.length+', dens '+dens.length);
   ok(open.every(h=>!!h.grade===h.lifeBase()>=SS.at),'a hideout that starts with '+SS.at+' or more is a stronghold ('+strong.length+' of '+open.length+')');
   ok(strong.every(h=>h.layout().some(q=>q.k==='look2')&&h.layout().some(q=>q.k==='gate')&&h.T.n===SS.n)&&dens.every(h=>!h.layout().some(q=>q.k==='look2'||q.k==='gate')),'a stronghold has a second lookout and a gate; a den neither');
   const d=dens.find(h=>h.layout().length>=4);if(d){const gd=G.day,b=SL.ensure(d)&&d.residents;let n=0;try{G.day=400;while(!d.grade&&n++<20){G.day++;SL.grow(d)}}finally{G.day=gd}
    const L=d.layout(),gate=L.find(q=>q.k==='gate');ok(d.built===1&&d.grade===1&&gate&&L.some(q=>q.k==='look2')&&b.people.filter(p=>p.hp>0).length>=SS.at,'a den grown to '+SS.at+' becomes a stronghold, its places laid again ('+L.map(q=>q.k).join('+')+')');
-   const posts=new Set(SL.ensure(d).map(p=>{const q=SL.post(d,p,'watch');return Math.round(q.x)+','+Math.round(q.y)}));ok(posts.size>=3,'its watch keeps its lookouts and its gate ('+posts.size+' posts)');
+   SL.relieve(d,SL.ensure(d));const posts=new Set(SL.fighters(d).filter(p=>p.role==='watch').map(p=>{const q=SL.post(d,p,'watch');return Math.round(q.x)+','+Math.round(q.y)}));ok(posts.size>=3,'its watch keeps its lookouts and its gate ('+posts.size+' posts)');
+   const wt=SL.fighters(d).filter(p=>p.role==='watch').map(p=>SL.post(d,p,'watch')),at=wt.filter(q=>Math.hypot(q.x-gate.x,q.y-gate.y)<16);
+   ok(wt.length===4&&at.length===2&&Math.abs(at[0].x-at[1].x)>10&&at.every(q=>t.walkAt(q.x,q.y)),'four on its watch, two of them either side of its gate, on open ground')
    ok(t.WorldArt.ensure().tramples.some(r=>Math.abs(r[0]-gate.x)<1&&Math.abs(r[1]-(gate.y-8))<1),'the ground under its new places worn in the map\'s plan again')}}
  // (its hoard in its stash: by its seed and people, more as its raiders come home; won, only their purses; yours while it lies empty;
  //  taken unseen at night, found bare by day and the camp roused; seen at it, they come for you; paid off, they take it; a new band a new one)

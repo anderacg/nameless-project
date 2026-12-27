@@ -22,7 +22,8 @@
    the gates you storm, those shut on your side, so many nearest you at most; side: a watch on each other side, so many at most,
    away: of all its shooters at most (a side its shooters leave bare: one of its foot); front: a side is yours whose way out is
    this near the way to you (a cosine); line: of its foot, in the gates' passages; shut:
-   of its foot, behind each other gate of the curtain; gap: of its reserve sent to hold a breach;
+   of its foot, behind each other gate of the curtain, the second of them out of the line while it keeps least at each gate you
+   storm; gap: of its reserve sent to hold a breach;
    every: s between its looks; ladder: men sent to a ladder's head; taken: px of the map round a squad its walk is reckoned in;
    over: so many of yours to one of its there take it; gateBreak: a line falls back under this share of its men; stones: the
    men over a gate drop one every so many s (the first after first s) while your men are at it or the ram works it, each of
@@ -35,7 +36,7 @@
    strength) at the start; each line held in turn, outermost first, its gate shut once the line before it is broken, held
    open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
    line's gate, in the lists (battle/ringworks.js RingWorks#ramMul) */
-const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,shut:1,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
+const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,shut:2,least:4,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
   stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5,
   lines:{share:[.35,.65],wait:20,near:5,deep:3,ram:.5}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -94,10 +95,13 @@ class WallGarrison{
       for(const o of mp){const h=o.top||o.s;if(!by.has(h))by.set(h,[]);by.get(h).push(o)}
       for(const [h,pts] of by)put('ward',pts,o0(h),h,inner);shots.push(...inner)}
     // (foot: X.line of it in the gates' passages behind their leaves, a watch on a side its shooters left bare, the rest the reserve, with any shooters left)
-    const nl=Math.min(feet.length,Math.ceil(feet.length*X.line)),blocks=[];
-    gates.forEach((g,i)=>{const n=Math.floor(nl/gates.length)+(i<nl%gates.length?1:0),h=w.hold(g);if(n)blocks.push({kind:'line',x:h.x,y:h.y,face:h.face,home:g,men:feet.splice(0,n)})});
-    // (a guard behind every other shut gate of the curtain (X.shut), nearest you first, one left for the reserve: the owner, 2026-12-27, "Make sure there's a guard defends gates")
-    for(const g of w.gates.filter(g=>!g.open&&!g.ward&&!gates.includes(g)).sort((a,b)=>d(a,you)-d(b,you))){if(feet.length<=X.shut)break;const h=w.hold(g);blocks.push({kind:'line',x:h.x,y:h.y,face:h.face,home:g,men:feet.splice(0,X.shut)})}
+    // (guards behind every other shut gate of the curtain, X.shut each, nearest you first (the owner, 2026-12-27: "Make sure there's a guard
+    // defends gates", "Guard should be atleast two person right?"): the first at each out of the reserve, one man left it; the others out
+    // of the line, while it keeps X.least at each gate you storm)
+    let nl=Math.min(feet.length,Math.ceil(feet.length*X.line)),spare=feet.length-nl-1;const blocks=[],stand=(g,n)=>{const h=w.hold(g);if(n)blocks.push({kind:'line',x:h.x,y:h.y,face:h.face,home:g,men:feet.splice(0,n)})},
+      shut=w.gates.filter(g=>!g.open&&!g.ward&&!gates.includes(g)).sort((a,b)=>d(a,you)-d(b,you)),men=shut.map(()=>spare-->0?1:0);
+    for(let r=1;r<X.shut;r++)shut.forEach((g,i)=>{if(men[i]===r&&nl>X.least*gates.length){nl--;men[i]++}});
+    gates.forEach((g,i)=>stand(g,Math.floor(nl/gates.length)+(i<nl%gates.length?1:0)));shut.forEach((g,i)=>stand(g,men[i]));
     for(const s of sides)if(!watch[s]&&feet.length>1)put('watch',take(cand[s],1),Math.atan2(WG_OUT[s][1],WG_OUT[s][0]),s,feet);
     const g0=gates[0]||you,st=w.climbs().filter(l=>!l.ward).sort((a,b)=>d(a,g0)-d(b,g0))[0],hall=w.hallAt();
     const rp=st?w.openAt({x:st.x+st.nx*k,y:st.y+st.ny*k}):hall,rm=feet.concat(shots);if(rm.length)blocks.push({kind:'reserve',x:rp.x,y:rp.y,face:st?Math.atan2(-st.ny,-st.nx):Math.atan2(you.y-hall.y,you.x-hall.x),home:st||null,men:rm});

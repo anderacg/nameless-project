@@ -26,8 +26,9 @@ Kit.suite(({ok,info})=>{
   let b=assault(),w=b.works,W=w.gar,k=w.n*w.cs;const them0=()=>b.units.filter(u=>u.team!==0&&live(u));
   ok(w instanceof t.RingWorks&&W instanceof t.WallGarrison&&W.sq.length>4,'the assault on '+h.name+': its garrison in '+W.sq.length+' squads ('+[...new Set(W.sq.map(q=>q.kind))].join(', ')+'), each a group of its own its captain leaves to it ('+W.sq.every(q=>q.g.post&&q.g.order==='hold')+')');
   const them=b.units.filter(u=>u.team!==0&&live(u)),sq=k=>W.sq.filter(q=>q.kind===k),men=q=>W.live(q),posted=W.sq.filter(q=>q.pts);
-  // ---- a man at each other shut gate (the owner, 2026-12-27: "Make sure there's a guard defends gates"; WALL_GARRISON.shut)
-  {const G0=w.gates.filter(g=>!g.open&&!g.ward),none=G0.filter(g=>!them0().some(u=>d(u,g)<4*w.unit));ok(G0.length&&!none.length,'a man of the garrison at each of the '+G0.length+' shut gates of '+h.name+(none.length?' (none at '+none.map(g=>g.side).join(', ')+')':''))}
+  // ---- two men at each other shut gate (the owner, 2026-12-27: "Make sure there's a guard defends gates", "Guard should be atleast two
+  // person right?"; WALL_GARRISON.shut)
+  {const G0=w.gates.filter(g=>!g.open&&!g.ward),none=G0.filter(g=>them0().filter(u=>d(u,g)<4*w.unit).length<2);ok(G0.length&&!none.length,'two men of the garrison at each of the '+G0.length+' shut gates of '+h.name+(none.length?' (fewer at '+none.map(g=>g.side).join(', ')+')':''))}
   // ---- who goes where at the start
   {const tw=sq('tower'),on=tw.flatMap(men),open=w.tops().filter(T=>!T.roof&&W.front.has(T.side));
    ok(tw.length>0&&on.length>0&&on.every(u=>u.s.range&&w.K[w.half(u.x,u.y)]===2&&w.high(u.x,u.y))&&tw.every(q=>men(q).length<=X.tower&&q.pts.every(o=>o.top===q.home)),

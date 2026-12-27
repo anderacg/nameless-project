@@ -32,7 +32,7 @@ Kit.suite(({ok,info})=>{
   // (as many as W1 and W13 give: a ward's share to its caps, the curtain the rest to its own; more where the gates would take them all: X.gates)
   const expect=(z,w,sh)=>{const n=Math.max(1,Math.round(z.gar*sh*X.busy)),r=t.TownWall.of(z),cap=(k,m)=>Math.min(Math.ceil(k/X.perTile*X.busy),Math.round(m*X.busy)),
     ws=w.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-ws.reduce((a,b)=>a+b,0);
-   let all=z.gar;const man=(G,n)=>{const k=G?G.gates.length:0,m=Math.min(all,k?Math.max(n,k+Math.ceil(n*X.gates)):n);all-=m;return m};return man(w.geo,Math.min(left,cap(r.parts.length,X.most[z.kind]||X.most.other)))+ws.reduce((a,n,i)=>a+man(w.wards[i],n),0)};
+   let all=z.gar,later=w.wards.reduce((a,G)=>a+(G?G.gates.length:0),0);const man=(G,n,W)=>{const g=G?G.gates.length:0,k=G?G.gates.reduce((a,q)=>a+Math.min(X.guards,q.out.length),0):0;if(W)later-=g;const m=Math.min(Math.max(all-later,Math.min(all,g)),k?Math.max(n,k+Math.ceil(n*X.gates)):n);all-=m;return m};return man(w.geo,Math.min(left,cap(r.parts.length,X.most[z.kind]||X.most.other)))+ws.reduce((a,n,i)=>a+man(w.wards[i],n,true),0)};
   // (fewer only where its walls have no more posts for one man each: WALL_WATCH.alone)
   {const bad=walled.filter(z=>{const w=D.get(z),e=expect(z,w,X.share.day);return w.men.length!==e&&!(w.short&&w.men.length<e)});
    ok(walled.length&&!bad.length,'by day a share of each garrison stands its walls ('+X.share.day+', one for '+X.perTile+' tiles of wall, '+Object.keys(X.most).map(k=>k+' '+X.most[k]).join(', ')+' at most): '+walled.slice(0,6).map(z=>z.name+' '+z.gar+' → '+D.get(z).men.length).join(', ')+(bad.length?' (not: '+bad.map(z=>z.name).join(', ')+')':''))}
@@ -42,19 +42,21 @@ Kit.suite(({ok,info})=>{
    ok(k('sentry')&&k('archer')&&k('guard'),'sentries, archers and guards among them ('+k('sentry')+', '+k('archer')+', '+k('guard')+')');
    const sh=walled.flatMap(z=>D.get(z).men.filter(m=>m.kind==='archer').map(m=>[z,m])),rng=([z,m])=>(z.races||[]).some(r=>t.RACES[r].ranged===m.type);
    ok(sh.every(rng),'the archers the garrison’s shooters: '+[...new Set(sh.map(q=>q[1].type))].join(', '))}
-  // ---- a man at every gate (the owner, 2026-12-27: "Make sure there's a guard defends gates"), by day, by night and under siege: before
+  // ---- two men at every gate (the owner, 2026-12-27: "Make sure there's a guard defends gates", "Guard should be atleast two person
+  // right?"; every one its first before any its second, as its garrison allows), by day, by night and under siege: before
   // it in peace, looking out (with only water there, inside), inside it under siege
-  {const OUT={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]},big=walled.filter(z=>z.gar>0),bad=[];let n=0,out=0,wet=0;
+  {const OUT={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]},big=walled.filter(z=>z.gar>0),bad=[];let n=0,out=0,wet=0,two=0;
    const look=(z,w,how)=>{for(const G of [w.geo,...w.wards])if(G)for(const q of G.gates){const m=w.men.find(m=>m.g===G&&m.key.endsWith('g'+q.n+'.0')),[ox,oy]=OUT[q.g.side];n++;if(!m){if(w.men.length<z.gar)bad.push(z.name+' '+how+' '+q.g.side+' none');continue}
+     const m2=w.men.find(o=>o.g===G&&o.key.endsWith('g'+q.n+'.1')),gap=m2&&Math.hypot(m.x-m2.x,m.y-m2.y);if(m2){two++;if(gap<8||gap>t.GUARD_TALK.near)bad.push(z.name+' '+how+' '+q.g.side+' '+Math.round(gap)+' px apart')}else if(w.men.length<z.gar)bad.push(z.name+' '+how+' '+q.g.side+' one alone');
      const d=(m.x-q.door.x)*ox+(m.y-q.door.y)*oy;if(how==='siege'){if(d>0&&q.spots!==q.out)bad.push(z.name+' siege '+q.g.side+' outside')}else if(q.out===q.spots)wet++;else{out++;if(d<=0||Math.cos(m.dir)*ox+Math.sin(m.dir)*oy<.99)bad.push(z.name+' '+how+' '+q.g.side+' '+Math.round(d))}}};
    for(const z of big){day();look(z,watch(z),'day');night();look(z,watch(z),'night');day();const r=t.TownWall.of(z),w=new WW(z);w.sieger=()=>({x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});counted(()=>w.step(0,r));look(z,w,'siege')}
-   ok(n&&out>wet&&!bad.length,'a man at every gate, by day, by night and under siege ('+n+' looks; '+out+' before it looking out, '+wet+' with only water there)'+(bad.length?' (not: '+bad.slice(0,6).join('; ')+')':''))}
+   ok(n&&two>n*.8&&out>wet&&!bad.length,'two men at every gate, by day, by night and under siege ('+n+' looks, '+two+' with both; '+out+' before it looking out, '+wet+' with only water there)'+(bad.length?' (not: '+bad.slice(0,6).join('; ')+')':''))}
   // ---- one man to a post in peace (the owner, 2026-12-21: "For those on wall they tend to be single unit (except during siege)")
   // (walls made four times as busy and garrisons of 200, so every wall has more men than posts: in peace those posts stay single, under siege they pair)
-  {const g0=new Map(walled.map(z=>[z,z.gar])),b0=X.busy;try{X.busy=4;for(const z of walled)z.gar=200;const B=walled.map(z=>watch(z)),two=B.flatMap(w=>w.men.filter(m=>/\.1$/.test(m.key)));
-    ok(X.alone&&!two.length&&B.some(w=>w.short),'in peace one man to each post, the walls full: no second gate guard nor sentry ('+B.reduce((a,w)=>a+w.men.length,0)+' men, '+B.filter(w=>w.short).length+' of '+B.length+' walls with every post manned)'+(two.length?' (not: '+two.slice(0,4).map(m=>m.key).join(', ')+')':''));
-    const z=walled.find(z=>z.kind==='castle')||walled[0],r=t.TownWall.of(z),w=new WW(z);w.sieger=()=>({x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});counted(()=>w.step(0,r));const pair=w.men.filter(m=>/\.1$/.test(m.key));
-    ok(pair.length>0,'under siege the posts take a second man: '+pair.length+' second gate guards and sentries at '+z.name+' ('+w.men.length+' men)')}finally{X.busy=b0;for(const z of walled)z.gar=g0.get(z)}}
+  {const g0=new Map(walled.map(z=>[z,z.gar])),b0=X.busy;try{X.busy=4;for(const z of walled)z.gar=200;const B=walled.map(z=>watch(z)),two=B.flatMap(w=>w.men.filter(m=>/b\d+\.1$/.test(m.key)));
+    ok(X.alone&&!two.length&&B.some(w=>w.short),'in peace one man to each post up on the walls, the walls full: no second sentry ('+B.reduce((a,w)=>a+w.men.length,0)+' men, '+B.filter(w=>w.short).length+' of '+B.length+' walls with every post manned)'+(two.length?' (not: '+two.slice(0,4).map(m=>m.key).join(', ')+')':''));
+    const z=walled.find(z=>z.kind==='castle')||walled[0],r=t.TownWall.of(z),w=new WW(z);w.sieger=()=>({x:(r.x1+12)*TILE,y:(r.y0+r.y1)/2*TILE});counted(()=>w.step(0,r));const pair=w.men.filter(m=>/b\d+\.1$/.test(m.key));
+    ok(pair.length>0,'under siege the beats take a second man: '+pair.length+' second sentries at '+z.name+' ('+w.men.length+' men)')}finally{X.busy=b0;for(const z of walled)z.gar=g0.get(z)}}
   // ---- where they stand: on the walk, a tower's open top or ground inside a gate, through many moments of their beats
   {const bad=[];let n=0,hidden=0,moved=0;for(const z of walled){const r=t.TownWall.of(z),w=D.get(z),x0=w.men.map(m=>m.x);
     counted(()=>{for(let i=0;i<160;i++){w.step(.25,r);for(const m of w.men){if(m.hid){hidden++;continue}n++;const e=wrong(z,m,w);if(e)bad.push(z.name+' '+m.kind+' '+e+' at '+Math.round(m.x)+','+Math.round(m.y))}}});
@@ -95,8 +97,8 @@ Kit.suite(({ok,info})=>{
     const wd=all.filter(q=>q[2].kind==='warden'),badW=wd.filter(([z,w,m])=>{if(wrong(z,m,w))return true;return !m.g.art.towers.some(c=>{if(!c.row.roof||!c.doors.some(d=>d.to==='walk'))return false;const b=box(m.g,c);return Math.hypot(Math.max(b.x0-m.x,0,m.x-b.x1),Math.max(b.y0-m.y,0,m.y-b.y1))<=(X.doorWard+24)/2})});
     ok(wd.length&&!badW.length&&wd.every(q=>q[2].torch===false),'a ward at a roofed tower’s walk door, on the walk ('+wd.length+')'+(badW.length?' (not: '+badW.slice(0,3).map(([z,w,m])=>z.name+' '+(wrong(z,m,w)||'off its door')).join('; ')+')':''));
     const wz=[...B].filter(([z,w])=>w.wards.some(Boolean)),wm=all.filter(([z,w,m])=>m.g!==w.geo),badR=wm.filter(([z,w,m])=>!m.hid&&wrong(z,m,w)),
-      gd=wz.filter(([z,w])=>w.wards.some(G=>G&&G.gates.length&&w.men.some(m=>m.g===G&&m.kind==='guard'))),most=Math.round(X.most.ward*X.busy),over=wz.filter(([z,w])=>w.wards.some(G=>w.men.filter(m=>m.g===G).length>most));
-    ok(wz.length&&wm.length&&!badR.length&&gd.length&&!over.length&&wm.some(q=>q[2].kind==='sentry'),'an inner ward’s own watch: '+wz.map(([z,w])=>z.name+' '+w.men.filter(m=>m.g!==w.geo).length).join(', ')+' (sentries and a guard at its gate, at most '+most+')'+(badR.length?' (not: '+badR.slice(0,3).map(([z,w,m])=>z.name+' '+m.kind+' '+wrong(z,m,w)).join('; ')+')':''));
+      gd=wz.filter(([z,w])=>w.wards.some(G=>G&&G.gates.length&&w.men.some(m=>m.g===G&&m.kind==='guard'))),most=Math.round(X.most.ward*X.busy),over=wz.filter(([z,w])=>w.wards.some(G=>G&&w.men.filter(m=>m.g===G).length>Math.max(most,G.manned(false)+Math.ceil(most*X.gates))));
+    ok(wz.length&&wm.length&&!badR.length&&gd.length&&!over.length&&wm.some(q=>q[2].kind==='sentry'),'an inner ward’s own watch: '+wz.map(([z,w])=>z.name+' '+w.men.filter(m=>m.g!==w.geo).length).join(', ')+' (sentries and its gate\'s guards, at most '+most+' or as its gates ask)'+(badR.length?' (not: '+badR.slice(0,3).map(([z,w,m])=>z.name+' '+m.kind+' '+wrong(z,m,w)).join('; ')+')':''));
     const z=walled.find(z=>z.kind==='castle')||walled[0],n1b=watch(z).men.length;X.busy=2;const n2=watch(z).men.length;X.busy=b0;
     ok(n2>n1b,'busy the one number for busier walls: '+z.name+' '+n1b+' → '+n2+' at busy 2')}
    finally{X.busy=b0;for(const [z,g] of g0)z.gar=g}}

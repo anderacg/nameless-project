@@ -6,14 +6,15 @@
    so many of the map's tiles its walls stand on; most: the most by the holding's kind (other: any other), siegeMost: times that
    under siege; mix: the order its posts are filled in, by day, by night and under siege (gate, beat, top, door: W2, W12); beat: a second
    sentry on a beat this many tiles long or more; gates (the owner, 2026-12-27: "Make sure there's a guard defends gates"): every
-   gate, a ward's too, has its man before any other post, by day, by night and under siege, and this share of the rest are still
-   about with them; alone (the owner, 2026-12-21: "For those on wall they tend to be single unit
-   (except during siege)"): no second gate guard nor second sentry but under siege, one man to a post; gait: their walk (data/speed.js SPEED.gait); stand, rest: world seconds stood at
+   gate, a ward's too, has its men before any other post, by day, by night and under siege, and this share of the rest are still
+   about with them; guards: so many at each ("Guard should be atleast two person right?"), every gate its first before any its
+   second; alone (the owner, 2026-12-21: "For those on wall they tend to be single unit
+   (except during siege)"): no second sentry but under siege, one man to a post up on the walls; gait: their walk (data/speed.js SPEED.gait); stand, rest: world seconds stood at
    a beat's end with no door, rested in a tower at one with a door [least, most]; look: seconds between an archer's turns [least,
    most]; edge: the lane, plan px in from the deck's south edge (W4); inset: plan px in from a tower's or gatehouse's south face its man stands in 3D, clear of its battlement (a round one's curves in); back: plan px in a south gate's guards stand, the first that is open ground (out from behind its gatehouse's picture: W5); before (the owner,
    2026-12-27: "Make sure there's a guard defends gates"; behind them nobody riding up saw one): in peace a gate's guards stand out
    before it, map px out from it (out, the first that is open ground) and off its opening's sides (side; on a moat's bridge the
-   second, on its deck), looking out; under siege, or with only water before it, back inside; door: plan px before a walk door's sill he goes in from; foot:
+   second, on its deck; one side open alone, the second this near the first: by), looking out; under siege, or with only water before it, back inside; door: plan px before a walk door's sill he goes in from; foot:
    map px past his ground line (W10, ringworks.js RING_FIGHT.foot); near, forget: px from you a ring is watched, and forgotten;
    torch (W7): light, glow, band, fade as gfx/marchgear.js MARCH_GEAR's; most: the torches lit a frame. slit (W12): a roofed
    tower's, at a share of its height up its front face (at), its size in map px (w, h), its light at night (light, glow); face:
@@ -21,7 +22,7 @@
    roofed tower's walk door its ward stands (W12). ward (W13): the share of those shown on an inner ward's wall (most.ward its
    cap). busy (W15): times the share and every cap, the one number for busier walls */
 const WALL_WATCH={on:true,share:{day:.5,night:.25,siege:.9},perTile:4,most:{fort:4,castle:6,city:9,other:4,ward:3},siegeMost:1.5,
-  mix:{day:['gate','beat','top','beat','door'],night:['gate','beat','beat','top','door'],siege:['beat','top','beat','gate','door']},beat:14,gates:.5,before:{out:[10,16],side:[5,-3]},alone:true,
+  mix:{day:['gate','beat','top','beat','door'],night:['gate','beat','beat','top','door'],siege:['beat','top','beat','gate','door']},beat:14,gates:.5,guards:2,before:{out:[10,16],side:[5,-3],by:11},alone:true,
   gait:'stroll',stand:[3,7],rest:[6,14],look:[4,9],edge:4,inset:8,back:[80,96,64],door:3,foot:1,near:720,forget:1100,
   torch:{light:14,glow:.4,band:.9,fade:.25,most:16},slit:{at:.55,w:2,h:3,light:7,glow:.3},face:{show:[2,4],gap:[6,16]},doorWard:14,
   ward:{share:.25},busy:1};
