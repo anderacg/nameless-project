@@ -41,6 +41,7 @@ class Fighter{
   // ---- struck: a wound of amt (m: the matchup, for its colour; dt: its damage type; source: who dealt it; missile: a shot)
   wound(amt,m,dt,source,missile){const t=this.u;
     if(t.aloft&&!missile&&!isMagical(dt)&&!(source&&source.aloft))return;// (on the wing: no blow from the ground reaches it, world/flight.js)
+    if(B.high&&source&&!missile&&!isMagical(dt)&&HighPost.far(source,t))return;// (nor one between a man up on a tower and the ground: battle/highpost.js)
     if(B.sight)sightStruck(source,t);// (whoever strikes or shoots at a side is seen by it: terrain.js)
     if(this.dodging()>0){B.floats.push({x:t.x,y:t.y-fxUp(16),t:'Dodge',life:.4,c:'#cfe0ff'});return}// (rolling, leaping, dashing: unhurt)
     amt=Dismount.share(t,this.taken(amt),source,missile,dt);// (a rider's horse takes its share: battle/dismount.js)
@@ -51,7 +52,7 @@ class Fighter{
     B.sides?.damage(t,effective,source);
     if(t.hp<=0){
       if(wasHp>0&&B.opts.sandbox&&BattleLab.active)BattleLab.kill(t,source);
-      t.hp=0;const cp={x:t.x,y:t.y,team:t.team,face:t.face,hero:t.hero,wait:true};B.corpses.push(cp);vfxDeath(t,cp);if(wasHp>0)moraleDeath(t,source);if(wasHp>0&&B.sides&&!B.sides.active)B.sides.kill(t,source,false);// (it falls first, then lies: vfx.js)
+      t.hp=0;const cp={x:t.x,y:t.y,team:t.team,face:t.face,hero:t.hero,wait:true};if(t.high)cp.on=t.z*WORLD_BATTLE.sprite;B.corpses.push(cp);vfxDeath(t,cp);if(wasHp>0)moraleDeath(t,source);if(wasHp>0&&B.sides&&!B.sides.active)B.sides.kill(t,source,false);// (it falls first, then lies: vfx.js)
       if(B.sides?.active){if(wasHp>0)B.sides.kill(t,source);if(t.team===0)this.fell()}else if(t.team===1){B.kills++;B.slain.push(t.type);if(wasHp>0&&source&&source.grp){const K=B.grpKills||(B.grpKills={});K[source.grp]=(K[source.grp]||0)+1}}// (and by whose group: the unit of the battle, resolution.js)
       else this.fell();
       if(t.lord&&!t.leader){if(t.sourceArmy===t.lord&&t.sourceGroupId)partyRoster(t.sourceArmy).remove(t.type,1,t.sourceGroupId);else t.lord.remove(t.type,1)}

@@ -4,7 +4,7 @@
    you can still use the town. Free for as long as you like where they know you (your own fief, your employer's holding,
    standing 30 or more); elsewhere the inn charges for each day, and sends you out when you cannot pay. Castles take no
    paying guests. A siege on the holding is the one thing that interrupts you. ---------- */
-// P.stay: {town, paidTo (world time the paid days run to), warned (siege seen), camp (your army's camp by the gate, {x, y}: none
+// P.stay: {town, paidTo (world time the paid days run to), cost (what that day cost), warned (siege seen), camp (your army's camp by the gate, {x, y}: none
 // when the holding has room for them)}
 /* camped by the gate (the owner, 2026-11-14: "add auto camp near holding for exceed case"): a holding with no room for your army
    (world/gatefile.js roomFor: its kind's quarter) still takes you, and as many of your men as it has beds for (StaySplit); the rest pitch camp beside its gate (its ground nearest the gate,
@@ -30,6 +30,10 @@ const stayMen=()=>troopCount()+woundedN()+compsInBand().length;
 // (your band already camped at its gate, you inside its ring with a few (world/retinue.js): that camp is the stay's, one camp)
 const stayOut=t=>t?Retinue.at(t)||STAY_CAMP.on&&!!roomFor(t,partySize()):!!(P.stay&&P.stay.camp);
 const stayCost=t=>stayOut(t)?STAY_BASE:STAY_BASE+Math.ceil(stayMen()/2);
+// (what you owe as you go in: a day already paid there still runs when you come back to it (P.lodged {town, paidTo, cost}, left:
+// leaveStay), more only for more men; it was paid whole again each time you stepped out)
+const stayPaid=t=>P.lodged&&P.lodged.town===t.name&&P.lodged.paidTo>worldTime()?P.lodged:null;
+const stayDue=t=>Math.max(0,stayCost(t)-(stayPaid(t)?.cost||0));
 const stayFree=t=>t.owner==='player'||!!P.fac&&t.owner===P.fac||standingAt(t)>=STAY_FREE||t.name===P.home;// (where you began, a bed for nothing: world/start.js)
 const worldTime=()=>Clock.worldTime();// (clock.js)
 const stayTown=()=>P.stay&&townBy(P.stay.town);
@@ -48,15 +52,15 @@ function yourShelterWhy(t,cost){
 }
 const stayWhy=t=>P.shelterWhy(t);
 // the terms, for the button
-const stayTerms=t=>(stayFree(t)?'free (they know you)':stayCost(t)+'g a day')+(stayOut(t)?', '+(!Retinue.at(t)&&StaySplit.over(t)<partySize()?StaySplit.over(t)+' of your men':'your army')+' camped by its gate':'');
+const stayTerms=t=>(stayFree(t)?'free (they know you)':stayCost(t)+'g a day'+(stayPaid(t)?', today '+(stayDue(t)?stayDue(t)+'g':'paid'):''))+(stayOut(t)?', '+(!Retinue.at(t)&&StaySplit.over(t)<partySize()?StaySplit.over(t)+' of your men':'your army')+' camped by its gate':'');
 const stayBtn=t=>{const why=stayWhy(t);return '<button class="btn" type="button" data-act="sy-stay" data-arg="'+t.name+'"'+(why?' disabled title="'+why+'"':'')+'>Stay, '+(why||stayTerms(t))+'</button>'};
 // the day your gold runs out at this rate
 const stayUntil=()=>Math.floor((P.stay.paidTo+Math.floor(P.gold/stayCost())*DAY)/DAY);
 function startStay(t){
-  if(stayWhy(t))return false;const free=stayFree(t);
-  if(!free)P.gold-=stayCost(t);
+  if(stayWhy(t))return false;const free=stayFree(t),paid=!free&&stayPaid(t),cost=free?0:Math.max(stayCost(t),paid?.cost||0);
+  if(!free)P.gold-=stayDue(t);delete P.lodged;
   const out=stayOut(t),n=partySize(),k=StaySplit.over(t),g=gateGoal(t),gc=Retinue.at(t)?P.gateCamp:null,camp=gc||(out?CampSite.spotNear(t,k||n,null,CampSite.yours(0,0))||Router.open(g.x+STAY_CAMP.off[0]*(P.x<t.x?-1:1),g.y+STAY_CAMP.off[1],g):null);CampSite.strike('you');if(camp&&!gc)CampSite.pitch('you');if(!camp||gc||k)GateFile.start(P,t,camp&&!gc?StaySplit.who(k):null);// (the gate's camp stands: those with you go to their beds)
-  P.stay={town:t.name,paidTo:worldTime()+DAY,warned:false,...(camp?{camp:{x:Math.round(camp.x),y:Math.round(camp.y)}}:{})};P.tx=null;G.chase=null;P.x=t.x;P.y=t.y;G.lastTown=t;
+  P.stay={town:t.name,paidTo:paid?paid.paidTo:worldTime()+DAY,cost,warned:false,...(camp?{camp:{x:Math.round(camp.x),y:Math.round(camp.y)}}:{})};P.tx=null;G.chase=null;P.x=t.x;P.y=t.y;G.lastTown=t;
   G.town=null;G.mode='world';hidePanel();
   log((gc?'Your band keeps its camp at the gate of '+t.name+', and you take a bed inside':camp?t.name+' has beds for '+(n-k)+' of your '+n+' men: the other '+k+' pitch camp by its gate, and you take a bed inside':'Your band takes lodgings in '+t.name)+(free?'. They will not take your coin.':' for '+stayCost()+' gold a day.'),'good');
   updateHUD(true);return true;
@@ -66,7 +70,7 @@ function startStay(t){
 function stayCampEnts(ents,cam){const C=P.stay&&P.stay.camp,c=C&&Retinue.camp();if(c){CampSite.draw(ents,cam,c);Retinue.mounts(ents,cam,c)}else if(C)CampSite.draw(ents,cam,{...CampSite.yours(C.x,C.y),n:StaySplit.out()||partySize(),only:StaySplit.who(),heroAway:true})}// (you are inside the holding: your men by the fire without you)
 // out of the gate (why: the message, if it was not your choice)
 function leaveStay(why,cls){
-  const t=stayTown(),C=P.stay?.camp,ids=StaySplit.who(),out=!!C&&!ids;P.stay=null;CampSite.strike('you');if(t){heroAtGate(t);G.lastTown=t;if(!out)GateFile.out(P,t,ids&&{...C,ids})}G.encCool=2;P.tx=null;G.chase=null;
+  const t=stayTown(),C=P.stay?.camp,ids=StaySplit.who(),out=!!C&&!ids;if(t&&!stayFree(t))P.lodged={town:t.name,paidTo:P.stay.paidTo,cost:P.stay.cost||0};P.stay=null;CampSite.strike('you');if(t){heroAtGate(t);G.lastTown=t;if(!out)GateFile.out(P,t,ids&&{...C,ids})}freeGrace(2);P.tx=null;G.chase=null;
   log(why||'You leave '+(t?t.name:'your lodgings')+' and take the road again.',cls||'');updateHUD(true);
 }
 // each moment inside: stay at the gate (unseen), recover, and watch for trouble; true if it opened a window
@@ -80,7 +84,7 @@ function stayTick(d){
   if(!P.stay.warned&&siegeLordsAt(t).length){P.stay.warned=true;staySiege(t);return true}
   if(!stayFree(t)&&worldTime()>=P.stay.paidTo){
     if(P.gold<stayCost()){leaveStay('You cannot pay for another day. The innkeeper of '+t.name+' sends your band out.','bad');return false}
-    P.gold-=stayCost();P.stay.paidTo+=DAY;
+    P.gold-=P.stay.cost=stayCost();P.stay.paidTo+=DAY;
   }
   return false;
 }
@@ -110,7 +114,8 @@ function stayFall(t){
 }
 function stayAct(a,arg){
   if(a==='sy-stay'){const t=townBy(arg);if(t)startStay(t);return}
-  if(a==='sy-leave'){if(G.mode!=='world'&&G.mode!=='town')return;if(G.mode!=='world'){G.town=null;G.mode='world';hidePanel()}leaveStay();return}
+  // (besieged, there is no walking out by the gate: defend it, slip out or wait: staySiege)
+  if(a==='sy-leave'){if(G.mode!=='world'&&G.mode!=='town')return;if(G.mode!=='world'){G.town=null;G.mode='world';hidePanel()}const s=stayTown();if(s&&siegeLordsAt(s).length)return staySiege(s);leaveStay();return}
   const t=stayTown();if(!t){closeDialog();return}
   if(a==='sy-wait'){G.mode='world';hidePanel();log('Your band waits inside the walls of '+t.name+'.');return}
   if(a==='sy-defend'){const l=siegeLordsAt(t)[+arg];if(!l||P.fac&&P.fac===l.fac)return;

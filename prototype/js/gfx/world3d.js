@@ -300,7 +300,7 @@ const World3D={
   room(e,man){const o=e.id;if(e.low)return FootGrid.room(e.wx,e.y,this.ROOM.foot);return !man||o.lifted||(o.z||0)>1||B?.works?.high?.(o.x,o.y)?{x:e.wx,y:e.y}:FootGrid.room(e.wx,e.y,this.ROOM[o.s?.mounted||o.s?.beast?'mount':'foot'])},
   fight(ents,cam){const w=B.world,G=this.tape.units.flags;warBanners3D(G,(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,worldEffectScale()/w.scale]});
     const k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
-    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,lift:e.up,own:true,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
+    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,lift:e.up,own:true,top:man&&!!o.high,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };
 // (booted with the page: the library loading while the world is made; the game's page once its files have run, core/boot.js)
 if(WORLD3D.on)(self.GAME_READY||new Promise(r=>addEventListener('load',r))).then(()=>World3D.boot());

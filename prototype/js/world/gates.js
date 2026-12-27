@@ -101,7 +101,7 @@ class Gates{
 }
 // its pages' answers: the market outside (the holding's window with its market alone), leave
 onAct('gt-',a=>{
-  if(a==='gt-market'&&G.mode==='gate'&&G.gate){const t=G.gate;G.gate=null;enterTown(t);G.town.outside=true;G.town.tab='trade';renderTown();return true}
+  if(a==='gt-market'&&G.mode==='gate'&&G.gate){const t=G.gate;G.gate=null;enterTown(t,null,true);return true}
   if((a==='gt-writ'||a==='gt-bribe'||a==='gt-slip')&&G.mode==='gate'&&G.gate){const t=G.gate;Dice.wait(Gates.tryWay(t,a),ok=>{if(ok){G.gate=null;G.gateSay=null;enterTown(t)}else Gates.showGate(t,Gates.admits(t))});return true}
   if(a==='gt-leave'){G.gate=null;G.gateSay=null;G.mode='world';hidePanel();return true}
   if(a==='gt-steward'){G.enc=null;G.mode=G.town?'town':'world';if(G.town)renderTown();else hidePanel();return true}

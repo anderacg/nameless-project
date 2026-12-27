@@ -307,7 +307,7 @@ function lossText(lost){const k=Object.keys(lost).filter(x=>lost[x]>0);return k.
    army of their own: their fall is its won, in a fight of more than two armies as well (sides.js); tell: won's line is told in the
    log after a fight on the map (resolution.js tellWon) */
 const gearTop=()=>Math.min(MATERIALS.length-1,1+Math.floor(G.day/20));
-const clearPlace=(o,days)=>{o.cleared=true;o.back=G.day+days;pacify(o.x,o.y)};
+const clearPlace=(o,days)=>{delete o.vis;delete o.lvd;delete o.wear;o.cleared=true;o.back=G.day+days;pacify(o.x,o.y)};
 const ON_WIN={
   party:{drop:()=>Math.random()<.3?randomGear(0,gearTop()):null,won:e=>{worldEmit('band:beaten',{band:e.ref});bandits=bandits.filter(x=>x!==e.ref);return ''}},
   camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},

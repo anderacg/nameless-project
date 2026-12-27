@@ -7,7 +7,7 @@
    (GuardTalk.threat): a siege (you ride at the besiegers: the garrison sallies beside you, engage.js startEncounter), a battle near
    it with its realm's men in it (you ride to it and take a side: fights.js), a band or a beast near it (you ride at it, and the
    guards come out beside you: a sortie of the garrison, its fallen its own, GuardTalk.sortie). Attack: the guards at his post and
-   those beside it (GUARD_TALK.near, most; a man up on a wall alone, one man), his realm hostile, fought on the map where they stand
+   those beside it (GUARD_TALK.near, most; a man up on a wall alone, one man, and he stays up there: battle/highpost.js), his realm hostile, fought on the map where they stand
    (GuardTalk.posts; the owner, 2026-12-22: "Attacking guards or garrison should not open a separated battle map"); won, the fallen
    are off the garrison (an estate's own off its guards), their posts empty GUARD_TALK.empty days, and the holding remembers, told in
    the log and the chronicle, whether you won, withdrew or were beaten (engage.js ON_WIN.guards; the owner, 2026-12-24: "The guard or
@@ -74,7 +74,7 @@ class GuardTalk{
     G.gd=f;P.tx=null;G.chase=null;G.mode='dialog';const R=[],L=this.party(f);
     if(T)R.push({act:'gd-help',label:T.k==='siege'?'Ride against the besiegers':T.k==='fight'?'Ride to the battle':'Ride at them, the guards with you',why:T.why,primary:true});
     if(c&&!hostile)R.push({act:'gd-pay',label:'Pay '+c.fine+' gold',why:P.gold<c.fine?'Not enough gold':''});
-    if(!f.yours&&this.foes(t))R.push({act:'gd-attack',label:this.attackSay(t,L.length)});
+    if(!f.yours&&this.foes(t))R.push({act:'gd-attack',label:this.attackSay(t,L.length),why:this.beyond(f)});
     const line=this.say(own?'mine':hostile?'hostile':c?'crime':T?T.k:'quiet',t,T),cr=c&&!hostile?' You owe '+c.fine+' gold.':'';
     new Conversation(new PieceSpeaker({role:'guard',t,key:'guard:'+t.name,name:f.name(),sub:this.post(f),fig:()=>f.sprite(),
       facts:'<p class="muted">'+(f.up()?'He calls down from '+(f.m.deck?'above':'the wall')+'. ':'')+L.length+' guard'+(L.length>1?'s':'')+' at his post'+(fc?', of the <span style="color:'+fc.col+'">'+fc.n+'</span>':'')+' (power '+rating(L)+' vs your '+partyPower()+').'+cr+'</p>',replies:R}))
@@ -87,11 +87,24 @@ class GuardTalk{
   static party(f){return this.men(f).map(m=>m.type)}
   static men(f){const t=f.t,m0=f.m,X=GUARD_TALK;if(f.up())return [m0];
     const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[]),GuardFigure.sentry(t)].filter(m=>m&&m!==m0&&GuestWatch.yours(m.src)===f.yours&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=(m0.off&&m.off?X.chase.see:X.near));// (those after you with him too)
-    ms.sort((a,b)=>Math.hypot(a.x-m0.x,a.y-m0.y)-Math.hypot(b.x-m0.x,b.y-m0.y));return [m0,...ms].slice(0,X.most)}
-  // (where each of them starts the fight on the map (worldbattle.js WorldBattleArea place): where he stands; a man up on a wall
-  //  comes down to you, down px before you at its foot)
-  static posts(f){const X=GUARD_TALK;if(!f.up())return this.men(f).map(m=>({x:m.x,y:m.y,type:m.type,key:m.key}));
+    ms.sort((a,b)=>Math.hypot(a.x-m0.x,a.y-m0.y)-Math.hypot(b.x-m0.x,b.y-m0.y));
+    // (at his lord's door: the bowmen up on the house over him shoot for him, their places on it kept: battle/highpost.js)
+    const H=HIGH_POST,bows=H.on&&TownWatch.household(m0)&&!m0.off?TownWatch.men(t).filter(m=>m.deck&&!m.hid&&ST[m.type].range&&GuestWatch.yours(m.src)===f.yours&&Math.hypot(m.x-m0.x,m.y-m0.y)<=H.watch.px).slice(0,H.watch.most):[];
+    return [m0,...ms].slice(0,X.most-bows.length).concat(bows)}
+  /* (where each of them starts the fight on the map (worldbattle.js WorldBattleArea place): where he stands; a man up high at his
+     place up there: up, px; face; room: how many foes can fight him there; foot: where one goes up to him, way: [[x, y, z, unseen]]
+     from it along the wall (none: by the stairs inside his house): battle/highpost.js. HIGH_POST off: he comes down to you, down px
+     before you at its foot) */
+  static posts(f){const X=GUARD_TALK;if(!f.up()||HIGH_POST.on)return this.men(f).map(m=>m.z>0?this.perch(f.t,m):{x:m.x,y:m.y,type:m.type,key:m.key});
     const m=f.m,d=Math.hypot(m.x-P.x,m.y-P.y)||1,k=Math.min(X.down,d)/d;return [{x:P.x+(m.x-P.x)*k,y:P.y+(m.y-P.y)*k,type:m.type,key:m.key}]}
+  static perch(t,m){const R=HIGH_POST.room,d3=footView()===3,q={x:m.x,y:m.y+(d3&&!m.deck?m.dz||0:0),up:m.z,face:m.deck?m.face:m.dir,type:m.type,key:m.key,room:m.deck?.wide?R.wide:R.one,foot:null,way:null};
+    if(m.deck){const l=WatchPosts.lord(t),e=l&&LotDoors.at(t,l);if(e)q.foot={x:e.x,y:e.y};return q}
+    const W=WallWays.of(m.w),py=n=>n.y+(d3?n.dz||0:0);if(!W)return q;const n=W.lanes.filter(n=>n.g===m.g).reduce((a,b)=>!a||Math.hypot(b.x-m.x,b.y-m.y)<Math.hypot(a.x-m.x,a.y-m.y)?b:a,null);if(!n)return q;
+    // (the way up nearest you, by a foot on your side of the ring, or, its gate open to you, any)
+    const R0=W.reach([[n,0]]),r=TownWall.of(t),side=o=>!!r&&TownWall.inside(r,Math.floor(o.x/TILE),Math.floor(o.y/TILE)),mine=side(P),open=!Gates.stops(t),f=W.feet.filter(f=>R0.D.has(f)&&(open||side(f)===mine)).sort((a,b)=>WallWalk.cost(R0,a)-WallWalk.cost(R0,b))[0];
+    if(f){q.foot={x:f.x,y:f.y};const w=WallWays.path(R0,f).reverse();q.way=w.map((n,i)=>[n.x,py(n),n.z,!!n.hid||i>0&&!!w[i-1].to.find(e=>e[0]===n)?.[2]])}return q}
+  // (why you can't turn on him: up high, no way up to him and none of yours to shoot at him; '' you can)
+  static beyond(f){if(!f.up()||!HIGH_POST.on||this.perch(f.t,f.m).foot||heroRange()>0||Object.keys(P.troops).some(k=>P.troops[k]>0&&ST[k]?.range))return '';return 'No way up to him from here, and no bow of yours to reach him'}
   // (the guards who come out beside you against a threat: a sortie of its garrison (fights.js garrisonForce), its fallen its own)
   // (they come out of a door (worldbattle.js DoorOut.gate), never made among its houses, where a man may stand walled in by them and
   //  never reach the fight (the owner, 2026-12-21: "The defenders seem to stuck and not attack enemy"): its gate nearest the fight,
@@ -109,7 +122,7 @@ class GuardTalk{
       return approach(T.o)}
     if(a==='gd-attack')return this.attack(f)}
   // (turned on: hostile, and fought where they stand)
-  static attack(f){if(!f.yours&&this.foes(f.t))return this.fight(f,true)}
+  static attack(f){if(!f.yours&&this.foes(f.t)&&!this.beyond(f))return this.fight(f,true)}
   // (whether t's guards come at you now: you its foe (foeAt), out on the map and free to be met, no siege nor raid of yours on)
   static roused(t){return GUARD_TALK.on&&GUARD_TALK.chase.on&&G.mode==='world'&&!G.modal&&!G.dead&&!B&&!P.stay&&!(G.encCool>0)&&t.owner!=='player'&&foeAt(t)&&!besieged(t)&&!mySiege(t)&&!myRaid(t)&&!t.ruined()}
   /* (you the foe of watch w's holding (WallWatch or TownWatch), out near it (roused): who of its men on the ground comes at you now,
@@ -142,7 +155,7 @@ class GuardTalk{
     const fate=e.fates?new Map(e.fates.map(f=>[f.key,f])):null,dead=m=>{if(fate)return !!fate.get(m.key)?.slain;const i=S.indexOf(m.type);if(i>=0)S.splice(i,1);return i>=0};
     let last=G.day+X.empty-1;for(const k in t.gp||{})if(k[0]!=='~'&&t.gp[k]>G.day)last=Math.max(last,t.gp[k]);
     for(const m of e.ref.men){if(dead(m)){N.n++;if(m.est){estateOf(t,m.est).guardsFell(1);V.set('~'+m.key,t.gd[m.est][t.gd[m.est].length-1]-G.day)}else if(m.lord!=null){W.lords.find(l=>l.id===m.lord)?.remove(m.type);V.set('~'+m.key,X.empty)}else if(m.hall)V.set('~'+m.key,X.empty);else{N.gar++;V.set(m.key,++last-G.day)}}
-      else if(won)V.extend('~'+m.key,X.fled);else if(fate?.get(m.key))back[m.key]=fate.get(m.key)}
+      else if(won)V.extend('~'+m.key,X.fled);else if(fate?.get(m.key)&&!e.ref.postsAt?.some(q=>q.key===m.key&&q.up))back[m.key]=fate.get(m.key)}
     this.away.set(t,back);t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
   static away=new WeakMap();
   // (man m of t's watch made afresh after a fight he came out of: from where he stood at its end, on his way back to his post)

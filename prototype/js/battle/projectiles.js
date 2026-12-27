@@ -23,7 +23,7 @@ function worldMissileHit(a,from,arc=false,units=null,scale=WORLD_BATTLE.sprite){
   for(const e of pool){if(e.hp<=0||!battleEnemy(e,a)||a.past&&a.past.includes(e))continue;let lo=0,hi=1;
     const cut=(v,d,min,max)=>{if(Math.abs(d)<1e-9)return v>=min&&v<=max;let t0=(min-v)/d,t1=(max-v)/d;if(t0>t1)[t0,t1]=[t1,t0];lo=Math.max(lo,t0);hi=Math.min(hi,t1);return lo<=hi};
     const rx=(e.s.big?14:e.s.mounted?10:6)*k,ry=(e.s.big?arc?10:11:e.s.mounted?7:arc?5:7)*k,cy=e.y-(arc?0:(e.s.big||e.s.mounted?10:6)*k);
-    if(!cut(from.x,dx,e.x-rx,e.x+rx)||!cut(from.y,dy,cy-ry,cy+ry)||arc&&!cut(from.z,a.z-from.z,0,9*k)||lo>=at)continue;best=e;at=lo;
+    if(!cut(from.x,dx,e.x-rx,e.x+rx)||!cut(from.y,dy,cy-ry,cy+ry)||arc&&!cut(from.z,a.z-from.z,0,9*k+(e.high?e.z*k:0))||lo>=at)continue;best=e;at=lo;
   }
   if(best){a.x=from.x+dx*at;a.y=from.y+dy*at;if(arc)a.z=from.z+(a.z-from.z)*at}return best;
 }
@@ -72,7 +72,7 @@ class Missile{
     const a=this.a,mu=matchup(a.src||{},e.s);let dm=a.dmg*mu;
     if(Actor.of(e).guards(a.a+Math.PI,dm))dm=this.blocked(dm);
     if(a.web){e.slow=2;B.floats.push({x:e.x,y:e.y-fxUp(20),t:'Webbed',life:.6,c:'#e4e0cf'})}this.trains();
-    {const O={x:a.x-a.vx,y:a.y-a.vy,arrow:!a.magic},was=e.hp;e.shotAt=B.t;Actor.of(e).wound(dm*formTaken(e,O)*flankMul(e,O)*(B.works?B.works.cover(e,a.by):1),mu,dtOf(a.src),a.by,true);vfxHit(O,e,dm,{arrow:!a.magic,magic:a.magic,col:a.col||(a.src&&a.src.bolt)});if(a.src&&a.src.fireArrow)fireSparks(e.x,e.y-7);if(sfxOn())blowSound(O,e,true,a.magic);if(!a.magic&&!a.pierce)stickArrow(e,a);earnXp(a.by,e,was)}
+    {const O={x:a.x-a.vx,y:a.y-a.vy,arrow:!a.magic},was=e.hp;e.shotAt=B.t;Actor.of(e).wound(dm*formTaken(e,O)*flankMul(e,O)*(B.works?B.works.cover(e,a.by):1)*(B.high?B.high.cover(e,a.by):1),mu,dtOf(a.src),a.by,true);vfxHit(O,e,dm,{arrow:!a.magic,magic:a.magic,col:a.col||(a.src&&a.src.bolt)});if(a.src&&a.src.fireArrow)fireSparks(e.x,e.y-7);if(sfxOn())blowSound(O,e,true,a.magic);if(!a.magic&&!a.pierce)stickArrow(e,a);earnXp(a.by,e,was)}
     // (a weapon art's shot (weaponarts.js artShot): a Piercing Shot flies on through pierce of them; a Heavy Bolt throws back and staggers)
     if(a.art){if(a.kb)knock(e,a.x-a.vx,a.y-a.vy,a.kb);if(a.stun)stun(e,a.stun);battleEvent('art',{u:a.by,id:a.art,e,x:a.x,y:a.y,a:a.a})}
     if(a.pierce>1){a.pierce--;(a.past||(a.past=[])).push(e)}else a.life=0;

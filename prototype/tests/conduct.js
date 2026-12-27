@@ -91,7 +91,7 @@ try{
 
  // ---- ruins: the treasure once; then occupants after the cooldown
  const ruins=()=>W.sites.filter(s=>s.type==='ruins'),R0=ruins()[0];
- const fresh=r=>{r.cleared=false;r.looted=false;delete r.occ;delete r.guard;delete r.stirs;delete r.woke;delete r.free;r.cyc=0;r.back=0;r.seen=true;W.monsters=W.monsters.filter(m=>m.ruin!==r.name)};
+ const fresh=r=>{r.cleared=false;r.looted=false;delete r.occ;delete r.guard;delete r.stirs;delete r.woke;delete r.free;delete r.vis;r.cyc=0;r.back=0;r.seen=true;W.monsters=W.monsters.filter(m=>m.ruin!==r.name)};
  const enter=r=>{world();G.lastSite=null;return t.enterSite(r)};
  const strong=()=>{P.troops={hum_knight:40,hum_long:30};P.hp=null;t.vitals();P.prisoners={}};
  {const r=R0;fresh(r);scout(0);enter(r);ok(G.site===r&&acts()==='site-search:q,site-lore:w','unsearched ruins: Search (Q) and Read the walls (W)');
@@ -121,11 +121,11 @@ try{
  {const r=occupy('travellers');ok(G.mode==='site'&&q('#panel.railed')&&/^Wagons,(Sellswords,)?Campfire$/.test(qa('.rail-i .ri-n').map(b=>b.textContent).join())&&text().includes(t.RUIN_OCC.travellers.line)&&r.occ.s instanceof t.TravellersCamp&&r.occ.s.until===r.back,'travellers: the travellers\' rail, Wagons and Campfire');
    t.act('site-tab','trade');const g=Object.keys(r.occ.s.stock)[0],n0=t.goodN(g);P.inv=P.inv.map(()=>null);t.act('site-buy',g);ok(t.goodN(g)>0&&G.siteTab==='trade','and their wagons trade')}
  {const r=occupy('hermit');ok(page(r,'hermit')&&acts()==='site-hermit=rumour:q,site-hermit=lore:w','a hermit: Ask (rumours) or Listen (lore)');
-   const g0=P.gold,x0=P.xp;t.act('site-hermit','lore');ok(P.gold===g0-t.RUIN.hermit.lore&&qa('.rwbody .rkact').every(b=>b.disabled)&&/old kings/.test(text()),'lore for '+t.RUIN.hermit.lore+' gold, then he has said his piece: once a visit');
-   enter(r);ok(qa('.rwbody .rkact').every(b=>!b.disabled),'(another visit, another word)');const un=W.sites.filter(s=>!s.seen&&s.scoutable).length;t.act('site-hermit','rumour');ok(W.sites.filter(s=>!s.seen&&s.scoutable).length===un-1||!un,'rumours put a place on your map')}
+   const g0=P.gold,x0=P.xp;t.act('site-hermit','lore');ok(P.gold===g0-t.RUIN.hermit.lore&&qa('.rwbody .rkact').every(b=>b.disabled)&&/old kings/.test(text()),'lore for '+t.RUIN.hermit.lore+' gold, then he has said his piece: once a day');
+   enter(r);ok(qa('.rwbody .rkact').every(b=>b.disabled),'(back the same day: he has still said it)');r.vis=null;enter(r);ok(qa('.rwbody .rkact').every(b=>!b.disabled),'(another day, another word)');const un=W.sites.filter(s=>!s.seen&&s.scoutable).length;t.act('site-hermit','rumour');ok(W.sites.filter(s=>!s.seen&&s.scoutable).length===un-1||!un,'rumours put a place on your map')}
  {const r=occupy('hunters'),other=ruins().find(x=>x!==r);other.seen=false;ok(page(r,'hunters')&&acts()==='site-hunt=talk:q,site-hunt=find:w,site-hunt=map:e','treasure hunters: Talk, Trade (their find), Buy (their map)');
    const g0=P.gold,un=ruins().filter(x=>!x.seen).length;t.act('site-hunt','map');ok(P.gold===g0-t.RUIN.map&&ruins().filter(x=>!x.seen).length===un-1&&q('.rkact[data-act="site-hunt"][data-arg="map"]').disabled,'their map shows ruins you had not found ('+t.RUIN.map+' gold, once)');
-   P.inv=P.inv.map(()=>null);const id=r.occ.find;t.act('site-hunt','find');ok(t.invCount('gear',id)===1&&r.occ.sold,'their find, bought ('+t.ITEMS[id].n+')');t.act('site-hunt','talk');ok(q('.rkact[data-act="site-hunt"][data-arg="talk"]').disabled,'talk once a visit')}
+   P.inv=P.inv.map(()=>null);const id=r.occ.find;t.act('site-hunt','find');ok(t.invCount('gear',id)===1&&r.occ.sold,'their find, bought ('+t.ITEMS[id].n+')');t.act('site-hunt','talk');ok(q('.rkact[data-act="site-hunt"][data-arg="talk"]').disabled,'talk once a day')}
  {const r=occupy('bandits');ok(page(r,'bandits')&&acts()==='site-scout:q,site-ask:w,site-tab=parley:e'&&r.occ.s instanceof t.Hideout,'bandits: the bandit camp\'s page, Scout, Attack, Parley');
    t.act('site-tab','parley');ok(q('.rwin h2').textContent==='Parley'&&q('.rkact[data-act="site-pay"]'),'and its parley');t.act('site-tab','home');
    strong();t.act('site-attack');ok(G.enc&&G.enc.kind==='camp'&&G.enc.ref===r.occ.s,'Attack: their fight');t.act('auto');ok(/Victory/.test(panel())&&!/chest holds/.test(panel()),'beaten: their loot, not the ruin\'s treasure');done();

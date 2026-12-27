@@ -60,10 +60,22 @@ const CAMP_GUARD={on:true,from:24,per:16,most:8,out:[18,32,46],pair:9,ways:24,pa
    counts as over it (he looks out over the door); pace: px of its outer edge he walks up and down, a shorter one he stands at; tall: how
    much a px of height counts beside one across, spreading them; not: what no man stands on (a tree's crown) */
 const LORD_DECKS={on:true,from:12,room:1.5,wide:3,mid:5,pace:7,tall:1,not:['canopy','blossom']};
+/* HIGH_POST: a guard up on a tower, a wall's walk or his lord's house attacked: he keeps his place (battle/highpost.js; the owner,
+   2026-12-27: "how the battle play out if the tower can stand only 1 unit? How can ground unit kill him?"). on; cover: what his
+   parapet leaves of a shot from below; range: how much further he shoots from up there; stones: with no bow, one let fall on a foe
+   within r map px of him or of the foot of his way, every s, the first after first s, hurt; room: how many foes fight him at once,
+   on a roomy place (wide) or any other (one); at: map px from the foot of the way one goes up; near: a foe on the ground this
+   near, and he turns on him; pace: map px a s along a wall's stair and walk; stairs: px of height a s up a house's, inside: s at
+   least and at most; gap: map px between the two who fight up there; give: s with no headway to its foot, and he gives it up;
+   look: s between looks; idle: s with no one able to reach him, and he slips away; last: field px your hero is held back by, a
+   rider half of it; yield: hurt to hp of his health with a foe beside him, the odds he throws down his weapon; rest: s up there
+   after he falls; watch: px round a lord's door guard attacked his bowmen up on the house join him from, most of them */
+const HIGH_POST={on:true,cover:.5,range:1.3,stones:{r:20,every:[3,5],first:[1.5,3],hurt:[7,12]},room:{wide:2,one:1},at:4,near:14,pace:16,stairs:16,inside:[1.5,5],
+  gap:4.5,give:6,look:.4,idle:8,last:400,yield:{hp:.35,odds:.5},rest:.8,watch:{px:70,most:2}};
 /* GUARD_TALK: a guard met where he stands (world/guardtalk.js GuardTalk; the owner, 2026-12-21: "Make sure that guard or garrison can
    be interact to attack or help defense somethings"). on; call: px from a man up on a wall or a tower he answers you at, from its
-   foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; down: px before you a man
-   up on a wall comes down to, attacked (the fight on the map: GuardTalk.posts); threat: tiles from the
+   foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; down: px beside his lord's
+   house you call up to a man on it from (HIGH_POST off: before you a man up high comes down to, attacked); threat: tiles from the
    holding a battle (fight) or a band or a beast (foe) is its threat; rep: what attacking them costs you there (conduct.js wrong,
    with its fine: PATROL); slain: what each of them you slew costs you more; again: turned on when already your foe, honour with
    its realm and its days of hostility anew; empty: days the post of a man you slew stands empty, each one more slain a day longer

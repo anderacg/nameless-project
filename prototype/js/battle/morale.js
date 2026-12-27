@@ -169,7 +169,7 @@ const steadiness=u=>clamp(UNIT_MOR.ref/unitMoraleOf(u.s),UNIT_MOR.min,UNIT_MOR.m
 function shake(u,n){if(B.noMorale)return;const r=resolveOf(u);if(r)r.shock(n*steadiness(u)/r.initialCount)}
 // Health, damage, attack rate and tier make support quality-aware; withdrawing or routing troops offer no reassurance.
 function moraleStrength(u){return fighting(u)&&!withdrawing(u)?Math.sqrt(Math.max(1,u.max)*Math.max(.5,u.s.dmg||0)/Math.max(.2,u.s.cd||1))*clamp(u.hp/Math.max(1,u.max),0,1)*(1+.15*((u.s.tier||1)-1))*(u.s.big?1.5:1):0}
-const steady=u=>!!(u.hero||u.comp||u.leader||u.s.beast||u.s.big||u.s.undead||ST[u.type]&&(ST[u.type].beast||ST[u.type].undead));// (the undead never break: data/undead.js)
+const steady=u=>!!(u.hero||u.comp||u.leader||u.s.beast||u.s.big||u.s.undead||u.post?.up||ST[u.type]&&(ST[u.type].beast||ST[u.type].undead));// (the undead never break: data/undead.js; nor one up at a post with nowhere to run: he yields, battle/highpost.js)
 // is it still in the fight (not dead, not running)
 const fighting=u=>u.hp>0&&!u.rout;
 function moraleInit(units,opts){
@@ -323,7 +323,8 @@ function leaveField(u){u.hpLeft=u.hp;u.hp=0;u.left=true;if(yourOwn(u)&&(withdraw
    them down on the way: that is the rearguard's cost. Once all of yours have withdrawn (or fallen), the battle is over: your
    retreat, and the summary shows what it cost. Running costs stamina; fatigue slows it and exhaustion forces a walk. */
 const WITHDRAW={band:14,disengage:.8,backstep:.35,contact:6};// combat seconds to break melee contact; backstep is a share of current speed
-const withdrawing=u=>{const g=u.grp&&B.groups[u.grp];return !!g&&g.order==='withdraw'};
+// (one up at a post has no way back but down through the foe: he stays, battle/highpost.js)
+const withdrawing=u=>{if(u.perch)return false;const g=u.grp&&B.groups[u.grp];return !!g&&g.order==='withdraw'};
 // the withdrawal edge: your side of the field (x), its strip (w); y is the middle of where your band formed up (for the lines);
 // EXITS.on, every open stretch of the field's edges (B.exits)
 function exitInit(units){const m=units.filter(u=>u.team===0&&!u.lord);B.exit={x:MORALE.edge,w:WITHDRAW.band,y:m.length?m.reduce((a,u)=>a+u.y,0)/m.length:BH/2};if(EXITS.on)B.exits=exitSpans()}

@@ -32,15 +32,15 @@ Kit.suite(({ok})=>{
  {const w=window.standingAt,gid=t.gearId(Object.keys(t.BASES)[0],0),K=t.ITEM_KINDS,at=v=>{window.standingAt=()=>v;return [K.gear.cost({id:gid}),K.gear.price({id:gid}),K.mat.price({id:'pelt'})]};
   try{const lo=at(-50),hi=at(100);ok(hi[0]<lo[0]&&hi[1]>lo[1]&&hi[2]>lo[2],'things by your standing: a piece of gear '+hi[0]+' / '+lo[0]+'g to buy, '+hi[1]+' / '+lo[1]+'g to sell; a pelt '+hi[2]+' / '+lo[2]+'g (high, low)');
    const town=G.town;G.town=null;const out=at(100);G.town=town;window.standingAt=()=>-50;const out2=[K.gear.cost({id:gid})];G.town=null;const out3=K.gear.cost({id:gid});G.town=town;ok(out[0]===out3,'out of a holding, no standing in it: as ever')}finally{window.standingAt=w}}
- // ---- your terms: your standing, and a haggle once a visit
+ // ---- your terms: your standing, and a haggle once a day
  {t.TradeDeal.clear();const g2=Object.keys(t.GOODS).filter(k=>(ash.stock[k]||0)>=10&&t.ITEM_KINDS.good.catId({id:k})).sort((a,b)=>t.nextBuy(ash,b)-t.nextBuy(ash,a))[0],w=window.standingAt,at=v=>{window.standingAt=()=>v;return [t.goodsQuote(ash,g2,10,true),t.goodsQuote(ash,g2,10,false)]};
   try{const lo=at(-50),mid=at(0),hi=at(100);ok(hi[0]<mid[0]&&mid[0]<lo[0]&&hi[1]>mid[1]&&mid[1]>lo[1],'your standing in the price: ten bought for '+hi[0]+' / '+mid[0]+' / '+lo[0]+'g, sold for '+hi[1]+' / '+mid[1]+' / '+lo[1]+'g (high, none, low)');
    window.standingAt=()=>100;t.renderTown();ok(/Your standing here \(\+100\)/.test(q('.tr-terms').textContent)&&/buy −6%, sell \+6%/.test(q('.tr-terms').textContent),'the bargain says so: '+q('.tr-terms').textContent)}finally{window.standingAt=w}
   t.renderTown();ok(q('[data-act="deal-haggle"]').disabled,'a haggle only over a bargain worth '+t.TRADE_TERMS.min+' gold or more');
   t.act('qty','30');t.act('deal','b:'+g);t.act('qty','1');const p0=t.goodsQuote(ash,g,10,true);Kit.stubStream('road',0,()=>t.act('deal-haggle'));
-  ok(G.town.haggle==='won'&&t.goodsQuote(ash,g,10,true)<p0&&/Haggled/.test(q('.tr-terms').textContent)&&!q('[data-act="deal-haggle"]'),'haggled (a check won): every good better (ten for '+p0+' → '+t.goodsQuote(ash,g,10,true)+'g), no second try');
-  G.town.haggle=null;Kit.stubStream('road',.9999,()=>t.act('deal-haggle'));ok(G.town.haggle==='lost'&&t.goodsQuote(ash,g,10,true)>p0,'lost: they sour, worse for the rest of the visit (ten for '+t.goodsQuote(ash,g,10,true)+'g)');
-  t.act('leave');t.enterTown(ash);t.act('tab','trade');ok(!G.town.haggle,'a new visit, a new haggle')}
+  ok(ash.today().haggle==='won'&&t.goodsQuote(ash,g,10,true)<p0&&/Haggled/.test(q('.tr-terms').textContent)&&!q('[data-act="deal-haggle"]'),'haggled (a check won): every good better (ten for '+p0+' → '+t.goodsQuote(ash,g,10,true)+'g), no second try');
+  ash.today().haggle=null;const p1=(t.train('trade',t.TRADE_TERMS.xp),t.goodsQuote(ash,g,10,true));/* (your Trading as it will be: learned by the try) */Kit.stubStream('road',.9999,()=>t.act('deal-haggle'));ok(ash.today().haggle==='lost'&&t.goodsQuote(ash,g,10,true)>p1,'lost: they sour, worse for the day (ten for '+t.goodsQuote(ash,g,10,true)+'g)');
+  t.act('leave');t.enterTown(ash);t.act('tab','trade');ok(ash.today().haggle==='lost','back in the same day: the same haggle');G.day++;ok(!ash.today().haggle,'a new day, a new haggle');G.day--}
  // ---- clear
  {t.act('deal','s:grain');t.act('deal-clear');ok(D().empty,'Clear: empty')}
  t.toWorld();Kit.clear();

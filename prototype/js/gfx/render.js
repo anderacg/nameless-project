@@ -907,11 +907,11 @@ const drawFieldEnt=o=>o.kind?drawObstacle(o):o.dk?drawProp(o):o.isHorse?o.draw()
 function fightEnts(T){const w=B.world,E=battleEnts(),up=(x,y,on)=>(fieldLift(x,y)+on)/w.scale;
   // (the fallen among them on the ground, under everyone standing (byLay): vfx.js corpseEnts)
   // (a man up on a holding's wall-walk stands in front of the wall's picture under him, and the fallen lie up on it: battle/ringworks.js footOf, liftAt)
-  const R=B.works&&B.works.footOf?B.works:null,dy=o=>R&&R.footOf(o)||w.world(o).y;
+  const R=B.works&&B.works.footOf?B.works:null,dy=o=>R&&R.footOf(o)||w.world(o).y+((o.high||o.corpse?.on)&&footView()!==3?64:0);// (one up on a tower or a house, or fallen there, in front of its picture: battle/highpost.js)
   const L=E.map(o=>({y:o.lifted?dy(o):w.world(o).y,wx:w.world(o).x,up:up(o.x,o.y,o.lifted?(o.z||0)*WORLD_BATTLE.sprite:0),own:!o.kind&&!o.dk&&o.team===0,id:o,f:()=>{ctx.setTransform(T);drawFieldEnt(o)}}));
   // (each lying where he fell, up by its ground's lift as he stood; his blood apart, by its far edge, so the living standing in it are
   //  drawn over it, the owner, 2026-11-18: "The blood is draw above characters")
-  for(const c of corpseEnts(camView())){const up_=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=R?R.liftAt(c.x,c.y):0,at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);if(f===2&&ctx.__tape?.units?.falls(c.corpse,c.q,World3D.now.footX,World3D.now.up,World3D.now.footZ))return;drawBody(ctx,c.corpse,c.q,c.k,f)},wx=w.world(c).x,u=up(c.x,c.y,on);
+  for(const c of corpseEnts(camView())){const up_=(c.corpse.pool*CORPSE_POOL.top+CORPSE_POOL.pad)*WORLD_BATTLE.sprite,on=c.corpse.on||(R?R.liftAt(c.x,c.y):0),at=f=>()=>{ctx.setTransform(T);ctx.translate(0,-fieldLift(c.x,c.y)-on);if(f===2&&ctx.__tape?.units?.falls(c.corpse,c.q,World3D.now.footX,World3D.now.up,World3D.now.footZ))return;drawBody(ctx,c.corpse,c.q,c.k,f)},wx=w.world(c).x,u=up(c.x,c.y,on);
     L.push({y:on?dy(c):w.world({x:c.x,y:c.y-up_}).y,wx,up:u,lay:0,low:!on,nf:true,f:at(1)},{y:on?dy(c):w.world(c).y,wx,up:u,lay:1,low:!on,nf:true,f:at(2)})}
   return L.sort(byLay)}
 // (a canvas the field's size, only the part in view: the same pixels as drawing it whole)

@@ -362,7 +362,7 @@ function updateWorld(dt){
 }
 function worldMoment(d,dt){
   if(G.dead){if(G.mode!=='dead')showDeath();return}// (your hero died on the road in that time: the game is over, ui.js)
-  G.encCool=Math.max(0,G.encCool-d/WORLD_SCALE.ai.grace);regenVitals(d/DAY);
+  G.encCool=Math.max(0,G.encCool-d/WORLD_SCALE.ai.grace);G.encRest=Math.max(0,(G.encRest||0)-d/WORLD_SCALE.ai.grace);regenVitals(d/DAY);
   // then every system's step in its order (core/systems.js; Systems.names('frame') lists them: a stay first, a holding you reach
   // last); one that opens something ends the frame
   Systems.frame(d,dt);

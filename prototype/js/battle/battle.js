@@ -71,10 +71,10 @@ function jostle(dt){const S=B.sides,own=!!S&&!S.memo;if(own)S.memo=new Map();try
 function jostlePass(dt){
   const U=B.units,S=spatialOpen(SPATIAL.jostle),big=[],list=[];for(let i=0;i<U.length;i++)if(U[i].hp>0&&U[i].s.big)big.push(i);
   let a=null,x0=0,y0=0;const gather=()=>{x0=a.x;y0=a.y;const r=roomMax(a)+JOSTLE.pad+1;list.length=0;for(const i of big)list.push(i);S.box(x0-r,y0-r,x0+r,y0+r,null,false,list)};
-  try{for(let i=0;i<U.length;i++){a=U[i];if(a.hp<=0||a.aloft)continue;let last=i;gather();// (one on the wing jostles no one: world/flight.js)
+  try{for(let i=0;i<U.length;i++){a=U[i];if(a.hp<=0||a.aloft||a.high)continue;let last=i;gather();// (one on the wing jostles no one: world/flight.js)
     for(let k=0;k<list.length;k++){const j=list[k];if(j<=last)continue;
       if(Math.abs(a.x-x0)>JOSTLE.pad||Math.abs(a.y-y0)>JOSTLE.pad){gather();k=-1;continue}
-      last=j;const b=U[j];if(b.hp<=0||b.aloft||battleFriend(a,b)&&(a.rout||b.rout||withdrawing(a)||withdrawing(b)))continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const R=roomOf(a,b);if(d<R&&d>.01){if(PHYSICS.on){const q=(R-d)/d,f=physShare(a,b,dt,dx,dy);if(!a.hero){a.x-=dx*q*f;a.y-=dy*q*f;S.refile(i)}if(!b.hero){b.x+=dx*q*(1-f);b.y+=dy*q*(1-f);S.refile(j)}}else{const p=(R-d)*.5/d;if(!a.hero){a.x-=dx*p;a.y-=dy*p;S.refile(i)}if(!b.hero){b.x+=dx*p;b.y+=dy*p;S.refile(j)}}}}}}
+      last=j;const b=U[j];if(b.hp<=0||b.aloft||b.high||battleFriend(a,b)&&(a.rout||b.rout||withdrawing(a)||withdrawing(b)))continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const R=roomOf(a,b);if(d<R&&d>.01){if(PHYSICS.on){const q=(R-d)/d,f=physShare(a,b,dt,dx,dy);if(!a.hero){a.x-=dx*q*f;a.y-=dy*q*f;S.refile(i)}if(!b.hero){b.x+=dx*q*(1-f);b.y+=dy*q*(1-f);S.refile(j)}}else{const p=(R-d)*.5/d;if(!a.hero){a.x-=dx*p;a.y-=dy*p;S.refile(i)}if(!b.hero){b.x+=dx*p;b.y+=dy*p;S.refile(j)}}}}}}
   finally{spatialClose()}
 }
 // off the rocks and trees (obstaclePush; the big ones shoulder through), inside the field, and no step into rock or impassable
@@ -143,7 +143,8 @@ function stepBattle(rt,world){
     //  the map"), but marching with them in his group's formation, his place in it, on their clock ("for the marching in army he need to be at
     //  the position": actors.js u.ranks, last step's)
     // (his steps, though, at his own stat's pace (HERO_SPEED.clock off: HERO_STRIDE; the owner, 2026-11-30: "Make hero speed in battle less"))
-    const hp=B.hero&&B.hero.ranks?dt:rt*SPEED.hero;HERO_STRIDE=HERO_SPEED.clock?1:dt/hp;if(MANUAL_HERO)updateHero(hp);else if(B.hero)CharacterMind.of(B.hero).auto(hp);
+    const hp=B.hero&&B.hero.ranks?dt:rt*SPEED.hero;HERO_STRIDE=HERO_SPEED.clock?1:dt/hp;if(MANUAL_HERO)updateHero(hp);else if(B.hero&&!(B.high&&B.hero.hp>0&&B.high.turn(B.hero,hp)))CharacterMind.of(B.hero).auto(hp);// (up at a post on a tower, or after one there: battle/highpost.js)
+   
     for(const id in B.groups)B.groups[id].step(dt);command(dt);companyRules.battle(dt);SiteLife.battle(dt);CharacterMind.command(dt);// (every group minds itself, then the captains give their orders: battlecontrol.js, commander.js)// (your hero fights on their own, as every character does: charmind.js; the enemy's captain: commander.js)
     for(const u of B.units){if(u.hp<=0)continue;if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;if(Math.abs(u.kx)+Math.abs(u.ky)>60&&Math.random()<.4)vfx({k:'dust',x:u.x,y:u.y-1,vx:-u.kx*.1,vy:-u.ky*.05,r:2,grow:8,life:.4,col:'196,180,140'});const k=Math.pow(.004,dt);u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2)u.kx=u.ky=0}if(u.buffT>0)u.buffT-=dt;if(u.wardT>0)u.wardT-=dt;if(u.stunT>0&&(u.stunT-=dt)<=0)u.stunN=0}
     if(B.banners)Banners.step(dt);// (War Banners: their time, the friends by them warded, battle/abilities.js)

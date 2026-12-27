@@ -40,7 +40,7 @@ Kit.suite(({ok,info})=>{
  {const tp=t.TOWNS.find(z=>z.T.temple&&!z.gone&&(!z.owner||!t.hostileTo(z.owner)));if(!tp)info('no holding with a temple');else{G.mode='world';G.modal=false;G.lastTown=null;t.enterTown(tp);
   ok(t.townPlaces(tp).includes('temple')&&!t.townPlaces(t.TOWNS.find(z=>!z.T.temple)).includes('temple'),'a holding with a temple has its Temple, one without none ('+tp.name+')');
   t.act('tab','temple');ok(q('.keeper [data-act="talk-keeper"][data-arg="temple"]')&&q('[data-act="tp-pray"]'),'its priest over its page, and Pray');
-  tp.blessDay=null;P.morale=50;t.act('tp-pray');const m1=P.morale;t.act('tp-pray');
+  tp.tdy=null;P.morale=50;t.act('tp-pray');const m1=P.morale;t.act('tp-pray');
   ok(m1===50+t.BLESSING.morale&&P.morale===m1&&/once a day/.test(pn().textContent),'Pray: morale +'+t.BLESSING.morale+', once a day');
   t.act('talk-keeper','temple');t.act('talk-ask','folk');const L=[...pn().querySelectorAll('.talk-line')].map(x=>x.textContent);ok(/parish/.test(L[L.length-1]),'the priest on the parish: "'+L[L.length-1]+'"');
   t.act('talk-keeper-wares','temple');ok(G.mode==='town'&&G.town.tab==='temple','their wares: back to the temple');t.act('leave')}}
