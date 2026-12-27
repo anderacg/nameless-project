@@ -358,15 +358,18 @@ const OutpostTower={
   // (its archers' group on the field)
   group(b){return Object.values(b.groups||{}).find(g=>g.id.endsWith('_tower'))||null},
   // (and once placed, posted on its top: a man a cell from its middle out, the ladder's cells last, facing your army)
-  post(b,area){const g=this.group(b),e=G.enc,s=this.of(e),w=b.terrain?.towers?.find(x=>x.s===s);if(!g||!w)return;const m=grpUnits(g.id),cs=b.terrain.cs,you=area.field(area.starts[e.post?1:0]);
+  post(b,area){const g=this.group(b),e=G.enc,s=this.of(e),w=b.terrain?.towers?.find(x=>x.s===s);if(!g||!w)return;const m=grpUnits(g.id),cs=b.terrain.cs;Dismount.outside(m);const you=area.field(area.starts[e.post?1:0]);
     const cells=[];for(let r=w.r0;r<=w.r1;r++)for(let c=w.c0;c<=w.c1;c++)cells.push({x:(c+.5)*cs,y:(r+.5)*cs});const ax=(w.c0+w.c1+1)/2*cs,ay=(w.r0+w.r1+1)/2*cs;
     cells.sort((a,b)=>Math.hypot(a.x-ax,a.y-ay)-Math.hypot(b.x-ax,b.y-ay));w.cells=cells;g.post=true;g.order='hold';g.ax=ax;g.ay=ay;g.face=g.currentFacing=Math.atan2(you.y-ay,you.x-ax);g.tgt=null;g.queue=[];
     m.forEach((u,i)=>{const q=cells[i%cells.length];u.x=q.x;u.y=q.y;u.sx=q.x-ax;u.sy=q.y-ay;u.dir=g.face;u.face=Math.cos(g.face)>=0?1:-1})},
   // (the foot of its ladder's middle, field px: where a climber comes up)
   foot(w,cs){const q=w.ladder,m=(w.l0+w.l1)/2*cs;return q===0?{x:(w.c1+1)*cs,y:m}:q===2?{x:w.c0*cs,y:m}:q===1?{x:m,y:(w.r1+1)*cs}:{x:m,y:w.r0*cs}},
+  // (no one rides up a ladder: a rider come onto a tower's top climbs it on foot, his horse left a cell out from the ladder's foot)
+  walkUp(b){const T=b.terrain;if(!T?.towers?.length)return;const cs=T.cs;for(const u of b.units){if(!u.lifted||!u.s.mounted||u.hp<=0||u.high)continue;const c=Math.floor(u.x/cs),r=Math.floor(u.y/cs),w=T.towers.find(w=>c>=w.c0&&c<=w.c1&&r>=w.r0&&r<=w.r1);
+      if(w){const [dx,dy]=WALL_DIRS[w.ladder],f=this.foot(w,cs);Dismount.foot(u,{x:f.x+dx*cs,y:f.y+dy*cs})}}},
   // (each frame of a world battle: a foe up on its top, its archers fall back to the cells farthest from the ladder, once; looked at
   // every OUTPOST.tower.look s)
-  step(b){const g=this.group(b),T=b.terrain,w=T&&T.towers&&T.towers.find(x=>x.cells);if(!g||!w||w.back||b.t<(w.seen||0))return;w.seen=b.t+OUTPOST.tower.look;
+  step(b){this.walkUp(b);const g=this.group(b),T=b.terrain,w=T&&T.towers&&T.towers.find(x=>x.cells);if(!g||!w||w.back||b.t<(w.seen||0))return;w.seen=b.t+OUTPOST.tower.look;
     const on=u=>{const c=Math.floor(u.x/T.cs),r=Math.floor(u.y/T.cs);return c>=w.c0&&c<=w.c1&&r>=w.r0&&r<=w.r1};
     if(!b.units.some(u=>u.hp>0&&u.team!==g.team&&!u.rout&&on(u)))return;w.back=true;const f=this.foot(w,T.cs),far=w.cells.slice().sort((a,b)=>Math.hypot(b.x-f.x,b.y-f.y)-Math.hypot(a.x-f.x,a.y-f.y));
     grpUnits(g.id).forEach((u,i)=>{const q=far[i%far.length];u.sx=q.x-g.ax;u.sy=q.y-g.ay})},

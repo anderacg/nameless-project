@@ -25,7 +25,7 @@ class Perch{
 class HighPost{
   // (fight b's, its men placed: each at a post up high on it)
   static begin(b,a){if(!HIGH_POST.on)return;const L=b.units.filter(u=>u.post&&u.post.up>0);if(!L.length)return;const H=b.high=new HighPost(b);
-    for(const u of L){const p=new Perch(a,u.post);p.man=u;u.perch=p;u.high=true;p.stone=sRand(HIGH_POST.stones.first);H.perches.push(p);if(Dismount.rider(u)&&u.s.mounted)Dismount.down(u,'none');u.dir=p.face;u.face=Math.cos(p.face)>=0?1:-1;const g=B.groups[u.grp];if(g&&g.units.every(v=>v.perch))g.placed=true}
+    for(const u of L){const p=new Perch(a,u.post);p.man=u;u.perch=p;u.high=true;p.stone=sRand(HIGH_POST.stones.first);H.perches.push(p);Dismount.off(u,'none');u.dir=p.face;u.face=Math.cos(p.face)>=0?1:-1;const g=B.groups[u.grp];if(g&&g.units.every(v=>v.perch))g.placed=true}
     H.keep()}
   constructor(b){this.b=b;this.perches=[];this.next=0}
   // (whom his place in the grid of men can be met from: two up at one place, or two on the ground; far: a blade can't reach from u to e, one up and one not)
@@ -82,7 +82,7 @@ class HighPost{
     if(!this.live(p)||u.rout||withdrawing(u))return quit(0);if(g&&g.player&&!aiHas(g)&&relocating(u,g))return quit(X.give);
     for(const e of this.b.units)if(e.hp>0&&!e.high&&!e.rout&&!e.left&&battleEnemy(e,u)&&Math.hypot(e.x-u.x,e.y-u.y)<X.near*k&&seenBy(u.team,e))return quit(0);
     if(isChar(u))CharacterMind.of(u).timers(dt);if(this.held(u,dt))return true;const d=Math.hypot(f.x-u.x,f.y-u.y);
-    if(d<=X.at*k){if(Dismount.rider(u)&&u.s.mounted)Dismount.down(u,'order');else if(u.hero)Dismount.hero(u);Object.assign(c,{st:'up',t:0});u.high=true;u.shot=null;return true}
+    if(d<=X.at*k){Dismount.off(u,'order');Object.assign(c,{st:'up',t:0});u.high=true;u.shot=null;return true}
     if(d<c.best-4){c.best=d;c.t=0}else if((c.t+=dt)>X.give)return quit(X.give*2);
     Actor.of(u).march(g,u.s,f.x,f.y,0,dt);return true}
   // (called off up there: his place fallen, running, falling back, or sent elsewhere by you)
