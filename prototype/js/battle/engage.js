@@ -327,7 +327,7 @@ const ON_WIN={
 };
 const encLost=(e,slain)=>{const L=ON_WIN[e.kind]&&ON_WIN[e.kind].lost;const own=e.felled||slain||[];delete e.felled;if(L)L(e,own)};// (slain: those of theirs who fell, none of a helper's: resolution.js ownFallen)
 function autoResolve(){
-  const e=G.enc;if(!e||e.ref?.campaignStage)return;
+  const e=G.enc;if(!e||e.ref?.campaignStage)return;e.auto=true;// (by the dice: what an assault leaves on the wall, world/scars.js storm)
   const inside=Interior.on(e)&&e.inside,pl=inside?Interior.list(inside):playerList(),al=e.allies||[],fl=e.foes||[],pp=(power(pl)+power(lordTroops(al)))*(.8+Math.random()*.4)*(1+.05*skill('tact')),ep=(power(e.list)*lvPow(e.lv)+power(lordTroops(fl)))*(e.kind==='lord'?lordTac([e.ref,...fl]):lordTac(fl))*(.8+Math.random()*.4),win=pp>ep;
   const loser=win?ep/pp:pp/ep,frac=win?clamp(.1+.6*loser*loser,.05,.8):1,lost=inside?Interior.losses(inside,frac):partyRoster(P).losses(frac);e.fell=win?1:clamp(.1+.6*loser*loser,.05,.5);e.felled=win?e.list.slice():e.list.slice(0,Math.round(e.list.length*e.fell));// (their share fallen: a siege's walls, resolution.js)
   const helpers=e.kind==='field'&&win?lordTroops(fl).slice():[];

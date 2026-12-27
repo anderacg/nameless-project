@@ -332,7 +332,7 @@ js/ui/march.js         the Army window's March formation tab: Field (drag your g
                        By road (ColumnEditor: your column's order, dragged or tapped along its preview), each Apply, Reset, Discard
 js/battle/sides.js    BattleSides: per-army relationships, reinforcement budgets, participation rewards and continued NPC fights
 js/world/trace.js     TRACES, Trace: the shapes a ring may have (cut, yard, round) and which a holding gets
-js/world/scars.js     Scars: what an assault left on a holding's wall, by the map's tiles, till it is mended (SETTLEMENT.scar)
+js/world/scars.js     Scars: what an assault left on a holding's wall, by the map's tiles, till it is mended (SETTLEMENT.scar); storm: the same after an assault fought by the dice
 js/world/defences.js  Defences: a holding's defences as pieces (stretches of wall, towers, gates), each with its type of DEFENCES
                       (its own, a holding's def, else its wall level's: a tower's by its place on the ring, a great road's gate's)
 js/world/castleplan.js CastlePlan: a fort's or a castle's plan on the map, set before anything is built: its curtain's box round its

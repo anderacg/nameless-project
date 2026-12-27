@@ -72,7 +72,7 @@ function showSiege(msg){
   const threat=r<.6?'<span class="good">Easy</span>':r<1?'<span class="gold">Even</span>':r<1.5?'<span class="bad">Risky</span>':'<span class="bad">Deadly</span>';
   const btn=(act,label,why,primary)=>'<button class="btn'+(primary?' primary':'')+'" type="button" data-act="'+act+'"'+(why?' disabled title="'+why+'"':'')+'>'+label+(why?', '+why:'')+'</button>';
   let body='<p class="muted">'+(f?'Held by the <span style="color:'+f.col+'">'+f.n+'</span>':'Held by no realm: its free folk')+'. '+(f?'Garrison ':'Militia ')+t.gar+(def.lords.length?', and '+def.lords.map(l=>lordName(l)).join(' and ')+' with '+def.lords.reduce((a,l)=>a+l.troops.length,0)+' soldiers':'')+'.'+
-    (wallOf(t)?' '+WALL_N[wallOf(t)]+' make every defender as strong as level '+lv+'.':' It has no walls.')+'</p><p>Defenders\' power <strong>'+ep+'</strong> vs yours <strong>'+pp+'</strong>, threat <strong>'+threat+'</strong></p>',btns='';
+    (wallOf(t)?' '+WALL_N[wallOf(t)]+' make every defender as strong as level '+lv+'.':' It has no walls.')+(Scars.line(t)?' <span class="gold">'+Scars.line(t)+'</span>':'')+'</p><p>Defenders\' power <strong>'+ep+'</strong> vs yours <strong>'+pp+'</strong>, threat <strong>'+threat+'</strong></p>',btns='';
   if(!t.owner&&!foeAt(t)){
     body+='<p>The free folk of '+t.name+' are no one’s subjects. Attacking them costs '+FREE_FOE.honor+' honor with every realm, and they will not forget it.</p>';
     btns=btn('sg-declare','Attack '+t.name,'');
@@ -142,6 +142,7 @@ function siegeDay(){
 function siegeWon(e){
   const t=e.ref;(e.lords||[]).forEach(l=>{if(!l.dead){defeatLord(l,true);log(lordName(l)+' is beaten inside the walls of '+t.name+'.','good','war')}});
   if(e.kind==='raid')return startRaid(t);
+  if(e.auto)Scars.storm(t,P,siegeEngines(t),true);
   t.gar=0;G.capture=t;return ' The gates of '+t.name+' are open. Decide its fate.';
 }
 // the militia is beaten: the plundering starts, and the village's people and lords know who is doing it
