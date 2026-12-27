@@ -155,7 +155,7 @@ class Market extends Place{
   }
   dealClear(){TradeDeal.clear()}
   dealOk(arg,t){const line=TradeDeal.of().confirm(t);if(line)toast(line,'gold')}
-  dealHaggle(arg,t){const line=TradeDeal.of().haggle(t);if(line)toast(line,G.town.haggle==='won'?'good':'bad')}
+  dealHaggle(arg,t){const line=TradeDeal.of().haggle(t);if(line)toast(line,t.today().haggle==='won'?'good':'bad')}
   // goods (g:n): bought, your standing up a little; sold, Trading learned and your standing up
   buy(arg,t){
     const [g,nStr]=arg.split(':');let n=+nStr;
@@ -539,18 +539,18 @@ definePlace('jobs',{n:'Notice board',short:'Notices',ico:'noticeboard',dot:t=>qu
 class Temple extends Place{
   constructor(id){super(id,{n:'Temple',ico:'candle',verbs:{'tp-pray':'pray'}})}
   at(t){return !!t.T.temple}
-  body(t){const done=t.blessDay===G.day;
+  body(t){const done=t.today().bless;
     return '<p class="muted">'+(done?'You have prayed here today.':'Rest a while in the cool of the temple: morale +'+BLESSING.morale+', once a day.')+'</p>'+
       '<div class="btns">'+dlgBtn('tp-pray',null,'Pray',done?'once a day':'')+Questbook.priest(t)+'</div>'}
-  pray(arg,t){if(t.blessDay===G.day)return;t.blessDay=G.day;P.morale=clamp(P.morale+BLESSING.morale,0,100);updateHUD(true);log('You rest in the cool of the temple of '+t.name+'. Morale +'+BLESSING.morale+'.')}
+  pray(arg,t){if(t.today().bless)return;t.today().bless=1;P.morale=clamp(P.morale+BLESSING.morale,0,100);updateHUD(true);log('You rest in the cool of the temple of '+t.name+'. Morale +'+BLESSING.morale+'.')}
 }
 definePlace('temple',Temple);
 
-/* the lists: one bout against the town champion (its Enter a Choice: greyed, and done, while you have the fee) */
+/* the lists: one bout a day against the town champion (today: a win paid 45 gold and renown as often as you walked in; its Enter a Choice: greyed, and done, while you have the fee) */
 class Lists extends Place{
   constructor(id){
     super(id,{n:'The lists',short:'Lists',ico:'tourney',verbs:{tourney:'enter'}});
-    this.entry=new Choice({label:'Enter 10g',need:t=>P.gold<10?'Not enough gold':'',run:t=>{P.gold-=10;updateHUD(true);startBattle({enemies:['chief'],tournament:true})}});
+    this.entry=new Choice({label:'Enter 10g',need:t=>t.today().lists?'You have fought your bout today':P.gold<10?'Not enough gold':'',run:t=>{t.today().lists=1;P.gold-=10;updateHUD(true);startBattle({enemies:['chief'],tournament:true})}});
   }
   at(t){
     return !!t.T.tourney;
@@ -717,6 +717,7 @@ function renderTown(){
 // k (world/holdspots.js): walked to one of its places on the map, that place alone (G.town.only); to its centre ('keep'), the rest of
 // them (G.town.except: but the Notices a quest to report here opens stay, though their board has a badge of its own); none, all of
 // them. Its entry logged once while you stay at it
-function enterTown(t,k){companyRules.cancel();const was=G.lastTown===t&&G.mode!=='town';G.lastTown=t;P.tx=null;G.town={ref:t,tab:P.quests.some(q=>canReportAt(q,t)&&(questReady(q)||Quest.as(q).talkAt?.(t)))?'jobs':null};
+function enterTown(t,k,outside){companyRules.cancel();const was=G.lastTown===t&&G.mode!=='town';G.lastTown=t;P.tx=null;G.town={ref:t,tab:P.quests.some(q=>canReportAt(q,t)&&(questReady(q)||Quest.as(q).talkAt?.(t)))?'jobs':null};
+  if(outside){G.town.outside=true;G.town.tab='trade'}// (its market outside a gate that will not have you: no one within is met: world/gates.js)
   if(k==='keep')G.town.except=HoldSpots.shops(t).filter(s=>s!==G.town.tab);else if(k){G.town.only=k;G.town.tab=k}
-  G.mode='town';companyRules.visit(t);if(!was){log('You enter '+t.name+'.');Retinue.logAt(t)}proclaimAt(t);questArrive(t);renderTown()}
+  G.mode='town';companyRules.visit(t);if(!was){log('You enter '+t.name+'.');Retinue.logAt(t)}if(!outside){proclaimAt(t);questArrive(t)}renderTown()}

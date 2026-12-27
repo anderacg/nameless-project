@@ -17,7 +17,7 @@ const nearWithin=(u,r)=>{if(!spatialOn())return nearest(u);const ix=SG.box(u.x-r
    whirls, a staff gathers. s.aim and s.reload on a kind set them outright. A draw held with no foe to loose at is let down */
 const SHOOT={arc:Math.PI/2,turn:3.2,hold:1.5,kinds:{bow:[.5,.5],xbow:[.25,.75],sling:[.45,.55],throw:[.4,.6],magic:[.55,.45]}};
 // (all round: a mage's bolt (their spells keep their own shapes: battle/abilities.js), a rider, a unit marked 'circle')
-const roundFire=u=>!!(u.s.magic||u.s.mounted||tagsOf(u.s).includes('circle'));
+const roundFire=u=>!!(u.s.magic||u.s.mounted||u.perch||tagsOf(u.s).includes('circle'));
 // Grouped firing uses the current group heading, not a soldier's slot-correction movement. Orders set the desired
 // heading; the group turns on simulation time. Ungrouped shooters retain movement/aim/body fallbacks.
 const bodyAim=u=>(u.face||(u.team?-1:1))>0?0:Math.PI;
@@ -125,7 +125,7 @@ class Actor extends Fighter{
     // every unit's moment (lords, chieftains and companions fight as your hero does: charmind.js CharacterMind.auto)
     // (the grid, spatial.js: only the one taking his turn moves, so he is held loose while he acts, then filed where he ends up)
     const S=spatialOpen();
-    try{for(let i=0;i<B.units.length;i++){const u=B.units[i];if(u.hp<=0||u.hero)continue;S.hold(i);u.cd-=dt;Actor.of(u).turn(dt);S.release(i)}}finally{spatialClose()}
+    try{for(let i=0;i<B.units.length;i++){const u=B.units[i];if(u.hp<=0||u.hero)continue;S.hold(i);u.cd-=dt;if(!(B.high&&B.high.turn(u,dt)))Actor.of(u).turn(dt);S.release(i)}}finally{spatialClose()}
   }
   // a troop's or a beast's turn: its step, then a monster's ability and a dragon's breath
   turn(dt){const u=this.u;if(u.resident&&!u.residentAwake){u.moving=false;return}if(u.wildlife)return (B.hunt||B.wild).turn(u,dt);if(BattleFlight.turn(u,dt,this))return;this.step(dt,null);this.ability(dt);if(u.s.breath){u.br=(u.br??2.5)-dt;if(u.br<=0){const t=nearest(u);if(t&&Math.hypot(t.x-u.x,t.y-u.y)<90){this.breathe(t);u.br=3.5}}}}

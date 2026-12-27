@@ -113,9 +113,9 @@ try{
   const own=t.SiteLife.ensure(c).length;ok(G.enc&&G.enc.kind==='camp'&&G.enc.ref===c&&G.enc.list.includes('chief')&&G.enc.list.length===own+3,'Attack means fighting its chieftain, its raiders ('+own+', a bandit camp\'s 1-6) and the band sheltering there ('+(G.enc&&G.enc.list.length)+')');t.act('flee');
   t.clearPlace(c,10);ok(c.cleared&&t.pickAt(c.x,c.y-12)!==c,'cleared, it lies empty ('+c.cleared+')');G.day=c.back;t.siteDay();ok(!c.cleared,'and its raiders are back after 10 days ('+c.cleared+' day '+G.day+' back '+c.back+')')}
  // ---- a bandit camp or hideout clicked opens its page (sites.js Lair, window.js PageScreen): what you can see from
- // outside, vague; Scout (once a visit) for the truth; Attack (it asks first: the fight as walking in made it); Parley (pay them
+ // outside, vague; Scout (once a day) for the truth; Attack (it asks first: the fight as walking in made it); Parley (pay them
  // off, or make them yield if they fear you); Leave. Cleared, it lies empty. Bands that catch you on the road fight as before
- {const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.encCool=0;G.enc=null;G.site=null;G.siteSpy=null;G.par=null;G.lastSite=null;P.tx=null;G.chase=null};
+ {const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],world=()=>{for(const r of [...S,...W.sites])delete r.vis;/* (another day's visit) */G.mode='world';G.modal=false;t.hidePanel();G.encCool=0;G.enc=null;G.site=null;G.siteSpy=null;G.par=null;G.lastSite=null;P.tx=null;G.chase=null};
   const lucky=(a,arg,r)=>{const r0=Math.random;let f=true;const s=t.seeded(91);Math.random=()=>f?(f=false,r):s();try{t.act(a,arg)}finally{Math.random=r0}};
   const c=t.camps()[1],acts=()=>qa('.rwbody .rkact').map(b=>b.dataset.act+':'+b.dataset.rk).join();P.troops={hum_knight:4,hum_long:4};P.gold=2000;P.sk.scout.lv=3*PROF.per;// (a rough read before scouting: window.js insight; tests/conduct.js reads every level)
   world();c.cleared=false;c.bands=[];P.x=c.x;P.y=c.y+6;t.updateSites();ok(G.mode==='world'&&!G.site,'walking up to it, unclicked, opens nothing');t.interact(c);
@@ -126,7 +126,7 @@ try{
   {const sk0=P.sk.scout.xp+P.sk.scout.lv*1e4;lucky('site-scout',null,0);const y=c.spied(),txt=q('.rwbody').textContent,all=c.all(y.list);
     ok(y&&y.list.length&&y.list.includes('chief')&&/What your scouts saw/.test(panel())&&new RegExp('Power '+c.power(all)).test(txt)&&qa('.rwbody .rcard').length===Object.keys(t.countsOf(all)).length&&/Loot: about \d+ gold/.test(txt)&&q('.pg-msg')&&P.sk.scout.xp+P.sk.scout.lv*1e4>sk0,
       'Scout, unseen: the exact numbers ('+all.length+'), a card for each kind, their power and loot; Scouting trained');
-    ok(q('.rkact[data-act="site-scout"]').disabled&&/had their look/.test(q('.rkact[data-act="site-scout"]').title),'once a visit: Scout is spent');
+    ok(q('.rkact[data-act="site-scout"]').disabled&&/had their look/.test(q('.rkact[data-act="site-scout"]').title),'once a day: Scout is spent');
     t.act('site-ask');ok(q('#panel.confirm')&&!G.enc&&q('.nav [data-nav="close"]').dataset.act==='site-attack'&&new RegExp('Power '+c.power(all)).test(panel()),'Attack asks first, with the power your scouts saw');
     t.onEscape();ok(q('#panel.paged')&&G.site===c&&!G.enc,'Back: the page again, no fight');
     t.act('site-ask');q('.nav [data-nav="close"]').click();ok(G.enc&&G.enc.kind==='camp'&&G.enc.ref===c&&G.enc.list.join()===all.join()&&G.enc.mine,'Confirm: the camp fight, against exactly what your scouts saw ('+G.enc.list.length+')');t.act('flee')}

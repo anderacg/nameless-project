@@ -754,7 +754,7 @@ class BattleTerrain{
   update(){
     const T=this,st=T.steep;
     for(const u of B.units){if(u.hp<=0)continue;const i=tIx(T,u.x,u.y),lv=T.lvl[i];u.gk=T.kind[i];u.glv=lv;if(u.gk===TKIND.deep&&u.run)u.run=0;
-      if(T.lift){const z=T.lift[i];if(z||u.lifted){u.z=z;u.lifted=z>0}}// (on a raised place he is drawn up on, an outpost's tower: world/outposts.js OutpostTower)
+      if(T.lift&&!u.high){const z=T.lift[i];if(z||u.lifted){u.z=z;u.lifted=z>0}}// (on a raised place he is drawn up on, an outpost's tower: world/outposts.js OutpostTower)
       if(st&&st[i]&2){const up=u.dir!=null&&u.spdNow>0&&T.slope(i,Math.cos(u.dir),Math.sin(u.dir))>0;if(up)u.stc=B.t;if(u.run&&(up||st[i]&4&&u.s.mounted))u.run=0}
       let s=u.s;if(!s||!(s.range>0))continue;
       if(u.rS!==s){const r0=u.rS?s.range/(u.rm||1+HILL.range*(u.rl||0)):s.range;s=u.s={...s};u.rS=s;u.r0=r0;u.rl=-1}
@@ -1438,7 +1438,7 @@ class BattleSight{
   // (is there sight to keep: terrain or fog)
   static on(){return !!B&&!!(B.terrain||B.fog)}
   // (does side team see u: always for his own side, and while nothing hides him)
-  static seen(team,u){if(u.residentHidden&&team!==u.team)return false;return B?.world?u.team===team||B.world.visible(u,team)&&!(u.hid&1<<team):!(u.hid&1<<team)}
+  static seen(team,u){if(u.indoors||u.residentHidden&&team!==u.team)return false;if(u.high)return true;return B?.world?u.team===team||B.world.visible(u,team)&&!(u.hid&1<<team):!(u.hid&1<<team)}
   seen(team,u){return BattleSight.seen(team,u)}
   /* (the soldiers of the other sides not hidden from side team (u.hid; a world battle's must be in sight too: seen), the fallen among
      them too, in B.units' order: everyone its men could pick, so a reader sifts these as it would sift the whole battle and finds

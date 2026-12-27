@@ -108,10 +108,16 @@ class Site extends Fixture{
   // does clearing it leave it empty for a while; is its page shown then (lies empty), or nothing opens
   get empties(){return true}
   get emptyPage(){return false}
-  // met (clicked: meet): a fight, or its window; false if nothing opened. A visit: what your scouts saw (G.siteSpy) is this visit's
+  // met (clicked: meet): a fight, or its window; false if nothing opened. What you have had of it today (vis: note) is still so
+  // when you come back the same day (the owner, 2026-12-27: "Make sure that entering the buildings or structures are working and
+  // cannot be exploit. Like keeping enter and exit the building etc."): your scouts' look and what they saw, the carvings, the
+  // hermit's word, a surrender refused were all a visit's, had again by leaving and walking back in
   enter(){
     if(this.cleared&&this.empties&&!this.emptyPage){log('The '+this.name+' lies empty. Come back in '+Math.max(1,this.back-G.day)+' days.');return false}
-    G.site=this;G.siteMsg='';G.siteTab=null;G.siteSolo=null;G.siteSpy=null;G.mode='site';showSite();return true}
+    G.site=this;G.siteMsg='';G.siteTab=null;G.siteSolo=null;G.siteSpy=this.recall();G.mode='site';showSite();return true}
+  // (y: more had of it: on this visit's record (G.siteSpy {s, ...}) and kept with it for the day, in the save)
+  note(y){const {s,...v}=G.siteSpy=Object.assign(G.siteSpy&&G.siteSpy.s===this?G.siteSpy:{s:this},y);this.vis={...v,day:G.day}}
+  recall(){const v=this.vis;if(!v||v.day!==G.day){delete this.vis;return null}const {day,...y}=v;return{s:this,...y}}
   // its window (showSite): a place with rooms to walk between (its screen RAIL_SCREEN: the travellers) has its areas down the
   // rail: what it is (about: its overview), its places (each {k, n, short, ico, note (a few words on what is there, for the
   // overview), body (its window: people as cards, things as rows: window.js)}; one by default, its whole panel); a place with
@@ -129,19 +135,19 @@ class Site extends Fixture{
       fl&&[fl.img,X+sp.fire[0]-fl.ax,Y+sp.fire[1]-fl.ay],fg&&[fg,X+sp.flag[0]-fg.ax,Y+sp.flag[1]-fg.ay]].filter(Boolean)}}
   panel(r){return ''}
   act(a,arg,done){if(a==='site-scout'&&this.scouts&&!this.cleared){this.scout(done);return true}return false}
-  /* scouting (a cave, a camp or a hideout: scouts), once a visit: a Scouting check (scoutChance). Seen, they come for you (alarm).
+  /* scouting (a cave, a camp or a hideout: scouts), once a day: a Scouting check (scoutChance). Seen, they come for you (alarm).
      Unseen, your scouts see what is there exactly (spyLine): the rolls its fight would make are made now and kept for it (spyRoll:
      its foes, its level), so the fight is the one they saw; Scouting is trained either way, more for a look. G.siteSpy {s, ok,
-     ...spyRoll}: this visit's; spied(): what they saw, if they got a look */
+     ...spyRoll}: today's (note); spied(): what they saw, if they got a look */
   get scouts(){return false}
   spied(){const y=G.siteSpy;return y&&y.s===this&&y.ok?y:null}
-  scout(done){if(G.siteSpy&&G.siteSpy.s===this)return;const ok=Math.random()<scoutChance();train('scout',ok?6:2);G.siteSpy={s:this,ok};
-    if(!ok)return this.alarm();Object.assign(G.siteSpy,this.spyRoll());done(this.spyLine())}
+  scout(done){if(G.siteSpy&&G.siteSpy.s===this)return;const ok=Math.random()<scoutChance();train('scout',ok?6:2);this.note({ok});
+    if(!ok)return this.alarm();this.note(this.spyRoll());done(this.spyLine())}
   spyRoll(){return{}}
   spyLine(){return ''}
   alarm(){}
   // its Scout key action (railKeyActions)
-  scoutDeed(){const tried=G.siteSpy&&G.siteSpy.s===this,ch=scoutChance();return{icon:'eye',label:'Scout',act:'site-scout',facts:[insight(['they may spot your scouts',oddsWord(ch)+' to go unseen',Math.round(ch*100)+'% unseen'],'know the odds'),'once a visit'],why:tried?'Your scouts have had their look':'',
+  scoutDeed(){const tried=G.siteSpy&&G.siteSpy.s===this,ch=scoutChance();return{icon:'eye',label:'Scout',act:'site-scout',facts:[insight(['they may spot your scouts',oddsWord(ch)+' to go unseen',Math.round(ch*100)+'% unseen'],'know the odds'),'once a day'],why:tried?'Your scouts have had their look today':'',
     tip:'Send your scouts for a close look: unseen, they see exactly what is there. Seen, it comes for you. Scouting and Agility help, and the night; a big band is harder to hide.'}}
   // the day's change: back after being cleared, and whatever its kind does
   day(){if(this.cleared&&G.day>=this.back){this.cleared=false;this.returned()}}
@@ -159,12 +165,13 @@ class Site extends Fixture{
   bodyFooting(){return this.footing()}// (its own building's, which its entrance is found by: lotdoors.js LotDoors site)
   // (where you stand to enter it: at that door, or out from it where something stands there: world/lotdoors.js LotDoors site)
   entry(){return LotDoors.site(this)}
-  // its beasts beaten (engage.js ON_WIN.cave): its chest, and it lies empty; withdrawn from or beaten by them: nothing kept
+  // its beasts beaten (engage.js ON_WIN.cave): its chest, and it lies empty; withdrawn from or beaten by them: those left (worn)
   lairWon(){const x=siteChest(this);clearPlace(this,this.T.respawn);return x}
-  lairLost(e){}
+  lairLost(e){this.worn(e)}
   // (a camp or a hideout you withdrew from or lost to: its fighters left (not its chieftain), for CAMP_WORN.days, as each attack takes
   // them (keep): it was at full strength again at once, and a free withdrawal could be had again and again)
-  worn(e){if(!CAMP_WORN.on||!e||!e.list)return;const n=e.list.filter(k=>k!=='chief').length;this.wear={n:Math.max(1,n),until:G.day+CAMP_WORN.days}}
+  worn(e){if(!CAMP_WORN.on||!e||!e.list)return;const n=e.list.filter(k=>k!=='chief').length;this.wear={n:Math.max(1,n),until:G.day+CAMP_WORN.days};
+    if(this.vis?.list)this.vis.list=this.keep(this.vis.list)}// (and your scouts' count is of those)
   keep(list){const w=this.wear;if(!w||!list)return list;if(G.day>=w.until){this.wear=null;return list}const ch=list.filter(k=>k==='chief'),rest=list.filter(k=>k!=='chief');return rest.slice(0,w.n).concat(ch)}
   // on the map: its banner's colour, a banner of its own (travellers), clicked where (its yard under it: structures.js siteSprite gr)
   // (its flag on the map (structures.js flagSprite): an outlaw's black rag, its skull)
@@ -213,7 +220,9 @@ class Cave extends Site{
   box(box){box(this,this.x-8,this.y-16-CAVE_MOUTH,this.x+8,this.y+2)}
   // (what lairs there: its host, its kind, how many, and who (monList: a host's kinds mixed, its leader among them))
   get lairN(){return MONSTERS[this.id].count[1]+1}
-  get lair(){const M=MONSTERS[this.id],n=this.lairN;return{M,U:ST[M.unit],n,list:monList(M,n,this.lead)}}
+  get lair(){const M=MONSTERS[this.id],n=this.lairN;return{M,U:ST[M.unit],n,list:this.keep(monList(M,n,this.lead))}}
+  // (how fierce they are today, whoever looks in or walks out again: rolled once a day; a look in and out rolled it anew)
+  dayLv(){return(this.lvd?.day===G.day?this.lvd:this.lvd={day:G.day,lv:monLevel()+1}).lv}
   // (from outside, by Insight (window.js insight): bones and tracks; how big and how many; what lairs there, at about what level)
   get lvAbout(){return monLevel0()+1}
   about(r){const {M,n,list}=this.lair;return '<p>'+this.where(r)+(this.spied()?M.n+' lair here, more than you would meet in the open.':
@@ -221,8 +230,10 @@ class Cave extends Site{
   where(r){return this.within?'Deep in the cellars of the '+this.within+'. ':'A cave mouth in the '+r.name.toLowerCase()+'. '}
   get sign(){return 'Bones and tracks litter the ground'}
   lairWon(){if(!this.within)return super.lairWon();clearPlace(this,this.T.respawn);return ''}
+  // (their leader slain, he is not back with those left)
+  lairLost(e){const M=MONSTERS[this.id];if(M.lead&&e.list&&!e.list.includes(M.lead))this.lead=false;super.lairLost(e)}
   // (its fight's level, rolled now and kept for it: caveFight)
-  spyRoll(){return{lv:monLevel()+1}}
+  spyRoll(){return{lv:this.dayLv()}}
   spyLine(){return 'Your scouts creep to the mouth and back unseen: '+monSay(this.lair.list)+', level '+this.spied().lv+'.'}
   alarm(){G.site=null;log('A stone rolls under a scout’s boot. Something wakes in the dark.','bad');caveFight(this,null,null,true)}
   power(lv){return rating(this.lair.list,lv)}
@@ -243,7 +254,7 @@ class Cave extends Site{
    RUIN.wake of searches. Three checks, shown by Insight (window.js insight), may spare you the fight: Awareness before you search
    (Scouting and Agility: you hear them stir, and may still leave; stirs: kept until it is searched), Stealth as you search
    (Agility, the night, a band of RUIN.small or fewer: you take it unheard) and Lore (Intellect: the carvings tell what guards it,
-   its rolls made then and kept for the fight, as a scout's are; once a visit). Woken, they come out at you at once (fought on the
+   its rolls made then and kept for the fight, as a scout's are; once a day). Woken, they come out at you at once (fought on the
    map, DoorOut; they barred the way out, no leaving, till the owner, 2026-12-04: "bar the way out, remove it");
    beaten, their treasure is yours; withdrawn from or beaten by, the ruin remembers them (guard: kind, count, level): Attack or
    Leave, no new roll. Woken as you search, they come out on the map as a band of beasts of their own (Ruins#rouse; the owner,
@@ -288,10 +299,10 @@ const RUIN_OCC={
     make:(s,o,R)=>{const h=ruinHold(s);o.race=h?h.races[0]:'human';o.v=Math.floor(R()*6)},
     page:(s,o)=>{const H=RUIN.hermit,y=G.siteSpy,told=y&&y.s===s&&y.told,why=told?'He has said his piece for today':'';
       return{body:railCards([{pic:personPic('priest',o.race,o.v),name:'The hermit',role:'Living in the ruins',facts:['Knows the land','Knows the old kings']}]),
-        acts:[{icon:'region',label:'Ask',act:'site-hermit',arg:'rumour',facts:['rumours: a place you have not found',H.rumour+'g'],why:why||(P.gold<H.rumour?'Not enough gold':''),tip:'Pay him for what he has heard of the land. Once a visit.'},
-          {icon:'book',label:'Listen',act:'site-hermit',arg:'lore',facts:['lore of the old kings','+'+H.xp+' XP, '+H.lore+'g'],why:why||(P.gold<H.lore?'Not enough gold':''),tip:'Pay him to tell of the old kings. Once a visit.'}],note:'Once a visit: rumours or lore.'}},
+        acts:[{icon:'region',label:'Ask',act:'site-hermit',arg:'rumour',facts:['rumours: a place you have not found',H.rumour+'g'],why:why||(P.gold<H.rumour?'Not enough gold':''),tip:'Pay him for what he has heard of the land. Once a day.'},
+          {icon:'book',label:'Listen',act:'site-hermit',arg:'lore',facts:['lore of the old kings','+'+H.xp+' XP, '+H.lore+'g'],why:why||(P.gold<H.lore?'Not enough gold':''),tip:'Pay him to tell of the old kings. Once a day.'}],note:'Once a day: rumours or lore.'}},
     act:(s,o,a,arg,done)=>{const H=RUIN.hermit,y=G.siteSpy;if(a!=='site-hermit'||y&&y.s===s&&y.told)return false;const c=arg==='lore'?H.lore:H.rumour;if(P.gold<c)return true;
-      P.gold-=c;G.siteSpy={s,told:true};
+      P.gold-=c;s.note({told:true});
       if(arg==='lore'){gainXp(H.xp,'lore');done('By his fire the hermit tells of the old kings and the wars that broke them. (+'+H.xp+' XP)');return true}
       const far=W.sites.filter(x=>!x.seen&&x.scoutable).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];if(far)far.seen=true;
       const it=rumourFrom(rumourSource('hermit',s.tx+','+s.ty,s)).today[0];// (and a rumour of the land round his ruin, one a day: news.js)
@@ -300,11 +311,11 @@ const RUIN_OCC={
     make:(s,o,R)=>{const b=Object.keys(BASES);o.find=gearId(b[Math.floor(R()*b.length)],Math.min(MATERIALS.length-1,gearTop()))},
     page:(s,o)=>{const y=G.siteSpy,talked=y&&y.s===s&&y.told,c=gearPrice(o.find),map=ruinMap(s);
       return{body:railCards([{pic:personPic('merchant','human',4),name:'Treasure hunters',role:'Your rivals here',facts:[o.sold?'They have sold you their find':'A find to sell',o.map?'They have sold you their map':'A map of the old places']}]),
-        acts:[{icon:'mug',label:'Talk',act:'site-hunt',arg:'talk',facts:['what they know of the ruins','once a visit'],why:talked?'They have told you what they know':''},
+        acts:[{icon:'mug',label:'Talk',act:'site-hunt',arg:'talk',facts:['what they know of the ruins','once a day'],why:talked?'They have told you what they know':''},
           {icon:'crate',label:'Trade',act:'site-hunt',arg:'find',facts:[o.sold?'sold':ITEMS[o.find].n,c+'g'],why:o.sold?'They have sold it':P.gold<c?'Not enough gold':'',tip:'Buy what they dug up: '+ITEMS[o.find].n+'.'},
           {icon:'scroll',label:'Buy',act:'site-hunt',arg:'map',facts:['their map: ruins you have not found',RUIN.map+'g'],why:o.map?'You have their map':!map?'They have no map you lack':P.gold<RUIN.map?'Not enough gold':'',tip:'Buy their map: it shows ruins you have not found.'}]}},
     act:(s,o,a,arg,done)=>{if(a!=='site-hunt')return false;const y=G.siteSpy;
-      if(arg==='talk'&&!(y&&y.s===s&&y.told)){G.siteSpy={s,told:true};const r=W.sites.filter(x=>x instanceof Ruins&&x!==s&&x.seen&&!x.looted).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];
+      if(arg==='talk'&&!(y&&y.s===s&&y.told)){s.note({told:true});const r=W.sites.filter(x=>x instanceof Ruins&&x!==s&&x.seen&&!x.looted).sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y))[0];
         done(r?'They swear the '+r.name+' to the '+compass(r.x-s.x,r.y-s.y)+' still hides its treasure, and that something guards it.':'They grumble that every ruin they know of is picked clean.')}
       else if(arg==='find'&&!o.sold){const c=gearPrice(o.find);if(P.gold>=c&&invAdd('gear',o.find,1)){P.gold-=c;o.sold=true;done('You buy their find: the '+ITEMS[o.find].n+', for '+c+' gold.')}}
       else if(arg==='map'&&!o.map&&P.gold>=RUIN.map){const r=ruinMap(s);if(r){P.gold-=RUIN.map;o.map=true;r.seen=true;done('Their map shows the '+r.name+' to the '+compass(r.x-s.x,r.y-s.y)+'. It is on your map now.')}}
@@ -375,7 +386,7 @@ class Ruins extends Site{
         pageFacts(['A treasure, found only once',y?'guarded by '+monSay(this.guardList(y)):'guardians that may wake']),
       acts:[{icon:'ruin',label:w?'Search anyway':'Search',act:'site-search',facts:[w?'<span class="bad">they are stirring</span>':insight(['you may hear them stir',oddsWord(aw)+' to hear them stir',pct(aw)+' to hear them stir'],'know the odds'),insight(['you may go unheard',oddsWord(st)+' to go unheard',pct(st)+' unheard'],'know the odds')],
           tip:'Search the ruins for their treasure. Its guardians may wake: Scouting and Agility may warn you first, and you may still leave; Agility, the night and a band of '+RUIN.small+' or fewer help you take it unheard. Woken, they come out at you at once.'},
-        {icon:'book',label:'Read',act:'site-lore',facts:[insight(['the old carvings',oddsWord(lc)+' to read them',pct(lc)+' to read them'],'know the odds'),'once a visit'],why:this.loreTried()?(y?'You have read what guards it':'The carvings are too worn'):'',
+        {icon:'book',label:'Read',act:'site-lore',facts:[insight(['the old carvings',oddsWord(lc)+' to read them',pct(lc)+' to read them'],'know the odds'),'once a day'],why:this.loreTried()?(y?'You have read what guards it':'The carvings are too worn'):'',
           tip:'Read the carvings on its walls (Intellect): they tell what guards the treasure, how many and how strong.'}]}}
   // guardians you met and left: Attack or Leave, as you found them
   guardPage(r){const g=this.guard;
@@ -385,7 +396,7 @@ class Ruins extends Site{
   guardList(g){return monList(MONSTERS[g.id],g.n,g.lead)}
   guardPower(g){return rating(this.guardList(g),g.lv)}
   guardCards(g,role){return lairCards(this.guardList(g),role,['Level '+g.lv,'Power '+this.guardPower(g)+' vs your '+partyPower()])}
-  // what the carvings told this visit (G.siteSpy: its rolls, kept for the fight); read them already
+  // what the carvings told today (G.siteSpy: its rolls, kept for the fight); read them already
   lore(){const y=G.siteSpy;return y&&y.s===this&&y.ok&&y.id?y:null}
   loreTried(){const y=G.siteSpy;return !!(y&&y.s===this&&y.lore)}
   // (the restless dead guard the old treasure (the owner, 2026-12-03: "replace dire boar in ruins"), a Necromancer at their head by
@@ -432,7 +443,7 @@ class Ruins extends Site{
       if(a==='site-fight'){this.guardFight(this.guard);return true}return false}
     if(!this.looted){if(this.woke&&this.awake())return false;
       if(a==='site-search'){this.search(done);return true}
-      if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());G.siteSpy={s:this,lore:true,ok,...(g||{})};
+      if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());this.note({lore:true,ok,...(g||{})});
         done(ok?'The carvings warn of what sleeps below: '+monSay(this.guardList(g))+', level '+g.lv+'.':'The carvings are too worn to read.');return true}
       return false}
     if(this.cleared)return false;const s=this.occSite;if(s)return s.act(a,arg,done);
@@ -542,7 +553,7 @@ class Lair extends Site{
     if(s.cleared){const h=s.hoardNow,full=h&&(h.gold||h.gear);return{body:'<p>The '+s.T.n.toLowerCase()+' lies empty: cold fires and trampled ground.'+(s.back>G.day?' Others will gather here again in '+Math.max(1,s.back-G.day)+' days.':'')+'</p>'+(full?'<p>Their stash still holds their hoard.</p>':''),
       acts:full?[{icon:'gold',label:'Take their hoard',act:'site-hoard',facts:[h.gold+' gold',h.gear?h.gear+' gear':'no gear'],tip:'Empty their stash before others gather here: their gold and the gear they took on the roads.'}]:[]}}
     const yl=G.siteSpy&&G.siteSpy.s===s&&G.siteSpy.yielded;
-    if(step==='yield'&&yl){const n=yl.length,tb=CONDUCT.takeBrigands;
+    if(yl){const n=yl.length,tb=CONDUCT.takeBrigands;
       return{title:'They yield',msg:'',body:'<p>They throw down their weapons'+(ld?', '+ld.name+' with them':'')+'. What becomes of them?</p><p class="muted">Brigands in your ranks lower morale and every realm’s opinion of you. Setting them free is merciful, but the roads stay dangerous.</p>',
         acts:[{icon:'prisoners',label:'Take them prisoner',act:'site-fate',arg:'cage',facts:[Math.min(n,Math.max(0,prisonCap()-prisonerCount()))+' fit','and their plunder'],why:prisonerCount()>=prisonCap()?'No room for prisoners':''},
           {icon:'troops',label:'Into your band',act:'site-fate',arg:'join',facts:[Math.min(n,Math.max(0,partyRoom()))+' join','morale −'+tb.morale+', honor −'+tb.honorAll],why:partyRoom()<1?'Your band is full':''},
@@ -552,7 +563,7 @@ class Lair extends Site{
       return{title:'Parley',body:'<p>You ride up with a white rag on a spear. '+(ld?ld.name+' steps out':'Their chieftain steps out')+' to hear you, '+roughly(g.n)+' at '+pr(ld).his+' back.</p>'+(s.bandKind==='goblins'?'<p class="muted">'+(goblinTongueSay(true)||'They jabber at you in their own tongue; no one with you understands a word.')+'</p>':''),
         acts:[{icon:'gold',label:'Pay them to go',act:'site-pay',facts:[tb+'g','they break camp'],why:goblinTongueWhy(s.bandKind==='goblins')||(P.gold<tb?'Not enough gold':''),tip:'Buy them off: '+tb+' gold and they break camp and ride away, any bands sheltering with them. No fight, no loot, no bounty; the place lies empty for a while.'},
           LairDeal.can(s)&&{icon:'sack',label:'Come to deal',act:'site-deal',facts:[LairDeal.toll(s)+'g','their fence, men and cage, '+LAIR_DEAL.hours+' hours'],why:P.gold<LairDeal.toll(s)?'Not enough gold':'',tip:'Pay their toll and they let you in to deal: a fence for your loot, men for hire, buyers for your prisoners. Nobody comes for you while you are in.'},
-          {icon:'prisoners',label:'Demand surrender',act:'site-yield',facts:[afraid?insight(['they might yield, or not',oddsWord(ch/100)+' they yield',ch+'% they yield'],'know the odds'):'they do not fear you','else they fight'],why:goblinTongueWhy(s.bandKind==='goblins')||(afraid?'':'They do not fear you: it takes about twice their strength'),tip:'Call on them to yield, as a cornered band would. If they do, you choose their fate: prisoners, recruits or let go. If not, they fight.'}],
+          {icon:'prisoners',label:'Demand surrender',act:'site-yield',facts:[afraid?insight(['they might yield, or not',oddsWord(ch/100)+' they yield',ch+'% they yield'],'know the odds'):'they do not fear you','else they fight'],why:goblinTongueWhy(s.bandKind==='goblins')||(G.siteSpy?.s===s&&G.siteSpy.refused?'They have given you their answer today':afraid?'':'They do not fear you: it takes about twice their strength'),tip:'Call on them to yield, as a cornered band would. If they do, you choose their fate: prisoners, recruits or let go. If not, they fight.'}],
         note:'They '+(afraid?'eye your band warily.':'laugh at your band.'),back:['site-tab','home','Back']}}
     const all=y&&s.all(y.list),pw=all?s.power(all):g.pw,lk=looks(pw/Math.max(1,partyPower()));
     return{body:'<p class="muted">'+s.T.d+'</p>'+Prisons.siteNote(s)+(y?'<div class="lab">What your scouts saw</div>'+railCards(Object.entries(countsOf(all)).map(([k,n])=>({pic:portrait(k),name:k==='chief'&&ld?chiefLabel(ld):ST[k].n,role:k==='chief'?'Their chieftain, bounty '+bountyOf(ld)+'g':'Tier '+ST[k].tier,n})))+
@@ -887,7 +898,7 @@ function valuablesFound(where,who){
 // (inside: who went in with you, battle/interior.js Interior.pick; none chosen, the best of your band; out: they come out at you,
 // fought on the map from its door (your scouts seen: Site door))
 function caveFight(s,lv,inside,out){
-  s.lv=lv||monLevel()+1;
+  s.lv=lv||(s.dayLv?s.dayLv():monLevel()+1);
   startEncounter({kind:'cave',ref:s,lv:s.lv,list:s.lair.list,...(out?{door:doorOutOf(s)}:{inside:inside||Interior.pick(Interior.menOf(s))})});
 }
 

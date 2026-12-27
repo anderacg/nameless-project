@@ -75,11 +75,11 @@ class TradeDeal{
     const full=Object.entries(this.buy).find(([g,n])=>goodRoom(g)+(this.sell[g]||0)<n);
     return full||this.rebuy.length>playerInventory.spare+this.own.length?BAG_FULL:'';
   }
-  // (a haggle: once a visit, a bargain worth TRADE_TERMS.min or more; why not: '' when you may)
-  haggleWhy(t){const T=this.totals(t);if(G.town.haggle)return G.town.haggle==='won'?'You have their best price':'They will not haggle again today';return T.get+T.pay<TRADE_TERMS.min?'Only over a bargain of '+TRADE_TERMS.min+' gold or more':''}
+  // (a haggle: once a day (Holding today), a bargain worth TRADE_TERMS.min or more; why not: '' when you may)
+  haggleWhy(t){const T=this.totals(t);const h=t.today().haggle;if(h)return h==='won'?'You have their best price':'They will not haggle again today';return T.get+T.pay<TRADE_TERMS.min?'Only over a bargain of '+TRADE_TERMS.min+' gold or more':''}
   haggle(t){if(this.haggleWhy(t))return '';const k='chk:haggle';ENC_STAT[k]=ENC_STAT[k]||QUEST_CHECKS.haggle;const won=rngOf('road').chance(statOdds(k));
-    G.town.haggle=won?'won':'lost';train('trade',TRADE_TERMS.xp);
-    const line=won?'You haggle them down: '+Math.round(TRADE_TERMS.haggle*100)+'% better on every good today.':'The merchants will not be beaten down, and sour: '+Math.round(TRADE_TERMS.annoy*100)+'% worse for the rest of your visit.';log(line,won?'good':'bad');return line}
+    t.today().haggle=won?'won':'lost';train('trade',TRADE_TERMS.xp);
+    const line=won?'You haggle them down: '+Math.round(TRADE_TERMS.haggle*100)+'% better on every good today.':'The merchants will not be beaten down, and sour: '+Math.round(TRADE_TERMS.annoy*100)+'% worse today.';log(line,won?'good':'bad');return line}
   // struck: your sales, then your buys; what came of it, in a line
   confirm(t){
     if(this.why(t))return '';
@@ -139,7 +139,7 @@ const TradeScreen={
   terms(t,D){const m=tradeTerms(t),pc=v=>(v>=0?'+':'−')+Math.abs(Math.round(v*100))+'%',st=standingAt(t),hw=D.haggleWhy(t),k='chk:haggle';ENC_STAT[k]=ENC_STAT[k]||QUEST_CHECKS.haggle;
     return '<div class="tr-terms"><div><span>Your standing here ('+(st>=0?'+':'')+st+')</span><b class="'+(m.stand<0?'bad':'good')+'">'+(m.stand?'buy '+pc(-m.stand)+', sell '+pc(m.stand):'no favour')+'</b></div>'+
       (m.haggle?'<div><span>'+(m.haggle>0?'Haggled':'They are sour')+'</span><b class="'+(m.haggle<0?'bad':'good')+'">buy '+pc(-m.haggle)+', sell '+pc(m.haggle)+'</b></div>':'')+
-      (G.town.haggle?'':'<div class="tr-haggle">'+railBtn('deal-haggle','','Haggle',hw)+'<small>'+statRead(k,{vague:null,what:'to beat them down'})+'</small></div>')+'</div>'},
+      (t.today().haggle?'':'<div class="tr-haggle">'+railBtn('deal-haggle','','Haggle',hw)+'<small>'+statRead(k,{vague:null,what:'to beat them down'})+'</small></div>')+'</div>'},
   html(t){
     const D=TradeDeal.of(),q=G.town.qty||1,I=playerInventory,scarce=Object.keys(GOODS).filter(g=>marketState(t,g)==='shortage');
     return '<p class="muted tr-head">The merchants of '+t.name+(scarce.length?', <span class="bad">short of '+scarce.slice(0,3).map(g=>GOODS[g].n.toLowerCase()).join(', ')+'</span>':', prices fair')+', your bag '+I.used+' / '+I.size+(I.over?', <span class="bad">'+I.over+' over: burdened</span>':'')+'</p>'+

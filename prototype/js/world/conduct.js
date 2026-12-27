@@ -25,7 +25,13 @@ const frighten=(t,days)=>{Timed.of(t).extend('fear',days);for(const f of W.folk)
 /* dialogs */
 // a dialog button; why (if set) disables it and says why
 const dlgBtn=(act,arg,label,why,primary)=>'<button class="btn'+(primary?' primary':'')+'" type="button" data-act="'+act+'"'+(arg!=null?' data-arg="'+arg+'"':'')+(why?' disabled title="'+why+'"':'')+'>'+label+(why?', '+why:'')+'</button>';
-const closeDialog=()=>{G.wk=G.rf=G.est=G.par=null;if(typeof Conversation!=='undefined')Conversation.now=null;G.mode='world';G.encCool=Math.max(G.encCool,1);hidePanel();updateHUD(true)};
+/* a moment's grace given for nothing (a talk ended, a lodging left): n as G.encCool counts, nothing on the road falls on you. Had
+   again only once GRACE.rest times as long has gone by after it: talk to a guard, or step into an inn and out, over and over,
+   and you could never be caught (the owner, 2026-12-27). One bought with odds or blood (an escape, a fight) is its own */
+const GRACE={rest:3};
+function freeGrace(n){if(G.encRest>0)return;G.encCool=Math.max(G.encCool||0,n);G.encRest=n*(1+GRACE.rest)}
+onWorld(()=>{if(typeof G!=='undefined')G.encRest=0});
+const closeDialog=()=>{G.wk=G.rf=G.est=G.par=null;if(typeof Conversation!=='undefined')Conversation.now=null;G.mode='world';freeGrace(1);hidePanel();updateHUD(true)};
 // a moment's notice in the dialog, then back to the map
 function notice(title,msg,cls){G.mode='dialog';showPanel('<h2>'+title+'</h2><p class="'+(cls||'')+'">'+msg+'</p>'+nav(null,['dlg-ok',null,'Continue']));updateHUD(true)}
 const levyOf=race=>RACES[race]?RACES[race].melee:'militia';

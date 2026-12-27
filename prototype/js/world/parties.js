@@ -157,7 +157,7 @@ class PlayerParty extends Party{
   get brain(){return null}
   get inside(){return this.stay?this.stay.town:null}
   onMap(){return !this.stay}
-  shelterWhy(t){return !t?'Nowhere':yourShelterWhy(t,stayCost(t))}// (no room for your army: it camps by the gate, stay.js STAY_CAMP)
+  shelterWhy(t){return !t?'Nowhere':yourShelterWhy(t,stayDue(t))}// (no room for your army: it camps by the gate, stay.js STAY_CAMP)
   enter(t){return startStay(t)}
   leave(why,cls){if(this.stay)leaveStay(why,cls)}
   label(){return 'Your band'}

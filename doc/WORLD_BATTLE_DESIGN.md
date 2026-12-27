@@ -64,6 +64,26 @@ After: all 852 cells solid, no man in a wall or a building. A fight with a wall 
 - Measured (seed 1, a fight in the densest wood): soldier-frames inside a trunk 9.0% → 0.
 - **Boulders and fallen logs the same** (2026-12-22, the owner: "Make boulders and logs have collision. Some small items may be able to cross-over"; `world/ground.js` `solidDiscs`; `tests/solidprops.js`). **Built.** Each is discs of a trunk's room, so this rule holds them unchanged: a boulder a round room of 0.4 of its width, a log a row along it, where the view draws them. Stones, stumps, bushes and the other small things are stepped over.
 
+## A man up on a tower
+
+Status: built 2026-12-27 (`battle/highpost.js` `HighPost`, `Perch`; numbers `HIGH_POST`, `data/wallwatch.js`; `tests/highpost.js`). The owner: "how the battle play out if the tower can stand only 1 unit? How can ground unit kill him? Should there be any mechanic for that?" and "The unit's battle AI will prioritize the fighting first."
+
+**Which fights.** Those with a holding's guards on the map where they stand (`GuardTalk.fight`): a man on a wall's walk, in a tower, or up on his lord's house. In an assault the walls have their own rules (ladders, stairs, towers held: `battle/ringworks.js`), as an outpost's tower has (`OutpostTower`).
+
+| | Him | Those below |
+| --- | --- | --- |
+| Bow | shoots all round, 1.3 times as far | shoot at him; his parapet takes half |
+| Blade | drops stones near him and at the foot of his way | can't reach him; go up |
+| Going up | fights whoever stands beside him | as many as his place has room for: one, two on a wide one |
+
+**The way up** (`GuardTalk.perch`): of a lord's house its door (`LotDoors.at`), then its stairs inside, hidden, a second for every 16 px; of a wall the nearest foot of its ways (`WallWays`) on your side of the ring, or any if its gates let you through, then the stair and the walk, seen.
+
+**A climber** (`u.climb`): `go` (to the foot, as any march) → `up` → `top` (trading blows) → `down`. From `up` to `down` he is off the field's ground (`u.high`): no push, rock nor height of the field moves him (`HighPost.keep`, after `WorldBattleArea.clamp`), and no blade passes between him and the ground (`HighPost.far`, `Actor.wound`).
+
+**The ground first.** `ArmyTactics.local`, the test every pick of a foe makes, refuses a foe up high to a blade on the ground (`HighPost.meets`). `HighPost.step` sends men up only once no foe is left standing on the ground, and only those told to attack or led by the AI; or at once those you set on him.
+
+**No fight without an end.** He never routs nor withdraws; he may yield (`yield`); out of everyone's reach he slips off (`idle`); and where nothing of yours could ever reach him, he can't be attacked (`GuardTalk.beyond`).
+
 ## Reinforcements and routing
 
 Eligible lords, patrols, companions' parties and bandit bands can approach during combat. Existing relation/help rules choose a side; bands can help another band. Reinforcements enter from their world position when they physically reach the circle. Each tracked rear marcher must cross the boundary before its combat actor activates; its goal moves inside the fixed circle without teleporting it. Allies listed in the encounter also approach, rather than appearing immediately. Their existing actors activate once; later arrivals receive unique actor/group IDs and retain source-army and source-group identity. Troop casualties go back to those sources. Armies that never arrive receive no battle spoils or capture/relationship outcomes.
@@ -77,6 +97,7 @@ Campaign calendar time and unrelated world simulation remain paused during comba
 | File | Responsibility |
 | --- | --- |
 | `prototype/js/world/march.js` | `marchRows`, footprint/radius, direction, mock drawing; `MarchGround` routes and shared building feet; `MarchArmy` physical soldiers, formation goals and avoidance |
+| `prototype/js/battle/highpost.js` | `HighPost`: a man at a post up high, and those who go up to him. |
 | `prototype/js/battle/worldbattle.js` | `WorldBattleArea` coordinates, terrain, boundary, actual-position handoff, arrivals, regrouping and cleanup; `WorldBattleSetup` |
 | `prototype/js/core/session.js` | Clears the player's runtime march state on reset |
 | `prototype/js/ui/march.js` | Formation editor, draft/apply/back and touch dragging |

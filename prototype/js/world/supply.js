@@ -425,7 +425,7 @@ function breakCamp(why){
   toast('Your band packs camp before departing. About '+Math.round(h*60)+' game minutes.','','band');updateHUD(true);return true;
 }
 function finishCampPack(){const p=P.camp?.pack;if(!p)return false;P.camp=null;CampSite.strike('you');if(P.tx==null&&!G.chase&&!G.follow&&p.goal){P.tx=p.goal.x;P.ty=p.goal.y}toast(p.why||'Your band breaks camp.',undefined,'band');updateHUD(true);return true}
-function cancelCampPack(){if(!P.camp?.pack)return false;delete P.camp.pack;P.camp.up=Math.min(P.camp.up??0,Clock.hours());P.tx=P.ty=null;G.chase=null;followStop();companyRules.cancel();CampSite.strike('you');toast('Your band stays in camp.','','band');updateHUD(true);return true}
+function cancelCampPack(){if(!P.camp?.pack)return false;delete P.camp.pack;P.tx=P.ty=null;G.chase=null;followStop();companyRules.cancel();CampSite.strike('you');toast('Your band stays in camp.','','band');updateHUD(true);return true}
 function toggleCamp(){companyRules.cancel();return P.camp?breakCamp():makeCamp()}
 // Each moment in camp (world.js marchStep): travel starts packing; true once packed, when marching may resume. A press that may
 // yet open the action ring waits (RING.press). Anything hostile in sight returns fast time to 1x, including while packing.

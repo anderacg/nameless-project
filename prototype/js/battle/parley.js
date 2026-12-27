@@ -74,7 +74,7 @@ function yieldSpoils(e,sent){const O=ON_WIN[e.kind]||ON_WIN.party;
 function parleyAct(a,arg){
   const p=G.par;if(!p){closeDialog();return}const {o,kind}=p;
   if(a==='pl-fight')return parleyFight(o,kind);
-  if(a==='pl-go'){o.cool=8;G.encCool=3;if(kind==='lord'){addHonor(o.fac,2,true);changeRel(o,RELATION.letGo,'you let them go')}else repNear(o.x,o.y,-2);mood('mercy');closeDialog();log(kind==='lord'?'You let '+o.name+' ride away.':'You let the band go. The roads stay dangerous.');return}
+  if(a==='pl-go'){o.cool=8;freeGrace(3);if(kind==='lord'){addHonor(o.fac,2,true);changeRel(o,RELATION.letGo,'you let them go')}else repNear(o.x,o.y,-2);mood('mercy');closeDialog();log(kind==='lord'?'You let '+o.name+' ride away.':'You let the band go. The roads stay dangerous.');return}
   if(a==='pl-yield'){if(kind!=='lord'&&goblinTongueWhy(o.kind==='goblins'))return;const y=Math.random()<yieldChance(o,kind);train('pers',y?6:2);if(y)return parleyYield();log((kind==='lord'?o.name:'The band')+' refuses to yield: '+yieldNo(o)+'.','bad');return parleyFight(o,kind)}
   if(a==='pl-cage'&&kind==='band'){lootStart();const n=cage(o.troops),gold=rint(5,15)+o.n*2;P.gold+=gold;P.renown+=2;
     return yieldEnd(o,'Prisoners',n+' of them are bound and marched with you'+(o.n>n?'; the rest are disarmed and chased off':'')+'. You take '+gold+' gold they had stolen.',o.troops.length-n,true)}
@@ -95,10 +95,10 @@ function lairPay(s){const g=tribute(s);if(P.gold<g)return '';P.gold-=g;chiefEsca
   return 'You pay '+g+' gold. By nightfall they have broken camp and ridden off; the '+s.T.n.toLowerCase()+' lies empty.'}
 // (their power as you know it: as your scouts saw it, else as they look (Lair guess), the same the parley shows. They yield: their
 // fate is yours (G.siteSpy.yielded: everyone there, their own as scouted or rolled now); they refuse: the fight, with the same)
-function lairYield(s){const y=s.spied(),pw=y?s.power(s.all(y.list)):s.guess().pw;if(stance(pw)!=='afraid')return '';
+function lairYield(s){if(G.siteSpy?.s===s&&G.siteSpy.refused)return '';const y=s.spied(),pw=y?s.power(s.all(y.list)):s.guess().pw;if(stance(pw)!=='afraid')return '';
   const ok=Math.random()<yieldChance({power:()=>pw},'band'),own=y?y.list:s.foes();train('pers',ok?6:2);
-  if(!ok){log((s.ld?s.ld.name:'Their chieftain')+' refuses to yield and draws steel.','bad');s.fight(true,own);return ''}
-  G.siteSpy=Object.assign(G.siteSpy&&G.siteSpy.s===s?G.siteSpy:{s,ok:false},{yielded:s.all(own)});return 'They throw down their weapons.'}
+  if(!ok){log((s.ld?s.ld.name:'Their chieftain')+' refuses to yield and draws steel.','bad');s.note({refused:true});s.fight(true,own);return ''}
+  s.note({yielded:s.all(own)});return 'They throw down their weapons.'}
 // (their fate: as a band's, its end the same window (lootShow), the spoils a beaten camp's (yieldSpoils: ON_WIN camp's drop, its
 // chieftain's purse and its plunder: spoilsWon), those sent off disarmed; its chieftain your captive with the prisoners, his purse
 // with him; else he gets away. You have left its page (sites.js Lair site-fate))
