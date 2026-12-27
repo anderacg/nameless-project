@@ -17,7 +17,7 @@
    player right?"). A holding that wants you (a crime) has them ask its fine first; your own fief's
    speak as your men. Turned on, they are your foes in deed (the owner, 2026-12-24: "Attacking guards or garrison still not hostile.
    Also they keep respawn at the same position without any penalty from previous fight or dead"): while the holding is your foe its
-   watch and its estates' guards who see you leave their posts and come at you (roused, TownWatch.chase, fallOn), its garrison
+   watch, its gates' guards (the owner, 2026-12-27: "Make sure there's a guard defends gates") and its estates' guards who see you leave their posts and come at you (roused, chase, fallOn), its garrison
    sallies at you (defence.js atYou), and each fight more with them costs you honour and hostility anew; each man's own post stands
    empty by how he fared, slain or fled (fell). The men themselves stay art (never saved): only what you do with them is the world's ---------- */
 class GuardFigure extends Person{
@@ -108,6 +108,18 @@ class GuardTalk{
   static attack(f){if(this.foes(f.t))return this.fight(f,true)}
   // (whether t's guards come at you now: you its foe (foeAt), out on the map and free to be met, no siege nor raid of yours on)
   static roused(t){return GUARD_TALK.on&&GUARD_TALK.chase.on&&G.mode==='world'&&!G.modal&&!G.dead&&!B&&!P.stay&&!(G.encCool>0)&&t.owner!=='player'&&foeAt(t)&&!besieged(t)&&!mySiege(t)&&!myRaid(t)&&!t.ruined()}
+  /* (you the foe of watch w's holding (WallWatch or TownWatch), out near it (roused): who of its men on the ground comes at you now,
+     {L: one of its men sees you, up on a wall or not: all on the ground whose posts are near enough to you, dare: they are a match
+     for you (engage.js stance), else only one you come close to, and none (yield) when you make for its hall: they fight there with
+     its militia (siege.js), one fight}; null: none. Looked at every GUARD_TALK.chase.look s) */
+  static chase(w,d){const X=GUARD_TALK.chase,t=w.t;if(!this.roused(t))return w.foe=null;if(w.foe&&(w.look-=d)>0)return w.foe;w.look=X.look;
+    const see=X.see*(hiddenAt(P.x,P.y)?X.cover:1),S=w.men.find(m=>!m.hid&&Math.hypot(m.x-P.x,m.y-P.y)<see),L=S?w.men.filter(m=>m.afoot&&Math.hypot(m.px-P.x,m.py-P.y)<X.leash):[],dare=L.length>0&&stance(rating(L.map(m=>m.type)))!=='afraid';
+    if(L.length)this.shout(S,t,dare);
+    return w.foe={L,dare,yield:G.chase===t||Math.hypot(P.x-t.x,P.y-t.y)<X.hall}}
+  /* (the band or beast nearest man m of watch w, within GUARD_TALK.chase.face px of him: he turns to it (the garrison sallies at it:
+     defence.js); null none. The land's threats near the holding looked up every look s, off the watches' grid) */
+  static menace(w,m){const X=GUARD_TALK.chase,now=performance.now();if(!w.bad||now-w.badAt>X.look*1000){w.badAt=now;const t=w.t,g=LandDefence.grid;w.bad=g?g.within(t.x,t.y,GUARD_TALK.threat.foe*TILE+X.face).filter(o=>LandDefence.isThreat(o)&&o.here()):[]}
+    let b=null,bd=X.face;for(const o of w.bad){const l=Math.hypot(o.x-m.x,o.y-m.y);if(l<bd){bd=l;b=o}}return b}
   // (one of its watch come at you has reached you)
   static fallOn(m){const t=m.w.t;log('The guards of '+t.name+' fall on you.','bad','war');return this.fight(GuardFigure.fig(m,t),false)}
   static said=new WeakMap();

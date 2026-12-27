@@ -40,6 +40,16 @@ Kit.suite(({ok,info})=>{
  // ---- to its hall with too many for them: no fight of their own first, its window opens; none in your raid
  {calm(z);P.troops={hum_knight:40};go(z.x,z.y+5);TW.step(.1);P.hostile[z.owner]=G.day+20;run(1);ok(!G.enc&&!off().length,'at its hall, outmatched, they leave you to its militia');t.updateWorld(.01);ok(G.mode==='besiege'&&!G.enc,'and its window opens');
   world();P.troops={};P.raid={town:z.name,t:0};run(2);ok(!G.enc&&!off().length,'none falls on you in your raid of it');P.raid=null}
+ // ---- a gate's guard (the owner, 2026-12-27: "Make sure there's a guard defends gates"): he comes at you and goes back by his own feet,
+ // never over a wall; too strong for him, he faces you, and falls on you at the gate he guards; behind a foe he did not catch, none stirs
+ {const WW=t.WallWatch,FO=GT.fallOn,on0=t.TOWN_WALL.on,bad=[];t.TOWN_WALL.on=true;t.Router.holdings();let n=0,came=0,held=0;const w0=t.TOWNS.filter(w=>w.owner&&w.owner!=='player'&&w.owner!==P.fac&&t.wallOf(w)>0&&!w.ruined()&&t.TownWall.of(w)&&w.gar>3).slice(0,4);
+  try{for(const h of w0)for(const strong of [false,true]){calm(h);const r=t.TownWall.of(h);WW.of.clear();P.troops=strong?{hum_knight:40}:{};go(h.x+900,h.y);if(!r.plan.art)t.TownWall.art(h,r);const w=new WW(h);w.step(0,r);P.hostile[h.owner]=G.day+20;
+    for(const q of w.geo.gates){const m=w.men.find(m=>m.key==='g'+q.n+'.0');if(!m)continue;const [ox,oy]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[q.g.side],at=d=>{P.x=q.door.x+ox*d;P.y=q.door.y+oy*d};let hit=null;GT.fallOn=z=>{hit=hit||z};n++;
+     const wall=()=>{for(const z of w.men)if(z.afoot&&z.off){const X=Math.floor(z.x/t.TILE),Y=Math.floor(z.y/t.TILE);if(t.TownWall.at(X,Y)&&!r.gates.includes(Y*t.MW+X))bad.push(h.name+' '+q.g.side+' over a wall')}},home=()=>{P.x=q.door.x+ox*900;P.y=q.door.y+oy*900;w.foe=null;for(let i=0;i<300&&w.men.some(z=>z.off);i++){w.step(.1,r);wall()}if(w.men.some(z=>z.off))bad.push(h.name+' '+q.g.side+' not back')};
+     at(80);w.foe=null;for(let i=0;i<60&&!hit;i++){w.step(.1,r);wall()}if(hit)came++;else if(!m.off&&w.foe?.L.includes(m)&&!w.foe.dare){held++;if(Math.cos(m.dir-Math.atan2(P.y-m.y,P.x-m.x))<.99)bad.push(h.name+' '+q.g.side+' not facing you')}home();
+     hit=null;at(20);w.foe=null;for(let i=0;i<60&&!hit;i++)w.step(.1,r);if(!hit)bad.push(h.name+' '+q.g.side+' lets you by');home()}}}
+  finally{GT.fallOn=FO;t.TOWN_WALL.on=on0;t.Router.holdings();WW.of.clear();P.troops={}}
+  ok(n&&held&&!bad.length,'gate guards against you at '+w0.map(h=>h.name).join(', ')+' ('+n+' looks): '+came+' came out at you, '+held+' too few faced you; at the gate itself every one falls on you; each back at his post, none over a wall'+(bad.length?' (not: '+bad.slice(0,5).join('; ')+')':''))}
  // ---- its garrison rides out at you
  {const w=t.TOWNS.find(w=>w.owner&&w.owner!=='player'&&w.owner!==P.fac&&t.wallOf(w)>0&&!w.ruined()&&!t.besieged(w));calm(w);w.gar=40;const h=t.homesOf(w)[0];go(h.x,h.y+70);LD.check=0;LD.look(1);ok(!W.patrols.length,'at peace no sortie out of '+w.name);
   P.hostile[w.owner]=G.day+20;world();LD.check=0;LD.look(1);const q=W.patrols.find(p=>p.sally);ok(!!q&&q.you&&w.gar===40-q.troops.length,'a foe in sight of the walls of '+w.name+': '+(q?q.troops.length:'none')+' of its garrison sally at you');

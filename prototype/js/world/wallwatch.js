@@ -26,11 +26,13 @@ class WallWatch{
   // (who besieges it now, read with no list made (W14): the first lord laying siege to it, else your siege of it; null none)
   sieger(){const t=this.t;for(const l of W.lords)if(!l.dead&&l.state==='siege'&&l.tgt===t.name)return l;return mySiege(t)}
   /* (how many of its garrison show (W1, W9, W13, W15): {c: on its curtain, w: on each of its wards'}; a ward's share of them, to
-     its caps, the curtain the rest to its own) */
+     its caps, the curtain the rest to its own; more where its gates would take them all (WALL_WATCH.gates; the owner, 2026-12-27:
+     "Make sure there's a guard defends gates"): a man for each gate and that share of the others still about, as its garrison allows) */
   counts(r,night,siege){const X=WALL_WATCH,t=this.t,g=(t.gar|0)+GuardTalk.empty(t),k=(siege?X.siegeMost:1)*X.busy,cap=(n,m)=>Math.min(Math.ceil(n/X.perTile*k),Math.round(m*k));
     if((t.gar|0)<=0)return{c:0,w:this.wards.map(()=>0)};const n=Math.max(1,Math.round(g*X.share[siege?'siege':night?'night':'day']*X.busy)),
       w=this.wards.map(G=>G?Math.min(cap(G.p.shut.length,X.most.ward),Math.round(n*X.ward.share)):0),left=n-w.reduce((a,b)=>a+b,0);
-    return{c:Math.min(left,cap(r.parts.length,X.most[t.kind]||X.most.other)),w}}
+    let all=g;const man=(G,n)=>{const k=G?G.gates.length:0,m=Math.min(all,k?Math.max(n,k+Math.ceil(n*X.gates)):n);all-=m;return m};
+    return{c:man(this.geo,Math.min(left,cap(r.parts.length,X.most[t.kind]||X.most.other))),w:w.map((n,i)=>man(this.wards[i],n))}}
   // (its grounds, the curtain's and its wards', as its pictures stand now: changed since they were read)
   stale(p){if(!this.geo||this.geo.art!==p.art)return true;const I=p.lines||[];if(I.length!==this.wards.length)return true;
     for(let i=0;i<I.length;i++)if((this.wards[i]&&this.wards[i].art)!==(I[i].art||null))return true;return false}
@@ -41,8 +43,9 @@ class WallWatch{
     if(sg!==this.sg){this.sg=sg;this.camp=sg?TownWall.camp(t,sg===P.siege?P:sg)||{x:t.x,y:t.y}:null;re=true}
     if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.lines||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
-    for(const m of this.men)m.step(d,this)}
-  /* (who stands where (W2, W12, W13): on each ground, its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
+    const F=GuardTalk.chase(this,d);for(const m of this.men)if(!m.after(d,F))m.step(d,this)}
+  /* (who stands where (W2, W12, W13): on each ground, a man at every gate first, its main gate's before any (under siege the one
+     nearest the camp), then its posts filled in turn by WALL_WATCH.mix, each kind's own list in its order
      (the door wards among them), then the gatehouses and, under siege only (WALL_WATCH.alone), the second guards and the second
      sentries: one man to a post in peace, one whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh) */
   roster(r,night,camp){const X=WALL_WATCH,t=this.t,N=this.counts(r,night,!!camp),near=q=>camp?Math.hypot(q.x-camp.x,q.y-camp.y):0,out=[];let short=false;// (short: a ground with fewer posts than men for it)
@@ -52,18 +55,19 @@ class WallWatch{
       for(const g of gates)first.gate.push({k:'gate',g,i:0,key:pre+'g'+g.n+'.0'});for(const b of beats)first.beat.push({k:'beat',b,i:0,key:pre+'b'+b.n+'.0'});for(const q of tops)first.top.push({k:'top',q,key:pre+'t'+q.n});
       for(const g of gates)if(g.spots.length>1&&(camp||!X.alone))then.gate.push({k:'gate',g,i:1,key:pre+'g'+g.n+'.1'});if(!night||camp)for(const h of by(G0.houses))then.gate.push({k:'house',q:h,key:pre+'h'+h.n});
       for(const q of by(G0.doors))first.door.push({k:'door',q,key:pre+'d'+q.n});for(const b of beats)if(b.tiles>=X.beat&&(camp||!X.alone))then.beat.push({k:'beat',b,i:1,key:pre+'b'+b.n+'.1'});
+      for(const s of first.gate.splice(0,n)){s.G=G0;o.push(s)}
       for(const L of [first,then]){let left=true;while(o.length<n&&left){left=false;for(const k of mix){if(o.length>=n)break;const s=L[k].shift();if(s){s.G=G0;o.push(s);left=true}}}}
       if(o.length<n)short=true;out.push(...o)});this.short=short;
     // (the men: each post's kept, its new ones of the garrison's own kinds, archers its shooters (W3, W6))
     const list=garList(t),rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),sh=list.filter(k=>rng.has(k)),ft=list.filter(k=>!rng.has(k)&&!mg.has(k)),c0=RACES[(t.races||[])[0]]||{},old=new Map(this.men.map(m=>[m.key,m]));
     let a=0,b=0;this.men=out.map((s,i)=>{const kind=s.k==='top'?'archer':s.k==='beat'?'sentry':s.k==='door'?'warden':'guard',m=old.get(s.key),ty=kind==='archer'?sh[a++%Math.max(1,sh.length)]||c0.ranged||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia';if(!camp&&GuardTalk.vacant(t,s.key))return null;
-      return m&&m.kind===kind?m.post(s,this,camp,night):new WallMan(s.key,kind,ty,((t.seed|0)*131+i*7919+1)>>>0).post(s,this,camp,night)}).filter(Boolean);
+      if(m&&m.kind===kind)return m.post(s,this,camp,night);const w=new WallMan(s.key,kind,ty,((t.seed|0)*131+i*7919+1)>>>0);return (s.k==='gate'?GuardTalk.homeward(t,w):w).post(s,this,camp,night)}).filter(Boolean);
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each out of its towers, in your
      sight, through his coming into it and going (SeenFade); up by the height he stands at, by his ground line (W10)) */
   static ents(t,ents,cam){const w=this.of.get(t);if(!w||B)return;WallWatch.cam=cam;const S=yourSight();
     for(const m of w.men){const sx=m.x-cam.x,sy=m.y-cam.y-m.z;if(sx<-24||sx>VW+24||sy<-8||sy>VH+48)continue;if(m.inside&&!(Clock.isNight||m.peek))continue;const a=SeenFade.of(m,(!m.hid||m.inside)&&S.sees(m.x,m.y,1.3));if(a<=0)continue;
-      const e=m.ent;e.x=m.x;e.lx=m.x;e.y=m.dep;e.ly=m.ly;e.py=m.y;e.dz=m.dz;e.a=a;ents.push(e)}}
+      const e=m.ent,g=m.afoot;e.x=m.x;e.lx=m.x;e.y=g?m.y:m.dep;e.ly=g?m.y:m.ly;e.py=m.y;e.dz=m.dz;e.a=a;ents.push(e)}}
   /* (a man drawn (march.js drawMarcherAt's figure): his battle sprite at the map's scale, his weapon in hand; on a top cut at its
      merlons; at night a torch in his free hand, else in place of his weapon, its light into the frame's (W7)) */
   static draw(m){if(m.inside)return WallWatch.slit(m);const w=m.w,o=w.o,cam=WallWatch.cam,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,x=Math.round(m.x-cam.x),y=Math.round(m.y-cam.y-m.z),now=performance.now()/1000,
@@ -153,8 +157,13 @@ class WatchGround{
       this.doors.push({n:this.doors.length,x:m.x,y:m.y,z:C[2]/2,dep,ly:dep-WALL_WATCH.foot-1,face:X<this.rc?Math.PI:0,mid:m})}}
   // (a plan point on the map, px)
   world(X,Y){return{x:this.ox+X/2,y:this.oy+Y/2}}
+  // (where gate g's guards stand before it, WALL_WATCH.before, looking out; ok: open ground at a plan point; none: only water there)
+  before(g,ok){const B=WALL_WATCH.before,T=16,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side],cx=(g.x+g.w/2)*T,cy=(g.y+g.h/2)*T,half=(ny?g.w:g.h)*T/2,deep=(ny?g.h:g.w)*T/2,face=Math.atan2(ny,nx);
+    for(const o of B.out)for(const e of B.side){const L=[];for(const k of [-1,1]){const X=cx+nx*(deep+o*2)+(ny?k*(half+e*2):0),Y=cy+ny*(deep+o*2)+(nx?k*(half+e*2):0);if(ok(X,Y)){const m=this.world(X,Y);L.push({x:m.x,y:m.y,z:0,dep:m.y,ly:m.y,face})}}if(L.length)return L}
+    return []}
   /* (its open tower tops (W3): each that stands with no roof, its archer behind its front parapet, facing out; cut at its merlons.
-     Its gates' guards (W5): two inside each with doors, either side of its way, on open ground; its gatehouses' tops (north, south)) */
+     Its gates' guards (W5): two to each with doors, either side of its way, on open ground: before it in peace (before), inside it
+     under siege; its gatehouses' tops (north, south)) */
   posts(sc){const p=this.p,art=this.art,T=16,IN=WALL_WATCH.inset,E=WALL_WATCH.edge,f=WALL_WATCH.foot,ox=this.ox,oy=this.oy,hs0=this.t.seed|0;let n=0;
     const tw=art.towers.filter(c=>c.drawn).sort((a,b)=>(b.q.gate?2:b.q.great?1:0)-(a.q.gate?2:a.q.great?1:0)||hash(a.q.x,a.q.y,hs0)-hash(b.q.x,b.q.y,hs0));
     const SL=WALL_WATCH.slit,dw=SETTLE_ART.door.size[0];
@@ -169,21 +178,41 @@ class WatchGround{
     for(const {g,row} of gs){const ns=g.side==='N'||g.side==='S',spots=[];
       for(const k of [0,1])for(const dd of g.side==='S'?WALL_WATCH.back:[T,2*T]){const X=ns?(k?(g.x+g.w)*T-6:g.x*T+6):g.side==='W'?(g.x+g.w)*T+dd:g.x*T-dd,Y=ns?(g.side==='N'?(g.y+g.h)*T+dd:g.y*T-dd):(k?(g.y+g.h)*T-5:g.y*T+5);
         if(!ok(X,Y))continue;const m=this.world(X,Y);spots.push({x:m.x,y:m.y,z:0,dep:m.y,ly:m.y,face:ns?(k?Math.PI:0):g.side==='W'?Math.PI:0});break}
-      if(!spots.length)continue;const m=spots.reduce((a,q)=>({x:a.x+q.x/spots.length,y:a.y+q.y/spots.length}),{x:0,y:0});this.gates.push({n:n++,g,spots,mid:m});
+      const out=this.before(g,ok),at=out.length?out:spots;if(!at.length)continue;const m=at.reduce((a,q)=>({x:a.x+q.x/at.length,y:a.y+q.y/at.length}),{x:0,y:0});this.gates.push({n:n++,g,spots:spots.length?spots:out,out:at,mid:m,door:this.world((g.x+g.w/2)*T,(g.y+g.h/2)*T)});
       // (its gatehouse's top, a north or south one standing: behind its south crown, at its height)
       if(!ns||Scars.down(p,sc,g))continue;const w=p.def.wallRow(p.def.at(g.x,g.y)),dp=2*T,gy=g.y,z=w.z+(row.rise||0),X=g.x*T+g.w*T/2,Y=gy*T+dp-(w.thick||2)-E,q=this.world(X,Y),fr=gy*T+dp+2;
       this.houses.push({n:this.houses.length,x:q.x,y:q.y,dz:Math.min(0,(gy*T+dp-IN-Y)/2),z:z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:g.side==='N'?Math.PI:0,mid:q})}}
 }
+/* ---------- a man of a watch, on the walls (WallMan) or in the open (townwatch.js TownMan): what one on the ground does about a foe.
+   px, py: his post; face: the way he looks there; off: away from it, after you or on his way back ---------- */
+class WatchMan extends Person{
+  // (on the ground, not up on a wall or a tower)
+  get afoot(){return !(this.z>0)}
+  /* (off his post: F (GuardTalk.chase) after you while he sees you, he dares and his post is within reach, and on you where he meets
+     you (GuardTalk.fallOn); then back to it, on his feet all the way; a foe he does not dare, he stands and faces, but falls on one
+     come close to him, or to the gate he guards (door); a band or a beast near him he faces too (GuardTalk.menace). true: his
+     moment gone) */
+  after(d,F){if(!this.afoot)return false;const X=GUARD_TALK.chase,dx=P.x-this.x,dy=P.y-this.y,l=Math.hypot(dx,dy),on=!!F&&F.L.includes(this),D=this.door;
+    if(on&&(F.dare||!F.yield&&(l<X.close||!!D&&Math.hypot(P.x-D.x,P.y-D.y)<X.close))){this.off=true;if(l<=WORLD_BATTLE.interaction+marchInteractRadius(P)){GuardTalk.fallOn(this);return true}this.go(P,footStep(X.gait,d));return true}
+    if(this.off){const st=footStep(TOWN_WATCH.gait,d)*1.6,g={x:this.px,y:this.py};if(Math.hypot(g.x-this.x,g.y-this.y)>Math.max(2,st)&&this.go(g,st))return true;this.x=g.x;this.y=g.y;this.off=false;if(!this.b)this.dir=this.face;return false}
+    if(this.b)return false;const o=on?P:GuardTalk.menace(this.w,this);if(o){this.walking=false;this.dir=Math.atan2(o.y-this.y,o.x-this.x);this.eye=true;return true}
+    if(this.eye){this.eye=false;this.dir=this.face}return false}
+  // (st px of his way to g, facing as he goes; false: no way)
+  go(g,st){const x=this.x,y=this.y,ok=Router.travel(this,{x:g.x,y:g.y},st)||this.stride(g.x-x,g.y-y,Math.min(st,Math.hypot(g.x-x,g.y-y))),l=Math.hypot(this.x-x,this.y-y);
+    this.walk+=l;this.walking=l>1e-3;if(this.walking)this.dir=Math.atan2(this.y-y,this.x-x);return ok}
+}
 /* ---------- one man of the watch: his post (a beat, a top, a gate's side, a gatehouse), where he is and what he does ---------- */
-class WallMan extends Person{
-  constructor(key,kind,type,id){super();Object.assign(this,{key,kind,type,id,x:0,y:0,z:0,dep:0,ly:0,dir:0,dz:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,g:null,b:null,s:0,v:1,k:0,wait:0,still:false});
+class WallMan extends WatchMan{
+  constructor(key,kind,type,id){super();Object.assign(this,{key,kind,type,id,x:0,y:0,z:0,dep:0,ly:0,dir:0,dz:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,g:null,b:null,s:0,v:1,k:0,wait:0,still:false,px:0,py:0,face:0,off:false,eye:false,door:null});
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,wall:true,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream; still and facing out under siege), the rest where it stands)
-  post(s,w,camp,night){this.w=w;this.g=s.G;this.torch=night&&this.kind!=='archer';this.clip=null;this.still=!!camp;this.inside=false;
+  // (off his gate, after you or on his way back: he keeps where he is; under siege he is at it)
+  post(s,w,camp,night){const x=this.x,y=this.y;this.stand(s,w,camp,night);this.px=this.x;this.py=this.y;if(this.off&&!camp&&s.k==='gate'){this.x=x;this.y=y}else this.off=false;this.door=s.k==='gate'?s.g.door:null;return this}
+  stand(s,w,camp,night){this.w=w;this.g=s.G;this.torch=night&&this.kind!=='archer';this.clip=null;this.still=!!camp;this.inside=false;
     if(s.k==='beat'){const b=s.b,R=w.R;if(this.b!==b){this.b=b;this.s=R()*b.len;this.v=R()<.5?1:-1;this.k=0;this.wait=0}
       if(camp){const vis=[];for(let k=0;k<b.hid.length;k++)if(!b.hid[k])vis.push(k);const k=vis[Math.min(vis.length-1,Math.floor((s.i+.5)/2*vis.length))];this.s=(b.L[k]+b.L[k+1])/2;this.k=k;this.v=0;this.wait=0}
       this.at();if(camp)this.dir=camp.x<this.x?Math.PI:0;return this}
-    const q=s.k==='gate'?s.g.spots[Math.min(s.i,s.g.spots.length-1)]:s.q;this.b=null;Object.assign(this,{x:q.x,y:q.y,z:q.z,dz:q.dz||0,dep:q.dep,ly:q.ly,clip:q.clip??null,dir:camp&&s.k!=='gate'?(camp.x<q.x?Math.PI:0):q.face,face:q.face,walking:false,hid:!!q.roof,inside:!!q.roof});
+    const L=s.k==='gate'?s.g[camp?'spots':'out']:null,q=L?L[Math.min(s.i,L.length-1)]:s.q;this.b=null;Object.assign(this,{x:q.x,y:q.y,z:q.z,dz:q.dz||0,dep:q.dep,ly:q.ly,clip:q.clip??null,dir:camp&&s.k!=='gate'?(camp.x<q.x?Math.PI:0):q.face,face:q.face,walking:false,hid:!!q.roof,inside:!!q.roof});
     if(this.kind==='archer'){this.peek=false;this.wait=w.R()*(this.inside?WALL_WATCH.face.gap[1]:WALL_WATCH.look[1])}return this}
   // (where he is on his beat at s: its segment k, his plan point there, the map's; inside a tower unseen)
   at(){const b=this.b,L=b.L,n=b.hid.length;let k=Math.min(Math.max(0,this.k),n-1);while(k<n-1&&this.s>L[k+1])k++;while(k>0&&this.s<L[k])k--;this.k=k;

@@ -23,9 +23,11 @@ Kit.suite(({ok,info})=>{
   // owner, 2026-12-10: "wall should never cross the rivers") moved Ashford, whose south side this was, to dry ground and a plan)
   pick:for(const z of hs)for(const sd of 'SEWN'){if(!t.TownWall.of(z).plan.gates.some(g=>g.side===sd))continue;const ks=new Set(assault(z,sd).works.gar.sq.map(q=>q.kind));done();if(['tower','walk','room'].every(k=>ks.has(k))){h=z;SD=sd;break pick}}
   const ring=t.TownWall.of(h),p=ring.plan;
-  let b=assault(),w=b.works,W=w.gar,k=w.n*w.cs;
+  let b=assault(),w=b.works,W=w.gar,k=w.n*w.cs;const them0=()=>b.units.filter(u=>u.team!==0&&live(u));
   ok(w instanceof t.RingWorks&&W instanceof t.WallGarrison&&W.sq.length>4,'the assault on '+h.name+': its garrison in '+W.sq.length+' squads ('+[...new Set(W.sq.map(q=>q.kind))].join(', ')+'), each a group of its own its captain leaves to it ('+W.sq.every(q=>q.g.post&&q.g.order==='hold')+')');
   const them=b.units.filter(u=>u.team!==0&&live(u)),sq=k=>W.sq.filter(q=>q.kind===k),men=q=>W.live(q),posted=W.sq.filter(q=>q.pts);
+  // ---- a man at each other shut gate (the owner, 2026-12-27: "Make sure there's a guard defends gates"; WALL_GARRISON.shut)
+  {const G0=w.gates.filter(g=>!g.open&&!g.ward),none=G0.filter(g=>!them0().some(u=>d(u,g)<4*w.unit));ok(G0.length&&!none.length,'a man of the garrison at each of the '+G0.length+' shut gates of '+h.name+(none.length?' (none at '+none.map(g=>g.side).join(', ')+')':''))}
   // ---- who goes where at the start
   {const tw=sq('tower'),on=tw.flatMap(men),open=w.tops().filter(T=>!T.roof&&W.front.has(T.side));
    ok(tw.length>0&&on.length>0&&on.every(u=>u.s.range&&w.K[w.half(u.x,u.y)]===2&&w.high(u.x,u.y))&&tw.every(q=>men(q).length<=X.tower&&q.pts.every(o=>o.top===q.home)),
@@ -35,7 +37,7 @@ Kit.suite(({ok,info})=>{
    ok([...sides].every(s=>by[s]>0)&&sq('watch').length>0,'every side manned: '+[...sides].map(s=>s+' '+(by[s]||0)).join(', ')+' (a watch on each side but yours: '+sq('watch').map(q=>q.home+' '+men(q).length).join(', ')+')')}
   {const g=W.gates[0],m=sq('gate').filter(q=>q.home===g).flatMap(men);
    ok(!!g&&W.front.has(g.side)&&m.length>0&&m.every(u=>w.high(u.x,u.y)&&t.WallRules.before(g,u,k,2*k,g.half+1.5*k)),'over the gate you storm (its '+t.SIDE_N[g.side]+' one): '+m.length+' of its shooters, on its towers\' tops or the walk beside it')}
-  {const L=sq('line'),g=W.gates[0],m=L.flatMap(men),out=m.map(u=>t.WallRules.out(g,u));
+  {const g=W.gates[0],L=sq('line').filter(q=>q.home===g),m=L.flatMap(men),out=m.map(u=>t.WallRules.out(g,u));
    ok(L.length>0&&m.length>0&&m.every(u=>w.within(u)&&!w.high(u.x,u.y))&&Math.max(...out)<-k&&m.every(u=>t.WallRules.along(g,u)<g.half+2*k),'the gate\'s passage: a second line of '+m.length+' of its foot inside the leaves ('+Math.round(-Math.max(...out))+' px in at least), facing out ('+L.every(q=>Math.abs(Math.cos(q.g.face)*g.nx+Math.sin(q.g.face)*g.ny-1)<1e-6)+')')}
   {const R=sq('reserve'),m=R.flatMap(men),st=w.climbs(),near=m.length&&Math.min(...st.map(l=>d(l,t.centroid(m))));
    ok(m.length>0&&m.every(u=>w.within(u)&&!w.high(u.x,u.y))&&near<4*k,'a reserve of '+m.length+' by a way up, a stair or a gate tower\'s door ('+Math.round(near)+' px from the nearest)')}

@@ -51,8 +51,9 @@ class SiteLife{
     // (a dugout's watch out at its way in, the others below; else one of a hideout's two at its fire, the other up at the lookout)
     if(s.tunnel&&mode==='watch'){const D=s.door(),[x,y]=SITE_LIFE.mouth;return{x:D.x+(p.id%2?-x:x)+(p.beat%2?3:-3),y:D.y+y+(p.beat>1?3:0)}}
     const L=s instanceof Hideout?s.layout():[];if(!L.length)return null;
-    // (a stronghold's watch shared between its lookouts and its gate, by his id)
-    if(mode==='watch'){const W=L.filter(q=>q.k.startsWith('look')||q.k==='gate');if(W.length===1)W.unshift(null);const q=W.length?W[p.id%W.length]:L[0];if(!q)return null;return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
+    // (a stronghold's watch: one at its gate first (the owner, 2026-12-27: "Make sure there's a guard defends gates"), the others at its lookouts, by his id)
+    if(mode==='watch'){const g=L.find(q=>q.k==='gate'),K=L.filter(q=>q.k.startsWith('look'));if(g){const i=this.fighters(s).filter(o=>o.role==='watch').indexOf(p),q=i>0&&K.length?K[(i-1)%K.length]:g;return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
+      const W=L.filter(q=>q.k.startsWith('look')||q.k==='gate');if(W.length===1)W.unshift(null);const q=W.length?W[p.id%W.length]:L[0];if(!q)return null;return{x:q.x+((p.id%3)-1)*4,y:q.y+4}}
     if(mode==='train'&&p.beat%2){const q=L[(p.id+p.beat)%L.length];return{x:q.x+((p.id%3)-1)*5,y:q.y+5}}
     return null}
   // (underground, a lair's people are not seen on the map, but for its watch (p) at its way in)
@@ -117,18 +118,18 @@ class SiteLife{
   static relieve(s,people){const on=people.filter(p=>p.hp>0&&!p.away);let n=2-on.filter(p=>p.role==='watch').length;
     for(const role of ['raider','cook'])for(const p of on)if(n>0&&p.role===role){n--;p.role='watch';p.goal=null;p.waiting=0;if(s.tunnel)Object.assign(p,this.post(s,p,'watch'))}}
   static routines(s,people,d){const night=Clock.frac>=ENCAMP.day.dusk||Clock.frac<ENCAMP.day.dawn,up=this.roused(s);
-    const patrol=s instanceof Outpost?OutpostWatch.of.get(s)?.men:[];
+    const post=s instanceof Outpost?OutpostWatch.of.get(s):null,patrol=post?.men;
     const fight=this.fightOf(s);
     for(const p of people){if(fight&&p.hp>0&&!p.away&&!this.under(s,p)){this.toFight(s,p,fight,d);continue}
       if(patrol?.includes(p))continue;p.walking=false;if(p.hp<=0||p.away)continue;
-      const watch=p.role==='watch',mode=watch?'watch':night&&!up?'sleep':p.role==='cook'?'cook':p.role==='chief'?'rest':'train';p.mode=mode;
+      const gate=p===post?.gate,watch=gate||p.role==='watch',mode=watch?'watch':night&&!up?'sleep':p.role==='cook'?'cook':p.role==='chief'?'rest':'train';p.mode=mode;
       if(p.waiting>0){p.waiting-=d;continue}
       if(!p.goal){p.beat=(p.beat+1)%4;const a=(p.beat+(p.id%8)/8)*Math.PI/2,r=watch?30:mode==='sleep'?4:12,C=this.centre(s);p.goal=this.post(s,p,mode)||{x:C.x+Math.cos(a)*r,y:C.y+Math.sin(a)*r*.5};
-        if(s instanceof Outpost){const S=[...s.posts(),s.door(p.id%3,3)];p.goal=S[(p.beat+p.id)%S.length];p.route=s.around(p,p.goal)}
+        if(s instanceof Outpost){const S=[...s.rounds(),s.door(p.id%3,3)];p.goal=gate?post.at:S[(p.beat+p.id)%S.length];p.route=s.around(p,p.goal)}
       }
       const q=p.route?.[0]||p.goal,dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),step=Math.min(dd,footStep('walk',d));
       if(dd>1){const x=p.x,y=p.y;walk(p,dx,dy,step,null,false);const moved=Math.hypot(p.x-x,p.y-y);p.walk+=moved;p.walking=moved>.01;if(Math.abs(dx)>.2)p.dir=dx<0?Math.PI:0}
-      else if(p.route?.length)p.route.shift();else{p.goal=null;p.waiting=mode==='watch'?2:5}
+      else if(p.route?.length)p.route.shift();else{if(gate)p.dir=Math.PI/2;p.goal=null;p.waiting=mode==='watch'?2:5}
     }
   }
   // (in its fight on the map: each of its people who are above ground runs up to its line there, SITE_LIFE.line (its side's, as

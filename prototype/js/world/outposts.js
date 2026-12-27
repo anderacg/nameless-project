@@ -102,6 +102,11 @@ class Outpost extends Site{
     return Array.from({length:k},(_,j)=>{const a=Math.PI*(.12+.76*(j+.5)/k+sh);return{x:this.x+Math.cos(a)*X.r,y:this.y+11+Math.sin(a)*X.r*.3}})}
   // (where its watch rests: by its tower's door; with no tower standing, below the flag's foot (i of n: a spot of one's own there))
   door(i=0,n=1){const f=this.towerLv&&this.towerBox();return f?{x:f.x+f.w/2,y:f.y+f.h+1,tower:true}:{x:this.x+(i-(n-1)/2)*9,y:this.y+13,tower:false}}
+  // (its yard's gate's guard (the owner, 2026-12-27: "Make sure there's a guard defends gates"): before the gate's east post, out of
+  // its way; null: no gate standing (OUTPOST.foot yard, gfx/outposts3d.js))
+  gatePost(){const f=this.towerLv&&this.towerBox(),Y=OUTPOST.foot.yard.gate;return f?{x:f.x+f.w/2+Y.half+Y.guard[0],y:f.y+f.h/2+Y.z+Y.guard[1]}:null}
+  // (the posts of those on their rounds: all but one the gate's guard stands at)
+  rounds(){const g=this.gatePost(),L=this.posts();return g?L.filter(p=>Math.hypot(p.x-g.x,p.y-g.y)>OUTPOST.foot.yard.gate.clear):L}
   // (the corners to walk by from a to b, if the straight way crosses its plinth or tower: [] none, else those of the box in the way
   // (4 px clear of it))
   around(a,b){const F=this.footing(),inB=(f,x,y,m)=>x>f.x-m&&x<f.x+f.w+m&&y>f.y-m&&y<f.y+f.h+m,cross=(p,q,m)=>{for(let u=0;u<=1;u+=.05){const x=p.x+(q.x-p.x)*u,y=p.y+(q.y-p.y)*u;if(F.some(f=>inB(f,x,y,m)))return true}return false};
@@ -274,14 +279,15 @@ const Outposts={
    at each, then a rest by its tower's door; each man to his place in the knot, his steps by the way he has walked (march.js
    drawMarcher). Only near you, by the world's clock, its own stream (the world's Math.random untouched); drawn only, never saved ---------- */
 class OutpostWatch{
-  static of=new WeakMap();
+  static of=new WeakMap();static C={x:0,y:0};
   // (its stops: its posts, then its door to rest at)
-  static stops(s){return [...s.posts(),s.door()]}
+  static stops(s){return [...s.rounds(),s.door()]}
+  // (its men on their rounds together, and the one at its yard's gate (w.gate, at w.at), if it has more than one)
   static step(d){const X=OUTPOST.sentries;
-    for(const s of W.sites||[]){if(s.type!==OUTPOST_TYPE)continue;const n=Math.min(X.most,s.guards||0);
+    for(const s of W.sites||[]){if(s.type!==OUTPOST_TYPE)continue;const at=s.gatePost(),n=Math.min(X.most,(s.guards||0)-(at&&s.guards>1?1:0));
       if(!n||!s.realm||!FACS[s.realm]||B?.world||s.residents?.fight||Math.hypot(s.x-P.x,s.y-P.y)>X.near){this.of.delete(s);continue}// (in a fight on the map: its men at the fight's line, sitelife.js toFight)
-      let w=this.of.get(s);if(!w){const D=s.door(),R=seeded((s.seed||1)*977+13);w={k:this.stops(s).length-1,x:D.x,y:D.y,way:[],wait:R()*X.rest,h:0,look:0,moving:false,men:[],R};this.of.set(s,w)}
-      w.men=SiteLife.fighters(s).slice(0,n);this.lead(s,w,d);this.knot(s,w,n,d)}}
+      let w=this.of.get(s);if(!w){const D=s.door(),R=seeded((s.seed||1)*977+13);w={k:this.stops(s).length-1,x:D.x,y:D.y,way:[],wait:R()*X.rest,h:0,look:0,moving:false,men:[],R,trail:this.file(s,D)};this.of.set(s,w)}
+      const F=SiteLife.fighters(s);w.men=F.slice(0,n);w.gate=at&&F[n]||null;w.at=at;this.lead(s,w,d);this.knot(s,w,n,d)}}
   // (its leader: standing out his stand, else on to the next stop, round its plinth (Outpost around); there, a stand (at its door,
   // the rest), facing out from the flag)
   static lead(s,w,d){const X=OUTPOST.sentries;w.moving=false;if(w.wait>0){w.wait-=d;return}const S=this.stops(s);
@@ -290,14 +296,28 @@ class OutpostWatch{
     if(dd>st){w.x+=dx/dd*st;w.y+=dy/dd*st;return}
     w.x=q.x;w.y=q.y;w.way.shift();if(w.way.length)return;const rest=w.k===S.length-1;
     w.wait=rest?X.rest:X.stand[0]+w.R()*(X.stand[1]-X.stand[0]);w.look=rest?(s.seed||0)%2?Math.PI:0:w.x<s.x?Math.PI:0}
-  // (its men: each to his place in the knot (X.knot, turned the way it goes), walking up at catch × the gait; there, standing,
-  // facing as it does)
-  static knot(s,w,n,d){const X=OUTPOST.sentries,ch=Math.cos(w.h),sh=Math.sin(w.h),cap=footStep(X.gait,d)*X.catch;
-    for(let i=0;i<n;i++){const [a,c]=X.knot[i]||[-6*i,0],tx=w.x+ch*a-sh*c,ty=w.y+sh*a+ch*c;let u=w.men[i];
-      if(!u)continue;
-      const dx=tx-u.x,dy=ty-u.y,dd=Math.hypot(dx,dy);
-      if(dd>.01){const st=Math.min(dd,cap);u.x+=dx/dd*st;u.y+=dy/dd*st;u.walk+=st}
-      u.walking=w.moving||dd>.3;u.dir=u.walking?(Math.abs(dx)>.3?(dx<0?Math.PI:0):Math.abs(ch)>.05?(ch<0?Math.PI:0):u.dir):w.look}
+  // (the steps its men stand in as they come out, before their leader has walked any: a line from its door over clear ground, away
+  // from the flag where that is clear)
+  static file(s,D){const F=s.footing(),a0=Math.atan2(D.y-s.y,D.x-s.x),L=6*(OUTPOST.sentries.most-1);let a=a0;
+    for(const k of [0,1,-1,2,-2,3,-3,4]){const b=a0+k*Math.PI/4;if(!this.barred(F,D,{x:D.x+Math.cos(b)*L,y:D.y+Math.sin(b)*L})){a=b;break}}
+    const T=[];for(let r=L;r>=0;r-=2)T.push([D.x+Math.cos(a)*r,D.y+Math.sin(a)*r]);return T}
+  // (p put clear of what stands there, F its footing, by the side nearest him: a man of the knot beside his leader's way walked
+  // through its tower, and rested in its hut; the owner, 2026-12-27: "Make sure all units not clipping with walls etc.")
+  static within(F,p){return F.find(f=>p.x>f.x&&p.x<f.x+f.w&&p.y>f.y&&p.y<f.y+f.h)}
+  static barred(F,p,q){const c=this.C;for(let k=1;k<=4;k++){c.x=p.x+(q.x-p.x)*k/4;c.y=p.y+(q.y-p.y)*k/4;if(this.within(F,c))return true}return false}
+  static off(F,p){for(let k=0;k<3;k++){const f=this.within(F,p);if(!f)return p;
+      const l=p.x-f.x,r=f.x+f.w-p.x,u=p.y-f.y,b=f.y+f.h-p.y,m=Math.min(l,r,u,b);if(m===l)p.x=f.x;else if(m===r)p.x=f.x+f.w;else if(m===u)p.y=f.y;else p.y=f.y+f.h}
+    return p}
+  // (its men: each to his place in the knot (X.knot, turned the way it goes), clear of what stands there: where it stands between, all in
+  // file, 6 px apart in their leader's steps (w.trail, a point each 2 px); walking up at catch × the gait, round it (off); there, standing, facing as it does)
+  static knot(s,w,n,d){const X=OUTPOST.sentries,ch=Math.cos(w.h),sh=Math.sin(w.h),cap=footStep(X.gait,d)*X.catch,F=s.footing(),at={x:0,y:0},T=w.trail,e=T[T.length-1];let file=false;
+    if(Math.hypot(w.x-e[0],w.y-e[1])>=2){T.push([w.x,w.y]);if(T.length>3*X.most+1)T.shift()}
+    const place=i=>{const [a,c]=X.knot[i]||[-6*i,0];at.x=w.x+ch*a-sh*c;at.y=w.y+sh*a+ch*c;return at};
+    for(let i=1;i<n&&!file;i++)file=this.barred(F,w.men[i]||w,place(i));
+    for(let i=0;i<n;i++){const u=w.men[i];if(!u)continue;place(i);if(i&&file){const q=T[Math.max(0,T.length-1-3*i)];at.x=q[0];at.y=q[1]}
+      const dx=at.x-u.x,dy=at.y-u.y,dd=Math.hypot(dx,dy),x0=u.x,y0=u.y;
+      if(dd>.01){const st=Math.min(dd,cap);u.x+=dx/dd*st;u.y+=dy/dd*st;this.off(F,u);u.walk+=Math.hypot(u.x-x0,u.y-y0)}
+      u.walking=dd>.3&&Math.hypot(u.x-x0,u.y-y0)>cap*.05||w.moving&&dd<=.3;u.dir=u.walking?(Math.abs(dx)>.3?(dx<0?Math.PI:0):Math.abs(ch)>.05?(ch<0?Math.PI:0):u.dir):w.look}
     w.men.length=n}
 }
 Systems.add({name:'outposts',order:{hour:45,day:72},hour:()=>Outposts.hour(),day:()=>Outposts.day()});

@@ -26,12 +26,13 @@ class ArmyRoster extends TroopRoster{
   }
   get groups(){
     const a=this.owner.army||(this.owner.army={nextId:1,groups:[]});
+    // (a holding's defenders, its garrison and the lords inside as one, have as many kinds as they have: over the limit it could not be stormed)
     // Reconcile count-based construction/debug edits without collapsing existing duplicate groups.
     for(const type of new Set([...a.groups.map(g=>g.type),...Object.keys(this.counts)])){
       const want=this.count(type),gs=a.groups.filter(g=>g.type===type);let have=gs.reduce((n,g)=>n+g.count,0);
       for(let i=gs.length-1;i>=0&&have>want;i--){const n=Math.min(gs[i].count,have-want);gs[i].count-=n;have-=n}
       if(have<want){if(gs.some(g=>g.count>0))gs.find(g=>g.count>0).count+=want-have;
-        else{if(a.groups.filter(g=>g.count>0).length+this.reserved>=ARMY_LIMIT)throw Error('Army exceeds '+ARMY_LIMIT+' groups.');a.groups.push({id:'g'+a.nextId++,type,count:want-have,form:'line'})}}
+        else{if(a.groups.filter(g=>g.count>0).length+this.reserved>=ARMY_LIMIT&&!this.owner.gar)throw Error('Army exceeds '+ARMY_LIMIT+' groups.');a.groups.push({id:'g'+a.nextId++,type,count:want-have,form:'line'})}}
     }
     for(let i=a.groups.length-1;i>=0;i--)if(a.groups[i].count<=0)a.groups.splice(i,1);
     // Count-based spawns get the same ten-soldier groups; never discard troops from an already oversized saved army.
