@@ -33,7 +33,7 @@ Kit.suite(({ok,info})=>{
   const w=W(z),f=w.feet.find(f=>!f.to[0][2])||w.feet[0],R=w.reach([[f,0]]),goal=w.stand(w.lanes.filter(n=>!n.hid&&R.D.get(n)>120).sort((a,b)=>R.D.get(a)-R.D.get(b))[0]);
   const put=()=>{t.MarchArmy.jump(P,f.x+1,f.y+1);P.tx=P.ty=null;t.MarchArmy.of(P).sync();G.chase=G.follow=null;t.WallWalk.now=t.WallWalk.want=null};put();
   // (steps until until() or n moments; the longest leap seen and unseen)
-  const run=(until,n=2400)=>{let leap=0,x=null,i=0,slope=0,hid=0;for(;i<n&&!until();i++){t.WallWalk.step(1/30);t.marchStep(1/30);const N=t.WallWalk.now;if(!N){x=null;continue}const u=N.u;if(x)leap=Math.max(leap,Math.hypot(u.x-x[0],u.y-x[1],u.z-x[2]));x=[u.x,u.y,u.z];if(u.slope)slope++;if(u.hid)hid++}return{i,leap,slope,hid}};
+  const run=(until,n=2400)=>{let leap=0,x=null,i=0,slope=0,hid=0;for(;i<n&&!until();i++){t.WallWalk.step(1/30);t.marchStep(1/30);t.MarchArmy.of(P).sync();const N=t.WallWalk.now;if(!N){x=null;continue}const u=N.u;if(x)leap=Math.max(leap,Math.hypot(u.x-x[0],u.y-x[1],u.z-x[2]));x=[u.x,u.y,u.z];if(u.slope)slope++;if(u.hid)hid++}return{i,leap,slope,hid}};
   const px=t.MAP_BASE*t.moveStep(1,1/30)*2+1;
   ok(t.WallWalk.go(z,w,goal),'told to a place on the walk of '+z.name);let r=run(()=>t.WallWalk.now&&!t.WallWalk.now.path.length);let N=t.WallWalk.now,u=N&&N.u;
   ok(u&&u.wall&&Math.hypot(u.x-goal.x,u.y-goal.y)<1&&Math.abs(u.z-goal.z)<1,'you stand there, '+(u?Math.round(u.z):'-')+' px up, after '+(r.i/30).toFixed(1)+' s');

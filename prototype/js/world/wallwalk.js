@@ -78,7 +78,7 @@ class WallWalk{
     if(!this.told){this.told=true;toast('You climb up onto the walls. Tap along them to walk on, or the ground to come down.')}}
   static step(d){const q=this.want;if(B||P.stay||P.siege||G.dead){this.now=this.want=null;return}if(P.camp)this.now=null;
     if(q){if(P.tx!=null){if(P.tx!==q.x||P.ty!==q.y||G.chase||G.follow)this.want=null}else if(WallWatch.of.get(q.t)?.ways!==q.W||Math.hypot(P.x-q.foot.x,P.y-q.foot.y)>WALL_WALK.near)this.want=null;else this.start()}
-    if(this.now&&!this.now.step(d))this.now=null}
+    const N=this.now;if(N&&!N.step(d)){this.now=null;N.over()}}
   // (what the view follows while you are up: the ground that shows where you are drawn; in 3D the ground behind you your height hides)
   static cam(){const N=this.now;if(!N)return null;const u=N.u,y=u.y+u.dz,V=World3D.live()&&World3D.V?.o?World3D.V:null;if(!World3D.live())return{x:u.x,y:u.y-u.z};if(!V||!(u.z>0))return{x:u.x,y};
     const o=V.P(u.x,y),a=V.P(u.x+8,y),b=V.P(u.x,y+8),h=u.z,ax=(a[0]-o[0])/8,ay=(a[1]-o[1])/8,bx=(b[0]-o[0])/8,by=(b[1]-o[1])/8,D=ax*by-bx*ay,ux=V.o.up[0]*h,uy=V.o.up[1]*h;if(Math.abs(D)<1e-6)return{x:u.x,y};
@@ -114,8 +114,9 @@ class WallWalk{
     if(!this.at&&this.path.length&&!this.home){const f=this.path[0];if(!this.ground(f.x,f.y,s))return true;this.at=this.path.shift();s=0}
     while(this.at&&this.path.length&&s>0)s=this.along(s);
     if(this.at&&!this.path.length){if(this.home){if(!this.at.foot)return true;this.at=null;Object.assign(u,{wall:false,z:0,dz:0,slope:0})}else{u.slope=0;if(this.call)this.meet()}}
-    if(!this.at&&this.home&&this.ground(h.x,h.y,s||.01)){const o=this.then;if(o){if(o.follow)G.follow=o.follow;if(o.chase&&objKind(o.chase))approach(o.chase);else if(o.x!=null){P.tx=o.x;P.ty=o.y;P.stuck=0}}else if(this.led)P.tx=P.ty=null;return false}
-    return true}
+    return !(!this.at&&this.home&&this.ground(h.x,h.y,s||.01))}
+  // (the walk over, however it ends: the band goes on with the order he came down for, or stops where it was led)
+  over(){const o=this.then;if(!o)return this.stay();if(o.follow)G.follow=o.follow;if(o.chase&&objKind(o.chase))approach(o.chase);else if(o.x!=null){P.tx=o.x;P.ty=o.y;P.stuck=0}else this.stay()}
   // (s px over the ground to (x, y), round what stands there; true: there)
   ground(x,y,s){const u=this.u,x0=u.x,y0=u.y,l=Math.hypot(x-x0,y-y0);if(l>2.5&&heroWay(u,x,y,Math.min(s,l))<=0){u.x+=(x-x0)/l*Math.min(s,l);u.y+=(y-y0)/l*Math.min(s,l)}const m=Math.hypot(u.x-x0,u.y-y0);if(m>.001){u.walking=true;u.walk+=m;u.dir=Math.atan2(u.y-y0,u.x-x0)}u.dep=u.ly=u.y;return l<=2.5}
   // (s px on toward the next node, his height, his ground line, unseen inside; what is left of s)
