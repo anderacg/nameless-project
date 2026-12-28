@@ -301,10 +301,20 @@ const World3D={
   // (where man e of the fight is drawn: on the ground, off the piers and walls he is pressed to (footgrid.js room: r px round a man, a mount), the
   //  fallen (low: not on a wall) where they fell so)
   ROOM:{foot:1.2,mount:2},
-  room(e,man){const o=e.id;if(e.low)return FootGrid.room(e.wx,e.y,this.ROOM.foot);return !man||o.lifted||(o.z||0)>1||B?.works?.high?.(o.x,o.y)?{x:e.wx,y:e.y}:FootGrid.room(e.wx,e.y,this.ROOM[o.s?.mounted||o.s?.beast?'mount':'foot'])},
+  room(e,man){const o=e.id,w=B?.works;if(e.low)return FootGrid.room(e.wx,e.y,this.ROOM.foot);if(man&&w?.walked?.(o))return this.walked(e,w);
+    return !man||o.lifted||(o.z||0)>1||w?.high?.(o.x,o.y)?{x:e.wx,y:e.y}:FootGrid.room(e.wx,e.y,this.ROOM[o.s?.mounted||o.s?.beast?'mount':'foot'])},
+  // (one up on a ring's walk or a tower's top in a siege (ringworks.js walked): where his feet are in plan (py), as the watch's man is
+  //  (figures), not on his depth line at the wall's foot: there he stood in a south battlement and on a north wall's rail. On a
+  //  stretch of wall, clear of its parapet's stone too (buildings3d.js Walls3D clear: a battlement's post is in it), by its way in;
+  //  kept by where he stands (shied), a man at his post looked up once. The owner, 2026-12-27: "Make sure all units not
+  //  clipping with walls etc."; left then, 2026-12-28)
+  shied:new WeakMap(),
+  walked(e,w){const o=e.id,W=B.world,p=W.world(o),s=w.secs[w.secOf[w.half(o.x,o.y)]],D=s&&this.walls?.deckOf?.(w.t);if(!D)return{x:p.x,y:e.y,py:p.y};
+    let c=this.shied.get(o);if(!c||c.D!==D||c.x!==p.x||c.y!==p.y){const n=Math.hypot(s.nx,s.ny)||1,q=Walls3D.clear(D,p.x,p.y,this.ROOM.foot,-s.nx/n,-s.ny/n,(x,y)=>{const f=W.field({x,y});return w.high(f.x,f.y)});this.shied.set(o,c={D,x:p.x,y:p.y,dx:q?q.x-p.x:0,dy:q?q.y-p.y:0})}
+    return{x:p.x+c.dx,y:e.y,py:p.y+c.dy}},
   fight(ents,cam){const w=B.world,G=this.tape.units.flags;warBanners3D(G,(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,worldEffectScale()/w.scale]});
     const k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
-    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,lift:e.up,own:true,top:man&&!!o.high,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
+    for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,py:q.py,lift:e.up,own:true,top:man&&!!o.high,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };
 // (booted with the page: the library loading while the world is made; the game's page once its files have run, core/boot.js)
 if(WORLD3D.on)(self.GAME_READY||new Promise(r=>addEventListener('load',r))).then(()=>World3D.boot());

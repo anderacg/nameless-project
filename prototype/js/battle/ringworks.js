@@ -230,6 +230,8 @@ class RingWorks extends WallRules{
      over his target, most levels at most; the walk counts its wall's levels over the land (lay). On top of his own ground's (terrain.js HILL.range)) */
   down(u,t){const H=RING_FIGHT.high,T=this.T,n=T.lvl[tIx(T,u.x,u.y)]-T.lvl[tIx(T,t.x,t.y)];return n>0?1+H.reach*Math.min(n,H.most):1}
   high(x,y){return !!this.up[tIx(this.T,x,y)]}
+  // (is u up on its walk or a tower's top: the 3D view stands him where his feet are, clear of its parapet: gfx/world3d.js walked)
+  walked(u){const i=this.half(u.x,u.y),k=i<0?0:this.K[i];return (k===1||k===2)&&!!u.lifted}
   secOn(x,y){const i=this.half(x,y);if(i<0)return null;const s=this.secOf[i];return s>=0?this.secs[s]:this.K[i]===2?this.top:null}
   secOff(s){return Math.hypot(s.x-this.you.x,s.y-this.you.y)}
   secPoint(s){const S=this.plan.S,i=s.tiles[Math.floor(Math.random()*s.tiles.length)],hx=i%S,m=this.mid(hx,(i-hx)/S),k=this.n*this.cs;return{x:m.x+(Math.random()-.5)*k,y:m.y+(Math.random()-.5)*k,nx:s.nx,ny:s.ny}}
