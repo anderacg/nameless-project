@@ -86,10 +86,13 @@ class FlagModel3D extends TimberModel3D{
 
 // A scene's flags, each part an instance (unit3d.js Units3D owns its scene's: flags).
 class Flags3D extends PropInstances3D{
-  constructor(V,scene,U,cam=V.cam){super(V,scene,U);this.V=V;this.cam=cam;this.tint=new THREE.Color();this.tilt=new THREE.Matrix4();this.shapes=new Map();this.inks=new Map();this.t=0;this.f=0}
+  constructor(V,scene,U,cam=V.cam){super(V,scene,U);this.V=V;this.cam=cam;this.tint=new THREE.Color();this.tilt=new THREE.Matrix4();this.shapes=new Map();this.inks=new Map();this.t=0;this.f=0;this.worn=false}
   // (t: the clock its flags wave by, seconds)
   begin(t=performance.now()/1000){super.begin();this.t=t;this.f=reducedMotion()?0:Math.floor(t/FLAGS3D.beat)%FLAGS3D.frames}
-  build(key){
+  // (a man's own flag throws no long shadow while the people's stay under their feet (World3D rounds): its parts apart, '~' their last)
+  put(key,...c){super.put(this.worn?key+'|~':key,...c)}
+  build(key){const g=this.part(key);g.noShadow=key.endsWith('|~');return g}
+  part(key){
     const [part,a,f]=key.split('|'),m=new FlagModel3D();
     if(part==='pole'||part==='spear'||part==='bar'){m[part](+a);return{geo:m.geometry(),mat:this.solid}}
     m.cloth(this.shapes.get(a).S,+part,+f);return{geo:m.sheet(),mat:this.solid}
@@ -141,10 +144,10 @@ class Flags3D extends PropInstances3D{
   // (a flag at a man's back, his shoulders at (x, y, z), he k px a px and facing dir: its pole up from under them (Q.back, back), a
   //  realm's banner hung from a crossbar (Q.hang), any other flown behind him; the px its top stands over his shoulders)
   carry(b,Q,x,y,z,k,dir){
-    const {up}=Q.back,a=this.shown(Math.PI-dir),y0=y-up*k,hung=b.k==='banner'&&Q.hang.on,s=this.shape(b,Q,hung),h=Flags3D.back(Q,s.S.ch,hung);
+    const {up}=Q.back,a=this.shown(Math.PI-dir),y0=y-up*k,hung=b.k==='banner'&&Q.hang.on,s=this.shape(b,Q,hung),h=Flags3D.back(Q,s.S.ch,hung);this.worn=World3D.rounds();
     this.post('pole|'+h,x,y0,z,k,a,Flags3D.worn(k));
     if(hung)this.add('bar|'+Q.hang.w,x,y0+(h-1)*k,z,k,a,k);
-    this.cloth(s,b.col,x,y0+(h-1)*k-(hung?FLAGS3D.pole.bar*k:0),z,k,a);
+    this.cloth(s,b.col,x,y0+(h-1)*k-(hung?FLAGS3D.pole.bar*k:0),z,k,a);this.worn=false;
     return(h-up+2)*k
   }
   // (a flag on a spear of its own, len px long, in a marcher's hand at (x, y, z): leaned forward, its cloth under its head and
@@ -152,10 +155,10 @@ class Flags3D extends PropInstances3D{
   hold(b,Q,x,y,z,k,dir,len,foot=null){
     // (foot: it stands on the ground there, upright, his hand on it: rig3d.js plant)
     const H=FLAGS3D.held,lean=foot==null?H.lean:0,y0=y;if(foot!=null)y=foot+len*H.grip*k;
-    const a=Math.PI-dir,up=len*(1-H.grip),c=Math.cos(lean),s=Math.sin(lean),at=(up-H.head)*k,w=Flags3D.worn(k);
+    const a=Math.PI-dir,up=len*(1-H.grip),c=Math.cos(lean),s=Math.sin(lean),at=(up-H.head)*k,w=Flags3D.worn(k);this.worn=World3D.rounds();
     this.matrix.makeRotationY(a).multiply(this.tilt.makeRotationZ(lean)).scale(this.scale.set(w,k,w)).setPosition(x,y,z);
     this.put('spear|'+len);
-    this.cloth(this.shape(b,Q),b.col,x+Math.cos(dir)*s*at,y+c*at,z+Math.sin(dir)*s*at,k,this.shown(a));
+    this.cloth(this.shape(b,Q),b.col,x+Math.cos(dir)*s*at,y+c*at,z+Math.sin(dir)*s*at,k,this.shown(a));this.worn=false;
     return c*up*k+y-y0
   }
 }

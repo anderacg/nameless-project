@@ -204,7 +204,7 @@ class PropInstances3D{
         next.instanceMatrix.array.set(m.instanceMatrix.array);next.instanceColor.array.set(m.instanceColor.array);
         this.scene.remove(m);m.dispose()
       }
-      m=g.mesh=next;m.castShadow=m.receiveShadow=g.mat===this.solid;
+      m=g.mesh=next;m.receiveShadow=g.mat===this.solid;m.castShadow=m.receiveShadow&&!g.noShadow;
       this.scene.add(m)
     }
     m.setMatrixAt(i,this.matrix);m.instanceColor.setXYZ(i,tint,green,blue)

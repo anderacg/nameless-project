@@ -133,7 +133,7 @@ class Field3D{
     this.tape.hero=new Hero3D(V,sc,this.U,(x,y)=>this.up(x,y));
     this.tape.units=new Units3D(V,sc,this.U,(x,y)=>this.up(x,y),this.cam);
     this.trees=new Trees3D(V,sc,this.U);
-    this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.waters=new Sheet3D(V,'fwaters',{scene:sc,U:this.U,light:this.light,soft:true});this.men.models=[this.tape.hero,this.tape.units];this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
+    this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.waters=new Sheet3D(V,'fwaters',{scene:sc,U:this.U,light:this.light,soft:true});this.men.models=[this.tape.units];this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     // (what lies flat: its sheet and its box (x, z, w, h), read by the ground's own material and the lists': View3D laid)
     this.laid={laidMap:{value:this.ftex},laidR:{value:new T.Vector4(0,0,1,1)}};
     const g=this.plane=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(12),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,1,1,1,0,0,1,0]),2));g.setIndex([0,2,1,1,2,3]);

@@ -12,7 +12,7 @@ const World3D={
   note(){
     const V=this.V;if(!this.live()||!V?.cv)return null;
     const {width,height}=V.cv,i=V.r?.info,L=this.pace.last,due=this.pace.due();
-    const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length+(L?' ('+(L.up?'up ':'down ')+agoText(performance.now()-L.at)+' ago '+L.where+', '+L.ms+' ms a frame'+(due===null?'':'; up after '+agoText(due)+' of even frames')+')':'')+', shadows '+(this.shadows()?'on':'off');
+    const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length+(L?' ('+(L.up?'up ':'down ')+agoText(performance.now()-L.at)+' ago '+L.where+', '+L.ms+' ms a frame'+(due===null?'':'; up after '+agoText(due)+' of even frames')+')':'')+', shadows '+(this.shadows()?this.rounds()?'on, people\'s static':'on':'off');
     return i?line+'\nMain view '+i.render.calls+' draws, '+i.render.triangles+' triangles, '+i.memory.textures+' textures loaded':line
   },
   // (a frame of a scene drawn: its pace kept; a step taken, told (what it changes is read where it is used: View3D fit, sunAt, men,
@@ -21,6 +21,10 @@ const World3D={
   // (the shadows drawn: the sun's and the moon's map, the people's own, the flat ones laid under them. Off by the setting (Settings →
   //  Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings") or WORLD3D.shade.on)
   shadows(){return WORLD3D.shade.on&&prefGet('shadows3d')},
+  // (and the people's: long ones, by the sun, the moon and the lamps (casts), or a round dark under each that stays (rounds): Settings
+  //  → Graphics "People's shadows", PREFS men3d)
+  casts(){return this.shadows()&&WORLD3D.shade.men.on&&prefGet('men3d')!=='static'},
+  rounds(){return this.shadows()&&WORLD3D.shade.men.on&&prefGet('men3d')==='static'},
   live(){return this.state==='ready'&&!MapCam.afar},
   // (the view the camera's buttons turn: the map, a fight on the map or off it drawn in 3D; all one camera
   //  (View3D yaw and pitch); the owner, 2026-12-14, of the buttons in fights: "yes")
@@ -88,7 +92,7 @@ const World3D={
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
   make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
-    this.movers.models=[this.tape.hero,this.tape.units]},
+    this.movers.models=[this.tape.units]},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));
@@ -229,7 +233,7 @@ const World3D={
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
   //  not change: told by where they stand), those that move on another (told by their tape's sum: Tape sum); a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
-  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,watch=WallWatch.draw,rot=drawRotors,dp=depthPic,cast=this.shadows()&&WORLD3D.shade.men.on;t.hero.begin();t.units.begin();this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
+  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,watch=WallWatch.draw,rot=drawRotors,dp=depthPic,cast=this.casts();t.hero.begin();t.units.begin();this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
     WorldFlags.begin(cam);WorldFlags.collect=false;// (no flags a second time over the figures, structures.js WorldFlags: here each stands in its place, behind what is nearer)
     EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();

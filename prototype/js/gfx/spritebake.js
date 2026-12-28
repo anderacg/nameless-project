@@ -258,7 +258,7 @@ class BakeUnits extends Units3D{
       vertexShader:BAKE_GLSL.vert(),fragmentShader:BAKE_GLSL.frag,side:T.DoubleSide});
     this.mesh=new T.Mesh(this.geos[0],m);this.mesh.frustumCulled=this.mesh.matrixAutoUpdate=false;this.mesh.visible=false;this.scene.add(this.mesh);
     // (none of the 3D view's own passes: no mark behind what hides him, no shadows)
-    this.mark={};this.twin={};this.cast=null
+    this.mark={};this.twin={};this.round={};this.cast=null
   }
   // (one figure begun: nothing put yet)
   begin(){const R=this.rec;this.n=0;R.n=0;R.bad=false;R.mx=R.mz=0;this.clock=performance.now()/1000;this.store.missed=false;this.on=true;this.plain=false;this.lit=false}
