@@ -14,7 +14,8 @@ class TownWatch{
   // (each frame: the holdings near you watched, each stepped; those past TOWN_WATCH.forget forgotten. None in a fight)
   static step(d){const X=TOWN_WATCH;if(!X.on||B){if(this.of.size)this.of.clear();return}
     for(const t of this.of.keys())if(!TOWNS.includes(t)||Math.hypot(t.x-P.x,t.y-P.y)>X.forget)this.of.delete(t);
-    for(const t of TOWNS){if(t.gone||!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>X.near)continue;let w=this.of.get(t);if(!w)this.of.set(t,w=new TownWatch(t));w.step(d)}}
+    for(const t of TOWNS){if(t.gone||!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>X.near)continue;let w=this.of.get(t);if(!w)this.of.set(t,w=new TownWatch(t));w.step(d)}
+    GuardRun.step(d)}
   // (the men of holding t's watch now: kind 'way' | 'hall' | 'beat' | 'estate', and an estate's its kind)
   static men(t){const w=this.of.get(t);return w?w.men:[]}
   constructor(t){Object.assign(this,{t,R:seeded(((t.seed|0)*2246822519^0x7a7c4)>>>0),men:[],key:null,ground:null,o:null,torches:0})}
@@ -47,10 +48,9 @@ class TownWatch{
       return (m&&m.type===ty?m:GuardTalk.homeward(t,new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each on the screen and in your
-     sight, through his coming into it and going (SeenFade); drawn as the wall watch's (WallWatch.draw)) */
+     sight, through his coming into it and going (SeenFade: TownMan show); drawn as the wall watch's (WallWatch.draw)) */
   static ents(t,ents,cam){const w=this.of.get(t);if(!w||B)return;WallWatch.cam=cam;const S=yourSight();
-    for(const m of w.men){const sx=m.x-cam.x,sy=m.y-cam.y-m.z;if(sx<-24||sx>VW+24||sy<-8||sy>VH+48)continue;const a=SeenFade.of(m,S.sees(m.x,m.y,1.3));if(a<=0)continue;
-      const e=m.ent,h=m.deck;e.x=e.lx=m.x;e.y=e.ly=m.y;e.a=a;e.py=undefined;e.wall=!!h;if(h){e.y=h.dep;e.py=m.y;e.lx=h.lx;e.ly=h.ly}ents.push(e)}}
+    for(const m of w.men)m.show(ents,cam,S)}
 }
 /* ---------- where a holding's watch may stand, read once off its lots and roads (again when its lots change): ways (a pair where
    each of its roads, then tracks, leaves its houses, TOWN_WATCH.out tiles past them), hall (the pair before its lord's door), beats
@@ -124,6 +124,8 @@ class WatchPosts{
 class TownMan extends WatchMan{
   constructor(key,type,id){super();Object.assign(this,{key,kind:'guard',type,id,x:0,y:0,z:0,dz:0,dir:0,walking:false,walk:0,hid:false,inside:false,peek:false,torch:false,clip:null,w:null,b:null,s:0,v:1,wait:0,post0:null,px:0,py:0,face:0,off:false,eye:false,deck:null,up:null,src:null});
     this.light={x:0,y:0,r:0,s:0,id,g:0};this.ent={x:0,y:0,lx:0,ly:0,a:1,f:()=>{if(this.ent.a<1)SeenFade.draw(this.ent.a,()=>WallWatch.draw(this));else WallWatch.draw(this)}}}
+  show(ents,cam,S){const sx=this.x-cam.x,sy=this.y-cam.y-this.z;if(sx<-24||sx>VW+24||sy<-8||sy>VH+48)return;const a=SeenFade.of(this,!this.hid&&S.sees(this.x,this.y,1.3));if(a<=0)return;
+    const e=this.ent,h=this.deck;e.x=e.lx=this.x;e.y=e.ly=this.y;e.a=a;e.py=undefined;e.wall=!!h;if(h){e.y=h.dep;e.py=this.y;e.lx=h.lx;e.ly=h.ly}ents.push(e)}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream), the rest where it stands, facing its way)
   // (px, py: his post; off: away from it, after you or on his way back: he keeps where he is)
   post(s,w,night){const x=this.x,y=this.y;this.stand(s,w,night);this.px=this.x;this.py=this.y;if(this.off){this.x=x;this.y=y}return this}

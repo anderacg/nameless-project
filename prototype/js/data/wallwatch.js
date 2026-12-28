@@ -79,14 +79,19 @@ const HIGH_POST={on:true,cover:.5,range:1.3,stones:{r:20,every:[3,5],first:[1.5,
    holding a battle (fight) or a band or a beast (foe) is its threat; rep: what attacking them costs you there (conduct.js wrong,
    with its fine: PATROL); slain: what each of them you slew costs you more; again: turned on when already your foe, honour with
    its realm and its days of hostility anew; empty: days the post of a man you slew stands empty, each one more slain a day longer
-   (one place filled a day), fled: of one beaten who ran; chase: a foe of theirs, they come at you (GuardTalk.roused,
+   (one place filled a day), fled: of one beaten who ran; run (the owner, 2026-12-28: "he's
+   disappeared once the battle ends. What to do?"; world/guardrun.js): how he runs for his holding: gait, first and once winded, after
+   wind world s (a real one .4 of them; a number: a share of a march); at: px from a door he is in; shy: px from it you stand before he looks for another; look: s
+   between looks; stall: s held up before he does; far: px from you he is as good as in; fade: s he is seen going in; alarm: the map's
+   time (a day is 12) his holding knows of you once he is in; chase: a foe of theirs, they come at you (GuardTalk.roused,
    chase): see, px one sees you (in a wood cover of it); leash, px from his post he follows; close: px you come to one, or to the gate he guards, and he falls
    on you however few they are (else only a match for you: engage.js stance), but not when you make for its hall or stand within
    hall px of it (they fight with its militia there); gait; look: s between looks; shout: s between shouts;
    face: px from him a band or a beast he turns to;
    say: their words, {t} the holding, {n} the threat, {f} its realm */
 const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},rep:8,slain:{rep:2,honor:1},again:{honor:5,days:20},empty:5,fled:2,
+  run:{gait:['run',.7],wind:3,at:3,shy:40,look:.4,stall:1.2,far:720,fade:.4,alarm:3},
   chase:{on:true,see:110,cover:.55,leash:170,close:26,hall:11,gait:'run',look:.3,shout:12,face:130},
   say:{quiet:['All quiet. Move along, traveller.','Keep your blade sheathed within the bounds of {t}.','Nothing to report. Long watch, short pay.','We keep the peace of {t}. Mind you keep it too.'],
-    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',arms:'To arms! An enemy of the {f}!',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
+    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',run:'Keep off! All of {t} will hear of this!',arms:'To arms! An enemy of the {f}!',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
     fight:'There is fighting by {t}! Our men are in it. Will you lend us your swords?',foe:'{n} prowl close to {t}. Ride at them and we ride with you.',siege:'{n} lays siege to {t}. Strike them from outside and the garrison sallies to meet you!'}};

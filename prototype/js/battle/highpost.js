@@ -63,7 +63,7 @@ class HighPost{
   watch(u,p,dt){const X=HIGH_POST;u.spdNow=0;u.moving=false;
     if(u.rout){this.away(u,'Flees');return true}
     if(this.held(u,dt))return true;const e=this.b.units.find(o=>o.climb&&o.climb.p===p&&o.climb.st==='top'&&o.hp>0&&battleEnemy(o,u));
-    if(e){if(!p.asked&&u.hp<=u.max*X.yield.hp){p.asked=true;if(Math.random()<X.yield.odds){this.away(u,'Yields');return true}}this.blow(u,e,dt);return true}
+    if(e){if(!p.asked&&u.hp<=u.max*X.yield.hp){p.asked=true;if(Math.random()<X.yield.odds){u.yields=true;this.away(u,'Yields');return true}}this.blow(u,e,dt);return true}
     if(!HighPost.blades(u)){if((u.rt-=dt)<=0||!u.tgt||u.tgt.hp<=0||u.tgt.high){u.rt=.4;u.tgt=this.mark(u,u.s.range*X.range)}
       const t=u.tgt,dx=t?t.x-u.x:0,dy=t?t.y-u.y:0;if(t)this.look(u,t);Actor.of(u).shot(null,t,!!t&&Math.hypot(dx,dy)<=u.s.range*X.range,false,dx,dy,0,0,dt,isChar(u)?charStrike:null)}
     else if((p.stone-=dt)<=0){const t=this.mark(u,X.stones.r*WORLD_BATTLE.scale,p.foot);p.stone=t?sRand(X.stones.every):.4;if(t)this.drop(u,t)}

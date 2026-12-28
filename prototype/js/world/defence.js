@@ -148,11 +148,17 @@ const LandDefence={
     if(!SALLY.on||besieged(t))return null;const l=W.lords.find(l=>l.inside===t.name&&!l.dead&&!SALLY.busy.includes(l.state)&&!l.fight&&!l.defend&&!l.aid&&l.fac===t.owner&&!((l.defT||0)>worldTime())&&this.canBeat(l.power(),o));
     if(l)l.defWild=true;return l||null;
   },
-  // (you, a foe of holding t's, in sight of its homes: what brings its garrison out at you (sally: p.you) and keeps it after you
+  // (you, a foe of holding t's, in sight of its homes or told of (alarm): what brings its garrison out at you (sally: p.you) and keeps it after you
   //  (PatrolBrain); rest: when each may ride at you again)
   rest:new WeakMap(),
+  // (one of t's guards who got away from you is in and has told them (guardrun.js): for GUARD_TALK.run.alarm of the map's time they
+  //  know of you out of their homes' sight too)
+  told:new WeakMap(),
+  alarm(t){
+    if(t.owner)this.told.set(t,worldTime()+GUARD_TALK.run.alarm);
+  },
   atYou(t){
-    return !!t.owner&&t.owner!=='player'&&!P.stay&&hostileTo(t.owner)&&Math.hypot(t.x-P.x,t.y-P.y)<DEFEND.leash*3&&this.homeDist(t,P.x,P.y)<DEFEND.see*(hiddenAt(P.x,P.y)?.55:1);
+    return !!t.owner&&t.owner!=='player'&&!P.stay&&hostileTo(t.owner)&&Math.hypot(t.x-P.x,t.y-P.y)<DEFEND.leash*3&&((this.told.get(t)||0)>worldTime()||this.homeDist(t,P.x,P.y)<DEFEND.see*(hiddenAt(P.x,P.y)?.55:1));
   },
   /* (a sortie of t's garrison after o (SALLY): none while one is out, nor while its watch out can beat it; the fewest men of its
      garrison who can, out of its gate as its watch goes, set on o (p.hunt); home when o is beaten or gone, its men back in the
@@ -169,7 +175,7 @@ const LandDefence={
       was:t.owner===P.fac||t.owner==='player'||Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5});
   }
 };
-onWorld(()=>{LandDefence.check=0;LandDefence.grid=null;LandDefence.rest=new WeakMap()});
+onWorld(()=>{LandDefence.check=0;LandDefence.grid=null;LandDefence.rest=new WeakMap();LandDefence.told=new WeakMap()});
 // the old names
 const isThreat=o=>LandDefence.isThreat(o);
 const threats=()=>LandDefence.threats();
