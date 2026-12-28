@@ -21,8 +21,8 @@ Kit.suite(({ok,info})=>{
      const m=made(culture,type,seed);if(!m)continue;n.models++;const F=t.Yard3D.faces(m,faces(m),id),R=laid(m),who=culture+' '+type+' '+seed;
      if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(who+' no number');
      // (its walls' glass and doors: as many texels of them painted as before)
-     const back=R.filter(f=>f.hb!=null);n.holes+=back.length;n.doors+=back.filter(f=>K.open.door.test(f.dec[0].kind)).length;
-     for(const f of back){const d=f.dec[0],H=t.Build3D.hole(d);if(!H||Math.abs(area(f.P)-(H.u1-H.u0)*(H.v1-H.v0)/f.su)>.6)bad.push(who+' '+d.kind+' not its own size')}
+     const back=R.filter(f=>f.hb!=null);n.holes+=back.length;n.doors+=back.filter(f=>K.open.door.test(f.open.d.kind)).length;
+     for(const f of back){const d=f.open.d,h=t.Build3D.hole(d),H=h&&(f.open.made||h);if(!H||Math.abs(area(f.P)-(H.u1-H.u0)*(H.v1-H.v0)/f.su)>.6)bad.push(who+' '+d.kind+' not its own size')}
      // (a wall cut round them is as large as it was less its openings)
      // (not a forge's wall: its hearth is a hollow with a table and a hood, gfx/build3d.js hearth: tests/scale3d.js)
      const forged=f=>(f.dec||[]).some(d=>K.hearth.kinds.test(d.kind)),by=L=>{const o=new Map();for(const f of L)if(t.Build3D.plain(f)&&!t.Build3D.chimney(f)&&f.hb==null&&!forged(f))o.set(f.name+'|'+f.O.join(),(o.get(f.name+'|'+f.O.join())||0)+area(f.P));return o},a=by(F),b=by(R);
@@ -38,12 +38,35 @@ Kit.suite(({ok,info})=>{
   // ---- a plain house: its door set back by its depth, a step before it, a sill under its window, a lintel, its plinth broken at the door
   {const m=t.PX.model({cell:64,seed:3,yaw:0,env:'grass',detail:2,parts:[{k:'box',name:'h',u:[-16,16],v:[-10,10],z:[0,24],wall:'stone',dw:0},{k:'roof',on:'h',form:'gable',axis:'u',rise:10,mat:'tile',o:1,ov:1},{k:'chimney',at:[8,0],w:6,z:[24,40],mat:'stone'}],
        decals:[{wall:'h.S',kind:'DoorValeK',at:.3,z:0},{wall:'h.S',kind:'WinValeS',at:.75,z:8}]}),F=faces(m),R=laid(m),S=F.find(f=>f.name==='h.S'),y0=flat(S.P[0])[1],
-     back=R.filter(f=>f.hb!=null),door=back.find(f=>/Door/.test(f.dec[0].kind)),deep=back.map(f=>y0-flat(f.P[0])[1]),tall=R.filter(f=>f.tall),front=tall.filter(f=>f.P.every(p=>flat(p)[1]>y0-.01)&&f.P.some(p=>flat(p)[1]>y0+.05)),
+     back=R.filter(f=>f.hb!=null),door=back.find(f=>/Door/.test(f.open.d.kind)),deep=back.map(f=>y0-flat(f.P[0])[1]),tall=R.filter(f=>f.tall),front=tall.filter(f=>f.P.every(p=>flat(p)[1]>y0-.01)&&f.P.some(p=>flat(p)[1]>y0+.05)),
      step=front.filter(f=>f.mat==='stone'&&Math.max(...f.P.map(p=>p[2]))<=Math.min(...door.P.map(p=>p[2]))+K.step.h*2+.01&&ext([f],1)[1]>y0+K.step.out*2-.05),
      plinth=front.filter(f=>f.mat==='stone'&&Math.abs(ext([f],1)[1]-y0-K.plinth.out*2)<.02&&Math.abs(Math.max(...f.P.map(p=>p[2]))-K.plinth.h*2)<.02),
      dx=ext([door],0),gap=plinth.every(f=>{const x=ext([f],0);return x[1]<=dx[0]+.01||x[0]>=dx[1]-.01});
    ok(back.length===2&&deep.every(d=>Math.abs(d-K.open.deep*2)<.02),'a door and a window set '+K.open.deep+' px back into their wall ('+deep.map(d=>(d/2).toFixed(2))+')');
    ok(step.length>0&&plinth.length>=2&&gap,'a step before the door, the plinth either side of it ('+plinth.length+' faces), none across it');
+   // ---- its door as it is made (the owner, 2026-12-28: "Can you make the door frame more realistic? Currently it's only black border. Also avoid using one-colored things like this")
+   {const [x0,x1]=dx,[z0,z1]=ext([door],2),near=tall.filter(f=>{const e=ext([f],0),z=ext([f],2);return e[1]>x0-6&&e[0]<x1+6&&z[0]>=z0-.01}),mats=k=>near.filter(f=>f.mat===k),
+      board=mats('valeBlue'),stone=mats('stone').filter(f=>ext([f],2)[0]<z1&&ext([f],1)[1]>y0+.3),above=mats('stone').filter(f=>ext([f],2)[1]>z1+.5),paint=back.concat(R.filter(f=>f.name==='h.S')).flatMap(f=>f.dec||[]).filter(d=>/Door/.test(d.kind)&&t.Build3D.hole(d).made),
+      wide=stone.map(f=>ext([f],0)[0]).filter(x=>x<x0);
+     ok(door.open.made&&door.mat==='timber'&&!door.dec.length&&board.length>=3&&mats('iron').length>=2&&mats('gold').length===1,'its leaf of '+board.length+' boards, strapped with iron, a ring on it: not the painted one');
+     ok(stone.length>=8&&new Set(wide.map(x=>x.toFixed(1))).size>=2&&above.length>=K.door.head.n,'in a surround of long and short blocks standing out of the wall, under an arch of '+K.door.head.n+' stones');
+     const cut=R.filter(f=>f.name==='h.S'&&f.hb==null).every(f=>{const e=ext([f],0),z=ext([f],2);return e[1]<=x0+.01||e[0]>=x1-.01||z[0]>=z1-.01||z[1]<=z0+.01});// (what is left of it under the door: behind its step)
+     ok(cut&&paint.length>0,'its painted frame cut out of the wall with it');
+     const wood=t.PX.model({cell:64,seed:3,yaw:0,env:'grass',detail:2,parts:[{k:'box',name:'h',u:[-16,16],v:[-10,10],z:[0,24],wall:'plank',dw:0}],decals:[{wall:'h.S',kind:'Barn',at:.5,z:0}]}),W=laid(wood).filter(f=>f.tall);
+     ok(W.filter(f=>f.mat==='plank'&&ext([f],1)[1]>y0+.3).length>=6&&!W.some(f=>f.mat==='stone'&&ext([f],2)[0]>K.plinth.h*2+.1),'a barn\'s door in a frame of two posts and a beam');
+     // (no small part of one flat colour: its texels finer and its grain in them)
+     const {sheet,geo}=t.facesMesh(R,(f,u,v)=>t.PX.faceTexel(m,f,u,v),p=>p,t.Build3D.relief),D=sheet.getContext('2d').getImageData(0,0,sheet.width,sheet.height).data,uv=geo.attributes.uv;let first=0,flat1=[];
+     for(const f of R){const n=f.P.length,us=[],vs=[];for(let i=first;i<first+n;i++){us.push(uv.getX(i)*sheet.width);vs.push((1-uv.getY(i))*sheet.height)}first+=n;
+       if(!f.tall||f.mat==='gold'||Math.min(f.fw,f.fh)<.6)continue;const c=new Set();for(let y=Math.floor(Math.min(...vs));y<Math.max(...vs);y++)for(let x=Math.floor(Math.min(...us));x<Math.max(...us);x++){const o=(y*sheet.width+x)*4;c.add(D[o]+','+D[o+1]+','+D[o+2])}
+       if(c.size<2)flat1.push(f.mat+' '+f.fw.toFixed(1)+'x'+f.fh.toFixed(1))}
+     ok(!flat1.length,'no made part is one flat colour ('+flat1.slice(0,4)+')');
+     // (its small parts last in its index and left out as the view draws away: gfx/detail3d.js)
+     const L=geo.userData.lod,all=t.Detail3D.upTo(L,0),some=t.Detail3D.upTo(L,.8),few=t.Detail3D.upTo(L,3);
+     ok(all===geo.index.count&&some<all&&few<some&&few>0&&[...L.sizes].every((s,i,a)=>!i||s<=a[i-1]),'the largest faces first in its index: '+all/3+' triangles near, '+some/3+' and '+few/3+' from farther off');
+     const mesh={},cam={isOrthographicCamera:true,left:-100,right:100,zoom:1},r={getCurrentViewport:v=>v.set(0,0,600,400)};t.Detail3D.keep(mesh);
+     mesh.isInstancedMesh=true;mesh.onBeforeRender(r,null,cam,geo);const near3=geo.drawRange.count;cam.left=-800;cam.right=800;mesh.onBeforeRender(r,null,cam,geo);const far3=geo.drawRange.count;
+     t.DETAIL3D.on=false;try{mesh.onBeforeRender(r,null,cam,geo)}finally{t.DETAIL3D.on=true}
+     ok(near3>far3&&far3>0&&geo.drawRange.count===Infinity,'drawn whole near, its small parts left out when they would be less than a px ('+near3/3+' to '+far3/3+'); all of it when switched off')}
    // (a canvas tent's wall: no plinth)
    const tent=t.PX.model({cell:64,seed:3,yaw:0,env:'grass',detail:2,parts:[{k:'box',name:'h',u:[-16,16],v:[-10,10],z:[0,24],wall:'canvas',dw:0}]}),TR=laid(tent);
    ok(!TR.some(f=>f.tall),'a tent\'s walls have none');

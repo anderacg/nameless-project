@@ -86,7 +86,7 @@
     // n crates heaped, their planks braced
     camp_crates:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.box('c'+i,[u-2,u+2],[v-2,v+2],[z,z+4],'plank',{top:true});Q.dec('c'+i+'.S','Crate',.5,0)},4.4,4)}},
     // n sacks heaped, a coil of rope by them
-    camp_sacks:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.round('s'+i,[u,v],1.9,[z,z+2],'linen',{form:'cone',rise:1.5,mat:'linen',o:0,lip:0})},3.6,2.6);Q.box('rp',[4.5,6.5],[1.5,3.5],[0,1],'rope',{top:true})}},
+    camp_sacks:{cell:16,plan(Q,o){heap(o,(i,u,v,z)=>{Q.round('s'+i,[u,v],1.9,[z,z+2],'linen',{form:'cone',rise:1.5,mat:'linen',o:0,lip:0},{sm:{k:'sack'}})},3.6,2.6);Q.box('rp',[4.5,6.5],[1.5,3.5],[0,1],'rope',{top:true})}},
     // logs stacked, each row shorter than the one under it, longer and higher with more of them, a chopping block
     camp_logs:{cell:16,plan(Q,o){const n=Math.max(1,lvOf(o).n),w=Math.min(6,3+n),rows=Math.min(3,1+(n>>1));
       for(let r=0;r<rows;r++){const k=w-r*1.5;Q.box('w'+r,[-k,k],[-2.5+r*.6,2.5-r*.6],[r*2,r*2+2],'log',{top:true,sm:{k:'logs'}})}Q.prop('stump',[w+1.2,3.5],0,1);Q.box('ax',[w+.6,w+2.6],[4,6],[2,3],'iron',{top:true})}},

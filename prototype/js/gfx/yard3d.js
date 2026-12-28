@@ -8,6 +8,9 @@ const YARD3D={
   sides:{horn:6,barrel:10,log:7,post:6,needle:5,rib:5,crystal:6},
   // a barrel: its staves' width at its ends beside its middle; its hoops' feet and tops (shares of its height), how far they stand out
   barrel:{end:.82,hoops:[[.08,.17],[.27,.34],[.66,.73],[.83,.92]],out:1.05,staves:[0,.25,.5,.75,1]},
+  // a sack (2026-12-28): its rings foot to neck, [share of its height, half width by its round's], then its mouth over the tie; its
+  // sides, how high it stands and how wide by its round's, how far it slumps to a side (a share of its half width), its tie's ring
+  sack:{mat:'burlap',n:9,tall:1.45,wide:1.06,slump:.2,rings:[[0,.72],[.1,.98],[.34,1.06],[.58,.9],[.74,.58],[.82,.27]],mouth:[[.82,.27],[.91,.44],[1,.5]],tie:[[.79,.32],[.85,.32]]},
   // a horn: its thickness by its length, how far it bows out, how much longer than its steps
   horn:{thick:.15,bow:.75,long:1.3},
   // the elves' (2026-12-24): a needle's height and width by its box's; a portal's ribs, by its box's px, how high their point, in how
@@ -143,6 +146,17 @@ class Yard3D extends Round3D{
     this.point=(a,b,w)=>[a,b,z+w];
     this.loft(K.staves.map(f=>[f*H,r(f)]),mat,n,{at});
     for(const [a,b] of K.hoops)this.loft([[a*H,r(a)*K.out],[b*H,r(b)*K.out]],'iron',n,{at,lid:null})
+  }
+  // Sacks (the owner, 2026-12-28: "What is this white barrel? I see a lot of them"; they were its round boxes, a drum of white linen
+  // each): coarse brown cloth, full at the foot, slumped to a side, its neck tied with a rope and its mouth open over the tie.
+  sackOf(g){
+    const K=YARD3D.sack;
+    Yard3D.parts(g).forEach((b,i)=>{
+      const z=this.h(b.z0),R=Math.max(b.a,b.b)*K.wide,q=k=>hs(b.x|0,(b.y|0)+i*7,k),H=(this.h(b.z1)-z)*K.tall*(.92+.16*q(1)),a=q(2)*2*Math.PI,
+        lay=(L,mat,o)=>this.loft(L.map(([f,r])=>{const s=f*f*K.slump*R;return[f*H,r*R,r*R*(.9+.1*q(3)),Math.cos(a)*s,Math.sin(a)*s]}),mat,K.n,{at:[b.x,b.y],turn:q(4),...o});
+      this.point=(x,y,w)=>[x,y,z+w];
+      lay(K.rings,K.mat,{lid:null});lay(K.mouth,K.mat,{lid:K.mat,sh:1});lay(K.tie,'rope',{lid:null})
+    })
   }
   // A tray of coal, heaped.
   coalOf(g){

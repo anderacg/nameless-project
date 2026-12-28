@@ -43,10 +43,10 @@ Kit.suite(({ok,info})=>{
     ok(n>=20&&!thin.length,'a tent\'s guy ropes: each one thin rope (under '+(K.r*3).toFixed(2)+' map px across) from its eave to a low peg, no stair of blocks ('+n+' ropes'+(thin.length?'; '+thin.slice(0,3).join('; '):'')+')')}
    // (any other rope that is a thin rod of blocks, 2026-12-25, "Can you audit the structures and remove blocky looking things?": a
    //  mine head's hoist rope and a crane's are laid round and thin; a coil of rope is no rod and stays as it is)
-   {const K=t.YARD3D.cord,of=o=>{const m=t.PX.buildingModel(Object.assign({seed:1,env:'grass',detail:2},o)),k=m.detail||1,raw=m.px.F.filter(f=>f.mat==='rope'&&f.P.length>2),R=t.Yard3D.faces(m,m.px.F,id).filter(f=>f.mat==='rope');return{k,raw:raw.length,n:R.length,w:Math.max(0,...R.map(f=>Math.min(f.fw,f.fh)))}},
+   {const K=t.YARD3D.cord,of=o=>{const m=t.PX.buildingModel(Object.assign({seed:1,env:'grass',detail:2},o)),k=m.detail||1,raw=m.px.F.filter(f=>f.mat==='rope'&&f.P.length>2),R=t.Yard3D.faces(m,m.px.F,id).filter(f=>f.mat==='rope');return{k,raw:raw.length,n:R.length,kept:raw.filter(f=>R.includes(f)).length,w:Math.max(0,...R.map(f=>Math.min(f.fw,f.fh)))}},
      mine=of({culture:'karn',type:'minehead'}),crane=of({culture:'karn',type:'crane'}),coil=of({type:'camp_sacks',env:'temperate',lv:t.PX.campLv('#d8ccb0','#b03a2a',0)});
     ok(mine.raw>0&&mine.n>4&&mine.w<=K.r*mine.k*3&&crane.raw>0&&crane.n>4&&crane.w<=K.r*crane.k*3,'a hoist\'s rope is one thin round rope, not a rod of blocks (mine head '+mine.n+' faces, widest '+mine.w.toFixed(2)+'; crane '+crane.n+', '+crane.w.toFixed(2)+'; under '+(K.r*mine.k*3).toFixed(2)+')');
-    ok(coil.raw>0&&coil.n===coil.raw,'a coil of rope is no rod: left as it is ('+coil.raw+' faces, '+coil.n+' after)')}
+    ok(coil.raw>0&&coil.kept===coil.raw,'a coil of rope is no rod: left as it is ('+coil.kept+' of '+coil.raw+' faces; the rest the sacks\' ties)')}
    info(JSON.stringify(seen));const none=kinds.filter(k=>!seen[k]);
    ok(!none.length&&!bad.length,'wheels, slanted beams, yard things and ornaments of the peoples\' buildings laid whole, within what their steps took up ('+[...none.map(k=>'no '+k),...bad.slice(0,4)].join('; ')+')');
    ok(kinds.every(k=>typeof t.Yard3D.prototype[k+'Of']==='function'),'a maker for each kind of round part')}
@@ -65,6 +65,11 @@ Kit.suite(({ok,info})=>{
      wide=z=>{const x=P.filter(p=>Math.abs(p[2]-z)<(hi-lo)*.08).map(p=>p[0]);return Math.max(...x)-Math.min(...x)},mid=wide((lo+hi)/2),foot=wide(lo),top=wide(hi),
      z0=Math.min(...B.F.flatMap(f=>f.P.map(p=>p[2])));
    ok(B.R.length>B.F.length*2&&!B.R.some(f=>f.sm&&f.P.length>2)&&mid>foot+.2&&mid>top+.2&&Math.abs(lo-z0)<.6,'barrels: round and bellied (as wide as '+mid.toFixed(1)+' at the middle, '+foot.toFixed(1)+' at the foot), standing where they stood, '+B.R.length+' faces for '+B.F.length);
+   // (the owner, 2026-12-28, of a mill's sacks: "What is this white barrel? I see a lot of them")
+   {const m=t.PX.buildingModel({culture:'vale',type:'granary',seed:1,env:'grass',detail:2}),F=m.px.F.filter(f=>f.sm&&f.sm.k==='sack'&&f.P.length>2),sms=[...new Set(F.map(f=>f.sm))],G=F.filter(f=>f.sm===sms[0]),
+      parts=[...new Set(G.map(f=>f.part))],K=t.Yard3D.faces(m,G.filter(f=>f.part===parts[0]),id),Z=K.flatMap(f=>f.P.map(flat)),z1=Math.max(...Z.map(p=>p[2])),z2=Math.min(...Z.map(p=>p[2])),
+      wide=(a,b)=>{const x=Z.filter(p=>{const s=(p[2]-z2)/(z1-z2);return s>=a&&s<=b}).map(p=>p[0]);return x.length?Math.max(...x)-Math.min(...x):-1},belly=wide(.1,.55),neck=Math.min(...[.6,.65,.7,.75,.8,.85].map(a=>wide(a,a+.1)).filter(v=>v>0));
+    ok(sms.length>0&&K.length>=30&&K.some(f=>f.mat==='burlap')&&!K.some(f=>f.mat==='linen')&&neck<belly*.6,'a granary\'s sacks: coarse cloth, slumped, tied at the neck ('+belly.toFixed(1)+' wide, '+neck.toFixed(1)+' at the neck), no white barrels')}
    const L=of('woodpile').R;ok(L.some(f=>f.mat==='logend')&&!L.some(f=>f.sm&&f.P.length>2),'a log pile: round logs with their ends to be seen')}
   // ---- a barrel roof: more strips, every corner on the same half ellipse
   {const {F,R}=laid([{k:'box',name:'h',u:[-8,8],v:[-5,5],z:[0,8],wall:'plank'},{k:'roof',on:'h',form:'vault',ridge:'u',rise:6,mat:'thatch',o:1,ov:1}]),

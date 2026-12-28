@@ -36,6 +36,7 @@ class Round3D extends Site3D{
     // (the tall ones first, so the sheet's rows waste little)
     return R.out.sort((a,b)=>(b.fh||0)-(a.fh||0))
   }
+  static FINE={thin:7,area:160,den:2};
   static arches=new Set(['Arch','Gate']);
   static lay=([x,y,z])=>[x,y*PX.MODEL_CAMERA.depth,z];
   static flat=([x,y,z])=>[x,y/PX.MODEL_CAMERA.depth,z];
@@ -45,7 +46,9 @@ class Round3D extends Site3D{
       cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
     const eu=unit(sub(P[1],O)),n=unit(cross(eu,sub(P[P.length>3?P.length-1:2],O))),ev=cross(n,eu),
       span=e=>{const s=P.map(p=>dot(sub(p,O),e));return Math.max(...s)-Math.min(...s)},back=e=>[e[0],e[1]/D,e[2]];
-    this.out.push({P:P.map(Round3D.lay),O:Round3D.lay(O),eu:back(eu),ev:back(ev),n,tn:n,su:1,cls:'wall',mat,sh,sd:7,fw:span(eu),fh:span(ev),fine:true,tall:true,dec:[]})
+    // (a small part has finer texels, its grain in them (den; gfx/build3d.js grain): at the model's own a lintel is one flat colour)
+    const fw=span(eu),fh=span(ev),K=Round3D.FINE;
+    this.out.push({P:P.map(Round3D.lay),O:Round3D.lay(O),eu:back(eu),ev:back(ev),n,tn:n,su:1,cls:'wall',mat,sh,sd:7,fw,fh,den:Math.min(fw,fh)<=K.thin&&fw*fh<=K.area?K.den:1,fine:true,tall:true,dec:[]})
   }
   point(x,y,z){return[x,y,z]}
   // (a group's boxes: its plan's two ways and its middle, half its size along each, its foot and top)
