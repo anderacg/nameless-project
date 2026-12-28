@@ -42,5 +42,10 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,R=t.REST,GF=t.GateFile,H=t.H
   {const c=t.TOWNS.find(x=>x.kind==='city'&&!t.foeAt(x)),lots=()=>['barracks','stable','hall','tavern','houses'].flatMap(k=>t.Billets.lots(c,k,t.Billets.houses(t.GATE_FILE.most))).filter(l=>l&&l.st==='built');const g=t.gateGoal(c);Kit.goTo(g.x+60,g.y+60);for(const l of lots())delete l._drF;
    const left=()=>lots().filter(l=>l._drF!==t.lotFooting(c,l)).length,n0=left();t.Billets.ready();const n1=left();for(let i=0;i<60;i++)t.Billets.ready();ok(n0>1&&n1===n0-1&&!left(),c.name+': its '+n0+' doors made ready near it, one at a look');
    const f=go(c,{hum_spear:40}),w=GF.way;let n=0,most=0;GF.way=function(...a){n++;return w.apply(this,a)};try{for(let i=0;i<200;i++){n=0;GF.step(1/30);most=Math.max(most,n)}}finally{GF.way=w}ok(most>0&&most<=R.ways,'no more than '+R.ways+' ways looked for in a frame ('+most+')')}
+  // ---- every door stands on the march's ground (the owner, 2026-12-28: "Ok check and fix": the place before a door is on cells the
+  //      march stands on, lotdoors.js DoorGround; a step nearer its wall, 14 of them were passed over, Ashford's stable among them)
+  {let n=0;const bad=[];for(const h of t.TOWNS){if(t.ruined(h))continue;const f=go(h,{hum_spear:2}),B=f&&new t.Billets(P,h,f.men);if(!B)continue;
+    for(const k of ['barracks','tavern','hall','stable','houses'])for(const d of B.doors(k)){n++;if(!B.ok(d))bad.push(h.name+' '+k)}}
+   ok(n>100&&!bad.length,'of '+n+' doors in every holding, a way leads to each'+(bad.length?': not to '+bad.slice(0,6).join(', '):''))}
  }finally{R.on=true;P.gold=g0;P.gear.mount=m0;P.troops=tr0;P.stay=null;GF.list=[]}
 });

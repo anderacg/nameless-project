@@ -99,5 +99,19 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
  {const L=(t.W.sites||[]).filter(s=>s.entry),n=L.filter(s=>s.entry()).length,own=L.filter(s=>Object.keys(s).some(k=>k.startsWith('_dr'))).length;let sent=true;
   try{structuredClone(t.saveRecord().world.sites)}catch(e){sent=false}
   ok(n>20&&!own&&sent,'with '+n+' sites\' entrances worked out, the save\'s sites can still be sent to a painter\'s worker (nothing kept on a site: '+own+')')}
+ // ======== the nearest room before a door (the owner, 2026-12-28: "Ok check and fix"): at the door with a cart in its square, past
+ // a yard walled all round; and a holding's centre solid on each part's own outline (march.js holdFill, holdCourts)
+ {const land=L.land;L.land=()=>true;try{const hall={x:0,y:0,w:100,h:20},cart={x:40,y:38,w:20,h:8},b={x0:-10,y0:-10,x1:110,y1:70},p={x:50,y:20},w=[0,1];
+   const a=L.stand(p,w,b,[hall,cart]);ok(a&&a.x===50&&a.y===20+D.out,'a hall with a cart '+(cart.y-20)+' px before its door: you stand at the door, '+(a&&a.y-20)+' px out, not beyond the cart');
+   const yard=[{x:20,y:20,w:4,h:30},{x:76,y:20,w:4,h:30},{x:20,y:46,w:60,h:4}],c=L.stand(p,w,b,[hall,cart,...yard]);ok(c&&c.y>50,'the same in a yard walled all round, no way out of it: past its wall ('+(c&&c.y-20)+' px out), as before');
+   const near=L.stand(p,w,b,[hall,{x:40,y:20+D.fit-2,w:20,h:8}]);ok(near&&near.y>20+D.fit,'a stall '+(D.fit-2)+' px before the door, less than a man\'s room (LOT_DOOR.fit '+D.fit+'): past it');
+   // (on the march's own ground, world/lotdoors.js DoorGround: two posts before the door leave a slit the march shuts, so no man or horse is sent there)
+   const posts=[{x:44,y:26,w:2,h:4},{x:54,y:26,w:2,h:4}],R2=[hall,...posts],s2=L.stand(p,w,b,R2),G2=new t.DoorGround(b,R2);
+   ok(s2&&s2.x===50&&s2.y===32&&G2.walksOut(s2.x,s2.y)&&!G2.walksOut(50,28),'two posts 8 px apart before the door, room for a man\'s body but a slit the march shuts: you stand past it on ground the march stands on, '+(s2&&s2.y-20)+' px out')}finally{L.land=land}
+  const N=60,r=Math.round(t.HOLD_FOOT.way/2),U=()=>{const M=new Uint8Array(N*N),box=(x0,y0,x1,y1)=>{for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)M[y*N+x]=1};box(10,10,50,20);box(10,20,20,40);box(40,20,50,40);return M};
+  const at=(M,x,y)=>M[y*N+x],open=U();t.holdCourts(open,N,r,null);ok(!at(open,30,30)&&!at(open,30,39)&&at(open,15,30)&&!at(open,5,30),'a centre of a hall and two wings: its forecourt 20 px wide is walked, its wings solid, the ground beside it free');
+  const shut=U();for(let x=20;x<40;x++)shut[38*N+x]=1;t.holdCourts(shut,N,r,null);ok(at(shut,30,30),'a court walled all round is solid');
+  const slit=U();for(let y=20;y<40;y++)for(let x=20;x<27;x++)slit[y*N+x]=1;for(let y=20;y<40;y++)for(let x=33;x<40;x++)slit[y*N+x]=1;t.holdCourts(slit,N,r,null);ok(at(slit,30,25),'a slit 6 px wide between two towers (under HOLD_FOOT.way '+t.HOLD_FOOT.way+'): solid');
+  const gated=U();t.holdCourts(gated,N,r,[20,39,40]);ok(at(gated,30,30),'its gate across the forecourt\'s mouth: the court behind it solid (the gate is carved after)')}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

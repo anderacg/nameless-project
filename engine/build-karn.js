@@ -150,9 +150,10 @@
     // a street: houses wall to wall, their yards behind walled in stone, a granite store, a garden, a woodpile
     row(C){krow(C,-30,30,26,0);const R=C.d;made(C,[R.pick([-16,14]),-20],0,Q=>kshed(Q,'s',[0,0],14,8,9,Q.home('shed','store')));
       dry(C,'yw',[[-30,-4],[30,-4]],[[-4,0,0]],3);C.Q.parts.push({k:'bed',name:'g',u:[R.pick([2,-28]),R.pick([2,-28])+14],v:[-28,-20]});P(C,'washing',[R.pick([-6,4]),-12]);piece(C,'woodpile',[22,-28],0)},
-    // a hamlet's yard: two houses within a dry-stone wall, beds, a woodpile
+    // a hamlet's yard: two houses within a dry-stone wall, beds, a woodpile (its gate 16 wide: a man and a cart walk in; at 8 the
+    // march shut it as a slit, and its hall was met from outside its wall: the owner, 2026-12-28, "Ok check and fix")
     yard(C){piece(C,'cottage',[-12,-14],0,{lv:1,cut:['prop']});piece(C,'cottage',[14,8],3,{lv:C.d.chance(.5)?2:1,cut:['prop']});piece(C,'woodpile',[-14,14],0);
-      C.Q.parts.push({k:'bed',name:'b1',u:[-6,4],v:[8,22]},{k:'bed',name:'b2',u:[-28,-22],v:[2,10]});dry(C,'yw',[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],[[-4,4,0]],3)},
+      C.Q.parts.push({k:'bed',name:'b1',u:[-6,4],v:[8,22]},{k:'bed',name:'b2',u:[-28,-22],v:[2,10]});dry(C,'yw',[[-30,28],[30,28],[30,-29],[-30,-29],[-30,28]],[[-8,8,0]],3)},
     // a farmstead: the house, the stone byre with its pen, hay stored under high eaves, terraced beds held by stone, a cart
     farmstead(C){piece(C,'cottage',[-17,-21],0,{lv:2,cut:['prop']});piece(C,'barn',[17,4],0,{cut:['prop'],big:6});haybarn(C,[-13,12],0);piece(C,'cart',[-24,0],0);
       made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[27,3],8,'stone');YARD.plough(Q,'pl',[-16,25]);YARD.pail(Q,'p0',[-2,-6]);YARD.fork(Q,'fk',[0,13])});

@@ -33,9 +33,9 @@ class Billets{
   bed(u){for(const k of REST.men[this.kind(u)])for(const d of this.doors(k)){const n=this.used.get(d)||0;if(n>=(REST.beds[k]||Infinity)||!this.ok(d))continue;this.used.set(d,n+1);return Billets.leg(d,'door')}
     return{...gateGoal(this.t),nx:0,ny:1,end:'door'}}
   // (a place of its own in the row of kind w before door d, its middle a px along: clear(x, y): only on ground it says is fit; hard:
-  // the last place tried, if none is)
+  // the last place tried, if none is; moved onto the march's ground (snap), it is still a row's step off the others)
   row(w,d,a,clear,hard){const X=REST;for(let i=0,n=clear?0:this.used.get(w)||0;i<X.look;i++,n++){const c=(n%5+1>>1)*(n%2?1:-1)*X.row+a,b=X.off+Math.floor(n/5)*X.deep,p={x:d.x+d.nx*b-d.ny*c,y:d.y+d.ny*b+d.nx*c};if(!clear)this.used.set(w,n+1);
-      const last=!clear||hard&&i===X.look-1;if(!last&&!(this.ok(p)&&clear(p.x,p.y)&&this.free(p)))continue;const q=this.nav.snap(p,this.reach,this.taken);if(q&&(last||this.free(q)))return{x:q.x,y:q.y,nx:d.nx,ny:d.ny}}
+      const last=!clear||hard&&i===X.look-1;if(!last&&!(this.ok(p)&&clear(p.x,p.y)&&this.free(p)))continue;const q=this.nav.snap(p,this.reach,this.taken);if(q&&(last||this.free(q,X.row-.1)))return{x:q.x,y:q.y,nx:d.nx,ny:d.ny}}
     return null}
   // (no mount stands within r px of p; one more of place k, 'yard' or 'line', has room in this holding; it stands at q)
   free(p,r=REST.row*.8){return !this.stood.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<r)}
