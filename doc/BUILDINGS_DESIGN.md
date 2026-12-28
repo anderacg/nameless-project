@@ -252,9 +252,10 @@ buildings or structure 3d models need redesign", then "Go" to the first five of 
   every people's tower has its own door at its foot, seen from the front; a watchtower its ladder and a hatch or wicket; the
   outposts' platform and stone tower were too low for a man and stand higher in the 3D view (`doc/OUTPOSTS_DESIGN.md`).
 - **Outposts**: `doc/OUTPOSTS_DESIGN.md` "World map models".
-- **Harbours** (`world/lots.js` `HARBOUR`, `isHarbour`; `gfx/harbor3d.js` `HarborModel3D#quay`, `crane`, `cargo`): a city's or a
-  town's port is a harbour. Its building is a warehouse (new worlds'), its pier a stone quay in its builders' stone with mooring
-  posts, cargo and a crane at its head, and a cog lies moored at it from level 2 (any other port: 3). Villages, forts and castles
+- **Harbours** (`world/lots.js` `HARBOUR`, `isHarbour`; `gfx/harbor3d.js` `HarborModel3D#quay`, `crane`, `cargo`): a city's, a
+  town's or a castle's port is a harbour (a castle's since 2026-12-28). Its building is a warehouse (new worlds'; a fisher's hut
+  where a warehouse finds no room: such a city went without a port), its pier a stone quay in its builders' stone with mooring
+  posts, cargo and a crane at its head, and a cog lies moored at it from level 2 (any other port: 3). Villages and forts
   keep the wooden jetty. The quay's length, the dock and the boats' places are a pier's; the 2D view still draws the jetty.
 
 Tests: `tests/harbours.js`, `tests/outposts3d.js`; the models' hashes re-recorded (`tests/buildmodels.js`).

@@ -105,6 +105,7 @@ class Fort3D{
   static faces(m,faces){
     const castle=m.type==='keep'||m.type==='citadel';
     if(!castle&&m.type!=='tower'&&m.type!=='gatehouse'&&!faces.some(f=>f.rf?.merlons))return faces;
+    if(castle&&!m.yaw)faces=Site3D.crags(m,faces);
     const parts=new Map(),K=WORLD3D.fort;
     for(const f of faces){
       if(!parts.has(f.part))parts.set(f.part,[]);
@@ -496,7 +497,7 @@ function* buildingMeshSteps(V,faces,paint,at,U,snow=0){
   const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=new T.Mesh(geo,mat);
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
-function dropMesh(mesh){for(const o of mesh.userData.rotors||[])dropMesh(o);const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
+function dropMesh(mesh){for(const o of mesh.userData.rotors||[]){Rotor3D.live.delete(o);dropMesh(o)}const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
 /* (where picture px (px, py) of model m's picture is in the model: [x, ground, up] on the face it shows there (the nearest that
    shows one within r px, under it first: a flag by its pole's top), else on the ground. For what a picture marks on itself (its
    fire, its flag: gfx/structures.js siteCanvas) stood at its own place by its model) */

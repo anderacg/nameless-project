@@ -41,7 +41,7 @@ Kit.suite(({ok,info})=>{
   // ---- the mesh: the rotor a mesh of its own on the building's, at its hub, turned about its axle by the clock and the seed; no
   //      shadow of its own; let go with its building; a picture taken of the building has none (the 2D map turns its own over it)
   {const m=model('windmill','vale',1),M=t.modelMesh(view,m,0,0,m.cell),L=M.userData.rotors||[],o=L[0],R=t.Rotor3D.parts(m,m.px.F,z=>z)[0],now=performance.now;
-   ok(L.length===1&&o.parent===M&&o.isMesh&&!o.castShadow&&o.geometry.attributes.position.count>100,'a windmill\'s mesh carries its sails, a mesh of their own that lays no shadow ('+(o&&o.geometry.attributes.position.count)+' points)');
+   ok(L.length===1&&o.parent===M&&o.isMesh&&!o.castShadow&&o.geometry.attributes.position.count>100,'a windmill\'s mesh carries its sails, a mesh of their own, not in the sun\'s kept map ('+(o&&o.geometry.attributes.position.count)+' points)');
    const D=t.PX.MODEL_CAMERA.depth;ok(o&&Math.abs(o.position.x-R.hub[0])<.01&&Math.abs(o.position.z-R.hub[1]/D)<.01&&o.position.y>m.cell*.2,'at its hub, up the tower ('+o.position.toArray().map(v=>v.toFixed(1))+')');
    try{const q=[];for(const ms of [0,1000,2500]){performance.now=()=>ms;o.onBeforeRender();q.push(o.quaternion.clone())}
      const ang=(a,b)=>2*Math.acos(Math.min(1,Math.abs(a.dot(b)))),w=t.PX.ROTORS.spin.sails*2*Math.PI,axis=new T3.Vector3(q[1].x,q[1].y,q[1].z).normalize();
@@ -50,7 +50,12 @@ Kit.suite(({ok,info})=>{
      performance.now=()=>0;o.onBeforeRender();const a0=o.quaternion.clone(),M2=t.modelMesh(view,model('windmill','vale',2),0,0,64),o2=M2.userData.rotors[0];o2.onBeforeRender();
      ok(ang(a0,o2.quaternion)>.05,'another seed\'s stands at another angle')}
    finally{performance.now=now}
-   let gone=0;o.geometry.dispose=()=>{gone++};t.dropMesh(M);ok(gone===1,'let go with its building');
+   // (its shadow: a caster in the people's map while it stands in the scene and may show; drawn again as it turns; gone with it)
+   {const T=T3,scene=new T.Scene(),cam=new T.OrthographicCamera(-200,200,200,-200,1,4000);cam.position.set(0,900,900);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);cam.updateProjectionMatrix();const RS=new t.RotorShade({cam,flip:{value:1}},scene);let see=true;RS.seen=()=>see;
+    const off=RS.stands();scene.add(M);scene.updateMatrixWorld(true);const on=RS.stands(),s0=RS.sig;o.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(R.axle[0],0,R.axle[1]),.3));RS.stands();const s1=RS.sig,G=on&&RS.shade({menA:{value:new T.Vector2(1,0)},tall:{value:.5}});
+    ok(!off&&on&&s0!==s1&&G.children.length===1&&G.children[0].geometry===o.geometry&&G.children[0].material.uniforms.tall.value===1,'its shadow turns with it: a caster among the people\'s, drawn again as it turns, as long as it truly falls');
+    M.position.x=9000;scene.updateMatrixWorld(true);ok(!RS.stands(),'none far out of the view');M.position.x=0;M.visible=false;ok(!RS.stands(),'nor of a mill not shown');M.visible=true;see=false;ok(!RS.stands(),'nor out of your sight');scene.remove(M)}
+   let gone=0;o.geometry.dispose=()=>{gone++};t.dropMesh(M);ok(gone===1&&!t.Rotor3D.live.has(o),'let go with its building, its shadow too');
    const pic=t.modelMesh(Object.assign({dress:true},view),m,0,0,m.cell);ok(!(pic.userData.rotors||[]).length,'a picture taken of the building has no sails in it: the 2D map turns its own over it');
    const w=t.modelMesh(view,model('watermill','karn',1),0,0,32);ok((w.userData.rotors||[]).length===1,'a watermill\'s mesh carries its wheel');
    const h=t.modelMesh(view,model('cottage','vale',1),0,0,32);ok(!h.userData.rotors,'a house has none')}

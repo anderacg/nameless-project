@@ -60,7 +60,7 @@ class LordBrain extends Brain{
           {const F=FACS[l.fac].n,mine=t.owner==='player';worldEvent({text:l.name+' of the '+F+' lays siege to '+t.name+(mine?', your fief!':'.'),cls:t.owner===P.fac||mine?'bad':'',x:t.x,y:t.y,fac:[l.fac,t.owner],towns:[t],heard:['siege',t],kind:'',
             was:Math.hypot(t.x-P.x,t.y-P.y)<vis()*1.5||t.owner===P.fac||mine,past:l.name+' of the '+F+' laid siege to '+t.name,also:mine?' It is your fief.':''})}}
         else lordThink(l);
-      }else if(l.state==='home'||l.state==='patrol'||l.state==='relieve'){l.state='rest';if(!l.shelterWhy(t))l.enter(t)}
+      }else if(l.state==='home'||l.state==='patrol'||l.state==='relieve'){l.state='rest';if(!l.shelterWhy(t))l.enter(t);else if(roomFor(t,l.troops.length))CampSite.pitch('l:'+l.id)}
       else if(l.state==='rest'&&!l.shelterWhy(t))l.enter(t);
       else if(l.state==='rest'&&roomFor(t,l.troops.length))CampSite.pitch('l:'+l.id);// (no room for his men: his camp goes up by the gate, world/campsite.js)
     }

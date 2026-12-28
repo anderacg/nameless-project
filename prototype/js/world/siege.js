@@ -5,7 +5,7 @@
 // Holdings carry: sacked / raided / turmoil (the day each ends). Holdings you own have owner 'player'.
 const LADDER_DAYS=2,RAM_DAYS=4,STARVE_DAY=6;
 // (your camp's trebuchets by its day: the first after SIEGE_ENGINE.days, one more each .more days, .most at most: battle/siegeworks.js)
-const enginesBy=d=>{const E=SIEGE_ENGINE;return E.on&&d>=E.days?Math.min(E.most,1+Math.floor((d-E.days)/E.more)):0};// (the trebuchets a siege of d days has built: yours, and a lord's who storms a holding you defend, world/wallstand.js)
+const enginesBy=(d,o=SIEGE_ENGINE)=>{const E=SIEGE_ENGINE;return E.on&&d>=o.days?Math.min(E.most,1+Math.floor((d-o.days)/o.more)):0};// (the trebuchets a siege of d days has built: yours; a lord's, o SIEGE_ENGINE.lord, sooner: his realm's engineers, for he storms on day 4 before stone and 5 before great walls, realms.js, 2026-12-28)
 const siegeEngines=t=>{const s=mySiege(t);return s?enginesBy(s.days):0};
 // Any holding with walls (a palisade or better: wallOf) is taken by siege: a camp, ladders, then the assault. One without walls
 // (a village that never built them, or a castle whose walls were breached) is raided or seized outright.

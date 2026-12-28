@@ -624,7 +624,7 @@ class View3D{
      its solid px alone. U is told the map and its matrix for what
      reads them (SHADE_GLSL menLit) and that it is on (castMat then lays only a lamp's). Laid on the ground as the sun's (groundMap).
      cam: the scene's camera (a card's side is its right). false: none (off, the pace's last step, a cave, nobody).
-     sheet.models: who stands as a model (unit3d.js shade, your hero's among them), drawn into the same map, as much less tall. They
+     sheet.models: who stands as a model (unit3d.js shade, your hero's among them; a mill's sails and wheel, rotors3d.js), drawn into the same map, as much less tall. They
      follow whoever walks: the sun's own map is kept for a second and its px are a third of a man across) */
   men(sheet,sun,o,Z,cam=this.cam,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,M=S.men.map,n=World3D.casts()&&M.on&&!sun.userData.off?World3D.pace.get('men'):0,c=sheet?.mesh?.visible?sheet.mesh:null,
       L=sheet?.models?sheet.models.filter(m=>m.stands()):[],flat=v=>{for(const m of L)m.flat(v||U.lampN.value>0)};

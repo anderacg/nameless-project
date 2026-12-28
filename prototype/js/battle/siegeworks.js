@@ -15,7 +15,7 @@ const SIEGE_WALL={lv:[0,1,2,2],hp:[0,260,480,720],ram:12,ramR:26,cover:.5};
    stretch by hit (else lands miss px off), takes dmg from it and hurts men within splash px by hurt. Each stretch hp[walls] strong;
    one at nothing collapses into a rubble slope (rubble levels), its men falling, hurt by fall. def: behind walls of lv or more the
    defenders' mangonel on the tower nearest you, a stone at one of your engines every every s, by hit, dmg of its hp */
-const SIEGE_ENGINE={on:true,days:6,more:3,most:3,gap:90,dry:20,every:[8,11],first:[3,6],flight:1.8,hit:.7,miss:[26,60],dmg:[85,125],splash:22,hurt:[18,34],
+const SIEGE_ENGINE={on:true,days:6,more:3,most:3,lord:{days:4,more:2},gap:90,dry:20,every:[8,11],first:[3,6],flight:1.8,hit:.7,miss:[26,60],dmg:[85,125],splash:22,hurt:[18,34],
   hp:[0,220,380,520],rubble:1,fall:[16,32],hp0:200,def:{lv:2,every:[10,13],first:[6,9],hit:.45,dmg:[60,90]}};
 /* SIEGE_FIGHT, the fight at the wall (the owner, 2026-11-10: "improve the walls and ladders and siege details"). ladder: a defender
    on the walk within reach px of a ladder's top, none of yours up there and one of yours on it or at its foot, they throw it down by

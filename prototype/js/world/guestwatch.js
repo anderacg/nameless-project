@@ -9,11 +9,11 @@
 class GuestWatch{
   // (whose men stand guard at holding t now; null: none rests there)
   static host(t){if(!GUEST_WATCH.on)return null;let b=P.stay&&stayTown()===t&&!Retinue.at(t)&&!fightHolds(P)?P:null,n=b?this.size(b):0;
-    for(const o of W.lords)if(o.inside===t.name&&!o.dead&&!fightHolds(o)&&o.size>n){n=o.size;b=o}
-    for(const id in P.comps){const o=P.comps[id].party;if(o&&o.inside===t.name&&!o.dead&&!fightHolds(o)&&o.size>n){n=o.size;b=o}}
+    for(const o of W.lords){const k=o.dead||fightHolds(o)?0:StaySplit.inside(o,t);if(k>n){n=k;b=o}}
+    for(const id in P.comps){const o=P.comps[id].party,k=!o||o.dead||fightHolds(o)?0:StaySplit.inside(o,t);if(k>n){n=k;b=o}}
     return b}
   // (his men inside: yours, those with a bed: stay.js StaySplit)
-  static size(o){return o===P?Math.max(0,partySize()-StaySplit.out()):o.size}
+  static size(o){return o===P?Math.max(0,partySize()-StaySplit.out()):Math.max(0,o.size-(StaySplit.of.get(o)?.n||0))}
   static yours(o){return !!o&&o.faction==='player'}
   static label(o){return o===P?'your own':o.mapKind==='lord'?(KNOWLEDGE.knowsLord(o)?lordName(o):'the lord')+'\'s own':o.label()+'\'s'}
   // (what they are laid out by: told apart, a change of it lays the watch anew (TownWatch step))

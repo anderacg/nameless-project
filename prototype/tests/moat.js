@@ -38,6 +38,11 @@ Kit.suite(({ok,info})=>{
     for(const v of m.water.concat(m.fill))if(rd[v])wet.push(z.name+' '+(v%MW)+','+Math.floor(v/MW));
     for(const v of cross)if(!rd[v]&&!m.bridge.includes(v))wet.push(z.name+' '+(v%MW)+','+Math.floor(v/MW)+' (no road)')}
    ok(nw>=mo.length&&!short.length&&!wet.length,'a bridge at each of its '+nw+' ways out, across its whole band; no road in its water'+(short.length||wet.length?' (not: '+short.concat(wet).slice(0,6).join('; ')+')':''))}
+  // (a bridge comes down on land and its way goes on: no fill between moat and lake at its far end (Tidewatch's postern))
+  {const bad=[],flood=(from,go,cap)=>{const seen=new Set(from.filter(go)),Q=[...seen];for(let i=0;i<Q.length&&Q.length<cap;i++)for(const d of [1,-1,MW,-MW]){const u=Q[i]+d;if(!seen.has(u)&&go(u)){seen.add(u);Q.push(u)}}return Q.length};let n=0;
+   for(const z of mo){const p=plan(z),m=p.moat,F=new Set(m.fill),W=new Set(m.water.concat(m.bridge)),go=v=>v>=0&&v<t.tiles.length&&t.passable(t.tiles[v])&&t.tiles[v]!==t.T_WATER&&t.tiles[v]!==t.T_FORD&&!bs[v]&&!t.MapPlan.built(v)&&!W.has(v)&&p.side(v)>0,S=M.shore;
+    for(const w of m.ways){const o=w.dx+w.dy*MW,s=w.dy?1:MW,end=[];for(let q=0;q<w.n;q++)end.push(w.w+q*s+(w.k+1)*o);if(flood(end,go,S)<S)continue;n++;if(flood(end,v=>go(v)&&!F.has(v),S)<S)bad.push(z.name+' '+(w.w%MW)+','+Math.floor(w.w/MW))}}
+   ok(n>0&&!bad.length,'the '+n+' bridges that can come down on land do, their way on left dry'+(bad.length?' (not: '+bad.join(', ')+')':''))}
   // (water to the map: shut to every walker (router.js SHUT bit 4), its bridges and spans open; still water to the painter
   // (TownWall.moats), to the land's nature (WorldArt's plan wk, its depth a pond's) and to the full map)
   {const A=t.TownWall.moats(),P=t.WorldArt.ensure();let bad=0,n=0,shut=0,dep=0;for(const z of mo){const m=plan(z).moat;

@@ -50,7 +50,7 @@ class Party extends Living{
   // sheltering in a holding: inside is the holding's name. shelterWhy(t): why it may not go in there ('' if it may; each kind
   // has its rules); enter and leave by the gate
   shelterWhy(t){return !t?'Nowhere':besieged(t)?'The gates are barred for the siege':roomFor(t,this.troops.length)}
-  enter(t){GateFile.start(this,t);this.inside=t.name;this.x=t.x;this.y=t.y+4}
+  enter(t){GateFile.start(this,t,GateFile.bedded(this));this.inside=t.name;this.x=t.x;this.y=t.y+4}
   leave(){const t=townBy(this.inside);this.inside=null;if(t){this.x=t.x+rint(-6,6);this.y=t.y+14;GateFile.out(this,t)}}
   // how it looks on the map (render.js drawParties): colour, rider, moving, label
   look(){return{col:'#888',dir:this.dir||1,moving:true,seed:0,label:String(this.fighters),labelCol:'#ccc'}}
@@ -85,7 +85,7 @@ class CompanionParty extends Party{
   get brain(){return BRAINS.cparty}
   shelterWhy(t){return !t?'Nowhere':yourShelterWhy(t)}
   // (no room for its men (gatefile.js roomFor): it camps by the gate, on the map, its tents pitched there: campOut)
-  enter(t){if(STAY_CAMP.on&&roomFor(t,this.troops.length)){this.campOut=t.name;CampSite.pitch('c:'+this.cid);return}this.campOut=null;GateFile.start(this,t);this.inside=t.name;this.x=t.x;this.y=t.y}
+  enter(t){if(STAY_CAMP.on&&roomFor(t,this.troops.length)){this.campOut=t.name;CampSite.pitch('c:'+this.cid);return}this.campOut=null;GateFile.start(this,t,GateFile.bedded(this));this.inside=t.name;this.x=t.x;this.y=t.y}
   leave(){this.campOut=null;super.leave()}
   inView(V){return this.onMap()&&yourSight(V).sees(this.x,this.y)}// (yours: always in sight)
   banner(){return{k:'banner',col:FACS.player.col,dev:'star'}}// (yours, a companion's mark on it)

@@ -8,7 +8,7 @@
 class Quarters{
   static of=new Map();static wait=0;
   // (the holding o rests inside, its men within it and in no fight, near enough you to be seen; null: none)
-  static place(o){const t=o===P?(!P.stay?.camp||StaySplit.out()>0)&&stayTown():!o.dead&&o.inside&&townBy(o.inside);return t&&REST.on&&WORLD_BATTLE.on&&!fightHolds(o)&&Math.hypot(t.x-P.x,t.y-P.y)<=vis()+MARCH_MOVE.active?t:null}
+  static place(o){const t=o===P?(!P.stay?.camp||StaySplit.out()>0)&&stayTown():!o.dead&&(o.inside?townBy(o.inside):StaySplit.of.get(o)?.t);return t&&REST.on&&WORLD_BATTLE.on&&!fightHolds(o)&&Math.hypot(t.x-P.x,t.y-P.y)<=vis()+MARCH_MOVE.active?t:null}
   // (the mounts others than o have standing in t)
   static stood(t,o){const L=[];for(const q of this.of.values())if(q.t===t&&q.o!==o)L.push(...q.mounts);return L}
   static mounted(t){for(const q of this.of.values())if(q.t===t&&q.mounts.some(m=>m.place==='yard'))return true;return GateFile.list.some(f=>f.t===t&&f.men.some(u=>u.legs?.some(q=>q.place==='yard'||q.home?.some(p=>p.place==='yard'))))}
@@ -17,7 +17,7 @@ class Quarters{
   // (file f all in: the mounts with a place are kept here, the rest handed back)
   static keep(f){if(this.place(f.o)!==f.t)return f.men;this.put(f.o,f.t,f.b,f.men.filter(u=>u.place));return f.men.filter(u=>!u.place)}
   // (o found inside: laid out as if it had gone in)
-  static make(o,t){const S=o===P?StaySplit.who():null,U=MarchArmy.of(o).units.filter(u=>!u.dead&&!S?.has(u.id));if(!U.length)return;const b=new Billets(o,t,U,gateGoal(t)),L=[];
+  static make(o,t){const S=o===P?StaySplit.who():null,bed=GateFile.bedded(o),U=MarchArmy.of(o).units.filter(u=>!u.dead&&(bed?bed.has(u.id):!S?.has(u.id)));if(!U.length)return;const b=new Billets(o,t,U,gateGoal(t)),L=[];
     for(const u of U.slice(0,GATE_FILE.most)){const q=b.from(u);if(q.place)L.push(GateFile.left(o,u,q))}
     this.put(o,t,b,L)}
   // (your men about, each where he is by day; the first of them the watch. The two by the door: at the first

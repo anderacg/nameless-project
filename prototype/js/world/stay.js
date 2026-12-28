@@ -13,7 +13,9 @@ const STAY_CAMP={on:true,off:[30,10]};
 const STAY_FREE=30,STAY_BASE=5;
 /* (the owner, 2026-12-27: "if there are hundreds or the normal castle, forts, stronghold, keep or that structure cannot handle many
    units there") an army over a holding's room, split: its beds fill first (your companions, men on foot, then riders), the rest are
-   in the camp by the gate. Who sleeps where is only seen (campsite.js, quarters.js), nothing of it in what they cost or how they fight */
+   in the camp by the gate. Who sleeps where is only seen (campsite.js, quarters.js), nothing of it in what they cost or how they fight.
+   A lord's or a companion's army the same (2026-12-28: it camped whole, a hamlet's beds empty): he is out by his camp, to be met or
+   attacked there as before, and every man of his fights */
 class StaySplit{
   static M=null;
   // (how many of your men t has no bed for; how many are camped now by the holding you stay in: none by a gate's camp of your own, retinue.js)
@@ -21,9 +23,25 @@ class StaySplit{
   static out(){const t=P.stay?.camp&&stayTown();return t&&!Retinue.at(t)?this.over(t):0}
   // (the ids of n of your men, the last to have a bed; null: none)
   static who(n=this.out()){const A=n>0&&WORLD_BATTLE.on?MarchArmy.of(P):null;if(!A)return null;A.sync();const M=this.M,rows=marchRows(P);if(M&&M.A===A&&M.rows===rows&&M.n===n)return M.ids;
-    const men=A.units.filter(u=>!u.dead&&u.type!=='hero'&&!u.character),rank=u=>ST[u.type]?.mounted||ST[u.type]?.beast?1:0,ids=new Set([...men].sort((a,b)=>rank(a)-rank(b)).slice(Math.max(0,men.length-n)).map(u=>u.id));this.M={A,rows,n,ids};return ids}
+    const ids=this.last(A,n);this.M={A,rows,n,ids};return ids}
+  // (the last n of army A's men to have a bed: those on foot first, then riders and beasts; no leader or companion among them)
+  static last(A,n){const men=A.units.filter(u=>!u.dead&&u.type!=='hero'&&!u.character),rank=u=>ST[u.type]?.mounted||ST[u.type]?.beast?1:0;return new Set(men.sort((a,b)=>rank(a)-rank(b)).slice(Math.max(0,men.length-n)).map(u=>u.id))}
   // (your men grown fewer than its beds: the camp struck, all inside)
   static step(t){if(P.stay.camp&&!Retinue.at(t)&&!this.over(t)){delete P.stay.camp;CampSite.strike('you');log('There is a bed for every man of yours in '+t.name+' now. The camp by its gate is struck.')}}
+  /* ---- a lord's or a companion's: of: army -> {t, n (men camped), key (its camp's), rows, ids (who camps), bed (who is inside)}, those near you */
+  static of=new Map();
+  // (the holding o rests by with more men than its beds, he and his camp outside its gate; null: none)
+  static at(o){if(!STAY_CAMP.on||o.dead||o.inside||o.fight||!(o.mapKind==='cparty'?o.order==='stay'&&o.campOut:o.state==='rest')||fightHolds(o))return null;const t=townBy(o.mapKind==='cparty'?o.campOut:o.tgt),g=t&&gateGoal(t);
+    return g&&Math.hypot(o.x-g.x,o.y-g.y)<=16&&roomFor(t,o.troops.length)?t:null}
+  static key(o){return o.mapKind==='cparty'?'c:'+o.cid:'l:'+o.id}
+  // (who of o's is at t inside: how many)
+  static inside(o,t){return o.inside===t.name?o.size:this.of.get(o)?.t===t?Math.max(0,o.size-this.of.get(o).n):0}
+  // (each such army near you, split; as he comes the bedded walk in, as he goes they come out to the rest: gatefile.js; none after one
+  //  gone from there at a jump. Drawn only)
+  static parties(){if(!WORLD_BATTLE.on)return this.of.clear();const far=vis()+MARCH_MOVE.active;
+    for(const [o,s] of [...this.of])if(this.at(o)!==s.t||Math.hypot(o.x-P.x,o.y-P.y)>far){this.of.delete(o);const c=CampSite.spots.get(s.key);if(!o.dead&&!o.inside&&!o.fight&&!fightHolds(o)&&c&&Math.hypot(o.x-c.x,o.y-c.y)<=MARCH_MOVE.teleport)GateFile.out(o,s.t,{...c,ids:s.ids})}
+    for(const o of [...W.lords,...cparties()]){const t=this.at(o);if(!t||Math.hypot(o.x-P.x,o.y-P.y)>far)continue;const n=o.troops.length-t.T.quarter,rows=marchRows(o),was=this.of.get(o);if(was&&was.n===n&&was.rows===rows)continue;
+      const A=MarchArmy.of(o);A.sync();const ids=this.last(A,n),key=this.key(o);this.of.set(o,{t,n,key,rows,ids,bed:new Set(A.units.filter(u=>!ids.has(u.id)&&u.row!=='leader').map(u=>u.id))});if(!was&&CampSite.pitching(key,n))GateFile.start(o,t,new Set([...ids,...A.units.filter(u=>u.row==='leader').map(u=>u.id)]))}}
 }
 const stayMen=()=>troopCount()+woundedN()+compsInBand().length;
 // (a day's lodging: you and your men inside; your army camped outside (t has no room for it, or your stay's camp): you alone)
@@ -126,5 +144,6 @@ function stayAct(a,arg){
     leaveStay('Your band slips out of '+t.name+' by night.');e.foes=[];G.enc=e;flee();return}
 }
 onAct('sy-',stayAct);
+onWorld(()=>StaySplit.of.clear());
 // its work in the world's day and frame (core/systems.js) (a stay's moment ends the frame while it runs: stayTick)
 Systems.add({name:'stay',order:{frame:10},frame:d=>P.stay&&stayTick(d),ends:true});

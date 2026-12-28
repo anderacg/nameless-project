@@ -5,7 +5,8 @@
    its own on its building's (buildings3d.js modelMesh), at its hub, turned about its axle as the 2D one is (PX.ROTORS.spin turns a
    second, from the clock and the building's seed), in its plan's materials (its ghost's sm: kind, mats): a windmill's sails four
    stocks through a boss, each a lattice of laths with its cloth, leaning back off the wind; a watermill's wheel two rims on spokes,
-   floats between them, an axle into the mill. It lays no shadow (the sun's is kept between frames: view3d.js; it would stand still).
+   floats between them, an axle into the mill. Its shadow turns with it, laid among the people's own (RotorShade below): the sun's is kept
+   between frames (view3d.js) and it would stand still in it.
    ROTORS3D, shares of a rotor's radius: sails: from, wide (where a sail's cloth begins along its stock, how far it stands off it),
    lean (back, a px of its width), stock, lath, boss (their thickness, the boss's radius; never under min px), bars (laths across);
    wheel: sides (round its rim), out (its rims' radius; its floats stand to the full one), tire, spoke, axle (their thickness), cheek
@@ -64,6 +65,35 @@ class Rotor3D extends Round3D{
     const axis=new THREE.Vector3(R.axle[0],0,R.axle[1]),w=PX.ROTORS.spin[R.kind]*2*Math.PI;
     o.position.set(...at(R.hub,{tall:true}));o.castShadow=false;
     o.onBeforeRender=()=>{o.quaternion.setFromAxisAngle(axis,(seed||0)+performance.now()/1000*w)};
-    b.add(o);(b.userData.rotors||(b.userData.rotors=[])).push(o)
+    b.add(o);(b.userData.rotors||(b.userData.rotors=[])).push(o);Rotor3D.live.add(o)
+  }
+  // (every one that stands, let go with its building: buildings3d.js dropMesh)
+  static live=new Set();
+}
+/* The rotors' shadows (2026-12-28: a mill's sails turned and laid none): drawn into the people's own map (view3d.js men, a caster in
+   its sheet's models beside Units3D), which is drawn again as what is in it moves. A house's part, so as long as it truly falls
+   (tall 1), not cut short as a man's is. Those of scene in your sight (no shadow lies on land out of it) whose
+   shadow may fall in the view, reach of their height off at most; drawn
+   again each step of a turn; none with the people's shadows set to Static. */
+const ROTOR_SHADE={on:true,reach:3,step:.02};
+class RotorShade{
+  constructor(V,scene){this.V=V;this.scene=scene;this.on=[];this.sig=0;this.twins=[];this.mat=null}
+  // (o in the scene and shown, it and all it stands on)
+  shown(o){let r=o;for(;r;r=r.parent){if(!r.visible)return false;if(r===this.scene)return true}return false}
+  seen(x,z){return inSight(x,z)}
+  stands(){
+    this.on.length=0;this.sig=0;if(!ROTOR_SHADE.on||!Rotor3D.live.size)return false;
+    const T=THREE,c=this.V.cam,Z=this.Z||(this.Z={f:new T.Frustum(),m:new T.Matrix4(),s:new T.Sphere()});Z.f.setFromProjectionMatrix(Z.m.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+    for(const o of Rotor3D.live){if(!this.shown(o))continue;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+      const e=o.matrixWorld.elements,r=g.boundingSphere.radius;if(!this.seen(e[12],e[14]))continue;Z.s.center.set(e[12],e[13],e[14]);Z.s.radius=r*(1+ROTOR_SHADE.reach);if(!Z.f.intersectsSphere(Z.s))continue;
+      this.on.push(o);const q=o.quaternion;this.sig+=(e[12]*1.7+e[14]*2.3+Math.round(2*Math.atan2(Math.hypot(q.x,q.y,q.z),q.w)/ROTOR_SHADE.step)*13.1)*this.on.length}
+    return this.on.length>0
+  }
+  // (its flat ones: none, a lamp by a mill lays none of its sails)
+  flat(){}
+  shade(U0){
+    const T=THREE,M=this.mat||(this.mat=View3D.menMat(false,this.V.flip,U0,{pars:'',main:'float a=1.;vec3 at=(modelMatrix*vec4(position,1.)).xyz,root=vec3(at.x,0.,at.z);',U:{tall:{value:1}}})),G=this.group||(this.group=new T.Group());
+    while(this.twins.length<this.on.length){const m=new T.Mesh(new T.BufferGeometry(),M);m.frustumCulled=false;m.matrixAutoUpdate=false;this.twins.push(m);G.add(m)}
+    this.twins.forEach((m,i)=>{const o=this.on[i];m.visible=!!o;if(!o)return;m.geometry=o.geometry;m.matrix.copy(o.matrixWorld);m.matrixWorldNeedsUpdate=true});return G
   }
 }

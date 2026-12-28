@@ -1407,6 +1407,16 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
       'both flanking turrets are proportioned to the keep');
     ok(built.length<old&&built.some(f=>f.portal)&&!built.some(f=>f.part==='dj.mer')&&source.some(f=>f.part==='dj.mer'),
       'the keep uses fewer, larger battlements and leaves the sprite intact');
+    // (the rock a dwarf citadel is built against: broken steps with ledges, on the ground its rough round tower stands on)
+    {const seat=t.PX.centreModel({tier:'city',culture:'karn',ring:true,seed:1,detail:2});
+    const rough=seat.px.F.filter(f=>f.P.length&&!f.ghost),rocks=t.Fort3D.faces(seat,rough);
+    const crag=[...new Set(rough.filter(f=>f.round&&t.Site3D.stone.has(f.mat)).map(f=>f.part))];
+    const was=t.Fort3D.bounds(rough.filter(f=>f.part===crag[1]).flatMap(f=>f.P));
+    const now=rocks.filter(f=>f.P.every(p=>p[0]>was.x-was.w/2-1&&p[0]<was.x+was.w/2+1&&Math.abs(p[1]-was.y)<was.d/2+1&&p[2]<=was.h+1)&&
+      (t.Site3D.stone.has(f.mat)||f.mat==='moss'));
+    const at=t.Fort3D.bounds(now.flatMap(f=>f.P)),steps=new Set(now.flatMap(f=>f.P.map(p=>Math.round(p[2])))).size;
+    ok(crag.length===2&&!rocks.some(f=>crag.includes(f.part))&&now.length>100&&at.w>was.w*.7&&at.w<=was.w+.1&&at.h>was.h*.9&&steps>12,
+      'a dwarf citadel stands against broken rock, not a round pillar ('+[crag.length,now.length,at.w/was.w,at.h/was.h,steps].map(v=>+v.toFixed(2)).join(', ')+')');}
     const batch=new t.PropBatch3D();batch.rock(4,4,0,8,6);batch.log(20,4,0,14,4,1);batch.chest(40,4);
     const props=batch.mesh(view),hit=x=>new T3.Raycaster(new T3.Vector3(x,30,4),new T3.Vector3(0,-1,0)).intersectObject(props).some(h=>h.point.y>1);
     ok([4,20,40].every(hit)&&props.geometry.attributes.normal.array.every(Number.isFinite),'rock, log and chest have depth and share one mesh');t.dropMesh(props);

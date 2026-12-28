@@ -44,7 +44,8 @@
    moat (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; MapPlan#ditch): a ring of
    these walls or better (wall: 2 stone) has one round it by a hash of its place (salt) under share; off: none. width: its water,
    tiles out of its wall (the owner, 2026-12-10: "Moat should be wider"; 0: none); join: the most tiles of dry country between it
-   and the world's water made water, so the two are one; under: how far its water runs in under its wall's outer face (px of the
+   and the world's water made water, so the two are one; shore: the dry land, tiles, that a bridge's far end leads on to, the fill
+   left dry on the way; under: how far its water runs in under its wall's outer face (px of the
    map; under a gate none), so it meets the wall with no strip of ground showing; span, bank: what a tile of a road costs led
    within its water (a bridge there) and on its band's outer tiles (its water a tile narrower there), where no road round it is
    dry (MapPlan#moatWays: Highmoor's, a lake at its corner). high (the owner, 2026-12-28: "Do we even have a castle above the
@@ -75,7 +76,7 @@
    again: ms between its lifts made again till the ground under it is painted */
 const MOAT_DECKS=new WeakMap();// (each ring's moat decks by its drawing, map px boxes: TownWall.deckAt)
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,turn:{min:5,most:27,mids:[11,21],gate:4,room:6,wide:1.75,salt:7741,of:{sylvan:1,ashgor:1,league:.8,vale:.5}},wet:3,rise:{wall:30,tower:64,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,high:true,sure:true,width:2,join:2,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,turn:{min:5,most:27,mids:[11,21],gate:4,room:6,wide:1.75,salt:7741,of:{sylvan:1,ashgor:1,league:.8,vale:.5}},wet:3,rise:{wall:30,tower:64,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,high:true,sure:true,width:2,join:2,shore:40,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it

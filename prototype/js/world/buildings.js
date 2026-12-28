@@ -126,10 +126,11 @@ class Buildings{
     const t=this.t,out=[];
     for(let i=0;i<n;i++){const ks=['farm','pasture','lumber','workshop','brewery','granary','market','smithy','quarry','mine','port'].filter(k=>bldLv(t,k));if(!ks.length)break;const k=ks[Math.random()<.6?0:rint(0,ks.length-1)];t.bld[k]--;out.push(ESTATES[k].n.toLowerCase())}
     if(t.work&&t.work.k!=='wall'&&t.work.k!=='lines')t.work=null;t.layout.sync();return out}
-  // its walls breached on capture: a level lost
+  // its walls breached on capture: a level lost, but never its last: a palisade stands broken where it was stormed (t.scar) till it
+  // is mended (2026-12-28: a timber fort taken lost its whole palisade)
   breach(){
     const t=this.t;
-    t.wall=Math.max(0,wallOf(t)-1);if(!t.wall)delete t.scar;if(t.work&&(t.work.k==='wall'||t.work.k==='lines'))t.work=null;t.layout.sync()}
+    t.wall=Math.max(Math.min(1,wallOf(t)),wallOf(t)-1);if(t.work&&(t.work.k==='wall'||t.work.k==='lines'))t.work=null;t.layout.sync()}
 
   /* projects. Building takes time: more people build faster (between 0.6 and 2 times the pace of a holding of its usual size) */
   speed(){
