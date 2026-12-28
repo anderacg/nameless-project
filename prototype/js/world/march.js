@@ -352,22 +352,43 @@ function footRects(mask,N,H=N){const out=[];let open=new Map();
 // its model at its true depth: footLay)
 // (join: px apart its parts may stand and be one building: a hall's fountain, its cart and its crates stand loose in its square, each
 //  on its own footing, not walled in with it: "make sure buildings obstacle is correctly apply to the models")
-const HOLD_FOOT={back:.5,gate:12,gateIn:8,join:1.5};
+// (way: the narrowest way in between its parts, px: each part is solid on its own outline, so a forecourt between two wings is
+//  walked as it is drawn (the owner, 2026-12-28: "Ok check and fix"; before, its whole outline was one solid hull); a slit between
+//  two towers and a court walled all round are not)
+const HOLD_FOOT={back:.5,gate:12,gateIn:8,join:1.5,way:9};
 // (of a centre's parts B, boxes with their feet's points, those that stand together, gap apart at most, with the widest of them)
 function holdMain(B,gap){if(!B.length)return[];const area=b=>(b.x1-b.x0)*(b.y1-b.y0),rest=new Set(B),on=[B.reduce((a,b)=>area(b)>area(a)?b:a)];rest.delete(on[0]);
   for(let i=0;i<on.length;i++){const a=on[i];for(const b of rest)if(b.x0<=a.x1+gap&&b.x1>=a.x0-gap&&b.y0<=a.y1+gap&&b.y1>=a.y0-gap){on.push(b);rest.delete(b)}}
   return on}
+// (a hull H's rows filled on a mask of N x N px: above y0 only where the picture m shows something)
+function holdFill(mask,N,H,y0,m){
+  for(let y=0;y<N;y++){const cy=y+.5;let a=Infinity,b=-Infinity;
+    for(let i=0;i<H.length;i++){const [ax,ay]=H[i],[bx,by]=H[(i+1)%H.length];if(ay<=cy&&by>cy||by<=cy&&ay>cy){const x=ax+(cy-ay)/(by-ay)*(bx-ax);if(x<a)a=x;if(x>b)b=x}}
+    for(let x=Math.max(0,Math.round(a));x<=Math.min(N-1,Math.round(b)-1);x++)if(cy>=y0||m[y*N+x])mask[y*N+x]=1}}
+// (a mask's cells within r of a set one, set too: rows, then columns)
+function maskGrow(M,N,r){const A=new Uint8Array(N*N),B=new Uint8Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0,n=-Infinity;x<N+r;x++){if(x<N&&M[y*N+x])n=x;const c=x-r;if(c>=0&&c<N&&n>=c-r)A[y*N+c]=1}
+  for(let x=0;x<N;x++)for(let y=0,n=-Infinity;y<N+r;y++){if(y<N&&A[y*N+x])n=y;const c=y-r;if(c>=0&&c<N&&n>=c-r)B[c*N+x]=1}
+  return B}
+// (the ground no way 2r px wide reaches from outside, solid too: the walls grown by r, the open ground flooded from a rim r + 1 px
+//  out (its picture's edge is no wall), and that grown back by r; gate [x0, y, x1]: a bar across its mouth, shut to the flood)
+function holdCourts(mask,N,r,gate){const p=r+1,M=N+2*p,W=new Uint8Array(M*M),Q=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(mask[y*N+x])W[(y+p)*M+x+p]=1;
+  const D=maskGrow(W,M,r),R=new Uint8Array(M*M),put=i=>{if(!D[i]&&!R[i]){R[i]=1;Q.push(i)}};
+  if(gate&&gate[1]>=0&&gate[1]<N)for(let x=Math.max(0,gate[0]);x<Math.min(N,gate[2]);x++)D[(gate[1]+p)*M+x+p]=1;
+  for(let k=0;k<M;k++){put(k);put((M-1)*M+k);put(k*M);put(k*M+M-1)}
+  while(Q.length){const i=Q.pop(),x=i%M;if(x>0)put(i-1);if(x<M-1)put(i+1);if(i>=M)put(i-M);if(i<M*M-M)put(i+M)}
+  const F=maskGrow(R,M,r);for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[(y+p)*M+x+p])mask[y*N+x]=1}
 function holdFooting(m,view=2,dk=1,up=1){const HK=view===3?'_hf3':'_hf';
   if(m[HK]!==undefined)return m[HK];const F=m.px&&m.px.F,N=m.cell,off=F&&N&&m.gateX!=null?modelOffset(m):null;if(!off)return m[HK]=modelFooting(m,view,dk,null,up);const [ex,ey]=off,K=HOLD_FOOT,ft=MARCH_FOOT.foot*dk;
   const B=new Map();let gx0=Infinity,gx1=-Infinity,gy0=Infinity,y0=Infinity,y1=-Infinity;
   for(const f of F){if(!f.P||f.cls==='roof'||f.cls==='lip'||f.flat)continue;const gate=f.dec&&f.dec.some(d=>MARCH_FOOT.gate.test(d.kind)),k=f.part||'';
     for(const q of f.P){if(q[2]>ft)continue;const x=q[0]+ex,y=q[1]+ey;let b=B.get(k);if(!b)B.set(k,b={k,x0:x,x1:x,y0:y,y1:y,pts:[]});b.pts.push([x,y]);b.x0=Math.min(b.x0,x);b.x1=Math.max(b.x1,x);b.y0=Math.min(b.y0,y);b.y1=Math.max(b.y1,y);if(gate){if(x<gx0)gx0=x;if(x>gx1)gx1=x;if(y<gy0)gy0=y}}}
   const main=holdMain([...B.values()],K.join*dk),pts=main.flatMap(b=>b.pts);for(const [,y] of pts){if(y<y0)y0=y;if(y>y1)y1=y}
-  if(pts.length<3)return m[HK]=modelFooting(m,view,dk,null,up);const E=view===3?0:(y1-y0)*K.back,H=marchHull(pts.concat(pts.map(([x,y])=>[x,y-E]))),mask=new Uint8Array(N*N);
-  for(let y=0;y<N;y++){const cy=y+.5;let a=Infinity,b=-Infinity;
-    for(let i=0;i<H.length;i++){const [ax,ay]=H[i],[bx,by]=H[(i+1)%H.length];if(ay<=cy&&by>cy||by<=cy&&ay>cy){const x=ax+(cy-ay)/(by-ay)*(bx-ax);if(x<a)a=x;if(x>b)b=x}}
-    for(let x=Math.max(0,Math.round(a));x<=Math.min(N-1,Math.round(b)-1);x++)if(cy>=y0||m.mask[y*N+x])mask[y*N+x]=1}
-  if(!(gx1>gx0)){const g=m.marks&&m.marks.gate;gx0=(g?g[0]:N/2)-K.gate*dk/2;gx1=gx0+K.gate*dk;gy0=y1-K.gateIn*dk}
+  if(pts.length<3)return m[HK]=modelFooting(m,view,dk,null,up);const E=view===3?0:(y1-y0)*K.back,mask=new Uint8Array(N*N),gated=gx1>gx0;
+  // (each part solid on its own outline, and with them what no way K.way wide reaches from outside; its gate shut to that)
+  for(const b of main)holdFill(mask,N,marchHull(b.pts.concat(b.pts.map(([x,y])=>[x,y-E]))),y0,m.mask);
+  holdCourts(mask,N,Math.max(1,Math.round(K.way*dk/2)),gated?[Math.floor(gx0),Math.floor(gy0),Math.ceil(gx1)]:null);
+  if(!gated){const g=m.marks&&m.marks.gate;gx0=(g?g[0]:N/2)-K.gate*dk/2;gx1=gx0+K.gate*dk;gy0=y1-K.gateIn*dk}
   for(let y=Math.max(0,Math.floor(Math.min(gy0,N-K.gateIn*dk)));y<N;y++)for(let x=Math.max(0,Math.floor(gx0));x<Math.min(N,Math.ceil(gx1));x++)mask[y*N+x]=0;
   for(const b of modelFooting(m,view,dk,new Set(main.map(b=>b.k)),up)||[])for(let y=b.y;y<b.y+b.h;y++)mask.fill(1,y*N+b.x,y*N+b.x+b.w);
   return m[HK]=footRects(mask,N)}
@@ -490,6 +511,11 @@ const marchFootings=(x0,y0,x1,y1)=>Footings.in(x0,y0,x1,y1),marchBlocksSig=(x0,y
 function layFootings(blocks,x0,y0,C,R,cs,shut){for(const b of blocks){const c0=Math.max(0,Math.floor((b.x-x0)/cs)),c1=Math.min(C-1,Math.ceil((b.x+b.w-x0)/cs)-1),r0=Math.max(0,Math.floor((b.y-y0)/cs)),r1=Math.min(R-1,Math.ceil((b.y+b.h-y0)/cs)-1);
     for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const x=x0+(c+.5)*cs,y=y0+(r+.5)*cs;if(x+cs/2>b.x&&x-cs/2<b.x+b.w&&y+cs/2>b.y&&y-cs/2<b.y+b.h)shut[r*C+c]=1}}
   return shut}
+// (a grid's open runs of n cells or fewer between solid footings shut, along each row, then each column: cost 0, footing f 1; lane:
+// the cells kept open. MarchGround shutSlits; a door's own ground, lotdoors.js DoorGround)
+function shutSlitRuns(cost,f,C,R,n,lane){const run=(at,len)=>{for(let k=0,s=-1;k<=len;k++){const i=k<len?at(k):-1,open=i>=0&&cost[i]>0;
+    if(open){if(s<0)s=k;continue}if(s>0&&i>=0&&k-s<=n&&(f[i]||f[at(s-1)])&&!(lane&&lane[at(s)]))for(let j=s;j<k;j++){cost[at(j)]=0;f[at(j)]=1}s=-1}};
+  for(let r=0;r<R;r++)run(c=>r*C+c,C);for(let c=0;c<C;c++)run(r=>r*C+c,R)}
 // (a slid step, route.js routeSlide's: reused)
 const MARCH_SLIDE=[0,0];
 /* among the trees (MARCH_FOOT.trunk): the map's trees are solid at their trunks in a fight on the map (worldbattle.js
@@ -568,9 +594,7 @@ class MarchGround{
     if(!fly&&MARCH_MOVE.slit)this.shutSlits(Math.floor(MARCH_MOVE.slit/cs));
   }
   // Close narrow gaps between solid footings before pathfinding (a gate's lane kept: Footings.lanes).
-  shutSlits(n){const g=this.grid,f=this.foot,K=PATHS.footing?Footings.lanes(this.x,this.y,this.x1,this.y1):[],lane=K.length?layFootings(K,this.x,this.y,g.C,g.R,g.cs,new Uint8Array(f.length)):null,run=(at,len)=>{for(let k=0,s=-1;k<=len;k++){const i=k<len?at(k):-1,open=i>=0&&g.cost[i]>0;
-      if(open){if(s<0)s=k;continue}if(s>0&&i>=0&&k-s<=n&&(f[i]||f[at(s-1)])&&!(lane&&lane[at(s)]))for(let j=s;j<k;j++){g.cost[at(j)]=0;f[at(j)]=1}s=-1}};
-    for(let r=0;r<g.R;r++)run(c=>r*g.C+c,g.C);for(let c=0;c<g.C;c++)run(r=>r*g.C+c,g.R)}
+  shutSlits(n){const g=this.grid,f=this.foot,K=PATHS.footing?Footings.lanes(this.x,this.y,this.x1,this.y1):[];shutSlitRuns(g.cost,f,g.C,g.R,n,K.length?layFootings(K,this.x,this.y,g.C,g.R,g.cs,new Uint8Array(f.length)):null)}
   // (still true to the land: no world version since (terrain, a crossing shut, a holding's walls: router.js WAYV) and its buildings and
   // sites as they were (marchBlocksSig))
   // (your band over the rock: 2 flying (map.js heroFlies), 1 climbing (heroClimbs), else 0; anyone else 0)

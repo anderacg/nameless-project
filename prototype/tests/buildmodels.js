@@ -284,13 +284,15 @@ const EXPECT_CULTURE={
   'cluster:workshop':'59558a6d','cluster:quarter':'394539af','cluster:camp':'a53f33a0','cluster:hideout':'528ce773',
   'cluster:travelers':'3ec35f84','cluster:townhall':'9afbc74d','cluster:fort':'de751af7',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
+ // (karn's cluster:yard re-recorded 2026-12-28 (55403780 to 3836f0a3), on purpose: the owner, "Ok check and fix": its dry-stone
+ //  wall's gate is 16 px wide, not 8 (engine/build-karn.js yard: the march shut it as a slit). Nothing else changed)
  // karn (build-karn.js)
  karn:{camp_ridge:'33ecb29d', camp_bell:'d6964659', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'2ec5b02e',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'7b453619',townhouse:'67f08293',fisherhut:'28331c85',chapel:'bbd7e2ba',stall:'c07411cd',tower:'6b10dac7',posttower:'cb11b80e',
   longhouse:'b089df06',tavern:'eecb749c',smithy:'bef62894',church:'286c0fba',barn:'ff4d311b',granary:'a6bc9b57',windmill:'c7cbf257',
   watermill:'8ca89ee8',warehouse:'3e7806b5',gatehouse:'3ff04c02',stonehall:'a313f3a4',forge:'bef62894',keep:'3dc474e5',
   citadel:'2c4ba876',well:'b893380f',firepit:'0a002a6b',tent:'70697566',wagon:'ebbcc1ea',minehead:'74fe89ba',lumbershed:'405cdcaf',crane:'995b786c',
   village:'17fe19a3',signpost:'dc762292',cart:'e504930e',haystack:'bbb4b782',woodpile:'3906219e',fence:'f1fa5cce',crates:'b74cafea',
-  barrels:'24824d32',ruins:'ad13a6b0',shrine:'975ff5b1',cave:'14ac40a6',crypt:'2573f80f',lairhole:'82342164','cluster:row':'ba8f4d5b','cluster:yard':'55403780',
+  barrels:'24824d32',ruins:'ad13a6b0',shrine:'975ff5b1',cave:'14ac40a6',crypt:'2573f80f',lairhole:'82342164','cluster:row':'ba8f4d5b','cluster:yard':'3836f0a3',
   'cluster:farmstead':'14a2c220','cluster:smithy':'296abe11','cluster:inn':'253bb813','cluster:chapel':'ca667a14',
   'cluster:market':'581aa81d','cluster:mill':'1bbd945a','cluster:lumber':'165fd97b','cluster:mine':'6837bfb3',
   'cluster:quarry':'bfd0993a','cluster:fishery':'7a14d472','cluster:pasture':'c28ff05d','cluster:stable':'afb9e863','cluster:brewery':'29c31ea2',

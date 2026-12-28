@@ -50,8 +50,8 @@ try{
  P.troops={hum_knight:6};P.gear.mount='m_horse';ok(near(rate(true),-S.march*S.mounted),'a band mostly mounted: ×'+S.mounted);P.troops={hum_levy:5};P.gear.mount=null;
  at('frost');{const r0=rate(true);bag({water:200,grain:60,furs:t.P.furNeed()});const r1=rate(true);
   ok(near(r0,-S.march*S.rough*(1+S.cold))&&near(r1,-S.march*S.rough),'the frost: snow is rough ground, and short of furs it drains ×'+(1+S.cold)+' more ('+r0+' without furs, '+r1+' with)')}
- at('desert');bag({grain:60,ale:30});ok(near(rate(true),-S.march*S.rough*S.desertDry),'the desert with no water (ale does not count there): ×'+S.desertDry+' ('+rate(true)+')');
- bag({grain:60,water:50});ok(near(rate(true),-S.march*S.rough),'with water, the desert is only sand underfoot');
+ at('desert');bag({grain:60,ale:30});ok(near(rate(true),-S.march*S.rough*S.desertDry*S.heat),'the desert by day with no water (ale does not count there): ×'+S.desertDry+', and ×'+S.heat+' in its sun ('+rate(true)+')');
+ bag({grain:60,water:50});ok(near(rate(true),-S.march*S.rough*S.heat),'with water, the desert is sand underfoot and its sun (×'+S.heat+')');
  // ---- recovery
  at('open');bag({water:200,grain:60});
  ok(rate(false)===S.rest.stop,'stopped: +'+S.rest.stop+' an hour');
@@ -160,7 +160,7 @@ try{
  ok(said.filter(m=>/Marching tires your band\. Stop, or Make camp, to rest\./.test(m)).length===n0+1,'a first hint, once: "Marching tires your band. Stop, or Make camp, to rest."');
  // ---- the card
  reset();at('open');bag({water:400,grain:60});P.tx=P.x+200;P.ty=P.y;P.bsta=15;t.updateHUD(true);{const el=document.getElementById('stats'),h=el.innerHTML,bar=el.querySelector('.bar.sta');
-  ok(bar&&bar.classList.contains('tired')&&/▼/.test(bar.textContent)&&/Tired/.test(bar.textContent)&&bar.title.includes('marching −'+t.SUPPLY.march),'the card: stamina amber with ▼ and "Tired" marching ('+bar.textContent+'; '+bar.title+')');
+  ok(bar&&bar.classList.contains('tired')&&/15%/.test(bar.textContent)&&/Tired under/.test(bar.title)&&bar.title.includes('marching −'+t.SUPPLY.march),'the card: stamina amber at its %, its tip the march\'s drain and when it is Tired ('+bar.textContent+'; '+bar.title+')');
   ok(el.querySelector('.bar.fit')&&el.querySelector('.bar.fit').textContent==='Fitness'+Math.round(t.bandFitness().pct)+'%'&&/5 fit, 0 wounded/.test(el.querySelector('.bar.fit').title),'its fitness bar: the 5 fit and your hero’s health over the whole band, in % ('+el.querySelector('.bar.fit').textContent+'; '+el.querySelector('.bar.fit').title+')');
   ok([...el.querySelectorAll('.pc-tags .tag')].map(x=>x.textContent).join()==='Tired','its tags: Tired');
   ok(el.querySelectorAll('.chip').length>=6&&/d</.test(h)&&!/Mana/.test(h),'food and drink chips in days; your hero’s mana is not on it')}
@@ -179,7 +179,7 @@ try{
    ok(row&&c&&c.textContent==='Water','the market lists empty waterskins under '+(c&&c.textContent))}
   t.act('skin-buy','3');ok(t.goodN('skin_empty')===3&&P.gold===500-3*p,'and sells them at '+p+'g each (3 for '+3*p+')');Kit.world({town:null})}
  // ---- a recruit brings an empty waterskin; losing men takes none
- reset();{const h=Kit.goHome();bag({});P.troops={};P.gold=5000;h.vol=20;const k=[...new Set(h.races.flatMap(r=>h.hires(r)))].find(q=>t.canHire(h,q)),r=k&&t.recruitment.hire(h,k,3);
+ reset();{const h=t.townBy('Ashford');Kit.goTo(h.x,h.y+30);P.rep[h.name]=100;bag({});P.troops={};P.gold=5000;h.vol=20;const k=[...new Set(h.races.flatMap(r=>h.hires(r)))].find(q=>t.canHire(h,q)),r=k&&t.recruitment.hire(h,k,3);
   ok(r&&r.ok&&t.goodN('skin_empty')===3,'3 recruits hired ('+(k||'none')+(r&&!r.ok?', '+r.code:'')+') bring 3 empty waterskins ('+t.goodN('skin_empty')+')');
   if(k)P.remove(k,2);ok(t.goodN('skin_empty')===3,'dismissing or losing men takes none away')}
  // ---- into battle and back

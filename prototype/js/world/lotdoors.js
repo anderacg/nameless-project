@@ -32,16 +32,23 @@ class LotDoors{
   static side(F,w,b){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const r of F){x0=Math.min(x0,r.x);y0=Math.min(y0,r.y);x1=Math.max(x1,r.x+r.w);y1=Math.max(y1,r.y+r.h)}
     if(!(x1>x0)){x0=b.x0;y0=b.y0;x1=b.x1;y1=b.y1}return{x:(x0+x1)/2+w[0]*(x1-x0)/2,y:(y0+y1)/2+w[1]*(y1-y0)/2}}
   // (whether one of the footings R bars the way w, s px out from p: within LOT_DOOR.room px to either side of a man there (his body's
-  // room, as the ways keep it: battle/route.js routeRoom))
-  static barred(p,w,s,R){const x=p.x+w[0]*s,y=p.y+w[1]*s,r=LOT_DOOR.room,rx=r*Math.abs(w[1])+.01,ry=r*Math.abs(w[0])+.01;return R.some(b=>b.x<x+rx&&b.x+b.w>x-rx&&b.y<y+ry&&b.y+b.h>y-ry)}
+  // room, as the ways keep it: battle/route.js routeRoom; r: within that many px instead))
+  static barred(p,w,s,R,r=LOT_DOOR.room){const x=p.x+w[0]*s,y=p.y+w[1]*s,rx=r*Math.abs(w[1])+.01,ry=r*Math.abs(w[0])+.01;return R.some(b=>b.x<x+rx&&b.x+b.w>x-rx&&b.y<y+ry&&b.y+b.h>y-ry)}
   // (whether world px (x, y) is land an army walks)
   static land(x,y){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);return WM.has(tx,ty)&&wayLand(ty*MW+tx)}
   // (where a man stands before a door at p that looks the way w, {x, y, nx, ny}: out from it past the last of the footings R that
   // bars its way within the box b, LOT_DOOR.out px on, or the middle of the room left there before the next thing that bars it;
   // null: less than LOT_DOOR.least px of room there, or no land)
-  static stand(p,w,b,R){const D=LOT_DOOR;let o=0;for(let s=1;;s++){const x=p.x+w[0]*s,y=p.y+w[1]*s;if(x<b.x0||y<b.y0||x>b.x1||y>b.y1)break;if(LotDoors.barred(p,w,s,R))o=s}
+  // (at the door first: LOT_DOOR.fit px clear of a man's body (LOT_DOOR.body) before it, past its own step or porch, at the nearest
+  //  spot there the march stands on and walks out of its lot from (DoorGround: the owner, 2026-12-28: "Ok check and fix": a hall
+  //  with a cart or a well in its square, or a lamp post to either side of its door, was entered from beyond them, some 35 px
+  //  from its door); else past the last, as above)
+  static stand(p,w,b,R){const D=LOT_DOOR,at=s=>({x:p.x+w[0]*s,y:p.y+w[1]*s,nx:w[0],ny:w[1]}),inb=q=>q.x>=b.x0&&q.y>=b.y0&&q.x<=b.x1&&q.y<=b.y1;
+    {let o=0;while(o<D.out&&inb(at(o+1))&&LotDoors.barred(p,w,o+1,R,D.body))o++;let e=o+2*D.out;for(let s=o+1;s<e;s++)if(LotDoors.barred(p,w,s,R,D.body)){e=s;break}
+      if(e-o>=D.fit){const G=DoorGround.of(b,R);for(let s=o+Math.min(D.out,(e-o)/2);s<e;s++){const q=at(s);if(LotDoors.land(q.x,q.y)&&G.walksOut(q.x,q.y))return q}}}
+    let o=0;for(let s=1;inb(at(s));s++)if(LotDoors.barred(p,w,s,R))o=s;
     let e=o+2*D.out;for(let s=o+1;s<e;s++)if(LotDoors.barred(p,w,s,R)){e=s;break}
-    const s=o+Math.min(D.out,(e-o)/2),x=p.x+w[0]*s,y=p.y+w[1]*s;return e-o>=D.least&&LotDoors.land(x,y)?{x,y,nx:w[0],ny:w[1]}:null}
+    const q=at(o+Math.min(D.out,(e-o)/2));return e-o>=D.least&&LotDoors.land(q.x,q.y)?q:null}
   /* where your hero stands at lot l's door: {x, y: world px, nx, ny: the way it looks, model: read off its model's own door}. Out
      from it past whatever stands before it within its lot (a market's stalls, a yard's sheds: the last footing that bars its
      way), LOT_DOOR.out px on, or the middle of the room left there before the next thing that bars it (a lane's far side); with
@@ -89,3 +96,17 @@ class LotDoors{
     if(N.d!==d||!(Math.abs(T-N.seen)<D.wait)||Math.hypot(M.x-N.mx,M.y-N.my)>=D.gain||Math.hypot(P.x-N.px,P.y-N.py)>=D.gain){N.d=d;N.mx=M.x;N.my=M.y;N.px=P.x;N.py=P.y;N.t=T}N.seen=T;
     const since=T-N.t,still=since>=D.wait;return g<=D.reach||still&&g<=D.near?0:still&&(M.rest||since>=D.stuck)?null:g-D.reach}
 }
+/* The march's own ground about a lot or a site: its cells as MarchGround lays them (march.js: the footings R on them, the slits
+   between them shut), within pad px of its box b. Where a man stands before a door and walks away from it: a spot the march
+   cannot stand on is no place to send him or his horse (world/billets.js). The last one made is kept: a lot's sides share it */
+class DoorGround{
+  constructor(b,R,pad=2*LOT_DOOR.out+LOT_DOOR.room+1){const cs=this.cs=MARCH_MOVE.cell,x=this.x=Math.floor((b.x0-pad)/cs)*cs,y=this.y=Math.floor((b.y0-pad)/cs)*cs,C=this.C=Math.ceil((b.x1+pad-x)/cs),N=this.R=Math.ceil((b.y1+pad-y)/cs);
+    const f=layFootings(R,x,y,C,N,cs,new Uint8Array(C*N)),open=this.open=Uint8Array.from(f,v=>v?0:1);this.b=b;this.rects=R;if(MARCH_MOVE.slit)shutSlitRuns(open,f,C,N,Math.floor(MARCH_MOVE.slit/cs))}
+  static of(b,R){const g=DoorGround.last;return g&&g.b===b&&g.rects===R?g:DoorGround.last=new DoorGround(b,R)}
+  // (the open cell at column c, row r; -1: none)
+  at(c,r){return c>=0&&r>=0&&c<this.C&&r<this.R&&this.open[r*this.C+c]?r*this.C+c:-1}
+  // (a man at (x, y) stands on open ground, and walks out of the box from there, cell by cell)
+  walksOut(x,y){const {cs,C,b}=this,i0=this.at(Math.floor((x-this.x)/cs),Math.floor((y-this.y)/cs));if(i0<0)return false;const seen=new Uint8Array(this.open.length),Q=[i0];seen[i0]=1;
+    while(Q.length){const i=Q.pop(),c=i%C,r=(i-c)/C,X=this.x+(c+.5)*cs,Y=this.y+(r+.5)*cs;if(X<b.x0||Y<b.y0||X>b.x1||Y>b.y1)return true;
+      for(const [a,d] of [[1,0],[-1,0],[0,1],[0,-1]]){const k=this.at(c+a,r+d);if(k>=0&&!seen[k]){seen[k]=1;Q.push(k)}}}
+    return false}}

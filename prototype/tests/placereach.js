@@ -3,7 +3,10 @@
 // spawn will be overlap with my army"): a camp, a site or a friendly holding opens when your army's interaction ring touches its
 // footprint (march.js ringReach, WorldObject reachRadius), so a big army halts at its edge and your hero never walks into it; a
 // fight at a place musters its defenders clear of your army (worldbattle.js WorldBattleArea.clearOf, WORLD_BATTLE.clear). With
-// the world's battles off, the old touching distance (REACH)
+// the world's battles off, the old touching distance (REACH).
+// Today a bandits' camp you walk up to is challenged by its lookout (world/sitelife.js SiteLife engage: its fight's choices in
+// place of its page), and a holding opens at its hall's door (the owner, 2026-12-23: "if want to access building it should point
+// the the door"; world/lotdoors.js): your hero, or the first of your men, there
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,G=t.G,W=t.W,TILE=t.TILE;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GUIDE.on=false;t.WORLD_BATTLE.on=true;W.sites=W.sites.filter(s=>s.type==='camp');
  const reset=()=>{t.hidePanel();G.mode='world';G.modal=false;G.enc=null;G.town=null;G.site=null;G.siteSpy=null;G.chase=null;G.lastSite=null;G.lastTown=null;G.encCool=0;P.tx=P.ty=null;P.stuck=0;P.camp=null;t.Captivity.held=null;P.hp=t.vitals()[0];
@@ -20,16 +23,18 @@ Kit.suite(({ok,info})=>{
  const openAt=s=>{const tx=s.x/TILE|0,ty=s.y/TILE|0;for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++)if(t.tAt(tx+i,ty+j)!==t.T_OPEN&&t.tAt(tx+i,ty+j)!==t.T_ROAD)return false;return true};
  const camp=t.camps().find(c=>openAt(c)&&offAt(c,ringBig+60)&&offAt(c,ringSmall+60))||t.camps().find(c=>offAt(c,ringBig+60)&&offAt(c,ringSmall+60))||t.camps()[0];camp.cleared=false;camp.bands=[];camp.seen=true;
  ok(camp.reachRadius()>=0&&t.worldBattleReach(camp)===t.marchInteractRadius(P)+camp.reachRadius()&&t.worldBattleReach(camp)>t.REACH,'a place is reached from your army\'s ring: its reach your ring and its footprint toward you ('+Math.round(t.worldBattleReach(camp))+' px for a band of 2)');
+ // (reached: its page, or its lookout's challenge)
+ const met=()=>G.mode==='site'&&G.site===camp||!!G.enc||!!t.SiteLife.fightOf(camp);
  // a big army: a click on the camp halts it at its ring's edge, and the camp opens; the hero never walks in
  const go=(troops,label)=>{reset();P.troops={...troops};const ring=t.marchInteractRadius(P),far=offAt(camp,ring+60);if(!far){info(label+': no open ground in a line '+Math.round(ring+60)+' px off the camp');return null}
    Kit.goTo(camp.x,camp.y);Kit.goTo(far[0],far[1]);t.MarchArmy.of(P).relocate(P.x,P.y);const opened=t.approach(camp);ok(!opened&&G.chase===camp,label+': a click on the camp from beyond its reach walks your army there');
    const n=walk(800),d=Math.hypot(P.x-camp.x,P.y-camp.y),A=t.MARCH_ARMIES.get(P),edge=Math.min(...A.units.map(u=>Math.hypot(u.x-camp.x,u.y-camp.y)-t.marchDisc(u)))-camp.reachRadius()-t.WORLD_BATTLE.interaction;return{ring,d,n,gap:d-ring-camp.reachRadius(),edge}};
- {const r=go(big,'a big army');if(r){ok(G.mode==='site'&&G.site===camp&&P.tx==null,'a big army: the camp opens on arrival ('+G.mode+' after '+r.n+' steps)');
+ {const r=go(big,'a big army');if(r){ok(met(),'a big army: the camp opens on arrival, or its lookout challenges you ('+G.mode+' after '+r.n+' steps)');
    // (the owner, 2026-11-01: meetings measure to the shape) its outline on the camp's edge: its nearest man's disc there
-   ok(r.d>t.REACH+20&&Math.abs(r.edge)<=8,'a big army halts with its outline on the camp\'s edge: its hero '+Math.round(r.d)+' px off (its nearest man '+r.edge.toFixed(1)+' px off it, the camp\'s reach '+Math.round(camp.reachRadius())+', its ring '+Math.round(r.ring)+'); it never walks in')}}
- {const r=go(small,'a small army');if(r){ok(G.mode==='site'&&G.site===camp,'a small army: the camp opens on arrival as before ('+G.mode+')');ok(r.d<=t.worldBattleReach(camp)+1&&r.d>=r.ring-8,'a small army halts at its own, smaller ring ('+Math.round(r.d)+' px off, ring '+Math.round(r.ring)+')')}}
+   ok(r.d>t.REACH+20&&(G.mode!=='site'||Math.abs(r.edge)<=8),'a big army halts with its outline on the camp\'s edge: its hero '+Math.round(r.d)+' px off (its nearest man '+r.edge.toFixed(1)+' px off it, the camp\'s reach '+Math.round(camp.reachRadius())+', its ring '+Math.round(r.ring)+'); it never walks in')}}
+ {const r=go(small,'a small army');if(r){ok(met(),'a small army: the camp opens on arrival, or its lookout challenges you ('+G.mode+')');ok(r.d<=t.worldBattleReach(camp)+1&&r.d>=r.ring-8,'a small army halts at its own, smaller ring ('+Math.round(r.d)+' px off, ring '+Math.round(r.ring)+')')}}
  // the one you just left stays known as left while you stand there, and is forgotten well away
- {t.act('site-leave');t.hidePanel();G.mode='world';G.modal=false;t.updateSites();ok(G.lastSite===camp,'standing where your army reached it, the camp you left is still the one you left');
+ if(G.mode!=='site')info('challenged by its lookout: the left camp\'s checks skipped');else{t.act('site-leave');t.hidePanel();G.mode='world';G.modal=false;t.updateSites();ok(G.lastSite===camp,'standing where your army reached it, the camp you left is still the one you left');
    const away=offAt(camp,t.worldBattleReach(camp)+t.REACH+20);if(away){P.x=away[0];P.y=away[1];t.updateSites();ok(G.lastSite===null,'well away from it, forgotten')}}
  // a friendly holding opens when your army's ring reaches its walls
  {reset();P.troops={...big};P.hostile={};const ring=t.marchInteractRadius(P),hs=t.TOWNS.filter(h=>!t.hostileTo(h.owner)&&t.Layout.of(h).centre()).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y));
@@ -38,7 +43,14 @@ Kit.suite(({ok,info})=>{
   let h=null,far=null;for(const x of hs){const b=fpOf(x),r=Math.hypot(Math.max(x.x-b.x0,b.x1-x.x),Math.max(x.y-b.y0,b.y1-x.y))+ring+40;far=offAt(x,r);if(far){h=x;break}}
   if(!h)info('no friendly holding with open ground round it');else{const b=fpOf(h);Kit.goTo(far[0],far[1]);t.approach(h);ok(G.chase===h,'a friendly holding clicked from afar: your army walks there');G.encCool=1e3;walk(1600);
    const d=boxDist(b,P.x,P.y);ok(G.mode==='town'&&G.town&&G.town.ref===h,'and it opens as your ring reaches its walls ('+G.mode+')');
-   ok(d>0&&d<=ring+8&&Math.hypot(P.x-h.x,P.y-h.y)>t.REACH+20,'your army halts outside '+h.name+': its middle '+Math.round(d)+' px off the town, its ring '+Math.round(ring)+' px')}
+   // (its hall, tapped by its badge, is walked to at its door, HoldSpot entry: in the flat view and in the 3D view's footing, where
+   //  a hamlet's yard is walked into by its gate: the owner, 2026-12-28, "Ok check and fix")
+   for(const v3 of [0,1]){const st=t.World3D.state;if(v3){if(!window.THREE){const req=new XMLHttpRequest();req.open('GET',t.WORLD3D.lib,false);req.send();(0,eval)(req.responseText)}t.WORLD3D.on=true;t.World3D.state='ready'}
+    try{reset();P.troops={...big};P.hostile={};Kit.goTo(far[0],far[1]);t.MarchArmy.of(P).relocate(P.x,P.y);const sp=t.HoldSpots.list(h).find(o=>o.k==='keep'),dr=sp&&sp.entry();
+     if(!dr){info(h.name+': no door to its hall in the '+(v3?'3D':'flat')+' view');continue}
+     t.approach(sp);G.encCool=1e3;walk(1600);const A=t.MARCH_ARMIES.get(P),at=Math.min(Math.hypot(P.x-dr.x,P.y-dr.y),...A.units.map(u=>Math.hypot(u.x-dr.x,u.y-dr.y)));
+     ok(G.mode==='town'&&G.town&&G.town.ref===h&&at<=t.LOT_DOOR.near+t.LOT_DOOR.reach,h.name+'\'s hall, tapped in the '+(v3?'3D':'flat')+' view, opens at its door: your hero or the first of your men '+at.toFixed(1)+' px from where one stands at it ('+G.mode+')')
+    }finally{if(v3){t.WORLD3D.on=false;t.World3D.state=st}}}}
   // at war with you, a holding is reached at its gate as before (its siege's leash is measured from there)
   const e=t.TOWNS.find(x=>x.owner);t.realmOf(e.owner).provoke(30,0);ok(t.hostileTo(e.owner)&&e.reachRadius()!==null&&t.worldBattleReach(e)>t.REACH,'a holding at war with you: reached from your ring too (its siege and raid leashes measured past that reach: world.js, siege.js)');P.hostile={}}
  // the camp assaulted: a world battle with a clear gap between the two sides, at the start and once formed up
@@ -54,7 +66,7 @@ Kit.suite(({ok,info})=>{
  fight('a camp fight with your army standing on it (a stale position)',()=>{Kit.goTo(camp.x,camp.y);t.MarchArmy.of(P).relocate(P.x,P.y)});
  // with the world's battles off, the old touching distance
  {reset();t.WORLD_BATTLE.on=false;P.troops={...big};ok(t.worldBattleReach(camp)===t.REACH&&t.worldBattleReach(t.TOWNS[0])===t.REACH,'the world\'s battles off: every place reached at REACH ('+t.REACH+' px), as before');
-  const far=offAt(camp,60);if(far){Kit.goTo(far[0],far[1]);t.approach(camp);walk(800);ok(G.mode==='site'&&Math.hypot(P.x-camp.x,P.y-camp.y)<=t.REACH+1,'and the camp opens with your hero at it, as before')}
+  const far=offAt(camp,60);if(far){Kit.goTo(far[0],far[1]);t.approach(camp);walk(800);ok(met(),'and the camp opens, or its lookout challenges you ('+G.mode+', your hero '+Math.round(Math.hypot(P.x-camp.x,P.y-camp.y))+' px off it)')}
   t.WORLD_BATTLE.on=true}
  // (the owner, 2026-11-01: "the holding interaction should be separated from estate buildings and houses") a holding is reached at
  // its own building (its centre's lot); beside one of its houses, away from that, you reach the house and not the holding
