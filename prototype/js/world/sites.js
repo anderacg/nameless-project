@@ -415,9 +415,12 @@ class Ruins extends Site{
   static of(m){return m?.ruin?W.sites.find(s=>s instanceof Ruins&&s.name===m.ruin)||null:null}
   /* (its guardians out with nothing to fight (BEAST_MIND): back to its door and in (the owner, 2026-12-05: "for monsters outside it
      should walk back inside"), far from you at once (farStep); inside, awake but not alert (guard: Attack, guardFight). Its door is its entrance (doorOutOf);
-     a band the walls keep from it slips in after RUIN.late s on the way (homing). True once in */
-  walkHome(m,d){const o=doorOutOf(this),dx=o.x-m.x,dy=o.y-m.y,r=Math.hypot(dx,dy);m.a=Math.atan2(dy,dx);m.homing=(m.homing||0)+d;
-    return r<=RUIN.home||m.homing>RUIN.late||!walk(m,dx/r,dy/r,Math.min(r,moveStep(Speed.pace('beastWander'),d)))?this.goIn(m):false}
+     a band the walls keep from it slips in after RUIN.late s on the way (homing). By the router's way (Router.travel), as every walker
+     goes: straight at it, a band with water between stood at the bank till then (the Ruined Abbey's pond, 2026-12-28); no way at
+     all, in at once. It faces as it walks. True once in */
+  walkHome(m,d){const o=doorOutOf(this),x0=m.x,y0=m.y,r=Math.hypot(o.x-x0,o.y-y0);m.homing=(m.homing||0)+d;
+    if(r<=RUIN.home||m.homing>RUIN.late||!Router.travel(m,o,Math.min(r,moveStep(Speed.pace('beastWander'),d))))return this.goIn(m);
+    if(Math.hypot(m.x-x0,m.y-y0)>.01)m.a=Math.atan2(m.y-y0,m.x-x0);return false}
   goIn(m){W.monsters=W.monsters.filter(x=>x!==m);delete this.woke;if(!this.looted&&m.n>0)this.guard={id:m.id,n:m.n,lv:m.lv,...(m.lead?{lead:true}:{})};return true}
   guardsSlain(){delete this.woke;if(this.looted)return;const x=this.lairWon();worldEmit('site:cleared',{site:this});log('In '+this.name+','+x.replace(/<[^>]+>/g,''),'good')}
   // (its guardians out about it: who and how many; Leave, or meet them on the map)
