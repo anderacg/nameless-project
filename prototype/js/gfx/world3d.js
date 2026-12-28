@@ -307,11 +307,18 @@ const World3D={
   //  (figures), not on his depth line at the wall's foot: there he stood in a south battlement and on a north wall's rail. On a
   //  stretch of wall, clear of its parapet's stone too (buildings3d.js Walls3D clear: a battlement's post is in it), by its way in;
   //  kept by where he stands (shied), a man at his post looked up once. The owner, 2026-12-27: "Make sure all units not
-  //  clipping with walls etc."; left then, 2026-12-28)
+  //  clipping with walls etc."; left then, 2026-12-28. On a tower's top, clear of what stands on its floor by its middle's way
+  //  (Walls3D topCut, at the fight's height for him: RingWorks#towerAt. The owner, 2026-12-28: "check clipping units above
+  //  tower roof"))
   shied:new WeakMap(),
-  walked(e,w){const o=e.id,W=B.world,p=W.world(o),s=w.secs[w.secOf[w.half(o.x,o.y)]],D=s&&this.walls?.deckOf?.(w.t);if(!D)return{x:p.x,y:e.y,py:p.y};
-    let c=this.shied.get(o);if(!c||c.D!==D||c.x!==p.x||c.y!==p.y){const n=Math.hypot(s.nx,s.ny)||1,q=Walls3D.clear(D,p.x,p.y,this.ROOM.foot,-s.nx/n,-s.ny/n,(x,y)=>{const f=W.field({x,y});return w.high(f.x,f.y)});this.shied.set(o,c={D,x:p.x,y:p.y,dx:q?q.x-p.x:0,dy:q?q.y-p.y:0})}
+  walked(e,w){const o=e.id,W=B.world,p=W.world(o),D=this.walls?.deckOf?.(w.t);if(!D)return{x:p.x,y:e.y,py:p.y};
+    let c=this.shied.get(o);if(!c||c.D!==D||c.x!==p.x||c.y!==p.y)this.shied.set(o,c=this.shy(w,D,p,w.half(o.x,o.y)));
     return{x:p.x+c.dx,y:e.y,py:p.y+c.dy}},
+  shy(w,D,p,i){const W=B.world,r=this.ROOM.foot,s=w.secs[w.secOf[i]],T=s?null:Walls3D.topAt(D,p.x,p.y),c={D,x:p.x,y:p.y,dx:0,dy:0};let q=null;
+    if(s){const n=Math.hypot(s.nx,s.ny)||1;q=Walls3D.clear(D,p.x,p.y,r,-s.nx/n,-s.ny/n,(x,y)=>{const f=W.field({x,y});return w.high(f.x,f.y)})}
+    else if(T){const x=p.x-T.ox,y=p.y-T.oy,ux=T.C.x-x,uy=T.C.y-y,n=Math.hypot(ux,uy)||1,Wd=w.wardOf(i),h=T.C.w+(w.towerAt(i).z-(Wd?Wd.z:w.z))*WORLD_BATTLE.sprite/W.scale;
+      q=Walls3D.clear({at:Walls3D.topCut(T.R,T.aslant,T.C,h)},x,y,r,ux/n,uy/n,null,true);if(q){q.x+=T.ox;q.y+=T.oy}}
+    if(q){c.dx=q.x-p.x;c.dy=q.y-p.y}return c},
   fight(ents,cam){const w=B.world,G=this.tape.units.flags;warBanners3D(G,(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,worldEffectScale()/w.scale]});
     const k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
     for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,py:q.py,lift:e.up,own:true,top:man&&!!o.high,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}

@@ -25,14 +25,14 @@
      plain kerb); slit: an arrow slit in its face toward the country every so many half tiles; watch: sentries walk it;
      batter: its foot sloped out toward the country [high, out] (px; doc/CASTLE_PARTS_DESIGN.md §3.2, the references' plinth: its
      lowest high px stand out px, its face above set back by them), its towers' too; mach: machicolations on its towers whose
-     row says 'wall' [high, out] (a great wall's corner and great towers); gallery: a passage in its thickness, a row of loops
+     row says 'wall' [high, out] (none has them now: below); gallery: a passage in its thickness, a row of loops
      [z, every] (px up its face, one every so many half tiles; battle/wallgarrison.js holds more men on it, WALL_GARRISON.gallery);
      bind: a palisade's stakes bound across its face by ropes at these shares of its height. A palisade as whole as a stone wall
      (the owner, 2026-12-07: "Can you fix other tower and walls, battlement to have the same quality as stone one?": a plank walk
      edged by a picket, its towers flat roofs): a walk of boards (top 'boards', engine/defmodels.js) behind a parapet of logs cut
      at two heights, a rail of posts along its inner edge, its watch on it; over high enough for a tower's door at the walk.
    tower: look its recipe; out: how far it stands out of the wall (px); up: its rise over the wall's other towers (px); mach: its
-     parapet out on corbels [high, out] (px; 'wall': its wall's, none on a wall without); turrets: on its top's corners [n, r, up]
+     parapet out on corbels [high, out] (px; 'wall': its wall's, none on a wall without. No tower has them now, the owner's marked picture, 2026-12-28: "remove those weird platform around tower"; each goes straight up to its battlements, a gate keeps its own); turrets: on its top's corners [n, r, up]
      (px: as many, so wide, so far over its parapet); mat: its
      own material (none: its wall's); roof: a roofed one's [form, rise, material (none: its culture's roof)]; banner: the holder's
      banner on one beside a north or south gate; flag: the holder's standard on its top; lamp: a light in it by night (its colour).
@@ -61,18 +61,18 @@ const DEFENCES={
     stone:{n:'Stone wall',lv:2,z:36,over:28,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[8,2]},
     bank:{n:'Bank',lv:1,z:9,over:12,para:2,thick:3,crown:[2,5,2,1],mat:'soil',top:'moss',crownMat:'log',kerb:0,batter:[5,4],watch:true},
     mantle:{n:'Outer wall',lv:2,z:26,over:22,para:4,thick:3,crown:[7,4,6],kerb:2,rail:[3,2,4],slit:6,watch:true},
-    great:{n:'Great wall',lv:3,z:44,over:30,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[10,3],mach:[4,2],gallery:[20,2]}},
+    great:{n:'Great wall',lv:3,z:44,over:30,para:5,thick:4,crown:[9,5,7],kerb:3,rail:[4,2,4],slit:4,watch:true,batter:[10,3],gallery:[20,2]}},
   tower:{
     log:{n:'Log tower',look:'square',out:4,up:4,mat:'log',banner:true},
     square:{n:'Square tower',look:'square',out:4,banner:true},
     lookout:{n:'Lookout',look:'hoard',out:4,up:14,mat:'log',flag:true},
-    great:{n:'Great tower',look:'tiers',out:8,up:14,flag:true,mach:'wall',turrets:[4,3,6]},
+    great:{n:'Great tower',look:'tiers',out:8,up:14,flag:true,turrets:[4,3,6]},
     stake:{n:'Stake tower',look:'square',out:2,up:-2,mat:'log'},
     hoard:{n:'Hoarded tower',look:'hoard',out:3,up:4,mat:'log'},
-    corner:{n:'Corner tower',look:'round',out:5,up:3,mach:'wall'},
+    corner:{n:'Corner tower',look:'round',out:5,up:3},
     mid:{n:'Wall tower',look:'square',out:2,up:-3},
     half:{n:'Half tower',look:'round',out:3,up:0,open:true},
-    gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true,mach:[3,2]}},
+    gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true}},
   gate:{
     gap:{n:'Open way'},
     posts:{n:'Timber gate',look:'house',rise:16,arch:[18,26,'sq'],leaf:[9,11]},

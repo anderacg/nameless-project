@@ -33,7 +33,7 @@
 const FOOT_WALK={on:true,cell:4,span:32,pad:96,every:.5,keep:384,near:640,reach:24,beyond:72,aim:24,lane:1,calm:2,out:24,off:10,leave:24,room:9,
   free:{
     hero:'you, and the way drawn ahead of you: your men and you are marched round this list one by one (march.js MarchArmy), and your own way goes round the buildings and in at the door (router.js WAY_FOOT, lotdoors.js)',
-    marched:'a band whose men are marched round it (march.js marchLive): its point is no one to see, its men walk round the list themselves',
+    marched:'a band whose men are marched round it (march.js marchLive): its point is no one to see, its men walk round the list themselves; not a caravan, whose point is its cart',
     wing:'a beast on the wing (monsters.js beastFlies): it flies over what stands',
     resident:'a site\'s own people in their yard (sitelife.js): its walls and posts are theirs to stand at; an outpost\'s round is led by its corners (outposts.js around)',
     camp:'a camp\'s people (encampments.js CampFolk): kept off whole tents by a rule of their own, wider than a footing (CampFolk.blocks)',
@@ -80,7 +80,9 @@ class FootWalk{
   static held=new WeakMap();
   static par=null;static q=null;
   // (is the list his to walk round: FOOT_WALK.free)
-  static minds(o){const S=FOOT_WALK;return S.on&&PATHS.footing&&o!==P&&!WAY_FOOT&&Math.abs(o.x-P.x)<S.near&&Math.abs(o.y-P.y)<S.near&&!marchLive(o)&&!o.flies}
+  // (a caravan's point is its cart, seen: it walks round the list though its guards are marched (2026-12-28; the owner, 2026-12-27:
+  // "Make sure all units not clipping with walls etc.": a cart's corner went through a house's on its way to the gate))
+  static minds(o){const S=FOOT_WALK;return S.on&&PATHS.footing&&o!==P&&!WAY_FOOT&&Math.abs(o.x-P.x)<S.near&&Math.abs(o.y-P.y)<S.near&&(!marchLive(o)||!!o.cv)&&!o.flies}
   // (is he being led round something: his own rule for one held up waits, folk.js fieldStep)
   static led(o){const e=this.held.get(o);return !!e&&!!e.way}
   /* a step of his begins (walk): his goal (gx, gy; NaN: none known), walk's own rules of a step (bar: its caller's, inWall: he
