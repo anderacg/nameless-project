@@ -1427,7 +1427,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'3f30dcc1',W6:'6caa1451',W7:'a9653bab',W8:'c87d40c7',B2:'c706cca6'};
+const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'611717eb',W4:'bfc4d126',W5:'bcb666b0',W6:'6caa1451',W7:'29be100b',W8:'c87d40c7',B2:'226ab500'};
+// (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
+//  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
+//  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water
+//  (world/mapplan.js MapPlan#ditch, TOWN_WALL.moat.shore). With those two alone off, the rest of the batch in, all sixteen held.)
 // (W5, W6, W7 re-recorded 2026-12-28 (e0109475 to 3f30dcc1, e772c47f to 6caa1451, f6aa0c66 to a9653bab), on purpose: the owner,
 //  "Ok check and fix". W5: a Karn hamlet's yard gate is 16 px wide, not 8 (engine/build-karn.js yard: the march shut it as a slit, its
 //  hall met from outside its wall), so its painted wall differs. W6, W7: a centre's footing is each of its parts on its own outline,

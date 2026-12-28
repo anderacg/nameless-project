@@ -127,13 +127,14 @@ const typeFor=(t,k,R)=>{const cu=holdingCulture(t);if(k==='centre'){const c=cent
   if(k==='house'){const H=HOUSES[cu]||HOUSES.vale,h=H[t.kind==='town'||t.kind==='city'?'town':'village'];return h[Math.floor(R()*h.length)]}
   if(k==='nook'){const N=LOT_STREET.nooks[t.T.rural?'rural':'town'];return N[Math.floor(R()*N.length)]}
   return estateTypes(t,k)[0]};
-const estateTypes=(t,k)=>{const L=PX.MODEL_LOOK[holdingCulture(t)];return (k==='port'&&isHarbour(t)?[HARBOUR.store]:ESTATE_LOT[k]).map(e=>L&&L.swap[e]||e)};
+const estateTypes=(t,k)=>{const L=PX.MODEL_LOOK[holdingCulture(t)];return (k==='port'&&isHarbour(t)?[HARBOUR.store,...ESTATE_LOT.port]:ESTATE_LOT[k]).map(e=>L&&L.swap[e]||e)};
 /* HARBOUR (the owner's go, 2026-12-26: "a stone quay with a crane, a warehouse, mooring posts and a moored trade ship, and keep the
-   small jetty for villages"): a port of these kinds of holding is a harbour: its port's building a warehouse (store, new worlds'),
+   small jetty for villages"): a port of these kinds of holding is a harbour (a castle's too, 2026-12-28: a League port castle had a village's jetty): its
+   port's building a warehouse (store, new worlds'; a fisher's hut where a warehouse finds no room: a port city went without a port),
    its pier a stone quay half px either side of its middle with its crane (gfx/harbor3d.js HarborModel3D quay), a cog moored at it
    from level cog (any other port: 3; gfx/structures.js estateBoats). Its pier's length, its dock and its boats' places stay a
    pier's */
-const HARBOUR={kinds:['city','town'],store:'warehouse',half:5,cog:2};
+const HARBOUR={kinds:['city','town','castle'],store:'warehouse',half:5,cog:2};
 const isHarbour=t=>HARBOUR.kinds.includes(t.kind);
 /* the model a lot is drawn from (engine/buildmodels.js): its centre's by its holding's tier (with its walls, wallOf), a type's
    (PX.buildingModel) or a cluster's (PX.clusterModel); its culture, people, seed, facing (l.yaw), land (lotEnv) and level (an

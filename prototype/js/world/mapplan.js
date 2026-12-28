@@ -100,7 +100,8 @@ class MapPlan{
      gfx/defenceart.js MoatArt). Its band is the ring's own: roads led round and the estates' tracks keep out of it (clear), its
      works and fields too (lots.js Layout#wallBox); a road or a building still in it is left dry ({road, lots: [tile]}). Where
      the world's water lies within moat.join tiles past its band, the dry country between, {fill: [tile]}: water too, so the two
-     are one body (the owner, 2026-12-07: "check if the world has river near by so it not look weird"). All of it is still water
+     are one body (the owner, 2026-12-07: "check if the world has river near by so it not look weird"), but for the way on from a
+     bridge's far end. All of it is still water
      to the map's painter (TownWall.moats: its colours by climate and depth, its bank, no plant in it); width: its band's. A dry
      ditch (dug: a hillfort's, TOWN_WALL.ditch) the same, its band its own width, no fill; dry: true, dug earth to the painter
      (gfx/defenceart.js MoatArt.ditch), shut on the map as its water would be, crossed as a marsh is in a fight) */
@@ -151,6 +152,15 @@ class MapPlan{
     for(let d=W+1;d<=W+J;d++)for(const [v,e] of D){if(e!==d||!dry(v)||MapPlan.built(v)||road(v))continue;const x=v%MW,y=(v-x)/MW;let near=false,dw=99;
       for(let j=-J-1;j<=J+1;j++)for(let i=-J-1;i<=J+1;i++){if(!at(x+i,y+j))continue;const u=(y+j)*MW+x+i,c=Math.max(Math.abs(i),Math.abs(j));if(c===1&&(water.has(u)||fill.has(u)))near=true;if(wet(u)&&this.side(u)>0)dw=Math.min(dw,c)}
       if(near&&d-W+dw<=J+1)fill.add(v)}
+    // (a bridge comes down on land and its way goes on from there (Tidewatch's postern, its bridge down in the fill between moat
+    //  and lake): where dry land of moat.shore tiles does not lie at its far end, the fill's shortest way to some is left dry, and
+    //  the fill a tile round it: the drawn banks would else meet over it)
+    if(fill.size)for(const b of ways){const o=b.dx+b.dy*MW,s=b.dy?1:MW,end=[],go=v=>v>=0&&v<MW*MH&&dry(v)&&!MapPlan.built(v)&&!water.has(v)&&!bridge.has(v)&&this.side(v)>0,
+        land=v=>{const seen=new Set([v]),Q=[v];for(let i=0;i<Q.length&&Q.length<M.shore;i++)for(const d of [1,-1,MW,-MW]){const u=Q[i]+d;if(!seen.has(u)&&go(u)&&!fill.has(u)){seen.add(u);Q.push(u)}}return Q.length>=M.shore};
+      for(let q=0;q<b.n;q++){const v=b.w+q*s+(b.k+1)*o;if(go(v))end.push(v)}
+      const from=new Map(end.map(v=>[v,-1])),Q=[...end];
+      for(let i=0;i<Q.length&&i<400;i++){const v=Q[i];if(!fill.has(v)&&land(v)){if(from.get(v)>=0||end.some(u=>fill.has(u))){const way=[...end];for(let u=v;u>=0;u=from.get(u))way.push(u);for(const u of way)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)fill.delete(u+j*MW+i)}break}
+        for(const d of [1,-1,MW,-MW])if(!from.has(v+d)&&go(v+d)){from.set(v+d,v);Q.push(v+d)}}}
     return{water:[...water],bridge:[...bridge],fill:[...fill],span,ways,road:left,lots,width:W,dry:dug}}
   // (the tiles its roads run on as it leads them: each road's path as the generator laid it, its led stretches laid in (as
   // world/ringroads.js lays them))

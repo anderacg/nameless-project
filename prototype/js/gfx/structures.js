@@ -693,7 +693,7 @@ function pierPic(dir,len,seed,z){len=Math.max(8,len|0);const ver=dir==='n'||dir=
 // boats moored at a port's pier, drawn as the ships that sail (ships.js shipSprite, moored): a rowing boat (16 x 16) for each
 // level up to two, and at a port of the third level a cog (32 x 32) with its sail furled in place of the second. Along a pier
 // that runs east or west a boat lies alongside: a rowing boat in front of the deck, a cog (or a second rowing boat) behind
-// it, a little water between its waterline and the deck's far edge; along one that runs north or south a boat lies bow on to
+// it, a little water between its waterline and the deck's far edge (a harbour's cog in front where the water behind has no room); along one that runs north or south a boat lies bow on to
 // the pier, a little off its side. Each is kept only where its whole hull floats on water, clear of the other boat (else the
 // next place along the pier or on its other side; a cog that fits nowhere gives way to a rowing boat). Each: {b:{img,hi,ax,ay}
 // (hi: its picture at the lab's scale, drawn at img's size), x, y (the middle of its waterline), seed, big, box (its hull on the
@@ -710,11 +710,11 @@ function estateBoats(t,lv){
     for(const k of kind==='cog'?['cog','row']:['row']){if(done)break;const big=k==='cog',sp=shipSprite({seed,big,col:big?col:null,moored:true}),n=sp.width,hh=sp.hull,bx=opaqueBox(sp);
       // the places to try: [side (north-south pier: 1 east of it, -1 west; else 1 in front, -1 behind), how far out along it]
       const along=[i?.45:.85,.65,i?.85:.45,1,.3].map(f=>len*f),places=[],top=sp.top;
-      for(const side of v?(i?[-1,1]:[1,-1]):big?[-1]:i?[-1,1]:[1,-1])for(const d of v?along:along.concat([len+8,len+16]))places.push([side,d]);
+      for(const side of v?(i?[-1,1]:[1,-1]):big?(isHarbour(t)?[-1,1]:[-1]):i?[-1,1]:[1,-1])for(const d of v?along:along.concat([len+8,len+16]))places.push([side,d]);
       for(const [side,d] of places){
         // which way it faces: bow on to a north-south pier; else out to sea (a rowing boat either way, by its seed)
         const face=v?-side:big||PX.hash(seed,5,9)<.6?sg:-sg,hx0=face>0?bx[0]:n-1-bx[2],hx1=face>0?bx[2]:n-1-bx[0];
-        let L,y;if(v){y=Math.round(pr.y+sg*d+3);L=side>0?pr.x+8-hx0:pr.x-8-hx1}else{y=side>0?pr.y+14:pr.y-10;L=Math.round(pr.x+sg*d-(n>>1))}
+        let L,y;if(v){y=Math.round(pr.y+sg*d+3);L=side>0?pr.x+8-hx0:pr.x-8-hx1}else{y=side>0?pr.y+(big?HARBOUR.half+hh+3:14):pr.y-10;L=Math.round(pr.x+sg*d-(n>>1))}
         // its hull on water, alongside the pier (a stretch of it at least 8 long beside the deck), clear of the other boat's
         // hull and what stands on it (gunwale, posts, castles: top)
         const box=[L+hx0,y-hh,L+hx1,y],up=[box[0],y-top,box[2],y];let ok=v||Math.min(box[2],span[1])-Math.max(box[0],span[0])>=8;

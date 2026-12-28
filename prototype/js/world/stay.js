@@ -36,9 +36,10 @@ class StaySplit{
   static key(o){return o.mapKind==='cparty'?'c:'+o.cid:'l:'+o.id}
   // (who of o's is at t inside: how many)
   static inside(o,t){return o.inside===t.name?o.size:this.of.get(o)?.t===t?Math.max(0,o.size-this.of.get(o).n):0}
-  // (each such army near you, split; as he comes the bedded walk in, as he goes they come out to the rest: gatefile.js. Drawn only)
+  // (each such army near you, split; as he comes the bedded walk in, as he goes they come out to the rest: gatefile.js; none after one
+  //  gone from there at a jump. Drawn only)
   static parties(){if(!WORLD_BATTLE.on)return this.of.clear();const far=vis()+MARCH_MOVE.active;
-    for(const [o,s] of [...this.of])if(this.at(o)!==s.t||Math.hypot(o.x-P.x,o.y-P.y)>far){this.of.delete(o);const c=CampSite.spots.get(s.key);if(!o.dead&&!o.inside&&!o.fight&&!fightHolds(o)&&c)GateFile.out(o,s.t,{...c,ids:s.ids})}
+    for(const [o,s] of [...this.of])if(this.at(o)!==s.t||Math.hypot(o.x-P.x,o.y-P.y)>far){this.of.delete(o);const c=CampSite.spots.get(s.key);if(!o.dead&&!o.inside&&!o.fight&&!fightHolds(o)&&c&&Math.hypot(o.x-c.x,o.y-c.y)<=MARCH_MOVE.teleport)GateFile.out(o,s.t,{...c,ids:s.ids})}
     for(const o of [...W.lords,...cparties()]){const t=this.at(o);if(!t||Math.hypot(o.x-P.x,o.y-P.y)>far)continue;const n=o.troops.length-t.T.quarter,rows=marchRows(o),was=this.of.get(o);if(was&&was.n===n&&was.rows===rows)continue;
       const A=MarchArmy.of(o);A.sync();const ids=this.last(A,n),key=this.key(o);this.of.set(o,{t,n,key,rows,ids,bed:new Set(A.units.filter(u=>!ids.has(u.id)&&u.row!=='leader').map(u=>u.id))});if(!was&&CampSite.pitching(key,n))GateFile.start(o,t,new Set([...ids,...A.units.filter(u=>u.row==='leader').map(u=>u.id)]))}}
 }
