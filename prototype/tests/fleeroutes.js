@@ -1,10 +1,10 @@
 'use strict';
 // Deterministic obstacle fixtures: no campaign generation or wandering randomness.
 Kit.suite(({ok})=>{
- const t=T,saved={w:t.MW,h:t.MH,tiles:t.tiles,climate:t.climate,shut:t.SHUT},rng=Math.random;
+ const t=T,saved={wm:t.WM,w:t.MW,h:t.MH,tiles:t.tiles,climate:t.climate,shut:t.SHUT},rng=Math.random;
  window.requestAnimationFrame=()=>0;
- const fixture=(blocked)=>{const w=33,h=33,kind=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!x||!y||x===w-1||y===h-1||blocked?.(x,y))kind[y*w+x]=t.T_WATER;
-  window.__fleeFixture={w,h,kind};window.eval('MW=__fleeFixture.w;MH=__fleeFixture.h;tiles=__fleeFixture.kind;climate=new Uint8Array(MW*MH);SHUT=null');t.FleeRoutes.paths=new WeakMap();return kind};
+ const fixture=(blocked)=>{const w=33,h=33,kind=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!x||!y||x===w-1||y===h-1||blocked?.(x,y))kind[y*w+x]=t.T_MOUNT;/* (rock: shallow water is waded) */
+  window.__fleeFixture={w,h,kind};window.eval('WM={w:__fleeFixture.w,h:__fleeFixture.h,kind:__fleeFixture.kind,crossings:[],roads:[]};LEDGES.set(WM,{[ledgeSrc()]:new Uint8Array(WM.w*WM.h)});MW=__fleeFixture.w;MH=__fleeFixture.h;tiles=__fleeFixture.kind;climate=new Uint8Array(MW*MH);SHUT=null');t.FleeRoutes.paths=new WeakMap();return kind};
  const point=(x,y)=>({x:(x+.5)*t.TILE,y:(y+.5)*t.TILE});
  try{
   fixture();const threat=point(4,10),open=point(8,10),x=open.x;t.Router.flee(open,threat,5);
@@ -30,5 +30,5 @@ Kit.suite(({ok})=>{
   fixture((x,y)=>x===17&&y===16||x===16&&y===17);const corner=point(16,16),corner0={...corner};t.Router.flee(corner,point(14,14),40);
   ok(t.FleeRoutes.clear(corner0,corner)&&!(corner.x>=17*t.TILE&&corner.y>=17*t.TILE),'a fast escape cannot cut through blocked diagonal corners');
   let draws=0;Math.random=()=>{draws++;return .5};fixture((x,y)=>x===17);const deterministic=point(16,16);for(let i=0;i<30;i++)t.Router.flee(deterministic,point(14,16),1);ok(draws===0,'escape routing consumes no simulation randomness');
- }finally{Math.random=rng;window.__fleeSaved=saved;window.eval('MW=__fleeSaved.w;MH=__fleeSaved.h;tiles=__fleeSaved.tiles;climate=__fleeSaved.climate;SHUT=__fleeSaved.shut');t.FleeRoutes.paths=new WeakMap();delete window.__fleeSaved;delete window.__fleeFixture}
+ }finally{Math.random=rng;window.__fleeSaved=saved;window.eval('WM=__fleeSaved.wm;MW=__fleeSaved.w;MH=__fleeSaved.h;tiles=__fleeSaved.tiles;climate=__fleeSaved.climate;SHUT=__fleeSaved.shut');t.FleeRoutes.paths=new WeakMap();delete window.__fleeSaved;delete window.__fleeFixture}
 });

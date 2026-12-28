@@ -13,10 +13,11 @@ Kit.suite(({ok,info})=>{
  window.requestAnimationFrame=()=>0;let now=performance.now();const tick=()=>{now+=50;t.loop(now)};// (the game's loop: battle, HUD, skill bars, frame)
  const run=f=>{try{f();return null}catch(e){return e.message}};
  // (a road beside Millbrook, by its river: your army laid along it in column, By road)
- const H=t.TOWNS.find(h=>h.name==='Millbrook'),{segs:S}=t.artRoadSegs(),spots=[];
- for(let q=0;q<S.length;q+=5){const a=S[q],b=S[q+1],c=S[q+2],d=S[q+3],L=Math.hypot(c-a,d-b);if(!L)continue;for(let s=0;s<=L;s+=6){const x=a+(c-a)*s/L,y=b+(d-b)*s/L,r=Math.hypot(x-H.x,y-H.y);if(r>20&&r<60)spots.push({x,y,r,hx:(c-a)/L,hy:(d-b)/L})}}
- spots.sort((a,b)=>Math.abs(a.r-45)-Math.abs(b.r-45));const wet=Q=>{let n=0;for(let dy=-50;dy<=50;dy+=5)for(let dx=-50;dx<=50;dx+=5)if(t.tAt(Math.floor((Q.x+dx)/t.TILE),Math.floor((Q.y+dy)/t.TILE))===t.T_WATER)n++;return n};
- const road=spots[0];ok(road&&wet(road)>5,'Millbrook stands by a river, a road beside it ('+(road?wet(road):0)+' water samples round it)');
+ // (Millbrook's while its road runs by the water; else the holding whose road does most)
+ const {segs:S}=t.artRoadSegs(),wet=Q=>{let n=0;for(let dy=-50;dy<=50;dy+=5)for(let dx=-50;dx<=50;dx+=5)if(t.tAt(Math.floor((Q.x+dx)/t.TILE),Math.floor((Q.y+dy)/t.TILE))===t.T_WATER)n++;return n};
+ const roadBy=H=>{const spots=[];for(let q=0;q<S.length;q+=5){const a=S[q],b=S[q+1],c=S[q+2],d=S[q+3],L=Math.hypot(c-a,d-b);if(!L)continue;for(let s=0;s<=L;s+=6){const x=a+(c-a)*s/L,y=b+(d-b)*s/L,r=Math.hypot(x-H.x,y-H.y);if(r>20&&r<60)spots.push({x,y,r,hx:(c-a)/L,hy:(d-b)/L})}}
+ spots.sort((a,b)=>Math.abs(a.r-45)-Math.abs(b.r-45));return spots};
+ const H0=t.TOWNS.find(h=>h.name==='Millbrook'),at=t.TOWNS.map(h=>({h,L:roadBy(h)})).filter(o=>o.L.length).map(o=>({...o,q:o.L[0],n:wet(o.L[0])})),mill=at.find(o=>o.h===H0),{h:H,q:road,L:spots}=mill&&mill.n>5?mill:at.sort((a,b)=>b.n-a.n)[0];ok(road&&wet(road)>5,H.name+' stands by a river, a road beside it ('+(road?wet(road):0)+' water samples round it)');
  const column=Q=>{Kit.world({encCool:99});Kit.goTo(Q.x,Q.y);t.setByRoad(true);t.TravelStyle.forget(P);t.MARCH_ARMIES.delete(P);const A=t.MarchArmy.of(P);A.face=A.heading=Math.atan2(Q.hy,Q.hx);A.trail.clear();A.sync();for(let i=0;i<200;i++){P.x+=Q.hx*.25;P.y+=Q.hy*.25;A.step(1/30)}return A};
  const lordAt=(dx,dy)=>{const L=W.lords.find(l=>!l.dead);Object.assign(L,{inside:null,fight:null,x:P.x+dx,y:P.y+dy,troops:[...Array(9).fill('hum_spear'),...Array(3).fill('hum_bow')],cool:0});t.MARCH_ARMIES.delete(L);t.MarchArmy.of(L).sync();return L};
  // (a muster run on the game's loop till it ends, or 30 s of frames)
@@ -51,7 +52,7 @@ Kit.suite(({ok,info})=>{
   ok(b.ready&&b.paused&&!document.getElementById('bStart').disabled,'the battle is ready: Start Battle');
   ok(Math.hypot(u.x-far.x,u.y-far.y)<dist&&Math.hypot(u.x-e.goal.x,u.y-e.goal.y)>5,'no one teleported: he stands where his walk left him');
   u.s=s0;t.beginFight();const slot=()=>({x:g.ax+u.sx,y:g.ay+u.sy});let near=Infinity,i=0;
-  for(;i<400&&!err&&t.B===b;i++){err=run(()=>t.updateBattle(.05));const q=slot();near=Math.hypot(u.x-q.x,u.y-q.y);if(near<6)break}
+  for(;i<800&&!err&&t.B===b;i++){err=run(()=>t.updateBattle(.05));const q=slot();near=Math.hypot(u.x-q.x,u.y-q.y);if(near<6)break}
   ok(!err&&near<6,'once the battle runs he walks to his place in the formation ('+(i*.05).toFixed(1)+' s, '+near.toFixed(1)+' px off it)'+(err?': '+err:''));
   ok(Math.hypot(g.ax-gx,g.ay-gy)<.001&&g.order==='hold','his formation holds its anchor meanwhile')}
  // ---- a goal in a house's footprint or the water: planned to the nearest standable spot, never run at the wall

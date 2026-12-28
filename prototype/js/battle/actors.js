@@ -103,11 +103,13 @@ const RELOCATE={near:6,max:8};
    slot shared out anew meanwhile his new one's distance) gives up: he stands where he is, in his group, counted in his slot
    (u.inSlot), till it is ordered anew or takes a new form (FORM_SLOT), or its place moves MARCH_MOVE.formMove px from where it was (his
    group moving on), or the fight begins after its muster (B.muster), so none is left behind. It takes the place of RELOCATE.max (a relocation's whole time). A foe in reach he fights
-   all the same. Off: as before */
-const FORM_TRY={gain:2,still:.5,walk:6},FORM_SLOT=Symbol('formSlot');// (walk: while his way goes round (via: a cliff to its ramp), px he has walked from where this try began counted as nearing his place, though farther from it as the crow flies at first; FORM_SLOT: each man's watch, a key of his no record reads)
+   all the same. Off: as before. One still far from his place (FORM_TRY.far px: held up in a press at a bridge or a gate, not shuffling into
+   his rank) only rests, FORM_TRY.rest s, and tries again (2026-12-28: men who gave up on a bridge stood there for good, and no one else
+   could cross) */
+const FORM_TRY={gain:2,still:.5,walk:6,far:48,rest:2},FORM_SLOT=Symbol('formSlot');// (walk: while his way goes round (via: a cliff to its ramp), px he has walked from where this try began counted as nearing his place, though farther from it as the crow flies at first; FORM_SLOT: each man's watch, a key of his no record reads)
 function slotGiveUp(u,g,x,y,dt,via){if(!MARCH_MOVE.formGiveUp)return false;const d=Math.hypot(x-u.x,y-u.y),ph=!!B.muster?.active;let f=u[FORM_SLOT];
-  if(!f||f.m!==g.mvId||f.f!==g.form||f.p!==ph||f.gave&&Math.hypot(g.ax-f.x,g.ay-f.y)>MARCH_MOVE.formMove)u[FORM_SLOT]=f={m:g.mvId,f:g.form,p:ph,x:g.ax,y:g.ay,d,t:0,gave:false,ux:u.x,uy:u.y};if(f.gave)return true;
-  const moved=Math.hypot(g.ax-f.x,g.ay-f.y)>FORM_TRY.still;f.x=g.ax;f.y=g.ay;if(moved||d<f.d-FORM_TRY.gain||via&&Math.hypot(u.x-f.ux,u.y-f.uy)>FORM_TRY.walk){f.d=d;f.t=0;f.ux=u.x;f.uy=u.y;return false}if((f.t+=dt)<MARCH_MOVE.formTry)return false;f.gave=true;return true}
+  if(!f||f.m!==g.mvId||f.f!==g.form||f.p!==ph||f.gave&&Math.hypot(g.ax-f.x,g.ay-f.y)>MARCH_MOVE.formMove)u[FORM_SLOT]=f={m:g.mvId,f:g.form,p:ph,x:g.ax,y:g.ay,d,t:0,gave:false,ux:u.x,uy:u.y};if(f.gave){if(d<=FORM_TRY.far||(f.t+=dt)<FORM_TRY.rest)return true;f.gave=false;f.t=0;f.d=d;f.ux=u.x;f.uy=u.y}
+  const moved=Math.hypot(g.ax-f.x,g.ay-f.y)>FORM_TRY.still;f.x=g.ax;f.y=g.ay;if(moved||d<f.d-FORM_TRY.gain||via&&Math.hypot(u.x-f.ux,u.y-f.uy)>FORM_TRY.walk){f.d=d;f.t=0;f.ux=u.x;f.uy=u.y;return false}if((f.t+=dt)<MARCH_MOVE.formTry)return false;f.gave=true;f.t=0;return true}
 const relocating=(u,g,tgt)=>!!(g&&g.mvId&&u.mvId!==g.mvId&&g.order==='hold'&&!(tgt===undefined?g.tgt:tgt));// (tgt: g.tgt, already read)
 /* ---------- a soldier's moment (Actor, class wave E3): one for each soldier (Actor.of(u), kept aside, holding nothing but its
    man; his moment's notes stay on him: his shot, target, the foe he brushes past, the one he turns on in the press, his stuck

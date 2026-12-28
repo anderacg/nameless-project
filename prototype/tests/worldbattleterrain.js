@@ -8,7 +8,7 @@ Kit.suite(({ok,info})=>{
   Kit.goTo((tile%t.MW+.5)*t.TILE,(Math.floor(tile/t.MW)+.5)*t.TILE);P.troops={hum_foot:6,hum_bow:4};t.frame();
   const e=t.asParty({kind:'bandits',troops:['militia','militia','militia','archer'],x:P.x+70,y:P.y,cool:0,n:4});t.bandits.push(e);G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});const b=t.B;for(let i=0;i<4000&&b.muster?.active;i++)t.updateBattle(.05);t.beginFight();t.setAuto(true,true);let frames=0;
   for(;frames<18000&&t.B===b;frames++){t.updateBattle(1/30);if(t.B===b&&frames%120===0)t.frame()}
-  ok(t.B===null&&G.mode==='dialog'&&/Victory|Defeat|Disengaged|Withdrawn/.test(Kit.text()),name+' battle on untouched generated terrain reaches a campaign result');
+  ok(t.B===null&&b.over&&G.mode==='world'&&!G.lootView,name+' battle on untouched generated terrain reaches a campaign result (settled on the map, no results window: worldcombat.js complete)');
   info(name+': '+frames+' frames, '+(b.stalemate?'disengaged':b.win?'victory':'defeat')+', '+b.kills+' kills');
  }
  // (the owner, 2026-12-16: "When battle, it seems they can walk through walls and strucutres": a fight on the map across a walled
