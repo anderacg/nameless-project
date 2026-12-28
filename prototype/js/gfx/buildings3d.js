@@ -301,11 +301,96 @@ class Walls3D{
     return A._foot=out
   }
   static cuts=new WeakMap();
+  // (a module's triangles, world px from its own corner, of its faces as they stand (M: solid's); none: null)
+  static tris(R,aslant,M=Walls3D.solid(R,aslant)){
+    return M?M.parts.flatMap(f=>{const P=f.P.map(([x,y,z])=>[x/2,y/2,z/2]);return P.slice(2).map((p,i)=>[P[0],P[i+1],p])}):null
+  }
   static cut(R,aslant){
     let C=Walls3D.cuts.get(R);if(C)return C;
-    const M=Walls3D.solid(R,aslant);
-    C=M?footCut(M.parts.flatMap(f=>{const P=f.P.map(([x,y,z])=>[x/2,y/2,z/2]);return P.slice(2).map((p,i)=>[P[0],P[i+1],p])})):[];
+    const T=Walls3D.tris(R,aslant);
+    C=T?footCut(T):[];
     Walls3D.cuts.set(R,C);return C
+  }
+  /* What stands on a ring's walk, at a man's shins up there (the owner, 2026-12-27: "Make sure all units not clipping with walls
+     etc."; left then: men at the merlons touched them. 2026-12-28). A battlement's post is RING_FIGHT.edge px in from its wall's
+     face, where the 2D map draws a man at the merlons; in the 3D view that is in the parapet's stone. So each piece is cut across
+     DECK.up px over its own walk (walkZ, deckCut) and the thin of it kept (thin px or less one way: a parapet, a kerb, a rail; a
+     tower's body is none of his), in squares cell px wide (deck: {at}). Read as its footing is, most new modules a call; none till all are. A
+     man up there is drawn r px clear of them (clear), at most reach px in from his place, tried each step px (wide px about, by
+     a tower's side); his place in the fight stays his own (gfx/world3d.js walked). */
+  static DECK={up:.75,thin:3.2,cell:8,most:3,reach:4,step:.25,wide:5.5};
+  static decks=new WeakMap();
+  // (how high a module's walk is, world px: of its wide level faces over the ground's (half its widest's or more) the nearest z0,
+  //  its ring's walk as its row has it. A wall's is that and what its ground and its rise add; a tower's the floor its wall's walk
+  //  comes in on, not its plinth nor its top. null: none)
+  static walkZ(M,z0){
+    const by=new Map();let m=0,z=null;
+    for(const f of M.parts){
+      const P=f.P,h=P[0][2];if(h<4||P.some(p=>Math.abs(p[2]-h)>.01))continue;
+      let a=by.get(h)||0;for(let i=1;i+1<P.length;i++)a+=Math.abs((P[i][0]-P[0][0])*(P[i+1][1]-P[0][1])-(P[i+1][0]-P[0][0])*(P[i][1]-P[0][1]));
+      by.set(h,a);if(a>m)m=a
+    }
+    for(const [h,a] of by)if(a*2>=m&&(z==null||Math.abs(h/2-z0)<Math.abs(z-z0)))z=h/2;
+    return z
+  }
+  static deckCut(R,aslant,z0){
+    let C=Walls3D.decks.get(R);if(C)return C;
+    const M=Walls3D.solid(R,aslant),z=M&&Walls3D.walkZ(M,z0),X=Walls3D.DECK;
+    C=z==null?[]:footCut(Walls3D.tris(R,aslant,M),2,[z+X.up]).filter(c=>Math.min(c.w,c.h)<=X.thin);
+    Walls3D.decks.set(R,C);return C
+  }
+  static walks(q){return !!q.mod?.R&&!q.room&&q.part!=='stair'&&!Portal3D.overlay(q)}
+  static deck(t,r,A,most=Walls3D.DECK.most){
+    if(A._deck)return A._deck;
+    const z=r.plan.def.wallRow({k:'wall'}).z/2,cs=Walls3D.DECK.cell,at=new Map(),bands=new Set();
+    for(let i=A._decked||0;i<A.length;i++){
+      const q=A[i];A._decked=i;
+      if(Walls3D.walks(q)&&!Walls3D.decks.has(q.mod.R)){if(!most--)return null;Walls3D.deckCut(q.mod.R,!!q.mod.band,z)}
+    }
+    for(const q of A){
+      if(!Walls3D.walks(q))continue;
+      const b=q.mod.band;if(b){if(bands.has(b))continue;bands.add(b)}
+      for(const c of Walls3D.deckCut(q.mod.R,!!b,z)){
+        const o={x:q.x-q.mod.dx/2+c.x,y:q.y-q.mod.dy/2+c.y,w:c.w,h:c.h};
+        for(let j=Math.floor(o.y/cs);j*cs<o.y+o.h;j++)for(let i=Math.floor(o.x/cs);i*cs<o.x+o.w;i++){const k=j*65536+i,L=at.get(k);if(L)L.push(o);else at.set(k,[o])}
+      }
+    }
+    return A._deck={at}
+  }
+  // (a ring's deck, read; null: not yet, or no ring of t's laid)
+  deckOf(t){const g=this.rings.get(t),w=g&&TownWall.of(t);return w?Walls3D.deck(t,w,g.A):null}
+  // (how near (x, y) is to what stands on deck D, r px looked round it: 0 in it, r clear of it)
+  static near(D,x,y,r){
+    const cs=Walls3D.DECK.cell,i1=Math.floor((x+r)/cs),j1=Math.floor((y+r)/cs);let m=r;
+    for(let j=Math.floor((y-r)/cs);j<=j1;j++)for(let i=Math.floor((x-r)/cs);i<=i1;i++)for(const b of D.at.get(j*65536+i)||Walls3D.NONE){
+      const d=Math.hypot(x-clamp(x,b.x,b.x+b.w),y-clamp(y,b.y,b.y+b.h));if(d<m)m=d
+    }
+    return m
+  }
+  // (where a man at (x, y) is drawn clear of it by r: along (ux, uy), his wall's way in, to the first place clear, on the walk
+  //  still (ok). One in the stone (nearer than r/2: a battlement's post) goes in only, through all of its parapet (a palisade's
+  //  is stake by stake); one that only brushes something goes either way, never nearer it (the court's rail). No place clear in
+  //  reach (a narrow walk): the clearest, if better than his own. null: his own place)
+  static clear(D,x,y,r,ux,uy,ok){
+    const X=Walls3D.DECK,d0=Walls3D.near(D,x,y,r),deep=d0<r/2;if(d0>=r-1e-6)return null;
+    let best=null,bd=d0+X.step;
+    for(const way of deep?[1]:[1,-1])for(let s=X.step;s<=X.reach;s+=X.step){
+      const px=x+ux*s*way,py=y+uy*s*way,d=Walls3D.near(D,px,py,r);
+      if(ok&&!ok(px,py)||!deep&&d<d0)break;
+      if(d>=r-1e-6)return{x:px,y:py};
+      if(d>bd){bd=d;best={x:px,y:py}}
+    }
+    // (in the stone and none straight in (a tower's side stands over his post): the nearest clear about, wide px at most, not
+    //  out of his wall's way in)
+    if(deep){
+      let e0=X.wide+1e-6,q=null;
+      for(let a=0;a<=X.wide;a+=X.step*2)for(let b=-X.wide;b<=X.wide;b+=X.step*2){
+        const e=Math.hypot(a,b),px=x+ux*a-uy*b,py=y+uy*a+ux*b;
+        if(e<e0&&Walls3D.near(D,px,py,r)>=r-1e-6&&(!ok||ok(px,py))){e0=e;q={x:px,y:py}}
+      }
+      if(q)return q
+    }
+    return best
   }
   mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),solid=Walls3D.solid(R,aslant);if(!solid)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);

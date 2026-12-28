@@ -420,11 +420,11 @@ const footView=()=>typeof World3D!=='undefined'&&WORLD3D.on&&(World3D.state==='r
 // row y px over the foot stands y/depth px back))
 function footLay(R,X,Y,k,N,view){const d=view===3?PX.MODEL_CAMERA.depth:1;return R.map(r=>({x:X+r.x*k,y:Y+(N-(N-r.y)/d)*k,w:r.w*k,h:r.h/d*k}))}
 // (what stands in triangles T (each corner [x, y, up], world px): cut across at each MARCH_FOOT.cuts, its lines and what they shut in,
-// r cells a px, read back as rects in world px (footRects))
-function footCut(T,r=2){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const t of T)for(const q of t){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1]}
+// r cells a px, read back as rects in world px (footRects); cuts: at these heights instead (a wall's walk: buildings3d.js Walls3D.deck))
+function footCut(T,r=2,cuts=MARCH_FOOT.cuts){let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;for(const t of T)for(const q of t){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1]}
   if(!(x1>=x0))return[];x0=Math.floor(x0)-1;y0=Math.floor(y0)-1;const C=Math.ceil((x1-x0+2)*r),R=Math.ceil((y1-y0+2)*r),M=new Uint8Array(C*R),L=new Uint8Array(C*R),seen=new Uint8Array(C*R),st=[];
   const put=(x,y)=>{const c=Math.floor((x-x0)*r),j=Math.floor((y-y0)*r);if(c>=0&&j>=0&&c<C&&j<R)L[j*C+c]=1};
-  for(const h of MARCH_FOOT.cuts){L.fill(0);seen.fill(0);
+  for(const h of cuts){L.fill(0);seen.fill(0);
     for(const t of T){let a=null;for(let i=0;i<3;i++){const p=t[i],q=t[(i+1)%3];if((p[2]-h)*(q[2]-h)>=0)continue;const f=(h-p[2])/(q[2]-p[2]),e=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
       if(!a){a=e;continue}const n=Math.ceil(Math.hypot(e[0]-a[0],e[1]-a[1])*r*2)+1;for(let k=0;k<=n;k++)put(a[0]+(e[0]-a[0])*k/n,a[1]+(e[1]-a[1])*k/n)}}
     for(let c=0;c<C;c++)st.push(c,(R-1)*C+c);for(let j=0;j<R;j++)st.push(j*C,j*C+C-1);

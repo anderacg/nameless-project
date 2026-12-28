@@ -9,7 +9,7 @@ Kit.suite(({ok,info})=>{
  if(!window.THREE){const q=new XMLHttpRequest();q.open('GET',W3.lib,false);q.send();(0,eval)(q.responseText)}
  try{
   t.TOWN_WALL.on=true;Kit.begin('soldier',1);Kit.clear();Kit.world();t.Router.holdings();W3.on=true;V.state='ready';
-  const rings=new Map();V.walls={rings,footing:L3.prototype.footing,lanes:L3.prototype.lanes};
+  const rings=new Map();V.walls={rings,footing:L3.prototype.footing,lanes:L3.prototype.lanes,deckOf:L3.prototype.deckOf};
   const walled=t.TOWNS.filter(z=>t.wallOf(z)>0&&t.TownWall.of(z));
   // ---- read off the models, a module at a time, none till all are read
   const late=[],none=[],F=new Map();let boxes=0;
@@ -58,6 +58,18 @@ Kit.suite(({ok,info})=>{
   // ---- an animal in a thing steps out of it
   {const z=walled.find(z=>F.get(z).length>20),l=V.walls.lanes(z)[0];let p=null;for(const b of F.get(z)){const x=b.x+b.w/2,y=b.y+b.h/2;if(FG.at(x,y)&&!FG.at(FG.off(x,y,t.FOOT_WALK.leave).x,FG.off(x,y,t.FOOT_WALK.leave).y)&&!t.TownWall.at(Math.floor(x/TL),Math.floor(y/TL))){p={x,y};break}}
    if(p){P.x=p.x+80;P.y=p.y+80;const c={...p};let i=0;for(;i<80&&t.FootWalk.leave(c,.6);i++);ok(i>0&&!FG.at(c.x,c.y)&&Math.hypot(c.x-p.x,c.y-p.y)<=t.FOOT_WALK.leave+2,'a beast in a tower\'s foot at '+z.name+' walks out in '+i+' steps')}else info('no footing with open ground by it')}
+  // ---- up on the walk in a siege: drawn where his feet are, clear of the parapet's stone (the owner, 2026-12-27; left then, 2026-12-28)
+  {const z=walled.find(z=>z.name==='Ashford')||walled[0],r=t.TownWall.of(z),A=rings.get(z).A,q=t.TownWall.of(z).plan,gt=q.gates.find(o=>o.side==='S')||q.gates[0],[gx,gy]=q.px(gt.x+gt.w/2,gt.y+gt.h/2);
+   ok(A._deck||L3.deck(z,r,A,1)===null,'what stands on a ring\'s walk is read a few pieces a call: none till all are');let D=null,k=0;while(!(D=V.walls.deckOf(z))&&k++<4000);
+   const all=new Set();for(const L of D.at.values())for(const o of L)all.add(o);ok(all.size>50&&[...all].every(o=>Math.min(o.w,o.h)<=L3.DECK.thin),z.name+': '+all.size+' thin things stand on its walk (parapets, kerbs, rails)');
+   t.Timed.of(P,'hostile').extend(z.owner,60);Kit.world();Kit.goTo(gx,gy+56);P.siege={town:z.name,days:9};G.bes=z;G.mode='besiege';t.startAssault(z,'siege');Kit.engage();
+   try{const w=t.B.works,Wd=t.B.world,R=V.ROOM.foot,pen=(x,y)=>R-L3.near(D,x,y,R),man=p=>({x:p.x,y:p.y,lifted:true,s:{}});let n=0,in0=0,in1=0,off=0,far=0,dep=0;
+    for(const p of w.posts()){const u=man(p),m=Wd.world(u),e={wx:m.x,y:w.footOf(u),id:u},d=V.room(e,true),f=Wd.field({x:d.x,y:d.py});n++;if(pen(m.x,m.y)>.01)in0++;if(pen(d.x,d.py)>.01)in1++;if(!w.high(f.x,f.y))off++;if(Math.hypot(d.x-m.x,d.py-m.y)>L3.DECK.wide+.01)far++;if(d.y!==e.y)dep++}
+    ok(n>100&&in0>n/2,n+' battlement posts, '+in0+' of them in the parapet\'s stone as the fight has them');ok(in1<=n*.02&&!off&&!far,'drawn: '+in1+' still touch it (a tower\'s body over the post), '+off+' off the walk, '+far+' further than '+L3.DECK.wide+' px from his place');
+    ok(!dep,'his depth among the pictures is his depth line still');
+    const p=w.posts()[0],u=man(p),m=Wd.world(u),d=V.room({wx:m.x,y:w.footOf(u),id:u},true),c=V.room({wx:m.x,y:m.y,id:{x:p.x,y:p.y,s:{}}},true);
+    ok(u.x===p.x&&u.y===p.y&&d.py!=null,'his place in the fight is not touched');ok(c.py==null&&c.x===m.x&&c.y===m.y,'one not up on it (on a ladder still) is placed as before')
+   }finally{t.B=null;t.fieldDone();P.siege=null;G.bes=null;Kit.world()}}
   ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
  }finally{W3.on=on0;V.state=st0;if(own)V.walls=wl0;else delete V.walls;FG.map.clear()}
 });
