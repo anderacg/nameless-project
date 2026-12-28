@@ -1725,7 +1725,13 @@ const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'de99e469',W4:'bfc4d126',W5:'3f30dc
 //  e74a73d3 to fd6c303e, Large s1 fa2945f6 to 23e50f08. Measured twice, the same, and as before with PLACE_DRY.on false)
 // (re-recorded 2026-12-12: levels in the land, the note over EXPECT)
 // (re-recorded 2026-12-24: the streams as one net, the note over EXPECT)
-const SUMS={classic:'73cda06e','Normal s1':'2f5f4542','Normal s2':'33bb674e','Normal s3':'c7797890','Large s1':'c388b498'};
+// (re-recorded 2026-12-28, on purpose: the owner, "Do we even have a castle above the hills? The one without moat?", "Make them
+//  mixed varieties" (world/worldplace.js placeHill, PLACE_HILL; README "Castles sited as a mix"): a world where no castle stood
+//  on a hill moves one onto the best hill within reach. Normal s1 2f5f4542 to 30176253 (Dunhold), Normal s3 c7797890 to 1096ecf4
+//  (Brookford), Large s1 c388b498 to 5e5ef0a7 (one castle). classic and Normal s2 held: a castle on a hill there already. EXPECT
+//  held too: the test world's generator is as it was, and a moat's cut left dry on a low rise (MapPlan.ringOf) is laid as a moat's.
+//  Checked: with PLACE_HILL.on false, and TOWN_WALL.moat.high and sure false, every sum and every value as recorded before)
+const SUMS={classic:'73cda06e','Normal s1':'30176253','Normal s2':'33bb674e','Normal s3':'1096ecf4','Large s1':'5e5ef0a7'};
 const r0=Math.random,pn=performance.now,t0=pn.call(performance),restorePaint=Kit.paintProgress();
 Kit.progress('worldprint start');
 try{

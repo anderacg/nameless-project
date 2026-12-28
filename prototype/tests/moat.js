@@ -8,7 +8,7 @@ Kit.suite(({ok,info})=>{
  const t=T,X=t.TOWN_WALL,M=X.moat,on0=X.on,MW=t.MW,MH=t.MH;window.requestAnimationFrame=()=>0;
  try{
   X.on=true;Kit.begin('soldier',3);Kit.world();t.Router.holdings();t.holdShut(true);
-  const mo=t.TOWNS.filter(z=>t.TownWall.of(z)&&t.TownWall.of(z).plan.moat),plan=z=>t.TownWall.of(z).plan,bs=t.MapPlan.bridges();
+  const mo=t.TOWNS.filter(z=>t.TownWall.of(z)&&t.TownWall.of(z).plan.moat&&!t.TownWall.of(z).plan.moat.dry),plan=z=>t.TownWall.of(z).plan,bs=t.MapPlan.bridges();
   ok(mo.length>0&&M.width>=2,'a moat round '+mo.length+' rings, '+M.width+' tiles wide: '+mo.map(z=>z.name).join(', '));
   // (each tile out of its wall by how many tiles it lies from its line, eight ways)
   const far=(p,v,n)=>{const x=v%MW,y=(v-x)/MW;for(let d=0;d<=n;d++)for(let j=-d;j<=d;j++)for(let i=-d;i<=d;i++){if(Math.max(Math.abs(i),Math.abs(j))!==d)continue;const a=x+i,b=y+j;if(a>=0&&b>=0&&a<MW&&b<MH&&p.side(b*MW+a)===0)return d}return n+1};
@@ -59,5 +59,31 @@ Kit.suite(({ok,info})=>{
   {let c=null;for(const z of mo){c=corner(z);if(c.face>50)break}const {z,face,dry,inn,wetIn,wt,grow}=c;
    ok(face>50&&dry<=face*.02,z.name+'\'s corner painted: its water at its wall\'s face, '+(face-dry)+' of '+face+' px just out of it wet');
    ok(inn>500&&!wetIn&&!grow,'none within its walls ('+wetIn+' of '+inn+' px wet'+(wt.size?': '+[...wt].slice(0,8).join(' '):'')+'), nothing growing in its water ('+grow+')')}
+  // ---- the mix (the owner, 2026-12-28: "Do we even have a castle above the hills? The one without moat?", "Make them mixed
+  // varieties"; MapPlan.ringOf): its ground decides what the chance gives, on a hill nothing, on a low rise its moat's cut left dry (water
+  // does not stand on a slope; as wide as a moat; a moat all the same where the world's water feeds it, a stream run down to it), on low
+  // ground water; the test world has a castle of each. A hillfort's own ditch (dugOf) aside
+  {const R=t.CASTLE_PLANS.land.rise,up=z=>t.CastlePlan.land(z).rise,kind=z=>plan(z).ringKind(),nm=L=>L.map(z=>z.name).join(', '),
+     W2=t.TOWNS.filter(z=>t.TownWall.of(z)&&t.wallOf(z)>=M.wall&&!t.MapPlan.dugOf(plan(z).plan)),
+     hill=W2.filter(z=>up(z)>=R[1]),di=W2.filter(z=>up(z)>=R[0]&&up(z)<R[1]&&kind(z)),low=W2.filter(z=>up(z)<R[0]),we=low.filter(z=>kind(z));
+   ok(M.high&&hill.length>0&&hill.every(z=>!kind(z)&&!plan(z).moat),'on a hill no moat and no ditch: '+nm(hill));
+   const wetAt=v=>t.tiles[v]===t.T_WATER||t.tiles[v]===t.T_FORD,fed=z=>{const p=plan(z),b=p.box,n=M.width+M.join;for(let y=Math.max(0,b.y0-n-1);y<=Math.min(MH-1,b.y1+n+1);y++)for(let x=Math.max(0,b.x0-n-1);x<=Math.min(MW-1,b.x1+n+1);x++){const v=y*MW+x;if(wetAt(v)&&p.side(v)>0&&far(p,v,n)<=n)return true}return false},
+     dr=di.filter(z=>plan(z).moat.dry),fd=di.filter(z=>!plan(z).moat.dry);
+   ok(di.length>0&&di.every(z=>kind(z)==='dry'&&plan(z).moat&&plan(z).moat.width===M.width)&&dr.length>0&&dr.every(z=>!fed(z)&&!plan(z).moat.water.some(v=>t.TownWall.moats().at[v]===1)),'on a low rise its cut left dry, as wide as a moat, no water to the map: '+nm(dr));
+   ok(fd.every(z=>fed(z)&&mo.includes(z)),'and a moat where the world\'s water feeds its cut, no brook ending at a dry ditch: '+(nm(fd)||'none here'));
+   ok(we.length>0&&we.every(z=>kind(z)==='moat'&&mo.includes(z))&&mo.every(z=>low.includes(z)||fd.includes(z)),'water else on low ground only: '+nm(we));
+   ok(hill.some(z=>z.kind==='castle')&&we.some(z=>z.kind==='castle'),'the test world has a castle on a hill with no moat and a moated castle on low ground');
+   // (the dry cut in the 3D view: its earth laid flat on the ground's sheet (TownWall.ditches, gfx/terrain3d.js Flat3D make), not stood
+   //  up as cards behind its wall, where it was not seen; the 2D map draws it as before)
+   {const z=dr[0],b=plan(z).box,TL=t.TILE,W3=t.World3D,st=W3.state,c=t.ctx,d0=c.drawImage;let n=0;Kit.goTo((b.x0+b.x1)/2*TL,(b.y1+3)*TL);t.reveal();
+    const cam={x:t.P.x-t.VW/2,y:t.P.y-t.VH/2},cut=()=>{const e=[];t.TownWall.ents(z,e,cam);return e.filter(q=>q.wp&&q.wp.part==='ditch').length},flat=k=>{n=0;t.TownWall.ditches(k);return n},n2=cut();
+    try{c.drawImage=function(){n++;return d0.apply(this,arguments)};W3.state='ready';const n3=cut(),on=flat(cam),off=flat({x:cam.x+400*TL,y:cam.y});
+     ok(n2>0&&n3===0&&on>=n2&&off===0,z.name+'\'s dry cut: '+n2+' pieces on the 2D map, none stood up in the 3D view, '+on+' laid on its ground, '+off+' drawn from far off')}
+    finally{delete c.drawImage;W3.state=st}}
+   // (the sure moat, moat.sure: where the chance gives no castle on low ground one, the one whose hash is least has it; where one has it, none is added)
+   ok(M.sure&&t.MapPlan.sure()===null,'a castle on low ground has a moat by chance here: none is added');
+   const s0=M.share;try{M.share=0;t.MapPlan.sured=null;const s=t.MapPlan.sure();
+     ok(!!s&&s.kind==='castle'&&up(s)<R[0]&&t.MapPlan.ringOf(s,plan(s).plan)==='moat'&&W2.every(z=>z===s||!t.MapPlan.ringOf(z,plan(z).plan)),'where the chance gives none, one castle on low ground has its world\'s sure moat ('+(s&&s.name)+') and no other holding one')}
+   finally{M.share=s0;t.MapPlan.sured=null}}
  }finally{X.on=on0}
 });

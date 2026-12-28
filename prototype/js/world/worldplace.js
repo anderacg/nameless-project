@@ -492,6 +492,11 @@ function placeCover(m,i){const C=PLACE_COVER,W=m.w,K=m.kind,E=m.elev,x=i%W,y=(i-
   const B=[0,1,2,3].map(band);
   for(let s=0;s<4;s++){const c=Math.min(1,B[s]/C.share);if(c>best&&B[(s+2)%4]<C.share/2&&(B[(s+1)%4]<C.share||B[(s+3)%4]<C.share)&&room(s)>=C.open)best=c}
   return best}
+// (how far tile i stands over the land r tiles out: its height less the mean of the tiles r from it, the larger of dx, dy (m.elev's
+// own count; a holding's, world/castleplan.js CastlePlan.land)
+function placeCrest(m,i,r){const W=m.w,E=m.elev,x=i%W,y=(i-x)/W;let s=0,n=0;
+  for(let b=-r;b<=r;b++)for(let a=-r;a<=r;a++)if(Math.max(Math.abs(a),Math.abs(b))===r&&m.has(x+a,y+b)){s+=E[i+a+b*W];n++}
+  return n?E[i]-s/n:0}
 /* (each castle and fort on strong ground (§4.4 rule 0, step 5c): moved to the tile within PLACE_FORT.reach of its own where its
    cover (placeCover) is whole, or the land rises to it in steps (placeTiers), and its cover times PLACE_FORT.cover and its
    tiers times tier, less step a tile moved, the most (a part of cover alone gives its plan no covered side, and cost Dunrak its
@@ -510,7 +515,22 @@ function placeStrong(m,L,ok){const X=PLACE_FORT,W=m.w,out=[];if(!X.cover)return 
       lim=h.kind==='fort'?Math.max(rival(h,i),Math.min(Infinity,...L.filter(o=>o.realm===h.realm&&o.kind==='village').map(o=>rival(o,o.i)))):Infinity;let best=i,bv=X.cover*placeCover(m,i)+X.tier*placeTiers(m,i);
     for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){const d=Math.sqrt(a*a+b*b);if(d>R||!m.has(x+a,y+b))continue;const j=i+a+b*W,c=placeCover(m,j),n=X.tier?placeTiers(m,j):0,v=X.cover*c+X.tier*n-X.step*d;if((c>=1||n>0)&&v>bv+1e-9&&fine(h,j,lim)){bv=v;best=j}}
     if(best!==i){h.i=best;out.push(h)}}
+  const up=placeHill(m,L,fine);if(up&&!out.includes(up))out.push(up);
   return out}
+/* (a castle on a hill in every world (the owner, 2026-12-28: "Do we even have a castle above the hills? The one without moat?",
+   "Make them mixed varieties": a world's castles a mix, one on a hill and dry (MapPlan.ringOf), one moated, the rest as the land
+   has them): where no castle stands on one (placeCrest over r tiles at least rise: world/castleplan.js CastlePlan.LAND hill, the
+   same numbers), a castle moves onto the hill within reach tiles of it that stands highest, less step a tile moved, where
+   placeStrong lets a holding stand (fine: ok, the spacing table, its own realm's land). One with no cover at its back first
+   (placeCover under whole); only where none of those has a hill, one that has (the mix keeps a covered one where it can). One
+   kept by a hint stays. No hill near any: none moves. The moved, or null) */
+const PLACE_HILL={on:true,rise:22,r:12,reach:16,step:.5};
+function placeHill(m,L,fine){const X=PLACE_HILL,W=m.w,R=X.reach,C=L.filter(h=>h.kind==='castle');if(!X.on||C.some(h=>placeCrest(m,h.i,X.r)>=X.rise))return null;
+  for(const back of [false,true]){let best=null,bj=-1,bv=-Infinity;
+    for(const h of C){if(h.fixed||placeCover(m,h.i)>=1!==back)continue;const x=h.i%W,y=(h.i-x)/W;
+      for(let b=-R;b<=R;b++)for(let a=-R;a<=R;a++){if(a*a+b*b>R*R||!m.has(x+a,y+b))continue;const j=h.i+a+b*W,c=placeCrest(m,j,X.r),v=c-X.step*Math.sqrt(a*a+b*b);if(c>=X.rise&&v>bv&&fine(h,j,Infinity)){bv=v;best=h;bj=j}}}
+    if(best){best.i=bj;return best}}
+  return null}
 /* (stage 7b's end: the realms' castles and forts on strong ground (placeStrong), once the hamlets stand, so a castle moved leaves
    every holding and hamlet where it would stand with none moved (the hamlets' draw runs over the land free of every holding: one
    moved shifted every hamlet after it, and their roads with them, over other holdings' plans: the test world's Elderglen); a

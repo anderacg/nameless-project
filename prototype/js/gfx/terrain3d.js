@@ -349,12 +349,13 @@ class Flat3D{
     this.lay(F,now)}
   // (box k holds box B less p px a side)
   static holds(k,B,p){return B.x+p>=k.x&&B.y+p>=k.y&&B.x+B.w-p<=k.x+k.w&&B.y+B.h-p<=k.y+k.h}
-  /* (the kept part made for the box k: the realms' tint, the tracks, the estates' fields and yards, and what stands in them stood up
+  /* (the kept part made for the box k: the realms' tint, the tracks, the estates' fields and yards, the dry ditches' earth
+     (world/townwalls.js TownWall.ditches), and what stands in them stood up
      (Stand3D). What of it changed since its last making: 'all' (another box), null (nothing), else its box [x0, y0, x1, y1], the
      kept part's px (a game px each): read back and held against the last making's, px by px (its canvas lives in memory: mkcv) */
   make(F,k,now){const K=this.kept,w=k.w,h=k.h,c={x:k.x,y:k.y},o=this.kb,was=ctx,vw=VW,vh=VH;this.kb=k;this.at={x:F.cam.x,y:F.cam.y};this.t=now;
     if(K.width!==w||K.height!==h){K.width=w;K.height=h}const g=K.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;
-    ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(c,'tint');if(MapCam.shows('tracks'))drawTracks(c);drawEstates(c,F.V)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end();
+    ctx=g;VW=w;VH=h;this.stand.begin();LOT_STAND.to=this.stand;try{drawLand(c,'tint');if(MapCam.shows('tracks'))drawTracks(c);drawEstates(c,F.V);if(typeof TownWall!=='undefined')TownWall.ditches(c)}catch(e){}finally{ctx=was;VW=vw;VH=vh;LOT_STAND.to=null}this.stand.end();
     const d=new Uint32Array(g.getImageData(0,0,w,h).data.buffer),a=o&&o.x===k.x&&o.y===k.y&&o.w===w&&o.h===h?this.kd:null;this.kd=d;return a?Flat3D.changed(a,d,w):'all'}
   // (the box of the px that differ between two pictures w px wide, a word a px: [x0, y0, x1, y1], x1 and y1 past it; null: none)
   static changed(a,b,w){let x0=w,y0=-1,x1=-1,y1=-1;for(let y=0,i=0;i<b.length;y++)for(let x=0;x<w;x++,i++)if(a[i]!==b[i]){if(y0<0)y0=y;y1=y;if(x<x0)x0=x;if(x>x1)x1=x}return y0<0?null:[x0,y0,x1+1,y1+1]}

@@ -92,7 +92,7 @@ class MapPlan{
   /* (its moat, or null (the owner, 2026-12-07: "build a moat ... Dont fix to these holdings just randomly select"; 2026-12-10:
      "consider them as water and make sure they blend well with water and other tiles. Moat should be wider as well and should
      completely place around walls"): a holding of TOWN_WALL.moat.wall walls or better has one by a hash of its place, under
-     moat.share (moatOf). A closed loop round its line: every tile of the country within moat.width tiles of it (eight ways) that
+     moat.share, as its ground lets it (ringOf: water on low ground, its cut left dry on a low rise, none on a hill). A closed loop round its line: every tile of the country within moat.width tiles of it (eight ways) that
      is dry land, {water: [tile]}, shut on the map with its walls (TownWall.of). The world's own water in that band (a river, a
      lake, the sea, a ford, a bridge's span) is its moat there and joins it; rock is left dry (a castle's back to its cover).
      Before each run of its gates' and open ways' tiles a bridge across it toward the gate, {bridge: [tile]}: water under it,
@@ -104,18 +104,39 @@ class MapPlan{
      to the map's painter (TownWall.moats: its colours by climate and depth, its bank, no plant in it); width: its band's. A dry
      ditch (dug: a hillfort's, TOWN_WALL.ditch) the same, its band its own width, no fill; dry: true, dug earth to the painter
      (gfx/defenceart.js MoatArt.ditch), shut on the map as its water would be, crossed as a marsh is in a fight) */
-  static moatOf(t,P){const M=TOWN_WALL.moat;if(MapPlan.dugOf(P))return TOWN_WALL.ditch.width;return !!M&&M.width>0&&wallOf(t)>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share?M.width:0}
-  moated(){const M=TOWN_WALL.moat,t=this.t;return this.dug()||!!M&&M.width>0&&this.wall>=M.wall&&hash(t.tx,t.ty,M.salt)<M.share}
-  // (a dry ditch, not water: its plan's kit digs one (a hillfort's bank, TOWN_WALL.ditch); its band's width, the ditch's or the moat's)
+  /* (what rings its walls (P: its plan, wall: its walls), by chance and by its ground (the owner, 2026-12-28: "Do we even have a
+     castle above the hills? The one without moat?", "Make them mixed varieties"): a holding of TOWN_WALL.moat.wall walls or
+     better has a ring by a hash of its place, under moat.share, or as its world's one sure castle (sure). What it is, by how its
+     ground stands over the land round it (moat.high; CastlePlan.land's rise against CASTLE_PLANS.land.rise): on a hill none
+     (null), on a low rise its moat's cut left dry ('dry': water does not stand on a slope; as wide as a moat, so its roads and gates
+     stand as a moat's; a moat all the same where the world's water feeds it, ditch), on low ground water ('moat'). A plan whose kit digs a ditch (dugOf, a hillfort's): 'ditch' wherever it stands) */
+  static ringOf(t,P,wall=wallOf(t)){const M=TOWN_WALL.moat;if(MapPlan.dugOf(P))return 'ditch';if(!M||!(M.width>0)||wall<M.wall)return null;
+    const R=CASTLE_PLANS.land.rise,up=M.high?CastlePlan.land(t).rise:-Infinity;if(up>=R[1]||!(hash(t.tx,t.ty,M.salt)<M.share||MapPlan.sure()===t))return null;
+    return up>=R[0]?'dry':'moat'}
+  /* (its world's one sure moat (moat.sure): where no castle on low ground has one by chance, the castle on low ground whose hash
+     is least has it (a world's castles a mix: worldplace.js placeHill); null: one has it by chance, or no castle stands low) */
+  static sure(){const M=TOWN_WALL.moat,c=MapPlan.sured;if(c&&c.of===WM&&c.T===TOWNS)return c.t;let best=null,bv=Infinity;
+    if(M.sure)for(const o of TOWNS){if(o.kind!=='castle'||M.high&&CastlePlan.land(o).rise>=CASTLE_PLANS.land.rise[0])continue;const v=hash(o.tx,o.ty,M.salt);if(v<M.share){best=null;break}if(v<bv){bv=v;best=o}}
+    MapPlan.sured={of:WM,T:TOWNS,t:best};return best}
+  // (its band's width, tiles: a hillfort's ditch's, or the moat's, wet or dry; 0: none)
+  static ringW(k){return k==='ditch'?TOWN_WALL.ditch.width:k?TOWN_WALL.moat.width:0}
+  static moatOf(t,P){return MapPlan.ringW(MapPlan.ringOf(t,P))}
+  ringKind(){return MapPlan.ringOf(this.t,this.plan,this.wall)}
+  moated(){return !!this.ringKind()}
+  // (a dry ditch, not water: its plan's kit digs one (a hillfort's bank, TOWN_WALL.ditch), or its moat's cut is left dry on a rise
+  //  that no water feeds (ditch))
   static dugOf(P){const D=TOWN_WALL.ditch,K=P&&P.main&&P.row.kit&&DEFENCES.kits[P.row.kit];return !!D&&D.width>0&&!!K&&!!K.ditch}
-  dug(){return MapPlan.dugOf(this.plan)}
-  moatW(){return this.dug()?TOWN_WALL.ditch.width:TOWN_WALL.moat.width}
-  ditch(){if(!this.moated())return null;const M=TOWN_WALL.moat,dug=this.dug(),W=this.moatW(),J=dug?0:M.join||0,rd=MapPlan.roads(),bs=MapPlan.bridges(),line=new Set(this.shut.concat(this.open)),open=new Set(this.open),
+  dug(){return !!(this.moat&&this.moat.dry)}
+  moatW(){return MapPlan.ringW(this.ringKind())||TOWN_WALL.moat.width}
+  ditch(){if(!this.moated())return null;const M=TOWN_WALL.moat,kind=this.ringKind(),W=this.moatW(),J0=kind==='ditch'?0:M.join||0,rd=MapPlan.roads(),bs=MapPlan.bridges(),line=new Set(this.shut.concat(this.open)),open=new Set(this.open),
       wet=v=>tiles[v]===T_WATER||tiles[v]===T_FORD||!!bs[v],fin=this.paths(),road=v=>fin.has(v),dry=v=>passable(tiles[v])&&!wet(v),
       water=new Set(),bridge=new Set(),fill=new Set(),span=[],left=[],lots=[],ways=[],D=new Map(),at=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH;
     // (each tile of the country by how many tiles it lies from the line, eight ways, out to its band and moat.join past it)
     let fr=[...line];for(const v of fr)D.set(v,0);
-    for(let d=1;d<=W+J;d++){const nx=[];for(const w of fr){const x=w%MW,y=(w-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const v=(y+j)*MW+x+i;if(!at(x+i,y+j)||D.has(v)||this.side(v)<=0)continue;D.set(v,d);nx.push(v)}}fr=nx}
+    for(let d=1;d<=W+J0;d++){const nx=[];for(const w of fr){const x=w%MW,y=(w-x)/MW;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const v=(y+j)*MW+x+i;if(!at(x+i,y+j)||D.has(v)||this.side(v)<=0)continue;D.set(v,d);nx.push(v)}}fr=nx}
+    // (a cut left dry on a rise all the same holds water where the world's water lies in its band or within moat.join of it, a
+    // stream run down to it or a lake at its corner: fed, it is a moat, and no brook ends at a dry ditch)
+    const dug=kind==='ditch'||kind==='dry'&&![...D.keys()].some(v=>tiles[v]===T_WATER||tiles[v]===T_FORD),J=dug?0:J0;
     // (its ways out: each run of open tiles along its line that leads out the same way; a bridge from it across the band, as far as
     // the band runs dry or a stream's ford (Ashford's east gate))
     // (a gate's tile may lie a tile within its line, the line two tiles thick there: out over that one too (m), its own side only)
