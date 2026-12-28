@@ -11,6 +11,8 @@ Kit.suite(({ok,info})=>{
  const ground=(x,y)=>{const g=new t.MarchGround(P,[{x:x-60,y:y-60},{x:x+60,y:y+60}]);return (u,v)=>g.grid.cost[Math.floor((v-g.y)/4)*g.grid.C+Math.floor((u-g.x)/4)]>0};
  // (the 3D view has no models here: its band's ground read by the rule itself)
  const open3=(x,y)=>{const k=Math.floor(y/TL)*t.MW+Math.floor(x/TL);return t.walkTile(k)&&!t.bridgeSide(k)&&!t.deckOut(x,y)};
+ // (the 3D library, for the footings a yard's models give in the 3D view: a stable's range)
+ if(!window.THREE){const req=new XMLHttpRequest();req.open('GET',W3.lib,false);req.send();(0,eval)(req.responseText)}
  for(const view of [2,3]){W3.on=view===3;if(view===3)V.state='ready';else V.state=st0;t.holdShut(true);ok(t.footView()===view,'the '+view+'D view');
   const leaks=[],shut=[],stuck=[],through=[],join=new Set();let n=0,walks=0,past=0;
   for(const b of BR){if(!b.pr||b.diag)continue;n++;const p=view===3?t.BridgeSpan3D.profile(b):b.pr,lo=p.lo/p.r,hi=p.hi/p.r,nm=(b.mx|0)+','+(b.my|0),op=view===3?open3:ground(b.mx,b.my),at=(s,q)=>[b.mx+b.ux*s-b.uy*q,b.my+b.uy*s+b.ux*q];let l=0,m=0,c=0;

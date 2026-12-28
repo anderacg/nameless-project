@@ -47,7 +47,10 @@
    and the world's water made water, so the two are one; under: how far its water runs in under its wall's outer face (px of the
    map; under a gate none), so it meets the wall with no strip of ground showing; span, bank: what a tile of a road costs led
    within its water (a bridge there) and on its band's outer tiles (its water a tile narrower there), where no road round it is
-   dry (MapPlan#moatWays: Highmoor's, a lake at its corner).
+   dry (MapPlan#moatWays: Highmoor's, a lake at its corner). high (the owner, 2026-12-28: "Do we even have a castle above the
+   hills? The one without moat?", "Make them mixed varieties"; MapPlan.ringOf): its ground decides what the chance gives, a hill
+   nothing, a low rise its cut left dry (as wide, no water), low ground water; sure: a world's castles on low ground have one moat among them at
+   least (MapPlan.sure).
    ditch (doc/CASTLE_LINES_LEVELS_DESIGN.md §2.3, a hillfort's): a dry moat, laid as a moat is (MapPlan#ditch, dry) round a ring
    whose kit digs one (data/defences.js kits, ditch: a fort G's bank) and no moat of water then. width: its tiles out of its line
    (a hillfort's one, out of its bank); in a fight on the ring its earth is crossed as a marsh is (battle/ringworks.js).
@@ -72,7 +75,7 @@
    again: ms between its lifts made again till the ground under it is painted */
 const MOAT_DECKS=new WeakMap();// (each ring's moat decks by its drawing, map px boxes: TownWall.deckAt)
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,turn:{min:5,most:27,mids:[11,21],gate:4,room:6,wide:1.75,salt:7741,of:{sylvan:1,ashgor:1,league:.8,vale:.5}},wet:3,rise:{wall:30,tower:64,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,width:2,join:2,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,turn:{min:5,most:27,mids:[11,21],gate:4,room:6,wide:1.75,salt:7741,of:{sylvan:1,ashgor:1,league:.8,vale:.5}},wet:3,rise:{wall:30,tower:64,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,high:true,sure:true,width:2,join:2,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -190,13 +193,18 @@ class TownWall{
      half its size, by its feet, where you have seen its ground; at its land's lift, as its buildings are: drawn where it
      stands and lifted with what stands (worldterrain.js liftDraw), once (2026-12-06: its place was up by the lift already, so
      on raised ground a wall stood twice as high as its land, 88 px at Karn Hold's north) */
+  /* (the dry ditches' earth laid flat on the ground in the 3D view (gfx/terrain3d.js Flat3D make; the owner, 2026-12-28, "Make them
+     mixed varieties": a castle on a low rise has its moat's cut dry): there its pictures stood up as cards behind its walls, the
+     ditch not seen at all and the ground shut for no reason you could see. Each walled holding's by the view; ents leaves them out) */
+  static ditches(cam){for(const t of TOWNS){const r=TownWall.of(t),m=r&&r.plan.moat,b=m&&m.dry&&r.plan.box,T=TILE;if(!b||(b.x1+4)*T<cam.x||(b.x0-4)*T>cam.x+VW||(b.y1+4)*T<cam.y||(b.y0-4)*T>cam.y+VH)continue;
+      for(const q of TownWall.art(t,r))if(q.part==='ditch')ctx.drawImage(q.img,q.x-cam.x,q.y-cam.y,q.w,q.h)}}
   // (its towers of eight sides (gfx/defenceart.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their names))
   static cutAway(t){const f=typeof RingWorks!=='undefined'?RingWorks.live(t):null,cut=new Set();if(f)for(const m of B.units)if(m.team===0&&m.hp>0&&f.high(m.x,m.y)){const o=f.octIn(m);if(o)cut.add(o.i)}return cut}
   // (a tower's flag, its pole's foot z over its place: planted there in the 3D view, else flown as a hall's (structures.js drawFlag))
   static flag(q,cam){const {b,x,y,z}=q.fly,s=(x*7+y)|0;
     if(typeof World3D==='undefined'||!World3D.flagAt(b,x,y,s,flagSizes(HOLD_FLAG),HOLD_FLAG.pole,q.up+z))drawFlag(b,x-cam.x,y-z-cam.y,s,HOLD_FLAG)}
-  static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t);
-    for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty))continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
+  static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t),flat=typeof World3D!=='undefined'&&World3D.live();
+    for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty)||flat&&q.part==='ditch')continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
       ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,lift:q.up,wp:q,f:()=>{if(q.fly)return TownWall.flag(q,cam);const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.frames?q.frames[Math.floor(performance.now()/1000*SETTLE_ART.moat.lap.fps)%q.frames.length]:q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
   // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), strip: a strip of a cut corner drawn aslant (its corner +1), oct, room: a tower astride one's and which of its pictures (DefenceArt.octa: 0 whole, 1 and 2 cut away), solid: it stands (not a
   // passage's dark, a banner, rubble), fly: a tower's flag ({b, x, y, z}: whose, its tower's middle and top), crest: a wall's south parapet, its wall's own pixels, not drawn again: only a picture of the

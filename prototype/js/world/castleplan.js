@@ -36,16 +36,16 @@ class CastlePlan{
     const d=Math.hypot(x,y);return d>.2?[x/d,y/d]:null}
   /* (the land round a holding, as its rows' tests read it (CastlePlan.LAND, CASTLE_PLANS.land), once a world. Its four sides
      (N, E, S, W: the tiles within r of its own, each on the side it lies most toward): wet, rock: the share of each that is
-     water, or rock and ore. rise: how far its own tile stands over the land r tiles out (WM.elev's own count). roads: its
+     water, or rock and ore. rise: how far its own tile stands over the land r tiles out (WM.elev's own count; worldplace.js
+     placeCrest). roads: its
      great roads, how many (two or more: a great road runs through it, on its way to another holding); road: their line, a
      unit's [x, y] (read as roadSide reads a side; null: none). free: the dry tiles through its own from west to east and
      from north to south, r each way at most) */
   static land(t){const k=CastlePlan.lands.get(t);if(k&&k.of===WM)return k.land;
-    const C=CASTLE_PLANS.land,r=C.r,n=[0,0,0,0],wet=[0,0,0,0],rock=[0,0,0,0],E=WM.elev,own=t.ty*MW+t.tx;let rim=0,rn=0;
+    const C=CASTLE_PLANS.land,r=C.r,n=[0,0,0,0],wet=[0,0,0,0],rock=[0,0,0,0],E=WM.elev,own=t.ty*MW+t.tx;
     for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=t.tx+dx,y=t.ty+dy;if(x<0||y<0||x>=MW||y>=MH||!dx&&!dy)continue;
       const i=y*MW+x,q=tiles[i],s=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):dy>0?2:0;
-      n[s]++;if(q===T_WATER||q===T_FORD)wet[s]++;else if(!passable(q)||DEP_AT[i]>=0)rock[s]++;
-      if(E&&Math.max(Math.abs(dx),Math.abs(dy))===r){rim+=E[i];rn++}}
+      n[s]++;if(q===T_WATER||q===T_FORD)wet[s]++;else if(!passable(q)||DEP_AT[i]>=0)rock[s]++}
     const run=d=>{let c=0;for(let v=own+d,q=1;q<=r&&v>=0&&v<MW*MH&&Math.abs(v%MW-t.tx)<=r&&CastlePlan.dry(v);v+=d,q++)c++;return c},
       far=v=>Math.abs(v%MW-t.tx)+Math.abs(Math.floor(v/MW)-t.ty),look=CASTLE_PLANS.fit.look,D=[];
     for(const rd of WM.roads||[]){if(rd.est||rd.kind!=='road'||rd.a!==t.name&&rd.b!==t.name)continue;const P=MapPlan.pathOf(rd),N=P.length;if(N<2)continue;
@@ -55,7 +55,7 @@ class CastlePlan{
     const cliff=[0,1,2,3].map(s=>{const [ox,oy]=CastlePlan.OUT[s],hw=C.line>>1;let m=0;for(let d=C.from;d<=r;d++){let k=0;
       for(let a=-hw;a<=hw;a++){const x=t.tx+ox*d+(oy?a:0),y=t.ty+oy*d+(ox?a:0),i=y*MW+x;if(x>=0&&y>=0&&x<MW&&y<MH&&tiles[i]!==T_WATER&&tiles[i]!==T_FORD&&(!passable(tiles[i])||DEP_AT[i]>=0))k++}
       m=Math.max(m,k/(2*hw+1))}return m});
-    const land={wet:wet.map((v,i)=>v/(n[i]||1)),rock:rock.map((v,i)=>v/(n[i]||1)),rise:E&&rn?E[own]-rim/rn:0,roads:D.length,road:h?[x/h,y/h]:null,free:[run(-1)+run(1)+1,run(-MW)+run(MW)+1],cliff};
+    const land={wet:wet.map((v,i)=>v/(n[i]||1)),rock:rock.map((v,i)=>v/(n[i]||1)),rise:E?placeCrest(WM,own,r):0,roads:D.length,road:h?[x/h,y/h]:null,free:[run(-1)+run(1)+1,run(-MW)+run(MW)+1],cliff};
     CastlePlan.lands.set(t,{of:WM,land});return land}
   // Score cover on each side from north clockwise. Water, rock and steep drops shield the wall.
   static shield(t,b,s){const C=CASTLE_PLANS.cover,E=WM.elev,e=E?E[t.ty*MW+t.tx]-C.fall*GEN_RELIEF.per:-1,ns=!(s&1);let n=0,k=0;

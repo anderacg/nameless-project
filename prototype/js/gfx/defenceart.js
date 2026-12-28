@@ -714,11 +714,14 @@ const MoatArt={
   ditch(L){const M=L.moat,X=SETTLE_ART.moat.ditch,T=TILE,N=2*T,at=new Set(M.water.concat(M.bridge,M.span)),out=[],[f0,f1,f2]=X.face,F=X.far,D=X.side,a=F/3|0;
     /* (a tile on a straight run of it whole; at a turn (a cut corner's steps) only the band its runs lie in out of its wall's outer
        face (MapPlan#faceOut, aslant at a cut corner), and so too the pockets between its steps (two of their sides on it): its corner
-       runs aslant as its bank does, not in steps (the owner, 2026-12-12: "check some of the diagonal walls missing or incomplete")) */
+       runs aslant as its bank does, not in steps (the owner, 2026-12-12: "check some of the diagonal walls missing or incomplete").
+       The band from its inmost row's middle to its outmost's, a cut of more tiles than one (a moat's left dry, 2026-12-28), and
+       there a tile is whole only in those rows' own lines (flat): round a corner its outer edge runs aslant too, not in tiles' steps) */
     const has=v=>at.has(v),run=v=>has(v-MW)&&has(v+MW)||has(v-1)&&has(v+1),mid=v=>{const [hx,hy]=L.spot(v);return L.faceOut(hx*T+T,hy*T+T)},
-      ds=[...at].filter(run).map(mid).sort((p,q)=>p-q),m=ds.length?ds[ds.length>>1]:T,lo=m-T,hi=m+T,all=new Set(at);
+      ds=[...at].filter(run).map(mid).sort((p,q)=>p-q),n=ds.length,i=n>>1,k=M.width>1?n/(2*M.width)|0:i,din=n?ds[k]:T,dout=n?ds[M.width>1?n-1-k:i]:T,lo=din-T,hi=dout+T,all=new Set(at),
+      flat=v=>M.width<2||Math.abs(mid(v)-din)<2||Math.abs(mid(v)-dout)<2;
     for(const v of at)for(const u of [v-MW,v+MW,v-1,v+1])if(!all.has(u)&&[u-MW,u+MW,u-1,u+1].filter(has).length>=2)all.add(u);
-    const mask=new Map(),of=v=>{let k=mask.get(v);if(k)return k;k=new Uint8Array(N*N);const [hx,hy]=L.spot(v),whole=has(v)&&run(v);
+    const mask=new Map(),of=v=>{let k=mask.get(v);if(k)return k;k=new Uint8Array(N*N);const [hx,hy]=L.spot(v),whole=has(v)&&run(v)&&flat(v);
         for(let y=0;y<N;y++)for(let x=0;x<N;x++){const d=whole?0:L.faceOut(hx*T+x+.5,hy*T+y+.5);k[y*N+x]=whole||d>lo&&d<=hi?1:0}mask.set(v,k);return k},
       dug=(px,py)=>{const v=L.tile(Math.floor(px/T),Math.floor(py/T));if(v<0||!all.has(v))return false;const [hx,hy]=L.spot(v);return of(v)[(py-hy*T)*N+px-hx*T]===1},
       edge=(px,py,dx,dy,n)=>{for(let j=1;j<=n;j++)if(!dug(px+dx*j,py+dy*j))return j;return 0};

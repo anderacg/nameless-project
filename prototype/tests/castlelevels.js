@@ -35,7 +35,17 @@ Kit.suite(({ok,info})=>{const t=T,TI=t.GEN_TIERS,P=t.GEN_RELIEF.per;
    ok(a===0&&b===0&&c>=2&&c<=t.PLACE_TIERS.most,'a site\'s tiers: none on flat land ('+a+') nor an even slope ('+b+'), '+c+' where the land rises to it in steps (three at most)');
    const L1=[{kind:'castle',realm:'r',i:22*N+20}],mv=t.placeStrong(step,L1,()=>true);
    ok(mv.length===1&&t.placeTiers(step,L1[0].i)>0,'a castle by stepped ground moves onto it: a site with tiers beats a flat one of the same cover (to '+(L1[0].i%N)+','+Math.floor(L1[0].i/N)+', tiers '+t.placeTiers(step,L1[0].i)+')');
-   const L2=[{kind:'castle',realm:'r',i}];ok(!t.placeStrong(flat,L2,()=>true).length,'on flat land with no cover it stays')}
+   const L2=[{kind:'castle',realm:'r',i}];ok(!t.placeStrong(flat,L2,()=>true).length,'on flat land with no cover it stays');
+   // (a castle on a hill in every world (the owner, 2026-12-28: "Do we even have a castle above the hills? The one without moat?",
+   // "Make them mixed varieties"; worldplace.js placeHill): on a land of two smooth hills a castle on the flat between them climbs
+   // one; with another on a hill already it stays low; a kept one stays. Its measure is the plans' own (CastlePlan.LAND hill)
+   const H=t.PLACE_HILL,LD=t.CASTLE_PLANS.land,cone=(x,y,a,b)=>Math.max(0,45-3*Math.sqrt((x-a)*(x-a)+(y-b)*(y-b))),hills=mk((x,y)=>100+Math.round(Math.max(cone(x,y,30,8),cone(x,y,8,30)))),
+     at=18+20*N,cr=j=>t.placeCrest(hills,j,H.r),L3=[{kind:'castle',realm:'r',i:at}],m3=t.placeStrong(hills,L3,()=>true),
+     L4=[{kind:'castle',realm:'r',i:30+8*N},{kind:'castle',realm:'r',i:at}],m4=t.placeStrong(hills,L4,()=>true),L5=[{kind:'castle',realm:'r',i:at,fixed:true}];
+   ok(H.on&&H.rise===LD.rise[1]&&H.r===LD.r&&cr(at)<LD.rise[0],'a hill to the generator is a hill to the plans (rise '+H.rise+' over '+H.r+' tiles); the flat between the hills is none ('+cr(at).toFixed(1)+')');
+   ok(m3.length===1&&cr(L3[0].i)>=H.rise,'with no castle on a hill, one climbs the hill near it (to '+(L3[0].i%N)+','+Math.floor(L3[0].i/N)+', '+cr(L3[0].i).toFixed(1)+' over the land round it)');
+   ok(cr(L4[0].i)>=H.rise&&cr(L4[1].i)<H.rise,'with one on a hill already the other stays low ('+cr(L4[1].i).toFixed(1)+')');
+   ok(!t.placeStrong(hills,L5,()=>true).length&&L5[0].i===at,'a castle kept by a hint stays')}
   // ---- the plans
   const plans=t.TOWNS.filter(z=>z.kind==='castle'||z.kind==='fort').map(z=>[z,t.CastlePlan.fit(z)]).filter(([,p])=>p);
   {const E=m.elev.slice(),lv=(m.lv||t.reliefOf(m)).slice();for(const [,p] of plans)p.levels();
