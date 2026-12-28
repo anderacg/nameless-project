@@ -94,7 +94,7 @@ The numbers below are first numbers. Today's four wall levels keep today's numbe
 | Part | Field | On | In a siege |
 |---|---|---|---|
 | Batter | `batter:[high, out]` px | Stone and great walls, and their towers | A look |
-| Machicolations | `mach:[high, out]` px | The gatehouse alone (its towers and a great wall's towers had them until 2026-12-28: the owner, "remove those weird platform around tower") | Pitch from a machicolated gate reaches farther and hurts more (`SIEGE_FIGHT.pitch.mach`) |
+| Pitch holes | `holes:true` | A stone gatehouse's passage (was machicolations, `mach`, drawn on gates and towers until 2026-12-28: the owner, "remove those weird platform around tower") | Pitch at such a gate reaches farther and hurts more (`SIEGE_FIGHT.pitch.holes`) |
 | Turrets | `turrets:[n, r, up]` | The great tower | A look |
 | The inner wall's rise | `CASTLE_PLANS.inner.rise` px | A ward's own wall | A look |
 

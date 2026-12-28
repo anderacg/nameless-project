@@ -104,9 +104,9 @@ Kit.suite(({ok,info})=>{
    const P2=F.pitch,g=w.gateBy(w.you,true),rp=w.ramPoint(g),crew=b.units.filter(u=>u.team===0&&u.hp>0&&!u.hero&&!u.s.range).slice(0,3),h0=crew.map(u=>u.hp);for(const u of crew){u.x=rp.x;u.y=rp.y}
    g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);const h1=crew.map(u=>u.hp);w.pitchStep(.01);
    ok(w.ram&&!g.open&&crew.every((u,i)=>h1[i]<h0[i]&&u.hp===h1[i])&&g.pitchCool>=P2.every[0]-.02,'the ram at work: '+(w.kind==='stake'?'stones':'pitch')+' poured on its crew, every man of it hurt; then not for '+P2.every[0]+'-'+P2.every[1]+' s');
-   // (P2, doc/CASTLE_PARTS_DESIGN.md §3.2: over a gate with machicolations the pitch reaches SIEGE_FIGHT.pitch.mach.r px, past the plain r)
-   {const D=w.plan.def,row=D.row(D.at(g.of.x,g.of.y)),u=crew[0],d=(P2.r+P2.mach.r)/2*k;for(const c of crew){c.x=w.you.x;c.y=w.you.y}u.x=g.x+g.nx*d;u.y=g.y+g.ny*d;const hp=u.hp;g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);
-    ok(g.mach===!!row.mach&&(g.mach?u.hp<hp:u.hp===hp),'its gate ('+row.id+') '+(g.mach?'machicolated: the pitch reaches a man '+Math.round(d/k)+' px out, past the plain '+P2.r:'without machicolations: none reaches a man '+Math.round(d/k)+' px out'))}
+   // (P2, doc/CASTLE_PARTS_DESIGN.md §3.2: at a gate with pitch holes the pitch reaches SIEGE_FIGHT.pitch.holes.r px, past the plain r)
+   {const D=w.plan.def,row=D.row(D.at(g.of.x,g.of.y)),u=crew[0],d=(P2.r+P2.holes.r)/2*k;for(const c of crew){c.x=w.you.x;c.y=w.you.y}u.x=g.x+g.nx*d;u.y=g.y+g.ny*d;const hp=u.hp;g.ramT=b.t;g.pitchCool=.001;w.pitchStep(.01);
+    ok(g.holes===!!row.holes&&(g.holes?u.hp<hp:u.hp===hp),'its gate ('+row.id+') '+(g.holes?'with pitch holes: the pitch reaches a man '+Math.round(d/k)+' px out, past the plain '+P2.r:'without pitch holes: none reaches a man '+Math.round(d/k)+' px out'))}
    // (P2, doc/CASTLE_LINES_LEVELS_DESIGN.md §4: a great wall's gallery, loops along its stretches, bowmen in them on your side, unseen)
    // (bowmen go over the gates, to the watches and the towers' slits first: the gallery takes from those left, so a garrison with
    // no bowman left for the walk or the reserve has none in it)

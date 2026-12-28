@@ -15,14 +15,28 @@
 
 /* the ground a holding's people walk: its town and TOWNFOLK.pad tiles round it, its square too; a byte a tile, free where one may
    walk (no water or peak, no building, field or wall: lots.js occAt, townwalls.js), and its cost (TOWNFOLK.cost: the streets
-   cheapest). The cheapest way to a tile from anywhere in it (field), made once for each tile asked and kept */
+   cheapest). The cheapest way to a tile from anywhere in it (field), made once for each tile asked and kept.
+   ways: by its streets and lanes as drawn (2026-12-28, townspeople cut across yards past the lanes laid to their doors: gfx/worldways.js
+   townLanes): a tile one runs through is a street's, its square's too, any other TOWNFOLK.cost.off times as dear; one walks on
+   the line drawn (on: a tile's point of it), and cuts a corner only where that is no dearer than the way round. Its people's; its
+   watch's rounds without (townwatch.js) */
 const TF_STEPS=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
 class TownWalk{
-  constructor(t){const F=TOWNFOLK,b=Layout.of(t).innerBox()||{x0:t.tx,y0:t.ty,x1:t.tx,y1:t.ty},p=F.pad,C=F.cost,wall=new Set(TownWall.of(t)?.shut||[]);
+  constructor(t,ways){const F=TOWNFOLK,b=Layout.of(t).innerBox()||{x0:t.tx,y0:t.ty,x1:t.tx,y1:t.ty},p=F.pad,C=F.cost,wall=new Set(TownWall.of(t)?.shut||[]);
     this.x0=Math.max(0,Math.min(b.x0,t.tx-F.square.w)-p);this.y0=Math.max(0,b.y0-p);this.x1=Math.min(MW-1,Math.max(b.x1,t.tx+F.square.w)+p);this.y1=Math.min(MH-1,Math.max(b.y1,t.ty+F.square.d)+p);
     const w=this.w=this.x1-this.x0+1,h=this.h=this.y1-this.y0+1;this.free=new Uint8Array(w*h);this.cost=new Float32Array(w*h);this.fields=new Map();
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=this.x0+x,Y=this.y0+y,i=Y*MW+X,k=tiles[i];if(!passable(k)||occAt(X,Y)>0||wall.has(i))continue;
-      const j=y*w+x;this.free[j]=1;this.cost[j]=(k===T_ROAD||k===T_FORD?C.road:k===T_OPEN?C.open:k===T_HILL?C.hill:k===T_FOREST?C.forest:C.other)*(FootGrid.tile(X,Y)?C.foot:1)}}
+      const j=y*w+x;this.free[j]=1;this.cost[j]=(k===T_ROAD||k===T_FORD?C.road:k===T_OPEN?C.open:k===T_HILL?C.hill:k===T_FOREST?C.forest:C.other)*(FootGrid.tile(X,Y)?C.foot:1)}
+    this.on=new Map();if(ways)this.follow(t)}
+  // (its streets, lanes and square marked: each tile's point of the way through it, the nearest its middle, a road's before a lane's)
+  follow(t){const P=WorldArt.ensure(),C=TOWNFOLK.cost,near=new Map(),h=heartBox(t),put=(x,y,b)=>{const j=this.at(Math.floor(x/TILE),Math.floor(y/TILE));if(j<0||!this.free[j])return;
+      const m=this.mid(j),d=Math.hypot(x-m.x,y-m.y)+b;if(!(near.get(j)<=d)){near.set(j,d);this.on.set(j,{x,y})}};
+    for(const p of townLanes(P)[TOWNS.indexOf(t)]||[])for(let i=1;i<p.length;i++){const [a,b]=p[i-1],[c,d]=p[i],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/2));for(let s=0;s<=n;s++)put(a+(c-a)*s/n,b+(d-b)*s/n,TILE)}
+    for(let j=0;j<this.free.length;j++){if(!this.free[j])continue;const m=this.mid(j),r=artRoadNear(P,m.x,m.y);if(r[2]<TILE)put(r[0],r[1],0)}
+    for(let j=0;j<this.free.length;j++){if(!this.free[j])continue;const x=this.x0+j%this.w,y=this.y0+Math.floor(j/this.w),k=tiles[y*MW+x],foot=FootGrid.tile(x,y)?C.foot:1;
+      if(this.on.has(j)||h&&x>=h.x&&x<h.x+h.w&&y>=h.y&&y<h.y+h.h)this.cost[j]=C.road*foot;else if(k!==T_ROAD&&k!==T_FORD)this.cost[j]*=C.off}}
+  // (what the straight line from one point to another costs, as a way's steps do)
+  toll(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(d/4));let c=0;for(let i=0;i<n;i++){const u=(i+.5)/n,j=this.at(Math.floor((x0+(x1-x0)*u)/TILE),Math.floor((y0+(y1-y0)*u)/TILE));c+=j<0?Infinity:this.cost[j]}return c/n*d/TILE}
   // (a tile's place in the box, -1 outside it; whether it is free; a point's)
   at(tx,ty){return tx<this.x0||ty<this.y0||tx>this.x1||ty>this.y1?-1:(ty-this.y0)*this.w+tx-this.x0}
   ok(tx,ty){const j=this.at(tx,ty);return j>=0&&this.free[j]===1}
@@ -41,14 +55,15 @@ class TownWalk{
   clear(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0);if(!d)return this.okAt(x0,y0);const n=Math.ceil(d/2),nx=-(y1-y0)/d*3,ny=(x1-x0)/d*3;
     for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(!this.okAt(x,y)||!this.okAt(x+nx,y+ny)||!this.okAt(x-nx,y-ny))return false}
     return FootGrid.clear(x0,y0,x1,y1)&&FootGrid.clear(x0+nx,y0+ny,x1+nx,y1+ny)&&FootGrid.clear(x0-nx,y0-ny,x1-nx,y1-ny)}
-  // the way from (x, y) to the point g: down the field tile by tile, cut to its corners where the line is clear; null: none
-  way(x,y,g){const w=this.w,j=this.at(Math.floor(g.x/TILE),Math.floor(g.y/TILE));let s=this.at(Math.floor(x/TILE),Math.floor(y/TILE));if(j<0||s<0||!this.free[j])return null;
-    const D=this.field(j);if(!(D[s]<Infinity))return null;const pts=[];
+  // the way from (x, y) to the point g: down the field tile by tile, cut to its corners where the line is clear (and, by its ways,
+  // no dearer than the steps it saves); null: none
+  way(x,y,g){const w=this.w,j=this.at(Math.floor(g.x/TILE),Math.floor(g.y/TILE));let s=this.at(Math.floor(x/TILE),Math.floor(y/TILE));const s0=s;if(j<0||s<0||!this.free[j])return null;
+    const D=this.field(j);if(!(D[s]<Infinity))return null;const pts=[],V=this.on.size>0;
     while(s!==j){const sx=s%w,sy=(s-sx)/w;let b=-1,bd=D[s];
       for(const [a,c] of TF_STEPS){const X=sx+a,Y=sy+c,m=Y*w+X;if(X>=0&&Y>=0&&X<w&&Y<this.h&&D[m]<bd&&(!a||!c||this.free[sy*w+X]&&this.free[Y*w+sx])){bd=D[m];b=m}}
-      if(b<0)return null;s=b;if(s!==j)pts.push(this.mid(s))}
-    pts.push({x:g.x,y:g.y});const out=[];let cx=x,cy=y;
-    for(let i=0;i<pts.length;){let k=pts.length-1;while(k>i&&!this.clear(cx,cy,pts[k].x,pts[k].y))k--;out.push(pts[k]);cx=pts[k].x;cy=pts[k].y;i=k+1}
+      if(b<0)return null;s=b;if(s!==j)pts.push({...(this.on.get(s)||this.mid(s)),D:D[s]})}
+    pts.push({x:g.x,y:g.y,D:0});const out=[],slack=TOWNFOLK.cost.slack;let cx=x,cy=y,cD=D[s0];
+    for(let i=0;i<pts.length;){let k=pts.length-1;const q=()=>pts[k];while(k>i&&(V&&this.toll(cx,cy,q().x,q().y)>cD-q().D+slack||!this.clear(cx,cy,q().x,q().y)))k--;({x:cx,y:cy,D:cD}=q());out.push({x:cx,y:cy});i=k+1}
     return out}
 }
 
@@ -120,7 +135,7 @@ class TownFolk{
   /* who lives there (count): homes by the room each gives (its households, its centre's; lots.js HOUSING), the places of work
      filled first one a place, then the second of each, children and those of no trade the rest; each his home, name, look and
      stream */
-  static make(t){const F=TOWNFOLK,walk=new TownWalk(t),C={t,walk,ppl:[],key:this.key(t),f:Clock.frac,danger:this.danger(t)};this.of.set(t,C);
+  static make(t){const F=TOWNFOLK,walk=new TownWalk(t,true),C={t,walk,ppl:[],key:this.key(t),f:Clock.frac,danger:this.danger(t)};this.of.set(t,C);
     // (the square: the tiles before the centre's gate, F.square.w either side and d out; its reach from the gate, or the nearest free tile)
     const g=[[t.tx,t.ty+1],...TF_STEPS.map(([a,b])=>[t.tx+a,t.ty+1+b])].map(([x,y])=>walk.at(x,y)).find(k=>k>=0&&walk.free[k]);if(g==null)return C;
     C.reach=walk.field(g);const sq=[];for(let y=t.ty+1;y<=t.ty+F.square.d;y++)for(let x=t.tx-F.square.w;x<=t.tx+F.square.w;x++){const k=walk.at(x,y);if(k>=0&&walk.free[k]&&C.reach[k]<Infinity)sq.push(k)}

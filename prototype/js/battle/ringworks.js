@@ -114,8 +114,8 @@ class RingWorks extends WallRules{
      ny), half its width along the wall. An open way: its tile's, barred) */
   gate(g){const p=this.plan,S=p.S,tiles=RingWorks.gateTiles(p,g),len=tiles.length,k=this.n*this.cs,[nx,ny]={N:[0,-1],S:[0,1],W:[-1,0],E:[1,0]}[g.side];let mx=0,my=0;
     for(const i of tiles){const m=this.mid(i%S,(i-i%S)/S);mx+=m.x/len;my+=m.y/len}
-    // (mach: its machicolations, the pitch over it worse (SIEGE_FIGHT.pitch.mach))
-    const hp=SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1],D=p.def,pc=D.at(g.x,g.y),mach=!!(pc&&D.row(pc).mach);return{of:g,side:g.side,tiles,hp,hp0:hp,open:false,x:mx+nx*k/2,y:my+ny*k/2,nx,ny,half:len*k/2,mach}}
+    // (holes: its pitch holes, the pitch at it worse (SIEGE_FIGHT.pitch.holes))
+    const hp=SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1],D=p.def,pc=D.at(g.x,g.y),holes=!!(pc&&D.row(pc).holes);return{of:g,side:g.side,tiles,hp,hp0:hp,open:false,x:mx+nx*k/2,y:my+ny*k/2,nx,ny,half:len*k/2,holes}}
   bar(w){const p=this.plan,[x,y]=p.spot(w),tiles=RingWorks.barTiles(p,w),k=this.n*this.cs,m=this.mid(x+.5,y+.5),t=this.a.field(this.t),dx=m.x-t.x,dy=m.y-t.y,ns=Math.abs(dy)>=Math.abs(dx),nx=ns?0:Math.sign(dx)||1,ny=ns?Math.sign(dy)||1:0;
     const hp=Math.round((SIEGE_WALL.hp[this.w]||SIEGE_WALL.hp[1])*RING_FIGHT.bar);return{bar:true,w,side:ns?(ny>0?'S':'N'):nx>0?'E':'W',tiles,hp,hp0:hp,open:false,x:m.x+nx*k,y:m.y+ny*k,nx,ny,half:k}}
   static gateTiles(p,g){const n=g.side==='N'||g.side==='S'?g.w:g.h;return Array.from({length:n},(_,i)=>{const [x,y]=p.row(g,g.a+i,0);return y*p.S+x})}
