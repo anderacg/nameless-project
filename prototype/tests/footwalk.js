@@ -80,6 +80,10 @@ Kit.suite(({ok,info})=>{const t=T,TL=t.TILE,W=t.W,P=t.P,FG=t.FootGrid,FW=t.FootW
  {const names=Object.keys(S.free),far={x:P.x+S.near+50,y:P.y},near={x:P.x+20,y:P.y+20},wf=t.WAY_FOOT;
   ok(names.length>=6&&names.every(k=>typeof S.free[k]==='string'&&S.free[k].length>30),'each one the list is not for is named with why: '+names.join(', '));
   ok(!FW.minds(P)&&!FW.minds(far)&&FW.minds(near),'not you (your men are marched round it), not one far from you; one near you, yes');
+  // (a band marched man by man is not led: its point is no one to see. A caravan's is its cart: led though its guards are marched, 2026-12-28)
+  {const z=h,to=t.TOWNS.find(q=>q!==z),c=t.asParty({cv:true,fac:z.owner,from:z.name,to:to.name,x:P.x+20,y:P.y+20,goods:{grain:2},guards:3,cool:0,dir:1}),l=W.lords.find(q=>!q.dead),lx=l.x,ly=l.y;
+   try{l.x=P.x+24;l.y=P.y+16;t.MarchArmy.of(c);t.MarchArmy.of(l);ok(!!t.marchLive(l)&&!FW.minds(l),'a lord\'s band, marched: its point is not led round the list');
+    ok(!!t.marchLive(c)&&FW.minds(c),'a caravan, its guards marched: its cart is led round it all the same')}finally{l.x=lx;l.y=ly;t.MARCH_ARMIES.delete(c);t.MARCH_ARMIES.delete(l)}}
   const o={x:b.cx,y:b.y1+14};let inn=0;for(let i=0;i<120;i++){t.walk(o,b.cx-o.x,b.y0-14-o.y,.6,null,false);if(FG.at(o.x,o.y))inn++}ok(inn>0,'a site\'s own people in their yard are told so by their step (walk\'s foot false): not barred')}
  // ---- a holding's people: their streets by the same list
  {const C=t.TownFolk.make(h)||t.TownFolk.of.get(h),Wk=C.walk,D=t.lotDress(h).flatMap(d=>t.dressFooting(d));let dear=0,tiles=0;
