@@ -318,7 +318,7 @@ class Walls3D{
      tower's body is none of his), in squares cell px wide (deck: {at}). Read as its footing is, most new modules a call; none till all are. A
      man up there is drawn r px clear of them (clear), at most reach px in from his place, tried each step px (wide px about, by
      a tower's side); his place in the fight stays his own (gfx/world3d.js walked). */
-  static DECK={up:.75,thin:3.2,cell:8,most:3,reach:4,step:.25,wide:5.5};
+  static DECK={up:.75,thin:3.2,cell:8,most:3,reach:4,step:.25,wide:5.5,tower:8};
   static decks=new WeakMap();
   // (how high a module's walk is, world px: of its wide level faces over the ground's (half its widest's or more) the nearest z0,
   //  its ring's walk as its row has it. A wall's is that and what its ground and its rise add; a tower's the floor its wall's walk
@@ -339,10 +339,41 @@ class Walls3D{
     C=z==null?[]:footCut(Walls3D.tris(R,aslant,M),2,[z+X.up]).filter(c=>Math.min(c.w,c.h)<=X.thin);
     Walls3D.decks.set(R,C);return C
   }
+  /* A tower's top, from its model as its walk is (the owner, 2026-12-28: "check clipping units above tower roof"). The fight
+     stands a man on one a quarter of a half tile in from his half tile's edge: the outer men of a round one in its parapet, of
+     a great one in its turrets. topOf: a model that rises tower px or more over its own walk, {w: that walk, x, y: its upper
+     part's middle} (null: a stretch of wall). topCut: what stands on its floor h up it, cut DECK.up px over that, each face a
+     line of points two steps apart in cells as a deck's (a ring's hollow stays open, which a footing's cut fills) */
+  static tops=new WeakMap();
+  static topOf(R,aslant,z0){
+    let C=Walls3D.tops.get(R);if(C!==undefined)return C;
+    const M=Walls3D.solid(R,aslant),w=M&&Walls3D.walkZ(M,z0),X=Walls3D.DECK;let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+    if(w!=null)for(const f of M.parts)for(const [x,y,z] of f.P)if(z/2>=w+X.tower){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}
+    C=x1>x0?{w,x:(x0+x1)/4,y:(y0+y1)/4,x0:x0/2,y0:y0/2,x1:x1/2,y1:y1/2,cuts:new Map()}:null;
+    Walls3D.tops.set(R,C);return C
+  }
+  static topCut(R,aslant,C,h){
+    const X=Walls3D.DECK,key=Math.round(h*4);let at=C.cuts.get(key);if(at)return at;
+    C.cuts.set(key,at=new Map());
+    for(const T of Walls3D.tris(R,aslant)){
+      const e=[],z=h+X.up;
+      for(let i=0;i<3;i++){
+        const a=T[i],b=T[(i+1)%3];
+        if(a[2]>=z!==b[2]>=z){const k=(z-a[2])/(b[2]-a[2]);e.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}
+      }
+      if(e.length<2)continue;
+      const [[ax,ay],[bx,by]]=e,n=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/X.step/2));
+      for(let i=0;i<=n;i++){
+        const o={x:ax+(bx-ax)*i/n,y:ay+(by-ay)*i/n,w:0,h:0},k=Math.floor(o.y/X.cell)*65536+Math.floor(o.x/X.cell),L=at.get(k);
+        if(L)L.push(o);else at.set(k,[o])
+      }
+    }
+    return at
+  }
   static walks(q){return !!q.mod?.R&&!q.room&&q.part!=='stair'&&!Portal3D.overlay(q)}
   static deck(t,r,A,most=Walls3D.DECK.most){
     if(A._deck)return A._deck;
-    const z=r.plan.def.wallRow({k:'wall'}).z/2,cs=Walls3D.DECK.cell,at=new Map(),bands=new Set();
+    const z=r.plan.def.wallRow({k:'wall'}).z/2,cs=Walls3D.DECK.cell,at=new Map(),bands=new Set(),tops=[];
     for(let i=A._decked||0;i<A.length;i++){
       const q=A[i];A._decked=i;
       if(Walls3D.walks(q)&&!Walls3D.decks.has(q.mod.R)){if(!most--)return null;Walls3D.deckCut(q.mod.R,!!q.mod.band,z)}
@@ -354,9 +385,14 @@ class Walls3D{
         const o={x:q.x-q.mod.dx/2+c.x,y:q.y-q.mod.dy/2+c.y,w:c.w,h:c.h};
         for(let j=Math.floor(o.y/cs);j*cs<o.y+o.h;j++)for(let i=Math.floor(o.x/cs);i*cs<o.x+o.w;i++){const k=j*65536+i,L=at.get(k);if(L)L.push(o);else at.set(k,[o])}
       }
+      // (a tower's top, where it stands)
+      const C=Walls3D.topOf(q.mod.R,!!b,z);
+      if(C)tops.push({R:q.mod.R,aslant:!!b,C,ox:q.x-q.mod.dx/2,oy:q.y-q.mod.dy/2})
     }
-    return A._deck={at}
+    return A._deck={at,tops}
   }
+  // (the tower of deck D whose upper part (x, y) is within: {R, aslant, C: its topOf, ox, oy: its model's place}; null: none)
+  static topAt(D,x,y){return D.tops.find(T=>x>T.ox+T.C.x0&&x<T.ox+T.C.x1&&y>T.oy+T.C.y0&&y<T.oy+T.C.y1)||null}
   // (a ring's deck, read; null: not yet, or no ring of t's laid)
   deckOf(t){const g=this.rings.get(t),w=g&&TownWall.of(t);return w?Walls3D.deck(t,w,g.A):null}
   // (how near (x, y) is to what stands on deck D, r px looked round it: 0 in it, r clear of it)
@@ -370,9 +406,10 @@ class Walls3D{
   // (where a man at (x, y) is drawn clear of it by r: along (ux, uy), his wall's way in, to the first place clear, on the walk
   //  still (ok). One in the stone (nearer than r/2: a battlement's post) goes in only, through all of its parapet (a palisade's
   //  is stake by stake); one that only brushes something goes either way, never nearer it (the court's rail). No place clear in
-  //  reach (a narrow walk): the clearest, if better than his own. null: his own place)
-  static clear(D,x,y,r,ux,uy,ok){
-    const X=Walls3D.DECK,d0=Walls3D.near(D,x,y,r),deep=d0<r/2;if(d0>=r-1e-6)return null;
+  //  reach (a narrow walk): the clearest, if better than his own. null: his own place. inOnly: in only whatever touches him (a
+  //  tower's top, cut as lines: one between a thick parapet's two faces is as far from both as one who brushes it))
+  static clear(D,x,y,r,ux,uy,ok,inOnly){
+    const X=Walls3D.DECK,d0=Walls3D.near(D,x,y,r),deep=inOnly||d0<r/2;if(d0>=r-1e-6)return null;
     let best=null,bd=d0+X.step;
     for(const way of deep?[1]:[1,-1])for(let s=X.step;s<=X.reach;s+=X.step){
       const px=x+ux*s*way,py=y+uy*s*way,d=Walls3D.near(D,px,py,r);

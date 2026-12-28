@@ -163,7 +163,7 @@ The walked town's layout reads the same pieces the map and the assault read.
 - Rule: none. It is the outline the references have.
 
 **Machicolations.** The parapet stands out on corbels, with dark holes between them (`parts-wall.png`, 6).
-- Data: `mach:[high, out]` px. On the gatehouse and its two towers always (`gate.gatehouse` `[3,2]`, `gate.greatgate` `[4,2]`, `tower.gatetower`). On the great tower and the corner towers only at great walls.
+- Data: `mach:[high, out]` px. On the gatehouse (`gate.gatehouse` `[3,2]`, `gate.greatgate` `[4,2]`). **No tower has them since 2026-12-28** (the owner's marked picture of a gate's towers: "remove those weird platform around tower"): each tower goes straight up to its battlements. The recipe still draws them for a tower's row that asks (`engine/defmodels.js` `top`, `corbels`).
 - Drawn: under the parapet a row of corbels `high` px tall, 3 px wide, a 2 px dark gap between each two; the parapet and its merlons `out` px forward of the face.
 - Rule: it is where the pitch comes from. `SIEGE_FIGHT.pitch` gains `mach:{r:36,hurt:1.5}`: over a machicolated gate the pitch reaches 36 px (28 today) and hurts half again as much. A timber gate throws stones as today.
 
@@ -177,7 +177,7 @@ The walked town's layout reads the same pieces the map and the assault read.
 - Rule: none new. The inner ward is already the garrison's second line (`FORTIFICATIONS_DESIGN.md` §11).
 
 **Built** (P2, 2026-12-12):
-- Data: `batter`, `mach` and `gallery` on `DEFENCES.wall` rows (stone `batter:[5,2]`; great `[7,3]`, `mach:[4,2]`, `gallery:[12,2]`); `mach` on the gatehouse `[3,2]`, the great gate `[4,2]` and the gate tower `[3,2]`; `mach:'wall'` (its wall's) on the corner and great towers; `turrets:[4,3,6]` on the great tower; `CASTLE_PLANS.inner.rise` 4. The cultures' styles (`engine/defmodels.js`): the League's batter `[4,2]`, Karn's `[8,3]`, none on the elves' or the Horde's, nor machicolations.
+- Data: `batter`, `mach` and `gallery` on `DEFENCES.wall` rows (stone `batter:[5,2]`; great `[7,3]`, `mach:[4,2]`, `gallery:[12,2]`); `mach` on the gatehouse `[3,2]` and the great gate `[4,2]` (the gate tower's `[3,2]`, the great wall's `[4,2]` and the corner and great towers' `mach:'wall'` were taken off on 2026-12-28, above); `turrets:[4,3,6]` on the great tower; `CASTLE_PLANS.inner.rise` 4. The cultures' styles (`engine/defmodels.js`): the League's batter `[4,2]`, Karn's `[8,3]`, none on the elves' or the Horde's, nor machicolations.
 - The rise: `world/defences.js` `Defences` takes a ward's `rise` (`new Defences(lay, wall, cul, rise)`, from `WardWall` and `WardLayout`); its wall rows come back that much higher (`Defences#up`), so every reader (the pictures, the watch, the stairs, the fight) has it with no change of its own.
 - Drawn: a wall tile (`gfx/scenedraw.js` `DefenceArt`) is its full tile up to the batter's height, its face over it set back by `out` on its country sides, its parapet and crest with it; the gallery's loops lit in its face between the slits. A tower's foot (`engine/defmodels.js` `batter`) a box or a drum `out` wider; its parapet on corbels with a dark band behind them (`top`, `corbels`); the great tower's turrets on its top tier's corners (`turrets`); a gatehouse's front and back out on corbels.
 - Doors first: a tower with a door on the ground has no battered foot (it would stand before the sill), and no corbel hangs over a landing's bay, cut up through the tower over a walk door (`tests/townwalls.js` D9 holds).

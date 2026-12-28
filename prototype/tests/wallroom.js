@@ -68,7 +68,14 @@ Kit.suite(({ok,info})=>{
     ok(n>100&&in0>n/2,n+' battlement posts, '+in0+' of them in the parapet\'s stone as the fight has them');ok(in1<=n*.02&&!off&&!far,'drawn: '+in1+' still touch it (a tower\'s body over the post), '+off+' off the walk, '+far+' further than '+L3.DECK.wide+' px from his place');
     ok(!dep,'his depth among the pictures is his depth line still');
     const p=w.posts()[0],u=man(p),m=Wd.world(u),d=V.room({wx:m.x,y:w.footOf(u),id:u},true),c=V.room({wx:m.x,y:m.y,id:{x:p.x,y:p.y,s:{}}},true);
-    ok(u.x===p.x&&u.y===p.y&&d.py!=null,'his place in the fight is not touched');ok(c.py==null&&c.x===m.x&&c.y===m.y,'one not up on it (on a ladder still) is placed as before')
+    ok(u.x===p.x&&u.y===p.y&&d.py!=null,'his place in the fight is not touched');ok(c.py==null&&c.x===m.x&&c.y===m.y,'one not up on it (on a ladder still) is placed as before');
+    // (a tower's top (the owner, 2026-12-28: "check clipping units above tower roof"): each of its places drawn clear of what stands on its floor, cut at the fight's height for him)
+    {const tops=w.tops().filter(T=>!T.roof);let k=0,none=0,t0=0,t1=0,out=0;
+     for(const T of tops)for(const s of T.slots){const u={...man(s),z:w.towerAt(s.i).z},m=Wd.world(u),tp=L3.topAt(D,m.x,m.y);k++;if(!tp){none++;continue}
+      const Wr=w.wardOf(s.i),h=tp.C.w+(u.z-(Wr?Wr.z:w.z))*t.WORLD_BATTLE.sprite/Wd.scale,C={at:L3.topCut(tp.R,tp.aslant,tp.C,h)},d=V.room({wx:m.x,y:w.footOf(u),id:u},true);
+      if(L3.near(C,m.x-tp.ox,m.y-tp.oy,R)<R-.01)t0++;if(L3.near(C,d.x-tp.ox,d.py-tp.oy,R)<R-.01)t1++;if(Math.hypot(d.x-m.x,d.py-m.y)>L3.DECK.wide+.01)out++}
+     ok(tops.length>3&&k>50&&!none,tops.length+' open tower tops, '+k+' places on them, each on a tower its deck knows'+(none?': '+none+' not':''));
+     ok(t0>0&&!t1&&!out,t0+' of them touch its parapet or a turret as the fight has them; drawn, '+t1+' do, '+out+' further than '+L3.DECK.wide+' px from his place')}
    }finally{t.B=null;t.fieldDone();P.siege=null;G.bes=null;Kit.world()}}
   ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
  }finally{W3.on=on0;V.state=st0;if(own)V.walls=wl0;else delete V.walls;FG.map.clear()}

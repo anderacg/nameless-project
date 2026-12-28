@@ -132,7 +132,7 @@
     if(PX.DEFENCE.body[c.row.look]&&PX.DEFENCE.body[c.row.look].round){parts.push({k:'tower',round:true,name:'tb',c:[T/2,T],r:T/2+g,dv:2,z:[0,h],wall:c.mat});return}
     box('tb',-g,T+g,-g,T+g,0,h,{cut:grow(ks(c.low!=null?c.low:c.cut),b[1]),...(c.row.mat?{wall:c.mat}:{})})};
   /* (machicolations: its top's parapet out px on corbels high px tall, 3 px wide with a 2 px dark gap between, under a floor
-     a px thick (c.row.mach; 'wall': its wall's, a great wall's corner and great towers); null: none. None over a bay (bay: its
+     a px thick (c.row.mach; 'wall': its wall's. No tower's row asks now, data/defences.js: a gatehouse alone); null: none. None over a bay (bay: its
      [west, east] [wide, deep], cut up through its top over a walk door: they would hang before the door)) */
   const machOf=c=>{const m=c.row.mach==='wall'?c.wall.mach:c.row.mach;return Array.isArray(m)&&!timber(c)?m:null};
   const corbels=(box,x0,x1,y0,y1,z,m,cm,bay)=>{const [h,o]=m,d={wall:'dark',topMat:'dark'},[bw,be]=bay||[0,0];
@@ -204,15 +204,15 @@
   // from the rock, none on the elves' or the Horde's; no machicolations on theirs either, a gallery the great walls' alone; a
   // hillfort's bank, the elves' a hedge along its crest, not stakes; the elves' palisade of their silver wood, its points capped
   // in green copper, its log towers roofed in it)
-  const white={mat:'leagueStone',batter:[4,2]},pale={mat:'sylvanStone',crown:[3,6,5],thick:3,batter:null,mach:null},dark={crown:[11,4,5],batter:[8,3]},
-    stakes={mat:'stakes',top:'boards',crownMat:'log',crown:[3,6,0,2],para:4,thick:3,kerb:2,rail:[2,3,4],slit:0,bind:[.3,.72],batter:null,mach:null,gallery:null};
+  const white={mat:'leagueStone',batter:[4,2]},pale={mat:'sylvanStone',crown:[3,6,5],thick:3,batter:null},dark={crown:[11,4,5],batter:[8,3]},
+    stakes={mat:'stakes',top:'boards',crownMat:'log',crown:[3,6,0,2],para:4,thick:3,kerb:2,rail:[2,3,4],slit:0,bind:[.3,.72],batter:null,gallery:null};
   PX.registerDefenceStyle('vale',{});
   PX.registerDefenceStyle('league',{wall:{stone:white,great:white},tower:{square:{look:'roofed',roof:['pyramid',9,'leagueTeal']},great:{look:'roofed',roof:['pyramid',17,'leagueTeal']},
     gatetower:{look:'roofed',roof:['pyramid',11,'leagueTeal']},corner:{look:'roofed',up:4,roof:['pyramid',13,'leagueTeal']},mid:{look:'roofed',roof:['pyramid',6,'leagueTeal']}}});
   PX.registerDefenceStyle('karn',{wall:{stone:dark,great:dark},tower:{square:{look:'round'},great:{look:'round'},gatetower:{look:'round'},corner:{out:7,up:1},mid:{look:'round',out:3}}});
   PX.registerDefenceStyle('sylvan',{wall:{stone:pale,great:pale,bank:{crownMat:'leaf',crown:[9,5,0],para:3},palisade:{face:'elfstakes',crownMat:'verdigris'}},
     tower:{log:{roof:['pyramid',9,'verdigris']},hoard:{roof:['pyramid',11,'verdigris']},lookout:{roof:['pyramid',14,'verdigris']},square:{look:'spire',out:2,roof:['cone',15,'verdigris']},great:{look:'spire',out:5,up:12,roof:['cone',26,'verdigris'],lamp:'150,230,244'},
-    gatetower:{look:'spire',out:3,roof:['cone',19,'verdigris'],mach:null},corner:{look:'spire',out:4,up:4,roof:['cone',22,'verdigris']},mid:{look:'spire',out:1,up:-2,roof:['cone',11,'verdigris']}},
+    gatetower:{look:'spire',out:3,roof:['cone',19,'verdigris']},corner:{look:'spire',out:4,up:4,roof:['cone',22,'verdigris']},mid:{look:'spire',out:1,up:-2,roof:['cone',11,'verdigris']}},
     gate:{gatehouse:{mach:null},greatgate:{mach:null}}});
   PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',16]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',16]},
       gatetower:{look:'log',mat:'log',roof:['pyramid',18]},corner:{look:'legs',mat:'log',up:6,roof:['pyramid',14]},mid:{look:'log',mat:'log',roof:['pyramid',12]}},
