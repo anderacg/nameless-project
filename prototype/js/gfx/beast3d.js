@@ -69,8 +69,8 @@ class Beasts3D{
   ride(L,o,x,y,z,k,dir,clip,t,tip,high,ht,lean=0,cut=0,wash=0){
     const M=this.men,P=this.under(L,o,x,y,z,k,dir,clip,t,tip,cut,wash);if(!P||!M.put(L,o,P.x,P.y,P.z,k,dir,'ride',0,high,ht))return false;
     M.sits=M.store.body(L,o).stance.rig.hip.userData.y;M.lean(P.pitch*.7+lean);M.wade(cut?M.line(cut*k)-P.lift:-1e3);if(wash)M.wash(wash);
-    // (his shadow from the ground his mount stands on)
-    const a=M.data,j=M.j;a[j+19]=P.lift;for(let q=16;q<19;q++)a[j+q]=a[P.j+q];return true
+    // (his shadow from the ground his mount stands on; the round dark there is his mount's)
+    const a=M.data,j=M.j;a[j+19]=P.lift;a[j+21]=0;for(let q=16;q<19;q++)a[j+q]=a[P.j+q];return true
   }
   // (a rider's arms: his own clip, sitting where a man on foot would stand or walk)
   static arms(high){return high==='idle'||high==='walk'||high==='run'||high==='climb'||high==='down'?'seat':high}

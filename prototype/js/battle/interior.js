@@ -240,7 +240,7 @@ class InteriorSetup extends BattleSetup{
   *paint(){const e=G.enc,chest=this.style==='cave'&&!(e&&e.ref&&e.ref.within)||this.style==='hideout'||this.style==='den';this.painted=yield* new InteriorArt(this.lay,chest).paintSteps()}
   fogOn(){return true}
   muster(){super.muster();B.inside=this.style;B.interior=this.lay;B.dark=INTERIOR.dark;B.sightK=INTERIOR.sight;if(this.lay.fires)B.lights=this.lay.fires.map(f=>({x:f.x,y:f.y,r:this.lay.X.light}));
-    for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);// (no one rides inside)
+    Dismount.outside(B.units);// (no one rides inside)
     if(EXITS.on)B.exits=[this.mouth()];this.place();Interior.look()}
   // (the one way out: the mouth's open stretch of the west edge, however narrow (morale.js exitSpans leaves out one under EXITS.min:
   // a narrow mouth was no way out at all, and those withdrawing walked into the rock at their own row; the owner, 2026-12-04: "make

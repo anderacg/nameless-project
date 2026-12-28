@@ -190,6 +190,13 @@ function run(r){
    finally{B=B0;FLAGS3D.on=true}
    F.begin(0);const p0=n('bar|'+S.hang.w);F.stand({k:'banner',col:'#3466c0',dev:null},{hang:S.hang},S.h,1,2,3,1);F.end();r.ok(n('pole|'+S.h)===1&&n('bar|'+S.hang.w)===1,'stood: a pole, its crossbar and a hung cloth')}
 
+  // ---- people's shadows on Static: a man's own flag lies no long shadow, a planted one keeps its own (the owner, 2026-12-27)
+  {const was=prefGet('men3d'),b={k:'pennant',col:'#3466c0',dev:null},casts=()=>[...F.groups].filter(([,g])=>g.n>0).map(([k,g])=>[k.endsWith('|~'),g.mesh.castShadow]);
+   try{prefSet('men3d','static');F.begin(0);F.carry(b,BATTLE_BANNER,1,2,3,1,.7);F.hold(b,MARCH_BANNER,0,10,0,1,2,40);const worn=casts();F.begin(0);F.plant(b,BANNER,18,1,2,3,4,1);const set=casts();
+    prefSet('men3d','long');F.begin(0);F.carry(b,BATTLE_BANNER,1,2,3,1,.7);F.end();const long=casts();
+    r.ok(World3D.shadows()&&worn.length>2&&worn.every(q=>q[0]&&!q[1])&&set.length&&set.every(q=>!q[0]&&q[1])&&long.length&&long.every(q=>!q[0]&&q[1]),'people\'s shadows on Static: a carried flag lies no long shadow, a planted one does; on Long both do')}
+   finally{prefSet('men3d',was)}}
+
   // ---- no draw of Math.random (parts made already: Three.js names a new object by one)
   {const R0=Math.random,b={k:'banner',col:'#3466c0',dev:devs[1]},p={k:'pennant',col:'#3466c0',dev:null};let rolls=0;Math.random=()=>{rolls++;return R0()};
    try{F.begin(0);F.plant(b,BANNER,18,1,2,3,4,1);F.carry(b,BATTLE_BANNER,1,2,3,1,.7);F.carry(p,BATTLE_BANNER,1,2,3,1,.7);F.hold(p,MARCH_BANNER,0,10,0,1,2,40);F.end();gl.render(scene,cam)}finally{Math.random=R0}

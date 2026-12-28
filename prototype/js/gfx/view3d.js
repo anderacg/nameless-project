@@ -212,10 +212,11 @@ const WORLD3D={
   // below, up a wall it meets, and from a wall's top (a sentry's). Its side the pace's (men px), over what the view sees (fit: menBox) and pad px,
   // box of the view's long side at most;
   // on false, or the pace's last step: the flat ones laid at the foot, as before. A lamp's are still laid flat (castMat)
-  // men.foot0: the dark under your hero's own feet (hero3d.js), there whatever the light: with the sun at your back his shadow lies
-  // behind him, and in a wood, at dawn and at dusk he throws none (the owner, 2026-12-25: "Why player heroes still have no
-  // shadow?"). r: its reach along and across him, figure px, ride in the saddle; k the light left at its middle, clear at its rim;
-  // up px over the ground; high: gone by this many px off it
+  // men.round: the people's shadows set to Static (PREFS men3d; the owner, 2026-12-27: "Can we then have a quality settings for long
+  // shadow and a static one?"): no map of their own and none by a lamp, but a round dark under each, your hero's as everyone's
+  // (unit3d.js dark), the same whatever the light. man: its reach along and across him, figure px; beast: of a beast's own length and
+  // breadth; k the light left at its middle, clear at its rim, whole from full of the way in; up px over the ground; high: gone by
+  // this many px off it; sides: how round
   // men.deep: the share of the sky's light a man's shadow takes too ("Fix all still not right": on lit ground it was a quarter
   // darker and hard to see on grass; no small thing's shadow is as soft as a house's)
   // (the owner, 2026-12-16: "Shadow flickering when zoom out") a map's px are squares of the ground, east and south, whatever the
@@ -226,7 +227,7 @@ const WORLD3D={
   // move slack), square and laid where it falls, not a square 1.4 times the screen's long side about its middle (the owner,
   // 2026-12-20: "Shall we enhance and optimize them?": a sixth of the map's px fell on the screen, and a phone's 512 lost thin
   // shadows); kept while what the view sees stays in it, a step of grow larger at most. on false: as before
-  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},foot0:{r:[9,7.5],ride:[14,7],k:.12,up:.4,high:14}},fit:{on:true,lo:24,hi:64,pad:16}},
+  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},round:{man:[8,6.8],beast:[1,2.1],k:.4,full:.75,up:.4,high:14,sides:20}},fit:{on:true,lo:24,hi:64,pad:16}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -623,9 +624,9 @@ class View3D{
      its solid px alone. U is told the map and its matrix for what
      reads them (SHADE_GLSL menLit) and that it is on (castMat then lays only a lamp's). Laid on the ground as the sun's (groundMap).
      cam: the scene's camera (a card's side is its right). false: none (off, the pace's last step, a cave, nobody).
-     sheet.models: who stands as a model (hero3d.js, unit3d.js: Hero3D shade), drawn into the same map, as much less tall. They
+     sheet.models: who stands as a model (unit3d.js shade, your hero's among them), drawn into the same map, as much less tall. They
      follow whoever walks: the sun's own map is kept for a second and its px are a third of a man across) */
-  men(sheet,sun,o,Z,cam=this.cam,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,M=S.men.map,n=World3D.shadows()&&S.men.on&&M.on&&!sun.userData.off?World3D.pace.get('men'):0,c=sheet?.mesh?.visible?sheet.mesh:null,
+  men(sheet,sun,o,Z,cam=this.cam,vw=VW,vh=VH,U=this.veilU){const S=WORLD3D.shade,M=S.men.map,n=World3D.casts()&&M.on&&!sun.userData.off?World3D.pace.get('men'):0,c=sheet?.mesh?.visible?sheet.mesh:null,
       L=sheet?.models?sheet.models.filter(m=>m.stands()):[],flat=v=>{for(const m of L)m.flat(v||U.lampN.value>0)};
     if(!n||!o||!c&&!L.length){U.menOn.value=0;U.menMap.value=farTex();flat(true);return false}flat(false);
     const K=this.menK||(this.menK=View3D.menKit()),r=this.r,W=sun.userData.way||WORLD3D.light.way,l=Math.hypot(W[0],W[1],W[2]),zx=W[0]/l,zy=W[1]/l,zz=W[2]/l,hw=Math.hypot(zx,zz)||1,

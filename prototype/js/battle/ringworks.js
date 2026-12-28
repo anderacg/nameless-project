@@ -323,7 +323,7 @@ class RingWorks extends WallRules{
   octIn(u){const p=this.plan,os=p.octs||(p.octs=DefenceArt.octas(p));if(!os.length)return null;const [ox,oy]=p.px(0,0),w=this.a.world(u),x=(w.x-ox)*2,y=(w.y-oy)*2;return os.find(o=>DefenceArt.inOcta(o,x,y))||null}
   /* (B made: the works its, everyone on foot, the defenders at their posts till roused, the banner in the hall's court, the
      stormers' engines and mantlets out; your defence: your own men at their places beside the garrison, placeYours) */
-  muster(){B.works=this;B.holds=true;for(const u of B.units)if(isRider(u))Dismount.down(u,'none');else Dismount.hero(u);this.post();
+  muster(){B.works=this;B.holds=true;Dismount.outside(B.units);this.post();
     const f=this.a.openPoint(this.a.field({x:this.t.x,y:this.t.y+TILE}),this.T),n=this.nEngines;this.flag={x:f.x,y:f.y,court:SIEGE_FIGHT.flag.court,prog:0,taken:false};this.placeEngines();this.placeMantlets();
     if(this.atk){this.placeYours();return toast('The walls of '+this.t.name+': they come with ladders'+(this.ram?' and a ram':'')+(n?', '+(n>1?n+' trebuchets':'a trebuchet')+' behind them':'')+'. Your archers hold the wall-walk beside the garrison; keep them from the banner in the court.')}
     toast('The walls of '+this.t.name+': climb them by your ladders'+(this.ram?', or break a gate with the ram':'')+(n?'; your '+(n>1?n+' trebuchets':'trebuchet')+' batter the wall (click a stretch of it to aim them)':'')+'; their archers hold the wall-walk.')}

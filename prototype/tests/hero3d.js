@@ -52,7 +52,7 @@ window.RUN=()=>{
       const shield={...look,offShield:'iron',helm:'great'};
       show({},shield);const shieldAt=tip(model.rig.guard);
       show({block:1},shield);
-      r.ok(model.mesh!==m&&scene.children.length===2&&scene.children.includes(model.foot)&&tip(model.rig.guard).y>shieldAt.y,'replacing gear removes the old body and the shield lifts on guard');
+      r.ok(model.mesh!==m&&scene.children.length===1&&tip(model.rig.guard).y>shieldAt.y,'replacing gear removes the old body and the shield lifts on guard');
       for(const weapon of ['spear','bow','xbow','axe','hammer','staff',null]){
         show({draw:.8,attack:.2},{...look,weapon});
         r.ok(model.mesh.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)),'finite joints for '+(weapon||'bare hands'))
@@ -65,21 +65,24 @@ window.RUN=()=>{
       r.ok(ss.size===suits.length&&[...hs,...ss].every(k=>+k.split(':')[1]<6500),'leather, mail, scale, plate, a harness and a robe, each its own: '+ss.size);
       const shields=new Set(['wood','iron'].map(offShield=>made({offShield}))),arms=Object.keys(WPN).filter(k=>k!=='net'&&k!=='whip').concat('bow','longbow','xbow','staff','sling').map(weapon=>made({weapon}));
       r.ok(shields.size===2&&new Set(arms).size===arms.length,'a round shield and a heater; '+arms.length+' weapons, no two the same');
-      // his shadows: in the people's own map when it is drawn (a twin where he stands), flat only for the lamps; none with the setting off
-      // the dark under his feet, there whatever the light (the owner, 2026-12-25): on the ground, wider in the saddle, less as he
-      // leaps, none in water or with the setting off
-      {const F=WORLD3D.shade.men.foot0,at=(p,S=null)=>{model.begin();model.paceT=0;model.place(look,40,3,16,.5,0,{...idle,...p},false,S);const f=model.foot;return f.visible?[f.position.y,f.scale.x,f.scale.z]:null},a=at({}),j=at({air:F.high/2}),c=model.foot.geometry.attributes.color.array;
-       const s0=prefGet('shadows3d');let off;try{prefSet('shadows3d',false);off=at({})}finally{prefSet('shadows3d',s0)}
-       r.ok(a&&Math.abs(a[0]-3-F.up)<1e-6&&a[1]>F.r[0]*.3&&F.ride[0]>F.r[0]&&c[0]<.5&&c[3]===1&&j&&j[1]<a[1]&&Math.abs(j[0]-(3-F.high/2+F.up))<1e-6&&!at({air:F.high+1})&&!at({cut:4})&&!off,'the dark under his feet whatever the light: '+a[1].toFixed(1)+' by '+a[2].toFixed(1)+' px, clear at its rim; less as he leaps, none high up, in water or with the shadows off')}
-      show();const U0={menA:{value:0},tall:{value:.5},known:{value:null},knownR:{value:null}},twin=model.shade(U0,false),s0=model.sig;
-      r.ok(model.stands()&&twin.matrixWorld===model.mesh.matrixWorld&&twin.skeleton===model.mesh.skeleton&&twin.material.uniforms.tall===U0.tall,'his shadow is his own body in the people\'s map');
-      show();const same=model.sig===s0;show({phase:1,move:1});r.ok(same&&model.sig!==s0,'that map is drawn again only when he moves');
+      // his shadow is every soldier's (the owner, 2026-12-27: "Why player have different shadow?"): a figure of his look put among the
+      // men, as they are, seen by the shadows alone; in the soldier's stance nearest his own; none of it with the shadows off
+      {const AT=UNIT_AT,was=ctx,s0=prefGet('shadows3d'),m0=prefGet('men3d'),V={scene:new THREE.Scene(),cam:new THREE.OrthographicCamera(-40,40,48,0,-200,200),r:{capabilities:{vertexTextures:true}},cv:{height:960},rise:.8,flip:{value:1},veiled:m=>m},M=new Units3D(V,V.scene,null,()=>3,V.cam);
+       const soldier=lookOf('hum_foot',0,false,0),mine={...look,race:soldier.race},at=(p={},far=false)=>{const c=WORLD3D.units.cards;if(far)WORLD3D.units.cards=1e9;try{M.begin(1)}finally{WORLD3D.units.cards=c}if(!far)M.put(soldier,0,10,3,16,.5,0,'idle',0,'idle',0);const n=M.n;show(p,mine);M.end();return{n:M.n-n,j:M.j,a:M.data,on:M.round?.visible}};
+       try{ctx={__tape:{units:M}};prefSet('shadows3d',true);prefSet('men3d','long');
+        const a=at(),j=a.j,A=a.a;r.ok(a.n===1&&A[j]===40&&A[j+2]===16&&Math.abs(A[j+3]-.5*WORLD3D.hero)<1e-6&&A[j+12]===2&&A[j+13]===0&&A[j-AT.size+12]===1&&!model.cast&&!model.twin&&!a.on,'his shadow is one of the men\'s, where he stands and as big as he is, seen by the shadows alone');
+        prefSet('men3d','static');const b=at(),q=b.j-AT.size,B0=b.a;r.ok(b.n===1&&b.on&&B0[b.j+21]===B0[q+21]&&B0[b.j+22]===B0[q+22]&&B0[b.j+21]===WORLD3D.shade.men.round.man[0]&&World3D.rounds()&&!World3D.casts(),'People\'s shadows on Static: the same round under him as under a soldier ('+B0[b.j+21]+' by '+B0[b.j+22]+')');
+        const up=at({air:5}),far=at({},true);prefSet('men3d','long');const farL=at({},true);r.ok(up.a[up.j+19]===5&&far.n===0&&farL.n===1,'leaping, it stays on the ground under him; from as far off as men are pictures he keeps his long one, and has no round, as they have none');
+        prefSet('shadows3d',false);const off=at();r.ok(off.n===0&&!off.on&&!World3D.casts()&&!World3D.rounds(),'the shadows off: neither, whichever is chosen')
+       }finally{ctx=was;prefSet('shadows3d',s0);prefSet('men3d',m0)}
+       const C=(p,rides,e)=>Hero3D.stance({...idle,...p},rides,e).join(),has=c=>!!RIG_CLIPS[c.split(':')[0]];
+       r.ok(C({},false,1).startsWith('idle,')&&C({},false,0).startsWith('guard,')&&C({move:1,phase:Math.PI},false)==='walk,0.5,walk,0.5'&&C({move:1,run:1,phase:Math.PI},false)==='run,0.5,run,0.5'&&C({move:1,phase:0,block:1},false)==='walk,0,block:high,0'&&C({draw:.5},false,0)==='aim,0.5,aim,0.5'&&C({clip:'seat',t:.2},true)==='ride,0,seat,0.2'&&C({clip:'cliff',t:.25},false)==='cliff,0.25,cliff,0.25'&&['idle','guard','walk','run','block:high','aim','loose','ride','cliff'].every(has),'its stance is a soldier\'s, the nearest to his own: at ease, on guard, going, guarding, drawing, riding, climbing')}
       // in water, on a climb and knocked down he is the same body: the water's line up him, his stance, and back to himself after
       model.V.rise=.8;show();const dry=model.deep.value,knee=tip(R0().legs[0].foot),stood=model.mesh;show({cut:8});
       r.ok(dry<-1e5&&Math.abs(model.deep.value-(3+8*.5/.8))<1e-6&&model.mesh===stood&&model.mat.transparent,'in water he stays a model, the line as high up him as the water: '+model.deep.value);
-      show({clip:'cliff',t:.25});const reach=tip(R0().grip).y;show({clip:'fall:back',t:1});const lies=tip(R0().head).y,s1=model.sig;show();
+      show({clip:'cliff',t:.25});const reach=tip(R0().grip).y;show({clip:'fall:back',t:1});const lies=tip(R0().head).y;show();
       const again=tip(R0().legs[0].foot);
-      r.ok(reach>8&&lies<6&&Number.isFinite(s1)&&again.distanceTo(knee)<1e-6&&tip(R0().head).y>9,'he climbs with his hands over him ('+reach.toFixed(1)+'), lies when knocked down ('+lies.toFixed(1)+'), and stands as he did');
+      r.ok(reach>8&&lies<6&&again.distanceTo(knee)<1e-6&&tip(R0().head).y>9,'he climbs with his hands over him ('+reach.toFixed(1)+'), lies when knocked down ('+lies.toFixed(1)+'), and stands as he did');
       model.begin();
       r.ok(!model.mesh.visible&&!model.march({},{...look,mount:'none such'},{},0),'an absent hero, or one on a mount with no body, leaves no duplicate')
     }catch(e){r.exc(e)}

@@ -80,6 +80,8 @@ Status: built 2026-12-27 (`battle/highpost.js` `HighPost`, `Perch`; numbers `HIG
 
 **A climber** (`u.climb`): `go` (to the foot, as any march) → `up` → `top` (trading blows) → `down`. From `up` to `down` he is off the field's ground (`u.high`): no push, rock nor height of the field moves him (`HighPost.keep`, after `WorldBattleArea.clamp`), and no blade passes between him and the ground (`HighPost.far`, `Actor.wound`).
 
+**No horse goes up** (2026-12-27, the owner: "Make sure horse cannot access buildings or structure such as steep stair"): lords and companions as well as soldiers and your hero step down at the foot of any stair or ladder, and are on foot from the start in an assault on walls or a fight inside (`Dismount.off`, `outside`, `foot`; `tests/onfoot.js`).
+
 **The ground first.** `ArmyTactics.local`, the test every pick of a foe makes, refuses a foe up high to a blade on the ground (`HighPost.meets`). `HighPost.step` sends men up only once no foe is left standing on the ground, and only those told to attack or led by the AI; or at once those you set on him.
 
 **No fight without an end.** He never routs nor withdraws; he may yield (`yield`); out of everyone's reach he slips off (`idle`); and where nothing of yours could ever reach him, he can't be attacked (`GuardTalk.beyond`).
