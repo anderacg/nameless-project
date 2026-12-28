@@ -162,10 +162,8 @@ The walked town's layout reads the same pieces the map and the assault read.
 - In a moat the water's lap covers it (`MoatArt.laps`), so a moated wall shows only its top edge.
 - Rule: none. It is the outline the references have.
 
-**Machicolations.** The parapet stands out on corbels, with dark holes between them (`parts-wall.png`, 6).
-- Data: `mach:[high, out]` px. On the gatehouse (`gate.gatehouse` `[3,2]`, `gate.greatgate` `[4,2]`). **No tower has them since 2026-12-28** (the owner's marked picture of a gate's towers: "remove those weird platform around tower"): each tower goes straight up to its battlements. The recipe still draws them for a tower's row that asks (`engine/defmodels.js` `top`, `corbels`).
-- Drawn: under the parapet a row of corbels `high` px tall, 3 px wide, a 2 px dark gap between each two; the parapet and its merlons `out` px forward of the face.
-- Rule: it is where the pitch comes from. `SIEGE_FIGHT.pitch` gains `mach:{r:36,hurt:1.5}`: over a machicolated gate the pitch reaches 36 px (28 today) and hurts half again as much. A timber gate throws stones as today.
+**Machicolations: taken off** (built 2026-12-12; off the towers and then the gatehouses on 2026-12-28, the owner's marked picture of a gate: "remove those weird platform around tower"). Every tower and gatehouse goes straight up to its battlements; the 3D view keeps a course a px out under them, as every stone wall has. The recipe is gone with them (`engine/defmodels.js`).
+- Rule, kept: a stone gatehouse has pitch holes in the roof of its passage (`holes:true` on `gate.gatehouse` and `gate.greatgate`; not the elves' nor the Horde's; not drawn). At such a gate the pitch reaches 36 px (28 elsewhere) and hurts half again as much: `SIEGE_FIGHT.pitch.holes:{r:36,hurt:1.5}`. A timber gate throws stones as before.
 
 **Turrets.** Four small turrets on the corners of the great tower's top tier, standing clear above its parapet (`parts-wall.png`, 13).
 - Data: `tower.great.turrets:[n, r, up]`, `[4,3,6]`: four, 3 px in radius, 6 px over the parapet.
@@ -177,13 +175,13 @@ The walked town's layout reads the same pieces the map and the assault read.
 - Rule: none new. The inner ward is already the garrison's second line (`FORTIFICATIONS_DESIGN.md` §11).
 
 **Built** (P2, 2026-12-12):
-- Data: `batter`, `mach` and `gallery` on `DEFENCES.wall` rows (stone `batter:[5,2]`; great `[7,3]`, `mach:[4,2]`, `gallery:[12,2]`); `mach` on the gatehouse `[3,2]` and the great gate `[4,2]` (the gate tower's `[3,2]`, the great wall's `[4,2]` and the corner and great towers' `mach:'wall'` were taken off on 2026-12-28, above); `turrets:[4,3,6]` on the great tower; `CASTLE_PLANS.inner.rise` 4. The cultures' styles (`engine/defmodels.js`): the League's batter `[4,2]`, Karn's `[8,3]`, none on the elves' or the Horde's, nor machicolations.
+- Data: `batter` and `gallery` on `DEFENCES.wall` rows (stone `batter:[5,2]`; great `[7,3]`, `gallery:[12,2]`); `holes` on the gatehouse and the great gate; `turrets:[4,3,6]` on the great tower; `CASTLE_PLANS.inner.rise` 4. The cultures' styles (`engine/defmodels.js`): the League's batter `[4,2]`, Karn's `[8,3]`, none on the elves' or the Horde's, nor machicolations.
 - The rise: `world/defences.js` `Defences` takes a ward's `rise` (`new Defences(lay, wall, cul, rise)`, from `WardWall` and `WardLayout`); its wall rows come back that much higher (`Defences#up`), so every reader (the pictures, the watch, the stairs, the fight) has it with no change of its own.
 - Drawn: a wall tile (`gfx/scenedraw.js` `DefenceArt`) is its full tile up to the batter's height, its face over it set back by `out` on its country sides, its parapet and crest with it; the gallery's loops lit in its face between the slits. A tower's foot (`engine/defmodels.js` `batter`) a box or a drum `out` wider; its parapet on corbels with a dark band behind them (`top`, `corbels`); the great tower's turrets on its top tier's corners (`turrets`); a gatehouse's front and back out on corbels.
 - Doors first: a tower with a door on the ground has no battered foot (it would stand before the sill), and no corbel hangs over a landing's bay, cut up through the tower over a walk door (`tests/townwalls.js` D9 holds).
-- Not drawn yet: machicolations on round drums and roofed towers (Karn's drums, the League's towers), and turrets in the other cultures' looks (spires, horn posts): their recipes have no top to stand them on.
+- Not drawn yet: turrets in the other cultures' looks (spires, horn posts): their recipes have no top to stand them on.
 - **Taller, with shaped faces** (2026-12-26, the owner: "current castle looks so flat"; `BUILDINGS_DESIGN.md` §2.13): the walks went from 13, 16, 22 and 26 px to 20, 26, 36 and 44 (palisade, outer, stone, great); the batters to `[8,2]` and `[10,3]`, the great wall's gallery to `[20,2]`. The numbers above are those of 2026-12-12; `data/defences.js` has today's.
-- The pitch rule: `battle/ringworks.js` marks a gate with machicolations (`g.mach`), `battle/siegeworks.js` `pitchStep` uses `SIEGE_FIGHT.pitch.mach` over it.
+- The pitch rule: `battle/ringworks.js` marks a gate with pitch holes (`g.holes`), `battle/siegeworks.js` `pitchStep` uses `SIEGE_FIGHT.pitch.holes` at it.
 - The gallery (`CASTLE_LINES_LEVELS_DESIGN.md` §4): `RingWorks#galleries` (loops along the curtain's stretches, rooms behind them like a tower's slit's), `WallGarrison#place` puts a third of the shooters there on your side (`WALL_GARRISON.gallery` 1.5), unseen; they fall back with their stretch.
 - Tests: `tests/castleparts.js` (the rise, the rows by culture, the recipes' boxes), `tests/ringfight.js` (the pitch's reach, the gallery manned).
 
@@ -282,7 +280,7 @@ The view looks north, so a flight can only be seen in some places. Each kind fit
 | Part | Rule | Number |
 |---|---|---|
 | Batter, turrets, the higher inner wall, the motte, the court's buildings | None: a look | |
-| Machicolations | Pitch over a machicolated gate reaches farther and hurts more | `SIEGE_FIGHT.pitch.mach:{r:36,hurt:1.5}` |
+| Pitch holes (machicolations until 2026-12-28) | Pitch at a gate with them reaches farther and hurts more | `SIEGE_FIGHT.pitch.holes:{r:36,hurt:1.5}` |
 | Drawbridge | Raised while besieged; the ram takes a day more | `TOWN_WALL.moat.draw.fill` 1 |
 | Barbican | Two gates to break; the neck is shot from three pieces | outer gate `SIEGE_WALL.hp` × .6 |
 | Watergate | A besieged holding on open water still makes half its yield, and its stores last twice as long | `SIEGE_SHUT.water` .5 |

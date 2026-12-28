@@ -108,7 +108,8 @@ The owner: "recheck all the roads and path in towns, holdings ... make it connec
 - **Standing:** a holding rich (prosperity 70 or over, until under 62) is a grade up; poor (under 30, until over 38) a grade down. Its ground is painted again the day its grade changes.
 - **A way to every door:** from the door to the road, the square or a lane already laid, 22 tiles at most; a street's or a square's kept ground is free to it.
 - **Paving by people:** Vale grey setts, League pale limestone, Karn dark granite slabs, Sylvan mossy flags, Horde red sandstone. **By land:** sandier in the desert, frosted in the snow, boards across a way over a marsh. A stone road near a holding takes that holding's look.
-- **Not done:** walkers do not follow the lanes (they walk as before); a lane has no speed of its own.
+- **Townspeople keep to them** (2026-12-28; `world/townfolk.js` `TownWalk` `follow`, `toll`; `TOWNFOLK.cost` `off`, `slack`): a tile a street, a lane or the square runs through costs as a road, any other 2.5 times its ground; they walk on the line drawn, and cut a corner only where that is no dearer than the way round. Of their ways from home to work at 49 holdings 14% is off the ways (27% before), 7% longer in all; what is left is the last steps to a door and yards no lane runs between. The town watch's rounds are as before.
+- **Not done:** bands on the map do not seek the lanes; a lane has no speed of its own.
 - **Speed is untouched:** the band a road's speed is read from (`ROAD_BAND`) stays as it is, so travel times and the parties' ways do not move.
 
 ### R3. What stands by a road

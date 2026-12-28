@@ -37,6 +37,18 @@ Kit.suite(({ok,info})=>{
   const there=wk.filter(p=>p.mode==='work'&&!p.pend&&inJob(p,p)&&p.wp.every(q=>inJob(p,q)));
   ok(wk.length&&moving>0&&there.length>=wk.length*.8&&there.some(p=>Math.hypot(p.x-from.get(p).x,p.y-from.get(p).y)>TILE),
    'in the morning they walk to work: '+there.length+' of '+wk.length+' at it by '+t.Clock.frac.toFixed(2)+' of the day ('+moving+' walking at once)')}
+ // ---- by the streets and lanes as drawn (2026-12-28: they cut across yards past the lanes laid to their doors): of their ways to
+ // work, the share off a street, a lane or the square, against the same ways with no lanes known; never far round for it
+ {const Pn=t.WorldArt.ensure(),LN=t.townLanes(Pn),H=t.TOWNS.filter(h=>h.lots&&!h.gone),bad=[];let L0=0,L1=0,o0=0,o1=0,worst=1,ms=0,n=0,lost=0;
+  for(const h of H){const C=near(h,.25);if(!C)continue;const t0=performance.now(),W1=new t.TownWalk(h,true);ms=Math.max(ms,performance.now()-t0);const W0=new t.TownWalk(h),hb=t.heartBox(h),pts=LN[t.TOWNS.indexOf(h)].flatMap(p=>p.slice(1).flatMap((q,i)=>{const [a,b]=p[i],k=Math.max(1,Math.ceil(Math.hypot(q[0]-a,q[1]-b)/4));return Array.from({length:k+1},(_,s)=>[a+(q[0]-a)*s/k,b+(q[1]-b)*s/k])}));
+   const on=(x,y)=>t.artRoadNear(Pn,x,y)[2]<=8||!!hb&&x>=hb.x*TILE&&x<(hb.x+hb.w)*TILE&&y>=hb.y*TILE&&y<(hb.y+hb.h)*TILE||pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<=6);
+   const walk=(w,a)=>{let l=0,off=0,x=a.x,y=a.y;for(const q of w){const d=Math.hypot(q.x-x,q.y-y),k=Math.max(1,Math.ceil(d/4));for(let s=0;s<k;s++)if(!on(x+(q.x-x)*(s+.5)/k,y+(q.y-y)*(s+.5)/k))off+=d/k;l+=d;x=q.x;y=q.y}return[l,off]};
+   let a0=0,a1=0,b0=0,b1=0;
+   for(const p of C.ppl){const s=p.job||C.square,a=W1.mid(p.home.area[0]),b=W1.mid(s.area[0]),w0=W0.way(a.x,a.y,b),w1=W1.way(a.x,a.y,b);if(!w0||!w1){if(w0)lost++;continue}const [l0,f0]=walk(w0,a),[l1,f1]=walk(w1,a);if(l0<2*TILE)continue;n++;a0+=l0;b0+=f0;a1+=l1;b1+=f1;worst=Math.max(worst,l1/l0)}
+   L0+=a0;o0+=b0;L1+=a1;o1+=b1;if(a1&&b1/a1>.5)bad.push(h.name+' '+Math.round(b1/a1*100)+'% (was '+Math.round(b0/a0*100)+')')}
+  info('off their ways over half the way still: '+(bad.join(', ')||'none')+'; the ground made in '+ms.toFixed(0)+' ms at most; the longest '+worst.toFixed(2)+' times the way without');
+  ok(n>60&&!lost&&o1/L1<o0/L0*.6,n+' ways from home to work at '+H.length+' holdings: '+Math.round(o1/L1*100)+'% off a street, a lane or the square (with no lanes known '+Math.round(o0/L0*100)+'%)');
+  ok(L1<L0*1.25,'and '+Math.round((L1/L0-1)*100)+'% longer in all')}
  // ---- midday: some at the square before the centre, the market or the well
  {const C=near(city,.25),noon=C.ppl.filter(p=>p.mode==='noon'),at=noon.filter(p=>C.noon.some(s=>s.area.includes(C.walk.at(Math.floor(p.x/TILE),Math.floor(p.y/TILE)))));
   ok(noon.length>=2&&at.length===noon.length&&noon.some(p=>p.spot===C.square),'at midday some are at the square, the market or the well ('+at.length+' of '+C.ppl.length+', '+noon.filter(p=>p.spot===C.square).length+' at the square)');
