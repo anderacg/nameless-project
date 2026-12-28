@@ -167,7 +167,8 @@ class Outpost extends Site{
       this.broken=false;this.fix=0;this.need=null;worldEmit('outpost:mended',{outpost:this,by:'you'});done(this.us('mend')+' the tower of the '+this.name+'.');return true}
     return false}
   // its guards beaten (engage.js ON_WIN.outpost): your banner goes up while you stay by it
-  beaten(){const b=this.band;this.guards=0;this.taking={h:0};if(b){this.owner=null;this.ld=null;worldEmit('site:cleared',{site:this})}
+  // (those of its realm's who live run for its nearest holding: world/guardrun.js)
+  beaten(){const b=this.band;if(!b)GuardRun.outpost(this);this.guards=0;this.taking={h:0};if(b){this.owner=null;this.ld=null;worldEmit('site:cleared',{site:this})}
     return (b?' The '+LAIR_SAY[b].toLowerCase()+' are driven out of it.':' Its garrison is beaten.')+' Stay by the '+this.name+' '+OUTPOST.hold+' hours to raise your banner.'}
   // an hour by it: your banner goes up; gone well off, it is broken off
   hour(){const t=this.taking;if(!t)return;const d=Math.hypot(P.x-this.x,P.y-this.y);

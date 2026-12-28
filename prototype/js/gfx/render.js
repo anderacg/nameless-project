@@ -490,6 +490,7 @@ class WorldFrame{
     GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)
     if(MapCam.shows('folk')){drawFolk(ents,cam,V);drawTownFolk(ents,cam,V);GiverFigure.draw(ents,cam,V)}Hunters.drawAll(ents,cam,V);drawCaravans(ents,cam,V);drawShips(ents,cam,V,harbor);drawRefugees(ents,cam,V);drawRoad(ents,cam,V);drawFights(ents,cam,V);
     if(MapCam.shows('life'))ambientWorld(ents,cam,V);// (the birds, critters and butterflies on the ground, with everyone; the rest stepped: ambient.js)
+    if(MapCam.shows('watch'))GuardRun.ents(ents,cam);// (guards who got away: world/guardrun.js)
     PetFlock.world(ents,cam);// (your pets come down round you: gfx/pets.js)
   }
   /* standing. The frame's queues begun (TXTQ labels, LIGHTQ lights, BANNERQ tags, PLAQUEQ bars, WDEPTH.pics: filled by entries as they

@@ -21,8 +21,8 @@ const NONE_TAKEN=' With none of your army left standing, no prisoners are taken.
 function ownFallen(b,e){const r=b.sides?.byOwner.get(armySource(e?.ref)),own=r?u=>r.groups.includes(u.grp):u=>String(u.grp||'').startsWith('e0_');
   return b.units.filter(u=>u.team!==0&&u.hp<=0&&!u.left&&!u.leader&&own(u)).map(u=>u.type)}
 // (the men of posts of their own who fought in b (world/worldbattle.js place: a holding's guards), how each fared: his post's key, slain
-// or not, and where he is; null: none had one)
-function postFates(b){const L=b.units.filter(u=>u.post);return L.length?L.map(u=>({key:u.post.key,slain:u.hp<=0&&!u.left,...b.world.world(u)})):null}
+// or not, whether he yielded (highpost.js), and where he is; null: none had one)
+function postFates(b){const L=b.units.filter(u=>u.post);return L.length?L.map(u=>({key:u.post.key,slain:u.hp<=0&&!u.left,yields:!!u.yields,...b.world.world(u)})):null}
 // (won: what it brought and cost, told in the log and the chronicle (the owner, 2026-12-24: "The guard or garrison consequences is not
 // recorded after battle"): a fight on the map closes with no window, worldcombat.js WorldCombat.complete)
 function tellWon(b,O,say){const s=O.tell&&b&&WorldCombat.live(b)?String(say||'').replace(/<[^>]+>/g,'').trim():'';if(s)log(s,undefined,'war');return say||''}
