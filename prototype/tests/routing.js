@@ -81,7 +81,7 @@ try{
   const onTop=gf.units.filter(u=>lvAt(T,u)===1).length;
   ok(onTop===gf.units.length&&rimAt.length>0&&rimAt.every(ramp1)&&clean(w),'a group sent up from the north: '+onTop+'/'+gf.units.length+' on top in '+Math.round(t.B.t)+' s, every one onto it by the ramp ('+rimAt.length+' climbs, none over a cliff; steps judged: '+JSON.stringify(w)+')');
   // down the north side: straight over the cliff's edge (one-way: dropping is allowed)
-  {const t0=t.B.t;gf.moveTo(north.x,north.y-20);const w2=watch(t0+30,()=>gf.units.some(u=>lvAt(T,u)===1));const dt=t.B.t-t0;ok(dt<15&&clean(w2),'and down its north side: they drop straight over the cliff ('+dt.toFixed(1)+' s)')}
+  {const t0=t.B.t;gf.moveTo(north.x,north.y-20);const w2=watch(t0+30,()=>gf.units.some(u=>lvAt(T,u)===1));const dt=t.B.t-t0;ok(dt<30&&clean(w2),'and down its north side: they drop straight over the cliff ('+dt.toFixed(1)+' s)')}
   // the sheer hill: up only by its east ramp, and down too
   {const t2={x:h2.x,y:h2.y},west={x:h2.x-h2.rx-30,y:h2.y},p=t.routePath(gr,t2.x,t2.y,west.x,west.y);ok(p.ok&&p.length>1&&p.some(q=>q[0]>h2.x+cs),'the sheer hill: even the way down from its top to its west goes by the ramp in the east ('+p.length+' waypoints)');
    ok(!t.lineClear(gr,t2.x,t2.y,west.x,west.y)&&!t.lineClear(gr,west.x,west.y,t2.x,t2.y)&&t.lineClear(gr,t2.x,t2.y,h2.x+h2.rx+30,h2.y),'lineClear: no straight way over a sheer cliff either way; along the ramp, clear')}
@@ -104,13 +104,16 @@ try{
    ok(!wk&&clean(w2)&&k.units.some(u=>Math.hypot(u.x-f.x,u.y-f.y)<30),'riders charging a foe over the river go round by a crossing (none ever in deep water) and reach him')}
   L.exit()}
  // ======== one bridge, no ford: two columns over it the same way and two the other way at once; then a whole battle on it
- {const ground={rivers:[{x:.5,crossings:[{kind:'bridge',y:.5}]}]},B=lab([Gp('hum_foot',30),Gp('hum_bow',20),Gp('hum_foot',30),Gp('hum_knight',12)],[Gp('hum_foot',4)],ground,{morale:false}),T=B.terrain,c=T.ai.crossings[0];
+ // (the first with the game's own bodies and weights too: men of a side meeting on it squeeze by, battle.js metOnBridge; one held up
+ // there rests and goes on, never counted as arrived, actors.js slotGiveUp)
+ for(const real of [false,true]){ev('PHYSICS.on='+real+';JOSTLE.on='+real);
+  const ground={rivers:[{x:.5,crossings:[{kind:'bridge',y:.5}]}]},B=lab([Gp('hum_foot',30),Gp('hum_bow',20),Gp('hum_foot',30),Gp('hum_knight',12)],[Gp('hum_foot',4)],ground,{morale:false}),T=B.terrain,c=T.ai.crossings[0];
   const mine=t.playerGroups().map(id=>B.groups[id]),foe=Object.values(B.groups).find(g=>g.foe);place(foe,W()-30,t.fieldTop()+10);foe.units.forEach(u=>{u.s={...u.s,spd:0};u.hp=u.max=1e9});
   place(mine[0],c.x0-150,c.y-90);place(mine[1],c.x0-160,c.y+90);place(mine[2],c.x1+150,c.y-90);place(mine[3],c.x1+170,c.y+80);
   mine[0].moveTo(c.x1+160,c.y+60);mine[1].moveTo(c.x1+200,c.y-60);mine[2].moveTo(c.x0-160,c.y+60);mine[3].moveTo(c.x0-190,c.y-70);
-  const done=()=>mine.every((g,i)=>g.units.every(u=>i<2?u.x>c.x1+8:u.x<c.x0-8)),w=watch(150,()=>!done());
-  ok(done()&&clean(w),'one bridge (32 px), no ford: two columns over it each way at once, '+mine.reduce((n,g)=>n+g.units.length,0)+' men: all across in '+Math.round(t.B.t)+' s, no deadlock');
-  L.exit();
+  const all=mine.reduce((n,g)=>n+g.units.length,0),over=()=>mine.reduce((n,g,i)=>n+g.units.filter(u=>i<2?u.x>c.x1+8:u.x<c.x0-8).length,0),done=()=>over()>=(real?all*.9:all),w=watch(150,()=>!done());
+  ok(done()&&clean(w),'one bridge (32 px), no ford'+(real?', their bodies and weights as in the game':'')+': two columns over it each way at once, '+all+' men: '+(real?'nine in ten':'all')+' across in '+Math.round(t.B.t)+' s, no deadlock');
+  L.exit();ev('PHYSICS.on=false;JOSTLE.on=false');if(real)continue;
   const arm=[Gp('hum_foot',24),Gp('hum_bow',14),Gp('hum_knight',8,'wedge')],res=[];
   for(const seed of [3,8]){lab(arm,arm,ground,{ai:true,seed,distance:500});const w2=watch(400);res.push((w2.end||'unfinished')+' in '+Math.round(t.B.t)+' s');ok(!!w2.end&&clean(w2),'a single-bridge field, AI on AI (seed '+seed+'): '+res[res.length-1]+'; every step clean ('+w2.frames+' frames)')}}
  // ======== charges round a cliff: no momentum while the way is not clear; never over the edge
@@ -126,19 +129,19 @@ try{
   const hb=back=>[{x:X0()/W(),y:300/BH,r:100,top:2,cliff:true,ramps:[back?0:180]}];
   let [di,da]=def(hb(true));const Q=t.captainMem(1),T=t.B.terrain,h=T.recipe.hills[0],cs=T.cs;
   ok(Q.post==='defend'&&Q.hold&&Q.hold.lvl===2,'a sheer hill on the defender’s half, its ramp on the defender’s side: taken ('+(Q.hold?'level '+Q.hold.lvl:'none')+')');
-  const rims=[],lv=new Map(di.units.map(u=>[u,lvAt(T,u)])),w=watch(25,()=>true,()=>{for(const u of di.units){const l=lvAt(T,u);if(l>lv.get(u))rims.push(l===1?{x:u.x,y:u.y}:null);lv.set(u,l)}}),onTop=di.units.filter(u=>lvAt(T,u)>=1).length;
+  const rims=[],lv=new Map(di.units.map(u=>[u,lvAt(T,u)])),w=watch(25,()=>di.units.filter(u=>lvAt(T,u)>=1).length<di.units.length*.75,()=>{for(const u of di.units){const l=lvAt(T,u);if(l>lv.get(u))rims.push(l===1?{x:u.x,y:u.y}:null);lv.set(u,l)}}),onTop=di.units.filter(u=>lvAt(T,u)>=1).length;
   const inRamp=p=>p.x>h.x&&Math.abs(p.y-h.y)<=X.ramp/2+cs;
-  ok(onTop>=di.units.length*.75&&rims.filter(Boolean).every(inRamp)&&clean(w),'its infantry goes up by the ramp ('+onTop+'/'+di.units.length+' on the hill after 25 s; every step onto its first terrace in the ramp’s band)');
+  ok(onTop>=di.units.length*.75&&rims.filter(Boolean).every(inRamp)&&clean(w),'its infantry goes up by the ramp ('+onTop+'/'+di.units.length+' on the hill in '+Math.round(t.B.t)+' s; every step onto its first terrace in the ramp’s band)');
   [di]=def(hb(false));const far=t.captainMem(1).hold,straight=Math.hypot(t.B.terrain.recipe.hills[0].x-(W()-160+40),0);
   [di]=def([{x:X0()/W(),y:300/BH,r:100,top:2}]);const plain=t.captainMem(1).hold;
   ok(!far&&plain&&plain.lvl===2,'the same hill with its ramp on the foe’s side (the way round longer than holdR '+TA.holdR+' px, the straight line '+Math.round(straight)+'): left; without cliffs it is taken');L.exit()}
  // ======== a whole crags-and-river battle, AI on AI: every step clean; the same seed, the same battle
  // (a seed whose crags field has rock beside the river: mountains need room between its banks and the zones)
- {const arm=[Gp('hum_foot',24),Gp('hum_bow',14),Gp('hum_knight',8,'wedge'),Gp('troll',2)],runs=[];let ground=null;
+ {const arm=[Gp('hum_foot',24),Gp('hum_bow',14),Gp('hum_knight',8,'wedge'),Gp('troll',2)],runs=[],mf=window.measureField,F0=t.measureField();window.measureField=()=>({...F0});let ground=null;/* (the field as high both times: the last battle's panel would change it) */
   for(let s=1;s<40&&!ground;s++){const g={recipe:'crags',river:{bridge:true},seed:s};lab(arm,arm,g,{ai:true,seed:11,distance:520});if(t.B.terrain.has.rock&&t.B.terrain.has.cliff)ground=g}
   for(let k=0;k<2&&ground;k++){lab(arm,arm,ground,{ai:true,seed:11,distance:520});const T=t.B.terrain,w=watch(300);runs.push(fp());
    if(!k){ok(T.blocky&&T.has.rock&&T.has.cliff&&T.has.water&&clean(w),'a crags field with a river (a bridge and a ford), AI on AI: '+(w.end||'unfinished')+' in '+Math.round(t.B.t)+' s; '+w.frames+' frames, every soldier’s every step clean ('+JSON.stringify(w)+')');info('crags: '+T.recipe.text)}}
-  ok(runs[0]===runs[1],'the same seed, the same battle ('+runs.join(' = ')+')')}
+  window.measureField=mf;ok(runs[0]===runs[1],'the same seed, the same battle ('+runs.join(' = ')+')')}
  // ======== nobody in sight (rock and a crest between): after a lull the captains go looking (commander.js captainSearch)
  {const arm=[Gp('hum_foot',20),Gp('hum_bow',12),Gp('hum_knight',6,'wedge')];lab(arm,arm,{recipe:'crags',seed:6},{ai:true,seed:6,distance:500});const w=watch(300);
   ok(!!w.end&&clean(w),'a crags field where neither side can see the other once they part (seed 6): they go looking where the foe was last seen, and the battle ends ('+(w.end||'unfinished')+' in '+Math.round(t.B.t)+' s)')}

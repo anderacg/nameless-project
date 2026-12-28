@@ -1,6 +1,6 @@
 'use strict';
 Kit.suite(({ok,info})=>{const t=T,P=t.P,W=t.W;window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.clear();Kit.world();
- const home=Kit.goHome('Ashford');Kit.goTo(home.x+360,home.y+320);t.MARCH_ARMIES.delete(P);const V=120,S=t.yourSight(V),TILE=t.TILE,changed=new Map();
+ const home=Kit.goHome('Ashford');Kit.goTo(home.x+360,home.y+320);t.MARCH_ARMIES.delete(P);const V=120,S=t.yourSight(V),TILE=t.TILE,changed=new Map(),blend=t.SLOPE.blend;t.SLOPE.blend=false;/* (each animal's own tile alone: eased from tile to tile, a one-tile wood hides less) */
  const cover=(x,y,kind)=>{const j=Math.floor(y/TILE)*t.MW+Math.floor(x/TILE);if(!changed.has(j))changed.set(j,t.tiles[j]);t.tiles[j]=kind};
  const c=t.asHerd({crit:true,id:'deer',n:3,x:P.x+85,y:P.y,hx:P.x+85,hy:P.y,dir:1,t:5,a:0,cool:0,idle:true,st:'bed',coat:2});W.critters=[c];
  const F=t.herdFlock(c,t.critterArt(c.id,0,c.coat),t.Time.ms());/* (on the map's own clock, as the game draws it: core/time.js) */Object.assign(F.m[0],{x:c.x,y:c.y});Object.assign(F.m[1],{x:P.x+85,y:P.y+32});Object.assign(F.m[2],{x:P.x+85,y:P.y-32});
@@ -26,5 +26,5 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,W=t.W;window.requestAnimationFrame=()=>0
   ok(Math.abs(F.t-at)<1e-6&&F.px===c.x,'nearby herd movement advances even when the centre is not visible');
   info('Mixed forest cover, individual drawing/picking/targeting, complete member counts and hidden-centre movement checked.');
   ok(!ERR.length,'individual wildlife visibility produces no runtime errors');
- }finally{for(const [j,k]of changed)t.tiles[j]=k}
+ }finally{t.SLOPE.blend=blend;for(const [j,k]of changed)t.tiles[j]=k}
 });

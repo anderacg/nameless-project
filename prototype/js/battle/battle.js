@@ -60,11 +60,16 @@ function obstaclePush(u,o,w){
    (inside every reach), settled in passes a frame. On the world map (B.world) each is drawn WORLD_BATTLE.sprite times as big, so
    his room is that much more (as the formations' slots are), but foes no further apart than reach of the shorter of their reaches
    (they must still strike each other). Off, 8 and one pass, as before (tests/harness.js: the older suites' fingerprints) */
-const JOSTLE={pad:4,on:true,foot:11,mount:16,foe:.8,reach:.85,passes:2};
+const JOSTLE={pad:4,on:true,foot:11,mount:16,foe:.8,reach:.85,passes:2,meet:{near:48,turn:-.3,room:.35}};
 const bodyOf=u=>u.s.mounted?JOSTLE.mount:JOSTLE.foot;
 // (how far apart two stand)
 const roomOf=(a,b)=>{const big=a.s.big||b.s.big;if(!JOSTLE.on)return big?18:8;const k=B.world?WORLD_BATTLE.sprite:1,foe=battleEnemy(a,b);
   if(big)return foe?18:18*k;const R=(bodyOf(a)+bodyOf(b))/2*k;return foe?Math.min(R*JOSTLE.foe,Math.max(8,Math.min(a.s.reach||11,b.s.reach||11)*JOSTLE.reach)):R};
+/* (two of a side meeting head on at a bridge (2026-12-28: two columns sent over one narrow bridge, one each way, stood locked for
+   good): they squeeze by each other, room of theirs apart. near: px round its deck, its mouths too; turn: the cosine their ways
+   lie under) */
+const metOnBridge=(a,b)=>{const C=B.terrain&&B.terrain.ai&&B.terrain.ai.crossings,M=JOSTLE.meet;if(!C||!C.length||!battleFriend(a,b)||Math.cos((a.hd??a.dir??0)-(b.hd??b.dir??0))>M.turn)return false;
+  for(const c of C)if(c.kind==='bridge'&&a.x>c.x0-M.near&&a.x<c.x1+M.near&&a.y>c.y0-M.near&&a.y<c.y1+M.near)return true;return false};
 // (the farthest two may stand apart and still be pushed: big ones always gathered)
 const roomMax=a=>(a.s.big?18:JOSTLE.on?(bodyOf(a)+JOSTLE.mount)/2:8)*(JOSTLE.on&&B.world?WORLD_BATTLE.sprite:1);
 function jostle(dt){const S=B.sides,own=!!S&&!S.memo;if(own)S.memo=new Map();try{for(let p=0;p<(JOSTLE.on?JOSTLE.passes:1);p++)jostlePass(p?0:dt)}finally{if(own)S.memo=null}}
@@ -74,7 +79,7 @@ function jostlePass(dt){
   try{for(let i=0;i<U.length;i++){a=U[i];if(a.hp<=0||a.aloft||a.high)continue;let last=i;gather();// (one on the wing jostles no one: world/flight.js)
     for(let k=0;k<list.length;k++){const j=list[k];if(j<=last)continue;
       if(Math.abs(a.x-x0)>JOSTLE.pad||Math.abs(a.y-y0)>JOSTLE.pad){gather();k=-1;continue}
-      last=j;const b=U[j];if(b.hp<=0||b.aloft||b.high||battleFriend(a,b)&&(a.rout||b.rout||withdrawing(a)||withdrawing(b)))continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const R=roomOf(a,b);if(d<R&&d>.01){if(PHYSICS.on){const q=(R-d)/d,f=physShare(a,b,dt,dx,dy);if(!a.hero){a.x-=dx*q*f;a.y-=dy*q*f;S.refile(i)}if(!b.hero){b.x+=dx*q*(1-f);b.y+=dy*q*(1-f);S.refile(j)}}else{const p=(R-d)*.5/d;if(!a.hero){a.x-=dx*p;a.y-=dy*p;S.refile(i)}if(!b.hero){b.x+=dx*p;b.y+=dy*p;S.refile(j)}}}}}}
+      last=j;const b=U[j];if(b.hp<=0||b.aloft||b.high||battleFriend(a,b)&&(a.rout||b.rout||withdrawing(a)||withdrawing(b)))continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);let R=roomOf(a,b);if(d<R&&d>.01&&metOnBridge(a,b))R*=JOSTLE.meet.room;if(d<R&&d>.01){if(PHYSICS.on){const q=(R-d)/d,f=physShare(a,b,dt,dx,dy);if(!a.hero){a.x-=dx*q*f;a.y-=dy*q*f;S.refile(i)}if(!b.hero){b.x+=dx*q*(1-f);b.y+=dy*q*(1-f);S.refile(j)}}else{const p=(R-d)*.5/d;if(!a.hero){a.x-=dx*p;a.y-=dy*p;S.refile(i)}if(!b.hero){b.x+=dx*p;b.y+=dy*p;S.refile(j)}}}}}}
   finally{spatialClose()}
 }
 // off the rocks and trees (obstaclePush; the big ones shoulder through), inside the field, and no step into rock or impassable
