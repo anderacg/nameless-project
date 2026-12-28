@@ -11,19 +11,21 @@ function cullBy(I){if(typeof I.computeBoundingSphere==='function'){I.computeBoun
 const STEP_TEXELS=1500;
 function facesMesh(...a){return PX.runSteps(facesMeshSteps(...a))}
 function* facesMeshSteps(faces,col,at,dress){const T=THREE;
-  const rects=faces.map(f=>{const loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[dt(f.eu)*f.su+(f.uo||0),dt(f.ev)]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
+  const rects=faces.map(f=>{const n=f.den||1,loc=f.P.map(P=>{const d=P.map((v,i)=>v-f.O[i]),dt=a=>a[0]*d[0]+a[1]*d[1]+a[2]*d[2];return[(dt(f.eu)*f.su+(f.uo||0))*n,dt(f.ev)*n]}),us=loc.map(t=>t[0]),vs=loc.map(t=>t[1]),
     u0=Math.floor(Math.min(...us)),v0=Math.floor(Math.min(...vs));return{f,loc,u0,v0,w:Math.max(1,Math.ceil(Math.max(...us))-u0),h:Math.max(1,Math.ceil(Math.max(...vs))-v0)}});
   const S=Math.min(2048,Math.max(64,1<<Math.ceil(Math.log2(Math.sqrt(rects.reduce((s,r)=>s+(r.w+2)*(r.h+2),0))*1.25+8))));let ax=1,ay=1,row=0;
   for(const r of rects){if(ax+r.w+2>S){ax=1;ay+=row+2;row=0}row=Math.max(row,r.h);r.ax=ax;r.ay=ay;ax+=r.w+2}
   const H=Math.min(4096,1<<Math.ceil(Math.log2(ay+row+2))),img=new ImageData(S,H),win=new ImageData(S,H),D=img.data,Wd=win.data;let lit=false,work=0;const due=r=>(work+=r.w*r.h)>STEP_TEXELS&&!(work=0);
-  for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const c=col(r.f,r.u0+.5+Math.max(0,Math.min(i,r.w-1)),r.v0+.5+Math.max(0,Math.min(j,r.h-1))),o=((r.ay+j)*S+r.ax+i)*4;
+  for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const n=r.f.den||1,c=col(r.f,(r.u0+.5+Math.max(0,Math.min(i,r.w-1)))/n,(r.v0+.5+Math.max(0,Math.min(j,r.h-1)))/n),o=((r.ay+j)*S+r.ax+i)*4;
     D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}if(due(r))yield}
   if(dress)for(const r of rects){dress([r],D,S,H);if(due(r))yield}// (a building's relief and shade: gfx/build3d.js)
-  const pos=[],uv=[],idx=[],lee=[];
+  const pos=[],uv=[],lee=[],laid=[];
   for(const r of rects){const f=r.f,first=pos.length/3;if(f.lee)lee.push([first,f.P.length,f.lee]);
-    f.P.forEach((P,i)=>{pos.push(...at(P,f));uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H);if(i>=2)idx.push(first,first+i-1,first+i)})}
+    const Q=f.P.map(P=>at(P,f));laid.push({P:Q,first});
+    f.P.forEach((P,i)=>{pos.push(...Q[i]);uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H)})}
+  const lod=Detail3D.order(laid),idx=lod.idx;lod.idx=null;// (its small parts last: gfx/detail3d.js)
   const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();geo.userData.lod=lod;geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   // (a floor under cover (f.lee: the way out of it on the plan, gfx/flaps3d.js): lit from its way out, not from the sky, so no snow lies on it)
   const N=geo.attributes.normal.array;for(const [a,n,[x,y]] of lee){const s=N[a*3+1]<0?-1:1;for(let i=a;i<a+n;i++){N[i*3]=s*x;N[i*3+1]=0;N[i*3+2]=s*y}}
   return{geo,sheet,wm,wins:lit?windowsOf(rects,at,pos):[]}}
@@ -217,7 +219,7 @@ class Walls3D{
   }
   batch(list){
     const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)return null;
-    const g=stopsLight(new THREE.InstancedMesh(M.geo,M.mat,list.length));
+    const g=Detail3D.keep(stopsLight(new THREE.InstancedMesh(M.geo,M.mat,list.length)));
     g.castShadow=g.receiveShadow=true;g.count=0;
     this.V.scene.add(g);return g
   }
@@ -494,7 +496,7 @@ function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.p
 function buildingMesh(...a){return PX.runSteps(buildingMeshSteps(...a))}
 function* buildingMeshSteps(V,faces,paint,at,U,snow=0){
   const T=THREE,{geo,sheet,wm,wins}=yield* facesMeshSteps(faces,paint,at,Build3D.relief);
-  const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=new T.Mesh(geo,mat);
+  const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=Detail3D.keep(new T.Mesh(geo,mat));
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){for(const o of mesh.userData.rotors||[]){Rotor3D.live.delete(o);dropMesh(o)}const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
@@ -536,7 +538,7 @@ class Stood3D{
   // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
   //  cleared site's half): true once it stands, its picture not to be drawn then)
   put(cv,x,y,k,up,a=1,rise=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
-    if(!o){const mesh=stopsLight(new THREE.Mesh(p.geo,p.mat));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);if(p.crown)mesh.add(Crowns3D.copy(p.crown));this.V.scene.add(mesh);p.n++;mesh.position.set(x+p.ox*k,up,y+p.oz*k);footDown(mesh,up,k);o={cv,x,y,k,mesh,p};this.list.push(o)}
+    if(!o){const mesh=Detail3D.keep(stopsLight(new THREE.Mesh(p.geo,p.mat)));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);if(p.crown)mesh.add(Crowns3D.copy(p.crown));this.V.scene.add(mesh);p.n++;mesh.position.set(x+p.ox*k,up,y+p.oz*k);footDown(mesh,up,k);o={cv,x,y,k,mesh,p};this.list.push(o)}
     o.t=this.tick;o.mesh.visible=true;o.mesh.scale.y=k*rise;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
     o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null

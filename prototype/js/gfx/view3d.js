@@ -227,7 +227,7 @@ const WORLD3D={
   // move slack), square and laid where it falls, not a square 1.4 times the screen's long side about its middle (the owner,
   // 2026-12-20: "Shall we enhance and optimize them?": a sixth of the map's px fell on the screen, and a phone's 512 lost thin
   // shadows); kept while what the view sees stays in it, a step of grow larger at most. on false: as before
-  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},round:{man:[8,6.8],beast:[1,2.1],k:.4,full:.75,up:.4,high:14,sides:20}},fit:{on:true,lo:24,hi:64,pad:16}},
+  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,soft:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},round:{man:[8,6.8],beast:[1,2.1],k:.4,full:.75,up:.4,high:14,sides:20}},fit:{on:true,lo:24,hi:64,pad:16}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -333,17 +333,20 @@ const [LAMP_GLSL,LAMP_BOTH_GLSL]=(()=>{const L=WORLD3D.light.lamps,C=WORLD3D.lig
    where it stands); 1 in the sun, 0 in shadow (its depth farther than the map's there, as three packs it); shade: the hour's
    light on level ground out of the sun). menLit: the same of the people's own map (menMap: View3D men), read by the land, the
    flat sheet and the models: c, menM times the point) */
+// (a shadow's edge between those four px: a soft one, a px of the map wide (the owner, 2026-12-28: "soft edge shadow"), no read more; soft
+//  false: cut at the half)
+const SOFT_EDGE=WORLD3D.shade.soft?'smoothstep(0.,1.,':'step(.5,';
 const SHADE_GLSL='uniform sampler2D sunMap,menMap;uniform vec3 shade;uniform float sunN;float tapLit(sampler2D m,vec2 u,float z){return step(z-'+WORLD3D.shade.bias.toFixed(5)+',dot(texture2D(m,u),vec4(255./256./(256.*256.*256.),255./256./(256.*256.),255./256./256.,255./256.)));}'+
   'float mapLit(sampler2D m,vec3 c){if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;return tapLit(m,c.xy,c.z);}'+
   // (sunSmooth: the sun's between its map's four px about the point, cut at the half: WORLD3D.shade.smooth; sunN: its map's side,
   //  0 the one read)
   'float sunLit(vec3 c){return mapLit(sunMap,c);}float sunSmooth(vec3 c){'+(WORLD3D.shade.smooth?'if(sunN<1.)return mapLit(sunMap,c);if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;vec2 t=c.xy*sunN-.5,b=floor(t),f=t-b;b=(b+.5)/sunN;float o=1./sunN;'+
-    'return step(.5,mix(mix(tapLit(sunMap,b,c.z),tapLit(sunMap,b+vec2(o,0.),c.z),f.x),mix(tapLit(sunMap,b+vec2(0.,o),c.z),tapLit(sunMap,b+vec2(o,o),c.z),f.x),f.y));}':'return mapLit(sunMap,c);}')+
+    'return '+SOFT_EDGE+'mix(mix(tapLit(sunMap,b,c.z),tapLit(sunMap,b+vec2(o,0.),c.z),f.x),mix(tapLit(sunMap,b+vec2(0.,o),c.z),tapLit(sunMap,b+vec2(o,o),c.z),f.x),f.y));}':'return mapLit(sunMap,c);}')+
   'float menLit(vec3 c){return mapLit(menMap,c);}\n';
 // (three's own read of the sun's map, for what its lights light (the land, the models), the same way: its one px's read made the
 //  four about the point, cut at the half; three's own where it has no such chunk)
 const SUN_TAP='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
-  SUN_TAPS='if(sunN<1.)'+SUN_TAP+'else{vec2 st_=shadowCoord.xy*shadowMapSize-.5,sb_=floor(st_),sf_=st_-sb_,so_=1./shadowMapSize;sb_=(sb_+.5)*so_;shadow=step(.5,mix(mix(texture2DCompare(shadowMap,sb_,shadowCoord.z),texture2DCompare(shadowMap,sb_+vec2(so_.x,0.),shadowCoord.z),sf_.x),mix(texture2DCompare(shadowMap,sb_+vec2(0.,so_.y),shadowCoord.z),texture2DCompare(shadowMap,sb_+so_,shadowCoord.z),sf_.x),sf_.y));}',
+  SUN_TAPS='if(sunN<1.)'+SUN_TAP+'else{vec2 st_=shadowCoord.xy*shadowMapSize-.5,sb_=floor(st_),sf_=st_-sb_,so_=1./shadowMapSize;sb_=(sb_+.5)*so_;shadow='+SOFT_EDGE+'mix(mix(texture2DCompare(shadowMap,sb_,shadowCoord.z),texture2DCompare(shadowMap,sb_+vec2(so_.x,0.),shadowCoord.z),sf_.x),mix(texture2DCompare(shadowMap,sb_+vec2(0.,so_.y),shadowCoord.z),texture2DCompare(shadowMap,sb_+so_,shadowCoord.z),sf_.x),sf_.y));}',
   SEEN_TEST='if ( frustumTest ) {',SEEN_SUN='shadow=mix(1.,shadow,see_);',
   sunPars=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_pars_fragment;return C&&C.includes(SUN_TAP)&&C.includes(SEEN_TEST)?C.replace(SUN_TAP,(WORLD3D.shade.smooth?SUN_TAPS:SUN_TAP)+SEEN_SUN).replace(SEEN_TEST,'if ( frustumTest && see_>0. ) {'):'#include <shadowmap_pars_fragment>'};
 // (where a point is looked up in the sun's map: set off its face towards the sun whichever way the face was laid; three's own sets

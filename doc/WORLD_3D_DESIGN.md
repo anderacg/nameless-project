@@ -109,6 +109,15 @@ The owner: "Fix all of them, also can you actually fix blacksmith forge or fire 
   - Before, the painted fire stood before the wall as a flat card.
 - **Not changed:** the 2D view, the painted models, footings and fingerprints.
 
+#### Built doors, grain and detail by the zoom (2026-12-28)
+
+The owner: "Can you make the door frame more realistic? Currently it's only black border. Also avoid using one-colored things like this. Recheck models and textures"; "Like only show full detail when zoomed, otherwise use less color or polygons for non focused area". Status: built; checks in `tests/build3d.js`, `tests/rounds3d.js`.
+
+- **Doors** (`BUILD3D.door`, `Build3D#door`). The painted frame is cut out of the wall with its leaf and built: in stone a surround of long and short blocks under a shallow arch with a keystone (the dwarves: one great lintel, its runes gilded); in timber two posts under a beam. The leaf is separate boards, each its own tone, a pair in a wide door, with iron straps and a ring; a painted leaf's little window stays, lit at night. Elf, hide and leaf doors stay as painted (`plain`).
+- **Grain** (`BUILD3D.grain`, `Build3D.grain`). A small part (`Round3D.FINE`, `Build3D.fine`) has two texels where it had one, and wood's streaks or stone's specks in them, a lighter upper and a darker lower edge.
+- **Detail** (`DETAIL3D`, `Detail3D`). A model's faces lie in its index the largest first. As it is drawn, three's draw range ends at the size that is `px` px of the picture at this zoom, `out` times as large out of your sight. Measured at Brookmarch, Pixel art resolution: 111,000 triangles before, 86,000 after, the picture the same.
+- **Not done:** the art style itself (painted textures, muted colours, denser small houses) is as it was.
+
 #### Buildings: real parts, textures and light (2026-12-23)
 
 The owner: "Can you redesign the 3d building to have a proper structures and portions. As well as textures and shaders?". Status: built; checks in `tests/build3d.js`.
@@ -520,6 +529,7 @@ The owner: "Now can you implement shadow with optimizations?" Before, the sun's 
 - **A cave's fire shows** (`light.cave` 0.6, was 0.8; `light.fire` 1.8, new). A cave's even light is lower and its fires are `fire` as strong as a lamp at night. Seen at a real lair fought inside (four fires): each fire's glow and the men's shadows round it are clear, and the far side can still be read.
 - **A field fight by night** (`light.night.field` 0.2, was 0.62; `gfx/render.js` `fieldNight`, `NIGHT_SKY.field` 0.8). The 3D field's night is shallower, and the 2D view now lays the night's tint over a fight on a field of its own (it had none), so the two agree. Measured on the same field at 0.9 of the day, a patch of grass: 3D [48,71,29], 2D [40,64,43] (by day [78,105,43]). The 2D view's is bluer.
 - **A hill's shadow has a straight edge** (`sunSmooth` in `SHADE_GLSL`, `sunPars`, the `sunN` uniform; `shade.smooth`, `pace.base.smooth`). The sun's map is read between its four px and cut at the half, by the flat sheet and by three's own read on the land (its one tap changed). The saw teeth of about 1 px down a hill's cast shadow are gone, and tree shadows' edges are smoother. It costs a sixth to a third more of a frame in software (583/417 ms against 500/367), so it is the first thing the pace drops when frames run over their budget (`steps[0].smooth` false: the one read, as before).
+- **A shadow's edge is soft** (2026-12-28, `shade.soft`, `SOFT_EDGE`; the owner: "soft edge shadow"). The same four reads are kept as they are mixed, not cut at the half, so an edge fades over one px of the sun's map. No read more. False: cut as before. A slow phone's one read stays hard.
 - **Tests:** `tests/world3d.js`, 281 checks; `tests/wallwatch.js`, 26 (1 new). `tests/weather.js` has one check that fails with or without this round ("the weather is drawn under the fog of war": it reads `drawWorld`'s text, which is now `WorldFrame`'s).
 - **Not done or not checked:**
   - A bush stops no lamp's light.

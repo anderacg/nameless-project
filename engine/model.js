@@ -98,6 +98,7 @@
     canvasR:['#ec8e72','#c4523e','#8e3634','#5a2630'],canvasB:['#92b4dc','#5a7cb0','#3e5682','#283656'],awningB:['#92c4ee','#4a86c8','#345e98','#243e66'],
     awningG:['#acd68a','#62a056','#3e7442','#284c34'],ice:['#ffffff','#d8ecfa','#a8c8e8','#7898c0'],darkrock:['#9c9c86','#76765e','#58584a','#3a3a32'],glow:['#f0feff','#9ae6f4','#4aaccc','#2a6a8a'],net:['#d2c6a6','#a0947a','#706656','#4a4236'],
     // (W4: a rope's light fibre, and the dark of a cave's mouth)
+    burlap:['#dcc08c','#bc9c68','#927446','#5e482c'],// (a sack's coarse cloth, 3D: gfx/yard3d.js sackOf)
     rope:['#f4e4b4','#dcc488','#b09660','#76623e'],dark:['#3a3430','#2a2624','#1e1c1c','#141416'],
     // (W5: the elves' moon lavender, their pale living wood and its bark)
     moon:['#f0e6ff','#c6aaf2','#9070d0','#5c4498'],elfwood:['#f6f1e2','#ddd5be','#b3ab96','#7f7c74'],bark:['#a48e70','#7c6852','#5a4a3c','#3a3029'],
@@ -645,7 +646,7 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     FINE.set(kind,out);return out}
 
   /* props: small things in a yard or at a wall, each a few parts round its foot (at), turned by face (0-3) */
-  const PROP={barrel:[{k:'tower',round:true,r:1.3,z:[0,3],wall:'plank',roof:{form:'lid',mat:'plank'},sm:'barrel'}],sacks:[{k:'tower',round:true,r:1.2,z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}},{k:'tower',round:true,r:1.1,c:[2,0],z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'}}],
+  const PROP={barrel:[{k:'tower',round:true,r:1.3,z:[0,3],wall:'plank',roof:{form:'lid',mat:'plank'},sm:'barrel'}],sacks:[{k:'tower',round:true,r:1.2,z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'},sm:'sack'},{k:'tower',round:true,r:1.1,c:[2,0],z:[0,2],wall:'linen',roof:{form:'lid',mat:'linen'},sm:'sack'}],
     crate:[{k:'box',w:2,d:2,z:[0,2],wall:'plank',top:true}],woodpile:[{k:'box',w:5,d:2,z:[0,2],wall:'log',top:true,topMat:'logend',sm:'logs'}],bench:[{k:'box',w:4,d:1,z:[0,2],wall:'plank',top:true}],
     trough:[{k:'box',w:4,d:2,z:[0,2],wall:'plank',top:true,topMat:'water'}],anvil:[{k:'tower',round:true,r:1.1,z:[0,1.5],wall:'log',roof:{form:'lid',mat:'logend'}},{k:'box',w:.9,d:.6,z:[1.5,2.3],wall:'iron',top:true,sm:'anvil'},{k:'box',w:2.6,d:1,z:[2.3,3.1],wall:'iron',top:true,topMat:'steel',sm:'anvil'},{k:'box',w:1.3,d:.5,c:[1.95,0],z:[2.5,3],wall:'iron',top:true,topMat:'steel',sm:'anvil'}],headstone:[{k:'box',w:2,d:1,z:[0,3],wall:'stone',top:true}],
     coal:[{k:'box',w:4,d:3,z:[0,1],wall:'plank',top:true,topMat:'iron',sm:'coal'}],hay:[{k:'tower',round:true,r:2.5,z:[0,2],wall:'thatch',roof:{form:'cone',rise:3,mat:'thatch',o:0}}],
