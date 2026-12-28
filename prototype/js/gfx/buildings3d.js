@@ -105,6 +105,7 @@ class Fort3D{
   static faces(m,faces){
     const castle=m.type==='keep'||m.type==='citadel';
     if(!castle&&m.type!=='tower'&&m.type!=='gatehouse'&&!faces.some(f=>f.rf?.merlons))return faces;
+    if(castle&&!m.yaw)faces=Site3D.crags(m,faces);
     const parts=new Map(),K=WORLD3D.fort;
     for(const f of faces){
       if(!parts.has(f.part))parts.set(f.part,[]);

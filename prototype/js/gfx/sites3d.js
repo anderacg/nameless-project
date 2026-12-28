@@ -59,6 +59,37 @@ class Site3D extends Portal3D{
       this.face([cap[i],cap[j],[x+lean*w,y,z+h]],w>9&&hs(i,4,key)<.56?cover:mat)
     }
   }
+  // The rock a dwarf citadel is built against (the owner, 2026-12-28: "Go" to the flaws left): the model has a rough
+  // round tower there, a blunt pillar in the round.
+  static crags(m,faces){
+    const rocks=new Set(faces.filter(f=>f.round&&f.cls==='wall'&&Site3D.stone.has(f.mat)).map(f=>f.part));
+    if(!rocks.size)return faces;
+    const site=new Site3D(m,faces);
+    for(const name of rocks)site.crag(site.bounds(name,true),site.bounds(name).h);
+    return faces.filter(f=>!rocks.has(f.part)).concat(site.out)
+  }
+  static stone=new Set(['rock','sandrock','darkrock']);
+  // [height, reach] of each edge up its side: steep steps with a ledge over each, broken towards one side
+  static strata=[[0,1],[.27,.93],[.31,.79],[.56,.71],[.6,.55],[.84,.43],[.95,.22]];
+  crag({x,y,w,d,mat},h){
+    const n=13,key=this.seed+Math.round(17*x+31*y),lean=(hs(1,3,key)-.5)*.3;
+    const cover=this.snow?'snow':mat==='rock'?'moss':mat;
+    const edge=Array.from({length:n},(_,i)=>({a:(i+.6*hs(i,1,key))*2*Math.PI/n,r:.76+.24*hs(i,2,key),up:.78+.34*hs(i,3,key)}));
+    const rings=Site3D.strata.map(([t,s],k)=>edge.map(({a,r,up},i)=>{
+      const q=s*(k?r*(.93+.14*hs(i,k+4,key)):r);
+      return [x+w/2*(Math.cos(a)*q+lean*t),y+d/2*Math.sin(a)*q,h*t*(k?up:1)]
+    }));
+    const top=[x+w/2*lean,y,h];
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      for(let k=1;k<rings.length;k++){
+        const a=rings[k-1],b=rings[k],on=k%2===0&&hs(i,k,key+7)<.6?cover:mat;
+        this.face([a[i],a[j],b[i]],on);
+        this.face([a[j],b[j],b[i]],on)
+      }
+      this.face([rings.at(-1)[i],rings.at(-1)[j],top],mat)
+    }
+  }
   // The roof breaks towards one shoulder. The passage narrows and turns behind it.
   cave({x,w,h,front:y,mat}){
     const rand=i=>hs(this.seed,i,379),side=rand(0)<.5?-1:1;
