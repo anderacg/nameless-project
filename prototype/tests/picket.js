@@ -44,11 +44,11 @@ Kit.suite(({ok,info})=>{
   {const ham=t.TOWNS.find(h=>h.kind==='hamlet'&&!t.foeAt(h)),l=W.lords.find(q=>!q.dead),keep={...l},g=t.gateGoal(ham);if(P.camp){P.camp=null;C.strike('you')}P.troops={hum_levy:6};P.gear.mount='';
    try{Object.assign(l,{x:g.x,y:g.y,inside:null,fight:null,state:'rest',tgt:ham.name,troops:[...Array(ham.T.quarter+2).fill('hum_spear'),...Array(8).fill('hum_knight')]});Kit.goTo(g.x+20,g.y+20);t.MARCH_ARMIES.delete(l);
     const A=t.MarchArmy.of(l);for(let i=0;i<30;i++)A.step(1/30);const key='l:'+l.id,n=A.units.filter(u=>!u.dead).length;
-    let ents=[];GF.camps(ents,{x:0,y:0},t.vis());C.t0.set(key,-99);ents=[];GF.camps(ents,{x:0,y:0},t.vis());
+    let ents=[];t.StaySplit.parties();GF.camps(ents,{x:0,y:0},t.vis());C.t0.set(key,-99);ents=[];GF.camps(ents,{x:0,y:0},t.vis());
     const men=GF.campMen(l),lines=K.lay.get(key)?.lines||[],E=[];t.marchDraw(E,l,{x:0,y:0});const lead=A.units.find(u=>u.row==='leader');
     ok(men&&men.size>0&&men.size<n&&lines.some(q=>q.mounts.length>0)&&A.units.every(u=>u.afoot)&&lead&&!men.has(lead.id),'a lord camped by '+ham.name+'\'s gate: '+men.size+' of his '+n+' about the fire, the rest on foot in their ranks, he among them, '+lines.reduce((a,q)=>a+q.mounts.length,0)+' mounts on his line');
-    l.state='travel';GF.camps([],{x:0,y:0},t.vis());const E2=[];t.marchDraw(E2,l,{x:0,y:0});
-    ok(!GF.campMen(l)&&A.units.every(u=>!u.afoot)&&E2.length>E.length,'on the road again they are in the saddle, every man in his rank ('+E.length+' → '+E2.length+' drawn)')}
+    l.state='travel';t.StaySplit.parties();GF.camps([],{x:0,y:0},t.vis());const E2=[],A2=t.MarchArmy.of(l);t.marchDraw(E2,l,{x:0,y:0});
+    ok(!GF.campMen(l)&&A2.units.every(u=>!u.afoot)&&E2.length>E.length,'on the road again they are in the saddle, every man in his rank ('+E.length+' → '+E2.length+' drawn)')}
    finally{for(const k of Object.keys(l))if(!(k in keep))delete l[k];Object.assign(l,keep);t.MARCH_ARMIES.delete(l);C.strike('l:'+l.id)}}
  }finally{window.darkness=k0;if(P.camp){if(P.camp.pack)t.cancelCampPack();P.camp=null;C.strike('you')}P.gear.mount=m0;P.troops=tr0;P.level=lv0}
 });

@@ -429,6 +429,7 @@ Every `every` s the garrison looks.
 | `gap` | .6 | Of the reserve, sent to hold a way in made |
 | `every` | .4 s | Between its looks (refill, fall back, ladders, aim) |
 | `ladder` | 3 | Reserve men sent to a ladder's head |
+| `guard`, `alarm` | 4, 5 | Men sent to a shut gate with nobody behind it, once yours are within so many tiles of it: from the reserve, or half the line of a gate nobody threatens (2026-12-28) |
 | `taken` | 16 | Px of the map round a squad its walk is reckoned in |
 | `over` | 2 | So many of yours to one of its there take it |
 | `gateBreak` | .5 | A gate's line falls back under this share of its men |

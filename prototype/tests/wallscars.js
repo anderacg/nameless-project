@@ -38,7 +38,7 @@ Kit.suite(({ok,info})=>{
    go(60,1);const s=z.scar;ok(G.capture===z&&s&&s.gate&&s.holes===1,z.name+' stormed by the dice: '+SC.line(z));G.capture=null;P.siege=null;
    go(1,60);const b=z.scar;ok(G.capture!==z&&b&&!b.gate&&!b.holes&&b.hurt.length>0,'beaten back with a trebuchet: '+SC.line(z));
    // ---- a last wall lost leaves nothing to mend; an open village no mark
-   z.wall=1;SC.storm(z,z,0,true);const had=!!z.scar;t.breach(z);ok(had&&!z.scar&&t.wallOf(z)===0,'its last wall lost: nothing left to mend');
+   z.wall=1;SC.storm(z,z,0,true);const had=!!z.scar;t.breach(z);ok(had&&!!z.scar&&t.wallOf(z)===1,'a palisade stormed still stands, broken where it was, till it is mended');
    const v=t.TOWNS.find(o=>!o.walled());SC.storm(v,P,3,true);ok(!v.scar,v.name+', no walls: no mark')}
   h.gar=g0;
  }finally{set(keep);t.B=null}

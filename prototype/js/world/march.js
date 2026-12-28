@@ -1853,8 +1853,8 @@ class MarchArmy{
     const q=L?this.middleOf('leader',L):{x:live.reduce((n,u)=>n+u.x,0)/live.length,y:live.reduce((n,u)=>n+u.y,0)/live.length};o.x=this.x=q.x;o.y=this.y=q.y;
   }
   // Hit-test the individual figures before falling back to the formation outline.
-  hit(x,y,tol=0){const o=this.owner,b=this.box(),M=MARCH_PICK,R=this.hr||(this.hr={kind:'',d:0});let f=Infinity;
-    if(x>=b[0]-M.side-tol&&x<=b[2]+M.side+tol&&y>=b[1]-M.up-tol&&y<=b[3]+tol)for(const u of this.units){if(u.dead)continue;const F=this.figure(u),fl=Math.cos(u.dir??this.face)<0,
+  hit(x,y,tol=0){const o=this.owner,bed=GateFile.bedded(o),b=this.box(),M=MARCH_PICK,R=this.hr||(this.hr={kind:'',d:0});let f=Infinity;
+    if(x>=b[0]-M.side-tol&&x<=b[2]+M.side+tol&&y>=b[1]-M.up-tol&&y<=b[3]+tol)for(const u of this.units){if(u.dead||bed?.has(u.id))continue;const F=this.figure(u),fl=Math.cos(u.dir??this.face)<0,
       x0=u.x+(fl?-F[2]:F[0])-tol,x1=u.x+(fl?-F[0]:F[2])+tol,y0=u.y+F[1]-tol,y1=u.y+F[3]+tol;
       if(x>=x0&&x<x1&&y>=y0&&y<y1){const v=Math.max(Math.abs(2*x-x0-x1)/(x1-x0),Math.abs(2*y-y0-y1)/(y1-y0));if(v<f){f=v;R.unit=u}}}
     if(f<Infinity){R.kind='figure';R.d=f;return R}

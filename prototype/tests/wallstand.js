@@ -28,7 +28,7 @@ Kit.suite(({ok,info})=>{
   if(v){const s=P.stay;P.stay={town:v.name};ok(!t.WallStand.yours(L,v),'not at a holding with no ring on the map ('+v.name+')');P.stay=s}
   {X.on=false;ok(!t.WallStand.yours(L,h)&&!t.WallStand.call(L,h),'WALL_STAND.on false: the dice');X.on=true}
   {L.sd=1;const a=t.WallStand.arms(L);L.sd=t.RAM_DAYS;const c=t.WallStand.arms(L);L.sd=5;
-   ok(!a.ram&&c.ram&&a.engines===t.enginesBy(1)&&c.engines===t.enginesBy(t.RAM_DAYS),'he brings what his siege’s days built, as you by your camp’s: no ram before day '+t.RAM_DAYS)}
+   ok(!a.ram&&c.ram&&a.engines===0&&c.engines===1&&t.enginesBy(5)===0&&t.enginesBy(6)===1,'he brings what his siege’s days built: no ram before day '+t.RAM_DAYS+', his first trebuchet on day '+t.SIEGE_ENGINE.lord.days+' (yours on day '+t.SIEGE_ENGINE.days+')')}
   // ---- the window, and leaving it to the garrison
   {const g0=h.gar;h.gar=40;besiege(L,host(2,0));
    ok(t.WallStand.call(L,h)&&G.wallStand&&G.wallStand.l===L&&G.wallStand.t===h&&L.state==='siege','the day of his assault: held for you, no dice thrown');

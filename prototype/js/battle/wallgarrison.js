@@ -23,7 +23,7 @@
    away: of all its shooters at most (a side its shooters leave bare: one of its foot); front: a side is yours whose way out is
    this near the way to you (a cosine); line: of its foot, in the gates' passages; shut:
    of its foot, behind each other gate of the curtain, the second of them out of the line while it keeps least at each gate you
-   storm; gap: of its reserve sent to hold a breach;
+   storm; guard: men sent to a shut gate with none behind it once yours come within alarm tiles of its face; gap: of its reserve sent to hold a breach;
    every: s between its looks; ladder: men sent to a ladder's head; taken: px of the map round a squad its walk is reckoned in;
    over: so many of yours to one of its there take it; gateBreak: a line falls back under this share of its men; stones: the
    men over a gate drop one every so many s (the first after first s) while your men are at it or the ram works it, each of
@@ -36,7 +36,7 @@
    strength) at the start; each line held in turn, outermost first, its gate shut once the line before it is broken, held
    open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
    line's gate, in the lists (battle/ringworks.js RingWorks#ramMul) */
-const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,shut:2,least:4,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
+const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,shut:2,least:4,guard:4,alarm:5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
   stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5,
   lines:{share:[.35,.65],wait:20,near:5,deep:3,ram:.5}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
@@ -131,7 +131,7 @@ class WallGarrison{
   // (a tower top's shooters face the ladder nearest it, else you)
   aimOf(T){const w=this.w,l=w.lad.reduce((a,l)=>!a||Math.hypot(l.x-T.x,l.y-T.y)<Math.hypot(a.x-T.x,a.y-T.y)?l:a,null),to=l||w.you;return Math.atan2(to.y-T.y,to.x-T.x)}
   /* ---- each frame: the stones, an inner ward's gate shutting; every WALL_GARRISON.every s, its look */
-  step(dt){this.stones(dt);this.wardStep(dt);if((this.t-=dt)>0)return;this.t=WALL_GARRISON.every;this.fallen();this.refill();this.ladders();this.aim();this.rooms()}
+  step(dt){this.stones(dt);this.wardStep(dt);if((this.t-=dt)>0)return;this.t=WALL_GARRISON.every;this.fallen();this.guard();this.refill();this.ladders();this.aim();this.rooms()}
   /* (the gatehouse (§11.4): a gate shut, your men at it or the ram at work, one of the garrison over it (on the walk or a tower's
      top beside it): a stone dropped every so many s, each of yours at its face hurt, the ram's shed struck) */
   stones(dt){const D=WALL_GARRISON.stones,w=this.w,k=w.k,h=w.unit;
@@ -202,6 +202,14 @@ class WallGarrison{
       const p=q.pts[0];let b=0;free.forEach((u,j)=>{if(Math.hypot(u.x-p.x,u.y-p.y)<Math.hypot(free[b].x-p.x,free[b].y-p.y))b=j});this.join(q,[free.splice(b,1)[0]])}}
   // (men m into squad q, each to his place there, going at once (a move of his own: actors.js relocating))
   join(q,m){for(const u of m){u.grp=q.g.id;u.mvId=0;u.tgt=null;if(q.slit)u.slit=q.slit}layForm(q.g.id)}
+  /* (a gate of the curtain still shut, yours at its face (X.alarm tiles out) and no foot of its own behind it: X.guard of the reserve
+     to its passage, nearest it first; no reserve left, half the line of the gate with most men that none of yours is at (2026-12-28:
+     you could come round to a gate a small garrison had nobody at)) */
+  guard(){const w=this.w,X=WALL_GARRISON,at=g=>B.units.some(u=>u.team===this.atk&&u.hp>0&&!u.rout&&!u.left&&WallRules.before(g,u,X.alarm*w.unit,2*w.unit,g.half+2*w.unit)),line=g=>this.sq.filter(q=>q.kind==='line'&&q.home===g).flatMap(q=>this.live(q));
+    for(const g of w.gates){if(g.open||g.ward||line(g).length||!at(g))continue;let go=this.reserve();
+      if(!go.length){const L=w.gates.filter(o=>o!==g&&!o.open&&!o.ward&&!at(o)).map(line).sort((a,b)=>b.length-a.length)[0]||[];go=L.slice(0,Math.ceil(L.length/2))}
+      if(!go.length)continue;go=go.sort((a,b)=>Math.hypot(a.x-g.x,a.y-g.y)-Math.hypot(b.x-g.x,b.y-g.y)).slice(0,X.guard);
+      const h=w.hold(g),q=this.spawn(go,'line',{face:h.face,home:g});q.g.form='line';q.g.moveTo(h.x,h.y,{run:true,face:h.face,files:Math.max(1,Math.min(4,go.length))})}}
   /* (a ladder up, your men at its foot or on it: X.ladder of the reserve to its head, nearest it first; a squad of their own
      there (its head's places across the walk), made again from the reserve when they are gone) */
   ladders(){const w=this.w,X=WALL_GARRISON,L=SIEGE_FIGHT.ladder,k=w.k;

@@ -12,8 +12,8 @@
    when you stay inside and leave. Drawn only: the army's own march is idle while it
    is in (march formations), nothing of the world's moves.
    A holding quarters at most its kind's quarter men (data/holdings.js HOLDING_TYPES; roomFor: why not, ''); an army with more
-   (yours, a companion's, a lord's) stays outside, camped by its gate: a lord at rest there has his tents pitched beside it, by
-   their feet among everyone (camp: on) ---------- */
+   (yours, a companion's, a lord's) fills its beds and camps the rest by its gate (stay.js StaySplit): a lord at rest there is out by his
+   tents beside it, by their feet among everyone (camp: on) ---------- */
 const GATE_FILE={on:true,gap:.07,gait:'walk',fade:8,most:80,out:true,camp:true,spread:3};
 // (why t has no room for n men: its quarter; '' if it has)
 const roomFor=(t,n)=>{const q=t&&t.T&&t.T.quarter;return q&&n>q?'A '+(t.label||t.T.n)+' has no room for '+n+' men (it quarters '+q+')':''};
@@ -104,15 +104,16 @@ class GateFile{
   // (the men of o's camp by a gate who are about its fire, and its beasts on their line, so not in its ranks: o's camp as last
   //  drawn, its fire lit; null: none)
   static campOut=new Map();
+  // (bedded: those of his with a bed inside, not here at all: stay.js StaySplit)
+  static bedded(o){return StaySplit.of.get(o)?.bed||null}
   static campMen(o){const k=REST.on&&!fightHolds(o)&&this.campOut.get(o);return k?new Set([...CampSite.men.get(k)?.list||[],...Picket.beasts(k),...CampGuard.on(k)].map(u=>u.id)):null}
   // (the men seen about that camp: a tap on one is a tap on o, parties.js pick)
   static about(o){const k=this.campOut.get(o);return k?[...CampSite.men.get(k)?.list||[],...CampGuard.on(k)]:[]}
   static camps(ents,cam,V){Retinue.draw(ents,cam);this.campOut.clear();if(!GATE_FILE.camp){CampSite.purge();return}const S=yourSight(V);
-    for(const l of [...W.lords.filter(l=>l.state==='rest'),...cparties().filter(p=>p.order==='stay'&&p.campOut)]){if(l.dead||l.inside||l.fight)continue;const t=townBy(l.mapKind==='cparty'?l.campOut:l.tgt),g=t&&gateGoal(t);if(!g||Math.hypot(l.x-g.x,l.y-g.y)>16||!roomFor(t,l.troops.length)||!S.sees(l.x,l.y))continue;
-      const key=(l.mapKind==='cparty'?'c:'+l.cid:'l:'+l.id),n=l.troops.length,s=CampSite.spotNear(t,n,key);if(!s)continue;
-      const c={key,x:s.x,y:s.y,n,banner:l.banner?()=>l.banner():null,faction:l.mapKind==='cparty'?'player':l.fac,seed:n,o:l,folk:REST.on};CampSite.draw(ents,cam,c);if(CampSite.burning(c,CampSite.layoutOf(c)))this.campOut.set(l,key)}
+    for(const [l,{t,n,key,ids}] of StaySplit.of){if(!S.sees(l.x,l.y))continue;const s=CampSite.spotNear(t,n,key);if(!s)continue;
+      const c={key,x:s.x,y:s.y,n,banner:l.banner?()=>l.banner():null,faction:l.mapKind==='cparty'?'player':l.fac,seed:n,o:l,folk:REST.on,only:ids};CampSite.draw(ents,cam,c);if(CampSite.burning(c,CampSite.layoutOf(c)))this.campOut.set(l,key)}
     CampSite.purge()}
 }
 onWorld(()=>{GateFile.list=[]});
 // its work in the world's frame (core/systems.js): after the armies' marches
-Systems.add({name:'gate file',order:{frame:146},frame:d=>{GateFile.step(d);Quarters.step(d)}});
+Systems.add({name:'gate file',order:{frame:146},frame:d=>{StaySplit.parties();GateFile.step(d);Quarters.step(d)}});

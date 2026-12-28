@@ -314,7 +314,7 @@ The tests' harness keeps the map's walls off, so no battle fingerprint moves. (T
 - **A breach or a broken gate not yet mended is open when the next assault begins.** The map shows it open; before, it only weakened the wall.
 - **Towers do not fall.** The ring's picture has no fallen tower yet (step 4).
 - **An assault fought by the dice leaves the same marks** (`Scars.storm`, 2026-12-27; tests/wallscars.js): a lord's siege, your auto-resolved assault, and a defence left to the garrison.
-  - **Fallen:** the gate nearest the stormers broken, one stretch by it down (`SETTLEMENT.scar.least`; one a trebuchet if there are more), as many battered. The wall still loses a level; a palisade is gone, and its marks with it.
+  - **Fallen:** the gate nearest the stormers broken, one stretch by it down (`SETTLEMENT.scar.least`; one a trebuchet if there are more), as many battered. The wall still loses a level, but never its last (2026-12-28: a small timber fort lost its palisade for good once taken): a palisade stays, broken, till it is mended.
   - **Held:** one stretch battered for each trebuchet, nothing without one. A lord storms after 3 to 5 days as a rule and a trebuchet takes 6, so most failed sieges leave no mark.
   - The stretches are the fight's own (`RingWorks.curtain`), so the gap is where the next fight opens it. Chosen by a hash, no dice drawn. The siege page tells of it.
 - **The fight's picture shows every fall; the scar kept after it has the old cap** (one side, one gate, 3 holes).

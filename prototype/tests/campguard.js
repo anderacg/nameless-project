@@ -29,7 +29,14 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,X=t.CAMP_GUARD,CG=t.CampGuar
   ok(L.length>1&&all().every(Boolean)&&!CS.cleared(s.x+400,s.y)&&!CS.cleared(s.x,s.y+17),'nothing grows in its fire, on its seats or under its '+L.length+' tents');CS.layoutOf(c);const same=CS.rev===r;CS.strike('you');ok(same&&CS.rev!==r&&!all().some(Boolean),'it is there again once the camp is struck')}
  // ---- a lord's camp by the gate of a place too small: his men on guard are not in his ranks too, and answer for him
  {const z=t.TOWNS.find(h=>h.kind==='village'&&CS.spotNear(h,60)),l=W.lords.find(x=>!x.dead),g=t.gateGoal(z);CS.strike('you');P.troops={hum_spear:5};Object.assign(l,{x:g.x,y:g.y,inside:null,fight:null,state:'rest',tgt:z.name,troops:Array(70).fill('hum_spear')});const s=CS.spotNear(z,70);Kit.goTo(s.x+30,s.y+25);G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2};
-  t.GateFile.camps([],G.cam,t.vis());const on=CG.on('l:'+l.id),men=t.GateFile.campMen(l);ok(on.length>=2&&on.every(u=>men.has(u.id)),'at '+z.name+' the lord\'s camp has '+on.length+' on guard, out of his ranks');
-  const u=on.find(u=>Math.hypot(u.x-l.x,u.y-l.y)>40&&t.inSight(u.x,u.y));ok(!u||t.pickAt(u.x,u.y-2)===l,u?'a tap on one is a tap on him':'(none far enough from him to tell)')}
+  SS.parties();const sp=SS.of.get(l),A=t.MarchArmy.of(l),q=z.T.quarter;ok(sp&&sp.n===70-q&&sp.ids.size===70-q&&sp.bed.size===q&&![...sp.ids].some(i=>sp.bed.has(i)),'of his 70 men '+q+' have beds in '+z.name+' and '+(70-q)+' camp, none in both');
+  t.GateFile.camps([],G.cam,t.vis());const on=CG.on('l:'+l.id),men=t.GateFile.campMen(l),E=[];t.marchDraw(E,l,{x:0,y:0});ok([...men].every(i=>sp.ids.has(i))&&E.length<=A.units.length-q+2,'the camp\'s are its own, and none of the bedded stands in his ranks outside ('+E.length+' drawn)');
+  ok(t.GuestWatch.host(z)===l&&t.GuestWatch.size(l)===q,'the bedded stand his guard at its lord\'s house');
+ok(on.length>=2&&on.every(u=>men.has(u.id)),'at '+z.name+' the lord\'s camp has '+on.length+' on guard, out of his ranks');
+  const u=on.find(u=>Math.hypot(u.x-l.x,u.y-l.y)>40&&t.inSight(u.x,u.y));ok(!u||t.pickAt(u.x,u.y-2)===l,u?'a tap on one is a tap on him':'(none far enough from him to tell)');
+  ok(l.troops.length===70&&!l.inside,'he is out there still, with all his men, to be met or attacked');
+  // (he marches off: the bedded come out to the rest; fewer than its beds, he goes in with none of them walking in twice)
+  l.state='march';SS.parties();ok(!SS.of.has(l)&&t.GateFile.list.some(f=>f.o===l&&f.a),'he marches: they come out of the gate to their places');
+  t.GateFile.drop(l);Object.assign(l,{state:'rest',x:g.x,y:g.y});SS.parties();l.troops=Array(q).fill('hum_spear');ok(!t.roomFor(z,l.troops.length),'fewer than its beds: there is room for him');l.enter(z);SS.parties();ok(l.inside===z.name&&!SS.of.has(l),'and he is inside, his camp gone');l.inside=null}
  }finally{window.standingAt=sf;P.stay=null}
 });

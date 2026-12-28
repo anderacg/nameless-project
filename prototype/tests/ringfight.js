@@ -136,6 +136,10 @@ Kit.suite(({ok,info})=>{
   // (a stretch battered and standing: the three states of a piece, whole, battered, breached)
   {const s=w.secs.find(q=>!q.down&&!q.dent),key1=p.art.key,n0=p.art.skip.size;s.hp=s.hp0*X.dent+1;w.land({tx:-999,ty:-999,sec:s});const sc=t.Scars.of(h),A=t.TownWall.art(h,ring);
    ok(!s.down&&s.dent&&s.hp>0&&s.hp<=s.hp0*X.dent&&s.w.every(q=>w.pic.hurt.includes(q)&&sc.hurt.includes(q))&&p.art.key!==key1&&p.art.skip.size===n0&&A.length>0&&/breached/.test(t.Scars.line(h)),'a stone takes a stretch under '+X.dent+' of its strength: it stands battered (its merlons gone, cracked), on the map\'s picture at once and noted on the holding ('+sc.hurt.length+' tiles)')}
+  // ---- a shut gate with nobody behind it: yours come to its face, and men of the garrison go to it (WALL_GARRISON.guard)
+  {const G=w.gar,Y=t.WALL_GARRISON,g=w.gates.filter(q=>!q.open&&!q.ward).pop(),at=()=>G.sq.filter(q=>q.kind==='line'&&q.home===g).flatMap(q=>G.live(q));
+   for(const q of G.sq)if(q.kind==='line'&&q.home===g)q.kind='reserve';const n0=at().length;G.guard();const idle=at().length,u=b.units.find(u=>u.team===0&&u.hp>0&&!u.hero&&!u.left),x=u.x,y=u.y;u.x=g.x+g.nx*w.unit*2;u.y=g.y+g.ny*w.unit*2;G.guard();const m=at(),go=m[0]&&b.groups[m[0].grp];u.x=x;u.y=y;
+   ok(!n0&&!idle&&m.length>0&&m.length<=Y.guard&&go&&Math.hypot(go.ax-g.x,go.ay-g.y)<6*w.unit,'a shut gate with nobody behind it: none sent while yours are away, '+m.length+' run to it once they come to its face')}
   // ---- a gate broken
   {const g=w.gateBy(w.you,true),other=w.gates.find(q=>q!==g&&!q.bar),from={x:g.x+g.nx*60,y:g.y+g.ny*60},l0=t.wayLen(from,w.flag);w.breach(g);const l1=t.wayLen(from,w.flag);let shut=0;for(const i of g.tiles)w.cells(i%S,(i/S)|0,c=>{if(T2.built[c])shut++});t.TownWall.art(h,ring);
    ok(g.open&&w.open&&!shut&&l1<l0&&t.Scars.down(p,w.pic,g.of)&&(!other||!t.Scars.down(p,w.pic,other.of))&&t.Scars.of(h).gate,'the gate broken: its cells open, the way in by it shorter ('+Math.round(l1)+' px, '+Math.round(l0)+' before); the map shows that gate broken and no other; noted on the holding')}

@@ -259,7 +259,7 @@ function defeatLord(l,byYou){if(Houses.slain(l,byYou))return;// (now and then sl
 function fallFaction(f,at,involved){realmOf(f).fall(at,involved)}
 // (a marshal's siege: all his host's strength there, hosts.js Host.besiegers; each takes his share of the losses)
 function resolveSiege(l,t){
-  const from={x:l.x,y:l.y},arms=enginesBy(l.sd|0),ls=Host.besiegers(l,t),mine=t.owner==='player',pa=power(ls.flatMap(o=>o.troops))*lordTac(ls)*(.8+Math.random()*.4),pd=power(garList(t).concat(insideTroops(t)))*(mine?2.2:1.8+.8*Math.max(0,FIEF0-fiefsOf(t.owner).length))*(1+.15*(wallOf(t)-t.T.wall0))*CASTLE_PLANS.lines.power**CastlePlan.extra(t)*(t.stock&&foodDays(t)<2?.6:1)*(.8+Math.random()*.4);
+  const from={x:l.x,y:l.y},arms=enginesBy(l.sd|0,SIEGE_ENGINE.lord),ls=Host.besiegers(l,t),mine=t.owner==='player',pa=power(ls.flatMap(o=>o.troops))*lordTac(ls)*(.8+Math.random()*.4),pd=power(garList(t).concat(insideTroops(t)))*(mine?2.2:1.8+.8*Math.max(0,FIEF0-fiefsOf(t.owner).length))*(1+.15*(wallOf(t)-t.T.wall0))*CASTLE_PLANS.lines.power**CastlePlan.extra(t)*(t.stock&&foodDays(t)<2?.6:1)*(.8+Math.random()*.4);
   if(pa>pd){ls.forEach(o=>cull(o,clamp(.1+.5*(pd/pa)**2,.05,.6)));siegeFalls(l,t)}
   else{ls.forEach(o=>cull(o,.55));siegeFails(l,t)}
   Scars.storm(t,from,arms,pa>pd);// (what it leaves on the wall)

@@ -20,7 +20,7 @@ class WallStand{
   // (lord l's assault on holding t yours to fight: you inside it, its ring on the map, he not your employer's man)
   static yours(l,t){return WALL_STAND.on&&!!P.stay&&P.stay.town===t.name&&!!RingWorks.of({walls:t})&&!(P.fac&&P.fac===l.fac)}
   // (what he brings by his siege's days: the ram and the trebuchets, as yours by your camp's, world/siege.js)
-  static arms(l){return{ram:(l.sd|0)>=RAM_DAYS,engines:enginesBy(l.sd|0)}}
+  static arms(l){return{ram:(l.sd|0)>=RAM_DAYS,engines:enginesBy(l.sd|0,SIEGE_ENGINE.lord)}}
   // (the day's work: his assault held for your stay's next moment, a window not the day's to open; true: held, no dice)
   static call(l,t){if(!WallStand.yours(l,t))return false;G.wallStand={l,t};return true}
   // (your stay's moment: the held assault's window; true: opened. He gone, turned away or of another game since: none, the day's work asks again)
