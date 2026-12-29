@@ -94,8 +94,8 @@ class Holding extends HoldingObject{
   besiegers(){return W.lords.filter(l=>!l.dead&&l.state==='siege'&&l.tgt===this.name)}
   besieged(){
     const n=this.name;
-    return W.lords.some(l=>!l.dead&&l.state==='siege'&&l.tgt===n)||!!(P.siege&&P.siege.town===n)||!!(P.raid&&P.raid.town===n)}
-  closed(){return this.besiegers().length>0||!!mySiege(this)||!!myRaid(this)}
+    return W.lords.some(l=>!l.dead&&l.state==='siege'&&l.tgt===n)||!!(P.siege&&P.siege.town===n)||!!(P.raid&&P.raid.town===n)||ArmySiege.on(this)}
+  closed(){return this.besiegers().length>0||!!mySiege(this)||!!myRaid(this)||ArmySiege.on(this)}
   // who holds the walls: the garrison, plus any lord of the owner resting inside
   defenders(){
     const lords=lordsInside(this);

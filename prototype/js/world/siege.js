@@ -71,8 +71,9 @@ function showSiege(msg){
   const t=G.bes;if(myRaid(t))return showRaid(t);const f=FACS[t.owner],s=mySiege(t),village=!walled(t),def=siegeDefenders(t),lv=siegeLv(t),ep=rating(def.list,lv),pp=partyPower(),r=ep/Math.max(1,pp);
   const threat=r<.6?'<span class="good">Easy</span>':r<1?'<span class="gold">Even</span>':r<1.5?'<span class="bad">Risky</span>':'<span class="bad">Deadly</span>';
   const btn=(act,label,why,primary)=>'<button class="btn'+(primary?' primary':'')+'" type="button" data-act="'+act+'"'+(why?' disabled title="'+why+'"':'')+'>'+label+(why?', '+why:'')+'</button>';
+  const armies=ArmySiege.at(t);
   let body='<p class="muted">'+(f?'Held by the <span style="color:'+f.col+'">'+f.n+'</span>':'Held by no realm: its free folk')+'. '+(f?'Garrison ':'Militia ')+t.gar+(def.lords.length?', and '+def.lords.map(l=>lordName(l)).join(' and ')+' with '+def.lords.reduce((a,l)=>a+l.troops.length,0)+' soldiers':'')+'.'+
-    (wallOf(t)?' '+WALL_N[wallOf(t)]+' make every defender as strong as level '+lv+'.':' It has no walls.')+(Scars.line(t)?' <span class="gold">'+Scars.line(t)+'</span>':'')+'</p><p>Defenders\' power <strong>'+ep+'</strong> vs yours <strong>'+pp+'</strong>, threat <strong>'+threat+'</strong></p>',btns='';
+    (wallOf(t)?' '+WALL_N[wallOf(t)]+' make every defender as strong as level '+lv+'.':' It has no walls.')+(Scars.line(t)?' <span class="gold">'+Scars.line(t)+'</span>':'')+'</p><p>Defenders\' power <strong>'+ep+'</strong> vs yours <strong>'+pp+'</strong>, threat <strong>'+threat+'</strong></p>'+(armies.length?'<p class="gold">'+armies.map(p=>ArmyOrders.name(p)+', '+ArmyOrders.men(p)).join('; ')+': before the walls, day '+armies[0].aim.sd+'. They storm beside you.</p>':''),btns='';
   if(!t.owner&&!foeAt(t)){
     body+='<p>The free folk of '+t.name+' are no one’s subjects. Attacking them costs '+FREE_FOE.honor+' honor with every realm, and they will not forget it.</p>';
     btns=btn('sg-declare','Attack '+t.name,'');
@@ -102,7 +103,7 @@ function showSiege(msg){
 }
 // with: the realm whose siege you join (its besiegers fight beside you; it may have the holding)
 function startAssault(t,kind,auto,with_){
-  const def=siegeDefenders(t),lv=siegeLv(t);G.capWith=with_||null;G.enc={kind,ref:t,list:def.list,lv,lords:def.lords};G.enc.allies=nearAllies(G.enc);G.enc.foes=nearFoes(G.enc);
+  const def=siegeDefenders(t),lv=siegeLv(t);G.capWith=with_||null;G.enc={kind,ref:t,list:def.list,lv,lords:def.lords};G.enc.allies=[...nearAllies(G.enc),...ArmySiege.at(t).filter(p=>!inFight(p)).map(forceOf)];G.enc.foes=nearFoes(G.enc);
   if(auto)return autoResolve();startBattle({enemies:def.list,tournament:false,lv,deploy:true});
 }
 function siegeAct(a,arg){
@@ -119,13 +120,15 @@ function siegeAct(a,arg){
   if(a==='sg-declare'&&!t.owner){provokeFolk(t);showSiege();return true}
   if(a==='sg-declare'&&P.fac!==t.owner){Timed.of(P,'hostile').extend(t.owner,60);addHonor(t.owner,-20);log('You turn your band against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war');showSiege();return true}
   if(!foeAt(t))return true;
-  if(a==='sg-camp'&&walled(t)&&troopCount()>=5){P.siege={town:t.name,days:0};log('You make camp outside '+t.name+'. The siege begins.','gold','war');
+  if(a==='sg-camp'&&walled(t)&&troopCount()>=5){P.siege={town:t.name,days:ArmySiege.at(t)[0]?.aim.sd||0};log('You make camp outside '+t.name+'. '+(P.siege.days?'Your army’s siege is yours to lead.':'The siege begins.'),'gold','war');
     W.lords.forEach(l=>{if(!l.dead&&l.fac===t.owner&&l.state!=='siege')lordThink(l)});showSiege();return true}
   if(a==='sg-lift'){P.siege=null;log('You lift the siege of '+t.name+'.',undefined,'war');G.mode='world';hidePanel();return true}
   if((a==='sg-assault'||a==='sg-auto')&&(!walled(t)?troopCount()>=3:(mySiege(t)||{days:0}).days>=LADDER_DAYS)){startAssault(t,'siege',a==='sg-auto');return true}
   if((a==='sg-raid'||a==='sg-raid-auto')&&!walled(t)&&troopCount()>=3&&plunderLeft(t)){startAssault(t,'raid',a==='sg-raid-auto');return true}
   return true;
 }
+// (its stores empty, a day of siege takes a guard: yours, or your companions' armies': armysiege.js)
+function siegeHunger(t){if(foodStock(t)<=0&&t.gar>1){t.gar--;worldEvent({text:'The garrison of '+t.name+' starves. '+t.gar+' defenders left.',involved:true,news:['starving',t,{town:t.name,fac:t.owner}]})}}// (your siege: at once, and news for the rest: worldlog.js)
 // the day in camp: build, starve them out, and accept a surrender
 function siegeDay(){
   const s=P.siege;if(!s)return;const t=townBy(s.town);
@@ -135,7 +138,7 @@ function siegeDay(){
   if(s.days===LADDER_DAYS)log('Ladders are ready at '+t.name+'. You can assault the walls.','gold','war');
   if(s.days===RAM_DAYS)log('Your ram is built. The walls of '+t.name+' will not hold as well.','gold','war');
   {const E=SIEGE_ENGINE;if(E.on&&s.days>=E.days&&(s.days-E.days)%E.more===0&&(s.days-E.days)/E.more<E.most)log((s.days===E.days?'A trebuchet is built':'Another trebuchet is built')+' before '+t.name+'. Its stones will bring the walls down.','gold','war')}
-  if(foodStock(t)<=0&&t.gar>1){t.gar--;worldEvent({text:'The garrison of '+t.name+' starves. '+t.gar+' defenders left.',involved:true,news:['starving',t,{town:t.name,fac:t.owner}]})}// (your siege: at once, and news for the rest: worldlog.js)
+  siegeHunger(t);
   if(t.gar<=1&&!siegeDefenders(t).lords.length){log(t.name+' surrenders!','good','war');if(plunderLeft(t))P.renown+=5;G.capture=t;t.gar=0}
 }
 // won the assault or raid (from concludeEncounter); returns a line for the victory panel
@@ -184,7 +187,7 @@ function captureAct(a){
   if(!a.startsWith('cap-'))return false;
   const t=G.capture;if(G.mode!=='capture'||!t)return true;
   const prev=t.owner,sack=a==='cap-sack'||a==='cap-leave',lines=[];
-  const fresh=plunderLeft(t);G.capture=null;P.siege=null;breach(t);if(fresh)P.renown+=t.T.renown;
+  const fresh=plunderLeft(t);G.capture=null;if(P.siege?.town===t.name)P.siege=null;breach(t);if(fresh)P.renown+=t.T.renown;
   if(prev&&prev!=='player'){Timed.of(P,'hostile').extend(prev,60);addHonor(prev,-15,true)}
   if(sack){const loot=sackGold(t);P.gold+=loot;if(fresh)P.morale=clamp(P.morale+12,0,100);
     let got=sackStock(t,.5,.3,true);

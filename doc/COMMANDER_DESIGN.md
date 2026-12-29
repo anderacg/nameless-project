@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: step 2 (sieges, defence, joint attacks, your vassals' armies) and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 in part** (Besiege and Defend, 2026-12-29). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the rest of step 2 (joint attacks, your vassals' armies, the siege on three fronts) and step 3 (the region view).
 
 ## 1. What it is
 
@@ -46,11 +46,27 @@ The mind is `CompanionBrain` (`world/brains.js`), as before; it hands each momen
 
 Tests: `tests/armyorders.js`.
 
-## 3. Step 2, next
+## 3. Step 2
+
+### Besiege and Defend, as built (2026-12-29; `world/armysiege.js` `ArmySiege`, numbers `ARMY_SIEGE` in `data/armyorders.js`)
+
+- **A tap on a holding** gives the order that fits it: a hostile realm's, Besiege; yours or your realm's, Defend; any other, Go. A tap never starts a war.
+- **Besiege.** The army marches there and camps outside a gate, its tents beside it. The gates shut, the holding lives on its stores, its realm's lords hear of it. Its rules are a lord's siege's: as many days to get ready (`CastlePlan.siegeDays`), the same dice, the same losses.
+  - Ready, it storms by itself if it is the stronger (`dare`, 1.15). Else it sends word once and waits for hunger: stores empty, a guard a day, and the last surrenders.
+  - **Storm**, in Patrol's place on its bar, makes it try whatever the odds. The bar says how a storm would go.
+  - Won, you choose the holding's fate in the same window as after your own siege; it goes in and defends it while it stays yours. Thrown back, it has lost over half its men and holds before the walls.
+  - Several armies before one holding are one siege, their strength together. Driven more than `camp` px off its camp, its siege is lifted.
+- **Defend.** The army goes in by the gate and its men stand with the garrison (`insideTroops`): in the dice, in what they eat, and beside you in a fight on the walls. No beds for all: it camps by the gate, and goes in when a foe marches on it. It rides out at raiders by its homes that it can beat, and with the lords inside at besiegers they are a match for. The holding lost, it cuts its way out with about half its men.
+- **A lord who rides to relieve a holding** you besiege this way goes for the army and fights it.
+- **Your own siege leads.** At a holding your army besieges you take over its days; it waits for your word and storms beside you.
+- Saved with the party, in `aim` (`sd`, the days; `storm`).
+
+Tests: `tests/armysiege.js`.
+
+### Next
 
 [Play the three-front siege](concepts/holding-architecture/three-fronts.html) or read [the design and integration notes](concepts/holding-architecture/THREE_FRONTS.md). This standalone study tests simultaneous orders, finite garrisons and a commander who shifts reserves. Live campaign integration is pending.
 
-- **Besiege** and **Defend**: two more rows in `ARMY_ORDERS`; an army before a wall, or inside one.
 - **Attack together**: two armies sent at one foe wait for each other. Until then each weighs the foe alone.
 - **Orders to your vassal lords**, who may refuse: by their honour with you, their own war, their losses. By letter, with an answer.
 - **Meeting points** for armies on the march.

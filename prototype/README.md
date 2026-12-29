@@ -257,6 +257,7 @@ js/world/             the campaign map and everything on it
   hunters.js            Hunters, HunterBand: the villages' and hamlets' hunters near you (not saved), out by day after wild game in
                         range, stalking it, a shot, the kill carried home as the holding's meat or left lying as a carcass
   armyorders.js         your armies' orders from the map: go, attack, hold, escort beside follow, patrol, stay, return; what an army makes of them, the bird that takes them, its way and its hours (numbers: data/armyorders.js); doc/COMMANDER_DESIGN.md
+  armysiege.js          two more of them, besiege and defend: the camp by the gate, its days, hunger, the storm, the lords who come to break it; a holding of yours held from inside
   companions.js         the Companion role: companions who grow as you do (level, gear, proficiencies, perks) and lead
                         parties of your soldiers
   ships.js              fishing boats out to the fishing grounds by day; trade ships between ports on the same sea; on the
@@ -3217,6 +3218,11 @@ Battle fog integration: use normal fogMem/drawWorldFog directly; WorldBattleArea
 - **An order takes time**: at once in your sight, else as fast as a letter by bird; "order on its way" till then.
 - **Armies**, the button beside Legend: a row an army with its order and time; a tap shows it on the map.
 - Drawn over the finished picture (`gfx/render.js` `frameDraw`), the same in 2D, in 3D and on the paper map. Tests: `tests/armyorders.js`.
+
+**Your armies besiege and defend** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/armysiege.js` `ArmySiege`, `data/armyorders.js` `ARMY_SIEGE`). Choose an army on the zoomed-out map and tap a holding: a foe's, it besieges it; yours or your realm's, it defends it.
+- **Besiege** goes by a lord's rules: it camps outside a gate, gets ready for as many days, and storms by the same dice when it is the stronger, else waits for hunger. **Storm** on its bar makes it try. Won, the fate of the holding is yours to choose, as after your own siege.
+- **Defend**: inside with the garrison (or camped by the gate, no beds for all), counted in every storm on it, beside you on the walls; out at raiders and at besiegers it is a match for.
+- Lords who ride to relieve the holding attack your army there. Tests: `tests/armysiege.js`.
 
 **Zoom and view in a fight on the map** (2026-12-25, the owner: "Revisit zooming in battle and camera panning"; `world/worldcamera.js` `WorldCamera` `fight`, `change`, `aim`; `battle/camera.js`; `battle/worldbattle.js` `mid`, `look`). In play the buttons, the wheel and a pinch changed nothing: each step glided off on the map's camera, which put it back the next frame, and every try threw the view to the fight's middle. The tests' fixed view steps at once and never saw it.
 - **The zoom is the map's own:** its stops (the painter's; no paper map under a fight), its glide and its pinch, which follows the fingers and settles sharp on a stop. It is about your fingers or the pointer: what lies there stays there. The buttons and keys zoom on the middle of the view.

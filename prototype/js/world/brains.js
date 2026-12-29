@@ -52,6 +52,7 @@ class LordBrain extends Brain{
       // from him (the owner, 2026-11-01: "same goes for all entity"; engage.js safeRefuge))
       {const f=hostile&&fearOf(l,st)||dread;if(f&&l.state!=='siege'&&!safeRefuge(l,{x:t.x,y:t.y+12},f)){const alt=Spatial.nearest(fiefsOf(l.fac).filter(h=>h!==t&&safeRefuge(l,{x:h.x,y:h.y+12},f)),l.x,l.y);
         if(!alt){Router.flee(l,f,moveStep(26*mul,d));return false}l.tgt=alt.name;t=alt}}
+      if(l.state==='relieve'&&ArmySiege.relief(l,t,moveStep(26*mul,d)))return false;// (besieged by your companions' armies: at them)
       // (a walled holding it marches on to take: its camp outside a gate, world/townwalls.js; else before its keep's gate)
       const cp=atWar(l.fac,t.owner)&&TownWall.camp(t,l),tx=(cp?cp.x:t.x)+(l.state==='siege'?(l.id.endsWith('0')?-16:16):0),ty=cp?cp.y:t.y+12,dd=Math.hypot(tx-l.x,ty-l.y);
       if(dd>4){const step=moveStep(26*mul,d);if(dread)EscapeStamina.run(l,dread,step,n=>Router.travel(l,{x:tx,y:ty,tw:t},n),true);else Router.travel(l,this.way(l,tx,ty,t),step)}
@@ -165,6 +166,7 @@ class CompanionBrain extends Brain{
     ArmyOrders.hear(p);
     if(p.order==='stay'){const t=townBy(p.base);if(!t||p.shelterWhy(t)&&!(p.inside&&besieged(t)&&!hostileTo(t.owner))){if(p.inside)p.leave();p.order='follow';log(COMPS[p.cid].short+(t?' can no longer stay in '+t.name:' has nowhere to stay')+' and rides to rejoin you.','bad')}
       else if(p.inside)return false;}// inside: off the map
+    if(p.order==='defend'&&p.inside){ArmySiege.guard(p);if(p.inside)return false}
     this.cool(p,d);const sp=moveStep(partySpeed(p,p.troops)*.9,d),ox=p.x,mine=p.power(),A=WORLD_SCALE.ai,go=(x,y,s)=>{const dd=Math.hypot(x-p.x,y-p.y);if(dd>1)Router.travel(p,{x,y},s)||walk(p,x-p.x,y-p.y,Math.min(dd,s))};
     const foes=[...bandits.filter(b=>!b.fight),...W.lords.filter(l=>!l.dead&&!l.inside&&!l.fight&&hostileTo(l.fac))].map(o=>[o,Math.hypot(o.x-p.x,o.y-p.y),o.power()]).filter(([,dd])=>dd<A.compFoes).sort((a,b)=>a[1]-b[1]);
     const strong=foes.find(([,,pw])=>pw>mine*1.2),prey=p.order!=='return'&&p.order!=='follow'&&foes.find(([o,dd,pw])=>pw<=mine&&ArmyOrders.minds(p,o,dd));// (following, it keeps its place in your host: hosts.js)

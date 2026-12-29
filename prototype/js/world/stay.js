@@ -31,7 +31,7 @@ class StaySplit{
   /* ---- a lord's or a companion's: of: army -> {t, n (men camped), key (its camp's), rows, ids (who camps), bed (who is inside)}, those near you */
   static of=new Map();
   // (the holding o rests by with more men than its beds, he and his camp outside its gate; null: none)
-  static at(o){if(!STAY_CAMP.on||o.dead||o.inside||o.fight||!(o.mapKind==='cparty'?o.order==='stay'&&o.campOut:o.state==='rest')||fightHolds(o))return null;const t=townBy(o.mapKind==='cparty'?o.campOut:o.tgt),g=t&&gateGoal(t);
+  static at(o){if(!STAY_CAMP.on||o.dead||o.inside||o.fight||!(o.mapKind==='cparty'?(o.order==='stay'||o.order==='defend')&&o.campOut:o.state==='rest')||fightHolds(o))return null;const t=townBy(o.mapKind==='cparty'?o.campOut:o.tgt),g=t&&gateGoal(t);
     return g&&Math.hypot(o.x-g.x,o.y-g.y)<=16&&roomFor(t,o.troops.length)?t:null}
   static key(o){return o.mapKind==='cparty'?'c:'+o.cid:'l:'+o.id}
   // (who of o's is at t inside: how many)

@@ -112,7 +112,7 @@ class GateFile{
   static camps(ents,cam,V){Retinue.draw(ents,cam);this.campOut.clear();if(!GATE_FILE.camp){CampSite.purge();return}const S=yourSight(V);
     for(const [l,{t,n,key,ids}] of StaySplit.of){if(!S.sees(l.x,l.y))continue;const s=CampSite.spotNear(t,n,key);if(!s)continue;
       const c={key,x:s.x,y:s.y,n,banner:l.banner?()=>l.banner():null,faction:l.mapKind==='cparty'?'player':l.fac,seed:n,o:l,folk:REST.on,only:ids};CampSite.draw(ents,cam,c);if(CampSite.burning(c,CampSite.layoutOf(c)))this.campOut.set(l,key)}
-    CampSite.purge()}
+    ArmySiege.camps(ents,cam,S);CampSite.purge()}
 }
 onWorld(()=>{GateFile.list=[]});
 // its work in the world's frame (core/systems.js): after the armies' marches
