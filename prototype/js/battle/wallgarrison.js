@@ -48,8 +48,9 @@ class WallGarrison{
   get atk(){return this.w.atk}
   // (a squad's men standing and fighting)
   live(q){return B.units.filter(u=>u.grp===q.g.id&&u.hp>0&&!u.rout&&!u.left)}
-  // (the reserve's men (each company's a squad), those not at grips)
-  reserve(){const foes=fillFoes(this.team);return this.sq.filter(q=>q.kind==='reserve').flatMap(q=>this.live(q)).filter(u=>!fillEngaged(u,foes))}
+  // (the reserve's men (each company's a squad): all of them, inReserve; those not at grips, reserve)
+  inReserve(){return this.sq.filter(q=>q.kind==='reserve').flatMap(q=>this.live(q))}
+  reserve(){const foes=fillFoes(this.team);return this.inReserve().filter(u=>!fillEngaged(u,foes))}
   // (men m of the reserve made a squad of kind k there (a ladder's head, a breach), its morale its first man's company's)
   spawn(m,kind,o){const r=this.of.get(m[0].grp),q={g:this.split(r.g,m),kind,n0:m.length,...o};this.add(q);q.g.roused=true;this.morale(q,null);
     const R=r.g.resolve;if(q.g.resolve&&R){q.g.resolve.initialCount=Math.max(q.g.resolve.initialCount,R.initialCount);q.g.resolve.initialHP=Math.max(q.g.resolve.initialHP,R.initialHP)}for(const u of m){u.mvId=0;u.tgt=null}return q}
@@ -135,12 +136,13 @@ class WallGarrison{
   /* (its reserve behind the front most threatened (battle/siegefronts.js; doc/COMMANDER_DESIGN.md): every SIEGE_FRONTS.reserve.every
      s the stormers at each front counted; one with reserve.least or more of them, and reserve.lead times those at the front it stands
      behind: its squads run to the stairs nearest that front (none at grips moved), so the gate guard, the ladder heads and the
-     refills come from there. A feint at one front draws it from another) */
+     refills come from there; a front that is a way through (a breach, a gate broken open): to stand inside it (RingWorks#hold).
+     A feint at one front draws it from another) */
   shift(){const F=B.fronts,X=SIEGE_FRONTS.reserve;if(!F||(this.rt=(this.rt||0)-WALL_GARRISON.every)>0)return;this.rt=X.every;
     const w=this.w,k=w.unit,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),C=F.tally(),T=F.usable().map(f=>({f,n:C.get(f.id).near})).sort((a,b)=>b.n-a.n)[0],n0=this.rAt&&C.get(this.rAt)?.near||0;
     if(!T||T.f.id===this.rAt||T.n<X.least||T.n<n0*X.lead)return;const foes=fillFoes(this.team),sq=this.sq.filter(q=>q.kind==='reserve'&&this.live(q).length&&!this.live(q).some(u=>fillEngaged(u,foes)));if(!sq.length)return;
-    const p=F.place(T.f),st=w.climbs().filter(l=>!l.ward).sort((a,b)=>d(a,p)-d(b,p))[0],to=st?w.openAt({x:st.x+st.nx*k,y:st.y+st.ny*k}):w.hallAt();this.rAt=T.f.id;
-    for(const q of sq){q.home=st||null;if(st)q.face=Math.atan2(-st.ny,-st.nx);q.g.moveTo(to.x,to.y,{run:true,face:q.face})}}
+    const p=F.place(T.f),thr=F.through(T.f),st=thr?null:w.climbs().filter(l=>!l.ward).sort((a,b)=>d(a,p)-d(b,p))[0],to=thr?w.hold(p):st?w.openAt({x:st.x+st.nx*k,y:st.y+st.ny*k}):w.hallAt();this.rAt=T.f.id;
+    for(const q of sq){q.home=st||null;if(st)q.face=Math.atan2(-st.ny,-st.nx);else if(thr)q.face=to.face;q.g.moveTo(to.x,to.y,{run:true,face:q.face})}}
   /* (the gatehouse (§11.4): a gate shut, your men at it or the ram at work, one of the garrison over it (on the walk or a tower's
      top beside it): a stone dropped every so many s, each of yours at its face hurt, the ram's shed struck) */
   stones(dt){const D=WALL_GARRISON.stones,w=this.w,k=w.k,h=w.unit;
@@ -245,7 +247,7 @@ class WallGarrison{
       const own=w.rows.length>1&&inG.length&&!inG.some(u=>u.team===this.atk);if(own&&this.toShut&&!late)this.inward(g,inG,true);
       else if(inG.length||late&&this.outside(W)&&!this.near(g)){wait=true;if(own)this.inward(g,inG);continue}
       g.shutDone=true;w.shut(g);toast((w.mine?'They shut':'The garrison shuts')+' the gate of the inner ward!',w.mine?'bad':'');log('The garrison of '+w.t.name+' shut themselves in its inner ward.',w.mine?'bad':'','war');
-      for(const q of this.sq){if(q.pts||q.kind==='out'||q.kind==='reserve')continue;const m=this.live(q);if(!m.length)continue;const C=centroid(m),h=w.half(C.x,C.y);if(h<0||W.I.inside(h%S,(h-h%S)/S)||w.high(C.x,C.y))continue;
+      for(const q of this.sq){if(q.pts||q.kind==='out'||q.kind==='reserve'||q.kind==='sortie')continue;const m=this.live(q);if(!m.length)continue;const C=centroid(m),h=w.half(C.x,C.y);if(h<0||W.I.inside(h%S,(h-h%S)/S)||w.high(C.x,C.y))continue;
         const o=w.openAt({x:g.x+g.nx*w.unit*1.5,y:g.y+g.ny*w.unit*1.5});q.kind='out';q.g.moveTo(o.x,o.y,{run:true,face:Math.atan2(g.ny,g.nx)})}}
     this.shutT=wait?.5:null;if(!wait)this.waitT=0}
   /* (its men us standing in gate g, a concentric castle's line's, on lines.deep tiles further in, so it can shut; those bound for

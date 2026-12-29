@@ -154,6 +154,34 @@ class SiegeModel3D extends TimberModel3D{
       this.box(2.5,y+t*2.2-.2,z+.1,.7,.4,.08,0xf1ead8)
     }
   }
+  // a siege camp's stores (battle/siegefronts.js, your camp in an assault): barrels, sacks, a crate and a bundle of stakes
+  stores(){
+    const [dark,oak,pale]=this.wood,linen=[0xd9cba6,0xc7b78e,0xb8a67c];
+    for(const [x,z,h] of [[0,0,4.6],[3.6,1.4,4.2],[1.2,-3.4,4.4]]){
+      this.lathe(x,0,z,[[0,1.45],[h*.5,1.9],[h,1.45]],[oak,pale,oak,oak,pale,dark,pale,oak,pale],9);
+      for(const y of [h*.12,h*.8])this.lathe(x,y,z,[[0,1.72],[.3,1.72]],[this.iron,0x645956,this.iron],9)
+    }
+    for(const [x,z,r] of [[-4.2,2.6,1.5],[-5.6,-.6,1.35],[-3.4,-.2,1.2]])
+      this.lathe(x,0,z,[[0,r*.8],[r*.55,r],[r*1.25,r*.86],[r*1.6,.35],[r*1.85,.5]],linen,7);
+    this.box(4.6,0,-3.6,3.6,2.6,3,oak);
+    for(const z of [-4.7,-2.5])this.box(4.6,2.6,z,3.8,.3,.7,dark);
+    this.box(4.6,2.6,-3.6,3.3,.22,1.5,pale);
+    for(let i=0;i<5;i++)this.beam([-7.5,.5+(i%2)*.7,-5.6+i*.5],[1.5,.5+(i%2)*.7,-6.4+i*.5],.5,this.wood[i%3])
+  }
+  // an engine's shot heaped by the stores: four stones and a fifth on them
+  shot(){
+    const stone=[0x8d8a84,0x77746f,0x9c9992,0x6b6864];
+    for(const [x,y,z,r] of [[-1.3,0,-1.2,1.25],[1.3,0,-1.1,1.2],[-1.2,0,1.3,1.2],[1.4,0,1.4,1.3],[.1,1.7,.1,1.15]])
+      this.lathe(x,y,z,[[0,r*.35],[r*.3,r*.82],[r,r],[r*1.7,r*.82],[r*2,r*.3]],stone,8)
+  }
+  // the same burnt by a sortie: charred timbers over an ash heap, a barrel's hoops in it
+  charred(){
+    const coal=[0x2b2623,0x3a332e,0x1f1b19];
+    this.lathe(0,0,0,[[0,7],[.5,5.4],[1.1,2.2],[1.4,.4]],[0x4b4640,0x5d5852,0x6f6a62],10);
+    for(let i=0;i<6;i++)this.beam([-8+i*3,.4,i%2?-6:5],[-2+i*2.2,1.2+i*.5,i%2?5:-6],1.1,coal[i%3]);
+    this.lathe(4,0,2,[[0,1.45],[.9,1.75],[1.8,1.2]],[this.iron,coal[1],coal[0]],9);
+    for(const [x,z] of [[-5,3],[6,-4]])this.box(x,0,z,2.4,.5,1.8,coal[2])
+  }
   roll(col){
     this.box(0,0,0,5.4,.56,2.3,col);
     this.box(1.83,.49,0,1.58,.58,2.23,0xe1d3b5);
@@ -213,6 +241,21 @@ class Siege3D extends PropInstances3D{
       }else if(i===1&&s.days>=RAM_DAYS)this.ram(0);
       else if(i>=2)this.engine(3,1)
     }
+  }
+  // Your camp in an assault, behind your lines: your banner over stores, shot and spare ladders; charred once a sortie burns it.
+  park(w,c,k){
+    const p=w.a.world(c),y=up3(p.x,p.y),flags=World3D.tape?.units?.flags,banner=P.banner();
+    this.base(p.x,y,p.y,k,Math.atan2(-c.uy,c.ux));
+    if(c.burnt){
+      this.part('charred',0,0,0,0,2,2,2);
+      return
+    }
+    this.part('stores',-6,0,16,0,2,2,2);
+    this.part('stores',-20,0,-22,0,-2,2,-2);
+    this.part('shot',16,0,20,0,2,2,2);
+    for(const z of [-3,-10,-17])this.part('ladder',-4,1,z,-Math.PI/2,1,.83);
+    for(const [x,z,col] of [[26,-6,'7d5a3c'],[28,4,'5f6b4a'],[-30,4,'6b5a44']])this.part('roll:'+col,x,.08,z,0,2,2,2);
+    if(flags&&FLAGS3D.on&&banner&&typeof banner==='object')flags.plant(banner,flagSizes(CAMP_FLAG),CAMP_FLAG.pole,p.x,y,p.y,3,1)
   }
   // The same transform drives the pivot, suspended weight and the launch point.
   base(x,y,z,k,yaw){
@@ -311,6 +354,7 @@ class Siege3D extends PropInstances3D{
       this.add('mantlet',p.x,up3(p.x,p.y),p.y,k,Math.atan2(-m.ny,m.nx))
     }
     for(const l of w.lad)this.ladder(w,l,k);
+    if(B.fronts&&B.fronts.w===w)this.park(w,B.fronts.camp,k);
     this.gate(w,k,t,motion);
     const target=w.engines.length&&(w.mark()||w.centre());
     for(const e of w.engines){

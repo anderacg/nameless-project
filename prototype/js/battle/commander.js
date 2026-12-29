@@ -385,9 +385,10 @@ class Commander{
     const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
     // (an inner ward's gate shut with the standard behind it: at its ram's place or one of its ladders' feet instead, by turns (battle/ringworks.js RingWorks#wayIn))
     let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],to=w.wayIn&&w.wayIn(nIn++)||f;if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4))g.standAt(to.x,to.y)}
-    // (a group on a front (battle/siegefronts.js): to that front's ways alone, its ladders even with the gate down; the rest as before)
-    const FR=B.fronts,fr=id=>{const F=FR?FR.of(B.groups[id]):null;return F==='reserve'?null:F},lad=F=>!!F&&F.kind==='lad';
-    if(w.open&&!gaps.length&&!(FR&&N.inf.some(id=>lad(fr(id)))))return;// (the gate down and the wall whole: as ever; breaches: siegeworks.js WallRules collapse)
+    // (a group on a front (battle/siegefronts.js): to that front's ways alone, its ladders even with the gate down, its breach
+    // though another is nearer; on a gate broken open, in by it as ever; the rest as before)
+    const FR=B.fronts,fr=id=>{const F=FR?FR.of(B.groups[id]):null;return F==='reserve'?null:F},wall=F=>!!F&&F.kind!=='gate';
+    if(w.open&&!gaps.length&&!(FR&&N.inf.some(id=>wall(fr(id)))))return;// (the gate down and the wall whole: as ever; breaches: siegeworks.js WallRules collapse)
     // (d2: how far apart, px; it was called here and defined nowhere, so the siege's orders threw and none were given)
     const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),live=id=>grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),out=N.inf.filter(id=>{const m=live(id);return m.length&&m.some(u=>!u.s.range)&&B.groups[id].order!=='withdraw'&&!inside(id)}),
       // (a man of its own up on the walk or over the wall: the group goes on in after him, each at whoever is nearest; never called back
@@ -398,11 +399,11 @@ class Commander{
     const ram=w.ramPoint(),by=foot.map(id=>({id,C:centroid(live(id))})).sort((a,b)=>d2(a.C,ram)-d2(b.C,ram)),
       free=by.filter(o=>!fr(o.id)),turn=new Map(),nRam=w.ram&&!w.open&&!gaps.length&&free.length&&!by.some(o=>fr(o.id)?.kind==='gate')?Math.max(1,Math.round(free.length*SIEGE_AI.ram)):0,foes=B.units.filter(u=>battleEnemy(this.team,u)&&u.hp>0&&!u.rout&&!u.left);
     let nFree=0;by.forEach(o=>{const g=B.groups[o.id],F=fr(o.id),i=F?-1:nFree++;
-      if(F&&F.kind==='gate'&&w.open||!F&&w.open&&!gaps.length)return;// (the gate down: in by it, as ever)
-      if(F?F.kind==='gate':i<nRam){if(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4)g.standAt(ram.x,ram.y);if((g.files||0)!==SIEGE_AI.files)g.setForm(g.form,{files:SIEGE_AI.files});return}
+      if(F&&F.kind==='gate'&&F.g.open||!F&&w.open&&!gaps.length)return;// (the gate down: in by it, as ever)
+      if(F?F.kind==='gate':i<nRam){const at=F?w.ramPoint(F.g):ram;if(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4)g.standAt(at.x,at.y);if((g.files||0)!==SIEGE_AI.files)g.setForm(g.form,{files:SIEGE_AI.files});return}
       // (the rest at the breaches first, each worth two of the ladders, then the ladders)
       // (its way kept while it stands, g.ladAt: by its turn alone it changed ladders as often as the groups' order by the ram did, walking between them and climbing none)
-      let ways=F?FR.ladders(F).map(l=>w.ladFoot(l,SIEGE_AI.foot*K)):[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const k=F?turn.get(F)||0:i-nRam;if(F)turn.set(F,k+1);const who=groupWho(live(o.id));if(who.startsWith('heavy')){ways=ways.filter(p=>canReach(o.C,p,who));if(!ways.length){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4))g.standAt(ram.x,ram.y);return}}const at=g.ladAt&&ways.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||ways[k%ways.length];g.ladAt=at;
+      let ways=F?FR.feet(F,SIEGE_AI.foot*K):[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const k=F?turn.get(F)||0:i-nRam;if(F)turn.set(F,k+1);const who=groupWho(live(o.id));if(who.startsWith('heavy')){ways=ways.filter(p=>canReach(o.C,p,who));if(!ways.length){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4))g.standAt(ram.x,ram.y);return}}const at=g.ladAt&&ways.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||ways[k%ways.length];g.ladAt=at;
       if(d2(o.C,at)>SIEGE_AI.near*K){if((F||!g.hasTarget)&&(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4))g.standAt(at.x,at.y)}// (sent to a front: there first, whoever it sees on the way)
       else if(!g.hasTarget&&foes.length){const e=foes.reduce((a,u)=>d2(u,at)<d2(a,at)?u:a);g.attack(e)}})}
   // (of points P, the one nearest p: the army's middle on ground it stands on, not between two groups in the rock)
