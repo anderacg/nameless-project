@@ -15,7 +15,7 @@ const ORDERS={
   charge:{n:'Charge',d:'Charge: at a run, into the enemy: each man at the foe nearest him'},
   run:{n:'Run',d:'Run: they move at a run; a run at an enemy is a charge'},
   hold:{n:'Hold',d:'Hold: stop and stand in formation where they are'},
-  withdraw:{n:'Withdraw',d:'Withdraw: flee the battle off your edge of the field, striking no one; once everyone has withdrawn, the battle ends as your retreat'}};
+  withdraw:{n:'Withdraw',d:'Withdraw: break off and run from the foe, striking no one; once everyone has withdrawn, the battle ends as your retreat'}};
 /* the stances: a row of the order bar each, for the groups with a soldier who can (who). Its choices (ch): a group flag each
    (battle.js GRP_FLAGS; flag: on, its words; say: what is said of it on and off: commands.js toggleFlag), or an order (order: the
    Pace's two, commands.js setOrder), or a post (post: planted where they stand till a move, battlecontrol.js plant: Brace,

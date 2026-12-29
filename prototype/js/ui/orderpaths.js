@@ -158,7 +158,7 @@ function opBlades(o,u){ctx.beginPath();const X=OPS.x,Y=OPS.y,at=(i,r)=>{const x=
   if(OPS.am&&OPS.kind==='move'&&OPS.q>1)at(OPS.q-1,7*u);for(let k=0;k<OPS.wn;k++)if(OPS.wa[k])at(OPS.w[k],k===OPS.wn-1?5*u:4*u)}
 /* the withdrawal's preview: pointing at a Withdraw button (or a first tap on one on a touch screen, held arm s: a second tap
    withdraws) shows, for each selected group of yours not yet withdrawing, the way it would take off the field now: its exit
-   (morale.js exitChoose; the world battle's circle, worldbattle.js exit; else your edge, straight back), looked at again every
+   (morale.js exitChoose; in a fight on the map away from the foe, worldbattle.js exit; else your edge, straight back), looked at again every
    every s of battle, laid round the ground as a withdrawal's path, with where they would leave. Drawing only: no exit is chosen
    for a group, and its order stands till you give one. Bound to the buttons once (bind); its strip on the HUD each frame (hud) */
 const WITHDRAW_VIEW={arm:6,every:.5};

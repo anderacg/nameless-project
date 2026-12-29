@@ -308,11 +308,15 @@ function lossText(lost){const k=Object.keys(lost).filter(x=>lost[x]>0);return k.
    log after a fight on the map (resolution.js tellWon) */
 const gearTop=()=>Math.min(MATERIALS.length-1,1+Math.floor(G.day/20));
 const clearPlace=(o,days)=>{delete o.vis;delete o.lvd;delete o.wear;o.cleared=true;o.back=G.day+days;pacify(o.x,o.y)};
+// (those of a band of a kind who got away as you took its lair or its camp (e.ran: resolution.js ownAway): one band again, on the map where
+// one of them was, and out to keep clear of you for now)
+function bandAway(e,kind){const L=e?.ran;if(!L?.length)return '';const m=k=>L.reduce((a,r)=>a+r[k],0)/L.length,x=m('x'),y=m('y'),q=L.reduce((a,r)=>Math.hypot(r.x-x,r.y-y)<Math.hypot(a.x-x,a.y-y)?r:a);
+  bandits.push(asParty({kind:kind||'bandits',list:L.map(r=>r.type),x:q.x,y:q.y,t:0,a:0,idle:false,cool:ESCAPE_GRACE.foe,ld:null}));return ' '+(L.length>1?L.length+' of them get':'One of them gets')+' away.'}
 const ON_WIN={
   party:{drop:()=>Math.random()<.3?randomGear(0,gearTop()):null,won:e=>{worldEmit('band:beaten',{band:e.ref});bandits=bandits.filter(x=>x!==e.ref);return ''}},
-  camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
+  camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return bandAway(e,e.band||e.ref.bandKind)+e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
-  outpost:{fame:4,place:true,tell:true,won:e=>e.ref.beaten(),lost:(e,slain)=>e.ref.held(slain)},
+  outpost:{fame:4,place:true,tell:true,won:e=>e.ref.beaten(e),lost:(e,slain)=>e.ref.held(slain)},
   cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon()},lost:e=>e.ref.lairLost(e)},
   lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);return lordWon(e.ref,res,!res.down)}},
   caravan:{fame:0,tell:true,won:e=>e.seize?e.ref.seize():e.ref.loot()},

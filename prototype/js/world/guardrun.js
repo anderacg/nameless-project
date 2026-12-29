@@ -14,10 +14,12 @@ class GuardRun extends TownMan{
   /* (r: him in the fight's men (GuardTalk.fight); q: where he is; o: up: he got off inside, site: the outpost he was of, home: his
      own place; word: what those of one fight carry, told once) */
   constructor(t,r,q,word,o={}){super(r.key,r.type,r.id);const lord=r.lord!=null&&W.lords.find(l=>l.id===r.lord)||null;
-    Object.assign(this,{t,kind:r.kind,x:q.x,y:q.y,post0:{est:r.est},src:lord,w:{t,o:watchArmy(t),torches:1},own:t.owner,word,site:o.site||null,home:o.home||null,hid:!!o.up,in:null,till:G.day+GUARD_TALK.fled,to:null,lot:null,shut:new Set(),wind:0,stall:0,look:0})}
+    Object.assign(this,{t,kind:r.kind,x:q.x,y:q.y,post0:{est:r.est},src:lord,w:{t,o:watchArmy(t),torches:1},own:t.owner,word,site:o.site||null,raid:!!r.raid,home:o.home||null,hid:!!o.up,in:null,till:G.day+GUARD_TALK.fled,to:null,lot:null,shut:new Set(),wind:0,stall:0,look:0})}
   static begin(...a){this.out.push(new GuardRun(...a))}
   // (outpost s beaten: those of its people who live after the fight on the map (sitelife.js finish))
   static outpost(s){const t=s.realm&&s.supplier(),word={told:false};if(t)for(const p of SiteLife.book(s).people)if(p.hp>0&&p.mode==='return')this.begin(t,{key:'out'+s.i+'.'+p.id,type:p.type,id:((s.seed|0)*92821+p.id*7919)>>>0,kind:'outpost'},p,word,{site:s})}
+  // (estate k of holding t taken: those of its guards who live, L [{type, x, y}] (battle/resolution.js ownAway))
+  static estate(t,k,L){const word={told:false};(L||[]).forEach((q,i)=>this.begin(t,{key:'raid'+k+G.day+'.'+i,type:q.type,id:((Math.round(q.x)*92821+Math.round(q.y))*7919+i)>>>0,kind:'estate',est:k,raid:true},q,word))}
   // (those of holding t's out now; one of them on his way back to his place key)
   static at(t){return this.out.filter(m=>m.t===t&&!m.hid)}
   static homing(t,key){return this.out.some(m=>m.home&&m.t===t&&m.key===key)}

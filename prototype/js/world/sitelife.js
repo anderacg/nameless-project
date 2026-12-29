@@ -174,7 +174,7 @@ class SiteLife{
   static clash(s,out){if(!out.length)return;const force=this.force(s),b=this.book(s);if(inFight(force)||b.beaten!=null&&Clock.hours()-b.beaten<SITE_LIFE.cower)return;
     const near=B?.world?o=>Math.hypot(o.x-s.x,o.y-s.y)<SITE_LIFE.leash&&out.some(p=>this.detects(s,p,o)):o=>out.some(p=>Math.hypot(p.x-o.x,p.y-o.y)<SITE_LIFE.clash);
     const foe=[...bandits,...W.monsters.map(asMonster).filter(m=>MONSTERS[m.id]?.aggro),...W.lords,...W.patrols].find(o=>!o.gone&&!o.dead&&!o.inside&&!o.qid&&(B?.world?!o.fight:!(o.cool>0))&&armyRelation(force,o)<0&&near(o));if(!foe)return;
-    if(B?.world){if(B.world.inside(B.world.field(s),12)&&B.world.participants.has(foe))B.world.join(force,0);return}
+    if(B?.world){if(B.world.within(B.world.field(s),12)&&B.world.participants.has(foe))B.world.join(force,0);return}
     if(B)return;this.alarm(s);startFight([force],[foe])}
   // (beaten in a fight on the map (fights.js routParty): told where you are near; its people who live stay, and keep out of the next)
   static routed(s,winners){this.book(s).beaten=Clock.hours();if(!winners.length)return;

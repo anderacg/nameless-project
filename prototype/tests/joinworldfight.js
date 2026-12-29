@@ -20,8 +20,8 @@ Kit.suite(({ok})=>{
  const actor=b.units.find(u=>u.marchUnit&&u.sourceArmy===lord),group=b.groups[actor.grp],members=b.units.filter(u=>u.grp===actor.grp),cell=t.tIx(b.terrain,actor.x,actor.y),solid=b.terrain.solid[cell];
  try{b.terrain.solid[cell]=1;a.place(group,members,lord,{x:0,y:0},lord);ok(members.every(u=>!b.terrain.solid[t.tIx(b.terrain,u.x,u.y)]),'cached figures repositioned onto buildings enter on nearby open ground')}finally{b.terrain.solid[cell]=solid}
  const ents=[];lord.draw(ents,G.cam,1e9);band.draw(ents,G.cam,1e9);f.draw(ents,G.cam,1e9);ok(!ents.length,'no duplicate travel sprites, army rings or fight tally remain under combat actors');
- const unit=b.units.find(u=>u.team===1&&u.hp>0);unit.x=a.cx+a.radius+100;unit.y=a.cy;a.clamp();ok(a.inside(unit),'the battle boundary constrains joined combatants');
- const radius=a.r,center=[a.x,a.y];a.syncCamera();t.frame();ok(a.r===radius&&a.x===center[0]&&a.y===center[1]&&!ERR.length,'rendering keeps the battle boundary fixed without runtime errors');
+ const unit=b.units.find(u=>u.team===1&&u.hp>0);unit.x=a.cx+a.radius+100;unit.y=a.cy;a.clamp();ok(unit.x===a.cx+a.radius+100,'no boundary holds one who joined it either (worldbattle.js EDGELESS)');
+ const radius=a.r,center=[a.x,a.y];a.syncCamera();t.frame();ok(a.r===radius&&a.x===center[0]&&a.y===center[1]&&!ERR.length,'rendering moves nothing of the fight, without runtime errors');
  a.finish(b);window.eval('B=null');Kit.world();const visible=[];f.draw(visible,G.cam,1e9);ok(visible.length===1,'the campaign fight marker can render again once combat releases it');
  // Joining against monsters must use the same existing-fight handoff.
  W.fights=[];lord.fight=null;band.fight=null;t.bandits.length=0;const monster=t.asMonster({id:'wolf',x:lord.x+30,y:lord.y,hx:lord.x+30,hy:lord.y,n:2,lv:1,cool:0});

@@ -51,8 +51,11 @@ Kit.suite(({ok,info})=>{
   ok(!err&&!m.active&&Math.abs(m.time-M.max)<.06&&!e.done&&m.done<m.entries.length,'a man '+dist.toFixed(0)+' px from his place at '+M.max+' s: the muster ends then, as it stands ('+m.done+'/'+m.entries.length+' in place)');
   ok(b.ready&&b.paused&&!document.getElementById('bStart').disabled,'the battle is ready: Start Battle');
   ok(Math.hypot(u.x-far.x,u.y-far.y)<dist&&Math.hypot(u.x-e.goal.x,u.y-e.goal.y)>5,'no one teleported: he stands where his walk left him');
+  // (a foe who withdraws is out of it once none is within reach of him, and the fight over: here they stay in it, so he has the time to walk)
+  const X=t.EDGELESS,was=[X.loose,X.tire];X.loose=X.tire=99;
   u.s=s0;t.beginFight();const slot=()=>({x:g.ax+u.sx,y:g.ay+u.sy});let near=Infinity,i=0;
   for(;i<800&&!err&&t.B===b;i++){err=run(()=>t.updateBattle(.05));const q=slot();near=Math.hypot(u.x-q.x,u.y-q.y);if(near<6)break}
+  [X.loose,X.tire]=was;
   ok(!err&&near<6,'once the battle runs he walks to his place in the formation ('+(i*.05).toFixed(1)+' s, '+near.toFixed(1)+' px off it)'+(err?': '+err:''));
   ok(Math.hypot(g.ax-gx,g.ay-gy)<.001&&g.order==='hold','his formation holds its anchor meanwhile')}
  // ---- a goal in a house's footprint or the water: planned to the nearest standable spot, never run at the wall

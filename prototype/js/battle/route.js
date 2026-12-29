@@ -41,7 +41,7 @@ const ROUTE_DC=[1,1,0,-1,-1,-1,0,1],ROUTE_DR=[0,1,1,1,0,-1,-1,-1];
 // an open grid of C×R cells of cs px
 // (a query's budget on grid g: ROUTE.budget, or a quarter of its cells on a field larger than that (a huge one: setup.js FIELD_SIZES))
 const routeBudget=g=>Math.max(ROUTE.budget,(g.C*g.R)>>2);
-function routeGrid(C,R,cs){const N=C*R;return{C,R,cs,cost:new Uint8Array(N).fill(ROUTE.unit),wall:new Uint8Array(N),v:1,pv:0,mv:null,off:null,lo:ROUTE.unit,memo:new Map()}}
+function routeGrid(C,R,cs,ox=0,oy=0){const N=C*R;return{C,R,cs,ox,oy,cost:new Uint8Array(N).fill(ROUTE.unit),wall:new Uint8Array(N),v:1,pv:0,mv:null,off:null,lo:ROUTE.unit,memo:new Map()}}
 /* the grid of a battle's ground (B.terrain): each kind's cost by TGROUND's speed for who ('foot', 'mounted' or 'big'), a bridge
    or open ground ROUTE.unit; deep water impassable when o.deep (default ROUTE.deep), else waded at its cost (as crossWay weighs
    it). For the generator to fill: a TERRAIN_GROUND entry with solid (mountains, rock spires) or a kind past TGROUND is
@@ -49,8 +49,8 @@ function routeGrid(C,R,cs){const N=C*R;return{C,R,cs,cost:new Uint8Array(N).fill
    costs STEEP.route[who]×ROUTE.unit, and g.wcap is then the dearest cell a straight way crosses and is still clear (one less than
    the cheapest steep bank: terrain.js TerrainRoutes), so a way goes by a shoulder or a ramp when one is near */
 function routeGridOf(T,o={}){
-  const g=routeGrid(T.C,T.R,T.cs),deep=o.deep??ROUTE.deep,w=o.who||'foot',K=T.kind,U=ROUTE.unit;
-  for(let i=0;i<K.length;i++){const k=K[i],Gd=TGROUND[k];g.cost[i]=k>=TGROUND.length||Gd&&Gd.solid||k===TKIND.deep&&deep?0:Gd?Math.min(255,Math.max(1,Math.round(U/(Gd.spd[w]||Gd.spd.foot)))):U}
+  const g=routeGrid(T.C,T.R,T.cs,T.ox|0,T.oy|0),deep=o.deep??ROUTE.deep,w=o.who||'foot',K=T.kind,U=ROUTE.unit;
+  const kc=new Uint8Array(256).map((_,k)=>{const Gd=TGROUND[k];return k>=TGROUND.length||Gd&&Gd.solid||k===TKIND.deep&&deep?0:Gd?Math.min(255,Math.max(1,Math.round(U/(Gd.spd[w]||Gd.spd.foot)))):U});for(let i=0;i<K.length;i++)g.cost[i]=kc[K[i]];// (each kind's, once)
   // (World Phase 2b: what stands by the fight: a building closed, crop rows and a fence by their speed (TERRAIN_BUILT))
   if(T.built){const Bt=T.built;for(let i=0;i<Bt.length;i++){const b=TBUILT[Bt[i]];if(!b||!g.cost[i])continue;g.cost[i]=b.solid?0:Math.min(255,Math.max(g.cost[i],Math.round(U/(b.spd[w]||b.spd.foot))))}}
   if(T.steep){const S=T.steep,c=Math.min(255,Math.round(U*STEEP.route[w]));for(let i=0;i<S.length;i++)if(S[i]&2&&g.cost[i])g.cost[i]=Math.max(g.cost[i],c);g.wcap=Math.round(U*Math.min(...Object.values(STEEP.route)))-1}
@@ -61,11 +61,17 @@ function routeCell(g,c,r,k){g.cost[r*g.C+c]=k;g.v++}
 // a cliff: no step from cell c,r over its edge d (0 E, 2 S, 4 W, 6 N), nor back unless one (one-way: down it, never up)
 function routeWall(g,c,r,d,one){const c2=c+ROUTE_DC[d],r2=r+ROUTE_DR[d];g.wall[r*g.C+c]|=1<<(d>>1);if(!one&&c2>=0&&r2>=0&&c2<g.C&&r2<g.R)g.wall[r2*g.C+c2]|=1<<(((d+4)&7)>>1);g.v++}
 // (the cell of a field point, clamped to the grid)
-const routeIx=(g,x,y)=>{const c=Math.floor(x/g.cs),r=Math.floor(y/g.cs);return(r<0?0:r>=g.R?g.R-1:r)*g.C+(c<0?0:c>=g.C?g.C-1:c)};
+const routeIx=(g,x,y)=>{const c=Math.floor((x-(g.ox|0))/g.cs),r=Math.floor((y-(g.oy|0))/g.cs);return(r<0?0:r>=g.R?g.R-1:r)*g.C+(c<0?0:c>=g.C?g.C-1:c)};
+// (cell i's middle, px)
+const routeX=(g,i)=>(i%g.C+.5)*g.cs+(g.ox|0),routeY=(g,i)=>(Math.floor(i/g.C)+.5)*g.cs+(g.oy|0);
+// (the cell a point lies in by its place on the whole field: the same number wherever the grid's corner is)
+const routeKey=(g,x,y)=>{const i=routeIx(g,x,y),c=i%g.C;return((i-c)/g.C+(g.oy|0)/g.cs)*65536+c+(g.ox|0)/g.cs};
 /* (the steps each cell may take, mv: bit d to its neighbour in d; a blocked cell's too, so one standing in it can step out;
    lo: the least cost, for the heuristic; done again, and the path cache emptied, when the version moves) */
-function routePrep(g){
-  if(g.pv===g.v)return g;const {C,R,cost,wall}=g,N=C*R,mv=g.mv||(g.mv=new Uint8Array(N)),open=(i,d)=>!(wall[i]&1<<(d>>1));let lo=256;
+function routePrep(g){if(g.pv!==g.v)for(const _ of routePrepRows(g));return g}
+// (the same, a pause after each row: made over many frames, battle/fightground.js)
+function* routePrepRows(g){
+  const {C,R,cost,wall}=g,N=C*R,mv=g.mv||(g.mv=new Uint8Array(N)),open=(i,d)=>!(wall[i]&1<<(d>>1));let lo=256;
   g.off=ROUTE_DC.map((dc,d)=>dc+ROUTE_DR[d]*C);
   for(let r=0,i=0;r<R;r++)for(let c=0;c<C;c++,i++){const k=cost[i];if(k&&k<lo)lo=k;let m=0;
     for(let d=0;d<8;d++){const c2=c+ROUTE_DC[d],r2=r+ROUTE_DR[d];if(c2<0||r2<0||c2>=C||r2>=R||!cost[r2*C+c2])continue;
@@ -73,8 +79,8 @@ function routePrep(g){
       // (a diagonal: by the cell beside on x (over x, then y) and by the one on y (over y, then x), both clear)
       const dx=ROUTE_DC[d]>0?0:4,dy=ROUTE_DR[d]>0?2:6,x=i+ROUTE_DC[d],y=i+ROUTE_DR[d]*C;
       if(cost[x]&&cost[y]&&open(i,dx)&&open(x,dy)&&open(i,dy)&&open(y,dx))m|=1<<d}
-    mv[i]=m}
-  g.lo=lo>255?ROUTE.unit:lo;g.pv=g.v;g.memo.clear();if(g.dm)g.dm.clear();g.rg=null;if(g.fl)g.fl.clear();return g}
+    mv[i]=m;if(c===C-1)yield}
+  g.lo=lo>255?ROUTE.unit:lo;g.pv=g.v;g.memo.clear();if(g.dm)g.dm.clear();g.rg=null;if(g.fl)g.fl.clear()}
 // (the work arrays, one set for every query, grown to the largest grid seen; st: this query's stamp in seen/done)
 const ROUTE_WS={n:0,st:0};
 function routeWs(N){const W=ROUTE_WS;
@@ -115,7 +121,7 @@ function routeNear(g,i){
    crossed as a diagonal step is; cap: the dearest cell it may enter before the last. Its start cell is not tested: one stands
    there. Cells are powers of two, so a line between cell centres meets a corner exactly) */
 function routeWalk(g,ax,ay,bx,by,cap){
-  const cs=g.cs,C=g.C,cost=g.cost,wall=g.wall,X=C*cs-1e-6,Y=g.R*cs-1e-6;ax=ax<0?0:ax>X?X:ax;ay=ay<0?0:ay>Y?Y:ay;bx=bx<0?0:bx>X?X:bx;by=by<0?0:by>Y?Y:by;
+  const cs=g.cs,C=g.C,cost=g.cost,wall=g.wall,X=C*cs-1e-6,Y=g.R*cs-1e-6,ox=g.ox|0,oy=g.oy|0;if(ox||oy){ax-=ox;bx-=ox;ay-=oy;by-=oy}ax=ax<0?0:ax>X?X:ax;ay=ay<0?0:ay>Y?Y:ay;bx=bx<0?0:bx>X?X:bx;by=by<0?0:by>Y?Y:by;
   let c=Math.floor(ax/cs),r=Math.floor(ay/cs);const c1=Math.floor(bx/cs),r1=Math.floor(by/cs);let n=Math.abs(c1-c)+Math.abs(r1-r);if(!n)return true;
   const dx=bx-ax,dy=by-ay,sx=dx>0?1:-1,sy=dy>0?1:-1,wx=sx>0?1:4,wy=sy>0?2:8,tdx=dx?Math.abs(cs/dx):Infinity,tdy=dy?Math.abs(cs/dy):Infinity;
   let tx=dx?((sx>0?(c+1)*cs:c*cs)-ax)/dx:Infinity,ty=dy?((sy>0?(r+1)*cs:r*cs)-ay)/dy:Infinity,i=r*C+c,j;
@@ -145,7 +151,7 @@ function lineBody(g,ax,ay,bx,by,cap=255,r=0){return PATHS.clear&&r>0?routeWalk(g
 function routePath(g,ax,ay,bx,by,o={}){
   // (a goal off the grid: the nearest point on it, said so (clamped); a code review, 2026-11-03: its cell was taken at the edge,
   // but a straight line could end the way at the goal itself, off the grid)
-  const X=g.C*g.cs-.01,Y=g.R*g.cs-.01,clamped=bx<0||by<0||bx>X||by>Y;if(clamped){bx=bx<0?0:bx>X?X:bx;by=by<0?0:by>Y?Y:by}
+  const ox=g.ox|0,oy=g.oy|0,X=ox+g.C*g.cs-.01,Y=oy+g.R*g.cs-.01,clamped=bx<ox||by<oy||bx>X||by>Y;if(clamped){bx=bx<ox?ox:bx>X?X:bx;by=by<oy?oy:by>Y?Y:by}
   routePrep(g);const need=PATHS.clear&&o.need>0?o.need:0,C=g.C,cs=g.cs,N=C*g.R,cost=g.cost,r=PATHS.smooth&&need>(o.r||0)?need:o.r||0,t0=routeIx(g,bx,by),t=routeNear(g,t0),res=(p,ok,cut,n)=>{p.ok=ok;p.cut=cut;p.n=n;p.clamped=clamped;return p};
   let s=routeIx(g,ax,ay);
   if(t<0)return res([],false,false,0);
@@ -161,8 +167,8 @@ function routePath(g,ax,ay,bx,by,o={}){
   // (the points: the start, the cells' centres between (the first too if he starts off it), the goal, or the point of the end
   // cell nearest it; pc: each point's cell's cost)
   const W=routeWs(N),px=W.px,py=W.py,pc=W.pc,q=cs/4;let m=1;px[0]=ax;py[0]=ay;pc[0]=0;
-  for(let k=s===s0?1:0;k<L-1;k++){const i=P[k],c=i%C;px[m]=(c+.5)*cs;py[m]=((i-c)/C+.5)*cs;pc[m++]=cost[i]}
-  {const c=end%C,x0=c*cs,y0=(end-c)/C*cs,at=end===t0;px[m]=at?bx:Math.min(x0+cs-q,Math.max(x0+q,bx));py[m]=at?by:Math.min(y0+cs-q,Math.max(y0+q,by));pc[m++]=cost[end]}
+  for(let k=s===s0?1:0;k<L-1;k++){const i=P[k],c=i%C;px[m]=(c+.5)*cs+ox;py[m]=((i-c)/C+.5)*cs+oy;pc[m++]=cost[i]}
+  {const c=end%C,x0=c*cs+ox,y0=(end-c)/C*cs+oy,at=end===t0;px[m]=at?bx:Math.min(x0+cs-q,Math.max(x0+q,bx));py[m]=at?by:Math.min(y0+cs-q,Math.max(y0+q,by));pc[m++]=cost[end]}
   // (string-pulling: from each anchor the farthest point a clear leg reaches; the next point always counts as reached)
   const out=[];for(let a=0;a<m-1;){let k=a+1,cap=pc[k];while(k<m-1){const c2=pc[k+1]>cap?pc[k+1]:cap;if(!(need?lineBody:lineClear)(g,px[a],py[a],px[k+1],py[k+1],c2,r))break;k++;cap=c2}out.push([px[k],py[k]]);a=k}
   return res(out,end===t0&&!cut,cut,n)}
@@ -179,11 +185,13 @@ function routeFlood(g,s){
   return out}
 /* the ground's regions: each cell's number (0 shut in on every side), the cells of one region reaching each other both ways (a flood
    over the steps open both ways: a one-way cliff parts two regions); made once a version */
-function routeRegions(g){
-  routePrep(g);if(g.rg)return g.rg;const N=g.C*g.R,rg=g.rg=new Int32Array(N),q=new Int32Array(N),mv=g.mv,off=g.off;let n=0;
-  for(let s=0;s<N;s++){if(rg[s]||!mv[s])continue;let a=0,b=1;q[0]=s;rg[s]=++n;
-    while(a<b){const i=q[a++],m=mv[i];for(let d=0;d<8;d++){if(!(m&1<<d))continue;const j=i+off[d];if(rg[j]||!(mv[j]&1<<(d+4&7)))continue;rg[j]=n;q[b++]=j}}}
-  return rg}
+function routeRegions(g){routePrep(g);if(!g.rg)for(const _ of routeRegionRows(g));return g.rg}
+// (the same, a pause every 4000 cells: battle/fightground.js)
+function* routeRegionRows(g){
+  routePrep(g);const N=g.C*g.R,rg=new Int32Array(N),q=new Int32Array(N),mv=g.mv,off=g.off;let n=0,k=0;
+  for(let s=0;s<N;s++){if(!(s&8191))yield;if(rg[s]||!mv[s])continue;let a=0,b=1;q[0]=s;rg[s]=++n;
+    while(a<b){if(!(++k%4000))yield;const i=q[a++],m=mv[i];for(let d=0;d<8;d++){if(!(m&1<<d))continue;const j=i+off[d];if(rg[j]||!(mv[j]&1<<(d+4&7)))continue;rg[j]=n;q[b++]=j}}}
+  g.rg=rg}
 /* can one get from (ax,ay) to (bx,by) (as routeDist's way is finite: from a blocked start's nearest passable cell, to the passable
    cell nearest the goal)? Asked by the captains for every group and foe (terrain.js canReach): one region, yes at once; else a
    flood from the start's cell (down a one-way cliff), kept per start cell (ROUTE.flood of them) till the version moves */
@@ -209,17 +217,18 @@ function routeDist(g,x,y){
    a body finds there). Each shut cell with an open neighbour, and each cliff, stamped on the cells round it; one-way cliffs are no
    wall to keep off (one goes down them), nor are a grid's soft cells (g.soft, a byte a cell: shut, but their room already left
    by what shut them: a bridge deck's rails, march.js MarchGround) */
-function routeRoom(g){
-  if(g.clv===g.v&&g.cl)return g.cl;const C=g.C,R=g.R,cs=g.cs,N=C*R,cost=g.cost,wall=g.wall,K=PATHS.reach,far=(K+1)*cs;
+function routeRoom(g){if(!(g.clv===g.v&&g.cl))for(const _ of routeRoomRows(g));return g.cl}
+function* routeRoomRows(g){
+  const C=g.C,R=g.R,cs=g.cs,N=C*R,cost=g.cost,wall=g.wall,K=PATHS.reach,far=(K+1)*cs;
   const cl=g.cl&&g.cl.length===N?g.cl:(g.cl=new Float32Array(N)),cm=g.cm&&g.cm.length===N?g.cm:(g.cm=new Float32Array(N)),soft=g.soft;cl.fill(far);
   const stamp=(x0,y0,x1,y1)=>{const ca=Math.max(0,Math.floor(x0/cs)-K),cb=Math.min(C-1,Math.floor(x1/cs)+K),ra=Math.max(0,Math.floor(y0/cs)-K),rb=Math.min(R-1,Math.floor(y1/cs)+K);
     for(let r=ra;r<=rb;r++){const py=(r+.5)*cs,dy=py<y0?y0-py:py>y1?py-y1:0;for(let c=ca;c<=cb;c++){const px=(c+.5)*cs,dx=px<x0?x0-px:px>x1?px-x1:0,d=Math.sqrt(dx*dx+dy*dy),i=r*C+c;if(d<cl[i])cl[i]=d}}};
-  for(let r=0,i=0;r<R;r++)for(let c=0;c<C;c++,i++){
+  for(let r=0,i=0;r<R;r++)for(let c=0;c<C;c++,i++){if(!c)yield;
     if(!cost[i]){if(soft&&soft[i])continue;let edge=false;for(let d=0;d<8&&!edge;d++){const c2=c+ROUTE_DC[d],r2=r+ROUTE_DR[d];if(c2>=0&&r2>=0&&c2<C&&r2<R&&cost[r2*C+c2])edge=true}if(edge)stamp(c*cs,r*cs,(c+1)*cs,(r+1)*cs);continue}
     const w=wall[i];if(w&1&&c+1<C&&wall[i+1]&4)stamp((c+1)*cs,r*cs,(c+1)*cs,(r+1)*cs);if(w&2&&r+1<R&&wall[i+C]&8)stamp(c*cs,(r+1)*cs,(c+1)*cs,(r+1)*cs)}
-  for(let i=0;i<N;i++)if(!cost[i])cl[i]=0;
-  for(let r=0,i=0;r<R;r++)for(let c=0;c<C;c++,i++){let m=0;for(let y=r>0?r-1:0;y<=(r<R-1?r+1:r);y++)for(let x=c>0?c-1:0;x<=(c<C-1?c+1:c);x++){const v=cl[y*C+x];if(v>m)m=v}cm[i]=m}
-  g.clv=g.v;return cl}
+  for(let i=0;i<N;i++)if(!cost[i])cl[i]=0;yield;
+  for(let r=0,i=0;r<R;r++)for(let c=0;c<C;c++,i++){let m=0;for(let y=r>0?r-1:0;y<=(r<R-1?r+1:r);y++)for(let x=c>0?c-1:0;x<=(c<C-1?c+1:c);x++){const v=cl[y*C+x];if(v>m)m=v}cm[i]=m;if(c===C-1)yield}
+  g.clv=g.v}
 // (the room a body of r keeps in cell i: r, or the most a cell round it has, where none has r: a lane narrower than he is)
 const routeNeed=(g,i,r)=>{const m=g.cm[i];return m<r?m:r};
 // (a box's distance from (x, y), its nearest point into ROUTE_GAP's px, py)
@@ -227,7 +236,7 @@ const ROUTE_GAP={nx:0,ny:0,px:0,py:0};
 function gapBox(x,y,x0,y0,x1,y1){const px=x<x0?x0:x>x1?x1:x,py=y<y0?y0:y>y1?y1:y;ROUTE_GAP.px=px;ROUTE_GAP.py=py;return Math.hypot(x-px,y-py)}
 /* (PATHS.clear) px from (x,y) to the nearest shut cell or two-way cliff: exact when under need, else a bound no less than need;
    ROUTE_GAP nx, ny: the way out from it (0, 0 when none is nearer than need) */
-function routeGap(g,x,y,need){
+function routeGap(g,x,y,need){x-=g.ox|0;y-=g.oy|0;
   const cl=g.clv===g.v&&g.cl?g.cl:routeRoom(g),C=g.C,R=g.R,cs=g.cs,cost=g.cost,wall=g.wall,soft=g.soft,c0=Math.floor(x/cs),r0=Math.floor(y/cs),O=ROUTE_GAP;O.nx=O.ny=0;
   if(c0>=0&&r0>=0&&c0<C&&r0<R){const v=cl[r0*C+c0]-cs*.7072;if(v>=need)return v}
   // (the cells a box within need of the point lies in)
@@ -243,13 +252,13 @@ function routeGap(g,x,y,need){
    starting nearer a wall than that never comes nearer it than he starts (one pushed against a wall walks along it, or off it); end:
    one may end as near a wall as its end is, his room coming back as he leaves it (a place beside a wall: lineClear's) */
 function lineRoom(g,ax,ay,bx,by,r,end){
-  const cl=g.clv===g.v&&g.cl?g.cl:routeRoom(g),cm=g.cm,C=g.C,R=g.R,cs=g.cs,L=Math.hypot(bx-ax,by-ay),q=cs*.7072;let g0=-1,g1=-1;
+  const cl=g.clv===g.v&&g.cl?g.cl:routeRoom(g),cm=g.cm,C=g.C,R=g.R,cs=g.cs,L=Math.hypot(bx-ax,by-ay),q=cs*.7072,ox=g.ox|0,oy=g.oy|0;let g0=-1,g1=-1;
   // (at once where its ends have room to spare: each of its points within half its length of one of them)
-  {const ca=Math.floor(ax/cs),ra=Math.floor(ay/cs),cb=Math.floor(bx/cs),rb=Math.floor(by/cs);if(ca>=0&&ra>=0&&ca<C&&ra<R&&cb>=0&&rb>=0&&cb<C&&rb<R&&Math.min(cl[ra*C+ca],cl[rb*C+cb])-q-L/2>=r)return true}
+  {const ca=Math.floor((ax-ox)/cs),ra=Math.floor((ay-oy)/cs),cb=Math.floor((bx-ox)/cs),rb=Math.floor((by-oy)/cs);if(ca>=0&&ra>=0&&ca<C&&ra<R&&cb>=0&&rb>=0&&cb<C&&rb<R&&Math.min(cl[ra*C+ca],cl[rb*C+cb])-q-L/2>=r)return true}
   // (points a quarter cell apart at most, each read first off its cell's clearance, the next looked at as far on as the room to
   // spare there allows: none of the way between can be short)
   const n=Math.max(1,Math.ceil(L*4/cs)),h=L/n,ux=L?(bx-ax)/L:0,uy=L?(by-ay)/L:0;
-  for(let s=0;;){const x=ax+ux*s,y=ay+uy*s,c=Math.floor(x/cs),rr=Math.floor(y/cs);let spare=h;
+  for(let s=0;;){const x=ax+ux*s,y=ay+uy*s,c=Math.floor((x-ox)/cs),rr=Math.floor((y-oy)/cs);let spare=h;
     if(c>=0&&rr>=0&&c<C&&rr<R){const i=rr*C+c;let w=cm[i]<r?cm[i]:r;const b=cl[i]-q;
       if(b>=w)spare=b-r;else if(!s){g0=routeGap(g,ax,ay,r);spare=g0-r}
       else{if(g0<0)g0=routeGap(g,ax,ay,r);if(g0<w)w=g0;if(end&&L-s<w){if(g1<0)g1=routeGap(g,bx,by,r);if(g1+L-s<w)w=g1+L-s}
@@ -273,19 +282,6 @@ function routeFlow(g,x,y,need,want,F){
     for(let d=0;d<8;d++){const c2=c+ROUTE_DC[d],r2=r+ROUTE_DR[d];if(c2<0||r2<0||c2>=C||r2>=R)continue;const j=r2*C+c2;if(done[j]===st||!(mv[j]&1<<((d+4)&7)))continue;
       const ng=fi+(d&1?SQ:1)*(ci+(cost[j]||g.lo));if(seen[j]!==st){seen[j]=st;Fv[j]=ng;W.h[j]=0;hp[size]=j;routeUp(W,size);size++}else if(ng<Fv[j]){Fv[j]=ng;routeUp(W,pos[j])}}}
   F.lim=size?lim:Infinity;ROUTE_N.flow++;return F}
-/* the way to the nearest of many cells on grid g: from each cell the cost of the cheapest way to any of seeds (cell indices; a step's
-   cost as routeSearch's) and which of them it leads to (S: -1 none), one Dijkstra out from them all over the steps taken backward
-   (a one-way cliff the right way). {v (the grid's version), D, S}, kept by the caller: the men fleeing a fight on the map and
-   those coming back to it (worldbattle.js escapePlan, returnPlan) share one, where each block of them searched the whole field */
-function routeNearest(g,seeds){
-  routePrep(g);const C=g.C,R=g.R,N=C*R,D=new Float32Array(N).fill(Infinity),S=new Int32Array(N).fill(-1);
-  const W=routeWs(N),Fv=W.f,hp=W.hp,pos=W.pos,seen=W.seen,done=W.done,st=W.st,mv=g.mv,cost=g.cost,SQ=Math.SQRT2;let size=0;
-  for(const i of seeds){if(!cost[i]||seen[i]===st)continue;seen[i]=st;Fv[i]=0;W.h[i]=0;S[i]=i;hp[size]=i;routeUp(W,size);size++}
-  while(size){const i=hp[0];if(--size){hp[0]=hp[size];routeDown(W,0,size)}if(done[i]===st)continue;done[i]=st;const fi=Fv[i];D[i]=fi;if(!cost[i])continue;
-    const c=i%C,r=(i-c)/C,ci=cost[i];
-    for(let d=0;d<8;d++){const c2=c+ROUTE_DC[d],r2=r+ROUTE_DR[d];if(c2<0||r2<0||c2>=C||r2>=R)continue;const j=r2*C+c2;if(done[j]===st||!(mv[j]&1<<((d+4)&7)))continue;
-      const ng=fi+(d&1?SQ:1)*(ci+(cost[j]||g.lo));if(seen[j]!==st){seen[j]=st;Fv[j]=ng;W.h[j]=0;S[j]=S[i];hp[size]=j;routeUp(W,size);size++}else if(ng<Fv[j]){Fv[j]=ng;S[j]=S[i];routeUp(W,pos[j])}}}
-  return{v:g.v,D,S}}
 /* (PATHS.corridor) a field along a way on grid g (pts: [x, y] field px, its start first: an army's corridor, a group's way): from each
    cell the cost of reaching the way, PATHS.off times a step's (routeSearch's), and on along it to its end (back: to its start), each
    cell it crosses seeded with the way left from there (px at a step's cost, 2·g.lo a cell); none from a shut cell. A cell short of
@@ -315,13 +311,13 @@ function routeFlowWay(g,pts,need,want,F,back){
    where the field does not reach him */
 const ROUTE_CHAIN={c:null};
 function routeFlowAim(F,x,y,r,out){
-  const g=F.g,D=F.D,C=g.C,cs=g.cs,mv=g.mv,off=g.off,cl=g.cl,cm=g.cm,need=F.need;let i=routeIx(g,x,y);if(!(D[i]<Infinity))return null;
+  const g=F.g,D=F.D,mv=g.mv,off=g.off,cl=g.cl,cm=g.cm,need=F.need;let i=routeIx(g,x,y);if(!(D[i]<Infinity))return null;
   const L=PATHS.look,P=ROUTE_CHAIN.c&&ROUTE_CHAIN.c.length>=L?ROUTE_CHAIN.c:(ROUTE_CHAIN.c=new Int32Array(L));let n=0;
   for(;n<L&&i!==F.t;){const m=mv[i],tight=need&&cl[i]<(cm[i]<need?cm[i]:need);let b=-1,bd=D[i];
     for(let d=0;d<8;d++){if(!(m&1<<d))continue;const j=i+off[d];if(!(D[j]<bd)||need&&!tight&&j!==F.t&&cl[j]<(cm[j]<need?cm[j]:need))continue;bd=D[j];b=j}
     if(b<0)break;P[n++]=b;i=b}
   if(!n){out[0]=F.x;out[1]=F.y;return out}
-  for(let k=n-1;k>=0;k--){const j=P[k],end=j===F.t,px=end?F.x:(j%C+.5)*cs,py=end?F.y:(Math.floor(j/C)+.5)*cs;if(!k||(F.strict?routeWalk(g,x,y,px,py,F.cap||255)&&(!(r>0)||lineRoom(g,x,y,px,py,r,false)):lineBody(g,x,y,px,py,F.cap||255,r))){out[0]=px;out[1]=py;return out}}
+  for(let k=n-1;k>=0;k--){const j=P[k],end=j===F.t,px=end?F.x:routeX(g,j),py=end?F.y:routeY(g,j);if(!k||(F.strict?routeWalk(g,x,y,px,py,F.cap||255)&&(!(r>0)||lineRoom(g,x,y,px,py,r,false)):lineBody(g,x,y,px,py,F.cap||255,r))){out[0]=px;out[1]=py;return out}}
   return null}
 /* (PATHS.slide) a body of r's step (dx, dy) from (x, y) that would bring him nearer a wall than his room (routeNeed): slid along it,
    its part into the wall (by the wall's way out at the step's end) taken off, and out of the wall's room by what it lacks, never

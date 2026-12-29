@@ -5,25 +5,19 @@ Kit.suite(({ok})=>{
  const h=Kit.goHome('Ashford');Kit.goTo(h.x+160,h.y+120);P.troops={hum_foot:3};
  const e=t.asParty({kind:'bandits',troops:['militia','militia'],x:P.x+70,y:P.y,cool:0});
  G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});
- const b=t.B,a=b.world,tr=b.terrain,u=b.units.find(u=>u.team===1),gr=b.groups[u.grp];b.paused=true;
+ const b=t.B,a=b.world,tr=b.terrain,u=b.units.find(u=>u.team===1),gr=b.groups[u.grp],mine=b.units.filter(v=>v.team===0);b.paused=true;
  tr.kind.fill(t.TKIND.open);tr.lvl.fill(0);tr.built.fill(0);tr.wall.fill(0);
- // A wall just inside the east edge blocks a straight return. Both ends can be walked around.
- for(let i=0;i<tr.kind.length;i++){const x=(i%tr.C+.5)*tr.cs,y=(Math.floor(i/tr.C)+.5)*tr.cs;
-  if(x>a.cx+a.radius-55&&x<a.cx+a.radius-5&&Math.abs(y-a.cy)<80)tr.kind[i]=t.TKIND.rock}
- tr.routes.build(8,t.BH-8);a.escapeRoutes=tr.route;tr.index();
- u.x=a.cx+a.radius+4;u.y=a.cy;u.rout=true;gr.resolve.routed=true;const hp=u.hp;
- // (a router who may still rally stays in the battle area since fa23bde, the owner: "otherwise, they will be immortal beyond the
- // boundary"; the regroup outside and the way back below are kept, off: WORLD_BATTLE.returns 0, here 1 for one who leaves)
- a.escape(u,.01);ok(!u.left&&!u.regroup&&a.inside(u,0)&&u.hp===hp,'a router who may still rally is held in the battle area, at its edge, his health kept');
- const returns=t.WORLD_BATTLE.returns,sta=u.sta;t.WORLD_BATTLE.returns=1;u.shattered=true;u.x=a.cx+a.radius+4;u.y=a.cy;
- a.escape(u,.01);ok(u.left&&u.regroup&&u.hpLeft===hp,'with returns on, one who leaves the ring starts a bounded regroup without losing health');
- const w=a.returnPlan(u),grid=a.escapeRoutes[t.routeWho(u.s)];
- ok(w&&a.inside(w.to,18)&&w.p.length>1,'return chooses a reachable point inside the boundary around the wall');
- let legal=true,frames=0;for(;frames<1600&&u.regroup;frames++){const x=u.x,y=u.y;a.step(.05);legal&&=t.routeWalk(grid,x,y,u.x,u.y,255)}
- ok(legal,'every return step respects terrain rather than cutting through the wall');
- ok(!u.regroup&&!u.left&&!u.rout&&u.hp===hp&&u.sta===sta&&a.inside(u,17),'routed unit physically returns and accepts orders without healing or fatigue reset');
- gr.resolve.worldReturns=t.WORLD_BATTLE.returns;gr.resolve.routed=true;u.rout=true;u.shattered=true;u.x=a.cx+a.radius+4;u.y=a.cy;a.escape(u,.01);
- ok(u.left&&!u.regroup,'a second rout leaves permanently rather than looping at the boundary');t.WORLD_BATTLE.returns=returns;
+ // A wall across his way out, both ends open: he runs round it, from the foe, till none is within reach of him, wherever that is.
+ for(const v of mine){v.x=a.cx-100;v.y=a.cy+(v.id%5-2)*30;v.s={...v.s,range:0}}u.x=a.cx;u.y=a.cy;
+ for(let i=0;i<tr.kind.length;i++){const x=t.routeX(tr,i),y=t.routeY(tr,i);if(x>a.cx+60&&x<a.cx+110&&Math.abs(y-a.cy)<160)tr.kind[i]=t.TKIND.rock}
+ tr.routes.build(8,t.BH-8);tr.index();u.rout=true;gr.resolve.routed=true;const hp=u.hp,g=tr.route.foot,near=()=>Math.min(...mine.filter(v=>v.hp>0).map(v=>Math.hypot(v.x-u.x,v.y-u.y)))/a.scale;
+ let legal=true,frames=0,held=true;for(;frames<1600&&!a.near.away(u);frames++){b.t+=.05;a.near.step();const x=u.x,y=u.y;a.escape(u,.05);legal&&=t.routeWalk(g,x,y,u.x,u.y,255);if(near()<t.EDGELESS.foe&&a.near.away(u))held=false}
+ ok(legal,'every step of his flight respects terrain rather than cutting through the wall');
+ ok(a.near.away(u)&&held&&!u.left&&u.hp===hp&&near()>t.EDGELESS.foe,'a router who may still rally runs till no foe is within reach ('+Math.round(near())+' px), on the field, his health kept');
+ const at=[u.x,u.y];b.t+=.05;a.escape(u,.05);ok(u.x===at[0]&&u.y===at[1]&&!u.left,'there he stands to get his breath, wherever it is, and may rally');
+ mine[0].x=u.x-40;mine[0].y=u.y;for(let i=0;i<20;i++){b.t+=.05;a.near.step();a.escape(u,.05)}ok(!a.near.away(u)&&u.x!==at[0],'one come at again runs again: never out of reach for being past a line');
+ for(const v of mine){v.x=u.x-600;v.y=u.y}u.shattered=true;const sb=t.BattleSight.seen;let seen=true;try{t.BattleSight.seen=(k,v)=>v===u?seen:sb.call(t.BattleSight,k,v);for(let i=0;i<1600&&!a.near.away(u);i++){b.t+=.05;a.near.step();a.escape(u,.05)}
+  b.t+=.05;a.escape(u,.05);ok(!u.left,'broken for good and away, he does not vanish under your eyes');seen=false;a.escape(u,.05);ok(u.left&&u.fled&&u.hpLeft===hp,'out of your sight he is gone, alive')}finally{t.BattleSight.seen=sb}
  // (an arrow in flight is its own picture since b4d4bf1 (weapons.js missileSprite, flying east here: angle 0), no longer a pale
  // fillRect: its scale read where that picture is drawn)
  const ctx=t.ctx,draw=ctx.drawImage,arrows=b.arrows.slice(),scale=t.WORLD_BATTLE.sprite,pic=t.missileSprite('arrow',0);

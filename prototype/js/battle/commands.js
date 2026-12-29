@@ -37,7 +37,6 @@ function rtsSelect(x0,y0,x1,y1,add){
 // Keep formation on (two or more groups): sent as one block, turned to face the way it goes (formations.js GroupBlock)
 function rtsOrder(x,y,opt){
   if(B?.muster?.active||Casual.on())return;// (casual command: no moves or targets by the field, its orders alone: casual.js)
-  if(WorldCombat.live()&&!B.world.inside({x,y},16))return WorldCombat.move(x,y);
   if(WorldCombat.live()&&WorldCombat.click(x,y,true))return;
   opt=opt||{};const gs=selGroups().filter(g=>grpUnits(g).length&&!B.groups[g].resolve?.routed);if(!gs.length)return;const am=amTake(opt),keep=gs.length>1&&keepFormOn();playerOrder(gs,()=>{
   if(B.deploy){const p=inZone(x,y);x=p.x;y=p.y;opt={}}// (deploying: a spot in your zone, no enemy to set them on)

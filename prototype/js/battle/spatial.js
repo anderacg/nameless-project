@@ -20,16 +20,17 @@ class SpatialGrid{
   // (filed afresh; the buckets of the same field kept, and those filled since the last filing (used: each marked with the filing it
   // is in, stamp) emptied: a world battle's field has thousands, nearly all empty)
   reset(units,only){
-    const C=Math.max(1,Math.ceil(BW*this.inv)),R=Math.max(1,Math.ceil(BH*this.inv));
+    // (a fight on the map: the ground under it, its corner anywhere on the map's field: battle/fightground.js)
+    const T=B?.world&&B.terrain||null,C=Math.max(1,Math.ceil((T?T.C*T.cs:BW)*this.inv)),R=Math.max(1,Math.ceil((T?T.R*T.cs:BH)*this.inv));this.ox=T?T.ox|0:0;this.oy=T?T.oy|0:0;
     if(C!==this.C||R!==this.R){this.C=C;this.R=R;this.by={};this.teams=[];this.used=[]}else{for(const b of this.used)b.length=0;this.used.length=0}this.stamp=(this.stamp||0)+1;
     this.U=units;this.n=units.length;this.at=new Int32Array(this.n).fill(-1);this.loose=-1;this.reach=11;this.memo=new Map();// (memo: actors.js targetMembersOf)
     for(let i=0;i<this.n;i++){const u=units[i];if(only?only(u):u.hp>0)this.put(i);const r=u.s&&u.s.reach||11;if(r>this.reach)this.reach=r}
     return this}
   // (a cell column or row; off the field, the edge one; NaN, the first: its tests all fail, as in the full scan)
-  cx(x){const c=Math.floor(x*this.inv);return c>=0?(c<this.C?c:this.C-1):0}
-  cy(y){const c=Math.floor(y*this.inv);return c>=0?(c<this.R?c:this.R-1):0}
-  cells(t){let c=this.by[t];if(!c){c=this.by[t]=Array.from({length:this.C*this.R},()=>[]);this.teams.push(t)}return c}
-  put(i){const u=this.U[i],k=this.cy(u.y)*this.C+this.cx(u.x),b=this.cells(u.team)[k];this.at[i]=k;if(b.stamp!==this.stamp){b.stamp=this.stamp;this.used.push(b)}b.push(i)}
+  cx(x){const c=Math.floor((x-this.ox)*this.inv);return c>=0?(c<this.C?c:this.C-1):0}
+  cy(y){const c=Math.floor((y-this.oy)*this.inv);return c>=0?(c<this.R?c:this.R-1):0}
+  cells(t){let c=this.by[t];if(!c){c=this.by[t]=new Array(this.C*this.R);this.teams.push(t)}return c}
+  put(i){const u=this.U[i],k=this.cy(u.y)*this.C+this.cx(u.x),l=this.cells(u.team),b=l[k]||(l[k]=[]);this.at[i]=k;if(b.stamp!==this.stamp){b.stamp=this.stamp;this.used.push(b)}b.push(i)}
   take(i){const k=this.at[i];if(k<0)return;const b=this.by[this.U[i].team][k],j=b.indexOf(i);b[j]=b[b.length-1];b.pop();this.at[i]=-1}
   // (moved: into the bucket it stands in now)
   refile(i){if(i>=this.n||this.at[i]<0)return;const u=this.U[i],k=this.cy(u.y)*this.C+this.cx(u.x);if(k!==this.at[i]){this.take(i);this.put(i)}}
@@ -40,7 +41,7 @@ class SpatialGrid{
   box(x0,y0,x1,y1,team,foes,out=[]){
     const c0=this.cx(x0),c1=this.cx(x1),r0=this.cy(y0),r1=this.cy(y1),C=this.C;
     for(const t of this.teams){if(team!=null&&(foes?!battleEnemy(team,t):!battleFriend(team,t)))continue;const cl=this.by[t];
-      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const b=cl[r*C+c];for(let k=0;k<b.length;k++)out.push(b[k])}}
+      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const b=cl[r*C+c];if(b)for(let k=0;k<b.length;k++)out.push(b[k])}}
     if(this.loose>=0)out.push(this.loose);for(let i=this.n;i<this.U.length;i++)out.push(i);
     return sortIx(out)}
   // the units within r of (x,y) by box (a superset: the caller's own test decides), in B.units order
@@ -51,7 +52,7 @@ class SpatialGrid{
      can beat or tie it */
   nearest(u){
     const U=this.U,ux=u.x,uy=u.y,team=u.team,c0=this.cx(ux),r0=this.cy(uy),C=this.C,cs=this.cs;let best=null,bd=1e9,bi=-1;
-    const look=b=>{for(let q=0;q<b.length;q++){const i=b[q],e=U[i];if(e.hp<=0||!battleEnemy(team,e)||!ArmyTactics.local(u,e))continue;const d=((e.x-ux)**2+(e.y-uy)**2)*(e.rout?9:1);if(d<bd||d===bd&&i<bi){bd=d;best=e;bi=i}}};
+    const look=b=>{if(b)for(let q=0;q<b.length;q++){const i=b[q],e=U[i];if(e.hp<=0||!battleEnemy(team,e)||!ArmyTactics.local(u,e))continue;const d=((e.x-ux)**2+(e.y-uy)**2)*(e.rout?9:1);if(d<bd||d===bd&&i<bi){bd=d;best=e;bi=i}}};
     const extra=[];if(this.loose>=0)extra.push(this.loose);for(let i=this.n;i<U.length;i++)extra.push(i);look(extra);
     // (a sparse grid, sparse cells to every man: a world battle's wide field: each filed man looked at once, as the rings would)
     if(this.n*SPATIAL.sparse<C*this.R){const all=[];for(let i=0;i<this.n;i++)if(this.at[i]>=0)all.push(i);look(all);return best}

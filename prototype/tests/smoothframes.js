@@ -2,8 +2,8 @@
 // Even frames (doc/TIME_SPEED_DESIGN.md §3.3; the owner, 2026-11-28: "I still feel like the battle frame rate is not smooth"): a fight on
 // the map takes a frame's time in one battle step, as the battle screen does (worldbattle.js WORLD_BATTLE.step), a faster battle
 // speed still cut to steps that long; the captains' "can they reach it?" answered from the ground's regions as the whole-field search
-// answered it (route.js routeRegions, routeReach), a one-way cliff too; the men fleeing a fight and those coming back share one
-// reckoning of the way out and the way in (routeNearest, worldbattle.js nearestField), not a search of the whole field a block of them.
+// answered it (route.js routeRegions, routeReach), a one-way cliff too; the men fleeing a fight find their
+// ways a few a frame (fightground.js FightReach goal, worldbattle.js escapePlan), never by a search of the whole field.
 // The roads' speed band (roadband.js RoadBand) is made again when the roads change, not each time a holding's gates shut.
 Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;window.requestAnimationFrame=()=>0;
  // (the regions against the measure of the way: every pair of a spread of points, on ground with a wall and its gap, a shut pen and a cliff down one way)
@@ -25,14 +25,13 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W;window.requestAnimationFrame
   B.speed=2;steps=[];t.updateBattle(1/30);ok(steps.length===2&&Math.max(...steps)<=t.WORLD_BATTLE.step+1e-9&&Math.abs(steps[0]+steps[1]-2/30)<1e-9,'a battle at 2x: its time kept, cut to steps no longer than a frame\'s ('+steps.map(s=>s.toFixed(3)).join(', ')+')');B.speed=1;
   ok(t.WORLD_BATTLE.step===t.FRAME_TIME.step,'its longest step the frame loop\'s own');
  }finally{window.battleStep=bs}
- // (the way out and the way in: one reckoning for every man)
- {const A=B.world,g=A.escapeRoutes&&A.escapeRoutes.foot;ok(!!g,'the fight\'s ground has its ways out');if(g){
-   const rd=window.routeDist,rn=window.routeNearest;let dist=0,near=0;window.routeDist=(...a)=>{dist++;return rd(...a)};window.routeNearest=(...a)=>{near++;return rn(...a)};
-   try{const men=B.units.filter(u=>u.hp>0&&!u.wildlife).slice(0,12);let out=0;for(const u of men){u.worldEscape=null;const p=A.escapePlan(u);if(p&&p.to&&A.distance(p.to)>=A.radius)out++}
-    ok(out===men.length,'every man\'s way out ends past the ring ('+out+' of '+men.length+')');ok(near===1&&dist===0,'one reckoning for them all, no search of the whole field a man ('+near+' made, '+dist+' searches)');
-    const u=men[0],x=u.x,y=u.y,to=A.exit(u,-40);u.x=to.x;u.y=to.y;const r=A.returnPlan(u);u.x=x;u.y=y;ok(!r||A.inside(r.to,17),'the way back in ends inside the ring');
-    ok(near===2&&dist===0,'and one for the way back in')}
-   finally{window.routeDist=rd;window.routeNearest=rn}}}
+ // (the ways of an army breaking at once: a few found a frame, none by a search of the whole field)
+ {const A=B.world,rd=window.routeDist,F=t.EDGELESS.flee;let dist=0;window.routeDist=(...a)=>{dist++;return rd(...a)};
+  try{const men=B.units.filter(u=>u.hp>0&&!u.wildlife).slice(0,12),n0=t.ROUTE_N.search;let most=0,got=0;for(const u of men){u.worldEscape=null}
+   for(let k=0;k<6;k++){B.t+=.05;const s0=t.ROUTE_N.search;for(const u of men)A.escapePlan(u);most=Math.max(most,t.ROUTE_N.search-s0)}
+   for(const u of men){const p=u.worldEscape;if(p&&p.to&&Math.hypot(p.to.x-u.x,p.to.y-u.y)>F.far*A.scale*.4)got++}
+   ok(got===men.length,'every man of an army breaking at once has his way within six frames ('+got+' of '+men.length+')');ok(most<=F.plans&&dist===0,'at most '+F.plans+' searches a frame for them all ('+most+'; '+(t.ROUTE_N.search-n0)+' in all), none of the whole field ('+dist+')')}
+  finally{window.routeDist=rd}}
  t.BattleSetup.undo();G.mode='world';
  // (the roads' speed band: made again when the roads change, not when the ways' version moves for a gate shutting (roadband.js touch))
  {const RB=t.RoadBand,build=RB.build;let made=0;RB.build=function(){made++;return build.call(this)};

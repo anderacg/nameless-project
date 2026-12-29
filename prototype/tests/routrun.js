@@ -9,9 +9,9 @@ Kit.suite(({ok,info})=>{
  const e=t.asParty({kind:'bandits',troops:['militia','militia'],x:P.x+70,y:P.y,cool:0});
  G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});
  const b=t.B,a=b.world,tr=b.terrain,u=b.units.find(u=>u.team===1),gr=b.groups[u.grp];b.paused=true;
- tr.kind.fill(t.TKIND.open);tr.lvl.fill(0);tr.built.fill(0);tr.wall.fill(0);tr.routes.build(8,t.BH-8);a.escapeRoutes=tr.route;tr.index();
+ tr.kind.fill(t.TKIND.open);tr.lvl.fill(0);tr.built.fill(0);tr.wall.fill(0);tr.routes.build(8,t.BH-8);tr.index();
  u.rout=true;if(gr.resolve)gr.resolve.routed=true;
- const run=(sta,secs)=>{u.x=a.cx;u.y=a.cy;u.sta=sta;const x0=u.x,y0=u.y,s0=u.sta;let n=0;for(;n<secs/.05;n++)a.escape(u,.05);return{v:Math.hypot(u.x-x0,u.y-y0)/secs,spent:s0-u.sta,drawn:u.spdNow}};
+ const run=(sta,secs)=>{u.x=a.cx;u.y=a.cy;u.sta=sta;delete u.worldEscape;const x0=u.x,y0=u.y,s0=u.sta;let n=0;for(;n<secs/.05;n++){b.t+=.05;a.escape(u,.05)}return{v:Math.hypot(u.x-x0,u.y-y0)/secs,spent:s0-u.sta,drawn:u.spdNow}};
  // (a run order's step, for the same man at the same breath: actors.js, his speed x tired x groundMul, a second's worth)
  const order=sta=>{u.sta=sta;return u.s.spd*t.tiredMul(u).spd*t.groundMul(u,1,0)};
  const fresh=run(t.FATIGUE.max,1),want=order(t.FATIGUE.max)*t.Speed.ratio('rout','run');

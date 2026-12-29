@@ -55,10 +55,6 @@ class WorldCombat{
   }
   static move(x,y){
     if(!this.live()||B.over||rtsUnitAt(x,y,0))return false;
-    if(!B.world.inside({x,y},16)){
-      B.worldTravel=B.world.world({x,y:fieldGround(x,y)});
-      playerOrder(playerGroups(),()=>{for(const id of playerGroups())B.groups[id].withdraw()});toast('Disengaging. Your army will continue toward that destination.');return true;
-    }
     if(!selGroups().length)B.sel=B.hero?.grp;
     rtsOrder(x,y);return true;
   }

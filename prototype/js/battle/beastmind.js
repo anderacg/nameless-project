@@ -72,7 +72,7 @@ class PackMind{
       f.shot=m.filter(u=>u.s.range&&!u.empty).length/f.n;f.hurt=1-hpOf(m)/m.reduce((a,u)=>a+u.max,0);f.w=m.reduce((a,u)=>a+wOf(u),0);f.rep=m.find(u=>!u.rout)||m[0];const r=!B.noMorale&&resolveOf(f.rep);f.mor=r?r.mor:100;
       f.face=g?g.currentFacing??g.face:null}
     for(const f of L)f.alone=L.reduce((a,o)=>o===f||o.rout>.5?a:Math.min(a,d2(o.C,f.C)),400);
-    const M=S.foes.length?centroid(S.foes):L.length?centroid(seen):{x:BW/2,y:BH/2},mine=centroid(S.mine.length?S.mine:[{x:BW/2,y:BH/2}]);
+    const mid=B.world?{x:B.world.cx,y:B.world.cy}:{x:BW/2,y:BH/2},M=S.foes.length?centroid(S.foes):L.length?centroid(seen):mid,mine=centroid(S.mine.length?S.mine:[mid]);
     Object.assign(this,{team,Q,n:Q.beast.n,L,M,mine,packs:[]})}
   d2(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
   byKey(k){return this.L.find(f=>f.key===k)||null}

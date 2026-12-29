@@ -23,29 +23,31 @@ Kit.suite(({ok,info})=>{
  const opts={enemies:G.enc.list,tournament:false,deploy:true};ok(t.worldBattleEligible(opts)&&!t.worldBattleEligible({...opts,tournament:true})&&!t.worldBattleEligible({...opts,sandbox:true}),'road battles use the world; tournaments and the lab keep existing fields');
  t.startBattle(opts);const b=t.B,a=b?.world;ok(a&&G.mode==='battle'&&!b.deploy,'Fight starts an actual world battle with orders immediately available');if(!a){info(JSON.stringify(G.msgs));return}
  ok(Math.hypot(P.x-a.x,P.y-a.y)+t.marchOuter(P)<=a.r+.001&&Math.hypot(enemy.x-a.x,enemy.y-a.y)+t.marchOuter(enemy)<=a.r+.001,'fixed battlefield encloses the two starting party radii');
- ok(b.units.every(u=>a.inside(u,1))&&Object.values(b.groups).every(g=>g instanceof t.BattleControl),'all initial groups start inside the circle and retain normal battle controls');
+ ok(b.units.every(u=>a.inside(u,1))&&Object.values(b.groups).every(g=>g instanceof t.BattleControl),'all initial groups start on its own ground and retain normal battle controls');
  const initial={x:a.x,y:a.y,r:a.r},g=b.groups['p_'+id],u=t.grpUnits(g.id)[0],q=a.world({x:g.ax,y:g.ay});ok(Math.hypot(q.x-(P.x+9),q.y-(P.y-9))<12,'the saved march position carries into the battle');
- const cell=t.tIx(b.terrain,u.x,u.y),world=a.world({x:(cell%b.terrain.C+.5)*b.terrain.cs,y:(Math.floor(cell/b.terrain.C)+.5)*b.terrain.cs});ok(b.terrain.clim[cell]===t.WM.climAt(Math.floor(world.x/t.TILE),Math.floor(world.y/t.TILE)),'combat terrain samples the same world coordinates');
- g.moveTo(a.cx+a.radius+90,a.cy);g.queueTo(a.cx,a.cy+a.radius+90);ok(a.inside({x:g.ax,y:g.ay},15)&&a.inside(g.queue[0],15),'paused move and waypoint commands constrain destinations to the circle immediately');
- const before=P.x;b.hero.x=a.cx+40;b.hero.y=a.cy;a.clamp();ok(P.x===before&&a.x===initial.x&&a.r===initial.r,'hero combat movement cannot move the campaign anchor or battlefield boundary');
- u.x=a.cx+a.radius+50;u.y=a.cy;a.clamp();ok(a.inside(u,5),'ordinary soldiers cannot cross the fixed boundary');
+ const cell=t.tIx(b.terrain,u.x,u.y),world=a.world({x:t.routeX(b.terrain,cell),y:t.routeY(b.terrain,cell)});ok(b.terrain.clim[cell]===t.WM.climAt(Math.floor(world.x/t.TILE),Math.floor(world.y/t.TILE)),'combat terrain samples the same world coordinates');
+ g.moveTo(a.cx+a.radius+90,a.cy);g.queueTo(a.cx,a.cy+a.radius+90);ok(Math.abs(g.ax-a.cx-a.radius-90)<1&&Math.abs(g.queue[0].y-a.cy-a.radius-90)<1,'move and waypoint commands past the fight\'s reach are taken as given: no circle');
+ const before=P.x;b.hero.x=a.cx+40;b.hero.y=a.cy;a.clamp();ok(P.x===before&&a.x===initial.x&&a.r===initial.r,'hero combat movement cannot move the campaign anchor or the fight\'s middle');
+ u.x=a.cx+a.radius+50;u.y=a.cy;a.clamp();ok(u.x===a.cx+a.radius+50&&!u.left,'soldiers go where they will, none held at a boundary');
  const hp=u.hp=17,sta=u.sta=39;u.x=a.cx+a.radius-1;u.y=a.cy;u.rout=true;if(g.resolve)g.resolve.routed=true;
  // (the owner, 2026-10-31: a router who may still rally "should stay in battle area only. Otherwise, they will be immortal beyond
- // the boundary"): he runs along its edge, never out; one broken for good leaves alive, and none comes back
- for(let i=0;i<400;i++)a.escape(u,.05);
- ok(!u.left&&!u.regroup&&u.hp===hp&&a.inside(u,-1),'a router who may still rally stays in the battle area, on its edge, with his health: still to be run down');
- u.shattered=true;for(let i=0;i<40&&!u.left;i++)a.escape(u,.05);ok(u.left&&u.hpLeft===hp&&!u.regroup,'one broken for good leaves the field alive, never to come back');
+ // the boundary"): since 2026-12-28 there is none: he runs while a foe is within reach of him, in the fight wherever he is; none of
+ // them leaves it by going past a line (tests/worldretreat.js)
+ for(let i=0;i<400;i++){b.t+=.05;a.escape(u,.05)}
+ ok(!u.left&&u.hp===hp,'a router is in the fight however far he runs, with his health: still to be run down');
+ {const e=b.units.find(v=>v.team===1&&!v.leader&&v.hp>0),n=e.hp,sb=t.BattleSight.seen,was=[e.reached,e.pressed];e.rout=e.shattered=true;e.reached=e.pressed=b.t;a.escape(e,.05);const still=!e.left;e.reached=e.pressed=b.t-t.EDGELESS.loose-.1;try{t.BattleSight.seen=(k,v)=>v===e?false:sb.call(t.BattleSight,k,v);a.escape(e,.05)}finally{t.BattleSight.seen=sb}
+  ok(still&&e.left&&e.hpLeft===n,'a foe broken for good leaves the field alive once none of yours has been within reach of him for '+t.EDGELESS.loose+' s, not before')}
  const helper=W.lords.find(l=>l.fac==='vale');helper.dead=false;helper.inside=null;helper.fight=null;helper.troops=['hum_foot','hum_bow'];helper.x=a.x+a.r+40;helper.y=a.y;G.enc.allies.push(helper);
  const n=b.units.length;a.step(.1);ok(a.pending.some(p=>p.o===helper)&&b.units.length===n,'a reinforcement starts outside the battle and must approach before spawning');
  for(let i=0;i<300&&a.pending.some(p=>p.o===helper);i++)a.step(.1);
  const added=b.units.filter(u=>u.sourceArmy===helper);ok(added.length===3&&added.every(u=>a.inside(u))&&new Set(b.units.map(u=>u.id)).size===b.units.length,'an arriving army adds its troops and lord once, with unique actor identities');
- a.step(1);ok(b.units.filter(u=>u.sourceArmy===helper).length===3&&a.x===initial.x&&a.r===initial.r,'reinforcements never duplicate or enlarge the battle');
+ a.step(1);ok(b.units.filter(u=>u.sourceArmy===helper).length===3,'reinforcements never duplicate');
  {const stuck=W.lords.find(l=>l.fac==='karn'&&l!==helper),walk=window.walk;stuck.dead=false;stuck.inside=null;stuck.fight=null;stuck.troops=['dw_clan'];stuck.x=a.x+a.r+60;stuck.y=a.y;a.pending.push({o:stuck,team:1});window.walk=()=>false;
-  try{for(let i=0;i<120&&a.pending.some(p=>p.o===stuck);i++)a.step(.1)}finally{window.walk=walk}ok(!a.pending.some(p=>p.o===stuck)&&a.turned.has(stuck)&&!b.units.some(u=>u.sourceArmy===stuck),'an army that cannot close in on the circle turns away after '+t.WORLD_BATTLE.stall+' s, so the fight stops waiting on it')}
+  try{for(let i=0;i<120&&a.pending.some(p=>p.o===stuck);i++)a.step(.1)}finally{window.walk=walk}ok(!a.pending.some(p=>p.o===stuck)&&a.turned.has(stuck)&&!b.units.some(u=>u.sourceArmy===stuck),'an army that cannot close in on the fight turns away after '+t.WORLD_BATTLE.stall+' s, so the fight stops waiting on it')}
  const soldier=added.find(u=>!u.leader),count=helper.troops.length;/* casualty settlement remains the normal source-group path */
  t.applyDmg(soldier,100000,1,null,b.hero,false);ok(helper.troops.length===count-1,'reinforcement casualties settle against their own campaign army');
  ok(a.ended(1,0),'no enemy left fighting is a final victory');ok(a.ended(0,1),'no ally left fighting is a final defeat');ok(!a.ended(1,1),'two fighting sides remain in battle');ok(a.ended(0,0),'a mutually cleared battlefield also resolves');
- const withdrawn=b.units.find(u=>u.team===0&&!u.hero&&u!==b.hero&&u.hp>0),wg=b.groups[withdrawn.grp];wg.order='withdraw';withdrawn.x=a.cx-a.radius-1;withdrawn.y=a.cy;const got=b.withdrawn||0;t.withdrawStep(withdrawn,.05);ok(withdrawn.left&&!withdrawn.regroup&&b.withdrawn===got+1,'an uncontested circular exit withdraws alive without an automatic rejoin');wg.order='hold';
+ const withdrawn=b.units.find(u=>u.team===0&&!u.hero&&u!==b.hero&&u.hp>0),wg=b.groups[withdrawn.grp];wg.order='withdraw';withdrawn.x=a.cx-a.radius-1;withdrawn.y=a.cy;const got=b.withdrawn||0;t.withdrawStep(withdrawn,.05);const stays=!withdrawn.left;a.near.clear=true;t.withdrawStep(withdrawn,.05);ok(stays&&withdrawn.left&&b.withdrawn===got+1,'your men who withdraw leave alive, together, once every one of them has got away');wg.order='hold';
  t.frame();t.camReset();const screen=t.fromField(a.field({x:P.x+20,y:P.y+12}));ok(Math.abs(screen.x-(P.x+20-beforeView.x))<.001&&Math.abs(screen.y-(P.y+12-beforeView.y))<.001&&b.cam.z===1/a.scale,'fight keeps the exact world camera position and scale, without fitting or zooming');ok(t.cv.width===beforeView.w&&t.cv.height===beforeView.h&&t.VS===beforeView.z&&t.VW===beforeView.vw&&t.VH===beforeView.vh,'combat uses the same native world canvas and map zoom');
  const away=W.lords.find(l=>l.fac==='karn'),emptyStart=G.enc.allies.length;away.inside=null;away.dead=false;away.x=a.x+200;away.y=a.y;away.troops=['dw_clan'];G.enc.allies.push(away);a.pending.push({o:away,team:0,existing:[]});a.finish(b);ok(!G.enc.allies.includes(away)&&G.enc.allies.length===emptyStart,'an army that never arrives is removed before spoils, relations and capture settlement');
  const serial=JSON.stringify(P.army);ok(JSON.parse(serial).march[id].y===-9,'saved army data retains march offsets as plain records');

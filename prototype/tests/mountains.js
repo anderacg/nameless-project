@@ -71,12 +71,13 @@ try{
    const [x,y]=mid(at);t.WORLD_BATTLE.on=true;Kit.goTo(x,y);P.troops={hum_foot:6,hum_bow:4};t.frame();
    const e=t.asParty({kind:'bandits',troops:['militia','militia','militia','archer'],x:P.x+50,y:P.y+10,cool:0,n:4});t.bandits.push(e);G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});const b=t.B;
    for(let i=0;i<4000&&b.muster?.active;i++)t.updateBattle(.05);t.beginFight();t.setAuto(true,true);
-   const T0=b.terrain,rock=T0?[...T0.kind.keys()].filter(c=>T0.kind[c]===t.TKIND.rock):[],onRock=()=>b.units.filter(u=>u.hp>0&&!u.aloft&&!u.left&&T0.kind[t.tIx(T0,u.x,u.y)]===t.TKIND.rock).length;let worst=T0?onRock():-1;
+   const T0=b.terrain,rocks=()=>T0?[...T0.kind.keys()].filter(c=>T0.kind[c]===t.TKIND.rock):[],onRock=()=>b.units.filter(u=>u.hp>0&&!u.aloft&&!u.left&&T0.kind[t.tIx(T0,u.x,u.y)]===t.TKIND.rock).length;let worst=T0?onRock():-1;
    for(let f=0;f<900&&t.B===b&&T0;f++){t.updateBattle(1/30);if(t.B===b)worst=Math.max(worst,onRock())}
+   const rock=rocks();// (the ground's cells as it lies now: it is made again as the fight moves, fightground.js)
    info('a fight at '+(at%W)+','+(at/W|0)+': '+rock.length+' rock cells of '+(T0?T0.kind.length:0));
    ok(b.world&&rock.length>20&&T0.solid[rock[0]]===1&&worst===0,'a fight on the map beside the massif: its rock solid ('+rock.length+' cells), no one ever on it ('+worst+')');
    // (the hold, man by man: a flyer on the wing moved onto the rock stays; one on foot is held off; a flyer come down on it steps off)
-   if(t.B===b&&rock.length){const u=b.units.find(z=>z.hp>0),c=rock[Math.floor(rock.length/2)],cx=(c%T0.C+.5)*T0.cs,cy=((c/T0.C|0)+.5)*T0.cs,o=T0.routes.openNear(cx,cy),FL=ev('FLIGHTS');
+   if(t.B===b&&rock.length){const u=b.units.find(z=>z.hp>0),c=rock[Math.floor(rock.length/2)],cx=t.routeX(T0,c),cy=t.routeY(T0,c),o=T0.routes.openNear(cx,cy),FL=ev('FLIGHTS');
     const hold=(air,fl)=>{const was=new Map([[u,[o[0],o[1]]]]);u.x=cx;u.y=cy;u.aloft=air;if(fl)FL.set(u,{ph:'ground',t:1});else FL.delete(u);t.terrainHold(was);const r=T0.kind[t.tIx(T0,u.x,u.y)]===t.TKIND.rock;u.aloft=false;FL.delete(u);u.x=o[0];u.y=o[1];return r};
     ok(o&&hold(true,true)&&!hold(false,false)&&!hold(false,true),'the hold: a flyer on the wing over the rock stays there; one on foot is held off it; a flyer come down on it steps off')}
    if(t.B===b){b.over=true;ev('B=null')}G.enc=null;t.WORLD_BATTLE.on=false;Kit.world()}}

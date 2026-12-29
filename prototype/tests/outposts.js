@@ -156,7 +156,7 @@ Kit.suite(({ok,info})=>{
   const end=B=>{B.win=true;B.over=true;B.units.filter(u=>u.team===1).forEach(u=>u.hp=0);t.finishBattle();G.mode='world';t.hidePanel();s.taking=null};
   try{const B=fight(3,false),T=B.terrain,w=(T.towers||[]).find(x=>x.s===s),g=B.groups.e0_tower,m=g?t.grpUnits(g.id):[];
    ok(B.world&&w&&w.lv>=X.rise[3],'a fight at an outpost is on the world map, its stone tower '+X.rise[3]+' levels over the ground ('+(w&&w.lv)+')');
-   const cells=[],out=[];if(w)for(let r=w.r0;r<=w.r1;r++)for(let c=w.c0;c<=w.c1;c++){const i=r*T.C+c;cells.push(i);
+   const cells=[],out=[];if(w)for(let r=w.r0;r<=w.r1;r++)for(let c=w.c0;c<=w.c1;c++){const i=(r-T.oy/T.cs)*T.C+c-T.ox/T.cs;cells.push(i);// (its cells by the field, the grid's from its own corner)
      for(const [q,e] of [[0,c===w.c1],[1,r===w.r1],[2,c===w.c0],[3,r===w.r0]])if(e&&!(T.wall[i]&1<<q))out.push(q)}
    ok(cells.length&&cells.every(i=>T.lvl[i]===w.lv&&T.lift[i]>0&&!T.built[i]),'its top open ground, raised, its men drawn up on it ('+cells.length+' cells)');
    ok(w&&out.length===X.ladder&&out.every(q=>q===w.ladder),'sheer all round but its ladder ('+X.ladder+' cell, on the side away from you: '+out.join()+')');

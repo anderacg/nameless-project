@@ -11,9 +11,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W,pn=performance.now;let now=p
  for(let i=0;i<300;i++){t.drawWorld();t.WorldArt.step(60)}
  const e=t.asParty({kind:'bandits',troops:Array(8).fill('militia'),x:P.x+70,y:P.y+30,cool:999,t:0,a:0,idle:false});W.parties.push(e);t.bandits.push(e);
  G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});
- const B=t.B,w=B.world,cv=document.querySelector('canvas'),g=cv.getContext('2d',{willReadFrequently:true}),ring=t.OPEN_FIGHT.ring,on=t.OPEN_FIGHT.on;
- // (the clock held and no wind: nothing moves by itself; the fight's edge, which pulses, not drawn)
- t.Wind.hold={s:0,d:1};performance.now=()=>now;t.OPEN_FIGHT.ring=false;t.OPEN_FIGHT.on=true;
+ const B=t.B,w=B.world,cv=document.querySelector('canvas'),g=cv.getContext('2d',{willReadFrequently:true}),on=t.OPEN_FIGHT.on;
+ // (the clock held and no wind: nothing moves by itself)
+ t.Wind.hold={s:0,d:1};performance.now=()=>now;t.OPEN_FIGHT.on=true;
  const grab=()=>{t.frame();return new Uint32Array(g.getImageData(0,0,cv.width,cv.height).data.buffer)};
  try{for(let i=0;i<30;i++){now+=33;t.updateBattle(.033)}grab();
   if(t.VS<=1||!w)info('no part px in this view (VS '+t.VS+') or no fight on the map: not checked');else{
@@ -29,4 +29,4 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W,pn=performance.now;let now=p
    ok(moved>0&&Math.abs(G.cam.x-x0-2.64)<=.5/t.VS+1e-6,'the view moved by 0.11 px a step goes east on the screen\'s px ('+(G.cam.x-x0).toFixed(2)+' px in 24 steps)');
    ok(!rough,'at every step the ground with its grass, and your man on it, are the first look\'s px moved whole ('+rough+' of 24 steps not)');
    ok(!split,'and by the same px: he keeps his place on the ground ('+split+' of 24 steps apart)')}
- }finally{performance.now=pn;t.Wind.hold=null;t.OPEN_FIGHT.ring=ring;t.OPEN_FIGHT.on=on}});
+ }finally{performance.now=pn;t.Wind.hold=null;t.OPEN_FIGHT.on=on}});

@@ -2,7 +2,7 @@
 
 The owner, 2026-11-14: "Why cant we make it like open world game no battle boundary just based on units range etc", then "I want option 2 but just that the fights or unit sprites are only draw when player is near". Option 2 means the fight runs on the world map itself, not in a patch of ground copied out of it.
 
-Status: **designed 2026-11-14; on hold** (the owner, the same day: "I'll stop that new battle for now"). Nothing of it is built; fights on the map are as doc/OPEN_FIGHTS_DESIGN.md has them. It follows doc/OPEN_FIGHTS_DESIGN.md, the first step: no ring, the world running on, the fallen holding their loot.
+Status: **phases 1 to 3 built 2026-12-28; phase 4 is next.** Designed 2026-11-14 and put on hold the same day ("I'll stop that new battle for now"); taken up again by the owner on 2026-12-28: "Ok but can we just remove the battle rings concept then, make it like rts game?" §4 says how it was built. It follows doc/OPEN_FIGHTS_DESIGN.md, the first step: the world running on, the fallen holding their loot.
 
 ## 1. What changes for the player
 
@@ -29,3 +29,45 @@ Option 2 keeps the battle engine and changes its space:
 4. **The live field and far fights.** One live field round you holds every fight near you. A fight between others that comes within `near` joins it (from `world/fights.js`); one left behind goes back to being fought by numbers. Only the live field's men are drawn.
 
 Each phase has its tests, keeps the old way behind a switch till the last, and the battle and world fingerprints either hold or are re-recorded with the proof that the switch off gives them back.
+
+## 4. As built (2026-12-28, phases 1 to 3)
+
+Code: `battle/fightground.js` (`FightGround`, `FightReach`), `battle/worldbattle.js` (`WorldBattleArea`; every number in `EDGELESS`), `battle/ringworks.js` (a siege's walls). Test: `tests/edgeless.js`.
+
+**One space.** Every fight on the map has the map's own field space: a point is its world px × 6, and the field's corner is the map's. No man, missile, way, mark or order is ever moved to suit the grids. (§2's first idea; keeping each fight's corner at its start would have needed negative coordinates in every grid.)
+
+**The ground is a window** (`FightGround`), whole blocks of 16 cells round everyone in the fight and wherever they are sent.
+- When a man or an order comes within `ground.near` (45 px) of its edge, a new window is made, `ground.ahead` (95 px) past them all.
+- Cells both windows share are copied; only the rest is read from the map. The work is spread over frames, `ground.ms` (3) a frame. A man about to step off the window has it finished at once.
+- It takes the old one's place in one go: the ground, the ways, the blood, the sight. A way already found is still walked.
+- A new window's cells are the same as the map read afresh: its walls, houses, trees and water are solid as before.
+- It is never wider than `ground.most` (448 cells, about 1195 px of the map). An order farther than that from the rest of the fight stops there.
+- A siege's window always holds its whole ring.
+
+**Who is in it** (`FightReach`), looked at every `look` (.5) s.
+- A foe is within reach at `foe` (70) px of the map, or as far as his shot or yours carries, or at twice that while one goes for the other.
+- One who runs has got away once no foe has been within reach of him for `loose` (5) s, or none at his heels (`press`, 25 px) for `tire` (20) s since he turned to run. Until then he can be chased and cut down, wherever he is.
+- A foe broken for good, or withdrawing, runs on; he is gone once he has got away and none of yours sees him (or `gone`, 200 px off). One who may still rally stands there to get his breath, and may come back.
+- Those who flee run from the foes nearest them (`flee`), round what is in the way; there is no exit to make for.
+- A party joins from the same distance as before (`knows`, `ring`), measured round the men now fighting.
+
+**How it ends.**
+- One side has nobody left in it, as before.
+- The sides part: no foe who stands within `part` (120) px of any of yours for `loose` s. "You have left them behind", and it is a withdrawal, at a withdrawal's cost.
+- Where the foe holds a place (a siege's walls, a camp, an outpost, an estate) or your allies fight on, it is `away` (220) px; for a siege from its ring, not from a man deep in it.
+- A withdrawal: your men leave together, once every one of them has got away.
+- Two sides that no ground joins still disengage (`WORLD_BATTLE.blocked`).
+- Coming straight back gains nothing: the foe keeps his losses and yours are kept, as after any withdrawal.
+
+**What went with the ring:** its line, its circle on the minimap, the dark outside it (doc/RING_CUT_DESIGN.md) and the `separate` choice, the men coming back in from the edge, and the withdrawal ordered by a click past the edge. A click there now sends the men there. An army riding in is marked over its own banner, or at the edge of the view while it is out of it. The view goes anywhere on the map.
+
+Fields of their own (the arena, caves and cellars, tournaments, the Battle Lab) keep their edges.
+
+**Left:** a man late to his place, where the way there is a narrow gap by a house, can stand behind comrades already in theirs and not get through. It was so before: on the road by Millbrook, 5 of 6 stretches tried on the old code, 4 of 6 on this. Not looked into here.
+
+## 5. What phase 4 needs
+
+- `B` is one fight: one hero, one `G.enc`, one settlement. Several fights near each other need their sides, encounters and settlements apart, in one field.
+- `FightReach` already finds who is within reach of whom. Splitting its contacts into groups gives the separate fights.
+- The window is one box round everyone. Two fights far apart need a window each, or a box over both within `ground.most`.
+- A fight between others is still fought by numbers (`world/fights.js`) until you join it; handing one over needs its losses so far given to its men, and back.
