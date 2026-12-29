@@ -22,7 +22,7 @@ class WallTorches{
       add=(X,Y,h,nx,ny,c=null)=>{const id=((t.seed|0)*131+n*65537+o.length*7919+17)>>>0,q={x:ox+X/2,y:oy+Y/2,z:h/2,nx,ny,c,id,light:{nl:'wt',id},ent:null};
         q.ent={x:q.x,lx:q.x-nx*2,y:q.y+(ny<0?-K.back:1),ly:q.y-ny*2,py:q.y,wall:true,f:()=>WallTorches.draw(q)};o.push(q)};
     // (its towers: plan px, c.T square and c.out more each way)
-    for(const c of A.towers){if(!c.drawn)continue;const k=c.T/T,X=c.x*T,Y=c.y*T,P=c.T,g=c.out,h=c.z*(c.row.roof?K.roofed:K.tower),
+    for(const c of A.towers){if(!c.drawn)continue;const k=c.T/T,X=c.x*T+c.dx,Y=c.y*T+c.dy,P=c.T,g=c.out,h=c.z*(c.row.roof?K.roofed:K.tower),
         free=(dx,dy)=>{for(let j=0;j<k;j++)if(at(dx?(dx>0?c.x+k:c.x-1):c.x+j,dy?(dy>0?c.y+k:c.y-1):c.y+j))return false;return true},E=free(1,0),W=free(-1,0);
       if(free(0,1))add(X+P/2,Y+P+g,h,0,1,c);else if(E&&(!W||X+P/2>=cx))add(X+P+g,Y+P/2,h,1,0,c);else if(W)add(X-g,Y+P/2,h,-1,0,c);else if(free(0,-1))add(X+P/2,Y-g,h,0,-1,c)}
     // (its walls' stretches: a row's half tiles open to the south, a column's open toward the country; from a to b, a torch each run of it)

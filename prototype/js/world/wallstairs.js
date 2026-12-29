@@ -81,12 +81,12 @@ Footings.add({name:'wall stairs',boxes:(x0,y0,x1,y1)=>WallFlight.near(x0,y0,x1,y
 const wallsNear=(x0,y0,x1,y1)=>footView()===3&&TOWN_WALL.on?TOWNS.flatMap(t=>{if(t.x<x0-900||t.x>x1+900||t.y<y0-900||t.y>y1+900)return[];const r=TownWall.of(t);
   return r&&(r.x0-1)*TILE<x1&&(r.y0-1)*TILE<y1&&(r.x1+2)*TILE>x0&&(r.y1+2)*TILE>y0?[[World3D.walls.footing(t),World3D.walls.lanes(t)]]:[]}):[];
 /* the gates' lanes of plan p (its curtain's and its wards'), world px: each down the middle of its passage, MARCH_FOOT.lane.side in from
-   its tiles each side (its piers stand that far in it as drawn), or, of a gate wider than one tile, each opening as wide between
+   its tiles each side at most, as far as its piers stand in it as drawn (its row's arch, half a px clear), or, of a gate wider than one tile, each opening as wide between
    what stands in it (B, the walls' footing): its arches; MARCH_FOOT.lane.out past its tiles both ways */
-const gateLanes=(p,B)=>[...p.gates,...(p.lines||[]).flatMap(I=>I.gates||[])].flatMap(g=>{const [ox,oy]=p.px(0,0),K=MARCH_FOOT.lane,n=g.side==='N'||g.side==='S',u=TILE/2,x=ox+g.x*u,y=oy+g.y*u,w=(n?g.w:g.h)*u,d=(n?g.h:g.w)*u,L=[];
+const gateLanes=(p,B)=>[p,...(p.lines||[])].flatMap(P=>(P.gates||[]).map(g=>[g,P.def.row(P.def.at(g.x,g.y))])).flatMap(([g,row])=>{const [ox,oy]=p.px(0,0),K=MARCH_FOOT.lane,n=g.side==='N'||g.side==='S',u=TILE/2,x=ox+g.x*u,y=oy+g.y*u,w=(n?g.w:g.h)*u,d=(n?g.h:g.w)*u,L=[],side=row?.arch?Math.min(K.side,(TILE-row.arch[0]/2)/2+.5):K.side;
   if(w>TILE){let e=0;const I=B.filter(q=>n?q.y<y+d&&q.y+q.h>y:q.x<x+d&&q.x+q.w>x).map(q=>n?[q.x-x,q.x+q.w-x]:[q.y-y,q.y+q.h-y]).filter(q=>q[1]>0&&q[0]<w).sort((q,v)=>q[0]-v[0]);
-    for(const [s,t] of [...I,[w,w]]){if(s-e>=TILE-2*K.side)L.push([e,s]);if(t>e)e=t}}
-  if(!L.length)L.push([K.side,w-K.side]);
+    for(const [s,t] of [...I,[w,w]]){if(s-e>=TILE-2*side)L.push([e,s]);if(t>e)e=t}}
+  if(!L.length)L.push([side,w-side]);
   return L.map(([a,b])=>n?{x:x+a,y:y-K.out,w:b-a,h:d+2*K.out}:{x:x-K.out,y:y+a,w:d+2*K.out,h:b-a})});
 // (box b but its part in lane l)
 const boxLess=(b,l)=>{const x0=Math.max(b.x,l.x),y0=Math.max(b.y,l.y),x1=Math.min(b.x+b.w,l.x+l.w),y1=Math.min(b.y+b.h,l.y+l.h);if(x0>=x1||y0>=y1)return[b];

@@ -294,6 +294,9 @@ Kit.suite(({ok,info})=>{
      for(const q of A){if(!q.solid&&!q.crest)continue;const d=q.img.getContext('2d').getImageData(0,0,q.img.width,q.img.height).data,W2=q.img.width,X0=Math.round(q.x),Y0=Math.round(q.y);
       for(let y=0;y<q.h;y++)for(let x=0;x<q.w;x++)if(d[(2*y*W2+2*x)*4+3]){art++;if(!Wm.at(X0+x,Y0+y))out++}}
      res.push([z.name,art,out])}
+    // (and the way before each main gate, bare: TOWN_WALL.approach)
+    {const X1=X.approach,off=[];let n=0;for(const z of walled)for(const [x0,y0,x1,y1] of plan(z).fores()){n++;let all=(x1-x0+1)*(y1-y0+1)>=(2*X1.side+1)*X1.long;for(let y=y0*TT+4;y<(y1+1)*TT;y+=8)for(let x=x0*TT+4;x<(x1+1)*TT;x+=8)if(!Wm.at(x,y)||!PL.clear.at(x,y))all=false;if(!all)off.push(z.name)}
+     ok(n>=walled.length&&!off.length,'the way before each of '+n+' main gates kept bare, '+(2*X1.side+1)+' tiles wide and '+X1.long+' long'+(off.length?'; not: '+off.join(', '):''))}
     for(const z of pick){const b=plan(z).box,C=WA.rect(0,0)[2],m=X.rise.tower+TT;
      for(let cy=Math.floor((b.y0*TT-m)/C);cy<=Math.floor(((b.y1+1)*TT+m)/C);cy++)for(let cx=Math.floor((b.x0*TT-m)/C);cx<=Math.floor(((b.x1+1)*TT+m)/C);cx++){if(cx<0||cy<0||cx>=WA.cols||cy>=WA.rows)continue;
       const [x0,y0,w,hh]=WA.rect(cx,cy),cv=document.createElement('canvas');cv.width=w;cv.height=hh;const rec={fine:2};t.runGen(t.paintSteps(PL,x0,y0,w,hh,cv.getContext('2d',{willReadFrequently:true}),0,0,rec));

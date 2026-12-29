@@ -426,6 +426,13 @@ class CastlePlan{
     for(const l of this.t.lots||[]){if(l.k==='nook'||l.x<b.x0||l.y<b.y0||l.x+l.n-1>b.x1||l.y+l.n-1>b.y1)continue;
       const d=Math.abs(Math.atan2(l.y+l.n/2-my,l.x+l.n/2-mx)-a);m=Math.min(m,d>Math.PI?2*Math.PI-d:d)}
     return m}
+  // (the ground before a gate at (x, y) on side f, its tiles, -1 off the map; no lot stands on it: lots.js occReserve)
+  static front(x,y,f,t){const X=TOWN_WALL.approach,M=TOWN_WALL.moat,[ox,oy]=CastlePlan.OUT[f],n=X.clean+(wallOf(t)>=M.wall?M.width:0),L=[];
+    for(let q=1;q<=n;q++)for(let j=-X.side;j<=X.side;j++){const a=x+ox*q+(ox?0:j),b=y+oy*q+(oy?0:j);L.push(a<0||a>=MW||b<0||b>=MH?-1:b*MW+a)}return L}
+  /* (of the places cand a gate on side f may be, the seed's (i), or the nearest it with good ground before it (TOWN_WALL.approach: dry
+     and no rock, clean tiles out and its moat's where its walls may have one, side more either side); none has: the seed's) */
+  static fair(cand,i,f,t){const ok=q=>CastlePlan.front(...q,f,t).every(v=>v>=0&&CastlePlan.dry(v));
+    let best=-1;cand.forEach((q,k)=>{if((best<0||Math.abs(k-i)<Math.abs(best-i))&&ok(q))best=k});return cand[best<0?i:best]}
   /* (its gate, the seed's place (frac) among: its front's line before its court, off its corners and their cuts, off its keep's
      door's own line (a bent way in, §2 rule 5), an east or west one on a lane's row of the slot grid where one is (it takes no
      slot), dry land before it and in to its court (a concentric castle's: to its lists, its way turning there, listsWay). Set, and its ways laid; false: none) */
@@ -436,7 +443,7 @@ class CastlePlan{
       for(let X=x,Y=y;ok&&!this.free.has(Y*MW+X)&&!(M&&X>=M.x0-1&&X<=M.x1+1&&Y>=M.y0-1&&Y<=M.y1+1);X-=ox,Y-=oy)ok=X>=x0-1&&X<=x1+1&&Y>=y0-1&&Y<=y1+1&&CastlePlan.dry(Y*MW+X);
       if(ok)all.push([x,y])}
     const lane=ns?[]:all.filter(q=>!((q[1]-t.ty-1)%LOT_GRID.rows)),cand=lane.length?lane:all;if(!cand.length)return false;
-    const [gx,gy]=cand[Math.min(cand.length-1,Math.floor(frac*cand.length))];this.rec[6]=gx;this.rec[7]=gy;this.lay(gx,gy);return true}
+    const [gx,gy]=CastlePlan.fair(cand,Math.min(cand.length-1,Math.floor(frac*cand.length)),f,t);this.rec[6]=gx;this.rec[7]=gy;this.lay(gx,gy);return true}
   // Reserve paths from the gate to the court and from the court to the keep.
   lay(gx,gy){const t=this.t,[ox,oy]=CastlePlan.OUT[this.f],{x0,y0,x1,y1}=this.box,k=this.keep,G=CASTLE_PLANS.gate,free=this.free=this.tilesOf(this.court),way=[];
     this.at=[gx,gy];this.fore=[gx+ox*G.fore,gy+oy*G.fore];const M=this.main,inM=(X,Y)=>!!M&&X>=M.x0-1&&X<=M.x1+1&&Y>=M.y0-1&&Y<=M.y1+1;

@@ -2,10 +2,17 @@
 
 // Plan coordinates are the same half-tile pixels as DefenceArt, before map or town scaling.
 class Portal3D{
-  static gate(g,c,x0,x1,broken,shut){
+  /* (front, a main gate's (no postern's): the way out of it, its culture's own arch and stones (SETTLE_ART.door.looks, its last
+     frame's) and the holder's colours, for passage's grand front; the owner, 2026-12-28: "Is this the main gate?") */
+  static gate(g,c,x0,x1,broken,shut,S){
     const across=g.side==='E'||g.side==='W',span=(across?g.h:g.w)*TILE;
     return {gate:true,across,span,x0,x1,height:c.wall.z+c.row.rise,arch:c.row.arch,broken:!!broken,shut:!!shut,
-      timber:c.row.arch?.[2]==='sq',crown:c.wall.crown,para:c.wall.para,thick:c.wall.thick}
+      timber:c.row.arch?.[2]==='sq',crown:c.wall.crown,para:c.wall.para,thick:c.wall.thick,
+      front:g.postern||!S?null:{out:g.side==='N'||g.side==='W'?-1:1,look:Portal3D.look(S.cul),col:S.col,dev:S.dev}}
+  }
+  static look(cul){
+    const X=SETTLE_ART.door,L=X.looks[(X.frames[cul]||X.frames.vale).at(-1)],[a,b,c]=L.stone.map(rgbOf);
+    return {arch:L.arch,rune:!!L.rune,tone:{rim:a,base:b,key:L.keyst||L.rune?rgbOf(L.keyst||L.rune):a,soffit:c}}
   }
   static octagon(o){
     return {arch:'round',doors:o.ways.map(([x,y])=>{
@@ -102,7 +109,7 @@ class Portal3D{
     };
     // round: one pattern runs across a gate's pieces, so none has corner stones of its own (they filled it with stripes).
     const origin=vertical?[O[0],O[1],0]:O;
-    this.out.push({P,O:origin,eu,ev,tn,n:tn,su:1,cls:'wall',mat,sd:7,fw:extent(eu),fh:extent(ev),round:true,portal:true})
+    this.out.push({P,O:origin,eu,ev,tn,n:tn,su:1,cls:'wall',mat,tone:this.tone?.[mat],sd:7,fw:extent(eu),fh:extent(ev),round:true,portal:true})
   }
   // Cut only the exposed course. The four strips keep its original masonry coordinates.
   slit(faces,top){
@@ -161,7 +168,8 @@ class Portal3D{
     const a=across?x0:x0-3,b=across?x1:x1+2;
     this.point=across?(u,v,z)=>[v,u,z]:(u,v,z)=>[u,v,z];
     const n=span%(2*TILE)?1:span/(2*TILE),step=span/n;
-    const r=Math.min(d.arch[0]/2,step/2-2),h=Math.min(H-3,d.arch[1]),curve=this.arch(r,h,timber?'flat':'round');
+    const r=Math.min(d.arch[0]/2,step/2-2),h=Math.min(H-3,d.arch[1]),F=d.front,curve=this.arch(r,h,timber?'flat':F?F.look.arch:'round');
+    if(F&&!timber)this.tone=F.look.tone;
     let left=-3;
     for(let i=0;i<n;i++){
       const c=(i+.5)*step;
@@ -172,6 +180,7 @@ class Portal3D{
       }
       const at=this.point;this.point=(u,v,z)=>at(u+c,v,z);
       this.frame(curve,a-1.3,a+.15,2,timber);this.frame(curve,b-.15,b+1.3,2,timber);
+      if(F)this.front(d,F,curve,F.out<0?a:b,H,h);
       if(!broken){
         const mid=(a+b)/2;
         if(timber){
@@ -207,6 +216,28 @@ class Portal3D{
       for(let i=0;i<m;i++)this.box(e-d.thick,e,o+i*(w+gap),o+i*(w+gap)+w,H+d.para,H+d.para+h-(i%2)*jag,mat)
     }
   }
+  /* A main gate's front, over its frame on its way out (at: that mouth): a hood of its stones round the arch (a timber gate's: a second
+     lintel), runes on it (the dwarves'), and the holder's banner from the parapet down over it. */
+  front(d,F,curve,at,H,h){
+    const o=F.out,wood=d.timber,r=curve.at(-1)[0],flat=curve.length===2,run=(z,Z)=>o<0?[at-Z,at-z]:[at+z,at+Z],[a,b]=run(0,1.9),X=Portal3D.FRONT,[t0,t1]=X.hood;
+    const ring=t=>curve.map(([x,z])=>[x*(1+t/r),z+t*(flat?1:Math.sqrt(Math.max(0,1-x*x/(r*r))))]),p=ring(t0),q=ring(t1);
+    for(let i=1;i<curve.length;i++)this.solid([p[i-1],p[i],q[i],q[i-1]],a,b,wood?'timber':i%2?'base':'rim');
+    if(F.look.rune&&!wood)for(let i=-3;i<=3;i++)this.box(i*4-.7,i*4+.7,...run(1.9,2.2),h+t0+.3,h+t1-.4,'key');
+    if(!F.col)return;
+    const [w,long,point]=X.banner,top=H+(d.para||2)-1,foot=Math.max(h+t1+.5,top-long),[y]=run(2.4,2.4),u=w/2;
+    this.box(-u-1.2,u+1.2,...run(1.9,2.9),top-.6,top+.6,'iron');
+    const P=[[-u,foot+point],[0,foot],[u,foot+point],[u,top],[-u,top]].map(([x,z])=>[x,y,z]);
+    this.face(o<0?P.reverse():P,'cloth');
+    const f=this.out.at(-1),mid=this.point(0,y,0),k=d.across?1:0;
+    f.paint=(s,v)=>Portal3D.cloth(F,(f.O[k]+s*f.eu[k]-mid[k])*(d.across?-o:o),top-v,w,top-foot)
+  }
+  static FRONT={hood:[2,4.2],banner:[12,20,3]};
+  // (the holder's cloth x px off its middle and y px under its top, w wide and h long: his colour, darker at its edges, his device on it)
+  static cloth({col,dev},x,y,w,h){
+    const D=BANNER_DEV[dev],s=(w-2)/5,i=Math.floor(x/s+2.5),j=Math.floor((y-(h-5*s)*.4)/s),c=D&&D[j]?.[i];
+    if(c&&c!=='.')return [...rgbOf(devInk(col).D[c==='x'?1:0]),255];
+    const B=PX.ramp(col);return [...rgbOf(B[Math.abs(x)>w/2-1?2:Math.floor(x+20)%5?1:0]),255]
+  }
   door(x,y,dx,dy,z,d){
     this.point=(u,v,h)=>[x+dy*u+dx*v,y-dx*u+dy*v,z+h];
     const [w,H]=SETTLE_ART.door.size,h=Math.min(H,(d.ceiling??Infinity)-z),r=Math.min(w/2,h*.42);
@@ -225,7 +256,7 @@ class Portal3D{
   static color(f,u,v){
     if(f.paint)return f.paint(u,v);// (a broken wall's: walldamage3d.js)
     const palette=Portal3D.palette;
-    const rgb=palette[f.mat];
+    const rgb=f.tone||palette[f.mat];
     if(!rgb){
       const pos=i=>f.O[i]+u*f.eu[i]+v*f.ev[i];
       return PX.faceTexel({seed:7},f,pos(0)+pos(1),pos(2))

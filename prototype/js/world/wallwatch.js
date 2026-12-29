@@ -130,7 +130,7 @@ class WatchGround{
       const q=pts[pts.length-1];if(!q||Math.hypot(q[0]-X,q[1]-Y)>=2)pts.push([X,Y,z,M])});return pts};
     // (the doors a walk ends at (D1-D9): each walk door of a tower that stands, its point a little before its sill, the way one comes to it; each way through a tower of eight sides)
     const DR=SETTLE_ART.door,dw=DR.size[0],D=WALL_WATCH.door,doors=[];
-    for(const c of art.towers){if(!c.drawn)continue;for(const d of c.doors){if(d.to!=='walk')continue;const xm=d.x0+(dw>>1),f=d.foot(xm);if(f==null)continue;const X=c.x*16+xm,Y=c.y*16+f,s=d.side==='E'?1:-1;
+    for(const c of art.towers){if(!c.drawn)continue;for(const d of c.doors){if(d.to!=='walk')continue;const xm=d.x0+(dw>>1),f=d.foot(xm);if(f==null)continue;const X=c.x*16+c.dx+xm,Y=c.y*16+c.dy+f,s=d.side==='E'?1:-1;
       doors.push(d.diag!=null?{at:c,d,X:X+s*D*.7,Y:Y+D*.7,ax:-s*.7,ay:-.7}:d.side==='S'?{at:c,d,X,Y:Y+D,ax:0,ay:-1}:{at:c,d,X,Y:Y+D,ax:-s,ay:0})}}
     for(const o of octs)for(const w of o.ways){const n=Math.hypot(w[0],w[1]),u=w[0]/n,v=w[1]/n;doors.push({at:o,way:w,X:o.x+u*(o.a+D),Y:o.y+v*(o.a+D),ax:-u,ay:-v})}
     // (does the step from a stretch's end a to door q cross a gate's or a postern's way: a postern by a tower (the moat's, 2026-12-10), the beat turns there)
@@ -177,12 +177,12 @@ class WatchGround{
   posts(sc){const p=this.p,art=this.art,T=16,IN=WALL_WATCH.inset,E=WALL_WATCH.edge,f=WALL_WATCH.foot,ox=this.ox,oy=this.oy,hs0=this.t.seed|0;let n=0;
     const tw=art.towers.filter(c=>c.drawn).sort((a,b)=>(b.q.gate?2:b.q.great?1:0)-(a.q.gate?2:a.q.great?1:0)||hash(a.q.x,a.q.y,hs0)-hash(b.q.x,b.q.y,hs0));
     const SL=WALL_WATCH.slit,dw=SETTLE_ART.door.size[0];
-    for(const c of tw){const w=c.wall,fr=c.y*T+c.T+c.out;
+    for(const c of tw){const w=c.wall,cx=c.x*T+c.dx,cy=c.y*T+c.dy,fr=cy+c.T+c.out;
       // (a roofed one: its man inside, its slit in its front face beside any door there (W12))
       if(c.row.roof){const ds=c.doors.filter(d=>d.side==='S'&&d.diag==null),lx=[c.T/2,c.T/4,3*c.T/4].find(x=>ds.every(d=>Math.abs(x-d.x0-dw/2)>dw/2+SL.w+2));if(lx==null)continue;
-        const m=this.world(c.x*T+lx,fr);this.tops.push({n:n++,c,roof:true,x:m.x,y:m.y,z:c.z*SL.at/2,dep:m.y+f,ly:m.y-1,clip:null,face:0,mid:m});continue}
-      const X=c.x*T+c.T/2,Y=fr-(w.thick||2)-E,m=this.world(X,Y);
-      this.tops.push({n:n++,c,X,Y,x:m.x,y:m.y,dz:Math.min(0,(c.y*T+c.T-IN-Y)/2),z:c.z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(c.z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:X<this.rc?Math.PI:0,mid:m})}
+        const m=this.world(cx+lx,fr);this.tops.push({n:n++,c,roof:true,x:m.x,y:m.y,z:c.z*SL.at/2,dep:m.y+f,ly:m.y-1,clip:null,face:0,mid:m});continue}
+      const X=cx+c.T/2,Y=fr-(w.thick||2)-E,m=this.world(X,Y);
+      this.tops.push({n:n++,c,X,Y,x:m.x,y:m.y,dz:Math.min(0,(cy+c.T-IN-Y)/2),z:c.z/2,dep:oy+fr/2+f,ly:oy+fr/2-1,clip:oy+fr/2-(c.z+(w.para||2)+(w.crown?w.crown[1]:0)/2)/2,face:X<this.rc?Math.PI:0,mid:m})}
     const ok=(X,Y)=>{const x=Math.floor((ox+X/2)/TILE),y=Math.floor((oy+Y/2)/TILE),i=y*MW+x;return x>=0&&y>=0&&x<MW&&y<MH&&WM.kind[i]!==T_WATER&&!isWater(x,y)&&walkTile(i)&&!MapPlan.built(i)&&!TownWall.at(x,y)&&!this.r.gates.includes(i)};
     const gs=p.gates.map((g,i)=>({g,i,row:p.def.row(p.def.at(g.x,g.y))})).filter(q=>q.row&&q.row.look).sort((a,b)=>(b.g.side==='N'||b.g.side==='S'?b.g.w:b.g.h)-(a.g.side==='N'||a.g.side==='S'?a.g.w:a.g.h)||a.i-b.i);n=0;
     for(const {g,row} of gs){const ns=g.side==='N'||g.side==='S',in2=[null,null];

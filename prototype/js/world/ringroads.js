@@ -20,6 +20,9 @@ const RingRoads={busy:false,
     const set=(i,k,f)=>{s.laid.push(i);s.was.push(m.kind[i]);s.fe.push(m.feat[i]);m.kind[i]=k;m.feat[i]=f};
     this.raised(m,set);MapPlan.kept=new WeakMap();
     for(const t of TOWNS){const p=this.planOf(t);if(p)for(const l of p.led){if(!by.has(l.ri))by.set(l.ri,[]);by.get(l.ri).push({l,p})}}
+    // (what is laid new of a led way: its link, and what it runs on over where no road ran, a gate moved along its wall
+    // (MapPlan#reseat) with the walk in behind it)
+    const old=new Set(m.roads.flatMap(rd=>rd.path)),laid=l=>{let n=l.link.length;for(let k=n;k<l.tiles.length;k++)if(!old.has(l.tiles[k]))n=k+1;return n>l.link.length?l.tiles.slice(0,n+1):l.link};
     // (each road: its stretches that give way, in its path's own order (one that would run into the one before it: left), and
     // its line cut on the tiles it leaves outside the walls)
     by.forEach((L,ri)=>{const rd=m.roads[ri],P=rd.path,n=P.length,
@@ -31,12 +34,12 @@ const RingRoads={busy:false,
       for(const c of C)for(let k=c.lo;k<=c.hi;k++){const v=P[k],inn=c.p.side(v)<0;if(on.has(v)||inn&&!c.p.plan)continue;gone.add(v);
         if(inn)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const w=v+j*MW+i;if(w>=0&&w<MW*MH&&!on.has(w)&&c.p.side(w)<0)wide.add(w)}}
       for(const v of gone)wide.add(v);
-      let line=rd.line.flatMap(l=>RingRoads.cut(l,wide));for(const c of C)if(c.l.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.l.link]));
+      let line=rd.line.flatMap(l=>RingRoads.cut(l,wide));for(const c of C){c.link=laid(c.l);if(c.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.link]))}
       rd.gen={path:P,line:rd.line};rd.path=path;rd.line=line;cuts.push([rd,gone,C])});
     // (a road's tile no road runs on now: open ground; but a crossing's own, a bridge that carries no road now: WM.crossings)
     const used=new Set();for(const rd of m.roads)for(const v of rd.path)used.add(v);for(const c of m.crossings||[])for(const v of [c.i,c.j,...c.tiles])used.add(v);
     for(const [rd,gone,C] of cuts){const great=rd.kind==='road';for(const v of gone)if(!used.has(v)&&m.kind[v]===T_ROAD)set(v,T_OPEN,m.feat[v]&~192);
-      for(const c of C)for(const v of c.l.link){const f=m.feat[v];if(m.kind[v]!==T_ROAD)set(v,T_ROAD,great?f&~128|64:f|128);else if(great&&!(f&64))set(v,T_ROAD,f&~128|64)}}
+      for(const c of C)for(const v of c.link){const f=m.feat[v];if(m.kind[v]!==T_ROAD)set(v,T_ROAD,great?f&~128|64:f|128);else if(great&&!(f&64))set(v,T_ROAD,f&~128|64)}}
     s.mark=this.mark();ROAD_PAINT=null;if(typeof RoadBand!=='undefined')RoadBand.touch();if(typeof WorldArt!=='undefined'&&WorldArt.plan)WorldArt.plan=null},
   // Reroute before MapPlan reads these roads. Keep the original paths for reloads.
   leadOf(plan, path) {

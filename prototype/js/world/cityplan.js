@@ -275,7 +275,7 @@ class CityPlan{
         for(let X=x,Y=y;ok&&!onSq(X,Y);X-=ox,Y-=oy)ok=CastlePlan.dry(Y*MW+X);
         if(ok)cand.push([x,y])}
       const opp=got.find(g=>g.s===(s+2)%4),bent=opp?cand.filter(q=>ns?q[0]!==opp.at[0]:q[1]!==opp.at[1]):cand,L=bent.length?bent:cand;
-      if(L.length)got.push({s,at:L[Math.min(L.length-1,Math.floor(pick.g[s]*L.length))]})}
+      if(L.length)got.push({s,at:CastlePlan.fair(L,Math.min(L.length-1,Math.floor(pick.g[s]*L.length)),s,this.t)})}
     if(!got.length)return 0;
     const r=this.rec;r[5]=this.f=got[0].s;this.front='NESW'[this.f];[r[6],r[7]]=got[0].at;r[14]=this.svc=this.crafts(got.map(g=>g.s),pick);for(let i=0;i<3;i++)r[19+i]=got[i+1]?got[i+1].at[1]*MW+got[i+1].at[0]:-1;
     this.gates=got.map(g=>g.at);this.up=got.length;this.lay();return got.length}

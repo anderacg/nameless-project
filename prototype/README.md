@@ -355,7 +355,8 @@ js/world/mapplan.js   MapPlan: a walled holding's walls as they stand on the map
                       cut corners aslant (diags, zone, southAt); a moat on some (ditch, moatWays, TOWN_WALL.moat; water, a dry ditch or none by its ground: ringOf, sure); its sides as runs
                       (runsOf, run, row); the land's hand: a corner cut along a bank (bank, TOWN_WALL.bank), the wall stepped
                       round water or rock (step, stepped, TOWN_WALL.step); a planned fort's or castle's ring is its plan's
-                      box and cuts (plan); WallLine (was WardWall, kept as its alias): a line of wall within the curtain, a
+                      box and cuts (plan); its main gates on dry open ground, moved along the wall or their roads led to a better one where they
+                      were not (rule, before, reseat, fores); WallLine (was WardWall, kept as its alias): a line of wall within the curtain, a
                       keep ward's own wall, gate and drums, its pieces named i…, or a concentric castle's main line (main,
                       i2…); p.lines (p.inners its alias)
 js/world/ringroads.js RingRoads: the roads led round a holding's walls to the gates it keeps (MapPlan's led laid on the map: each
@@ -366,7 +367,8 @@ js/world/streets.js   TownStreets: each road's last stretch to a holding laid ag
 js/world/townwalls.js walls round holdings on the map (TOWN_WALL, TownWall; on again since 2026-12-05): MapPlan's ring shut on the
                       router's layer (SHUT bit 4), its pieces drawn among the buildings at half size (DefenceArt); its gates
                       shut to its foes (shutTo), its besiegers' camp outside a gate (camp); on both maps; where its pictures
-                      stand (picOf, TOWN_WALL.rise: the map grows nothing against them); its moats as the map's
+                      stand (picOf, TOWN_WALL.rise: the map grows nothing against them); the way before its main gates kept bare (fores,
+                      TOWN_WALL.approach); its moats as the map's
                       painter reads them, still water (moats); its pictures made ahead in spare time (warm, WALL_WARM). Fences round
                       holdings with no walls are off (TOWN_WALL.fences, FENCE, fenceOf: their new picture is not made)
 js/world/wallstairs.js the stairs up onto a ring's walls and its gate towers' doors on the ground (WALL_STAIRS, WallStairs, WallFlight):
@@ -734,6 +736,7 @@ Before removing a global, check both HTML entry points, registered action callba
   - In the 3D view a stone wall has a course on corbels, buttresses and piers (`SETTLE_ART.relief`, `DefenceArt.relief`), a timber one rails and posts (`SETTLE_ART.palings`, `DefenceArt.palings`), a stone tower ledges (`engine/defmodels.js` `ledges`); steeper tower roofs (`WORLD3D.fort`).
   - The Vale's, the League's and the Clans' keeps and citadels are whole castles that fill their plots (`engine/buildmodels.js`, `engine/build-karn.js`).
   - A side gatehouse has a paved deck with a parapet at its south end (`gfx/portals3d.js`).
+  - A main gate's opening is twice a postern's, its front in its people's stones with the holder's banner over it (2026-12-28, the owner: "Is this the main gate?"; `Portal3D` `front`, `DEFENCES.gate`; doc/CASTLE_PARTS_DESIGN.md §3.2).
   - `tests/castlelook.js`.
 - **Five more redesigns** (2026-12-26, the owner: "Go for ruins, League citadel, dwarf houses, landmarks and shared shapes"; doc/BUILDINGS_DESIGN.md §2.10):
   - Ruins are 64 px in the form their name asks: a fort's tower stump and walls, a gate, a roofless hall, a temple, a barrow (`engine/buildmodels.js` `ruins`, `PX.RUIN_FORMS`; `world/sites.js` `RUIN_FORM`). They stand on open ground with nothing built under them (`RUIN_FOOT`, `Ruins.clear`), no tree in their walls (`gfx/worldart.js`, `RUIN_YARD`), no green in the desert.

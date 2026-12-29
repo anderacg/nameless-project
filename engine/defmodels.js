@@ -204,7 +204,7 @@
     gate:{gatehouse:{holes:false},greatgate:{holes:false}}});
   PX.registerDefenceStyle('ashgor',{wall:{stone:stakes,great:stakes},tower:{square:{look:'log',mat:'log',roof:['pyramid',16]},great:{look:'legs',mat:'log',up:10,roof:['pyramid',16]},
       gatetower:{look:'log',mat:'log',roof:['pyramid',18]},corner:{look:'legs',mat:'log',up:6,roof:['pyramid',14]},mid:{look:'log',mat:'log',roof:['pyramid',12]}},
-    gate:{gatehouse:{look:'house',rise:16,arch:[22,26,'sq'],horns:'bone',holes:false},greatgate:{look:'house',rise:20,arch:[24,30,'sq'],horns:'bone',holes:false}}});
+    gate:{gatehouse:{look:'house',rise:22,arch:[28,34,'sq'],horns:'bone',holes:false},greatgate:{look:'house',rise:26,arch:[28,40,'sq'],horns:'bone',holes:false}}});
   /* ---- a culture's walls in more than one style (the owner, 2026-12-26: "Re design wall styles a variations", "Also wall textures"): what a
      holding's walls may be built as, one of each list by its place (prototype world/defences.js Defences.look), so two of one culture's
      differ and each is still its culture's. The first of every list its plain one. PX.registerDefenceLooks(culture, {stone, timber: {face:

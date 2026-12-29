@@ -354,12 +354,12 @@ class DefenceArt{
           for(const d of c.doors)DefenceArt.walkDoor(g,ox,oy,d,d.z,c.v,I)}:null,
         base=c.base=(c.relief?'3:':'')+[c.row.key,w.key,c.mat,c.row.roof?DefenceArt.roof(c).mat:'',c.look.felt||'',env].join()+'|w'+(wide?'2':'')+'|'+[c.z,c.cut.join('.'),c.low.join('.'),c.hut||'',ban?'b':''].join()+Object.keys(c.ways).map(k=>k+c.ways[k].join('.')).join('')
           +'|'+Object.entries(c.land).map(([s,l])=>s+l.k+'x'+l.d+l.kind+l.pt+l.clear.join('.')).join('')+c.doors.map(d=>d.side+d.to+d.x0+(d.band?'b'+d.band[2]:'')).join('')+(c.back!=null?'|o'+Math.round(c.back*4/Math.PI):'');
-      put(DefenceArt.mod(base+'|'+(ban?S.col+S.dev:'')+(c.v?c.v.key:'')+(doors?JSON.stringify(doors):''),wide?160:128,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,paint,null,base),c.x*T,c.y*T,feet,D.at(q.x,q.y).name,null,doors);
+      put(DefenceArt.mod(base+'|'+(ban?S.col+S.dev:'')+(c.v?c.v.key:'')+(doors?JSON.stringify(doors):''),wide?160:128,env,face(w),walk(w),(box,parts,decals)=>DefenceArt.towers[c.row.look](c,box,parts,decals),null,paint,null,base),c.x*T+c.dx,c.y*T+c.dy,feet,D.at(q.x,q.y).name,null,doors);
       if(c.row.flag){
         const roof=c.row.roof;
         let rise=roof?roof[1]:0;
         if(roof&&DefenceArt.models)rise=Fort3D.rise(rise,c.T+(c.row.look==='legs'?1:2)*c.out,roof[0]==='cone');
-        fly(c.x*T+c.T/2,c.y*T+c.T/2,c.z+rise,feet+.1)
+        fly(c.x*T+c.dx+c.T/2,c.y*T+c.dy+c.T/2,c.z+rise,feet+.1)
       }}
     /* (a gate, by its row's recipe, in parts, each drawn by its own ground line (the owner, 2026-12-06: "separated the gate sprite
        into several layers so the gate beam etc can be above player"). floor: its passage's dark, by its far line, so under whoever
@@ -369,13 +369,13 @@ class DefenceArt{
        board, side-gates.png): its tower north of the way, the holder's banner out from it, a gatehouse over the way, blind toward
        you (no tower south of it)) */
     const part=(img,px,py,feet,part)=>this.pieces.push({prop:true,img,px,py,y:feet,part});
-    for(const g of L.gates){const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;yield;const broken=Scars.down(L,sc,g),gk=[row.key,w.key,face(w),env].join();
+    for(const g of L.gates){const p=D.at(g.x,g.y),row=D.row(p),w=D.wallRow(p);if(!row.look)continue;yield;const broken=Scars.down(L,sc,g),gk=[row.key,w.key,face(w),env,...(DefenceArt.models&&!g.postern?[g.side,S.cul,S.col,S.dev]:[])].join();
       // (a north or south one as deep as its wall: a wide plan's both its rows (dp deep from row gy), else its line's)
       if(g.side==='N'||g.side==='S'){const gy=wide?g.y:g.side==='N'?g.y+1:g.y,dp=wide?2*T:T,gw=g.w*T,A=row.arch,xs=!A?[]:g.w%2?[gw/2]:Array.from({length:g.w>>1},(_,i)=>(2*i+1)*T),c={T:dp,row,wall:w,look,gw,z:w.z+row.rise,deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)},PS=SETTLE_ART.pass;
         // (an arch to each tile of the map it spans, on its middle, where a party walks through: the owner, 2026-12-06: "gate vs
         // sprite, ensure they are align and gates should be bigger"; a gate two tiles wide had one, on the seam between them)
         for(const m of xs){const ax=g.x*T+Math.round(m-A[0]/2);part(DefenceArt.dark(A[0],dp+5,PS.floor[0],PS.floor[1]),ax,gy*T-3,gy*T-3,'floor');part(DefenceArt.dark(A[0],dp+5,PS.veil,PS.veil),ax,gy*T-3,gy*T+dp-9,'veil')}
-        put(DefenceArt.mod(gk+'|g'+[g.w,broken,dp].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>{for(const m of xs)DefenceArt.arch(q,Math.round(ox+m-A[0]/2),Math.round(oy+dp+2)-A[1],A,broken?0:S.shut?A[1]-3:5)}:null),g.x*T,gy*T,gy*T+dp+2.2,null,'over',DefenceArt.models&&Portal3D.gate(g,c,0,dp,broken,S.shut));continue}
+        put(DefenceArt.mod(gk+'|g'+[g.w,broken,dp].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,box),null,A?(q,ox,oy)=>{for(const m of xs)DefenceArt.arch(q,Math.round(ox+m-A[0]/2),Math.round(oy+dp+2)-A[1],A,broken?0:S.shut?A[1]-3:5)}:null),g.x*T,gy*T,gy*T+dp+2.2,null,'over',DefenceArt.models&&Portal3D.gate(g,c,0,dp,broken,S.shut,S));continue}
       // (an east or west one across its wall's whole width: from X0 to X1 of its line's column, a wide plan's outer half with it)
       const rx=sideCol(g),X0=wide&&g.side==='W'?-T:0,X1=wide&&g.side==='E'?2*T:T,gh=g.h*T,far=g.y*T,near=far+gh,nt=tw.find(c=>c.q.x===rx&&c.q.y===g.y-1),no=nt?nt.out:0,e=g.side==='W'?-1:1,[lw,lh]=row.leaf,pl={wall:'plank',topMat:'plank'};
       part(DefenceArt.dark(X1-X0,gh-no,SETTLE_ART.pass.side,SETTLE_ART.pass.side),rx*T+X0,far+no,far,'floor');
@@ -386,7 +386,7 @@ class DefenceArt{
          its walk and SETTLE_ART.lintel more. Its face toward you blind (2026-12-13: "Also please remove this door", of the doorway
          it had there at the walk's height since 2026-12-06/07); it thins while you stand under it (fade)) */
       yield;const A=row.arch,c={T:gh,row,wall:w,look,gw:X1-X0-6,z:w.z+(DefenceArt.models?row.rise:Math.max(row.rise,A?A[1]+SETTLE_ART.lintel:0)),deck:wide?w.z:0,crown:(...a)=>crown(w,...a,true)};
-      put(DefenceArt.mod(gk+'|x'+[g.h,X0,X1,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,DefenceArt.along(box,X0+3))),rx*T,far,near+2.2,null,'over',DefenceArt.models&&Portal3D.gate(g,c,X0,X1,broken,S.shut));
+      put(DefenceArt.mod(gk+'|x'+[g.h,X0,X1,broken].join()+(S.shut?'s':''),128,env,face(w),walk(w),box=>DefenceArt.gates[row.look](c,DefenceArt.along(box,X0+3))),rx*T,far,near+2.2,null,'over',DefenceArt.models&&Portal3D.gate(g,c,X0,X1,broken,S.shut,S));
       if(nt&&nt.row.banner)part(mkc(9,15,q=>DefenceArt.banner(q,1,1,S.col,S.dev)),e<0?rx*T+X0-no-9:rx*T+X1+no,far-T/2-nt.z+3,far-T/2,'flag')}
     for(let y=0;y<W;y++)for(let x=0;x<W;x++)if(ring(x,y)&&!fore(x,y)&&!aslant(x,y)&&rowAt(x,y).watch&&!L.towers.some(t=>t.x===x&&t.y===y)&&hs(x,y,S.seed+77)<SETTLE_ART.sentry)this.sentries.push({sentry:true,x:x*T+T/2,y:(y+1)*T+.5,z:rowAt(x,y).z+SETTLE_ART.back,dir:hs(x,y,S.seed+78)<.5?1:-1,ph:hs(x,y,S.seed+79)*6})}
 }
@@ -563,6 +563,10 @@ DefenceArt.octa=(o,env,wall,top,cm,mode,col,dev)=>{const X=SETTLE_ART.octa,r=o.r
 DefenceArt.fit=(c,L,ring,gate,S,X)=>{const q=c.q,T=TILE,DR=SETTLE_ART.door,[dw,dh]=DR.size,F=DR.frame,n=c.T/T,P=c.T,w=c.wall,wz=w.z,g=c.out,B=PX.DEFENCE.body[c.row.look]||{},walk=(w.lv||0)>=1,
     sy=c.y+n,cols=[...Array(n).keys()],x0=-g,x1=P+g,y1=P+g,/* (a cut corner's wall is no way straight on (J1); a curved one's two ends, a tile each, run straight) */dz=(x,y)=>{const d=L.zone&&L.diags[L.zone[y*L.S+x]-1];return !!d&&!(d.arc&&Math.max(d.sx>0?x-d.x:d.x-1-x,d.sy>0?y-d.y:d.y-1-y)>=d.c-2)},way=(x,y)=>ring(x,y)&&!gate(x,y)&&!dz(x,y);
   c.blind=DR.blind!==false&&cols.some(j=>X.out(c.x+j,sy))&&!cols.some(j=>way(c.x+j,sy));c.drawn=!Defences.gateEnd(L,q);c.ban=!!c.row.banner&&!!q.gate&&L.gates.some(e=>(e.side==='N'||e.side==='S')&&q.x>=e.x-1&&q.x<=e.x+e.w&&q.y>=e.y&&q.y<e.y+e.h);
+  /* (dx, dy, the 3D view's: a main gate's tower stands back from its way by as far as it stands out of its wall, so the arch between
+     the two is as wide as its tile (data/defences.js arch); its plan's half tiles, its doors and its walks as they are) */
+  c.dx=c.dy=0;if(DefenceArt.models&&q.gate)for(const e of L.gates){if(e.postern)continue;const ns=e.side==='N'||e.side==='S',v=ns?q.y>=e.y-1&&q.y<=e.y+e.h:q.x>=e.x-1&&q.x<=e.x+e.w;if(!v)continue;
+    if(ns)c.dx=c.x+n===e.x?-g:c.x===e.x+e.w?g:c.dx;else c.dy=c.y+n===e.y?-g:c.y===e.y+e.h?g:c.dy}
   // (back: a half tower's open back (its row's open), the way into its castle, away from the country on its sides, by 45 degrees)
   if(c.row.open){let ox=0,oy=0;for(const j of cols){oy+=X.out(c.x+j,sy)-X.out(c.x+j,c.y-1);ox+=X.out(c.x+n,c.y+j)-X.out(c.x-1,c.y+j)}
     // (on a curve, wall on every side of it: by its corner)
@@ -674,7 +678,8 @@ DefenceArt.arch=(q,x,y,[aw,ah,sq],bars)=>{const e=DefenceArt.arched(aw,sq),X=SET
   if(bars){for(let i=3;i<aw-2;i+=4)rect(q,'#4a4a56',x+i,y+3,1,bars);for(let j=7;j<3+bars;j+=5)rect(q,'#5a5a66',x+3,y+j,aw-6,1)}};
 /* (a holding's moat's bridges as drawn (world/mapplan.js MapPlan#ditch; the owner, 2026-12-10: "consider them as water"; its water
    is the map's own, world/townwalls.js TownWall.moats): each way's from its wall's outer face (MapPlan#faceOut), SETTLE_ART.moat
-   over in under it, across its moat and bank px onto the land past it, as wide as its way (deck, a tile more each tile more of it);
+   over in under it, across its moat and bank px onto the land past it, as wide as its way (a postern's deck, a footbridge; a gate's road,
+   a cart's; a tile more each tile more of it);
    its planks across its way, a rail each side, a post at each corner on the bank. A road's crossing within its water (span): a
    tile of deck along its road. Plan px; each a piece laid before what stands on it) */
 const MoatArt={
@@ -694,7 +699,7 @@ const MoatArt={
     const deck=(x0,y0,x1,y1,ns)=>{const w=x1-x0,h=y1-y0;out.push({prop:true,px:x0,py:y0,y:y0-.5,part:'bridge',img:mkc(w+2,h+2,g=>{
       g.fillStyle='rgba(0,0,0,.25)';g.fillRect(2,2,w,h);g.fillStyle=P[0];g.fillRect(0,0,w,h);g.fillStyle=P[1];for(let q=3;q<(ns?h:w);q+=4)ns?g.fillRect(0,q,w,1):g.fillRect(q,0,1,h);
       g.fillStyle=P[2];ns?(g.fillRect(0,0,2,h),g.fillRect(w-2,0,2,h)):(g.fillRect(0,0,w,2),g.fillRect(0,h-2,w,2))})})};
-    for(const q of M.ways){const ns=!q.dx,s=ns?1:MW,o=q.dx+q.dy*MW,[hx,hy]=L.spot(q.w),cx=hx*T+(ns?q.n*N/2:T),cy=hy*T+(ns?T:q.n*N/2),dw=X.deck+(q.n-1)*N;
+    for(const q of M.ways){const ns=!q.dx,s=ns?1:MW,o=q.dx+q.dy*MW,[hx,hy]=L.spot(q.w),cx=hx*T+(ns?q.n*N/2:T),cy=hy*T+(ns?T:q.n*N/2),dw=(L.foot&&L.foot.has(q.w)?X.deck:X.road)+(q.n-1)*N;
       // (its wall's face: from its way's middle outward till it is out of the wall)
       let f=0;while(f<3*N&&L.faceOut(cx+q.dx*f,cy+q.dy*f)<=0)f++;
       const end=(ns?q.dy>0?hy*T+N:hy*T:q.dx>0?hx*T+N:hx*T)+(q.k*N+X.bank)*(q.dx+q.dy),a=(ns?cy:cx)+(f-X.over)*(q.dx+q.dy),lo=Math.min(a,end),hi=Math.max(a,end);
