@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
 
 ## 1. What it is
 
@@ -124,10 +124,25 @@ The owner: "Ok" to the plan, then "Make the plan screen use 3d screen"; "Go" to 
   - Then it goes for the ram while its gate is shut, then your ladders one by one.
   - Under `flee` (0.4) of its men it runs home by its gate and is the reserve again.
   - While it is out a red plate stands over your camp ("sortie", "burning", "burnt"). Tap it with a group chosen to send that group back to the camp.
-- **Not built yet:** the same plates when you defend a wall, a stage for the inner ward, supply lines, the keep's interior fight.
-- Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab, a sandbox or your own defence of a wall.
+- **Your own defence of a wall** (the owner, 2026-12-29: "Go for the same plates when you defend a wall"; `SiegeFronts` with `def`, numbers `SIEGE_FRONTS.def`). A lord's assault on a holding you stay in (`world/wallstand.js`) has the same fronts, his: the gate his ram comes to, each stretch his ladders go up against, each breach his engines make.
+  - The plan opens on the field when his army stands ready: "Plan the defence", Reserve, Captain, "Begin the defence". Every group starts as its captain's, where the muster put it (shooters on the walk, foot in the court).
+  - Where the fight begins with no muster (a lord's assault on the map, `SEAMLESS`), the plan opens at the fight's start and holds it until you begin it (`SiegeFronts.stand`).
+  - A plate reads your side (your men and the garrison by that front) against his, and names "the garrison's reserve" where it stands.
+  - A group sent to a front is yours to order and stands there (`SiegeFronts#man`): shooters on the walk's free posts within `posts` (14) half tiles of it; every group goes up where ladders come; foot at a gate or a breach stand `in` (3) half tiles inside it, behind the garrison's line. No post free: inside, behind that stretch.
+  - Reserve: in the court where your foot stood (`RingWorks#yard`). Captain: his again. Hold, Attack and Fall back take a group off its front, as in an assault.
+  - The garrison's reserve goes to the front most pressed, as it does against you. His captain is unchanged: none of his groups is given a front.
+  - No camp and no sortie in a defence.
+  - **Shooters keep the wall** (the owner, 2026-12-29: "Make sure the archers are placed on the wall for advantage, only retreat when they got attacked by melee"; `RingWorks#keeps`, `perchStep`, numbers `RING_FIGHT.perch`).
+    - The advantage is the wall's own: reach 8% longer a level up (`RING_FIGHT.high`), half the harm from shots loosed below (`SIEGE_WALL.cover`).
+    - Your shooters at posts on the walk stay there. Their captain gives them no order, and blades at the wall's foot do not make them back off. Sent to a front by hand, the same.
+    - They leave when blades are up on the walk within `near` (3) half tiles of a man or a post of theirs, or a blade has just struck one of them: at a run to the court, with a line of text.
+    - The walk by their posts clear of foes for `clear` (5) s, the posts standing and half or more free: up again. Only while they are their captain's or still where they fell back to; an order of yours ends it.
+    - Captain, for shooters standing in the court: he sends them up to the free posts nearest the stormers.
+    - The garrison's own squads keep their rule (FORTIFICATIONS_DESIGN §11.3).
+- **Not built yet:** a stage for the inner ward, supply lines, the keep's interior fight.
+- Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab or a sandbox.
 
-Tests: `tests/siegefronts.js`.
+Tests: `tests/siegefronts.js`, `tests/wallfronts.js` (your defence), `tests/wallperch.js` (shooters keep the wall).
 
 ### Next
 
