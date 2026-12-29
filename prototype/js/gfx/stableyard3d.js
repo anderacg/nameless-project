@@ -1,16 +1,26 @@
 'use strict';
 
-// A stable on its own 64 px plot (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions and props used in
-// stables"), the street at +y, in plot px as Shop3D: six open stalls along the back, each as deep and wide as a horse needs, the hay
-// barn beside them, a railed paddock before the stalls and the yard's work along the lane up to the barn's doors. A man is 8.5 px
-// tall, a horse 11 long and 9 high. The engine's own of it, for the 2D view: engine/buildmodels.js stableYard.
+// A stable on its own 80 px plot (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions and props used in
+// stables"; 2026-12-29: "Stables field or tracks is too small right?"), the street at +y, in plot px as Shop3D: seven open stalls
+// along the back, each as deep and wide as a horse needs, the muck's bay and the hay barn beside them; the forecourt before the
+// stalls, where a horse is led; then the riding field in its rails, its worn track five horses long and three wide, its gate open
+// on the lane that runs up the side from the street to the barn's doors. A man is 8.5 px tall, a horse 11 long and 9 high. The
+// march's ground is laid in cells of 4 px and a way under three of them is shut (march.js MARCH_MOVE): the lane, the forecourt
+// and the gate keep three clear. The engine's own of it, for the 2D view: engine/buildmodels.js stableYard.
 class StableYard3D extends Stable3D{
-  static track={cx:-11,x:12.4,y:7.2,centre:14,walk:7.6,rest:3.4,steps:44};
-  static stalls={x:-29,n:6,wide:40/6,back:-29,front:-15};
-  static pen={x0:-29,x1:7,y0:-2,y1:29,gate:[8,16]};
-  static barn={x0:11.5,x1:28.5,y0:-29,y1:-12.4};
+  // (tiles a side: engine/buildmodels.js PX.MODEL_SIZES.clusters.stable)
+  static size=5;
+  // (stand, via: px from a stall's back a mount stands at, and from its front the ground it is led round from; gate: its way in
+  // along the lane's rail; hay, water: where the rack stands along the far rail and the trough along the street's, each in a
+  // corner the track leaves free)
+  static track={cx:-8,x:27.5,y:18,centre:17.5,walk:17.4,rest:3.4,steps:100};
+  static stalls={x:-37,n:7,wide:20/3,back:-37,front:-23,stand:10.4,via:8.5};
+  static pen={x0:-38.5,x1:22.5,y0:-3.5,y1:38.5,gate:[3,17],hay:-32.4,water:-32.4};
+  static barn={x0:20,x1:37,y0:-37.6,y1:-21};
+  // (the field's ground in the desert, raked sand and its trodden track: no grass there. Elsewhere a pen's own: structures.js PEN)
+  static sand={a:[[214,190,140],[202,176,126]],b:[[168,136,92],[150,120,80]]};
   // (the plot's yard of its own, on a lot this big)
-  static fits(l){return l.n===4}
+  static fits(l){return l.n===this.size}
   static middle(i){const S=this.stalls;return S.x+S.wide*(i+.5)}
   // (plot px (x, y) of lot l on the map)
   static spot(l,x,y){
@@ -19,40 +29,43 @@ class StableYard3D extends Stable3D{
   }
   // Guests' mounts: a stall each, the nearest the lane first, looking out; via: the ground before it, where it is led round from.
   static pens(l){
-    const list=[];
-    for(let i=this.stalls.n-1;i>0;i--){
-      const x=this.middle(i),{x:u,y:v}=this.spot(l,x,-8.5);
-      const q=this.spot(l,x,-18.6);
+    const list=[],S=this.stalls;
+    for(let i=S.n-1;i>0;i--){
+      const x=this.middle(i),{x:u,y:v}=this.spot(l,x,S.front+S.via);
+      const q=this.spot(l,x,S.back+S.stand);
       list.push({...q,nx:-q.nx,ny:-q.ny,via:{x:u,y:v}})
     }
     return list
   }
   // The barn's doors, where men come in: at the lane's end.
-  static door(l){return this.spot(l,20,StableYard3D.barn.y1)}
+  static door(l){const B=this.barn;return this.spot(l,(B.x0+B.x1)/2,B.y1)}
   point(x,y,z){return [2*x,2*y,2*z]}
   paint(f,u,v){
     if(f.mat!=='pasture')return super.paint(f,u,v);
-    const T=StableYard3D.track,{x0,x1,y0,gate}=StableYard3D.pen,x=x0+u/2,y=y0+v/2;
+    const T=StableYard3D.track,{x0,x1,y0,y1,gate,hay,water}=StableYard3D.pen,x=x0+u/2,y=y0+v/2;
     const turf=hs(Math.floor(u/4),Math.floor(v/4),this.seed),grain=hs(u,v,this.seed);
     const d=Math.abs(Math.hypot((x-T.cx)/T.x,(y-T.centre)/T.y)-1);
-    const worn=d<.1+.1*turf+.07*grain||x>x1-6-3*turf&&y>gate[0]-1&&y<gate[1]+1||y<2+1.6*turf&&Math.abs(x+10)<6+3*grain||y>22.5+turf&&Math.abs(x+17)<7;
+    // (the track, the way in at the gate, the ground at the hay and at the water)
+    const worn=d<.055+.05*turf+.035*grain||x>x1-7-3*turf&&y>gate[0]+1&&y<gate[1]-1||y<y0+4+1.6*turf&&Math.abs(x-hay)<6+3*grain||y>y1-6.5+turf&&Math.abs(x-water)<7;
     const col=(worn?this.pen.b:this.pen.a)[turf+grain*.38>.67?1:0];
     return [...col.map(c=>c*(.88+.24*grain)),255]
   }
   lay(l){
     const h=[10.4,11,11.6][this.tier];
     Object.assign(this.colors,{water:0x528d9a,hay:0xc69240,muck:0x5b4229,hide:0x7d4526,pad:0x4d2c1f});
-    this.pen=PEN[WM?climAt((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE):'grass'];
+    const clim=WM?climAt((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE):'grass';
+    this.pen=clim==='desert'?StableYard3D.sand:PEN[clim];
     this.range(h);
     this.barn([13.5,14.5,15.5][this.tier]);
+    this.court();
     this.paddock();
     this.lane()
   }
   build(V,l){
     this.lay(l);
-    const o=this.finish(V,l,[13.4,-10.9,11.4]);
+    const Y=StableYard3D,S=Y.stalls,B=Y.barn,o=this.finish(V,l,[B.x0+1.9,B.y1+1.5,11.4]);
     o.paddock={c:this.c,s:this.s,phase:hs(4,8,this.seed),coat:Stable3D.coats[(this.seed>>>0)%5],
-      track:StableYard3D.track,stall:{at:StableYard3D.spot(l,StableYard3D.middle(0),-18.6),coat:Stable3D.coats[(this.seed>>>0)%5+2]||'horse'}};
+      track:Y.track,stall:{at:Y.spot(l,Y.middle(0),S.back+S.stand),coat:Stable3D.coats[(this.seed>>>0)%5+2]||'horse'}};
     return o
   }
   // A gabled roof over the plan, its ridge along x, or along y with turned: eaves and verges o px out.
@@ -126,7 +139,7 @@ class StableYard3D extends Stable3D{
       if(i%2)this.box(x+w-.2,x+w+1.5,front+.5,front+.75,5.4,5.7,'iron')
     }
     this.gable({x0:left,x1:right,y0:back,y1:front},h,6.6,false,1.3);
-    if(this.tier)this.dormer(-9,h,front);
+    if(this.tier)this.dormer((left+right)/2,h,front);
     if(fort)for(let i=0;i<n;i++){
       // An arch of stone over each stall's mouth.
       const x=StableYard3D.middle(i),r=wide/2-.75,at=(j,k)=>[x+k*Math.cos(Math.PI*j/6),h-4.2+k*.95*Math.sin(Math.PI*j/6)];
@@ -149,7 +162,7 @@ class StableYard3D extends Stable3D{
   }
   // The hay barn: its great doors stand open on the hay, a hatch and a hoist over them.
   barn(h){
-    const B=StableYard3D.barn,{x0,x1,y0,y1}=B,mid=20,rise=9.4,fort=this.tier===2,wall=fort?'stone':this.tier?'plaster':'oak',half=4.7,high=10.2;
+    const B=StableYard3D.barn,{x0,x1,y0,y1}=B,mid=(x0+x1)/2,rise=9.4,fort=this.tier===2,wall=fort?'stone':this.tier?'plaster':'oak',half=4.7,high=10.2;
     this.box(x0-.5,x1+.5,y0-.5,y1+.3,-.5,1,'stone');
     this.box(x0,x1,y0,y0+.8,1,h,wall);
     for(const x of [x0,x1-.8])this.box(x,x+.8,y0,y1,1,h,wall);
@@ -211,19 +224,40 @@ class StableYard3D extends Stable3D{
     }
     for(const z of [1.1,2.9,4.6])this.box(Math.min(x0,x1)-(x0===x1?r:0),Math.max(x0,x1)+(x0===x1?r:0),Math.min(y0,y1)-(y0===y1?r:0),Math.max(y0,y1)+(y0===y1?r:0),z,z+.55,'oak')
   }
+  // The forecourt: the hay cart at its far end, the muck heap in its bay between the stalls and the barn, boarded at the back.
+  court(){
+    const S=StableYard3D.stalls,B=StableYard3D.barn,a=S.x+S.n*S.wide,mid=(a+B.x0)/2;
+    this.cart(S.x+2.5,S.front+8);
+    this.box(a,B.x0,S.back,S.back+.5,0,5.6,'oak');
+    for(const z of [1.2,4.4])this.box(a,B.x0,S.back+.5,S.back+.8,z,z+.5,'beam');
+    this.heap(mid,S.back+6.2,3.4,3,'muck');
+    this.fork(mid-2.6,S.back+10.6)
+  }
   paddock(){
-    const {x0,x1,y0,y1,gate:[g0,g1]}=StableYard3D.pen;
+    const {x0,x1,y0,y1,gate:[g0,g1],hay,water}=StableYard3D.pen,leaf=(g1-g0)/2-.6;
     this.face([[x0,y0,.12],[x1,y0,.12],[x1,y1,.12],[x0,y1,.12]],'pasture');
     this.rails(x0,y0,x1,y0);this.rails(x0,y1,x1,y1);this.rails(x0,y0,x0,y1);
     this.rails(x1,y0,x1,g0);this.rails(x1,g1,x1,y1);
-    // The gate on the lane, shut.
-    for(const z of [.8,2.4,4.2])this.box(x1-.2,x1+.2,g0+.6,g1-.6,z,z+.5,'cut');
-    this.beam([x1+.3,g0+.8,1],[x1+.3,g1-.8,4.4],.45,'cut');
-    for(const y of [g0+.8,g1-.8])this.box(x1-.3,x1+.3,y-.25,y+.25,.7,4.8,'cut');
-    this.box(x1-.5,x1+.5,g1-1.1,g1+.2,3.4,3.8,'iron');
-    // The trough by the street, a hay rack on crossed legs against the far rail.
-    this.trough(-17,26,5.2,1.5);
-    this.rack(-10,1.2,4)
+    // The gate on the lane stands open: a leaf hung back along the rails from each of its posts.
+    for(const [y,s] of [[g0,-1],[g1,1]]){
+      const a=y+s*.45,b=y+s*leaf,lo=Math.min(a,b),hi=Math.max(a,b);
+      this.box(x1-.55,x1+.55,y-.55,y+.55,0,6.7,'beam');
+      this.box(x1-.75,x1+.75,y-.75,y+.75,6.7,7.2,'cut');
+      for(const z of [.8,2.4,4.2])this.box(x1+.6,x1+1,lo,hi,z,z+.5,'cut');
+      this.beam([x1+1.1,a+s*.4,1],[x1+1.1,b-s*.4,4.4],.4,'cut');
+      for(const e of [a+s*.25,b-s*.25])this.box(x1+.55,x1+1.05,e-.25,e+.25,.7,4.8,'cut');
+      this.box(x1+.5,x1+1.1,y+s*.8-.3,y+s*.8+.3,3.3,3.7,'iron')
+    }
+    // The trough by the street, a hay rack on crossed legs against the far rail, each in a corner clear of the track; two low
+    // poles to ride over in the middle.
+    this.trough(water,y1-2.9,5.2,1.5);
+    this.rack(hay,y0+3.2,4);
+    for(const s of [-1,1])this.poles(StableYard3D.track.cx+s*10,StableYard3D.track.centre,3.6)
+  }
+  // A pole on two crossed stands, across the long way of the field.
+  poles(x,y,w){
+    for(const s of [-1,1])for(const t of [-1,1])this.beam([x-t*1.2,y+s*w,0],[x+t*1.2,y+s*w,2.7],.4,'beam');
+    this.beam([x,y-w-.9,1.55],[x,y+w+.9,1.55],.5,'cut')
   }
   trough(x,y,w,d){
     this.box(x-w,x+w,y-d,y+d,.8,2.5,'oak');
@@ -245,18 +279,18 @@ class StableYard3D extends Stable3D{
     for(let i=0;i<6;i++){const [a,b]=[end[i],end[(i+1)%6]];this.face([[x-w+.4,...a],[x+w-.4,...a],[x+w-.4,...b],[x-w+.4,...b]],'hay')}
     for(const s of [-1,1])this.face(end.map(p=>[x+s*(w-.4),...p]),'hay')
   }
-  // Along the lane, the way up to the barn's doors left free: hay and saddles by the paddock, the farrier's corner, a cart of hay and
-  // the muck heap over against them; the stable's sign on its post by the street.
+  // Along the lane, the way up to the barn's doors left free: its things keep to its outer edge, a rain butt at the barn's corner,
+  // hay, the saddles on their rail and the farrier's corner; the stable's sign on its post in the field's corner by the street,
+  // its board clear of the lane.
   lane(){
-    for(const [x,y,z] of [[10,1.6,0],[10,4.8,0],[10,3.2,2.6]])this.bale(x,y,z,1.9,1.45,2.6);
-    this.saddles(10,18.4,24.4);
-    this.farrier(29,-6.4);
-    this.cart(28.9,8.5);
-    this.heap(28.4,25.6,3.2,2.9,'muck');
-    this.fork(27.4,23.4);
-    this.box(8.8,9.6,27.4,28.2,0,13,'beam');
-    this.box(8.4,10,27,28.6,0,1.4,'base');
-    this.sign(13.2,9.2,27.2)
+    const {x1,y1}=StableYard3D.pen,B=StableYard3D.barn,x=38;
+    this.tub(x+.4,B.y1+1.6,1.25,0,3.6,'oak','water',1.1);
+    for(const [y,z] of [[-9.6,0],[-6.4,0],[-8,2.6]])this.bale(x,y,z,1.9,1.45,2.6);
+    this.saddles(x+.2,1.4,7.4);
+    this.farrier(x,18);
+    this.box(x1-1.7,x1-.9,y1-4.5,y1-3.7,0,13,'beam');
+    this.box(x1-2.1,x1-.5,y1-4.9,y1-3.3,0,1.4,'base');
+    this.sign(13.2,x1-1.3,y1-4.7)
   }
   saddles(x,y0,y1){
     for(const y of [y0,y1])for(const s of [-1,1])this.beam([x+s*1.3,y,0],[x,y,4.7],.5,'beam');
@@ -273,20 +307,21 @@ class StableYard3D extends Stable3D{
       this.box(x-.4,x+.4,y-1.5,y-1.1,5.4,6.7,'pad')
     }
   }
+  // (the anvil on its block, its horn up the lane; the quenching tub and cast shoes by it)
   farrier(x,y){
-    this.tub(x,y,1.5,0,2.5,'beam','cut',1.35);
-    this.box(x-.8,x+.8,y-.5,y+.5,2.5,3.2,'iron');
-    this.box(x-1.7,x+1.5,y-.7,y+.7,3.2,4.1,'iron');
-    this.beam([x+1.4,y,3.8],[x+2.6,y,3.6],.55,'iron');
-    this.beam([x-.7,y+.2,4.25],[x+.9,y-.3,4.25],.3,'cut');
-    this.box(x-1.2,x-.4,y-.2,y+.7,4.1,4.7,'blade');
-    this.tub(x,y+3.7,1.2,0,2.3,'cut','water');
-    for(const [dx,dy] of [[-.6,-3.2],[.7,-2.8]])for(let i=0;i<5;i++){
+    this.tub(x,y,1.5,0,2.8,'beam','cut',1.35);
+    this.box(x-.5,x+.5,y-.8,y+.8,2.8,3.5,'iron');
+    this.box(x-.7,x+.7,y-1.5,y+1.7,3.5,4.4,'iron');
+    this.beam([x,y-1.4,4.1],[x,y-2.6,3.9],.55,'iron');
+    this.beam([x-.2,y+.7,4.55],[x+.3,y-.9,4.55],.3,'cut');
+    this.box(x-.7,x+.2,y+.4,y+1.2,4.4,5,'blade');
+    this.tub(x,y+4.4,1.2,0,2.3,'cut','water');
+    for(const [dx,dy] of [[-.5,-3.9],[.6,-4.6]])for(let i=0;i<5;i++){
       const at=i=>[x+dx+.65*Math.cos(i*.785-.4),y+dy+.7*Math.sin(i*.785-.4),.2];
       this.beam(at(i),at(i+1),.3,'iron')
     }
   }
-  // A two wheeled cart along the lane, its shafts on the ground, hay in it.
+  // A two wheeled cart, its shafts on the ground, hay in it.
   cart(x,y){
     const r=2.9;
     this.box(x-1.7,x+1.7,y-4.4,y+4,2.9,3.3,'oak');

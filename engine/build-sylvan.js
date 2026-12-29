@@ -453,7 +453,7 @@
       // a herd's shelter: stalls under a leaf roof on bark posts, a paddock in its fence, a trough, a haystack, a lantern
       pasture(C){piece(C,'barn',[-15,-17],0,{cut:['prop'],plain:true,big:6});stableOf(C,[15,-22],26,11);railPen(C,[[0,28],[30,28],[30,-9],[0,-9],[0,28]],[[6,13,3]]);herdYard(C);piece(C,'haystack',[-20,15],0);made(C,[-4,24],0,Q=>lantern(Q,Q.o,'l',[0,0],6))},
       // a stable's yard: the stalls and the barn under leaf roofs, a lantern on the lane
-      stable(C){stableYard(C,stableOf,railPen);made(C,[13,26],0,Q=>lantern(Q,Q.o,'l',[0,0],7))},
+      stable(C){stableYard(C,stableOf,railPen);made(C,[37.5,33],0,Q=>lantern(Q,Q.o,'l',[0,0],7))},
       // a lumber yard: the fallen tree's work platform, the woodcutter's pod, a second nursery bed of saplings, a woodpile, a cart;
       // never a clear-cut (no stumps)
       lumber(C){piece(C,'lumbershed',[-12,12],0);piece(C,'cottage',[16,-18],0,{lv:1,cut:['prop']});piece(C,'woodpile',[22,10],0);piece(C,'cart',[-20,-4],0);

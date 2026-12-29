@@ -1437,7 +1437,19 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  the gates' wider fronts, banners and bridges drawn. W7, W8, B2: bands walk by the moved roads and gates, so the shared
 //  Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second begin (B2). W2 and the
 //  sums held. Were W1 00c106cd, W3 611717eb, W4 bfc4d126, W5 bcb666b0, W6 6caa1451, W7 29be100b, W8 c87d40c7, B2 226ab500)
-const EXPECT={W1:'0f0d1678',W2:'4a7a3193',W3:'78a1afcd',W4:'6f5b72a5',W5:'2c411319',W6:'91cd9cd9',W7:'af0b714f',W8:'16437e39',B2:'dfdb92b2'};
+// (W1, W3 to W8 and B2 re-recorded 2026-12-29, on purpose, on Linux Chromium: the owner, "Stables field or tracks is too small
+//  right?": a stable's riding field (world/lots.js STABLE_YARD, lotStep, lotAshore; PX.MODEL_SIZES.clusters.stable 80, was 64;
+//  gfx/stableyard3d.js; README "Bigger stables, pastures and farms"). W3: each of the 39 holdings with a stable has its yard on
+//  a plot of 5 tiles, was 4, on level ground a tile off the water where there is some: 12 stand within a tile of where they
+//  stood, 27 elsewhere by their holding; 666 lots, as before. W1: the roads and tracks led to them and round them: 312 tiles a
+//  road's that were not or no more one, 225 of them within 3 tiles of a yard, where it stood or stands, the rest along the ways
+//  that lead there (the estates' tracks 113, were 110); no other kind of tile changed. W4: the claims reckoned over them (32308
+//  tiles, were 32263). W5, W6: the yards painted and drawn where they stand, all six of W6's views (cd3f369a 705de0e7 20569718
+//  6a978d83 c3037113 bc1d0c86 to a93d1d48 8218e568 6e087c74 1be4c945 13648634 81d475d7). W7, W8, B2: bands walk round the yards
+//  where they stand now, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and
+//  after the second begin (B2). W2 and the sums held. Were W1 0f0d1678, W3 78a1afcd, W4 6f5b72a5, W5 2c411319, W6 91cd9cd9,
+//  W7 af0b714f, W8 16437e39, B2 dfdb92b2)
+const EXPECT={W1:'1b0edda0',W2:'4a7a3193',W3:'d70ca539',W4:'76579ea2',W5:'63dca741',W6:'3a41ce92',W7:'ac3215cd',W8:'592725d9',B2:'25ef8326'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water

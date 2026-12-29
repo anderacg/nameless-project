@@ -25,6 +25,14 @@ try{
   for(const z of TW)for(const l of z.lots||[]){n++;for(let y=l.y-t.LOT_BROOK;y<l.y+l.n+t.LOT_BROOK;y++)for(let x=l.x-t.LOT_BROOK;x<l.x+l.n+t.LOT_BROOK;x++)if(B(x,y))bad.push(z.name+' '+l.k+' by '+x+','+y);
    for(const [x,y] of l.plots||[])if(B(x,y))bad.push(z.name+' '+l.k+' field on '+x+','+y)}
   ok(!bad.length,'no brook through a holding or an estate: none under or beside its '+n+' buildings nor under a field'+(bad.length?': '+bad.slice(0,5).join('; '):''))}
+ // ---- a stable's yard (the owner, 2026-12-29: "Stables field or tracks is too small right?"; lots.js STABLE_YARD, its riding field:
+ // gfx/stableyard3d.js): every holding with a stable has its yard, a plot of 5 tiles of its own: no wall, moat or water under it,
+ // no tile of it another's (the roads and the brooks: above)
+ {const MW=t.MW,S=TW.filter(z=>z.T.tabs.includes('stable')),bad=[];
+  for(const z of S){const l=z.lots.find(l=>l.k==='house'&&l.type===t.STABLE_YARD.type),ring=t.TownWall.of(z),shut=new Set(ring?ring.shut:[]);
+   if(!l||l.n!==5||l.n!==t.lotSize(l.type)){bad.push(z.name+(l?': a plot of '+l.n:': none'));continue}
+   t.lotTiles(l,(x,y)=>{const i=y*MW+x,q=t.tiles[i];if(shut.has(i)||q===t.T_WATER||q===t.T_FORD||t.occAt(x,y)!==l.id)bad.push(z.name+' at '+x+','+y)})}
+  ok(S.length>=10&&!bad.length,'every holding with a stable has its yard, a plot of 5 tiles on dry ground of its own, clear of its walls and moat ('+S.length+')'+(bad.length?': '+bad.slice(0,6).join('; '):''))}
  // ---- the estates' tracks (the owner's play-test 4: "can we have a country road or non-main road to cross between forest as well
  // when there is an estate near by"; lots.js estTrack): every outer estate's door has a way (a road or a
  // track) within LOT_TRACK.near tiles of the tile before it, and every track joins the roads (8 ways) to a holding's gate; a save

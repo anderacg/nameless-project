@@ -99,8 +99,18 @@ const HOUSES={vale:{village:['cottage','cottage','townhouse'],town:['townhouse',
   karn:{village:['stonehall','cottage','cottage'],town:['stonehall','townhouse','stonehall']},
   sylvan:{village:['treehouse','cottage','elfhall'],town:['elfhall','treehouse','elfhall']},
   ashgor:{village:['yurt','yurt','hidehall'],town:['hidehall','yurt','hidehall']}};
-// (a stable's own yard: its building, how many tiles past its houses' ring it may stand, and how many past a moat's band it keeps)
-const STABLE_YARD={on:true,type:'stable',out:4,moat:2};
+// (a stable's own yard: its building, how many tiles past its houses' ring it may stand (each in turn: the nearer first; a plot of
+// 5 tiles found no room within 4 of a city's wall, Elderglen's), how many past a moat's band it keeps, and the px the land may
+// step within its plot (level: its riding field is one flat ground, a bench's face through it buried half of Brookford's; lotStep).
+// It keeps a tile off the water where it can (lotAshore: a river is drawn some px over its tiles' edge, into the field's rails))
+const STABLE_YARD={on:true,type:'stable',out:[4,8],moat:2,level:2};
+// (the px the land steps within an n x n lot at x, y as it is drawn: its level benches, gfx/tileatlas.js atlasHeight, read every
+// half tile; the land's own smooth height shows no bench's face (map.js edgeStep reads that one). 0 before the atlas's script is in)
+function lotStep(x,y,n){if(typeof atlasHeight!=='function')return 0;const F=atlasHeight(WM),h=TILE/2;let lo=Infinity,hi=-Infinity;
+  for(let j=0;j<=2*n;j++)for(let i=0;i<=2*n;i++){const v=F(Math.min(x*TILE+i*h,(x+n)*TILE-1),Math.min(y*TILE+j*h,(y+n)*TILE-1));if(v<lo)lo=v;if(v>hi)hi=v}
+  return hi-lo}
+// (no tile of water or of a ford beside an n x n lot at x, y, its corners too)
+function lotAshore(x,y,n){for(let j=-1;j<=n;j++)for(let i=-1;i<=n;i++){if(i>=0&&i<n&&j>=0&&j<n)continue;const q=tAt(x+i,y+j);if(q===T_WATER||q===T_FORD)return false}return true}
 /* a village's mill (the owner, 2026-12-26: "Ok" to "place windmills and watermills in the world (windmills at farm villages,
    watermills at river villages)"; their models stood in no holding). Every rural holding (data/holdings.js rural) that farms has
    one: a lot of its own kind ('mill': it houses nobody, holds no trade and is no estate; a lane leads to it, lotLanes): a watermill
@@ -517,9 +527,13 @@ class Layout{
     // before its one gate, and its farm and fields, from its wall to the river, shut its port off from the gate's road: Dunrak's)
     const works=Object.keys(ESTATES).filter(k=>!INNER.includes(k));if(P)works.sort((a,b)=>(PLOTS[a]?1:0)-(PLOTS[b]?1:0));
     for(const k of works){if(!bldLv(t,k))continue;const l=this.estateLot(k,R);if(!l)t.bld[k]=0;else if(P)this.keepWay(l,P)}
-    if(!yard)this.stableYard((n,R)=>{const r=t.T.ring+STABLE_YARD.out,b=P?P.box:wallOf(t)>0&&this.wallBox(),h=b?Math.max(b.x1-b.x0,b.y1-b.y0)>>1:0,
-        keep=this.offMoat(n),spot=(r,o)=>lotSpot(t,n,'open',1,r,R,{gap:'row',jit:.8,front:true,keep,...o});
-      return P?spot(r,{mid:P.fore,outside:P.out})||spot(r+h,{outside:P.out}):b?spot(r+h,{gap:true,outside:{x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1}}):spot(r-STABLE_YARD.out)||spot(r)||spot(r,{gap:true})});
+    // (on level ground off the water first, near or far (STABLE_YARD.level, out); then on level ground; none: as the land gives it)
+    if(!yard)this.stableYard((n,R)=>{const Y=STABLE_YARD,b=P?P.box:wallOf(t)>0&&this.wallBox(),h=b?Math.max(b.x1-b.x0,b.y1-b.y0)>>1:0,
+        moat=this.offMoat(n),level=(x,y)=>lotStep(x,y,n)<=Y.level&&(!moat||moat(x,y)),dry=(x,y)=>lotAshore(x,y,n)&&level(x,y);
+      for(const keep of [dry,level,moat]){const spot=(r,o)=>lotSpot(t,n,'open',1,r,R,{gap:'row',jit:.8,front:true,keep,...o});
+        for(const out of Y.out){const r=t.T.ring+out,p=P?spot(r,{mid:P.fore,outside:P.out})||spot(r+h,{outside:P.out}):b?spot(r+h,{gap:true,outside:{x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1}}):spot(r-out)||spot(r)||spot(r,{gap:true});
+          if(p)return p}}
+      return null});
     // and the tracks to them
     // (a new world's, laid out in TOWNS' order: every holding's once the last stands, as a load lays them (occRebuild), so a
     // track keeps off a neighbour's lots laid after it: a hamlet just past a holding's estates, worldplace.js genHamlets)
@@ -538,7 +552,7 @@ class Layout{
     if(all&&!RingRoads.sync())RingRoads.relay()}
   /* (its stable's own yard, STABLE_YARD: a lot of its houses' kind that houses nobody: a slot of its plan (at(n, R) finds its place)
      or, once its works stand, so none of them moves for it, before its gate, outside its walls (its curtain is never drawn round it) or by its centre. The owner, 2026-12-25: "Make stable
-     size more bigger and have realistic portions". No room for it anywhere: a house keeps its stable, HoldSpots.assign) */
+     size more bigger and have realistic portions"; 2026-12-29, its riding field: 5 tiles a side (PX.MODEL_SIZES.clusters.stable, gfx/stableyard3d.js). No room for it anywhere: a house keeps its stable, HoldSpots.assign) */
   stableYard(at){const t=this.t,Y=STABLE_YARD;if(!Y.on||!t.T.tabs.includes('stable'))return null;const n=lotSize(Y.type),R=seeded(t.seed*709+23),p=at(n,R);
     return p?this.add({k:'house',type:Y.type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'}):null}
   // (its mill, MILL_LOT: a watermill on its bank, else a windmill by its farm; no room for either: none. Off its heart: the open

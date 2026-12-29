@@ -157,6 +157,11 @@ const EXPECT={
  // (cluster:stable recorded the same day, here and in each culture's block: it had none since the stables' rework of 2026-12-25 (the
  //  owner: "Make stable size more bigger and have realistic portions and props used in stables. Same goes for farm or pasture"), whose
  //  cluster:farmstead and cluster:pasture, not re-recorded then, are in the list above)
+ // (cluster:stable re-recorded 2026-12-29, on purpose, here and in each culture's block: the owner, "Stables field or tracks is too
+ //  small right?": its plot is 80 px a side, was 64 (PX.MODEL_SIZES.clusters.stable), a riding field of 61 x 42 px in its rails where
+ //  the paddock was, the stalls' row seven long, the muck's bay by the barn, the yard's things along the lane (stableYard, YARD's
+ //  saddles and farrier laid up the lane). Were af124fbe; vale de7919c4, league 5c338af5, karn afb9e863, ashgor ebf88dce, sylvan
+ //  cd7bf8fd. Every other value held)
  // (the camp's tents and pieces recorded 2026-11-14, new types (engine/build-camp.js: the owner, "make more tent variety", "it should
  //  be top down view"); every other type and cluster unchanged)
  // (camp_ridge, camp_bell, camp_tepee, camp_yurt, camp_pavilion, camp_leanto, camp_wagon, camp_stall re-recorded the same day, on purpose,
@@ -193,7 +198,7 @@ const EXPECT={
  warcamp:'265c20a9',horselines:'9ac47468',ruins:'26d2fbcd',shrine:'035a1194',cave:'707d29c6',crypt:'f6dd49b0',lairhole:'04553797','cluster:row':'caec67ab',
  'cluster:yard':'05639172','cluster:farmstead':'425f29da','cluster:smithy':'e4e75ab6','cluster:inn':'64fb4b2b',
  'cluster:chapel':'39964af7','cluster:market':'679022e7','cluster:mill':'0ae31cdc','cluster:lumber':'ab3eaae1',
- 'cluster:mine':'602e7a36','cluster:quarry':'cff1a8e0','cluster:fishery':'349c6e55','cluster:pasture':'baacd3b5','cluster:stable':'af124fbe',
+ 'cluster:mine':'602e7a36','cluster:quarry':'cff1a8e0','cluster:fishery':'349c6e55','cluster:pasture':'baacd3b5','cluster:stable':'df448ba4',
  'cluster:brewery':'ac80e86c','cluster:granary':'5b0eadbe','cluster:workshop':'9b7da07d','cluster:quarter':'49fc8a4f',
  'cluster:camp':'3398be0b','cluster:hideout':'8d038f9c','cluster:travelers':'945987f2','cluster:townhall':'08349288','cluster:fort':'c44a82ce',
   'cluster:banditlook':'646b71af','cluster:banditpen':'32e8653f','cluster:banditcage':'10b1162b','cluster:banditgate':'eaeac932','cluster:banditstash':'383d7f36'};
@@ -267,7 +272,7 @@ const EXPECT_CULTURE={
   shrine:'b231e913',cave:'14ac40a6',crypt:'19686e80',lairhole:'82342164','cluster:row':'c9a2fba5','cluster:yard':'7d3c69f5','cluster:farmstead':'fbddd818',
   'cluster:smithy':'c60adae9','cluster:inn':'ba140a07','cluster:chapel':'9c8df9c3','cluster:market':'baa47a91',
   'cluster:mill':'24d1149f','cluster:lumber':'88c36e83','cluster:mine':'7a1d1487','cluster:quarry':'ce51ed9d',
-  'cluster:fishery':'9f4e853e','cluster:pasture':'f4243025','cluster:stable':'de7919c4','cluster:brewery':'4888e2f8','cluster:granary':'ec94cba1',
+  'cluster:fishery':'9f4e853e','cluster:pasture':'f4243025','cluster:stable':'84138c68','cluster:brewery':'4888e2f8','cluster:granary':'ec94cba1',
   'cluster:workshop':'5cffbb68','cluster:quarter':'7e9c6497','cluster:camp':'04ac5758','cluster:hideout':'c072e1a1',
   'cluster:travelers':'d8de590b','cluster:townhall':'404781f1','cluster:fort':'3ed95f9f',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
@@ -280,7 +285,7 @@ const EXPECT_CULTURE={
   shrine:'b231e913',cave:'14ac40a6',crypt:'14db643c',lairhole:'82342164','cluster:row':'98d49642','cluster:yard':'acb89f2b','cluster:farmstead':'bf72141f',
   'cluster:smithy':'53c8706e','cluster:inn':'441ff97d','cluster:chapel':'05fdc60a','cluster:market':'48bb87c8',
   'cluster:mill':'a04deaad','cluster:lumber':'f3185db5','cluster:mine':'19a8842d','cluster:quarry':'fc8d649a',
-  'cluster:fishery':'76a7d847','cluster:pasture':'695396aa','cluster:stable':'5c338af5','cluster:brewery':'b5295261','cluster:granary':'469313a3',
+  'cluster:fishery':'76a7d847','cluster:pasture':'695396aa','cluster:stable':'07c977b3','cluster:brewery':'b5295261','cluster:granary':'469313a3',
   'cluster:workshop':'59558a6d','cluster:quarter':'394539af','cluster:camp':'a53f33a0','cluster:hideout':'528ce773',
   'cluster:travelers':'3ec35f84','cluster:townhall':'9afbc74d','cluster:fort':'de751af7',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
@@ -295,7 +300,7 @@ const EXPECT_CULTURE={
   barrels:'24824d32',ruins:'ad13a6b0',shrine:'975ff5b1',cave:'14ac40a6',crypt:'2573f80f',lairhole:'82342164','cluster:row':'ba8f4d5b','cluster:yard':'3836f0a3',
   'cluster:farmstead':'14a2c220','cluster:smithy':'296abe11','cluster:inn':'253bb813','cluster:chapel':'ca667a14',
   'cluster:market':'581aa81d','cluster:mill':'1bbd945a','cluster:lumber':'165fd97b','cluster:mine':'6837bfb3',
-  'cluster:quarry':'bfd0993a','cluster:fishery':'7a14d472','cluster:pasture':'c28ff05d','cluster:stable':'afb9e863','cluster:brewery':'29c31ea2',
+  'cluster:quarry':'bfd0993a','cluster:fishery':'7a14d472','cluster:pasture':'c28ff05d','cluster:stable':'66770ee6','cluster:brewery':'29c31ea2',
   'cluster:granary':'e9bc7d99','cluster:workshop':'44b4d88e','cluster:quarter':'e7433959','cluster:camp':'9052e487',
   'cluster:hideout':'d2351da2','cluster:travelers':'0f1608e3','cluster:townhall':'4de1529a','cluster:fort':'e22b81a7',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
@@ -309,7 +314,7 @@ const EXPECT_CULTURE={
   cave:'14ac40a6',crypt:'3e2b8840',lairhole:'82342164','cluster:row':'71de1f0b','cluster:yard':'c893b8ee','cluster:farmstead':'2b14e80b','cluster:smithy':'01c66f91',
   'cluster:inn':'f44cf0cb','cluster:chapel':'a4ca1a67','cluster:market':'d891d31b','cluster:mill':'e6fdde12',
   'cluster:lumber':'be2f15c6','cluster:mine':'379f5009','cluster:quarry':'6b87669a','cluster:fishery':'60f10a69',
-  'cluster:pasture':'975ca3ec','cluster:stable':'ebf88dce','cluster:brewery':'81ecd320','cluster:granary':'372b8e42','cluster:workshop':'3ac2d677',
+  'cluster:pasture':'975ca3ec','cluster:stable':'1bf06a3d','cluster:brewery':'81ecd320','cluster:granary':'372b8e42','cluster:workshop':'3ac2d677',
   'cluster:quarter':'27b61cab','cluster:camp':'0a795700','cluster:hideout':'813569bb','cluster:travelers':'f2b69da6','cluster:townhall':'0773d4f8','cluster:fort':'f00be196',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
  // sylvan (build-sylvan.js). 2026-12-13, elfhall and village re-recorded: no hedge in the desert (the owner: "Dont let them spawn
@@ -322,7 +327,7 @@ const EXPECT_CULTURE={
   crates:'b74cafea',barrels:'24824d32',ruins:'610611b7',shrine:'6fe2b930',cave:'14ac40a6',crypt:'2a513c44',lairhole:'82342164','cluster:row':'6d79a7ee',
   'cluster:yard':'7ce3099c','cluster:farmstead':'6c471295','cluster:smithy':'593e105e','cluster:inn':'baf4b752',
   'cluster:chapel':'78f04d4b','cluster:market':'d6c3267c','cluster:mill':'dc1e4ad6','cluster:lumber':'942a703c',
-  'cluster:mine':'ece9fdab','cluster:quarry':'e3d416f0','cluster:fishery':'e0a9e39d','cluster:pasture':'b55bd3bb','cluster:stable':'cd7bf8fd',
+  'cluster:mine':'ece9fdab','cluster:quarry':'e3d416f0','cluster:fishery':'e0a9e39d','cluster:pasture':'b55bd3bb','cluster:stable':'16b80aab',
   'cluster:brewery':'c4c23c87','cluster:granary':'058191a0','cluster:workshop':'94d5b5ba','cluster:quarter':'b1f726f3',
   'cluster:camp':'e6d66298','cluster:hideout':'30fb4490','cluster:travelers':'9bdc6605','cluster:townhall':'76d97aa7','cluster:fort':'1fe3077c',
   'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'acda7164'}
