@@ -1009,6 +1009,7 @@ function drawBattle(){
   if(B.over){txt(B.stalemate?'DISENGAGED':B.hunt?'HUNT OVER':B.retreat?'WITHDRAWN':B.win?'VICTORY':'DEFEAT',VW/2,VH/2,B.win?'#e8b94a':B.retreat?'#6fa8e0':'#e0605a','center')}
   ctx.restore();
   calloutFrame();// (the banners for the big moments, over the field: battlehud.js)
+  SiegeFronts.frame();// (an assault's fronts, their marks over the field: battle/siegefronts.js)
 }
 // (the canvas's width on the page, CSS px, read as the frame begins, before the HUD's sync writes to the page: read after those, it
 // made the browser lay the page out again mid-frame, a phone's battle frame a ms or more (gfx/worldui.js EnemyDifficulty's scale))

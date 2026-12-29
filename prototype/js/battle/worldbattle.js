@@ -453,7 +453,7 @@ class BattleMuster{
   // once it starts, as his holding group's man does (actors.js), round the river by the field's routes)
   finish(){
     this.active=false;for(const e of this.entries)if(!e.done){const u=e.u;u.spdNow=0;u.vel=0;u.movF=0}
-    B.ready=true;B.paused=true;B.sight=null;B.captains={};battleSpeedUI();setOrderUI();toast('Armies are in position. Press Start Battle when ready.');
+    B.ready=true;B.paused=true;B.sight=null;B.captains={};battleSpeedUI();setOrderUI();toast(B.fronts?'Armies are in position. Plan the assault, then begin it.':'Armies are in position. Press Start Battle when ready.');if(B.fronts)SiegePlan.open();// (an assault: its plan first, on the field: battle/siegefronts.js)
   }
 }
 const meleeK=()=>B?.world&&WORLD_BATTLE.melee?WORLD_BATTLE.sprite:1;
@@ -477,7 +477,7 @@ class WorldBattleSetup extends BattleSetup{
       if(!g.player&&source&&!source.door&&Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)){a.participants.add(anchor);if(source!==primary&&source!==e.ref&&!a.initial.has(anchor)&&!a.within(a.field(anchor),6)){const team=g.team;let p=a.pending.find(p=>p.o===anchor);if(!p){p={o:anchor,team,existing:[]};a.pending.push(p)}p.existing.push(id);m.forEach(u=>{u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true});continue}}
       const key=marchRowOf(g,first),formation=g.player?rows:source instanceof Party?marchRows(source):[],offset=formation.find(r=>r.id===key)||{x:0,y:first?.leader?0:(Object.keys(B.groups).indexOf(id)%5-2)*7};a.place(g,m,g.player?a.starts[0]:this.area.joinedFight&&Number.isFinite(anchor?.x)?anchor:a.starts[1],offset,g.player?P:source?.src||source||e.ref,true);// (men of no army of their own, a camp's after a load: they stand for the place, e.ref)
     }
-    OutpostTower.post(B,a);HighPost.begin(B,a);a.works?.muster();SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
+    OutpostTower.post(B,a);HighPost.begin(B,a);a.works?.muster();SiegeFronts.begin(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
     if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;B.exit={x:a.cx,w:0,y:a.cy};a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
   present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}

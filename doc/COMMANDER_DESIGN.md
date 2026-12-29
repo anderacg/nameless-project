@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 in part** (Besiege and Defend, 2026-12-29). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the rest of step 2 (joint attacks, your vassals' armies, the siege on three fronts) and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege in a first version). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
 
 ## 1. What it is
 
@@ -92,9 +92,33 @@ Tests: `tests/armypact.js`.
 
 Tests: `tests/lordorders.js`.
 
+### The three-front siege, first version, as built (2026-12-29; `battle/siegefronts.js` `SiegeFronts`, `SiegePlan`, numbers `SIEGE_FRONTS`)
+
+The owner: "Ok" to the plan, then "Make the plan screen use 3d screen". An assault on a walled holding now has **fronts**: places on the real wall where it can be gone at.
+
+- **The fronts come from the castle as it stands.** The main gate, where your ram goes. Each stretch of wall your ladders stand against: `RingWorks#setLadders` now raises a second flank at least `flank` (10) half tiles from the first, across the gate from it where the ground allows. Each army of yours camped at another gate gets one more ladder on its own side, and its foot storm there.
+- **The plan is made on the 3D field, not in a window.** When the armies stand ready the view draws back over the walls. A plate stands over each front with its name, your men against theirs, and "their reserve" on the one the garrison's reserve stands behind. Each group sent to a front is named on its plate. A slim bar above the battle's own holds what a plate cannot: Reserve, Captain, and Begin the assault.
+  - Tap a group's name (or its card), then a front, Reserve or Captain.
+  - It opens with the plan the captain would make: the nearest half of your foot at the gate when a ram is brought, the rest by turns at the ladders.
+  - The view holds your own men and the fronts on your side; an army's own ladder round the wall may stay at the view's edge, its plate paler. Plates keep clear of each other, the map's ring and the bars. On a phone on its side the tally bar steps aside while you plan, and a plate is one line and its names.
+  - In the fight the plates stay, without the names. Tap one with a group chosen to send it there. With none chosen the plan opens and holds the fight until Resume (Esc). The Orders drawer has an "Assault plan" button too.
+- **What a front means for a group.**
+  - Foot: the captain leads it, but only at that front's ram or ladders (`Commander#siege`).
+  - Shooters and riders: they stand `back` (5) half tiles out from it, yours to order.
+  - Reserve: it holds where it stands until you order it.
+  - Captain: he sends it where he sees fit, as before.
+    - Your shooters with him look for a place to shoot from on your own side of the town only (`SiegeFronts#yours`), not round at the wall an army of yours is at.
+  - Attack, Hold and Fall back take a group off its front.
+- **The garrison answers.** Its reserve is one group by the stairs. Every 2 s it looks at how many stormers stand near each front. A man counts for the gate or ladder nearest him. It runs to the stairs nearest the front most pressed, when that front has 4 or more and half as many again as the one it stands behind (`WallGarrison#shift`). A feint at one front draws it from another.
+- **The wall broken, the fronts end.** The gate down or a stretch brought down: every group goes to its captain and the fight is in the court, as before. An inner ward is still the captain's.
+- **Not in this version:** a breach as a front of its own, the garrison's sortie on your camp (burning ram and ladders), the same plates when you defend a wall, supply lines, the keep's interior fight.
+- Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab, a sandbox or your own defence of a wall.
+
+Tests: `tests/siegefronts.js`.
+
 ### Next
 
-[Play the three-front siege](concepts/holding-architecture/three-fronts.html) or read [the design and integration notes](concepts/holding-architecture/THREE_FRONTS.md). This standalone study tests simultaneous orders, finite garrisons and a commander who shifts reserves. Live campaign integration is pending.
+[Play the three-front siege](concepts/holding-architecture/three-fronts.html) or read [the design and integration notes](concepts/holding-architecture/THREE_FRONTS.md). This standalone study tests simultaneous orders, finite garrisons and a commander who shifts reserves. A first version is in the campaign (above).
 
 - **Meeting points** for armies on the march.
 
