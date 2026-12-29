@@ -100,6 +100,11 @@ const Router={
   open(x,y,from){return wayOpenSpot(x,y,from)},
   // (the graph's days at WAY.pace, by the pace asked)
   days(a,b,pace){return wayDays(a,b)*WAY.pace/(pace||MAP_BASE)},
+  // (the whole way from a to goal as a walker would find it now, to be drawn (armyorders.js): [[x, y], ...] from a to the goal, each leg
+  //  found and straightened as wayTravel does it, a ferry's straight over; null: there is none. Nothing of a's own is touched)
+  plan(a,goal){holdShut();const at={x:a.x,y:a.y},r=wayTrip(at,goal),out=[[a.x,a.y]];if(!r.legs)return null;r.li=0;
+    while(r.li<r.legs.length){r.path=wayLeg(r.legs[r.li++],at,goal);if(!r.path)return null;const p=r.path.ferry!=null?[r.path.ferry]:WAY_SMOOTH.on?wayStraight(r,at,goal):r.path;for(const k of p){[at.x,at.y]=wayCentre(k);out.push([at.x,at.y])}}
+    out.push([goal.x,goal.y]);return out},
   // (its edges in closed, its tiles shut to the searches, the chunks they lie in and the pair cache made afresh, every walker's way
   // found again)
   close(xi,shut){const G=WM.graph,c=WM.crossings[xi];if(!c)return;G.closed[xi]=shut?1:0;SHUT=SHUT||new Uint8Array(MW*MH);

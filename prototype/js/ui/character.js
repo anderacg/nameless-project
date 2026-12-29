@@ -103,7 +103,7 @@ onAct('cm-',(a,arg)=>{
   else if(a==='cm-off')compUnequip(id,arg);
   else if(a==='cm-tree'){openSkills('talents',id);return}// (its own tree, on the Skills view)
   else if(['cm-transfer-review','cm-transfer-confirm','cm-transfer-cancel'].includes(a))compTransferAction(a,arg);
-  else if(a==='cm-order')cpOrder(id,arg);
+  else if(a==='cm-order'){const p=compInit(id).party;if(p&&ArmyOrders.give(p,arg)&&p.next)toast('A bird takes your order to '+COMPS[id].short+'.')}
   updateHUD(true);renderComp();panel.scrollTop=keep;
   if(a==='cm-transfer-review')panel.querySelector('[data-cp-transfer="'+arg+'"] [data-act="cm-transfer-confirm"]')?.focus({preventScroll:true});
 });

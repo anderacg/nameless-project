@@ -1058,6 +1058,7 @@ function frameDraw(){FRAME_CSS.w=cv.clientWidth;
   else if(!FarView.frame()&&!World3D.frame())drawWorld();// (the camera afar: the paper map; the 3D view (?view=3d): gfx/world3d.js)// (the camera afar: the paper map in the painter's place, gfx/farview.js)
   ctx.restore();if(bat)heroFlashDraw();
   if(map)WorldCombat.drawAfterglow();
+  if(!bat)HighCommand.draw();// (your armies seen from above, their ways: ui/highcommand.js)
   if(bat){ctx.save();if(CVS!==1)ctx.scale(CVS,CVS);if(B.world)drawWorldMini(vis());else drawFieldMini();ctx.restore()}
   if(typeof drawTouchHold==='function')drawTouchHold();
   if(typeof drawMapHold==='function')drawMapHold();// (the map's click-and-hold progress, in screen pixels: ring.js)

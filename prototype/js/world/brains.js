@@ -157,18 +157,22 @@ worldOn('battle:ended',({enc:e})=>{if(!e)return;for(const f of [e.ref,...(e.foes
   if(b&&b.mapKind==='band'&&bandits.includes(b)&&!b.fight&&stance(b.pw||rating(b.troops,chiefLv(b)))==='afraid')for(const g of TravelAwareness.snapshot||TravelGroups.groups())TravelAwareness.notice(b,g.id)}});
 
 // your companion's party: keeps clear of what it cannot beat, runs down bandits and weaker enemies near it, otherwise follows
-// you, patrols its holding's land, comes back to you, or shelters in a holding (stay.js)
+// you, patrols its holding's land, comes back to you, or shelters in a holding (stay.js); sent from the map, it goes where it is told,
+// after a foe or beside a friend, or holds its ground (armyorders.js ArmyOrders)
 class CompanionBrain extends Brain{
   think(p,d){
     if(inFight(p))return false;if(!p.troops.length){cpDisband(p.cid,false);return false}
+    ArmyOrders.hear(p);
     if(p.order==='stay'){const t=townBy(p.base);if(!t||p.shelterWhy(t)&&!(p.inside&&besieged(t)&&!hostileTo(t.owner))){if(p.inside)p.leave();p.order='follow';log(COMPS[p.cid].short+(t?' can no longer stay in '+t.name:' has nowhere to stay')+' and rides to rejoin you.','bad')}
       else if(p.inside)return false;}// inside: off the map
     this.cool(p,d);const sp=moveStep(partySpeed(p,p.troops)*.9,d),ox=p.x,mine=p.power(),A=WORLD_SCALE.ai,go=(x,y,s)=>{const dd=Math.hypot(x-p.x,y-p.y);if(dd>1)Router.travel(p,{x,y},s)||walk(p,x-p.x,y-p.y,Math.min(dd,s))};
     const foes=[...bandits.filter(b=>!b.fight),...W.lords.filter(l=>!l.dead&&!l.inside&&!l.fight&&hostileTo(l.fac))].map(o=>[o,Math.hypot(o.x-p.x,o.y-p.y),o.power()]).filter(([,dd])=>dd<A.compFoes).sort((a,b)=>a[1]-b[1]);
-    const strong=foes.find(([,,pw])=>pw>mine*1.2),prey=p.order!=='return'&&p.order!=='follow'&&foes.find(([,,pw])=>pw<=mine);// (following, it keeps its place in your host: hosts.js)
+    const strong=foes.find(([,,pw])=>pw>mine*1.2),prey=p.order!=='return'&&p.order!=='follow'&&foes.find(([o,dd,pw])=>pw<=mine&&ArmyOrders.minds(p,o,dd));// (following, it keeps its place in your host: hosts.js)
     // (a foe too strong near: back to you, unless he stands at you or across the way, then away from him: engage.js safeRefuge)
-    if(strong&&strong[1]<A.compFlee){if(safeRefuge(p,P,strong[0]))EscapeStamina.run(p,strong[0],sp,n=>go(P.x,P.y,n),true);else Router.flee(p,strong[0],sp)}
-    else if(prey&&p.cool<=0){go(prey[0].x,prey[0].y,sp);if(prey[1]<10){startFight([p],[prey[0]]);p.cool=3}}
+    if(ArmyOrders.standOff(p,strong,sp)){}
+    else if(strong&&strong[1]<A.compFlee&&!ARMY_ORDERS[p.order]?.own){if(safeRefuge(p,P,strong[0]))EscapeStamina.run(p,strong[0],sp,n=>go(P.x,P.y,n),true);else Router.flee(p,strong[0],sp)}
+    else if(prey&&p.cool<=0){go(prey[0].x,prey[0].y,sp);if(prey[1]<10)ArmyOrders.engage(p,prey[0])}
+    else if(ArmyOrders.step(p,sp,go)){}
     else if(p.order==='follow')Host.keep(p,sp,go);// (its place in your column: hosts.js)
     else if(p.order==='return'){go(P.x,P.y,sp*1.2);if(Math.hypot(P.x-p.x,P.y-p.y)<12)cpDisband(p.cid,true)}
     else if(p.order==='stay'){const t=townBy(p.base);if(p.campOut===t.name){this.face(p,ox);return false}Router.travel(p,gateGoal(t),sp);if(Math.hypot(t.x-p.x,t.y+12-p.y)<8){p.enter(t);log(COMPS[p.cid].short+'’s party '+(p.campOut?'camps by the gate of '+t.name+', no room inside for its men':'takes lodgings in '+t.name)+'.')}}

@@ -1,0 +1,126 @@
+'use strict';
+/* ---------- commanding from above (doc/COMMANDER_DESIGN.md step 1; the owner, 2026-12-28: "how about the gameplay like using high
+   commander mode where you can control army in big picture etc.") ----------
+   Zoomed out (the march, the country, the realm: worldcamera.js) each army of yours has a marker over the land: its flag in a ring of
+   your colour, its leader and its men over it, a stem down to where it stands; those standing together side by side. A tap on one
+   chooses it; a tap on the land then sends it there at once (Go), on a foe (Attack), on a friend (Escort), on you (Return); its bar at
+   the foot of the screen changes the order. With none chosen, or your own band, a tap travels as it always did. The way is a dashed
+   line with an arrow and the hours it takes (world/armyorders.js ArmyOrders way, eta). Foes your far armies' scouts see are dotted.
+   All of it is drawn over the finished picture, in CSS px, so it is the same in 2D, in 3D and on the paper map (draw: render.js
+   frameDraw). The numbers: data/armyorders.js HIGH_COMMAND; the look of the bar and the list: style.css "armies" ---------- */
+class HighCommandView{
+  constructor(){Object.assign(this,{sel:null,marks:[],was:null,seen:[],seenAt:0,barAt:0,shown:''})}
+  // (the map is yours to command on)
+  on(){return G.mode==='world'&&!G.modal&&!G.place&&!B}
+  armies(){return [P,...ArmyOrders.all()]}
+  // the army chosen: a party, your own band (P), or none
+  army(){if(this.sel==='you')return P;return this.sel&&P.comps[this.sel]?.party||null}
+  select(p){this.sel=p===P?'you':p?.cid||null;this.was=null;this.bar(true)}
+  // (none chosen: true if one was; Esc, input.js)
+  drop(){if(!this.sel)return false;this.select(null);return true}
+  // chosen and looked at (the list): the view glides to it, seen from above, at the stop it is at or the country's
+  show(p){this.select(p);if(!MapCam.live())return;const S=MapCam.stops(),s=MapCam.afar?MapCam.nearest(MapCam.s):S.find(q=>q<MAPZOOM.far-1e-6)??MapCam.end;MapCam.pin=null;MapCam.wheelAt=0;MapCam.glideOn(s,()=>p)}
+
+  // ---- a tap or a click at map point (wx, wy) (input.js worldGo): true if it was an army's, or an order
+  tap(wx,wy){if(!this.on())return false;const p=this.army(),m=this.hit(wx,wy);
+    if(m){if(m===P&&p&&p!==P)this.order('return');else this.select(m===p?null:m);uiSfx('click');return true}
+    if(!p||p===P)return false;
+    const t=this.target(wx,wy);if(!t)return true;if(t.pick)this.select(t.pick);else this.order(t.k,t.aim);return true}
+  // (the army whose marker (wx, wy) is on, as last drawn)
+  hit(wx,wy){const q=this.at(wx,wy);let b=null,bd=HIGH_COMMAND.tap;for(const m of this.marks){const d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd){bd=d;b=m.p}}return b}
+  // what the chosen army is told by a tap there: {k, aim}, {pick: another army of yours}, or null (land you never saw)
+  target(wx,wy){const O=ArmyOrders,q=this.at(wx,wy),of=o=>{const r=O.kindOf(o);return r&&{k:r==='foe'?'attack':'escort',aim:O.at(o)}};
+    if(!MapCam.afar){let o=pickAt(wx,wy);if(typeof WorldFigure!=='undefined'&&o instanceof WorldFigure)o=o.owner;const k=objKind(o);if(k==='cparty')return{pick:o};const t=of(o);if(t)return t;
+      if(k==='town')return{k:'go',aim:O.atHold(o)}}
+    let best=null,bd=HIGH_COMMAND.tapTo;const near=(o,x=o.x,y=o.y)=>{const s=this.at(x,y),d=Math.hypot(s.x-q.x,s.y-q.y);if(d<bd){bd=d;best=o}};
+    const V=vis();for(const o of this.movers())if(O.kindOf(o)&&(O.all().some(p=>O.sees(p,o))||o.inView(V)))near(o);
+    if(MapCam.afar){const h=FarView.near(wx,wy);if(h)near(h)}
+    if(best)return of(best)||(TOWNS.includes(best)?{k:'go',aim:O.atHold(best)}:{k:'go',aim:O.atPoint(best.x,best.y)});
+    if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return null;if(!seenAt(wx,wy)){toast('You do not know that land yet.');return null}
+    return{k:'go',aim:O.atPoint(wx,wy)}}
+  // (whoever an army may be sent to)
+  *movers(){yield* bandits;yield* W.lords;yield* W.patrols;yield* W.caravans;for(const m of W.monsters)yield asMonster(m)}
+  // the chosen army told k (its older order kept, for Cancel)
+  order(k,aim=null){const p=this.army();if(!p||p===P)return false;const was={k:p.order,aim:p.aim?{...p.aim}:null,base:p.base};
+    if(!ArmyOrders.give(p,k,aim))return false;this.was=was;this.bar(true);return true}
+  // (Cancel: the order on its way called back, else what it did before the last one again)
+  cancel(){const p=this.army(),w=this.was;if(!p||p===P)return;if(p.next){p.next=null;this.was=null;return this.bar(true)}if(!w)return;
+    const t=w.k==='patrol'&&townBy(w.base);if(ArmyOrders.give(p,w.k,t?{x:t.x,y:t.y}:w.aim)){this.was=null;this.bar(true)}}
+  act(k){const p=this.army();if(k==='close')this.drop();else if(k==='list')this.list();else if(k==='home')MapCam.home();else if(!p||p===P)return;
+    else if(k==='cancel')this.cancel();else if(k==='patrol')this.order(k,{x:p.x,y:p.y});else this.order(k)}
+
+  // ---- its bar (Ashmark.html #armyBar): who, what it does and for how long, its buttons; its words brought up to date a few times a second
+  bar(now){const el=document.getElementById('armyBar');if(!el)return;const t=performance.now();if(!now&&t-this.barAt<250)return;this.barAt=t;
+    if(this.sel&&!this.army())this.sel=null;const p=G.mode==='world'&&!G.modal&&!B?this.army():null;if(el.hidden!==!p)el.hidden=!p;if(!p)return;
+    if(this.shown!==this.sel){this.shown=this.sel;const b=(k,ic,l)=>'<button type="button" class="ab-btn" data-army="'+k+'" title="'+l+'">'+icon(ic,18)+'<span>'+l+'</span></button>',K=ARMY_ORDERS;
+      el.innerHTML='<div class="ab-who"><div><strong></strong><small></small></div><button type="button" class="ab-x" data-army="close" aria-label="Close" title="None chosen (Esc)">×</button></div><div class="ab-btns">'+
+        (p===P?b('home','hero','Zoom to me')+b('list','banner','Armies'):['hold','patrol','follow','return'].map(k=>b(k,K[k].icon,K[k].label)).join('')+b('cancel','exit','Cancel'))+'</div>'}
+    const [who,what]=this.words(p),q=s=>el.querySelector(s),put=(e,s)=>{if(e.textContent!==s)e.textContent=s};put(q('strong'),who);put(q('small'),what);
+    for(const k of ['hold','patrol','follow','return'])q('[data-army="'+k+'"]')?.classList.toggle('on',(p.next?.k||p.order)===k);const c=q('[data-army="cancel"]');if(c)c.disabled=!p.next&&!this.was}
+  words(p){if(p===P)return['Your band, '+ArmyOrders.men(P),'Tap the map to travel'];const O=ArmyOrders,h=O.eta(p),a=(p.next||p).aim,o=(p.next?.k||p.order)==='attack'&&partyBy(a?.uid),
+      hard=o&&o.power()>p.power()*ARMY_RULES.dare&&O.known(p,o);
+    return[COMPS[p.cid].short+', '+O.men(p),O.status(p)+(h!=null?', '+O.long(h):'')+(hard?'. Too strong for them':p.order==='follow'&&!p.next?'. Tap where to send them':'')]}
+
+  // ---- the list of your armies: a window in the frame rule
+  list(){if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}
+  listHtml(){const O=ArmyOrders,all=this.armies(),row=p=>{const h=p===P?null:O.eta(p);return '<button type="button" class="card armyrow" data-act="army-pick" data-arg="'+(p===P?'you':p.cid)+'"><img src="'+flagUrl(p.banner())+'" alt=""><span><strong>'+
+      htmlText(p===P?heroName()||'You':COMPS[p.cid].short)+'</strong><small>'+O.men(p)+'. '+htmlText(p===P?(P.stay?'Staying in '+P.stay.town:P.tx!=null?'On the march':'Your own band'):O.status(p))+'</small></span><b>'+(h!=null?O.long(h):'')+'</b></button>'};
+    const free=Object.keys(P.comps).filter(id=>compInBand(id)),lead=free.find(canLead),id=lead||free[0];
+    const more=lead?'<p>'+COMPS[id].short+' can lead an army too: hand over some soldiers.</p>'+qwBtn('army-new',id,'Give '+COMPS[id].short+' soldiers'):
+      all.length>1?'':id?'<p>You have one army, your own. A companion of level '+COMP_LEAD.lv+' who trusts you (approval '+COMP_LEAD.ap+') can lead another.</p>'+qwBtn('army-new',id,'See '+COMPS[id].short):'<p>You have one army, your own. A companion can lead another: hire one in a tavern.</p>';
+    return '<h2>Your armies</h2><div class="armylist">'+all.map(row).join('')+'</div>'+(more?'<div class="armymore">'+more+'</div>':'')+nav(null,['army-close',null,'Back to the map'])}
+
+  // ---- drawn over the map
+  // map point (x, y), its foot on the land, on the canvas, CSS px of the picture as drawn
+  at(x,y){const d=dprOf(),C=MapCam;if(C.afar)return{x:(cv.width/2+(x-C.cx)*C.s)/d,y:(cv.height/2+(y-C.cy)*C.s)/d};
+    const Y=liftY(x,y),q=World3D.live()&&World3D.scr(x,Y)||{x:x-G.cam.x,y:Y-G.cam.y};return{x:q.x*VS/d,y:q.y*VS/d}}
+  // (once a frame, the map drawn: render.js frameDraw)
+  draw(){this.marks.length=0;if(G.mode==='title'||G.mode==='loading'||!P||!P.comps)return;this.bar();const band=MapCam.band(),mine=ArmyOrders.all(),sel=this.army();
+    const L=band==='street'?sel&&sel!==P?[sel]:[]:band==='march'&&!mine.length?[]:this.armies();if(!L.length)return;
+    const K=HIGH_COMMAND,d=dprOf(),W=cv.width/d,H=cv.height/d,g=ctx;g.save();
+    try{g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle';
+      if(!MapCam.afar){const r=worldMiniRect(),k=VS/d;g.beginPath();g.rect(0,0,W,H);g.arc((r.x+r.w/2)*k,(r.y+r.h/2)*k,r.w/2*k+8,0,Math.PI*2);g.clip('evenodd')}// (never over the minimap)
+      if(MapCam.afar)this.scouted(g,mine);
+      const rows=L.filter(p=>p!==P).map(p=>({p,w:ArmyOrders.way(p)}));for(const r of rows)if(r.w)this.way(g,r.p,r.w,r.p===sel);
+      if(sel&&sel!==P)this.prey(g,sel);
+      for(const m of this.lay(L,sel,W,H))this.mark(g,m,m.p===sel);
+      for(const r of rows)if(r.w)this.when(g,r.p,r.w,W,H)}
+    finally{g.restore()}}
+  // (the foes and friends your far armies see and you do not: a dot each in its colour)
+  scouted(g,mine){const now=performance.now(),O=ArmyOrders;if(now-this.seenAt>HIGH_COMMAND.every){this.seenAt=now;const V=vis(),far=mine.filter(p=>!p.inside&&!O.heard(p));this.seen=[];
+      if(far.length)for(const o of this.movers())if(O.kindOf(o)&&far.some(p=>O.sees(p,o))&&!spotted(o,V))this.seen.push(o)}
+    for(const o of this.seen){if(o.dead||o.gone||o.inside)continue;const q=this.at(o.x,o.y);g.beginPath();g.arc(q.x,q.y,4,0,Math.PI*2);g.fillStyle=WUI_K.col[O.kindOf(o)==='foe'?'foe':wuiKind(o)]||WUI_K.col.neutral;g.fill();g.lineWidth=1;g.strokeStyle=HIGH_COMMAND.ink;g.stroke()}}
+  // (where each marker stands: over its army, or beside those over the same ground; one off the screen, none)
+  lay(L,sel,W,H){const K=HIGH_COMMAND,[sx,sy]=K.step,out=this.marks,put=[[0,0],[1,0],[-1,0],[0,-1],[1,-1],[-1,-1],[2,0],[-2,0]];
+    for(const p of [...L].sort((a,b)=>(b===P)-(a===P)||(b===sel)-(a===sel))){const f=this.at(p.x,p.y);if(f.x<-20||f.y<-20||f.x>W+20||f.y>H+20)continue;let x=f.x,y=f.y-K.stem;
+      for(const [i,j] of put){const X=f.x+i*sx,Y=f.y-K.stem+j*sy;if(out.every(m=>Math.abs(m.x-X)>=sx-4||Math.abs(m.y-Y)>=sy-2)){x=X;y=Y;break}}
+      out.push({p,x,y,fx:f.x,fy:f.y})}return out}
+  // (yours, from afar: short of the map's own mark where you stand, gfx/farview.js)
+  mark(g,m,on){const K=HIGH_COMMAND,p=m.p,you=p===P&&MapCam.afar,r=on?K.on:K.r,col=p.fight?K.fight:FACS.player.col,b=bannerSprite(p.banner(),0),[x0,y0,x1,y1]=opaqueBox(b),bw=x1-x0+1,bh=y1-y0+1,h=K.flag*(on?1.2:1),w=h*bw/bh;
+    g.lineWidth=4;g.strokeStyle=K.halo;g.beginPath();g.moveTo(m.x,m.y);g.lineTo(m.fx,m.fy-(you?8:0));g.stroke();g.lineWidth=1.75;g.strokeStyle=on?K.gold:col;g.stroke();
+    if(!you){g.beginPath();g.arc(m.fx,m.fy,2.5,0,Math.PI*2);g.fillStyle=on?K.gold:col;g.fill()}
+    g.beginPath();g.arc(m.x,m.y,r+(on?4:2),0,Math.PI*2);g.fillStyle=on?K.gold:K.ink;g.fill();if(on){g.beginPath();g.arc(m.x,m.y,r+1.5,0,Math.PI*2);g.fillStyle=K.ink;g.fill()}
+    g.beginPath();g.arc(m.x,m.y,r-1.25,0,Math.PI*2);g.fillStyle=K.face;g.fill();g.lineWidth=2.5;g.strokeStyle=col;g.stroke();
+    g.imageSmoothingEnabled=false;g.drawImage(b,x0,y0,bw,bh,m.x-w/2,m.y-h/2,w,h);
+    this.text(g,(p===P?'You':COMPS[p.cid].short)+' '+p.fighters,m.x,m.y-r-(on?12:10),on?K.gold:K.text)}
+  text(g,s,x,y,col){const K=HIGH_COMMAND;g.font='700 '+K.font+'px Arial,sans-serif';g.lineWidth=3.5;g.strokeStyle=K.halo;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
+  // (its way: a dark line under a dashed one, creeping the way it goes, an arrow at its end; on: the chosen army's, stronger)
+  way(g,p,w,on){const K=HIGH_COMMAND.way,col=ARMY_ORDERS[(p.next||{k:p.order}).k].col,Q=[];for(const [x,y] of w.pts){const q=this.at(x,y),l=Q[Q.length-1];if(!l||Math.hypot(q.x-l.x,q.y-l.y)>=3)Q.push(q)}
+    const e=this.at(...w.pts[w.pts.length-1]);w.end=e;if(Q.length<2)return;Q[Q.length-1]=e;let i=Q.length-2;while(i>0&&Math.hypot(e.x-Q[i].x,e.y-Q[i].y)<K.head)i--;const a=Math.atan2(e.y-Q[i].y,e.x-Q[i].x),W=on?K.w:K.thin,h=K.head*(on?1:.8);
+    g.globalAlpha=on?1:.8;g.beginPath();g.moveTo(Q[0].x,Q[0].y);for(const q of Q.slice(1))g.lineTo(q.x,q.y);g.lineWidth=W+2.5;g.strokeStyle=HIGH_COMMAND.halo;g.stroke();
+    g.lineWidth=W;g.strokeStyle=col;g.lineCap='butt';g.setLineDash(p.next?[2,6]:K.dash);g.lineDashOffset=reducedMotion()||G.paused||p.next?0:-(performance.now()/70)%(K.dash[0]+K.dash[1]);g.stroke();g.setLineDash([]);g.lineCap='round';
+    g.beginPath();g.moveTo(e.x+Math.cos(a)*3,e.y+Math.sin(a)*3);for(const s of [1,-1])g.lineTo(e.x-Math.cos(a+s*.5)*h,e.y-Math.sin(a+s*.5)*h);g.closePath();g.lineWidth=2.5;g.strokeStyle=HIGH_COMMAND.halo;g.stroke();g.fillStyle=col;g.fill();g.globalAlpha=1}
+  // (the hours it takes, by its arrow, kept on the screen)
+  when(g,p,w,W,H){const e=w.end;if(!e||e.x<0||e.y<0||e.x>W||e.y>H)return;const up=w.pts.length>1&&this.at(...w.pts[w.pts.length-2]).y<e.y?1:-1;
+    this.text(g,p.next?'order on its way':ArmyOrders.long(ArmyOrders.eta(p)),clamp(e.x,46,W-46),clamp(e.y+up*15,12,H-12),ARMY_ORDERS[(p.next||{k:p.order}).k].col)}
+  // (corners round the foe the chosen army is after, where it was last seen)
+  prey(g,p){const n=p.next||{k:p.order,aim:p.aim};if(n.k!=='attack'||!n.aim)return;const q=this.at(n.aim.x,n.aim.y),r=11;g.lineWidth=2.5;for(const [c,w] of [[HIGH_COMMAND.halo,4.5],[ARMY_ORDERS.attack.col,2]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();
+      for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]]){g.moveTo(q.x+i*r,q.y+j*(r-5));g.lineTo(q.x+i*r,q.y+j*r);g.lineTo(q.x+i*(r-5),q.y+j*r)}g.stroke()}}
+  // (the Armies button over the map, #camArmies: with more than one army; from afar always. worldcamera.js button)
+  button(){const n=ArmyOrders.all().length+1;return n>1||MapCam.afar?'Armies '+n:''}
+}
+const HighCommand=new HighCommandView();
+onWorld(()=>{HighCommand.sel=null;HighCommand.was=null;HighCommand.seen=[]});
+document.getElementById('armyBar')?.addEventListener('click',e=>{const b=e.target.closest('[data-army]');if(b&&!b.disabled)HighCommand.act(b.dataset.army)});
+document.getElementById('camArmies')?.addEventListener('click',()=>HighCommand.list());
+onAct('army-',(a,arg)=>{if(G.mode!=='armies')return;closeOver();if(a==='army-pick'){const p=arg==='you'?P:P.comps[arg]?.party;if(p)HighCommand.show(p)}else if(a==='army-new'){act('cm-open',arg);act('cm-army')}});
