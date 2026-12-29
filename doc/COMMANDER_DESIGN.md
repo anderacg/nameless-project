@@ -63,11 +63,21 @@ Tests: `tests/armyorders.js`.
 
 Tests: `tests/armysiege.js`.
 
+### Attack together, as built (2026-12-29; `ArmyOrders.gather`, numbers `ARMY_RULES.pact`)
+
+- **Two or more armies sent at one foe** are a pact: no new order, the same Attack on the same foe. The game says so when the second is sent, and each one's bar names the others ("with Elske", "waiting for Elske").
+- **The first to come up waits** in sight of the foe, `back` px off, and follows it as it moves. A foe too strong for it alone that comes at it, it falls back from, and keeps its order.
+- **The others come up beside the one that waits.** All there, they go in at the pace of the slowest, and are in the fight from its first moment.
+- **Together they weigh the foe**: what one alone would not dare, they may. Too strong for all of them, each holds off and says so.
+- **The wait has an end**: `wait` hours, then it goes on by itself, by its own strength. One sent elsewhere leaves the others alone again. An order still on its way by bird counts as coming.
+- Nothing more is saved: the pact is their orders.
+
+Tests: `tests/armypact.js`.
+
 ### Next
 
 [Play the three-front siege](concepts/holding-architecture/three-fronts.html) or read [the design and integration notes](concepts/holding-architecture/THREE_FRONTS.md). This standalone study tests simultaneous orders, finite garrisons and a commander who shifts reserves. Live campaign integration is pending.
 
-- **Attack together**: two armies sent at one foe wait for each other. Until then each weighs the foe alone.
 - **Orders to your vassal lords**, who may refuse: by their honour with you, their own war, their losses. By letter, with an answer.
 - **Meeting points** for armies on the march.
 

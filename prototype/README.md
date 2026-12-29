@@ -256,7 +256,7 @@ js/world/             the campaign map and everything on it
                         role, holding, house); residents: who lives in a house (its page lists them); TownWalk: the ground they walk
   hunters.js            Hunters, HunterBand: the villages' and hamlets' hunters near you (not saved), out by day after wild game in
                         range, stalking it, a shot, the kill carried home as the holding's meat or left lying as a carcass
-  armyorders.js         your armies' orders from the map: go, attack, hold, escort beside follow, patrol, stay, return; what an army makes of them, the bird that takes them, its way and its hours (numbers: data/armyorders.js); doc/COMMANDER_DESIGN.md
+  armyorders.js         your armies' orders from the map: go, attack, hold, escort beside follow, patrol, stay, return; what an army makes of them, the bird that takes them, its way and its hours (numbers: data/armyorders.js); doc/COMMANDER_DESIGN.md; those sent at one foe attacking together
   armysiege.js          two more of them, besiege and defend: the camp by the gate, its days, hunger, the storm, the lords who come to break it; a holding of yours held from inside
   companions.js         the Companion role: companions who grow as you do (level, gear, proficiencies, perks) and lead
                         parties of your soldiers
@@ -3223,6 +3223,9 @@ Battle fog integration: use normal fogMem/drawWorldFog directly; WorldBattleArea
 - **Besiege** goes by a lord's rules: it camps outside a gate, gets ready for as many days, and storms by the same dice when it is the stronger, else waits for hunger. **Storm** on its bar makes it try. Won, the fate of the holding is yours to choose, as after your own siege.
 - **Defend**: inside with the garrison (or camped by the gate, no beds for all), counted in every storm on it, beside you on the walls; out at raiders and at besiegers it is a match for.
 - Lords who ride to relieve the holding attack your army there. Tests: `tests/armysiege.js`.
+
+**Your armies attack together** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/armyorders.js` `ArmyOrders.gather`, `data/armyorders.js` `ARMY_RULES.pact`). Send two or more armies at the same foe: the first to come up waits in sight of it and follows it, the others come up beside it, and they go in as one, weighing the foe with their strength together.
+- The bar names the others ("with Elske", "waiting for Elske"). The wait ends after a day; one sent elsewhere leaves the others alone. Tests: `tests/armypact.js`.
 
 **Zoom and view in a fight on the map** (2026-12-25, the owner: "Revisit zooming in battle and camera panning"; `world/worldcamera.js` `WorldCamera` `fight`, `change`, `aim`; `battle/camera.js`; `battle/worldbattle.js` `mid`, `look`). In play the buttons, the wheel and a pinch changed nothing: each step glided off on the map's camera, which put it back the next frame, and every try threw the view to the fight's middle. The tests' fixed view steps at once and never saw it.
 - **The zoom is the map's own:** its stops (the painter's; no paper map under a fight), its glide and its pinch, which follows the fingers and settles sharp on a stop. It is about your fingers or the pointer: what lies there stays there. The buttons and keys zoom on the middle of the view.
