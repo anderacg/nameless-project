@@ -39,7 +39,7 @@ class Casual{
   // (an order to groups gs (the selected, or All): each its own; the AI's notes on a group it takes cleared)
   static give(o,gs=selGroups()){if(!B||B.muster?.active||!CASUAL_ORDERS[o])return;gs=gs.filter(id=>B.groups[id]?.player&&grpUnits(id).some(u=>u.hp>0&&!u.left)&&!B.groups[id].resolve?.routed);if(!gs.length)return;
     if(o==='attack')setGroupsAuto(gs,true,true);else takeCommand(gs);
-    for(const id of gs){const g=B.groups[id];g.casual=o;delete g.front;delete g.fAt;if(o==='hold'){g.amEnd();g.hold()}else if(o==='back')this.fallBack(g)}
+    for(const id of gs){const g=B.groups[id];g.casual=o;delete g.front;delete g.fAt;delete g.wallOff;if(o==='hold'){g.amEnd();g.hold()}else if(o==='back')this.fallBack(g)}
     if(B.deploy)deploySnap(gs);setOrderUI();toast(htmlText(B.sel==='all'?groupName('all'):gs.map(groupName).join(' and '))+': '+CASUAL_ORDERS[o].n.toLowerCase()+'.')}
   // (Fall back: back from the foes it sees, facing them, CASUAL_BACK px (none seen, it holds where it is))
   static fallBack(g){const m=grpUnits(g.id).filter(u=>u.hp>0&&!u.left);g.amEnd();const C=g.centre(),foes=B.units.filter(e=>battleEnemy(g.team,e)&&e.hp>0&&!e.left&&!e.rout&&seenBy(g.team,e));

@@ -32,8 +32,10 @@
    world/townwalls.js TownWall.art crest; the owner, 2026-12-06: "archer shooting from above"); stairW: a stair's width, cells
    of its half tile's side (3, the whole side: a body's room, battle/route.js routeSearch need, is more than one cell's, so no
    group's way went up a stair one cell wide; 1 before the garrison's defence, battle/wallgarrison.js); yard: your groups in the
-   court in your defence (placeYours), the fight's px */
-const RING_FIGHT={on:true,apron:36,room:30,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3,yard:{back:150,most:.6,gap:84},high:{reach:.08,most:3}};
+   court in your defence (placeYours), the fight's px; perch: your shooters on the walk (perchStep): near: half tiles within
+   which blades up on the walk send them off it; touch: half tiles within which a blade that has just struck one of them
+   does (a climber at his ladder's top); clear: s the walk by their posts is free of foes before they go up again */
+const RING_FIGHT={on:true,apron:36,room:30,ladders:3,apart:3,over:1,hold:40,perTile:2,bar:.5,section:2,engines:26,foot:1,run:1,dent:.5,edge:1.5,stairW:3,yard:{back:150,most:.6,gap:84},high:{reach:.08,most:3},perch:{near:3,touch:.5,clear:5,every:.5}};
 /* ---------- a castle's inner wards' walls as walks (doc/FORTIFICATIONS_DESIGN.md §11.12): pure plan geometry, read by the
    fight on the ring (RingWorks) and the map's watch alike. WardWalk.of(p): for each of plan p's wards (world/mapplan.js WallLine,
    p.lines, the innermost first) {I: the ward, walk: its walk's half tiles (its line and its fore, but its drums'), drums: each
@@ -353,6 +355,29 @@ class RingWorks extends WallRules{
     const v=this.a.world(gt?{x:(c.x+gt.x)/2,y:(c.y+gt.y)/2}:c);this.a.pan(v.x-VW/2-G.cam.x,v.y-VH/2-G.cam.y)}
   /* (group g set down at points pts, a man a point (more men than points: in turn again), facing face; and in a line of four
      files at most about (cx, cy), on open ground. Placed: the fight's muster leaves it there, worldbattle.js BattleMuster) */
+  /* ---- shooters on the walk (the owner, 2026-12-29: "Make sure the archers are placed on the wall for advantage, only retreat
+     when they got attacked by melee"). keeps(g): a group of shooters of the wall's own side at posts on its walk, or fallen
+     back from them (the garrison's squads have their own rules, battle/wallgarrison.js). It keeps its posts and shoots from
+     them: its captain gives it no order (battle/commander.js groups, stallWatch) and, on the walk, blades below the wall do not
+     make it back off (battle/battlecontrol.js step).
+     perchStep: blades up on the walk within perch.near half tiles of one of its men or its posts, or one of them just struck with a blade
+     within perch.touch: off the wall to the court at a run
+     (wallOff: the posts it left). The walk by those posts clear of foes perch.clear s, the posts standing and half of them or more
+     free (a comrade may have taken one), the group its captain's or still where it fell back to: up again (wallUp) */
+  keeps(g){return !!(g.onWall||g.wallOff)&&!g.post&&g.team!==this.atk&&(g.role==='arc'||g.role==='mag')}
+  step(dt){super.step(dt);this.perchStep(dt)}
+  // (a foe up on the walk within R px of one of pts: one who fights hand to hand (blade), or any)
+  upBy(team,pts,R,blade){return B.units.some(e=>e.hp>0&&!e.left&&!e.rout&&!(blade&&e.s.range)&&battleEnemy(team,e)&&this.high(e.x,e.y)&&pts.some(p=>Math.hypot(e.x-p.x,e.y-p.y)<R))}
+  perchStep(dt){const X=RING_FIGHT.perch;if((this.pt=(this.pt||0)-dt)>0)return;this.pt=X.every;const R=X.near*this.unit;
+    for(const g of Object.values(B.groups)){if(g.resolve?.routed)continue;
+      if(g.onWall&&this.keeps(g)){const m=grpUnits(g.id).filter(u=>u.hp>0&&!u.left);if(m.length&&(this.upBy(g.team,m.concat(g.onWall),R,true)||m.some(u=>B.t-(u.hitAt??-9)<1&&meleeFoe(u,X.touch*this.unit))))this.wallOff(g)}
+      else if(g.wallOff&&!g.onWall)this.wallUp(g,R)}}
+  wallOff(g){const pts=g.onWall,y=this.yard||{...this.hallAt(),face:0},n=Object.values(B.groups).filter(o=>o!==g&&o.wallOff).length,s=((n+1)>>1)*(n&1?1:-1)*RING_FIGHT.yard.gap,p=this.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s});
+    g.moveTo(p.x,p.y,{run:true,face:y.face});g.wallOff={pts,x:g.ax,y:g.ay,t:B.t};if(g.player)toast(htmlText(groupName(g.id))+': off the wall, blades are up on it.')}
+  wallUp(g,R){const O=g.wallOff,pts=O.pts.filter(p=>this.stand(p)),n=grpUnits(g.id).length;if(!n)return;
+    if(!pts.length||g.player&&!aiHas(g)&&(g.order!=='hold'||Math.hypot(g.ax-O.x,g.ay-O.y)>8)){delete g.wallOff;return}
+    if(this.upBy(g.team,pts,2*R)){O.t=B.t;return}
+    const free=pts.filter(p=>this.free(p,[g.id]));if(B.t-O.t<RING_FIGHT.perch.clear||free.length*2<Math.min(n,pts.length))return;delete g.wallOff;this.man([g.id],0,0,[{g:g.id,pts:free}])}
   seatAt(g,pts,face){const m=grpUnits(g.id),ax=pts.reduce((a,q)=>a+q.x,0)/pts.length,ay=pts.reduce((a,q)=>a+q.y,0)/pts.length;Object.assign(g,{placed:true,order:'hold',ax,ay,tgt:null,queue:[]});g.face=g.currentFacing=face;
     m.forEach((u,i)=>{const q=pts[i%pts.length];u.x=q.x;u.y=q.y;u.sx=q.x-ax;u.sy=q.y-ay;u.dir=face;u.face=Math.cos(face)>=0?1:-1})}
   blockAt(g,cx,cy,face){const m=grpUnits(g.id);g.form='line';g.files=Math.max(1,Math.min(4,m.length));const sl=formSlots(g.form,m.length,face,g.files,WORLD_BATTLE.sprite);this.seatAt(g,sl.map(([x,y])=>this.a.openPoint({x:cx+x,y:cy+y})),face)}

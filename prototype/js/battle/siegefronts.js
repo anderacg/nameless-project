@@ -123,7 +123,9 @@ class SiegeFronts{
     const n=Object.values(B.groups).filter(o=>o!==g&&o.fAt&&!o.onWall&&o.front===F.id).length,s=((n+1)>>1)*(n&1?1:-1)*X.apart*k,h=F.kind==='gate'?w.hold(F.g):p,a=Math.atan2(p.ny,p.nx),q=w.openAt({x:h.x-p.nx*X.def.in*k-p.ny*s,y:h.y-p.ny*X.def.in*k+p.nx*s});
     g.moveTo(q.x,q.y,{face:a})}
   // (groups ids off their front: their captain's, to go where he sees fit)
-  free(ids){for(const k of ids){const g=B.groups[k];if(!g||g.role==='hero')continue;delete g.front;delete g.fAt;delete g.ladAt;delete g.fSent;if(g.player){setGroupsAuto([k],true,true);g.casual='attack'}else g.front=null}this.seen=0;setOrderUI()}
+  free(ids){for(const k of ids){const g=B.groups[k];if(!g||g.role==='hero')continue;delete g.front;delete g.fAt;delete g.ladAt;delete g.fSent;if(g.player){setGroupsAuto([k],true,true);g.casual='attack';this.perch(g)}else g.front=null}this.seen=0;setOrderUI()}
+  // (your defence: the captain's shooters go up onto the walk, the free posts nearest the stormers, if they are not on it)
+  perch(g){const w=this.w;if(!this.def||!this.shoots(g)||g.onWall||g.wallOff)return;const P=w.postsAt([g.id],w.you.x,w.you.y,q=>!q.ward&&!q.top?.ward);if(P&&P[0].pts.length>=grpUnits(g.id).length)w.man([g.id],0,0,P)}
   /* (the plan it opens with: your foot the captain has, as he would send them: the nearest SIEGE_AI.ram of them at the gate
      while it stands and a ram is brought, the rest by turns at the ladders, each ladder a turn; a way through the wall already
      (a breach, the gate open: a wall taken before and not mended), none at the ram: by turns at the ways through, each worth two

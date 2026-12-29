@@ -204,7 +204,7 @@ class BattleControl{
     // otherwise keep them running and never shooting), and backs off again if he is still that near
     const was=this.backing;this.backing=false;
     if(was&&B.t-(this.backAt||0)>SKIRM.burst)this.standTill=B.t+SKIRM.stand;
-    if(this.skirmish&&sh.length&&this.order!=='charge'&&!this.tgt&&!(B.t<(this.standTill||0))){let foe=null;
+    if(this.skirmish&&sh.length&&!(this.onWall&&B.works?.keeps?.(this))/* (shooters on a wall's walk keep it: battle/ringworks.js perchStep) */&&this.order!=='charge'&&!this.tgt&&!(B.t<(this.standTill||0))){let foe=null;
       for(const u of sh){const keep=Math.min(SKIRM.max,u.s.range*SKIRM.keep),e=meleeFoe(u,was?keep*SKIRM.until/SKIRM.keep:keep);if(e){foe=e;break}}
       if(foe&&was&&B.t-(this.backAt||0)>SKIRM.burst)foe=null;
       // (no use running: from a foe clearly faster than they are, or with no room left behind them (the field's edge, a corner):
