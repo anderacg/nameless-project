@@ -253,6 +253,7 @@ class SiegeFronts{
     L.forEach((F,i)=>{const p=this.place(F),q=fromField({x:p.x+p.nx*this.w.unit,y:p.y+p.ny*this.w.unit}),b=el.children[i],[bw,bh]=this.sz[i]||[130,50],lo=bw/2+4,hi=W-bw/2-4,m=band.mini;let x=clamp(q.x*k,lo,hi),y=clamp(q.y*k,Math.min(bot,top+bh),bot);if(m&&x+bw/2>m.l&&y-bh<m.b)x=Math.max(lo,m.l-bw/2-4);const off=x!==q.x*k||y!==q.y*k;// (clear of the map's ring)
       for(const o of at){if(!(Math.abs(o.x-x)<(o.w+bw)/2+4&&y>o.y-o.h-4&&y-bh<o.y+4))continue;const up=o.y-o.h-6,dn=o.y+bh+6;if(up-bh>=top){y=up;continue}if(dn<=bot){y=dn;continue}// (plates that would cover each other: this one over that, or under it,
         const d=(o.w+bw)/2+6,r=x>=o.x?1:-1;x=clamp(o.x+r*d,lo,hi);if(Math.abs(x-o.x)<d-1)x=clamp(o.x-r*d,lo,hi)}// or beside it where there is no room)
+      if(m&&x+bw/2>m.l&&y-bh<m.b)x=Math.max(lo,m.l-bw/2-4);// (moved up beside the map's ring: clear of it again)
       at.push({x,y,w:bw,h:bh});b.classList.toggle('off',off);b.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)'})}// (out of the view: at its edge, paler)
   // (a plate tapped: those chosen sent there; none chosen, the plan opened)
   tap(id){const gs=this.chosen(),F=this.at(id);if(id==='camp'&&gs.length){const ids=gs.filter(k=>B.groups[k].player);if(ids.length&&this.send(ids,'reserve'))toast(htmlText(ids.map(groupName).join(' and '))+': back to the camp.');return}
