@@ -84,6 +84,8 @@ Status: built 2026-12-27 (`battle/highpost.js` `HighPost`, `Perch`; numbers `HIG
 
 **The ground first.** `ArmyTactics.local`, the test every pick of a foe makes, refuses a foe up high to a blade on the ground (`HighPost.meets`). `HighPost.step` sends men up only once no foe is left standing on the ground, and only those told to attack or led by the AI; or at once those you set on him.
 
+**Seen by sight** (2026-12-29, the owner, of a fight with a garrison's guards: "The fog of war should only focus on the same side visibility range not every one"). Up there he hides behind no cover, but the other side sees him only within its own men's sight, as it sees anyone (`BattleSight.seen`); his own side always. Before, he was shown to every side from anywhere, so a garrison's men showed all round the ring through the fog. A longbow up there reaches 26 map px, well inside a man's sight, so none shoots unseen.
+
 **No fight without an end.** He never routs nor withdraws; he may yield (`yield`); out of everyone's reach he slips off (`idle`); and where nothing of yours could ever reach him, he can't be attacked (`GuardTalk.beyond`).
 
 ## Reinforcements and routing
