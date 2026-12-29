@@ -384,7 +384,10 @@ class Commander{
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
     const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
     // (an inner ward's gate shut with the standard behind it: at its ram's place or one of its ladders' feet instead, by turns (battle/ringworks.js RingWorks#wayIn))
-    let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],to=w.wayIn&&w.wayIn(nIn++)||f;if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4))g.standAt(to.x,to.y)}
+    // (on a front of an inner line (battle/siegefronts.js SiegeFronts#wayIn): to that front's way; at its ladder's foot, at the foe nearest it, so up by it)
+    let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],fw=B.fronts?B.fronts.wayIn(g,SIEGE_AI.foot*K):undefined,to=(fw===undefined?w.wayIn&&w.wayIn(nIn++):fw)||f;if(!f||f.taken||g.hasTarget)continue;
+      if(fw&&fw.lad){const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),C=centroid(m),e=Math.hypot(C.x-fw.x,C.y-fw.y)<=SIEGE_AI.near*K?B.units.filter(u=>battleEnemy(this.team,u)&&u.hp>0&&!u.rout&&!u.left).sort((a,b)=>Math.hypot(a.x-fw.x,a.y-fw.y)-Math.hypot(b.x-fw.x,b.y-fw.y))[0]:null;if(e){g.attack(e);continue}}
+      if(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4)g.standAt(to.x,to.y)}
     // (a group on a front (battle/siegefronts.js): to that front's ways alone, its ladders even with the gate down, its breach
     // though another is nearer; on a gate broken open, in by it as ever; the rest as before)
     const FR=B.fronts,fr=id=>{const F=FR?FR.of(B.groups[id]):null;return F==='reserve'?null:F},wall=F=>!!F&&F.kind!=='gate';

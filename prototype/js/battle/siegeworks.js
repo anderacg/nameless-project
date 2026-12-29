@@ -64,8 +64,10 @@ class WallRules{
   get mine(){return !this.atk}
   /* (the lord's standard, SIEGE_FIGHT.flag: the stormers alone by it, its taking goes on; the holders alone, it is lost again;
      taken, every defender breaks, the stormers' banner raised on it; his men first by yours in your defence: a warning, at most one in 20 s) */
-  flagStep(dt){const F=SIEGE_FIGHT.flag,f=this.flag,A=this.atk;if(!F.on||!f||f.taken||B.over)return;const near=k=>B.units.some(u=>(k?u.team!==A:u.team===A)&&u.hp>0&&!u.rout&&!u.left&&Math.hypot(u.x-f.x,u.y-f.y)<F.r*this.k);
+  flagStep(dt){const F=SIEGE_FIGHT.flag,f=this.flag,A=this.atk;if(!F.on||!f||f.taken||B.over)return;const near=k=>B.units.some(u=>(k?u.team!==A:u.team===A)&&u.hp>0&&!u.rout&&!u.left&&Math.hypot(u.x-f.x,u.y-f.y)<F.r*this.k&&this.flagBy(u));
     const me=near(0),them=near(1);if(me&&!them){if(!this.mine&&!(B.t-(f.cry??-99)<20)){f.cry=B.t;toast('They are at the banner of '+this.t.name+': drive them off!','bad')}f.prog+=dt}else if(them&&!me)f.prog=Math.max(0,f.prog-F.decay*dt);if(f.prog>=this.flagHold())this.takeFlag()}
+  // (does man u by the standard count at it: any, here; a ring's inner ward, battle/ringworks.js)
+  flagBy(u){return true}
   // (how long the stormers hold it alone to take it, s)
   flagHold(){return SIEGE_FIGHT.flag.hold}
   // (the banner taken: every defender breaks, for good: none rallies, morale.js BattleResolve route; in your defence its garrison

@@ -273,6 +273,12 @@ class RingWorks extends WallRules{
     return this.weakest(this.secs.filter(s=>!s.down&&(L?L.includes(s.ward):!s.ward)))}
   ramGate(){const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
   broken(){return this.open||this.secs.some(s=>s.down&&!s.ward)}
+  /* (the banner in an inner ward (the owner, 2026-12-29: "Go for the inner-ward stage"): flagIn(W): it stands in ward W's
+     court. flagBy(u): a stormer counts at it only on the ground inside every ward it stands in that has a gate: not from
+     outside its wall, nor from that wall's walk; the holders anywhere by it) */
+  flagIn(W){const f=this.flag,S=this.plan.S,h=f?this.half(f.x,f.y):-1;return h>=0&&W.I.inside(h%S,(h-h%S)/S)}
+  flagBy(u){if(u.team!==this.atk)return true;const H=this._fw||(this._fw=this.wards.filter(W=>W.g&&this.flagIn(W)));if(!H.length)return true;
+    const i=this.half(u.x,u.y),S=this.plan.S;return i>=0&&!this.high(u.x,u.y)&&H.every(W=>W.I.inside(i%S,(i-i%S)/S))}
   // (how many of its lines are broken, the curtain first (rows): a stretch of one down, or its gate rammed open)
   linesDown(){if(!this.broken())return 0;let n=1;for(const R of this.rows){if(!R.some(W=>W.g&&W.g.open&&W.g.hp<=0||this.secs.some(s=>s.down&&s.ward===W)))break;n++}return n}
   /* (where a group of yours inside the curtain goes (commander.js siege) while an inner ward's gate is shut with the banner
@@ -362,7 +368,7 @@ class RingWorks extends WallRules{
      make it back off (battle/battlecontrol.js step).
      perchStep: blades up on the walk within perch.near half tiles of one of its men or its posts, or one of them just struck with a blade
      within perch.touch: off the wall to the court at a run
-     (wallOff: the posts it left). The walk by those posts clear of foes perch.clear s, the posts standing and half of them or more
+     (wallOff: the posts it left; off an inner ward's wall, to that ward's court). The walk by those posts clear of foes perch.clear s, the posts standing and half of them or more
      free (a comrade may have taken one), the group its captain's or still where it fell back to: up again (wallUp) */
   keeps(g){return !!(g.onWall||g.wallOff)&&!g.post&&g.team!==this.atk&&(g.role==='arc'||g.role==='mag')}
   step(dt){super.step(dt);this.perchStep(dt)}
@@ -372,7 +378,7 @@ class RingWorks extends WallRules{
     for(const g of Object.values(B.groups)){if(g.resolve?.routed)continue;
       if(g.onWall&&this.keeps(g)){const m=grpUnits(g.id).filter(u=>u.hp>0&&!u.left);if(m.length&&(this.upBy(g.team,m.concat(g.onWall),R,true)||m.some(u=>B.t-(u.hitAt??-9)<1&&meleeFoe(u,X.touch*this.unit))))this.wallOff(g)}
       else if(g.wallOff&&!g.onWall)this.wallUp(g,R)}}
-  wallOff(g){const pts=g.onWall,y=this.yard||{...this.hallAt(),face:0},n=Object.values(B.groups).filter(o=>o!==g&&o.wallOff).length,s=((n+1)>>1)*(n&1?1:-1)*RING_FIGHT.yard.gap,p=this.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s});
+  wallOff(g){const pts=g.onWall,W=pts[0]&&(pts[0].ward||pts[0].top?.ward),y=W?this.courtAt(W):this.yard||{...this.hallAt(),face:0},n=Object.values(B.groups).filter(o=>o!==g&&o.wallOff).length,s=((n+1)>>1)*(n&1?1:-1)*RING_FIGHT.yard.gap,p=this.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s});
     g.moveTo(p.x,p.y,{run:true,face:y.face});g.wallOff={pts,x:g.ax,y:g.ay,t:B.t};if(g.player)toast(htmlText(groupName(g.id))+': off the wall, blades are up on it.')}
   wallUp(g,R){const O=g.wallOff,pts=O.pts.filter(p=>this.stand(p)),n=grpUnits(g.id).length;if(!n)return;
     if(!pts.length||g.player&&!aiHas(g)&&(g.order!=='hold'||Math.hypot(g.ax-O.x,g.ay-O.y)>8)){delete g.wallOff;return}
