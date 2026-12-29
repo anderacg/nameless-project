@@ -382,7 +382,8 @@ class Commander{
      every group as ever, through it */
   siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==w.atk||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
-    const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
+    // (inside too: on a fallen stretch or in the broken gateway of a ward's wall, which is no ground of the plan's; else a group there went back and forth between the standard and whoever was nearest)
+    const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);if(!m.length)return false;const C=centroid(m);return w.within(C)||!!w.wardOf&&!!w.wardOf(w.half(C.x,C.y))&&!w.high(C.x,C.y)};
     // (an inner ward's gate shut with the standard behind it: at its ram's place or one of its ladders' feet instead, by turns (battle/ringworks.js RingWorks#wayIn))
     // (on a front of a ward within (battle/siegefronts.js SiegeFronts#wayIn): to that front's way; at its ladder's foot, at the foe of that ward nearest it (prey), so up by it)
     let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],fw=B.fronts?B.fronts.wayIn(g,SIEGE_AI.foot*K):undefined,to=(fw===undefined?w.wayIn&&w.wayIn(nIn++):fw)||f;if(!f||f.taken||g.hasTarget)continue;
