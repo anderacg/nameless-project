@@ -414,7 +414,8 @@ js/battle/wallgarrison.js the garrison's defence in an assault on the ring (WALL
 js/battle/siegefronts.js  an assault's fronts (SIEGE_FRONTS, SiegeFronts, SiegePlan, Sortie): the gate, each stretch of ladders
                       and each breach as named places; the plan made on the 3D field (plates over the fronts, a slim bar:
                       Reserve, Captain, Begin); the garrison's reserve drawn to the front most pressed; your camp behind
-                      your lines and the garrison's sortie on it
+                      your lines and the garrison's sortie on it; the same fronts, his, when you
+                      defend a wall (def): your groups sent to man the walk, a gate or a breach
 js/battle/bosses.js     the bosses (Bosses: their homes, the fight that has one, the piece; BossMind: phases, telegraphed moves, those it calls)
 js/battle/drops.js      what falls in a fight (BattleDrops; data/drops.js DROPS): XP dots to your hero, blue ones to the soldier who struck, coins, gear (whole, damaged or junk) and hides on the ground, picked up walking near
                       and the ram, the ladders, the defenders at their posts
@@ -3239,8 +3240,9 @@ Battle fog integration: use normal fogMem/drawWorldFog directly; WorldBattleArea
 - **Breaches** are fronts of their own, and the fronts last the fight: a stretch brought down or another gate broken open gets a plate; the captain sends the nearest half of his foot there (`SiegeFronts#answer`, `SIEGE_FRONTS.breach`); a group you sent by hand keeps its front; the garrison's reserve runs to hold the way in.
 - **Your camp** stands behind where you formed up, on clear ground (`SiegeFronts#campAt`; in 3D `Siege3D#park`: stores, shot, spare ladders, your banner; charred once burnt). Your reserve stands before it.
 - **The sortie** (`Sortie`, `SIEGE_FRONTS.sortie`): half the garrison's reserve's foot wait behind a side gate from the start and come out when your camp is thinly held. Holding it 8 s they burn it: thrown-down ladders are not raised again, the engines by it are lost, your men lose nerve. Then the ram, then the ladders. Beaten to under 0.4 of its men it runs home. A red plate over the camp while it is out; tap it with a group chosen to send the group back. It needs a second gate and a garrison with men to spare; the wall broken or your men before its gate, it stands down.
-- The plates in your own defence, an inner-ward stage, supply lines and the keep's interior are not built yet.
-- Tests: `tests/siegefronts.js`.
+- **When you defend a wall** (the owner, 2026-12-29: "Go for the same plates when you defend a wall"; `SiegeFronts` with `def`, `SIEGE_FRONTS.def`): a lord's assault on a holding you stay in has the same fronts, his: the gate his ram comes to, his ladders' stretches, each breach. The bar reads "Plan the defence" and "Begin the defence". A plate reads your men and the garrison against his. A group sent to a front stands there, yours to order: shooters on the walk's free posts by it, every group where ladders come, foot inside a gate or a breach (`SiegeFronts#man`, `RingWorks#postsAt`). Reserve stands in the court (`RingWorks#yard`). No camp and no sortie; his captain is unchanged.
+- An inner-ward stage, supply lines and the keep's interior are not built yet.
+- Tests: `tests/siegefronts.js`, `tests/wallfronts.js` (your defence).
 
 **Orders to the lords who serve you** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/lordorders.js` `LordOrders`, `data/armyorders.js` `LORD_ORDERS`). Ruling a realm, each of its lords in the field has a marker on the zoomed-out map. Choose one and tap a foe's holding (Besiege), one of the realm's (Defend) or yourself (Join me); Release ends his order.
 - The order goes by bird and he answers by bird: he rides, or he will not and says why (his regard for you, a siege of his own, his losses, walls too strong).

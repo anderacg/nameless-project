@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
 
 ## 1. What it is
 
@@ -124,10 +124,17 @@ The owner: "Ok" to the plan, then "Make the plan screen use 3d screen"; "Go" to 
   - Then it goes for the ram while its gate is shut, then your ladders one by one.
   - Under `flee` (0.4) of its men it runs home by its gate and is the reserve again.
   - While it is out a red plate stands over your camp ("sortie", "burning", "burnt"). Tap it with a group chosen to send that group back to the camp.
-- **Not built yet:** the same plates when you defend a wall, a stage for the inner ward, supply lines, the keep's interior fight.
-- Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab, a sandbox or your own defence of a wall.
+- **Your own defence of a wall** (the owner, 2026-12-29: "Go for the same plates when you defend a wall"; `SiegeFronts` with `def`, numbers `SIEGE_FRONTS.def`). A lord's assault on a holding you stay in (`world/wallstand.js`) has the same fronts, his: the gate his ram comes to, each stretch his ladders go up against, each breach his engines make.
+  - The plan opens on the field when his army stands ready: "Plan the defence", Reserve, Captain, "Begin the defence". Every group starts as its captain's, where the muster put it (shooters on the walk, foot in the court).
+  - A plate reads your side (your men and the garrison by that front) against his, and names "the garrison's reserve" where it stands.
+  - A group sent to a front is yours to order and stands there (`SiegeFronts#man`): shooters on the walk's free posts within `posts` (14) half tiles of it; every group goes up where ladders come; foot at a gate or a breach stand `in` (3) half tiles inside it, behind the garrison's line. No post free: inside, behind that stretch.
+  - Reserve: in the court where your foot stood (`RingWorks#yard`). Captain: his again. Hold, Attack and Fall back take a group off its front, as in an assault.
+  - The garrison's reserve goes to the front most pressed, as it does against you. His captain is unchanged: none of his groups is given a front.
+  - No camp and no sortie in a defence.
+- **Not built yet:** a stage for the inner ward, supply lines, the keep's interior fight.
+- Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab or a sandbox.
 
-Tests: `tests/siegefronts.js`.
+Tests: `tests/siegefronts.js`, `tests/wallfronts.js` (your defence).
 
 ### Next
 

@@ -349,6 +349,7 @@ class RingWorks extends WallRules{
     for(const g of arc){const pts=near.slice(at,at+grpUnits(g.id).length);if(!pts.length)break;at+=pts.length;this.seatAt(g,pts,pts[0].s?Math.atan2(pts[0].s.ny,pts[0].s.nx):Math.atan2(you.y-pts[0].y,you.x-pts[0].x));g.onWall=pts}
     const gt=this.gar&&this.gar.gates[0]||this.gateBy(you,true)||this.gateBy(you),hall=this.hallAt(),h=gt?this.hold(gt):hall,D=Math.hypot(hall.x-h.x,hall.y-h.y)||1,k=Math.min(Y.most,Y.back/D),c={x:h.x+(hall.x-h.x)*k,y:h.y+(hall.y-h.y)*k},face=gt?Math.atan2(gt.ny,gt.nx):Math.atan2(you.y-hall.y,you.x-hall.x);
     gs.filter(g=>!g.onWall).forEach((g,i)=>{const o=(i+1>>1)*(i&1?1:-1)*Y.gap;this.blockAt(g,c.x-Math.sin(face)*o,c.y+Math.cos(face)*o,face)});
+    this.yard={x:c.x,y:c.y,face};// (kept: where your reserve stands, battle/siegefronts.js)
     const v=this.a.world(gt?{x:(c.x+gt.x)/2,y:(c.y+gt.y)/2}:c);this.a.pan(v.x-VW/2-G.cam.x,v.y-VH/2-G.cam.y)}
   /* (group g set down at points pts, a man a point (more men than points: in turn again), facing face; and in a line of four
      files at most about (cx, cy), on open ground. Placed: the fight's muster leaves it there, worldbattle.js BattleMuster) */
@@ -414,12 +415,14 @@ class RingWorks extends WallRules{
   free(p,gs){const r=this.n*this.cs/RING_FIGHT.perTile/2,tm=B.groups[gs[0]]?.team;return this.stand(p)&&!Object.keys(B.groups).some(id=>!gs.includes(id)&&B.groups[id].team===tm&&B.groups[id].onWall?.includes(p)&&grpUnits(id).length)&&!B.units.some(u=>u.hp>0&&!u.left&&!gs.includes(u.grp)&&Math.hypot(u.x-p.x,u.y-p.y)<r)}
   /* (what an order at field point (x, y) gives the groups gs: [{g, pts}], a post a man, the free ones nearest the point, each
      group's together; the point on the walk as drawn, up by its height, or on its ground (as aimAt's); null: on neither, a
-     tower's top as the walk, or no post is free) */
-  pick(gs,x,y){const up=y+this.z*this.k,on=q=>{const i=this.half(x,q),k=i<0?0:this.K[i];return k===1||k===2};if(on(up))y=up;else if(!on(y))return null;const d=p=>Math.hypot(p.x-x,p.y-y),near=this.allPosts().filter(p=>this.stand(p)).sort((a,b)=>d(a)-d(b)),out=[];let at=0;
+     tower's top as the walk, or no post is free. postsAt: the same of the posts ok nearest (x, y), whatever is under it: a
+     front's of your defence, battle/siegefronts.js) */
+  pick(gs,x,y){const up=y+this.z*this.k,on=q=>{const i=this.half(x,q),k=i<0?0:this.K[i];return k===1||k===2};if(on(up))y=up;else if(!on(y))return null;return this.postsAt(gs,x,y)}
+  postsAt(gs,x,y,ok){const d=p=>Math.hypot(p.x-x,p.y-y),near=this.allPosts().filter(p=>this.stand(p)&&(!ok||ok(p))).sort((a,b)=>d(a)-d(b)),out=[];let at=0;
     for(const g of gs){const n=grpUnits(g).length,pts=[];for(;at<near.length&&pts.length<n;at++)if(this.free(near[at],gs))pts.push(near[at]);if(pts.length)out.push({g,pts})}
     return out.length?out:null}
   // (your groups gs ordered onto the walk at (x, y): each to its posts (onWall), turned out over its parapet; false: not there)
-  man(gs,x,y){const P=this.pick(gs,x,y);if(!P)return false;
+  man(gs,x,y,P=this.pick(gs,x,y)){if(!P)return false;
     for(const {g,pts} of P){const gr=B.groups[g],s=pts[0].s;gr.moveTo(pts.reduce((a,q)=>a+q.x,0)/pts.length,pts.reduce((a,q)=>a+q.y,0)/pts.length,{turn:false});gr.onWall=pts;if(s)gr.face=gr.currentFacing=Math.atan2(s.ny,s.nx);layForm(g)}
     return true}
   /* (the defenders at their posts. Shooters on the walk of the stretches on your side, RING_FIGHT.perTile a half tile, each group

@@ -453,7 +453,7 @@ class BattleMuster{
   // once it starts, as his holding group's man does (actors.js), round the river by the field's routes)
   finish(){
     this.active=false;for(const e of this.entries)if(!e.done){const u=e.u;u.spdNow=0;u.vel=0;u.movF=0}
-    B.ready=true;B.paused=true;B.sight=null;B.captains={};battleSpeedUI();setOrderUI();toast(B.fronts?'Armies are in position. Plan the assault, then begin it.':'Armies are in position. Press Start Battle when ready.');if(B.fronts)SiegePlan.open();// (an assault: its plan first, on the field: battle/siegefronts.js)
+    B.ready=true;B.paused=true;B.sight=null;B.captains={};battleSpeedUI();setOrderUI();toast(B.fronts?B.fronts.def?'His army is in position. Plan your defence, then begin it.':'Armies are in position. Plan the assault, then begin it.':'Armies are in position. Press Start Battle when ready.');if(B.fronts)SiegePlan.open();// (an assault: its plan first, on the field: battle/siegefronts.js)
   }
 }
 const meleeK=()=>B?.world&&WORLD_BATTLE.melee?WORLD_BATTLE.sprite:1;

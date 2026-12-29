@@ -354,7 +354,7 @@ class Siege3D extends PropInstances3D{
       this.add('mantlet',p.x,up3(p.x,p.y),p.y,k,Math.atan2(-m.ny,m.nx))
     }
     for(const l of w.lad)this.ladder(w,l,k);
-    if(B.fronts&&B.fronts.w===w)this.park(w,B.fronts.camp,k);
+    if(B.fronts&&B.fronts.w===w&&B.fronts.camp)this.park(w,B.fronts.camp,k);
     this.gate(w,k,t,motion);
     const target=w.engines.length&&(w.mark()||w.centre());
     for(const e of w.engines){
