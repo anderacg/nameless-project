@@ -23,10 +23,10 @@ function ownFallen(b,e){const r=b.sides?.byOwner.get(armySource(e?.ref)),own=r?u
 // (those of them who got away, or were still standing, in a fight b on the map you won, each where he was: they are still out there (the
 // owner, 2026-12-28: "he ran away success fully but he's disappeared once the battle ends"); its chief is dealt with apart; null: fought elsewhere)
 function ownAway(b,e){if(!b.world)return null;const r=b.sides?.byOwner.get(armySource(e?.ref)),own=r?u=>r.groups.includes(u.grp):u=>String(u.grp||'').startsWith('e0_');
-  return b.units.filter(u=>u.team!==0&&(u.hp>0||u.left)&&!u.leader&&u.type!=='chief'&&own(u)).map(u=>({type:u.type,...b.world.world(u)}))}
+  return b.units.filter(u=>u.team!==0&&(u.hp>0||u.left)&&!u.leader&&u.type!=='chief'&&own(u)).map(u=>({type:u.type,hp:Wounds.out(u),...b.world.world(u)}))}
 // (the men of posts of their own who fought in b (world/worldbattle.js place: a holding's guards), how each fared: his post's key, slain
 // or not, whether he yielded (highpost.js), and where he is; null: none had one)
-function postFates(b){const L=b.units.filter(u=>u.post);return L.length?L.map(u=>({key:u.post.key,slain:u.hp<=0&&!u.left,yields:!!u.yields,...b.world.world(u)})):null}
+function postFates(b){const L=b.units.filter(u=>u.post);return L.length?L.map(u=>({key:u.post.key,slain:u.hp<=0&&!u.left,yields:!!u.yields,hp:Wounds.out(u),...b.world.world(u)})):null}
 // (won: what it brought and cost, told in the log and the chronicle (the owner, 2026-12-24: "The guard or garrison consequences is not
 // recorded after battle"): a fight on the map closes with no window, worldcombat.js WorldCombat.complete)
 function tellWon(b,O,say){const s=O.tell&&b&&WorldCombat.live(b)?String(say||'').replace(/<[^>]+>/g,'').trim():'';if(s)log(s,undefined,'war');return say||''}

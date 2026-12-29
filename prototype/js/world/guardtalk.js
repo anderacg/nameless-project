@@ -157,8 +157,8 @@ class GuardTalk{
   static fell(e,slain,won){const t=townBy(e.ref.town),X=GUARD_TALK,S=(slain||[]).slice(),V=Timed.of(t,'gp'),N={n:0,gar:0},back={},word={told:false};
     const fate=e.fates?new Map(e.fates.map(f=>[f.key,f])):null,dead=m=>{if(fate)return !!fate.get(m.key)?.slain;const i=S.indexOf(m.type);if(i>=0)S.splice(i,1);return i>=0};
     let last=G.day+X.empty-1;for(const k in t.gp||{})if(k[0]!=='~'&&t.gp[k]>G.day)last=Math.max(last,t.gp[k]);
-    for(const m of e.ref.men){if(dead(m)){N.n++;if(m.run?.site)continue;if(m.est){if(m.run?.raid)estateOf(t,m.est).runnerFell(m.run.till);else estateOf(t,m.est).guardsFell(1);V.set('~'+m.key,t.gd[m.est][t.gd[m.est].length-1]-G.day)}else if(m.lord!=null){W.lords.find(l=>l.id===m.lord)?.remove(m.type);V.set('~'+m.key,X.empty)}else if(m.hall)V.set('~'+m.key,X.empty);else{N.gar++;V.set(m.key,++last-G.day)}}
-      else{const f=fate?.get(m.key),p=e.ref.postsAt?.find(q=>q.key===m.key),q=f||m.run||p,up=!!p?.up;if(won&&!m.run?.site)V.extend('~'+m.key,X.fled);
+    for(const m of e.ref.men){if(dead(m)){N.n++;Wounds.setPost(t,m.key,1);if(m.run?.site)continue;if(m.est){if(m.run?.raid)estateOf(t,m.est).runnerFell(m.run.till);else estateOf(t,m.est).guardsFell(1);V.set('~'+m.key,t.gd[m.est][t.gd[m.est].length-1]-G.day)}else if(m.lord!=null){W.lords.find(l=>l.id===m.lord)?.remove(m.type);V.set('~'+m.key,X.empty)}else if(m.hall)V.set('~'+m.key,X.empty);else{N.gar++;V.set(m.key,++last-G.day)}}
+      else{const f=fate?.get(m.key),p=e.ref.postsAt?.find(q=>q.key===m.key),q=f||m.run||p,up=!!p?.up;if(f&&f.hp!=null)Wounds.setPost(t,m.key,f.hp);/* (his wounds his own: world/wounds.js) */if(won&&!m.run?.site)V.extend('~'+m.key,X.fled);
         if(m.run)m.run.again(q);else if(won){if(q&&!f?.yields)GuardRun.begin(t,m,q,word,{up})}else if(f&&!up){if(m.kind==='barracks'||m.kind==='captain')GuardRun.begin(t,m,f,word,{home:{x:p.x,y:p.y}});else back[m.key]=f}}}
     this.away.set(t,back);t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
   static away=new WeakMap();

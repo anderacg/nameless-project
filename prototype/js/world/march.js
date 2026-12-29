@@ -751,7 +751,7 @@ class MarchArmy{
     if(this.wet==null)this.wetStep(this.owner,this.owner.x,this.owner.y,0,null,true,null);// (a new army's men set down in no water too deep: MARCH_MOVE.wet)
     this.ground=new MarchGround(this.owner,old,MARCH_MOVE.pad,this.wet);this.refresh=this.time+MARCH_MOVE.refresh;const g=this.ground,reach=g.reachable(this.owner),reserved=new Set();
     for(let k=0;k<targets.length;k++){const p=targets[k];let u=pick&&!p.character?pick[k]:old.find(u=>!used.has(u)&&u.row===p.row&&u.type===p.type);if(u){used.add(u);reserved.add(routeIx(g.grid,u.x-g.x,u.y-g.y))}else{const q=g.snap(p,reach,reserved)||g.snap(this.owner,null,reserved);if(!q)continue;u={id:++this.serial,x:q.x,y:q.y,walk:0,walking:false};}
-      Object.assign(u,{row:p.row,index:p.index,type:p.type,character:p.character,goal:{x:p.x,y:p.y},plan:null});units.push(u)}this.units=units;
+      Object.assign(u,{row:p.row,index:p.index,type:p.type,character:p.character,goal:{x:p.x,y:p.y},plan:null});units.push(u)}this.units=units;Wounds.deal(this);// (new figures: the wounds its band holds, world/wounds.js)
     this.carrier=units.find(u=>u.row==='leader'||u.row==='hero')||units[0]||null;// (its leader's marcher (yours: your hero): your badges over him, render.js heroTagAt)
     this.fillFace=this.face;this.fillOff=null;
   }

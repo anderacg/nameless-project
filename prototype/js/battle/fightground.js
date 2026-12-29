@@ -85,12 +85,25 @@ class FightReach{
   away(u){return this.loose(u)>=EDGELESS.loose}
   // (one who has got away may be let go unseen, or past EDGELESS.gone px of any foe: his side's leaving never shows as a man gone from under your eyes)
   gone(u){return this.away(u)&&u.team!==0&&(!seenBy(0,u)||(this.d.get(u)??Infinity)>EDGELESS.gone*this.a.scale)}
-  step(){if(B.t<this.next)return;this.next=B.t+EDGELESS.look;this.scan();this.part()}
+  step(){if(B.t<this.next)return;this.next=B.t+EDGELESS.look;this.scan();this.chase();this.part()}
+  /* the chase's end (the owner, 2026-12-29: "the fight would never end if the game keep chasing"): one the game leads (a foe, an ally,
+     your own under its captain) goes after a runner, routed or withdrawing, EDGELESS.chase.t s at most, or far px from where he took it
+     up; then he lets him go and takes up no runner for rest s (commander.js ArmyTactics.local), nor holds one in the fight unless at
+     his heels (scan), so the runner gets away (away) and the fight closes. A shooter still shoots one within his shot; game is hunted
+     as before; your own orders are yours, and your hero unless the game has the whole fight (B.auto) */
+  static led(u){return (!u.hero||B.auto)&&ArmyTactics.managed(B.groups[u.grp])}
+  static shot(u,e){return !!u.s.range&&!u.empty&&Math.hypot(e.x-u.x,e.y-u.y)<=u.s.range}
+  static held(u,e){return u.letGo>B.t&&!FightReach.stands(e)&&!e.wildlife&&!FightReach.shot(u,e)}
+  chase(){const X=EDGELESS.chase,s=this.a.scale,t=B.t;for(const u of B.units){const e=u.tgt;
+      if(!e||!FightReach.here(u)||!(e.hp>0)||e.left||FightReach.stands(e)||e.wildlife||!FightReach.led(u)||FightReach.shot(u,e)){u.chase=null;continue}
+      const c=u.chase||(u.chase={t,x:u.x,y:u.y}),k=u.s.mounted?X.cav:1;if(t-c.t<X.t*k&&Math.hypot(u.x-c.x,u.y-c.y)<X.far*k*s)continue;
+      u.chase=null;u.letGo=t+X.rest;u.tgt=null}}
   scan(){const X=EDGELESS,s=this.a.scale,R=X.foe*s,P=X.press*s,by=new Map(),D=this.d,t=B.t;D.clear();this.contact=0;this.gap=Infinity;let n=0,sx=0,sy=0;const near=[];
     for(const u of B.units){if(!FightReach.here(u))continue;if(u.reached==null)u.reached=t;if(u.pressed==null||FightReach.stands(u))u.pressed=t;let l=by.get(u.team);if(!l)by.set(u.team,l=[]);l.push({u,st:FightReach.stands(u)&&!u.wildlife,own:yourOwn(u),r:u.s.range&&!u.empty?u.s.range:0,hit:false})}
     const T=[...by];for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){if(!battleEnemy(T[i][0],T[j][0]))continue;
       for(const a of T[i][1])for(const b of T[j][1]){if(!a.st&&!b.st)continue;const d=Math.hypot(a.u.x-b.u.x,a.u.y-b.u.y);
         if(b.st&&d<(D.get(a.u)??Infinity))D.set(a.u,d);if(a.st&&d<(D.get(b.u)??Infinity))D.set(b.u,d);if(a.st&&b.st&&(a.own||b.own)&&d<this.gap)this.gap=d;
+        if(d>P&&(a.st?FightReach.held(a.u,b.u):FightReach.held(b.u,a.u)))continue;// (a runner his pursuer has let go: chase)
         let r=R;if(a.st&&a.r>r)r=a.r;if(b.st&&b.r>r)r=b.r;if(d>r&&(d>2*R||a.u.tgt!==b.u&&b.u.tgt!==a.u))continue;
         a.hit=b.hit=true;if(d<=P){a.u.pressed=b.u.pressed=t}}}
     for(const [,l] of T)for(const a of l)if(a.hit){a.u.reached=t;n++;sx+=a.u.x;sy+=a.u.y;near.push(a.u)}

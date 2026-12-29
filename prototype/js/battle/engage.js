@@ -311,7 +311,7 @@ const clearPlace=(o,days)=>{delete o.vis;delete o.lvd;delete o.wear;o.cleared=tr
 // (those of a band of a kind who got away as you took its lair or its camp (e.ran: resolution.js ownAway): one band again, on the map where
 // one of them was, and out to keep clear of you for now; more: what else it keeps)
 function bandAway(e,kind,more){const L=e?.ran;if(!L?.length)return '';const m=k=>L.reduce((a,r)=>a+r[k],0)/L.length,x=m('x'),y=m('y'),q=L.reduce((a,r)=>Math.hypot(r.x-x,r.y-y)<Math.hypot(a.x-x,a.y-y)?r:a);
-  bandits.push(asParty({kind:kind||'bandits',list:L.map(r=>r.type),x:q.x,y:q.y,t:0,a:0,idle:false,cool:ESCAPE_GRACE.foe,ld:null,...more}));return ' '+(L.length>1?L.length+' of them get':'One of them gets')+' away.'}
+  bandits.push(asParty({kind:kind||'bandits',list:L.map(r=>r.type),x:q.x,y:q.y,t:0,a:0,idle:false,cool:ESCAPE_GRACE.foe,ld:null,...more,...Wounds.of(L)}));return ' '+(L.length>1?L.length+' of them get':'One of them gets')+' away.'}
 // (a band beaten on the road: its own who got away, a band still (the owner, 2026-12-29: "Ok fix"), no quest's nor holding a captive now;
 // of a camp's raiders or its lookout, back to its fire at once, and the camp roused (sitelife.js returnRaid); a realm's soldiers go home)
 function roadAway(e){const b=e.ref,m={};if(b.wave||b.colB)return '';for(const k of ['lair','camp','haunt'])if(b[k]!=null)m[k]=b[k];

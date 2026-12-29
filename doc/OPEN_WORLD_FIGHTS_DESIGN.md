@@ -51,6 +51,13 @@ Code: `battle/fightground.js` (`FightGround`, `FightReach`), `battle/worldbattle
 - Those who flee run from the foes nearest them (`flee`), round what is in the way; there is no exit to make for.
 - A party joins from the same distance as before (`knows`, `ring`), measured round the men now fighting.
 
+**A chase ends** (2026-12-29, the owner: "the fight would never end if the game keep chasing"; `FightReach#chase`, `held`, `scan`; `EDGELESS.chase`). A runner with a pursuer near him never got away: a beaten foe falling back with your men after him at his own pace, or your withdrawal with the foe on you, stayed open for as long as the chase was kept up.
+- One the game leads (a foe, an ally, your own groups on Attack or in an auto fight) goes after a runner, routed or withdrawing, for `chase.t` (8) s, or `chase.far` (90) px of the map from where he took it up. A rider keeps on `chase.cav` (1.5) times as long and as far.
+- Then he lets him go, and takes up no runner for `chase.rest` (30) s (`ArmyTactics.local`, asked by every pick of a foe).
+- One who has let go holds a runner in the fight only while at his heels (`press`, 25 px), not from `foe` px off. The runner has got away `loose` s later, and the fight closes.
+- A shooter still shoots a runner within his shot. One who stands is fought as ever. Game is hunted as before. Men you have ordered yourself go after whom you say, and so does your hero unless the game has the whole fight.
+- Test: `tests/chaseend.js`.
+
 **How it ends.**
 - One side has nobody left in it, as before.
 - The sides part: no foe who stands within `part` (120) px of any of yours for `loose` s. "You have left them behind", and it is a withdrawal, at a withdrawal's cost.
@@ -58,6 +65,7 @@ Code: `battle/fightground.js` (`FightGround`, `FightReach`), `battle/worldbattle
 - A withdrawal: your men leave together, once every one of them has got away.
 - Two sides that no ground joins still disengage (`WORLD_BATTLE.blocked`).
 - Coming straight back gains nothing: the foe keeps his losses and yours are kept, as after any withdrawal.
+- The wounded stay wounded (2026-12-29; `world/wounds.js`): each man's health goes out with him and comes into the next fight, healing 25% a day. See "Wounds stay too" in `prototype/README.md`.
 
 **What went with the ring:** its line, its circle on the minimap, the dark outside it (doc/RING_CUT_DESIGN.md) and the `separate` choice, the men coming back in from the edge, and the withdrawal ordered by a click past the edge. A click there now sends the men there. An army riding in is marked over its own banner, or at the edge of the view while it is out of it. The view goes anywhere on the map.
 
