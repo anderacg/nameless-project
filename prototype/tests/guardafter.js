@@ -65,6 +65,18 @@ Kit.suite(({ok,info})=>{
   t.bandits.length=0;const L=theirs(t.B),n=L.length;end(2,'won');const b=t.bandits.filter(b=>!b.gone);
   ok(n>2&&b.length===1&&b[0].troops.length===n-2&&b[0].kind==='bandits'&&t.walkAt(b[0].x,b[0].y),'a bandits\' '+kind+' taken, two of '+n+' slain: '+(b[0]?.troops.length||0)+' of them a band on the map again');
   if(b[0]){const back=JSON.parse(JSON.stringify(b[0]));ok(t.asParty(back).troops.length===n-2,'kept in the save')}}
+ // ---- and those of a band beaten on the road (2026-12-29: engage.js roadAway): a smaller band, no quest's; a camp's raiders run back to its
+ // fire and rouse it; a realm's soldiers are no bandits; a road's own band stays too with a third army in the fight
+ {let beaten=0;t.worldOn('band:beaten',()=>beaten++);const at=(o,n=5)=>{world();t.bandits.length=0;W.patrols=[];P.troops={hum_knight:20};Kit.goTo(open[0].x+12,open[0].y+200);
+   const b=t.asParty({kind:'bandits',list:t.makeEnemies(n,false,'bandits'),x:P.x+30,y:P.y,t:0,a:0,idle:false,cool:0,ld:null,...o});t.bandits.push(b);return b};
+  const fight=(b,n,third,more)=>{beaten=0;t.startEncounter({kind:'party',ref:b,list:b.troops.slice(),mine:true,...more});if(!t.B?.world)return null;if(third)for(const u of theirs(t.B).slice(0,n))b.remove(u.type,1);/* (as he falls: attacks.js) */end(n,'won',third);return t.bandits.filter(x=>!x.gone)};
+  {const b=at({qid:'q9',haunt:{x:50,y:60},lair:7}),r=fight(b,3);if(r)ok(beaten===1&&r.length===1&&r[0]!==b&&r[0].troops.length===2&&r[0].kind==='bandits'&&r[0].qid==null&&r[0].lair===7&&r[0].haunt.x===50&&r[0].cool>0&&t.walkAt(r[0].x,r[0].y),'a band beaten, three of five slain: broken for its bounty, two of them a band still');else info('no fight on the map with a band')}
+  {const r=fight(at(),99);if(r)ok(beaten===1&&!r.length,'all of it slain: none left')}
+  {const r=fight(at({wave:{q:'q8',site:-1,i:0},fac:open[0].owner}),2);if(r)ok(!r.length,'a wave of soldiers beaten: no band of bandits after')}
+  {const men=s=>t.SiteLife.fighters(s).filter(p=>p.type!=='chief'),h=W.sites.find(s=>s instanceof t.Lair&&!s.cleared&&men(s).length>=3);if(h){const L=men(h).slice(0,3),b=at({kind:h.bandKind,list:L.map(p=>p.type),residentHome:h.i,residentEpoch:t.SiteLife.book(h).owner,residentIds:L.map(p=>p.id),returnAt:1e9});for(const p of L)p.away=true;
+    const r=fight(b,1);if(r){t.SiteLife.hour();ok(r.length===1&&r[0].residentHome===h.i&&L.filter(p=>p.hp>0&&p.away).length===2,'raiders of '+h.name+', one of three slain: two on their way back to it');r[0].x=h.x;r[0].y=h.y;t.SiteLife.returnRaid(r[0],1,false);
+      ok(!t.bandits.includes(r[0])&&L.filter(p=>p.hp>0&&!p.away).length===2&&t.SiteLife.roused(h),'in: the two at its fire, the camp roused')}}else info('no lair with three men')}
+  {const b=at();t.bandits.length=0;const r=fight(b,2,true,{road:t.asEncounter?.({})||{}});if(r)ok(r.length===1&&r[0]===b&&b.troops.length===3,'a road\'s band beaten with a third army in it, two of five slain: three of them on the map')}}
  ok(!ERR.length,'no runtime errors');
  }finally{window.log=log0;TWL.on=on0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0}
 });
