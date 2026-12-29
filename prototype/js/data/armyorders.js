@@ -23,8 +23,10 @@ const ARMY_ORDERS={
    wait: hours it stands off from a strong foe across its way before it gives up; clear: the foe gone when that many times compFoes
    away. stuck: hours without a step before it says it cannot get on. at: arrived within that many px; by: how close it keeps to whom it
    escorts; gate: its place before a holding's gate, px apart from the next army's. post: what takes an order to it out of your sight, as fast as a letter
-   (data/dispatches.js DISPATCH: a bird, as a courier is slower than an army on the march) */
-const ARMY_RULES={dare:1.2,see:90,word:12,chase:48,wait:8,clear:1.5,stuck:5,at:10,by:34,gate:18,post:'bird'};
+   (data/dispatches.js DISPATCH: a bird, as a courier is slower than an army on the march). pact: those sent at one foe attack it
+   together (the owner, 2026-12-29: "Ok"): back: how far off the foe the first of them waits, px (in its sight, out of the reach it
+   runs from: WORLD_SCALE.ai.compFlee); near: beside the one that waits within that, half of it its place; wait: hours at most */
+const ARMY_RULES={dare:1.2,see:90,word:12,chase:48,wait:8,clear:1.5,stuck:5,at:10,by:34,gate:18,post:'bird',pact:{near:40,back:80,wait:24}};
 /* your armies' sieges (world/armysiege.js ArmySiege). dare: its might against the walls' to storm by itself; poor: under that, too weak;
    camp: how far from its camp its siege still stands, px; tents: how far from its fire it stands, apart: from another army's place, px; post: how near its camp a foe must be for it to turn on it. held, broken: the
    share of an army lost inside a holding that holds, that falls. out, far: how near a holding's homes, and its middle, a raider brings

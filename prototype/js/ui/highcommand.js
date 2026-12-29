@@ -61,8 +61,8 @@ class HighCommandView{
     for(const k of ['hold','patrol','follow','return'])q('[data-army="'+k+'"]')?.classList.toggle('on',(p.next?.k||p.order)===k);const c=q('[data-army="cancel"]');if(c)c.disabled=!p.next&&!this.was;
     const st=q('[data-army="storm"]');if(st){st.disabled=!ArmySiege.ready(p)||!!p.aim.storm||!!p.next||!!p.fight;st.title=ArmySiege.ready(p)?ArmySiege.words(p):'Not ready yet'}}
   words(p){if(p===P)return['Your band, '+ArmyOrders.men(P),'Tap the map to travel'];const O=ArmyOrders,h=O.eta(p),a=(p.next||p).aim,o=(p.next?.k||p.order)==='attack'&&partyBy(a?.uid),
-      hard=o&&o.power()>p.power()*ARMY_RULES.dare&&O.known(p,o);
-    return[COMPS[p.cid].short+', '+O.men(p),O.status(p)+(h!=null?', '+O.long(h):'')+(hard?'. Too strong for them':ArmySiege.camped(p)&&!p.next&&!p.fight?'. '+ArmySiege.words(p):p.order==='follow'&&!p.next?'. Tap where to send them':'')]}
+      hard=o&&O.known(p,o)&&o.power()>O.bound(a.uid,p).reduce((s,q)=>s+q.power(),p.power())*ARMY_RULES.dare,wait=o&&O.waits(p,o);// (with the others sent at it)
+    return[COMPS[p.cid].short+', '+O.men(p),O.status(p)+(h!=null&&!wait?', '+O.long(h):'')+(hard?'. Too strong for them':ArmySiege.camped(p)&&!p.next&&!p.fight?'. '+ArmySiege.words(p):p.order==='follow'&&!p.next?'. Tap where to send them':'')]}
 
   // ---- the list of your armies: a window in the frame rule
   list(){if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}
