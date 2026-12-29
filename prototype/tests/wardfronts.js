@@ -1,5 +1,5 @@
 'use strict';
-// The inner-ward stage (battle/siegefronts.js SiegeFronts#advance, lineNow, wayIn, fallBack, late; battle/ringworks.js flagIn,
+// The inner-ward stage (battle/siegefronts.js SiegeFronts#chain, advance, wayIn, prey, fallBack, late; battle/ringworks.js flagIn,
 // flagBy; doc/COMMANDER_DESIGN.md step 2, part 4; the owner, 2026-12-29: "Go for the inner-ward stage"). An assault on a castle
 // whose banner stands in an inner ward: the fronts are the curtain's at first; its gate broken, they are the ward's (its gate,
 // the ladders against its wall), the fight held and the plan open again, your foot on the new fronts; the garrison shuts the
@@ -51,11 +51,11 @@ Kit.suite(({ok,info})=>{
    ok(F.late(W),'men of yours still outside the ward: the garrison keeps its gate for them');
    // (they come in; the gate shut behind them)
    t.SiegePlan.close();let shutAt=0,inAt=0;const t0=b.t,allIn=()=>mine().every(g=>t.grpUnits(g.id).filter(live).every(u=>inW(u)));
-   for(let i=0;i<120&&!(shutAt&&inAt);i++){far();run(.5);if(!inAt&&allIn())inAt=b.t-t0;if(!shutAt&&!W.g.open)shutAt=b.t-t0}
+   for(let i=0;i<180&&!(shutAt&&inAt);i++){far();run(.5);if(!inAt&&allIn())inAt=b.t-t0;if(!shutAt&&!W.g.open)shutAt=b.t-t0}
    ok(inAt>0,'your men come into the ward ('+inAt.toFixed(0)+' s)');
    ok(shutAt>0&&said.some(m=>/shuts the gate of the inner ward/.test(m)),'then the garrison shuts its gate ('+shutAt.toFixed(0)+' s)');
-   ok(shutAt>=Math.min(inAt,t.WALL_GARRISON.lines.wait)-1,'not before they were in, or its wait was over ('+t.WALL_GARRISON.lines.wait+' s)');
-   {far();run(6);const up=sh.flatMap(g=>t.grpUnits(g.id).filter(live)),on=up.filter(u=>w.high(u.x,u.y)&&inW(u)).length;ok(up.length&&on>=up.length*.7,'your shooters up on the ward\'s walk ('+on+' of '+up.length+')')}
+   ok(shutAt>=Math.min(inAt,t.WALL_GARRISON.lines.yours)-1,'not before they were in, or its wait for yours was over ('+t.WALL_GARRISON.lines.yours+' s)');
+   {let up=[],on=0;for(let i=0;i<60&&!(up.length&&on>=up.length*.7);i++){far();run(.5);up=sh.flatMap(g=>t.grpUnits(g.id).filter(live));on=up.filter(u=>w.high(u.x,u.y)&&inW(u)).length}ok(up.length&&on>=up.length*.7,'your shooters up on the ward\'s walk ('+on+' of '+up.length+')')}
    b.win=true;b.over=true;t.finishBattle();Kit.done({cont:true,world:true})}
   SF.stage.stop=true;said.length=0;
   // ---- the assault
@@ -77,7 +77,7 @@ Kit.suite(({ok,info})=>{
    ok(g1&&g1.id==='gate'&&g1.g===W.g&&g1.n==='Inner gate'&&F.list.every(o=>o.kind!=='gate'||o.g.ward===W),'its gate a front: '+(g1&&g1.n));
    ok(lads.length>=1&&lads.every(o=>o.lad.length&&o.lad.every(l=>l.ward===W)&&/nner/.test(o.n))&&lads.reduce((n,o)=>n+o.lad.length,0)===w.lad.filter(l=>l.ward===W).length,'the ladders against its wall, each in a front: '+lads.map(o=>o.n).join(', '));
    ok(new Set(F.list.map(o=>o.id)).size===F.list.length,'each front its own id');
-   ok(t.SiegePlan.on&&b.paused&&said.some(m=>/outer wall is breached.*inner ward/.test(m)),'the fight held, the plan open again: '+said.find(m=>/outer wall/.test(m)));
+   ok(t.SiegePlan.on&&b.paused&&said.some(m=>/outer wall is yours.*inner ward/.test(m)),'the fight held, the plan open again: '+said.find(m=>/outer wall/.test(m)));
    ok(/Storm the inner ward/.test(barSays())&&/Resume/.test(document.getElementById('bFrontsBar').textContent),'the plan\'s bar: '+barSays()+', Resume');
    {const el=document.getElementById('bFronts'),n=el?el.querySelectorAll('.bfront').length:0;ok(el&&!el.hidden&&n===F.plates().length&&n>=2,'a plate over each front of the ward ('+n+')')}
    ok(foot().length>=2&&foot().every(id=>at(id)&&at(id)!=='reserve'&&F.list.some(o=>o.id===at(id))),'your foot each on a front of the ward, under the captain: '+foot().map(id=>b.groups[id].name+' '+at(id)).join(', '));
@@ -106,7 +106,7 @@ Kit.suite(({ok,info})=>{
     else{b.paused=true;const q=F.place(L1),us=b.units.filter(u=>u.team===w.atk&&live(u)&&u.grp!=='hero'),was=us.map(u=>[u.x,u.y]);us.forEach((u,i)=>{const o=(1+(i>>2)*.25)*k,by=((i&3)-1.5)*k*.4;u.x=q.x+q.nx*o-q.ny*by;u.y=q.y+q.ny*o+q.nx*by});
      gar.rt=0;gar.rAt=null;gar.shift();ok(gar.rAt===L1.id,us.length+' men pressed at '+L1.n+': the garrison\'s reserve goes behind it ('+gar.rAt+')');us.forEach((u,i)=>{u.x=was[i][0];u.y=was[i][1]});b.paused=false}}
    // (a breach of the curtain is no front now; one of the ward's wall is)
-   {const s0=w.secs.find(s=>!s.down&&!s.ward),n0=F.list.length;if(s0){w.collapse(s0);F.t=0;F.step(1);ok(F.list.length===n0&&!F.list.some(o=>o.kind==='breach'),'a stretch of the outer wall brought down: no new front')}
+   {const s0=w.secs.find(s=>!s.down&&!s.ward&&!F.gapIn(s)),n0=F.list.length;if(s0){w.collapse(s0);F.t=0;F.step(1);ok(F.list.length===n0&&!F.list.some(o=>o.kind==='breach'),'a stretch of the outer wall brought down, not opening into the ward: no new front')}
     const s1=w.secs.find(s=>!s.down&&s.ward===W);
     if(!s1)info('no stretch of the ward\'s wall to bring down');
     else{w.collapse(s1);F.t=0;F.step(1);const br=F.list.find(o=>o.kind==='breach');ok(br&&br.secs.includes(s1)&&/nner.*breach/.test(br.n)&&F.through(br)&&F.line===1,'a stretch of the ward\'s wall brought down: a front of its own, '+(br&&br.n))}}

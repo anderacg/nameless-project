@@ -146,7 +146,7 @@ class SiegeFronts{
      a gate or a breach: inside it, def.in half tiles behind the garrison's line at a gate (RingWorks#hold) or within a breach,
      beside those of yours there already, facing out) */
   man(F,g){const w=this.w,X=SIEGE_FRONTS,k=w.unit,p=this.place(F),R=X.def.posts*k,up=F.kind==='lad'||this.shoots(g);
-    if(up&&w.man([g.id],0,0,w.postsAt([g.id],p.x,p.y,q=>this.postIn(q)&&Math.hypot(q.x-p.x,q.y-p.y)<R)))return;
+    if(up&&w.man([g.id],0,0,w.postsAt([g.id],p.x,p.y,q=>this.postIn(q)&&Math.hypot(q.x-p.x,q.y-p.y)<R))){g.run=!!this.hurry;return}
     const n=Object.values(B.groups).filter(o=>o!==g&&o.fAt&&!o.onWall&&o.front===F.id).length,s=((n+1)>>1)*(n&1?1:-1)*X.apart*k,h=F.kind==='gate'?w.hold(F.g):p,a=Math.atan2(p.ny,p.nx),q=w.openAt({x:h.x-p.nx*X.def.in*k-p.ny*s,y:h.y-p.ny*X.def.in*k+p.nx*s});
     g.moveTo(q.x,q.y,{face:a,run:!!this.hurry})}
   // (groups ids off their front: their captain's, to go where he sees fit)
@@ -206,9 +206,10 @@ class SiegeFronts{
     return Object.values(B.groups).some(g=>g.player&&g.front&&!g.resolve?.routed&&grpUnits(g.id).some(u=>u.hp>0&&!u.left&&!u.rout&&out(u)))}
   /* (a ward's, for the stormers' captain (battle/commander.js siege): where group g, inside the curtain, goes for its front:
      the ram's place at its gate while that is shut; a ladder's foot of its stretch, d px out, kept (g.ladAt) and by turns (lad:
-     a ladder's), while a foe holds the ward (prey); null: a way through, or no foe left in the ward: on in, to the banner;
+     a ladder's), while a foe holds the ward (prey); null: a way through, the group in the ward already (come by the curtain's
+     walk), or no foe left in the ward: on in, to the banner;
      undefined: no front of this ward) */
-  wayIn(g,d){if(!this.line)return;const F=this.of(g);if(!F||F==='reserve')return;if(this.through(F))return null;if(F.kind==='gate')return this.w.ramPoint(F.g);
+  wayIn(g,d){if(!this.line)return;const F=this.of(g);if(!F||F==='reserve')return;if(this.through(F)||this.inside(this.L[0],g.centre()))return null;if(F.kind==='gate')return this.w.ramPoint(F.g);
     if(!this.prey(g.team))return null;const P=this.feet(F,d);if(!P.length)return;const p=g.ladAt&&P.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||P[(this.turn=(this.turn||0)+1)%P.length];g.ladAt=p;return{x:p.x,y:p.y,lad:true}}
   // (the foe of team nearest p in the ward the fronts are of, on its ground or its wall; none there: null)
   prey(team,p){const w=this.w,W=this.L&&this.L[0];if(!W)return null;let e=null,m=Infinity;

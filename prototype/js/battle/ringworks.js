@@ -271,7 +271,8 @@ class RingWorks extends WallRules{
   stalled(){const X=WALL_STAND,A=this.atk;return !!A&&B.t-(B.lastHit||0)>X.lull&&!this.gates.some(g=>!g.open&&B.t-(g.ramT??-99)<X.lull)&&!B.units.some(u=>u.team===A&&u.hp>0&&!u.left&&!u.rout&&(this.high(u.x,u.y)||this.within(u)))}
   mark(){if(!this.lined())return super.mark();if(this.aim&&!this.aim.down)return this.aim;const n=this.linesDown(),L=n?this.rows[Math.min(n,this.rows.length)-1]:null;
     return this.weakest(this.secs.filter(s=>!s.down&&(L?L.includes(s.ward):!s.ward)))}
-  ramGate(){const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
+  // (a ward's stage, battle/siegefronts.js SiegeFronts#line: that ward's gate while shut)
+  ramGate(){const F=B&&B.fronts,fg=F&&F.w===this&&F.line?F.L[0].g:null;if(fg&&!fg.open)return fg;const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
   broken(){return this.open||this.secs.some(s=>s.down&&!s.ward)}
   /* (the banner in an inner ward (the owner, 2026-12-29: "Go for the inner-ward stage"): flagIn(W): it stands in ward W's
      court. flagBy(u): a stormer counts at it only on the ground inside every ward it stands in that has a gate: not from

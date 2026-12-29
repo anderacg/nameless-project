@@ -34,11 +34,11 @@
    its walk's shooters, the rest in its gallery (battle/ringworks.js RingWorks#galleries); lines (a concentric castle's,
    doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): share, of its shooters on its curtain (a watch) and on its main line (its
    strength) at the start; each line held in turn, outermost first, its gate shut once the line before it is broken, held
-   open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
+   open up to wait s while its men falling back onto it are still outside (yours: s, for men of yours in your defence), none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
    line's gate, in the lists (battle/ringworks.js RingWorks#ramMul) */
 const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,shut:2,least:4,guard:4,alarm:5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
   stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5,
-  lines:{share:[.35,.65],wait:20,near:5,deep:3,ram:.5}};
+  lines:{share:[.35,.65],wait:20,yours:60,near:5,deep:3,ram:.5}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 class WallGarrison{
   // w: the wall's works (RingWorks); its squads at their places
@@ -242,7 +242,7 @@ class WallGarrison{
   /* ---- an inner ward (§11.12): the curtain broken, its gate shut WALL_GARRISON.ward.shut s on, once no man stands in it (a
      squad of its own left outside it on the ground stands before it, facing out) */
   wardStep(dt){if(this.shutT==null||(this.shutT-=dt)>0)return;const w=this.w,S=w.plan.S;let wait=false;
-    const yours=W=>!!B.fronts&&B.fronts.late(W),late=this.toShut&&(w.rows.length>1||this.toShut.some(yours))&&(this.waitT=(this.waitT||0)+.5)<=WALL_GARRISON.lines.wait;// (yours: in your defence, your men still on their way in)
+    const L=WALL_GARRISON.lines,yours=W=>!!B.fronts&&B.fronts.late(W),mine=!!this.toShut&&this.toShut.some(yours),late=this.toShut&&(w.rows.length>1||mine)&&(this.waitT=(this.waitT||0)+.5)<=(mine?L.yours:L.wait);// (yours: in your defence, your men still on their way in)
     for(const W of this.toShut||w.wards){const g=W.g;if(!g||!g.open||g.shutDone)continue;const inG=B.units.filter(u=>u.hp>0&&!u.left&&g.tiles.includes(w.half(u.x,u.y)));
       const own=w.rows.length>1&&inG.length&&!inG.some(u=>u.team===this.atk);if(own&&this.toShut&&!late)this.inward(g,inG,true);
       else if(inG.length||late&&(this.outside(W)||yours(W))&&!this.near(g)){wait=true;if(own)this.inward(g,inG);continue}
