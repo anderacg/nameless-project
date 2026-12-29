@@ -16,7 +16,7 @@
    men (the garrison beside you counted) against his. A group of yours sent to one: onto the walk's free posts by it, its
    shooters always, its foot where ladders come; else inside the gate or the breach, behind the garrison's line. In reserve:
    in the court, where your foot stood. No camp, no sortie, and the plan opens with every group its captain's, where the muster
-   put it.
+   put it; it opens at the fight's start, the fight held, also where no army marches to its place first (stand).
    B.fronts; none in the lab or in a sandbox. ---------- */
 // on: fronts at all. flank: half tiles between two stretches of ladders (the second flank that far from the first, at least).
 // reach: half tiles round a front's place within which a man counts as at it. back: half tiles out from the wall its shooters and
@@ -40,6 +40,9 @@ const WALL_SIDES={N:'North',S:'South',E:'East',W:'West'};
 class SiegeFronts{
   // (made once the wall's defenders are posted: battle/worldbattle.js WorldBattleSetup#initialize)
   static begin(b,a){const w=b.works;b.fronts=SIEGE_FRONTS.on&&w&&(w.atk?!!a.defend:!a.arms)&&!b.opts.sandbox?new SiegeFronts(w):null}
+  /* (your defence begun with no march to it (a fight begun where the armies stand, battle/worldbattle.js seamless): his army
+     stands off while you plan, the fight held as it is when armies stand ready; Begin the defence starts it) */
+  static stand(){const F=B&&B.fronts;if(!F||!F.def||B.muster||B.ready||B.over)return;B.ready=true;B.paused=true;battleSpeedUI();setOrderUI();toast('His army is before the walls. Plan your defence, then begin it.');SiegePlan.open()}
   // (def: the wall yours to defend, the stormers his)
   constructor(w){this.w=w;this.t=0;this.seen=0;this.def=!!w.atk;this.camp=this.def?null:this.campAt();this.sortie=!this.def&&SIEGE_FRONTS.sortie.on&&w.gar?new Sortie(this):null;this.build();if(!this.def)this.propose()}
   /* (your camp: SIEGE_FRONTS.camp.back times your engines' distance behind where you formed up, on the clearest ground there:

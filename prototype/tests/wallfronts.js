@@ -5,7 +5,8 @@
 // its captain's, where the muster put it. The plates read your men, the garrison with you, against his. A group sent to a front:
 // its shooters onto the walk's free posts by it, every group where ladders come, its foot inside a gate or a breach; to the
 // reserve: in the court; to the captain: his again. A plate tapped with a group chosen sends it. Hold takes a group off its
-// front. His own captain is as he was (no front of his groups). None with SIEGE_FRONTS.on false.
+// front. His own captain is as he was (no front of his groups). None with SIEGE_FRONTS.on false. Begun as the game begins it, with
+// no march to the armies' places (SEAMLESS): the plan opens at once, the fight held until Begin the defence.
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,W=t.W,SF=t.SIEGE_FRONTS,B=()=>t.B,keep=[t.TOWN_WALL.on,t.FIELD_SIZES.on,t.TERRAIN.on,t.RING_FIGHT.on,SF.on,t.CASUAL.on];
  const set=([a,c,e,f])=>{t.TOWN_WALL.on=a;t.FIELD_SIZES.on=c;t.TERRAIN.on=e;t.RING_FIGHT.on=f};
@@ -77,5 +78,10 @@ Kit.suite(({ok,info})=>{
   // ---- off
   {SF.on=false;said.length=0;const c=ready(L2,host(12,2));ok(c&&c.works&&c.works.atk===1&&c.fronts===null&&!t.SiegePlan.on&&!said.some(m=>/Plan your defence/.test(m)),'SIEGE_FRONTS.on false: his assault as before, no fronts, no plan');
    t.frame();const el=document.getElementById('bFronts');ok(!el||el.hidden,'and no plates');c.win=true;c.over=true;t.finishBattle();SF.on=true}
+  // ---- as the game begins it (SEAMLESS: no march to their places): the plan at the fight's start, the fight held
+  {const sm=t.SEAMLESS.on;t.SEAMLESS.on=true;try{said.length=0;const c=ready(L,host(24,4)),t0=c.t;
+    ok(c&&c.fronts&&c.fronts.def&&!c.muster&&c.ready&&c.paused&&t.SiegePlan.on&&said.some(m=>/Plan your defence/.test(m)),'begun where the armies stand: the plan opens at once, the fight held');
+    for(let i=0;i<20;i++)t.frame();ok(c.t===t0&&c.ready,'held while you plan');
+    t.beginFight();run(2);ok(!c.ready&&!c.paused&&!t.SiegePlan.on&&c.t>t0,'Begin the defence: the fight runs');c.win=true;c.over=true;t.finishBattle()}finally{t.SEAMLESS.on=sm}}
  }finally{window.toast=toast0;t.SiegePlan.close();set(keep);SF.on=keep[4];t.CASUAL.on=keep[5];t.WALL_STAND.on=true;G.wallStand=null}
 });

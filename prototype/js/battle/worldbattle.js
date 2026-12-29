@@ -480,7 +480,7 @@ class WorldBattleSetup extends BattleSetup{
     OutpostTower.post(B,a);HighPost.begin(B,a);a.works?.muster();SiegeFronts.begin(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
     if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;B.exit={x:a.cx,w:0,y:a.cy};a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
-  present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}
+  present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);SiegeFronts.stand();if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}
   start(after){this.survey();this.terrain();this.muster();this.open();if(after)after();return Promise.resolve()}
 }
 // (the encounters fought on the map, in the world battle: engage.js inFightReach reads it too)
