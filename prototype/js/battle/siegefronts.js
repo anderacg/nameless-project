@@ -145,8 +145,10 @@ class SiegeFronts{
      its shooters at any front, every group where ladders come (the climbers met at the parapet). No post free there, or foot at
      a gate or a breach: inside it, def.in half tiles behind the garrison's line at a gate (RingWorks#hold) or within a breach,
      beside those of yours there already, facing out) */
-  man(F,g){const w=this.w,X=SIEGE_FRONTS,k=w.unit,p=this.place(F),R=X.def.posts*k,up=F.kind==='lad'||this.shoots(g);
-    if(up&&w.man([g.id],0,0,w.postsAt([g.id],p.x,p.y,q=>this.postIn(q)&&Math.hypot(q.x-p.x,q.y-p.y)<R))){g.run=!!this.hurry;return}
+  man(F,g){const w=this.w,X=SIEGE_FRONTS,k=w.unit,p=this.place(F),R=X.def.posts*k,up=F.kind==='lad'||this.shoots(g),sd=q=>Math.sign((q.y-p.y)*p.nx-(q.x-p.x)*p.ny);
+    // (a ward's gate has no walk over it: its posts on one side of it, that of the ward's stair nearest)
+    const st=this.line&&F.kind==='gate'?w.climbs().filter(l=>this.inLine(l)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]:null,sg=st?sd(st.top):0;
+    if(up&&w.man([g.id],0,0,w.postsAt([g.id],p.x,p.y,q=>this.postIn(q)&&Math.hypot(q.x-p.x,q.y-p.y)<R&&(!sg||sd(q)===sg)))){g.run=!!this.hurry;return}
     const n=Object.values(B.groups).filter(o=>o!==g&&o.fAt&&!o.onWall&&o.front===F.id).length,s=((n+1)>>1)*(n&1?1:-1)*X.apart*k,h=F.kind==='gate'?w.hold(F.g):p,a=Math.atan2(p.ny,p.nx),q=w.openAt({x:h.x-p.nx*X.def.in*k-p.ny*s,y:h.y-p.ny*X.def.in*k+p.nx*s});
     g.moveTo(q.x,q.y,{face:a,run:!!this.hurry})}
   // (groups ids off their front: their captain's, to go where he sees fit)

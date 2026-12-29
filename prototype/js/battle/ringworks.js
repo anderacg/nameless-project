@@ -453,9 +453,11 @@ class RingWorks extends WallRules{
   postsAt(gs,x,y,ok){const d=p=>Math.hypot(p.x-x,p.y-y),near=this.allPosts().filter(p=>this.stand(p)&&(!ok||ok(p))).sort((a,b)=>d(a)-d(b)),out=[];let at=0;
     for(const g of gs){const n=grpUnits(g).length,pts=[];for(;at<near.length&&pts.length<n;at++)if(this.free(near[at],gs))pts.push(near[at]);if(pts.length)out.push({g,pts})}
     return out.length?out:null}
-  // (your groups gs ordered onto the walk at (x, y): each to its posts (onWall), turned out over its parapet; false: not there)
+  /* (your groups gs ordered onto the walk at (x, y): each to its posts (onWall), turned out over its parapet; false: not there.
+     Its place the posts' middle; that off the walk (posts round a corner, or either side of an open gate): the post nearest it,
+     so its way leads up the stairs) */
   man(gs,x,y,P=this.pick(gs,x,y)){if(!P)return false;
-    for(const {g,pts} of P){const gr=B.groups[g],s=pts[0].s;gr.moveTo(pts.reduce((a,q)=>a+q.x,0)/pts.length,pts.reduce((a,q)=>a+q.y,0)/pts.length,{turn:false});gr.onWall=pts;if(s)gr.face=gr.currentFacing=Math.atan2(s.ny,s.nx);layForm(g)}
+    for(const {g,pts} of P){const gr=B.groups[g],s=pts[0].s,m={x:pts.reduce((a,q)=>a+q.x,0)/pts.length,y:pts.reduce((a,q)=>a+q.y,0)/pts.length},d=q=>Math.hypot(q.x-m.x,q.y-m.y),a=this.high(m.x,m.y)?m:pts.reduce((a,q)=>d(q)<d(a)?q:a);gr.moveTo(a.x,a.y,{turn:false});gr.onWall=pts;if(s)gr.face=gr.currentFacing=Math.atan2(s.ny,s.nx);layForm(g)}
     return true}
   /* (the defenders at their posts. Shooters on the walk of the stretches on your side, RING_FIGHT.perTile a half tile, each group
      together; foot inside the gates nearest you, turn about; the rest by the hall. Placed: the fight's muster leaves them there,
