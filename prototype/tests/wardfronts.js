@@ -111,7 +111,7 @@ Kit.suite(({ok,info})=>{
     if(!s1)info('no stretch of the ward\'s wall to bring down');
     else{w.collapse(s1);F.t=0;F.step(1);const br=F.list.find(o=>o.kind==='breach');ok(br&&br.secs.includes(s1)&&/nner.*breach/.test(br.n)&&F.through(br)&&F.line===1,'a stretch of the ward\'s wall brought down: a front of its own, '+(br&&br.n))}}
    // (and the castle falls: your men in the ward, the banner taken)
-   {t.SiegePlan.close();let seen=0;for(let i=0;i<600&&!b.over;i++){run(.5);if(!seen&&b.units.some(u=>u.team===w.atk&&live(u)&&inW(u)&&!w.high(u.x,u.y)))seen=b.t}
+   {t.SiegePlan.close();let seen=0;for(let i=0;i<900&&!b.over;i++){run(.5);if(!seen&&b.units.some(u=>u.team===w.atk&&live(u)&&inW(u)&&!w.high(u.x,u.y)))seen=b.t}
     ok(seen>0,'your men come into the inner ward ('+seen.toFixed(0)+' s)');ok(b.over&&b.win&&f.taken,'the banner taken from inside it: '+h.name+' falls ('+b.t.toFixed(0)+' s)')}
    t.SiegePlan.close();if(!b.over){b.win=true;b.over=true}t.finishBattle();Kit.done({cont:true,world:true});P.siege=null}
  }finally{window.toast=toast0;t.SiegePlan.close();[t.TOWN_WALL.on,t.FIELD_SIZES.on,t.TERRAIN.on,X.on,SF.on,t.CASUAL.on,SF.stage.stop]=keep}

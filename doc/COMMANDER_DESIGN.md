@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall, then the inner-ward stage). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next, on the owner's word: supply lines, the fight inside the keep, and step 3 (the region view).
 
 ## 1. What it is
 
@@ -114,7 +114,7 @@ The owner: "Ok" to the plan, then "Make the plan screen use 3d screen"; "Go" to 
   - A stretch of wall your engines bring down, or another gate broken open, gets its own plate ("South wall breach"; a gate's reads "open"). The gate your ram broke stays a front, now a way in.
   - A group you sent to a front by hand keeps it. A group once inside is its captain's.
   - The captain answers a new way in: of his foot within `breach.near` (24) half tiles and not yet up or in, the nearest `breach.share` (half, one group at least) go to it (`SiegeFronts#answer`).
-  - The garrison's reserve runs to hold the inside of the way in most pressed (`WallGarrison#shift`, `RingWorks#hold`). An inner ward is still the captain's.
+  - The garrison's reserve runs to hold the inside of the way in most pressed (`WallGarrison#shift`, `RingWorks#hold`). An inner ward: its own stage, below.
 - **Your camp.** Behind where you formed up stands your siege park (`SiegeFronts#campAt`): stores, shot, spare ladders and your banner, on clear ground (never in a farm's yard or a wood). Your reserve stands before it.
 - **The sortie** (`Sortie`, numbers `SIEGE_FRONTS.sortie`). The changed rule from Codex's study: a sortie that holds your camp burns it and shakes your men; it does not end the battle.
   - Before the assault the garrison tells off half its reserve's foot (4 to 14 men) behind a gate other than the ram's, the one nearest your camp. You can see them there. No second gate, or too few men to spare: no sortie.
@@ -139,10 +139,22 @@ The owner: "Ok" to the plan, then "Make the plan screen use 3d screen"; "Go" to 
     - The walk by their posts clear of foes for `clear` (5) s, the posts standing and half or more free: up again. Only while they are their captain's or still where they fell back to; an order of yours ends it.
     - Captain, for shooters standing in the court: he sends them up to the free posts nearest the stormers.
     - The garrison's own squads keep their rule (FORTIFICATIONS_DESIGN §11.3).
-- **Not built yet:** a stage for the inner ward, supply lines, the keep's interior fight.
+- **The inner ward** (the owner, 2026-12-29: "Go for the inner-ward stage"; `SiegeFronts#chain`, `lineNow`, `advance`, numbers `SIEGE_FRONTS.stage`). Each ward a stormer passes on his way to the banner is a stage of its own.
+  - The stages are found from the castle: the ward with a gate that the banner stands in, and before it any ward its gate opens into (`chain`). One such ward: "Inner". Two: "Middle", then "Inner". The banner in no ward: no stage but the outer wall's.
+  - A way through the outer wall made, the fronts are the first ward's: its gate ("Inner gate": open until the garrison shuts it, then the ram's), each stretch of the ladders raised against its wall ("Inner wall ladders"), each breach of it. A breach of the outer wall counts only where it opens into that ward (`gapIn`).
+  - The fight is held and the plan opens again on the field: "Storm the inner ward", Resume. One line of text tells it ("The outer wall is yours. The garrison falls back to the inner ward."). `stage.stop` false: no stop, the fronts move on.
+  - Your groups on a front of the wall passed go back to their captain and his plan is made anew; your reserve stays. An army's groups take the nearest front again.
+  - A ward is passed, for good, when its gate is rammed open, a stretch of its wall is down, or a stormer stands on the ground within it (`past`). Then the next ward's stage, if there is one.
+  - The captain (`Commander#siege`, `SiegeFronts#wayIn`): a group on the ward's gate goes to the ram's place before it; one on its ladders to a ladder's foot, then at the foe of that ward nearest (`prey`), so up by it. A group already inside the ward, a way through made, or no foe left in it: on to the banner. The ram's gate is the stage's (`RingWorks#ramGate`).
+  - The banner is taken from inside the ward alone: a stormer outside its wall or up on its walk does not count at it (`RingWorks#flagBy`).
+  - The garrison's reserve goes to the ward's front most pressed, by the ward's own stairs.
+  - **Your defence.** The outer wall lost: "Fall back to the inner ward!", the plan open ("Hold the inner ward"). Your groups their captain has, and those on a front of the wall lost, go at a run to the ward's gate, yours to order there: shooters up on the ward's walk by its stair, foot inside its gate; your reserve to its court (`fallBack`). This is an order, so your shooters do leave the outer wall for it.
+  - The garrison keeps the ward's gate open for men of yours still outside, up to `lines.yours` (60) s, unless one of his is within 5 half tiles of it (`WallGarrison#wardStep`, `SiegeFronts#late`). Who is not in by then is shut out.
+  - A group told onto a walk gathers at a post when the middle of its posts is off the walk (round a corner, either side of an open gate), so its way leads up the stairs (`RingWorks#man`). At a ward's gate, which has no walk over it, the posts are taken from the side of the ward's stair.
+- **Not built yet:** supply lines, the keep's interior fight.
 - Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab or a sandbox.
 
-Tests: `tests/siegefronts.js`, `tests/wallfronts.js` (your defence), `tests/wallperch.js` (shooters keep the wall).
+Tests: `tests/siegefronts.js`, `tests/wallfronts.js` (your defence), `tests/wallperch.js` (shooters keep the wall), `tests/wardfronts.js` (the inner-ward stage).
 
 ### Next
 
