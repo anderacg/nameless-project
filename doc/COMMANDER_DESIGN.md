@@ -48,6 +48,8 @@ Tests: `tests/armyorders.js`.
 
 ## 3. Step 2, next
 
+[Play the three-front siege](concepts/holding-architecture/three-fronts.html) or read [the design and integration notes](concepts/holding-architecture/THREE_FRONTS.md). This standalone study tests simultaneous orders, finite garrisons and a commander who shifts reserves. Live campaign integration is pending.
+
 - **Besiege** and **Defend**: two more rows in `ARMY_ORDERS`; an army before a wall, or inside one.
 - **Attack together**: two armies sent at one foe wait for each other. Until then each weighs the foe alone.
 - **Orders to your vassal lords**, who may refuse: by their honour with you, their own war, their losses. By letter, with an answer.

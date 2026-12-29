@@ -1,0 +1,102 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f6edcf;--gold:#ffd98a;--sea:#8fe1d1;--red:#ff9981;--line:#415258;--panel:#152930}
+body{margin:0;background:radial-gradient(ellipse at 40% 15%,#203843,#0a141b 78%);font:16px/1.4 Arial,sans-serif;color:var(--ink);min-height:100dvh}
+main{width:min(96%,1080px);margin:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+header,.line,.time,.actions,.heading,.sides,.strength{display:flex;align-items:center;gap:8px}
+header{padding:6px 0;border-bottom:1px solid var(--line)}
+a{color:var(--ink);font:23px Georgia;text-decoration:none;margin-right:auto}
+a span,b,small{color:var(--gold)}
+button{border:1px solid var(--line);border-radius:6px;background:#1e343c;color:var(--ink);min-height:44px;padding:7px 12px;font:600 14px Arial;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{border-color:var(--gold)}
+button:disabled{cursor:default;opacity:.49}
+button[aria-pressed=true],.gold{background:var(--gold);color:#271e14;border-color:#fff0bf}
+#auto[aria-pressed=true],#delegate[aria-pressed=true]{background:var(--sea)}
+.heading,.line,.time{justify-content:space-between}
+.heading{padding:12px 0}
+small{font-size:12px;letter-spacing:1.4px;font-weight:700}
+h1,h2{font:normal 36px/1.05 Georgia;margin:0}
+h2{font-size:28px;margin:8px 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 382px;align-items:start;gap:18px}
+.field{border:1px solid #967d53;border-radius:9px;overflow:hidden;background:#0c1822}
+#board{position:relative;width:100%;aspect-ratio:540/570;isolation:isolate;overflow:hidden}
+canvas,#places{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#land{image-rendering:pixelated}
+.strength{position:absolute;top:9px;left:9px;font-weight:700;font-size:14px;background:#0b1921ec;color:var(--sea);padding:5px 9px;border:1px solid #487873;border-radius:4px;gap:6px}
+.foes{left:auto;right:9px;color:var(--red);border-color:#945541}
+i{height:8px;width:8px;background:currentColor;transform:rotate(45deg)}
+#places button{position:absolute;transform:translate(-50%,-10%);pointer-events:auto;min-width:68px;border:0;padding:0;background:transparent;white-space:nowrap;font-size:14px}
+#places span{display:inline-block;background:#132e32f7;color:#cffdf2;border:1px solid var(--sea);box-shadow:0 3px 6px #0009;border-radius:4px;padding:5px 6px}
+#places .enemy span{background:#401e22f5;border-color:var(--red);color:#ffe6cd}
+#places .fight span{background:#782f22;border-color:#ffcc7a;color:white}
+#places .cut span{border-style:dashed;border-width:2px}
+#places .aim span,#places button:hover span,#places button:focus-visible span{outline:2px solid var(--gold);outline-offset:2px}
+#places em{font-style:normal;color:var(--sea);margin-left:4px}
+#places .enemy em{color:var(--red)}
+#places .fight em{color:#fff}
+#news{padding:10px 14px;min-height:44px;color:var(--gold);font-size:15px;border-top:1px solid #816f4e;display:flex;align-items:center}
+aside{display:grid;gap:10px}
+.time{padding:2px 0}
+#clock{font:600 17px Arial;font-variant-numeric:tabular-nums;color:var(--sea);margin-right:auto}
+#play{min-width:132px}
+.panel,.journal,#brief,dialog{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+#delegate{min-width:94px}
+#roster{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:8px 0}
+#roster.defense{grid-template-columns:repeat(3,1fr)}
+#roster button{text-align:left;position:relative;padding:9px 7px;min-width:0;overflow:hidden}
+#roster span{display:flex;justify-content:space-between;gap:3px}
+#roster strong{font-variant-numeric:tabular-nums}
+#roster label{display:block;pointer-events:none;font-size:12px;margin-top:4px;white-space:nowrap}
+#roster u{height:3px;position:absolute;left:0;bottom:0;background:#81d6b4}
+#roster button[aria-pressed=true] u{background:#377f6a}
+#selection{min-height:48px;padding:6px 0;font-size:15px}
+.actions button{flex:1;padding:6px}
+#goal,#tip{font-size:15px;margin:7px 0 0}
+#tip,#losses,ol{color:#bdcdd0;font-size:14px}
+ol{list-style:none;margin:5px 0 0;padding:0}
+li{padding:5px 0;display:flex;gap:8px;border-top:1px solid #34474e}
+time{font-variant-numeric:tabular-nums;color:var(--gold)}
+dialog{max-width:min(420px,94vw);max-height:90dvh;padding:20px;color:var(--ink)}
+dialog::backdrop{background:#020913b8}
+#close{width:100%}
+@media(max-width:900px) and (min-width:741px){
+.layout{grid-template-columns:minmax(0,1fr) 338px;gap:10px}
+#places button,#roster button{font-size:12px}
+}
+@media(max-width:740px){
+main{max-width:540px}
+.layout{grid-template-columns:1fr;gap:5px}
+header{padding:1px 0}
+header button{background:none;border-color:transparent;padding:0 6px}
+a{font-size:20px}
+h1{font-size:25px}
+.heading{padding:5px 0}
+.heading small{display:none}
+.sides{gap:4px}
+.sides button{padding:5px 10px}
+aside{gap:5px}
+.panel{padding:6px}
+.panel .line{margin-bottom:3px}#delegate{min-height:44px}
+#roster,#roster.defense{grid-template-columns:repeat(2,1fr);gap:4px;margin:0}
+#roster.defense{grid-template-columns:repeat(3,1fr)}
+#roster button{padding:6px 5px;font-size:13px}
+#roster label{font-size:12px}
+#selection{font-size:14px;min-height:32px}
+#news{padding:6px 8px;min-height:38px;font-size:14px}
+.strength{font-size:12px;top:4px;padding:4px 6px}
+#places button{font-size:12px;min-width:54px}
+#places span{padding:4px}
+#clock{font-size:15px}
+}
+@media(max-width:374px){#places button,#roster button{font-size:11px}#roster button{padding:5px 2px}.strength{font-size:11px}#places span{padding:3px}#places em{margin-left:2px}}
+@media(max-height:510px) and (min-width:741px){
+header{float:right;justify-content:flex-end;gap:6px;border:0;padding:0}
+header a,.heading small{display:none}
+.heading{padding:0 6px 0 0}
+h1{font-size:23px}
+.layout{max-width:800px;margin:4px auto;grid-template-columns:minmax(295px,45%) 1fr}
+#board{height:calc(100dvh - 110px);width:auto;max-width:100%;margin:auto}
+#places button{font-size:11px;transform:translate(-50%,-24%)}
+#places span{padding:2px 4px}
+#news{padding:4px;font-size:13px}
+aside{gap:4px}.panel{padding:5px}#roster{margin:3px 0}#selection{min-height:24px;padding:2px}
+}

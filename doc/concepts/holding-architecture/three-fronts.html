@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three fronts · Ashmark</title>
+<link rel="stylesheet" href="three-fronts.css">
+</head>
+<body>
+<main>
+<header><a href="index.html"><span>✦</span> Ashmark</a><button id="help">How to play</button><button id="reset">Restart</button></header>
+<section class="heading"><div><small>ANVILCRAG &nbsp; / &nbsp; SIEGE STUDY</small><h1>Three fronts</h1></div><div class="sides"><button id="attack">Attack</button><button id="defend">Defend</button></div></section>
+<div class="layout">
+<section class="field">
+<div id="board">
+<canvas id="land" width="540" height="570"></canvas><canvas id="march" width="1080" height="1140"></canvas>
+<div id="places"></div>
+<div class="strength friends"><i></i><span id="friends"></span></div><div class="strength foes"><span id="foes"></span><i></i></div>
+</div>
+<div id="news" role="status"></div>
+</section>
+<aside>
+<div class="time"><strong id="clock"></strong><button id="speed">1×</button><button class="gold" id="play">Start siege</button></div>
+<div class="panel">
+<div class="line"><small>YOUR COMPANIES</small><button id="delegate">Auto all</button></div>
+<div id="roster"></div>
+<div id="selection"></div>
+<div class="actions"><button id="hold">Hold</button><button id="guard">Post 3</button><button id="auto">Captain</button></div>
+</div>
+<div id="brief"><div class="line"><small id="role"></small><span id="losses"></span></div><p id="goal"></p><p id="tip"></p></div>
+<div class="journal"><small>FIELD REPORT</small><ol id="log"></ol></div>
+</aside>
+</div>
+</main>
+<dialog id="guide"><small>FIELD MANUAL</small><h2>Command the pass</h2>
+<p><b>Tap a company, then a post.</b> The assault starts with three routes planned. Change any order while paused. March through friendly posts to one hostile destination. A moving company finishes its current crossing before turning.</p>
+<p><b>Attack.</b> Take the citadel while connected to camp, or break every defending company. The gate has cover. Ladders are slow. The breach offers a quick approach to the barracks.</p>
+<p><b>Defend.</b> Reinforce a threatened post or counterattack an exposed route. Retake the camp with a connected force or break the assault companies. The invaders use the same routes.</p>
+<p><b>Occupy.</b> Two surviving troops claim a clear post. Leave three infantry there with Post 3. Recall transfers those guards to the selected company. An empty flag offers no resistance. Dashed outlines mark posts cut off from your base.</p>
+<p><b>Fight.</b> Bow companies shoot into a neighboring battle and move in when it clears. Melee wears down morale. Routed troops fall back to a friendly post if one is open. The roster shows survivors and morale.</p>
+<p><b>Delegate.</b> Captain hands one company to the commander. Auto all delegates the whole force. A manual order returns that company to you. Hold stops it at the next landing. Pause to plan or use Space. Keys 1–6 select a company.</p>
+<p>This study uses group combat, a fixed map and open sight. The full game would use its own troops, terrain, sight and attack rules.</p><button class="gold" id="close">Back to siege</button></dialog>
+<dialog id="confirm"><small>NEW DEPLOYMENT</small><h2 id="question"></h2><p>This replaces the current battle and restores both rosters.</p><div class="actions"><button id="cancel">Keep playing</button><button class="gold" id="restart">Start over</button></div></dialog>
+<script src="three-fronts.js"></script><script src="three-fronts-map.js"></script><script src="three-fronts-ui.js"></script>
+</body></html>
