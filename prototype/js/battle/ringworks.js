@@ -210,7 +210,12 @@ class RingWorks extends WallRules{
     for(let i=0;i<S*S;i++){if(this.K[i]!==1||this.oct[i])continue;const hx=i%S,hy=(i-hx)/S;for(let q=0;q<4;q++){const [x,y]=this.past(hx,hy,q);if(p.inside(x,y)||!this.ground(x,y))continue;const c=this.ladAt(i,q);if(c)can.push({...c,wet:this.wet(x,y)});break}}
     // (on dry ground first; against a straight stretch first: a ladder stands square to its wall, and a corner drawn aslant has no square face)
     can.sort((a,b)=>(a.wet?1:0)-(b.wet?1:0)||(p.zone[a.i]?1:0)-(p.zone[b.i]?1:0)||Math.hypot(a.x-this.you.x,a.y-this.you.y)-Math.hypot(b.x-this.you.x,b.y-this.you.y));
-    for(const c of can){if(this.lad.length>=X.ladders)break;if(this.lad.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<X.apart))continue;this.lad.push({...c,up:!this.atk,look:0,raise:0,tilt:0});if(!this.atk)this.way.add(c.e)}// (a lord's who storms a holding you defend: carried up and raised, SIEGE_FIGHT.ladder raise, not standing from the first)
+    const far=(c,L,n)=>!L.some(l=>Math.abs(l.hx-c.hx)+Math.abs(l.hy-c.hy)<n),put=c=>{this.lad.push({...c,up:!this.atk,look:0,raise:0,tilt:0});if(!this.atk)this.way.add(c.e);return this.lad[this.lad.length-1]},F=SIEGE_FRONTS,fronts=F.on&&!this.atk&&!this.a.arms;
+    /* (fronts, battle/siegefronts.js: the second ladder a flank of its own, F.flank half tiles or more from the first, where the wall
+       has room, across the gate from it for choice; then one beside each army of yours camped F.flank or more from them all, that it storms from its own side) */
+    if(fronts&&can.length&&X.ladders>1){const a=put(can[0]),g=this.gateBy(this.you,true)||this.gateBy(this.you),side=c=>g?Math.sign((c.x-g.x)*g.ny-(c.y-g.y)*g.nx):0,ok=c=>!c.wet&&!p.zone[c.i]&&far(c,[a],F.flank),b=can.find(c=>ok(c)&&side(c)!==side(a))||can.find(ok);if(b)put(b).flank=true}// (across the gate from the first, where it can stand there)
+    for(const c of can){if(this.lad.length>=X.ladders)break;if(!far(c,this.lad,X.apart))continue;put(c)}
+    if(fronts)for(const o of (G.enc?.allies||[]).map(f=>f.src).filter(o=>o&&cparties().includes(o))){const q=this.a.field(o),d=c=>Math.hypot(c.x-q.x,c.y-q.y),c=can.filter(c=>!c.wet&&far(c,this.lad,F.flank)).sort((a,b)=>d(a)-d(b))[0];if(c&&d(c)<Math.hypot(this.you.x-c.x,this.you.y-c.y))put(c).army=true}// (a lord's who storms a holding you defend: carried up and raised, SIEGE_FIGHT.ladder raise, not standing from the first)
     // (no ladder can stand against the wall anywhere (all of it sheer over its foot): the line is taken by its gate, so the ram is brought)
     if(!this.lad.length&&this.sheer)this.ram=true}
   /* (a ladder against half tile i's side q, its rise kept (rise), or null where the land under its wall stands SIEGE_FIGHT.ladder.sheer

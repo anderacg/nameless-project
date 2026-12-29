@@ -74,10 +74,14 @@ function camCentre(x,y){if(!B||!B.cam)return;if(B.world){const p=B.world.world({
 /* Reset view (Home, the buttons): the whole field; in a fight on the map, all who fight: your men, and the foes your side sees, slid to
    the screen's middle at the closest of the map's stops that holds them, never closer than the street's own (the tests' fixed view:
    back where the fight began) */
-function camWhole(){const w=B.world,m=w.mid,a=MapCam.offset(1,0),b=MapCam.offset(0,1),D=a.x*b.y-b.x*a.y;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  for(const u of B.units){if(u.hp<=0||u.left||u.waiting||!seenBy(0,u))continue;const p=w.world(u),X=p.x-m.x,Y=p.y-m.y,x=(X*b.y-Y*b.x)/D,y=(Y*a.x-X*a.y)/D;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-  if(x1<x0)return false;const [kx,ky]=BCAM.whole,px=MapCam.px,s=Math.min(innerWidth*kx/Math.max(1,x1-x0),innerHeight*ky/Math.max(1,y1-y0))*px*dprOf(),S=MapCam.stops(),c=MapCam.offset((x0+x1)/2,(y0+y1)/2),to={x:m.x+c.x,y:m.y+c.y};
-  MapCam.glideOn(S.find(q=>q<=MAPZOOM.auto&&q<=s)||S[S.length-1],()=>to);return true}
+function camWhole(){return camFrame(B.units.filter(u=>u.hp>0&&!u.left&&!u.waiting&&seenBy(0,u)))}
+// (the view slid and drawn back to hold points P, field px: Reset view's; an assault's plan's (battle/siegefronts.js), in the
+// screen's band {top, bot} (CSS px) the bars leave; false with none)
+function camFrame(P,band){const w=B.world,m=w.mid,a=MapCam.offset(1,0),b=MapCam.offset(0,1),D=a.x*b.y-b.x*a.y;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const u of P){const p=w.world(u),X=p.x-m.x,Y=p.y-m.y,x=(X*b.y-Y*b.x)/D,y=(Y*a.x-X*a.y)/D;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+  if(x1<x0)return false;const [kx,ky]=BCAM.whole,px=MapCam.px,hh=band?(band.bot-band.top)*.9:innerHeight*ky,s=Math.min(innerWidth*kx/Math.max(1,x1-x0),hh/Math.max(1,y1-y0))*px*dprOf(),S=MapCam.stops(),stop=S.find(q=>q<=MAPZOOM.auto&&q<=s)||S[S.length-1];
+  const dy=band?(innerHeight/2-(band.top+band.bot)/2)*px*dprOf()/stop:0,c=MapCam.offset((x0+x1)/2,(y0+y1)/2+dy),to={x:m.x+c.x,y:m.y+c.y};// (a band: its middle, not the screen's)
+  MapCam.glideOn(stop,()=>to);return true}
 function camReset(){if(!B||!B.cam)return;if(B.world){if(MapCam.live()&&camWhole())return;G.cam.x=B.world.viewport.x;G.cam.y=B.world.viewport.y;B.world.syncCamera();return}if(B.cam.ease)B.cam.ease=null;B.cam.z=camFar();B.cam.fit=true;B.cam.x=B.cam.y=0;camClamp()}
 // pan by (dx, dy) canvas pixels (gliding, the point it glides about goes with it)
 function camPan(dx,dy){if(!B||!B.cam)return;

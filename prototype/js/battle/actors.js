@@ -222,7 +222,7 @@ class Actor extends Fighter{
       let wx=sx,wy=sy,via=false;const TR=B.terrain;if(TR&&TR.blocky){const w=slotWay(u,g,sx,sy);if(w){wx=w[0];wy=w[1];via=!w.home}}else if(TR&&TR.has.water){const w=crossWay(u,sx,sy);if(w){wx=w[0];wy=w[1]}}
       const engage=order==='withdraw'||g.firm||g.form==='circle'||unitFlag(u,'shieldWall')?0:28;// (a circle's men never step out after a foe: formations.js)
       if(reloc){u.ranks=true;const px=wx-u.x,py=wy-u.y,pd=Math.hypot(px,py);if(u.relocFor!==g.mvId){u.relocFor=g.mvId;u.relocT=0}u.relocT+=dt;
-        if((pd>RELOCATE.near||via)&&(MARCH_MOVE.formGiveUp?!slotGiveUp(u,g,sx,sy,dt,via):u.relocT<RELOCATE.max)){mv=true;mx=px/pd;my=py/pd;if(!via)arr=pd}else{u.mvId=g.mvId;u.relocT=0;u.inSlot=true}}
+        if((pd>RELOCATE.near||via)&&(MARCH_MOVE.formGiveUp?!slotGiveUp(u,g,sx,sy,dt,via):u.relocT<RELOCATE.max)){mv=true;mx=px/(pd||1);my=py/(pd||1);if(!via)arr=pd}else{u.mvId=g.mvId;u.relocT=0;u.inSlot=true}}// (pd||1: a point of his way may be where he stands, its group's way ending where it began)
       else if(t&&!s.range&&held){}
       else if(t&&!s.range&&engage&&Math.hypot(t.x-sx,t.y-sy)<engage&&!holdsBank(u,t)&&!wayBarred(u,t)){mv=true;mx=dx/d;my=dy/d;chase=true;round(t.x,t.y)}// (not down off a bank into the water after him, nor round a cliff: terrain.js)
       else if(s.range&&t&&de<=reach&&!onTheMove(s)&&!g.backing&&!(g.cease&&!gt)){}// (a foe in reach: they keep their ground and shoot, not step to their exact place: attacking first)

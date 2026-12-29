@@ -56,7 +56,7 @@ class WallGarrison{
   /* ---- at the start: who goes where (§11.1) */
   place(){const w=this.w,X=WALL_GARRISON,you=w.you,k=w.unit,c=w.centre(),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),gs=Object.values(B.groups).filter(g=>g.team!==w.atk&&!g.player&&grpUnits(g.id).length);// (in your defence the garrison and the lords beside it: your own men are yours to place, RingWorks#placeYours)
     const arc=gs.filter(g=>g.role==='arc'||g.role==='mag'),foot=gs.filter(g=>g.role==='inf'||g.role==='cav'),rest=gs.filter(g=>!arc.includes(g)&&!foot.includes(g));
-    const D=d(you,c)||1,ux=(you.x-c.x)/D,uy=(you.y-c.y)/D,front=new Set(Object.keys(WG_OUT).filter(s=>WG_OUT[s][0]*ux+WG_OUT[s][1]*uy>X.front));if(!front.size)front.add(w.sideAt(you.x,you.y));this.front=front;
+    const D=d(you,c)||1,ux=(you.x-c.x)/D,uy=(you.y-c.y)/D,front=new Set(Object.keys(WG_OUT).filter(s=>WG_OUT[s][0]*ux+WG_OUT[s][1]*uy>X.front));if(!front.size)front.add(w.sideAt(you.x,you.y));for(const l of w.lad)if(l.army||l.flank)front.add(w.sideAt(l.x,l.y));this.front=front;// (l.flank, l.army: the second flank's ladder and one beside an army of yours, at another side maybe: RingWorks#setLadders)
     // (the gates you storm: those shut on your side, the nearest X.gates; none there, the nearest shut)
     let gates=w.gates.filter(g=>!g.open&&!g.ward&&front.has(g.side)).sort((a,b)=>d(a,you)-d(b,you)).slice(0,X.gates);if(!gates.length){const g=w.gateBy(you,true);gates=g?[g]:[]}this.gates=gates;
     // (the curtain's only: an inner ward's wall is manned by those who fall back to it)
@@ -131,7 +131,16 @@ class WallGarrison{
   // (a tower top's shooters face the ladder nearest it, else you)
   aimOf(T){const w=this.w,l=w.lad.reduce((a,l)=>!a||Math.hypot(l.x-T.x,l.y-T.y)<Math.hypot(a.x-T.x,a.y-T.y)?l:a,null),to=l||w.you;return Math.atan2(to.y-T.y,to.x-T.x)}
   /* ---- each frame: the stones, an inner ward's gate shutting; every WALL_GARRISON.every s, its look */
-  step(dt){this.stones(dt);this.wardStep(dt);if((this.t-=dt)>0)return;this.t=WALL_GARRISON.every;this.fallen();this.guard();this.refill();this.ladders();this.aim();this.rooms()}
+  step(dt){this.stones(dt);this.wardStep(dt);if((this.t-=dt)>0)return;this.t=WALL_GARRISON.every;this.fallen();this.guard();this.refill();this.ladders();this.shift();this.aim();this.rooms()}
+  /* (its reserve behind the front most threatened (battle/siegefronts.js; doc/COMMANDER_DESIGN.md): every SIEGE_FRONTS.reserve.every
+     s the stormers at each front counted; one with reserve.least or more of them, and reserve.lead times those at the front it stands
+     behind: its squads run to the stairs nearest that front (none at grips moved), so the gate guard, the ladder heads and the
+     refills come from there. A feint at one front draws it from another) */
+  shift(){const F=B.fronts,X=SIEGE_FRONTS.reserve;if(!F||(this.rt=(this.rt||0)-WALL_GARRISON.every)>0)return;this.rt=X.every;
+    const w=this.w,k=w.unit,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),C=F.tally(),T=F.usable().map(f=>({f,n:C.get(f.id).near})).sort((a,b)=>b.n-a.n)[0],n0=this.rAt&&C.get(this.rAt)?.near||0;
+    if(!T||T.f.id===this.rAt||T.n<X.least||T.n<n0*X.lead)return;const foes=fillFoes(this.team),sq=this.sq.filter(q=>q.kind==='reserve'&&this.live(q).length&&!this.live(q).some(u=>fillEngaged(u,foes)));if(!sq.length)return;
+    const p=F.place(T.f),st=w.climbs().filter(l=>!l.ward).sort((a,b)=>d(a,p)-d(b,p))[0],to=st?w.openAt({x:st.x+st.nx*k,y:st.y+st.ny*k}):w.hallAt();this.rAt=T.f.id;
+    for(const q of sq){q.home=st||null;if(st)q.face=Math.atan2(-st.ny,-st.nx);q.g.moveTo(to.x,to.y,{run:true,face:q.face})}}
   /* (the gatehouse (§11.4): a gate shut, your men at it or the ram at work, one of the garrison over it (on the walk or a tower's
      top beside it): a stone dropped every so many s, each of yours at its face hurt, the ram's shed struck) */
   stones(dt){const D=WALL_GARRISON.stones,w=this.w,k=w.k,h=w.unit;
