@@ -132,7 +132,6 @@ const PREFS={
   // available for dev mode only"; gfx/render.js drawBanners, world/fights.js, world/critters.js)
   dev:prefOnOff(false),
   casual:prefOnOff(true),// casual command: your army fights on its own from its battle plan, a few orders for each group (battle/casual.js)
-  separate:prefOnOff(true),// a fight on the map drawn as a cut of the map: its ring's picture only, the world round it dark (gfx/render.js RingCut; the owner, 2026-11-26), or the whole map as ever
   opaths:{def:'sel',read:s=>['all','sel','off'].includes(s)?s:'sel',write:String},// order paths in battle: every group's, the selected (and pointed at, and just ordered) only, or none (ui/orderpaths.js)
   // the sound (audio.js): all of it off (Shift+M), and the volumes 0–1 (everything, the music, the effects); each change goes straight
   // to the speakers (audioPrefs)

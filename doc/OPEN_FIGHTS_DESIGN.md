@@ -8,6 +8,8 @@ Status: **built 2026-11-14**, extended for continuous encounters on 2026-11-22 (
 
 ## 1. No ring
 
+**Since 2026-12-28 a fight on the map has no edge at all** (the owner: "can we just remove the battle rings concept then, make it like rts game?"; doc/OPEN_WORLD_FIGHTS_DESIGN.md §4). Below, "its edge", "past it" and "your men stop at it" are how it was; the join range and a hunt's `lost` hold.
+
 Every fight on the map (a hunt, a beast, a band, a lord, a patrol, a caravan, a fight you join) has no circle drawn round it (`OPEN_FIGHT.ring` false). Sieges, raids, camps, caves and tournaments keep their own fields.
 
 - The fight's field is `OPEN_FIGHT.reach` (2.2) times as wide as the ring was. A band fight on seed 51 has a radius of about 296 px (was 134), and a hunt 242 px (`HUNT_AREA.radius` 110 × 2.2). Your sight is 110 px, so the edge lies far past what you see. A fight costs about the same per step: on seed 51, 2.5 ms at reach 1.3 and 2.7 ms at 2.
@@ -109,16 +111,12 @@ Phone verification uses Chromium touch emulation, not a physical phone or Safari
 
 ## Left
 
-- The field is still a fixed window, though now 2.2 times as wide. Moving it with the chase would mean moving every position the fight keeps (its men's ways and goals, groups, missiles, corpses, the blood layer, fog, the terrain grid, the tracks, the captains' memory), so a foe past its edge has got away. A player destination beyond it now orders physical disengagement and continues travel, rather than silently clamping that destination. A rolling combat terrain window remains a separate architectural change.
+- (Done 2026-12-28: the window moves with the fight, doc/OPEN_WORLD_FIGHTS_DESIGN.md §4.) The field is still a fixed window, though now 2.2 times as wide. Moving it with the chase would mean moving every position the fight keeps (its men's ways and goals, groups, missiles, corpses, the blood layer, fog, the terrain grid, the tracks, the captains' memory), so a foe past its edge has got away. A player destination beyond it now orders physical disengagement and continues travel, rather than silently clamping that destination. A rolling combat terrain window remains a separate architectural change.
 - An ally riding in walks straight at the fight, and ground it cannot cross can stop it (`tests/worldbattle.js` and `tests/worldbattleplay.js` check an ally walking in at the old width).
 
-## Visible boundary — 2026-11-22
+## Visible boundary — 2026-11-22 (taken out 2026-12-28)
 
-The actual active combat edge is now visible by default (`OPEN_FIGHT.ring`). A narrow amber line follows the ground, with a soft glow, moving highlights, small sigils and rising sparks. It warms toward orange within 24 world pixels of the hero. Effects use battle time, freeze when paused and remain steady with reduced motion enabled. Drawing consumes no random stream and changes no combat bounds or collision rules. Visible segments alone sample terrain lift; an amber dashed circle also marks the active area on the minimap.
-
-Checks: `battleboundary` verifies visible pixels, animation, reduced motion, proximity feedback, preserved canvas state and unchanged area/health; `openfights` checks the default visibility switch and existing world behavior.
-
-Validation: battleboundary 11 and openfights 20 passed, with no JavaScript errors. The boundary checks also pass at the actual responsive viewport; desktop and phone previews are in `/workspace/artifacts/battle-boundary/`.
+The edge was drawn as an amber line on the ground and a dashed circle on the minimap. There is no edge to draw now; `OPEN_FIGHT.ring`, `drawBoundary` and `tests/battleboundary.js` are gone.
 
 ## Individual wildlife visibility — 2026-11-22
 

@@ -21,13 +21,15 @@ Kit.suite(({ok,info})=>{
  {
   const b=start(),a=b.world,u=b.units.find(u=>u.team===1),tr=b.terrain;
   tr.kind.fill(t.TKIND.open);tr.lvl.fill(0);tr.built.fill(0);tr.wall.fill(0);
-  // A rock strip covers the radial destination; a legal escape exists around it. (Broken for good: one who may still rally stays in
-  // the ring since 2026-10-31, worldbattle.js escape.)
-  for(let i=0;i<tr.kind.length;i++){const x=(i%tr.C+.5)*tr.cs,y=(Math.floor(i/tr.C)+.5)*tr.cs;if(x>a.cx+a.radius-16)tr.kind[i]=t.TKIND.rock}
-  tr.routes.build(8,t.BH-8);a.escapeRoutes=tr.route;tr.index();u.x=a.cx+a.radius-30;u.y=a.cy;u.rout=true;u.shattered=true;const hp=u.hp;
-  let frames=0,legal=true;for(;frames<1800&&!u.left;frames++){b.t+=1/30;const was=new Map([[u,[u.x,u.y]]]);a.escape(u,1/30);t.keepOffObstacles(was);legal&&=!tr.solid[t.tIx(tr,u.x,u.y)]}
+  // Rock across the straight way from the foe; a way round it exists. (Broken for good: he runs till none is within reach of him,
+  // fightground.js FightReach, then is let go once none of yours sees him.)
+  const m=b.units.filter(v=>v.team===0),R=60;for(const v of m){v.x=a.cx-90;v.y=a.cy+(v.id%5-2)*30;v.s={...v.s,range:0}}u.x=a.cx;u.y=a.cy;
+  for(let i=0;i<tr.kind.length;i++){const x=t.routeX(tr,i),y=t.routeY(tr,i);if(x>a.cx+R&&x<a.cx+R+50&&Math.abs(y-a.cy)<170)tr.kind[i]=t.TKIND.rock}
+  tr.routes.build(8,t.BH-8);tr.index();u.rout=true;u.shattered=true;const hp=u.hp,sb=t.BattleSight.seen;
+  let frames=0,legal=true;try{t.BattleSight.seen=(k,v)=>v===u?false:sb.call(t.BattleSight,k,v);for(;frames<1800&&!u.left;frames++){b.t+=1/30;const was=new Map([[u,[u.x,u.y]]]);a.near.step();a.escape(u,1/30);t.keepOffObstacles(was);legal&&=!tr.solid[t.tIx(tr,u.x,u.y)]}}finally{t.BattleSight.seen=sb}
+  const far=Math.min(...m.filter(v=>v.hp>0&&v.x!==u.x).map(v=>Math.hypot(v.x-u.x,v.y-u.y)))/a.scale;
   ok(legal,'escaping never steps through the blocking rock');
-  ok(u.left&&!a.inside(u)&&u.hpLeft===hp,'a router walks to a reachable circular exit when its radial destination is rock');info('Blocked exit: '+frames+' frames');
+  ok(u.left&&far>t.EDGELESS.foe&&u.hpLeft===hp,'a router gets away round the rock across his way ('+Math.round(far)+' px from the nearest foe)');info('Blocked way: '+frames+' frames');
  }
  {
   const b=start(),g=Object.values(b.groups).find(g=>g.player&&g.sourceGroupId),m=b.units.filter(u=>u.grp===g.id);ok(Math.hypot(m[0].x-m[1].x,m[0].y-m[1].y)>30,'enlarged sprites have matching formation spacing instead of stacking on each other');ok(b.speed===5&&G.speed===4,'world combat starts at the battle speed ('+b.speed+'x), the world kept at its own ('+G.speed+'x)');

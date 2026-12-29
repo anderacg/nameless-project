@@ -1,6 +1,6 @@
 'use strict';
 // Fights on the map in the open (doc/OPEN_FIGHTS_DESIGN.md; the owner, 2026-11-14: "remove the battle area for hunting", "the same
-// world speed", every map fight): no ring drawn, the field wider than the ring was, the world running on through the fight (its
+// world speed", every map fight): the world running on through the fight (its
 // clock, every party not in it), the fight's own parties and your march left to it, your band's days held till it is over, and no
 // encounter opened while it goes on.
 Kit.suite(({ok,info})=>{
@@ -8,7 +8,7 @@ Kit.suite(({ok,info})=>{
  let tile=0;for(let i=0;i<t.WM.kind.length;i++)if(t.WM.kind[i]===t.T_OPEN&&i%t.MW>20&&i%t.MW<t.MW-20&&Math.floor(i/t.MW)>20){tile=i;break}
  Kit.goTo((tile%t.MW+.5)*t.TILE,(Math.floor(tile/t.MW)+.5)*t.TILE);P.troops={hum_foot:5,hum_bow:3};
  const enemy=t.asParty({kind:'bandits',troops:['militia','militia','archer'],x:P.x+70,y:P.y,cool:0});W.parties.push(enemy);
- ok(O.on&&O.ring&&O.reach>1&&O.world,'the real combat boundary is visible while the wider world keeps running');
+ ok(O.on&&!('ring' in O)&&O.reach>1&&O.world,'no combat boundary to show, the wider world running on (tests/edgeless.js)');
  G.enc={kind:'party',ref:enemy,list:enemy.troops.slice(),allies:[],foes:[],mine:true};
  const was=O.on;O.on=false;const old=new t.WorldBattleArea(G.enc);O.on=was;const now=new t.WorldBattleArea(G.enc);
  // (sized by its armies, 2026-11-22, the owner: "Fix battle area to be smaller based on army size": their bodies, a bow's reach and a
@@ -16,7 +16,6 @@ Kit.suite(({ok,info})=>{
  {const WB=t.WORLD_BATTLE,fit=now.core+WB.room+Math.sqrt(now.fighters)*WB.perMan;
   ok(Math.abs(now.r-Math.min(fit,old.r*O.reach))<1e-6&&now.r<old.r*O.reach&&now.r>=now.core+WB.room,'the field sized by its armies: their ground '+Math.round(now.core)+' px and '+WB.room+' more and '+WB.perMan+' a man\'s root ('+Math.round(now.r)+' px; at most '+O.reach+' times the ring, '+Math.round(old.r*O.reach)+')')}
  t.startBattle({enemies:G.enc.list,tournament:false,deploy:false});const b=t.B,a=b?.world;if(!a){ok(false,'a fight on the map begins');info(JSON.stringify(G.msgs.slice(-3)));return}
- {const draw=a.drawBoundary;let calls=0;a.drawBoundary=()=>{calls++};try{a.draw();ok(calls===1,'the real boundary effect is drawn by default');O.ring=false;a.draw();ok(calls===1,'the boundary visibility switch disables the effect')}finally{a.drawBoundary=draw;O.ring=true}}
  // (who hears of it: from the ring's edge as ever, not the open field's)
  {const J=t.WORLD_BATTLE.join,at=d=>({mapKind:'cparty',x:a.x+d,y:a.y});ok(a.ring<a.r&&a.knows(at(a.ring+J-5),0)&&!a.knows(at(a.ring+J+5),0),'armies hear of it and join from the ring\'s edge as before ('+Math.round(a.ring+J)+' px from its middle, not '+Math.round(a.r+J)+')')}
  // (the world's moment beside the fight's)

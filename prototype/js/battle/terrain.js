@@ -264,7 +264,7 @@ const TDX=[1,Math.SQRT1_2,0,-Math.SQRT1_2,-1,-Math.SQRT1_2,0,Math.SQRT1_2],TDY=[
 
 /* ---- small pure helpers: no grid or state of their own ---- */
 // (the cell of grid T at field point (x,y): its index, clamped to the grid)
-const tIx=(T,x,y)=>{const c=Math.floor(x/T.cs),r=Math.floor(y/T.cs);return(r<0?0:r>=T.R?T.R-1:r)*T.C+(c<0?0:c>=T.C?T.C-1:c)};
+const tIx=(T,x,y)=>{const c=Math.floor((x-(T.ox|0))/T.cs),r=Math.floor((y-(T.oy|0))/T.cs);return(r<0?0:r>=T.R?T.R-1:r)*T.C+(c<0?0:c>=T.C?T.C-1:c)};
 // (a race's or beast's home ground: RACES[r].home, as envStats reads it; D7)
 const groundHome=(u,h)=>{const r=u.unit&&u.unit.race||u.s.race,H=r&&RACES[r]?RACES[r].home:u.s.home;return !!H&&H.includes(h)};
 // (his speed on ground Gd, by foot/mounted/big; ×1 at home there)
@@ -398,10 +398,10 @@ class BattleTerrain{
   finish(spec,plan,W,top,bot,tries,dropped){
     const T=this,seed=spec.seed>>>0;
     if(!T.route)T.routes.build(top,bot);
-    const {kind,lvl}=T,has={hills:lvl.some(v=>v>0),wood:kind.includes(TKIND.wood),marsh:kind.includes(TKIND.marsh),water:kind.some(k=>k>=TKIND.ford&&k<=TKIND.bridge),rock:kind.includes(TKIND.rock),cliff:!!T.wall},rivers=plan.rivers||[],r0=rivers[0];
+    const {kind,lvl}=T,has=T.grounds(),rivers=plan.rivers||[],r0=rivers[0];
     T.index();if(T.dense)T.markDeep();
     const box=p=>[p.x-p.r,p.y-p.r,p.x+p.r,p.y+p.r],cl=h=>h.cliff?{cliff:true,oneway:!!h.oneway,ramps:h.ramps.slice()}:h.steep?{steep:true,scree:!!h.scree,shoulder:h.shoulder??null}:{};
-    if(T.steep)has.steep=true;if(T.built)has.built=true;T.has=has;T.seed=seed;if(spec.mix)T.mixGround(spec.mix,W,T.R*T.cs,seed);
+    T.has=has;T.seed=seed;if(spec.mix)T.mixGround(spec.mix,W,T.R*T.cs,seed);
     // (an ambush's road, straight down its middle, is in recipe.ways for the art alone: no T.road, so no faster going on it)
     // (field variety: dense, the dense layout's reading (T.dense: its glades, clearings and ways, and the shares of the field its woods
     // and marsh cover); edges, what the neighbours laid by side; road, a road crosses it; elven, frost: the woods' make, for the art)
@@ -532,14 +532,17 @@ class BattleTerrain{
     T.dense={wood:D.wood,marsh:D.marsh,glades:D.glades.map(g=>({...g})),clear:D.clear.map(g=>({...g})),ways};return T}
   // (T.woodSum: wood cells summed over the rectangle above-left of each cell corner, (C+1)×(R+1), so terrainBlocksView knows at once
   // how many lie in any box; kept in step with T.kind: whoever changes kind calls this again)
-  index(){const T=this,C=T.C,R=T.R,K=T.kind,S=new Int32Array((C+1)*(R+1));for(let r=0;r<R;r++)for(let c=0;c<C;c++)S[(r+1)*(C+1)+c+1]=(K[r*C+c]===TKIND.wood?1:0)+S[r*(C+1)+c+1]+S[(r+1)*(C+1)+c]-S[r*(C+1)+c];T.woodSum=S;
+  index(){for(const _ of this.indexRows());return this}
+  // (has: what lies on it)
+  grounds(){const {kind,lvl}=this,has={hills:lvl.some(v=>v>0),wood:kind.includes(TKIND.wood),marsh:kind.includes(TKIND.marsh),water:kind.some(k=>k>=TKIND.ford&&k<=TKIND.bridge),rock:kind.includes(TKIND.rock),cliff:!!this.wall};if(this.steep)has.steep=true;if(this.built)has.built=true;return has}
+  // (a pause after each row: made over many frames, battle/fightground.js)
+  *indexRows(){const T=this,C=T.C,R=T.R,K=T.kind,S=new Int32Array((C+1)*(R+1));for(let r=0;r<R;r++){for(let c=0;c<C;c++)S[(r+1)*(C+1)+c+1]=(K[r*C+c]===TKIND.wood?1:0)+S[r*(C+1)+c+1]+S[(r+1)*(C+1)+c]-S[r*(C+1)+c];yield}T.woodSum=S;
     /* (sight, phase 3: each cell's height for lines of sight, T.sh: its level, or SIGHT.wall for a kind that blocks all sight (a
        TERRAIN_GROUND entry with blocks: true, phase 4's mountains); shTop the highest, lvlTop the highest level; hiSum[k] the cells of
        height k or more summed as woodSum (k 1..lvlTop+1, blockers in each): riseBlocked's shortcut. Kept in step with kind and lvl) */
     const N=C*R,sh=new Uint8Array(N),Bt=T.built;let top=0,lt=0;for(let i=0;i<N;i++){const Gd=TGROUND[K[i]],v=Gd&&Gd.blocks||Bt&&Bt[i]===1?SIGHT.wall:T.lvl[i];sh[i]=v;if(v>top)top=v;if(v<SIGHT.wall&&v>lt)lt=v}
-    T.sh=sh;T.shTop=top;T.lvlTop=lt;T.hiSum=[null];
-    if(top)for(let k=1;k<=lt+1;k++){const H=new Int32Array((C+1)*(R+1));for(let r=0;r<R;r++)for(let c=0;c<C;c++)H[(r+1)*(C+1)+c+1]=(sh[r*C+c]>=k?1:0)+H[r*(C+1)+c+1]+H[(r+1)*(C+1)+c]-H[r*(C+1)+c];T.hiSum[k]=H}
-    return T}
+    T.sh=sh;T.shTop=top;T.lvlTop=lt;T.hiSum=[null];yield;
+    if(top)for(let k=1;k<=lt+1;k++){const H=new Int32Array((C+1)*(R+1));for(let r=0;r<R;r++){for(let c=0;c<C;c++)H[(r+1)*(C+1)+c+1]=(sh[r*C+c]>=k?1:0)+H[r*(C+1)+c+1]+H[(r+1)*(C+1)+c]-H[r*(C+1)+c];yield}T.hiSum[k]=H}}
   /* (field variety, a hint for the art: T.deep, a Uint8Array(C*R), 1 on a wood cell with wood two cells all round it (absent with no
      such cell): a dense forest's heart, where the art may paint its trees as canopy into the ground instead of standing sprites (a
      big forest hands back thousands of trees; drawn one by one they cost much at a whole-field zoom). Soldiers there are hidden
@@ -716,7 +719,7 @@ class BattleTerrain{
   // (or a blocking kind's); a DDA walk over the cells, after the box between holds such a cell (hiSum). Their own cells never count)
   riseBlocked(ax,ay,bx,by){
     const T=this;
-    if(!T.shTop)return false;const cs=T.cs,C=T.C,R=T.R,sh=T.sh;let c=clamp(Math.floor(ax/cs),0,C-1),r=clamp(Math.floor(ay/cs),0,R-1);const c1=clamp(Math.floor(bx/cs),0,C-1),r1=clamp(Math.floor(by/cs),0,R-1);
+    if(!T.shTop)return false;const cs=T.cs,C=T.C,R=T.R,sh=T.sh,ox=T.ox|0,oy=T.oy|0;if(ox||oy){ax-=ox;bx-=ox;ay-=oy;by-=oy}let c=clamp(Math.floor(ax/cs),0,C-1),r=clamp(Math.floor(ay/cs),0,R-1);const c1=clamp(Math.floor(bx/cs),0,C-1),r1=clamp(Math.floor(by/cs),0,R-1);
     const la=sh[r*C+c],lb=sh[r1*C+c1],need=(la>lb?la:lb)+1,H=T.hiSum[need];if(!H||Math.abs(c1-c)+Math.abs(r1-r)<=1)return false;
     {const W1=C+1,ca=c<c1?c:c1,cb=(c<c1?c1:c)+1,ra=r<r1?r:r1,rb=(r<r1?r1:r)+1;if(H[rb*W1+cb]-H[ra*W1+cb]-H[rb*W1+ca]+H[ra*W1+ca]<1)return false}
     const dx=bx-ax,dy=by-ay,sx=dx>0?1:-1,sy=dy>0?1:-1,tdx=dx?Math.abs(cs/dx):Infinity,tdy=dy?Math.abs(cs/dy):Infinity;
@@ -728,12 +731,12 @@ class BattleTerrain{
      but not woods lower than a stands (HILL.view: he sees over them) */
   blocksView(a,b){
     const T=this;if(!(T.has.wood||T.shTop))return false;if(T.shTop&&T.riseBlocked(a.x,a.y,b.x,b.y))return true;if(!T.has.wood)return false;
-    const cs=T.cs,C=T.C,R=T.R,vl=T.lvl[tIx(T,a.x,a.y)],need=TERRAIN_GROUND.wood.view;
-    let c=clamp(Math.floor(a.x/cs),0,C-1),r=clamp(Math.floor(a.y/cs),0,R-1);const c1=clamp(Math.floor(b.x/cs),0,C-1),r1=clamp(Math.floor(b.y/cs),0,R-1);
+    const cs=T.cs,C=T.C,R=T.R,vl=T.lvl[tIx(T,a.x,a.y)],need=TERRAIN_GROUND.wood.view,ox=T.ox|0,oy=T.oy|0,ax=a.x-ox,ay=a.y-oy,bx=b.x-ox,by=b.y-oy;
+    let c=clamp(Math.floor(ax/cs),0,C-1),r=clamp(Math.floor(ay/cs),0,R-1);const c1=clamp(Math.floor(bx/cs),0,C-1),r1=clamp(Math.floor(by/cs),0,R-1);
     // (the walk passes |dc|+|dr|-1 cells between them; and none at all where the box round them holds fewer wood cells than need)
     if(Math.abs(c1-c)+Math.abs(r1-r)<=need)return false;{const S=T.woodSum,W1=C+1,ca=c<c1?c:c1,cb=(c<c1?c1:c)+1,ra=r<r1?r:r1,rb=(r<r1?r1:r)+1;if(S[rb*W1+cb]-S[ra*W1+cb]-S[rb*W1+ca]+S[ra*W1+ca]<need)return false}
-    const dx=b.x-a.x,dy=b.y-a.y,sx=dx>0?1:-1,sy=dy>0?1:-1,tdx=dx?Math.abs(cs/dx):Infinity,tdy=dy?Math.abs(cs/dy):Infinity;
-    let tx=dx?((sx>0?(c+1)*cs:c*cs)-a.x)/dx:Infinity,ty=dy?((sy>0?(r+1)*cs:r*cs)-a.y)/dy:Infinity,n=0;
+    const dx=bx-ax,dy=by-ay,sx=dx>0?1:-1,sy=dy>0?1:-1,tdx=dx?Math.abs(cs/dx):Infinity,tdy=dy?Math.abs(cs/dy):Infinity;
+    let tx=dx?((sx>0?(c+1)*cs:c*cs)-ax)/dx:Infinity,ty=dy?((sy>0?(r+1)*cs:r*cs)-ay)/dy:Infinity,n=0;
     for(let step=C+R;step>0;step--){if(tx<ty){c+=sx;tx+=tdx}else{r+=sy;ty+=tdy}if(c===c1&&r===r1||c<0||r<0||c>=C||r>=R)break;const i=r*C+c;if(T.kind[i]===TKIND.wood&&T.lvl[i]>=vl&&++n>=need)return true}
     return false}
   /* a missile entering a wood cell low (arc z<10, or a flat bolt): stopped at TERRAIN_GROUND.wood.stop per cell (projectiles.js);
@@ -1248,14 +1251,16 @@ class TerrainRoutes{
      field, or a steep hill (World Phase 2: its banks priced on the grids, route.js routeGridOf; a straight way is clear only over
      ground no dearer than a grid's wcap, so going by a shoulder or a ramp is weighed against the climb). Again by whoever changes
      kind or wall (with terrainIndex) */
-  build(top,bot){
+  build(top,bot){for(const _ of this.buildParts(top,bot));return this.T}
+  // (a pause after each of its parts)
+  *buildParts(top,bot){
     const T=this.T;
     if(top==null){top=T.rows?T.rows[0]:FIELD_EDGE.top;bot=T.rows?T.rows[1]:BH-FIELD_EDGE.bot}const cs=T.cs,C=T.C,R=T.R,N=C*R,wade=T.wade??TERRAIN.wade,so=new Uint8Array(N),ps=new Uint8Array(N);
     for(let i=0;i<N;i++){const k=T.kind[i],Gd=TGROUND[k];if(Gd&&Gd.solid||k===TKIND.deep&&!wade||T.built&&T.built[i]===1)so[i]=1;else ps[i]=1}
-    T.wade=wade;T.rows=[top,bot];T.solid=so;const wet=T.wet&&T.wet.includes(1)?T.wet:T.wet=null;T.blocky=!!(T.wall&&T.wall.some(v=>v))||so.includes(1)||!!T.steep||!!wet;T.step={cs,C,R,cost:ps,wall:T.wall||new Uint8Array(N)};
-    const shut=g=>{for(let r=0;r<R;r++)if((r+1)*cs<=top||r*cs>=bot)g.cost.fill(0,r*C,r*C+C);return g};
-    T.route={foot:shut(routeGridOf(T,{deep:!wade,who:'foot'})),mounted:shut(routeGridOf(T,{deep:!wade,who:'mounted'})),big:shut(routeGridOf(T,{deep:!wade,who:'big'}))};
-    if(wet){T.stepDry={...T.step,cost:ps.map((v,i)=>wet[i]?0:v)};T.route.heavy=shut(routeGridOf(T,{deep:!wade,who:'foot',shut:wet}));T.route.heavyRider=shut(routeGridOf(T,{deep:!wade,who:'mounted',shut:wet}))}return T}
+    T.wade=wade;T.rows=[top,bot];T.solid=so;const wet=T.wet&&T.wet.includes(1)?T.wet:T.wet=null;T.blocky=!!(T.wall&&T.wall.some(v=>v))||so.includes(1)||!!T.steep||!!wet;yield;T.step={cs,C,R,ox:T.ox|0,oy:T.oy|0,cost:ps,wall:T.wall||new Uint8Array(N)};
+    const shut=g=>{for(let r=0;r<R;r++)if((r+1)*cs+(T.oy|0)<=top||r*cs+(T.oy|0)>=bot)g.cost.fill(0,r*C,r*C+C);return g};
+    const G={};for(const who of ['foot','mounted','big']){G[who]=shut(routeGridOf(T,{deep:!wade,who}));yield}
+    if(wet){T.stepDry={...T.step,cost:ps.map((v,i)=>wet[i]?0:v)};yield;G.heavy=shut(routeGridOf(T,{deep:!wade,who:'foot',shut:wet}));yield;G.heavyRider=shut(routeGridOf(T,{deep:!wade,who:'mounted',shut:wet}))}else delete T.stepDry;T.route=G}
   // (may one step straight from (ax,ay) to (bx,by): no cell entered that no one may enter, no cliff crossed its blocked way, no
   // corner cut; one standing in such a cell steps out freely)
   stepOk(ax,ay,bx,by){const T=this.T,i=tIx(T,ax,ay);return i===tIx(T,bx,by)||T.solid[i]===1||routeWalk(T.step,ax,ay,bx,by,255)}
@@ -1278,9 +1283,9 @@ class TerrainRoutes{
       if(!(ax===bx&&ay===by||this.holdOk(u,ax,ay,bx,by))){if(this.holdOk(u,ax,ay,bx,ay))u.y=ay;else if(this.holdOk(u,ax,ay,ax,by))u.x=ax;else{u.x=ax;u.y=ay}}
       if(room&&(u.x!==ax||u.y!==ay))this.room(u)}}
   // (the middle of the nearest cell one may stand in from (x, y), within r cells; null if none)
-  openNear(x,y,r=8){const T=this.T,cs=T.cs,c0=clamp(Math.floor(x/cs),0,T.C-1),r0=clamp(Math.floor(y/cs),0,T.R-1);let best=null,bd=Infinity;
+  openNear(x,y,r=8){const T=this.T,cs=T.cs,ox=T.ox|0,oy=T.oy|0,c0=clamp(Math.floor((x-ox)/cs),0,T.C-1),r0=clamp(Math.floor((y-oy)/cs),0,T.R-1);let best=null,bd=Infinity;
     for(let d=1;d<=r&&!best;d++)for(let rr=r0-d;rr<=r0+d;rr++)for(let cc=c0-d;cc<=c0+d;cc++){if(Math.max(Math.abs(rr-r0),Math.abs(cc-c0))!==d||rr<0||cc<0||rr>=T.R||cc>=T.C||T.solid[rr*T.C+cc])continue;
-      const px=(cc+.5)*cs,py=(rr+.5)*cs,e=Math.hypot(px-x,py-y);if(e<bd){bd=e;best=[px,py]}}
+      const px=(cc+.5)*cs+ox,py=(rr+.5)*cs+oy,e=Math.hypot(px-x,py-y);if(e<bd){bd=e;best=[px,py]}}
     return best}
   /* (PATHS.slide with PATHS.clear, hold: each soldier moved this frame) one nearer a wall than his room (route.js routeNeed: rock,
      water, a building, a cliff both ways) pushed out of it along the wall's way out, as the rocks' push does round them (battle.js
@@ -1308,7 +1313,7 @@ class TerrainRoutes{
      again in his turn (staggered over his wait), not every man in the one step */
   steerTo(u,x,y,g,k=0){
     if(this.clearTo(u,g,x,y,k)){if(u.wy)u.wy=null;return null}
-    const gc=routeIx(g,x,y),E=ROUTE_UNIT.every,jit=(u.id||0)*.618%1;let W=u.wy;
+    const gc=routeKey(g,x,y),E=ROUTE_UNIT.every,jit=(u.id||0)*.618%1;let W=u.wy;
     if(W&&W.w>1&&W.g===g&&W.v!==g.v){W.v=g.v;W.at=Math.min(W.at,B.t+E*W.w*jit)}
     if(!W||W.g!==g||W.v!==g.v||B.t>=W.at||W.gc!==gc&&B.t>=W.t0+ROUTE_UNIT.min*W.w)if(!(PATHS.smooth&&this.mend(u,W,g,x,y,gc))){
       const far=routeBudget(g)>ROUTE.budget,p=routePath(g,u.x,u.y,x,y,far?{need:routeNeedOf(u),budget:ROUTE.budget}:{need:routeNeedOf(u)}),w=far?Math.max(1,p.n*this.men()/(ROUTE_UNIT.cells*E)):1;
@@ -1337,7 +1342,7 @@ class TerrainRoutes{
      g.way: {p (waypoints, route.js), id, gc, v, who, ok (its place reached), cut, end (where it ends: its place, or the reachable
      point nearest)} */
   groupWay(g,m){
-    const T=this.T,who=groupWho(m),gr=T.route[who],gc=routeIx(gr,g.ax,g.ay),W=g.way;
+    const T=this.T,who=groupWho(m),gr=T.route[who],gc=routeKey(gr,g.ax,g.ay),W=g.way;
     let cx=0,cy=0;for(const u of m){cx+=u.x;cy+=u.y}cx/=m.length;cy/=m.length;
     if(W&&W.gc===gc&&W.v===gr.v&&W.who===who&&W.mv===g.mvId&&!(W.cut&&Math.hypot(W.end[0]-cx,W.end[1]-cy)<ROUTE_UNIT.reach*3))return W;
     const sh=grpShape(g.id),half=sh?Math.min(ROUTE_UNIT.half,sh.files*(FORMS[g.form]||FORMS.line).gx/2):ROUTE_UNIT.r,p=routePath(gr,cx,cy,g.ax,g.ay,{r:half,need:PATHS.clear?Math.max(...m.map(routeBody)):0});
@@ -1470,16 +1475,16 @@ class BattleSight{
     const live=[];for(const u of B.units)if(u.hp>0)live.push(u);const n=live.length,teams=[];for(const u of live)if(!teams.includes(u.team))teams.push(u.team);
     const foes=t=>teams.reduce((m,o)=>o===t?m:m|1<<o,0),now=B.t;
     if(!B.world&&!F&&!(T.has.wood||T.shTop)){for(const u of live){if(u.hid)u.hid=0;const p=u.ls||(u.ls=[]);for(const t of teams)if(t!==u.team){p[2*t]=u.x;p[2*t+1]=u.y}}return}
-    const cs=T?T.cs:FOG.cell,C=T?T.C:Math.ceil(BW/cs),CR=T?T.R:Math.ceil(BH/cs),K=T&&T.kind,LV=T&&T.lvl,sh=T&&T.sh,BC=Math.ceil(BW/32),BR=Math.ceil(BH/32),wood=TKIND.wood,blk=!!T&&T.shTop>T.lvlTop,V={},nxt=new Int32Array(n),ul=new Uint8Array(n),uc=new Int32Array(n);
+    const cs=T?T.cs:FOG.cell,C=T?T.C:Math.ceil(BW/cs),CR=T?T.R:Math.ceil(BH/cs),K=T&&T.kind,LV=T&&T.lvl,sh=T&&T.sh,ox=T?T.ox|0:0,oy=T?T.oy|0:0,BC=T?Math.ceil(C*cs/32):Math.ceil(BW/32),BR=T?Math.ceil(CR*cs/32):Math.ceil(BH/32),wood=TKIND.wood,blk=!!T&&T.shTop>T.lvlTop,V={},nxt=new Int32Array(n),ul=new Uint8Array(n),uc=new Int32Array(n);
     for(const t of teams)V[t]={head:new Int32Array(BC*BR).fill(-1),cells:[],mark:F?null:new Uint8Array(C*CR),top:false};
-    for(let k=0;k<n;k++){const u=live[k],i=T?tIx(T,u.x,u.y):clamp(Math.floor(u.y/cs),0,CR-1)*C+clamp(Math.floor(u.x/cs),0,C-1),v=V[u.team],b=clamp(Math.floor(u.y/32),0,BR-1)*BC+clamp(Math.floor(u.x/32),0,BC-1);uc[k]=i;ul[k]=LV?LV[i]:0;
+    for(let k=0;k<n;k++){const u=live[k],i=T?tIx(T,u.x,u.y):clamp(Math.floor(u.y/cs),0,CR-1)*C+clamp(Math.floor(u.x/cs),0,C-1),v=V[u.team],b=clamp(Math.floor((u.y-oy)/32),0,BR-1)*BC+clamp(Math.floor((u.x-ox)/32),0,BC-1);uc[k]=i;ul[k]=LV?LV[i]:0;
       if(F){if(!u.rout&&!u.left){nxt[k]=v.head[b];v.head[b]=k}continue}nxt[k]=v.head[b];v.head[b]=k;
       if(!v.mark[i]){v.mark[i]=1;v.cells.push(i);if(sh[i]>=T.lvlTop)v.top=true}}
     const FG=F?fogGrid(S,T,live,uc,ul,teams):null;
     const scale=B.world?WORLD_BATTLE.sprite:1,near2=(SIGHT.near*scale)**2,high2=(SIGHT.high*scale)**2,r=SIGHT.high*scale;
-    const near=(v,u,lu)=>{const x=u.x,y=u.y,b0=clamp(Math.floor((x-r)/32),0,BC-1),b1=clamp(Math.floor((x+r)/32),0,BC-1),a0=clamp(Math.floor((y-r)/32),0,BR-1),a1=clamp(Math.floor((y+r)/32),0,BR-1);
+    const near=(v,u,lu)=>{const x=u.x,y=u.y,b0=clamp(Math.floor((x-ox-r)/32),0,BC-1),b1=clamp(Math.floor((x-ox+r)/32),0,BC-1),a0=clamp(Math.floor((y-oy-r)/32),0,BR-1),a1=clamp(Math.floor((y-oy+r)/32),0,BR-1);
       for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++)for(let k=v.head[a*BC+b];k>=0;k=nxt[k]){const o=live[k],d=(o.x-x)*(o.x-x)+(o.y-y)*(o.y-y);if(d<=near2||d<=high2&&ul[k]>lu)return true}return false};
-    const mx=i=>(i%C+.5)*cs,my=i=>(Math.floor(i/C)+.5)*cs;
+    const mx=i=>(i%C+.5)*cs+ox,my=i=>(Math.floor(i/C)+.5)*cs+oy;
     const los=(v,t,i)=>{const key=i*8+t;let q=S.los.get(key);if(q!==undefined)return q;const x=mx(i),y=my(i),j0=S.seer.get(key);q=false;
       if(j0!==undefined&&v.mark[j0])q=!T.riseBlocked(mx(j0),my(j0),x,y);
       if(!q)for(const j of v.cells){if(!T.riseBlocked(mx(j),my(j),x,y)){q=true;S.seer.set(key,j);break}}

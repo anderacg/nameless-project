@@ -272,7 +272,7 @@ class Actor extends Fighter{
     const u=this.u;u.tgt=null;u.near=null;u.shot=null;u.inSlot=false;u.skirm=false;
     const x=clamp(lk.x+(u.sx||0),8,BW-8),y=clamp(lk.y+(u.sy||0),fieldTop(),fieldBot()),px=x-u.x,py=y-u.y,pd=Math.hypot(px,py);
     // (there, or (his place in rock, or past a cliff no way leads over) at the end of his way toward it: terrain.js steerTo)
-    const W=u.wy,e=W&&!W.p.ok&&W.p.length&&W.gc===routeIx(W.g,x,y)?W.p[W.p.length-1]:null;
+    const W=u.wy,e=W&&!W.p.ok&&W.p.length&&W.gc===routeKey(W.g,x,y)?W.p[W.p.length-1]:null;
     if(pd<=LOST.near||e&&Math.hypot(e[0]-u.x,e[1]-u.y)<=LOST.near){u.spdNow=0;g.hold();return}
     this.march(g,s,x,y,LOST.near,dt)}
   // his own way to (x, y) at his group's pace, round what blocks it, to stop arr px short of it: to where a lost target was, back to

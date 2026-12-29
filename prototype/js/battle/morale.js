@@ -320,7 +320,8 @@ function leaveField(u){u.hpLeft=u.hp;u.hp=0;u.left=true;if(yourOwn(u)&&(withdraw
 
 /* withdrawing (W) is fleeing the battle: the group drops its fight, briefly disengages if in melee, then runs for your edge of the field (the side you formed up on,
    marked there while any of yours withdraw; EXITS.on: its exit, the safest way off by any open edge), straight back, striking no one; there they leave the field, alive. The enemy may run
-   them down on the way: that is the rearguard's cost. Once all of yours have withdrawn (or fallen), the battle is over: your
+   them down on the way: that is the rearguard's cost. In a fight on the map (no edge: battle/fightground.js) they run from the foe till
+   none is within reach (FightReach away) and stand; yours leave together, once every man of yours still standing has got away. Once all of yours have withdrawn (or fallen), the battle is over: your
    retreat, and the summary shows what it cost. Running costs stamina; fatigue slows it and exhaustion forces a walk. */
 const WITHDRAW={band:14,disengage:.8,backstep:.35,contact:6};// combat seconds to break melee contact; backstep is a share of current speed
 // (one up at a post has no way back but down through the foe: he stays, battle/highpost.js)
@@ -400,15 +401,16 @@ function withdrawThreat(u){return (spatialOn()?SG.near(u.x,u.y,Math.max(SG.reach
 function withdrawStep(u,dt){
   u.run=0;u.inSlot=false;u.spdNow=0;
   const threat=withdrawThreat(u);
-  const atExit=B.world?!B.world.inside(u):exitsOn()?exitReached(u,exitOf(u),WITHDRAW.band):u.team?u.x>=BW-MORALE.edge-WITHDRAW.band:u.x<=B.exit.x+B.exit.w;
+  const N=B.world?.near,away=!!N&&N.away(u),atExit=N?yourOwn(u)?N.clear:N.gone(u)||N.loose(u)>=EDGELESS.loose+EDGELESS.still:exitsOn()?exitReached(u,exitOf(u),WITHDRAW.band):u.team?u.x>=BW-MORALE.edge-WITHDRAW.band:u.x<=B.exit.x+B.exit.w;
   const leave=()=>{if(u.team===0)B.withdrawn=(B.withdrawn||0)+1;leaveField(u)};
   // One bounded disengagement per withdrawal order, triggered on first melee contact (including at the exit).
   // Keep an uncontested exit immediate; no synthetic losses or escape roll is added here.
   if(atExit&&!threat&&!(u.withdrawal&&u.withdrawal.remaining>0)){leave();return}
   const state=u.withdrawal||(u.withdrawal={remaining:null});if(threat&&state.remaining===null)state.remaining=WITHDRAW.disengage;
   if(atExit&&state.remaining===0){leave();return}
+  if(away&&!threat&&u.team===0)return fatigueStep(u,dt,false,false,false);// (yours wait there for the rest; a foe goes on till out of your sight)
   const back=Math.min(dt,state.remaining||0);if(state.remaining>0)state.remaining=Math.max(0,state.remaining-back);
-  // (a world battle: by its way off the circle, worldbattle.js escapeWay, as routers go: the field's own ways end at its edge)
+  // (a fight on the map: away from the foe, worldbattle.js escapeWay, as the broken run)
   const free=dt-back,walking=staOf(u)<FATIGUE.runMin,spd=u.s.spd*tiredMul(u).spd*(u.slow>0?.5:1),ww=B.world?B.world.escapeWay(u):null,X=ww?{x:u.x+ww[0]*ww[2],y:u.y+ww[1]*ww[2]}:exitFor(u),w=!ww&&B.terrain?steerDir(u,X.x,X.y):null,d=Math.hypot(X.x-u.x,X.y-u.y),dx=w?w[0]*d:X.x-u.x,dy=w?w[1]*d:X.y-u.y;// (round rock, cliffs and impassable water: terrain.js)
   const sp=Math.min(d,spd*(back*WITHDRAW.backstep+free*(walking?MARCH.walk:1))*groundMul(u,dx/d,dy/d));
   if(d>.001){u.x+=dx/d*sp;u.y+=dy/d*sp;u.dir=Math.atan2(dy,dx);u.face=dx>=0?1:-1;u.walkA=u.dir;u.spdNow=free>0?spd*(walking?MARCH.walk:1):spd*WITHDRAW.backstep}

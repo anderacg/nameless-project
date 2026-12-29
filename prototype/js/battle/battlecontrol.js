@@ -114,7 +114,7 @@ class BattleControl{
   // off the field by your edge, striking no one (EXITS.on: by the safest open edge, its exit chosen now: morale.js exitOf)
   // (none of yours where the way out is barred: engage.js WAY_BARRED)
   withdraw(){if(this.resolve?.routed)return;if(this.player&&barredNow()){toast('No retreat: '+G.enc.sealed+'.');return}this.amEnd();breakRing(this.id);if(this.order!=='withdraw'){battleEvent('withdraw',{g:this});for(const u of this.units)delete u.withdrawal;delete this.exitTo}this.tgt=null;this.queue=[];this.run=false;this.regroup();this.order='withdraw';this.ax=this.team?BW-MORALE.edge:B.exit?B.exit.x:MARCH.edge;
-    const m=this.units.filter(u=>u.hp>0);if(exitsOn()&&m.length){const X=exitOf(m[0]);this.ax=X.x;this.ay=X.y}}
+    const m=this.units.filter(u=>u.hp>0);if(m.length&&(B.world||exitsOn())){const X=B.world?B.world.exit({...centroid(m),team:this.team}):exitOf(m[0]);this.ax=X.x;this.ay=X.y}}
   // its pace: walk (keeping its ranks) or run; this order at a run (the AI's charges). A circle only walks
   setWalk(walk){if(this.resolve?.routed)return;this.walk=!!walk||this.form==='circle';this.run=false;if(!walk)breakWall(this.id)}
   setRun(run){if(this.resolve?.routed)return;this.run=!!run&&this.form!=='circle';if(run)breakWall(this.id)}

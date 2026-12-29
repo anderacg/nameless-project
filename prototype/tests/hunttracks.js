@@ -8,7 +8,7 @@ Kit.suite(({ok,info})=>{
   const home=Kit.goHome('Ashford');Kit.goTo(home.x+400,home.y+350);P.troops={hum_foot:6};const tx=Math.floor(P.x/t.TILE),ty=Math.floor(P.y/t.TILE);for(let y=ty-25;y<=ty+25;y++)for(let x=tx-25;x<=tx+25;x++){const i=y*t.MW+x;t.tiles[i]=t.T_OPEN;t.WM.edge[i]=0}
   const c=t.asHerd({crit:true,id:'deer',n:4,x:P.x+60,y:P.y,hx:P.x+60,hy:P.y,dir:1,t:5,a:0,cool:0,idle:true,escapeSta:o.tired?0:undefined});W.critters=[c];t.frame();t.LOADING.sync=false;t.hunt(c);t.frame();const b=t.B,a=b.hunt;b.hero.stun=1e9;// (the troops alone: the hero's own mind hunts apart)
   if(o.still)for(const u of a.animals)u.s={...u.s,spd:0};
-  if(o.wood){const T=b.terrain,cs=T.cs;for(let i=0;i<T.kind.length;i++){const x=(i%T.C+.5)*cs,y=(Math.floor(i/T.C)+.5)*cs;if(a.animals.some(u=>Math.hypot(u.x-x,u.y-y)<o.wood))T.kind[i]=t.TKIND.wood}t.sightStep(true)}
+  if(o.wood){const T=b.terrain,cs=T.cs;for(let i=0;i<T.kind.length;i++){const x=t.routeX(T,i),y=t.routeY(T,i);if(a.animals.some(u=>Math.hypot(u.x-x,u.y-y)<o.wood))T.kind[i]=t.TKIND.wood}t.sightStep(true)}
   return{b,a}};
  // ---- deer standing in woods: unseen from afar, found where the map saw them
  {const {b,a}=hunt({still:true,wood:24}),start=b.units.filter(u=>u.team===0&&!u.hero).map(u=>({u,x:u.x,y:u.y}));ok(a.animals.every(u=>!t.seenBy(0,u)),'deer in woods are out of the hunters’ sight');

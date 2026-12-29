@@ -2,7 +2,7 @@
 
 The owner, 2026-11-26: "How about make it into a small battle map square based on what we already have but we use a place as actual place like x * y tiles, like create a copy version of the area and battle in a separate map?", then "I want style 2" (a separate field copying the area), then, seeing a field repainted in the battle art: "I mean the separated should remain the same map detail just a cut version in the battle ring right? Keep all element the same and draw only ring's picture".
 
-**Status:** built 2026-11-26, on by default. Switch: `PREFS.separate` (the developer console's Ring only, `separate on|off`). Code: `gfx/render.js` `RING_CUT`, `RingCut`. Tests: `tests/ringcut.js`, `tests/fightsnap.js`.
+**Status:** taken out 2026-12-28 (the owner: "can we just remove the battle rings concept then, make it like rts game?"; doc/OPEN_WORLD_FIGHTS_DESIGN.md §4). Fights on the map have no ring now, and the whole map is drawn. `RING_CUT`, `RingCut`, `PREFS.separate`, its console command and `tests/ringcut.js` are gone; a saved choice does nothing. What follows is how it was (built 2026-11-26). The still ground (`FIGHT_SNAP`, `tests/fightsnap.js`) stays, off.
 
 ## 1. What it is
 

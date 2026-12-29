@@ -49,11 +49,12 @@ class RingWorks extends WallRules{
   // (the works of the fight being fought at holding t's ring (no t: at any); null: none)
   static live(t){const w=typeof B!=='undefined'&&B&&B.works;return w instanceof RingWorks&&(!t||w.t===t)?w:null}
   /* (its fight's field: the ring whole, RING_FIGHT.apron of country round it, and the army that storms it where it stands (o: yours;
-     the lord's, your defence); its corner moved by less than a cell so a half tile of the plan is whole cells. The holders' start
+     the lord's, your defence); a half tile of the plan is whole cells; keep: its ring and apron, always in the window of its
+     ground (FightGround), whoever goes out of it. The holders' start
      the holding itself: theirs when you storm, yours when you defend (a.defend: the lord; a.arms: what he brings)) */
-  static fit(a,e){const t=RingWorks.of(e);if(!t)return;const o=e.walls?e.ref:P,p=TownWall.of(t).plan,X=RING_FIGHT,k=TERRAIN.cs/a.scale,[x0,y0]=p.px(p.rim.x0,p.rim.y0),[x1,y1]=p.px(p.rim.x1+1,p.rim.y1+1),cx=(x0+x1)/2,cy=(y0+y1)/2;
-    a.x=cx;a.y=cy;a.r=a.core=a.ring=a.fit=Math.max(Math.hypot(x1-x0,y1-y0)/2+X.apron,Math.hypot(o.x-cx,o.y-cy)+Math.max(marchOuter(o),MarchArmy.spread(o))+X.room);a.frame();
-    const [ox,oy]=p.px(0,0);a.x0=ox-Math.round((ox-a.x0)/k)*k;a.y0=oy-Math.round((oy-a.y0)/k)*k;a.x=a.x0+a.span/2;a.y=a.y0+a.span/2;const at={x:t.x,y:t.y,facing:Math.atan2(o.y-t.y,o.x-t.x)};a.ringOf=t;
+  static fit(a,e){const t=RingWorks.of(e);if(!t)return;const o=e.walls?e.ref:P,p=TownWall.of(t).plan,X=RING_FIGHT,[x0,y0]=p.px(p.rim.x0,p.rim.y0),[x1,y1]=p.px(p.rim.x1+1,p.rim.y1+1),cx=(x0+x1)/2,cy=(y0+y1)/2;
+    a.x=cx;a.y=cy;a.r=a.core=a.ring=a.fit=Math.max(Math.hypot(x1-x0,y1-y0)/2+X.apron,Math.hypot(o.x-cx,o.y-cy)+Math.max(marchOuter(o),MarchArmy.spread(o))+X.room);a.frame();a.keep=[x0-X.apron,y0-X.apron,x1+X.apron,y1+X.apron].map(v=>v*a.scale);
+    const at={x:t.x,y:t.y,facing:Math.atan2(o.y-t.y,o.x-t.x)};a.ringOf=t;
     if(e.walls){a.starts[0]=at;a.defend=o;a.arms=WallStand.arms(o)}else{a.starts[1]=at;a.made=true}}
   // t: the holding; a: the fight's area (a.arms: {ram, engines} set, the battle lab's, else your camp's); T: its grid (worldbattle.js worldGrid), the ring laid on it
   constructor(t,a,T){super();const p=TownWall.of(t).plan,cs=T.cs,[ox,oy]=p.px(0,0),w=p.wall,row=p.def.wallRow({k:'wall'}),sg=mySiege(t),sc=Scars.of(t),arm=a.arms;
@@ -107,7 +108,7 @@ class RingWorks extends WallRules{
   wardOf(i){const n=this.wd&&this.wd[i];return n?this.wards[n-1]:null}
   blk(i){const W=this.wardOf(i);return W?W.I.block[i]:this.plan.block[i]}
   // (a half tile's cells: f(cell index); its middle, field px; the half tile at a field point, its index on the plan (-1: off it))
-  cells(hx,hy,f){const {n,c0,r0,T}=this;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=c0+hx*n+i,r=r0+hy*n+j;if(c>=0&&r>=0&&c<T.C&&r<T.R)f(r*T.C+c)}}
+  cells(hx,hy,f){const {n,T}=this,c0=this.c0-(T.ox|0)/T.cs,r0=this.r0-(T.oy|0)/T.cs;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=c0+hx*n+i,r=r0+hy*n+j;if(c>=0&&r>=0&&c<T.C&&r<T.R)f(r*T.C+c)}}
   mid(hx,hy){const k=this.n*this.cs;return{x:this.c0*this.cs+(hx+.5)*k,y:this.r0*this.cs+(hy+.5)*k}}
   half(x,y){const S=this.plan.S,k=this.n*this.cs,hx=Math.floor((x-this.c0*this.cs)/k),hy=Math.floor((y-this.r0*this.cs)/k);return hx<0||hy<0||hx>=S||hy>=S?-1:hy*S+hx}
   /* (a gate: its half tiles on the ring's line, its strength, and its face: the middle of its outer side (x, y), the way out (nx,
@@ -181,7 +182,11 @@ class RingWorks extends WallRules{
     return RingWorks.stretches(p,{...RingWorks.parts(p,wards,shut),wards}).filter(s=>!s.ward)}
   // (a half tile's side q (0 east, 1 south, 2 west, 3 north): the half tile past it; its middle cell's edge there, a way up or down)
   past(hx,hy,q){return[hx+[1,0,-1,0][q],hy+[0,1,0,-1][q]]}
-  edge(hx,hy,q,j=this.n>>1){const n=this.n,c=this.c0+hx*n+(q===0?n-1:q===2?0:j),r=this.r0+hy*n+(q===1?n-1:q===3?0:j);return(r*this.T.C+c)*4+q}
+  edge(hx,hy,q,j=this.n>>1){const n=this.n,c=this.c0+hx*n+(q===0?n-1:q===2?0:j),r=this.r0+hy*n+(q===1?n-1:q===3?0:j);return this.edgeKey(c,r,q)}
+  // (a cell's edge by its place on the whole field, wherever the window's corner is)
+  edgeKey(c,r,q){return(r*65536+c)*4+q}
+  /* (the window moved (FightGround take: o, w, the old and the new): its own cells after it) */
+  moved(o,w){const N=w.C*w.R,g=this.T.lvl.slice();for(const k of ['up','no','ramp'])this[k]=FightGround.copy(this[k],o,new Uint8Array(N),w);this.g0=FightGround.copy(this.g0,o,g,w)}
   // (a stair's way up: its side's middle cell's edge; RING_FIGHT.stairW cells of it, about the middle)
   wide(w){const S=this.plan.S,n=this.n,k=Math.min(n,RING_FIGHT.stairW||1),a=(n>>1)-(k>>1);for(let j=a;j<a+k;j++)this.way.add(this.edge(w.hx,w.hy,w.q,j))}
   // (ground a man can stand on: a half tile clear of the ring, of buildings, rock and deep water)
@@ -216,11 +221,11 @@ class RingWorks extends WallRules{
   /* (its faces: every side of a raised cell that is not another raised cell's is sheer, both ways (the field's wall bits: 0 east,
      1 south, 2 west, 3 north), but at a way up (way: stairs, ladders standing); and every side of its line where no wall stands
      (no) that is open ground's) */
-  faces(){const T=this.T,C=T.C,R=T.R,U=this.up,Z=this.no,D=[1,C,-1,-C];
+  faces(){const T=this.T,C=T.C,R=T.R,U=this.up,Z=this.no,D=[1,C,-1,-C],oc=(T.ox|0)/T.cs,or=(T.oy|0)/T.cs;
     for(let i=0;i<C*R;i++){if(Z[i]){const c=i%C,r=(i-c)/C;for(let q=0;q<4;q++){if(q===0&&c>=C-1||q===2&&c<1||q===1&&r>=R-1||q===3&&r<1)continue;const j=i+D[q];if(!Z[j]&&!U[j]){T.wall[i]|=1<<q;T.wall[j]|=1<<(q+2&3)}}continue}if(!U[i])continue;const c=i%C,r=(i-c)/C;for(let q=0;q<4;q++){if(q===0&&c>=C-1||q===2&&c<1||q===1&&r>=R-1||q===3&&r<1)continue;const j=i+D[q];if(U[j])continue;
-      if(this.way.has(i*4+q)){T.wall[i]&=~(1<<q);T.wall[j]&=~(1<<(q+2&3))}else{T.wall[i]|=1<<q;T.wall[j]|=1<<(q+2&3)}}}
+      if(this.way.has(this.edgeKey(c+oc,r+or,q))){T.wall[i]&=~(1<<q);T.wall[j]&=~(1<<(q+2&3))}else{T.wall[i]|=1<<q;T.wall[j]|=1<<(q+2&3)}}}
     // (and a flight's sides, but at its foot)
-    const M=this.ramp;for(let i=0;i<C*R;i++){const k=M[i];if(!k||U[i]||!this.stands(this.stairs[k-1]))continue;const c=i%C,r=(i-c)/C,l=this.stairs[k-1],[fx,fy]=l.f.cells[0],[hx,hy]=[Math.floor((c-this.c0)/this.n),Math.floor((r-this.r0)/this.n)];
+    const M=this.ramp;for(let i=0;i<C*R;i++){const k=M[i];if(!k||U[i]||!this.stands(this.stairs[k-1]))continue;const c=i%C,r=(i-c)/C,l=this.stairs[k-1],[fx,fy]=l.f.cells[0],[hx,hy]=[Math.floor((c+oc-this.c0)/this.n),Math.floor((r+or-this.r0)/this.n)];
       for(let q=0;q<4;q++){if(q===0&&c>=C-1||q===2&&c<1||q===1&&r>=R-1||q===3&&r<1)continue;const j=i+D[q];if(M[j]===k||U[j]||q===l.g&&hx===fx&&hy===fy)continue;T.wall[i]|=1<<q;T.wall[j]|=1<<(q+2&3)}}}
   // (the gate nearest a point, field px; those standing only: shut)
   gateBy(p,shut){let best=null,bd=Infinity;for(const g of this.gates){if(shut&&g.open)continue;const d=Math.hypot(g.x-p.x,g.y-p.y);if(d<bd){bd=d;best=g}}return best}

@@ -334,20 +334,20 @@ onWorld(()=>{Outposts.live=false});// (a new world: no claims till this game's a
    its archers are posted on it, their own group holding its post (no captain moves it: commander.js, the muster: worldbattle.js),
    shooting from its height (terrain.js rangeMul: HILL.range a level); no blade between its top and the ground (terrain.js apart) ---------- */
 const OutpostTower={
-  // (the standing towers on a world battle's field, each with its cells [c0, r0, c1, r1] in the field's grid T)
-  on(area,T){const out=[];for(const s of Outposts.all()){if(!s.towerLv||!s.known())continue;const f=s.towerBox(),k=area.scale/T.cs;if(!f)continue;
+  // (the standing towers on a world battle's field, each with its cells [c0, r0, c1, r1], counted from the field's corner, those wholly in its grid T)
+  on(area,T){const out=[];for(const s of Outposts.all()){if(!s.towerLv||!s.known())continue;const f=s.towerBox(),k=area.scale/T.cs,oc=(T.ox|0)/T.cs,or=(T.oy|0)/T.cs;if(!f)continue;
       const c0=Math.floor((f.x-area.x0)*k),r0=Math.floor((f.y-area.y0)*k),c1=Math.ceil((f.x+f.w-area.x0)*k)-1,r1=Math.ceil((f.y+f.h-area.y0)*k)-1;
-      if(c0>=1&&r0>=1&&c1<T.C-1&&r1<T.R-1&&c1>=c0&&r1>=r0)out.push({s,c0,r0,c1,r1})}return out},
+      if(c0>oc&&r0>or&&c1<oc+T.C-1&&r1<or+T.R-1&&c1>=c0&&r1>=r0)out.push({s,c0,r0,c1,r1})}return out},
   // (laid on the field's cells after its buildings: open, raised, its men lifted; cliffs on its faces (wall bits 0 east, 1 south,
   // 2 west, 3 north, as terrain.js), but for its ladder's cells in the middle of the side away from you)
-  // (you: the side that comes at it, yours or, holding it, theirs)
-  lay(T,area){const X=OUTPOST.tower,W=this.on(area,T);if(!W.length)return;const C=T.C,N=C*T.R,you=area.field(area.starts[G.enc&&G.enc.post?1:0]);T.lift=new Uint8Array(N);T.towers=W;
-    for(const w of W){const {c0,r0,c1,r1}=w,cs=T.cs,mx=(c0+c1+1)/2*cs,my=(r0+r1+1)/2*cs,dx=you.x-mx,dy=you.y-my;let g=0;
-      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g=Math.max(g,T.lvl[r*C+c]);
+  // (you: the side that comes at it, yours or, holding it, theirs; was: those laid already, the window of the ground moved: kept as they are)
+  lay(T,area,was=[]){const X=OUTPOST.tower,W=this.on(area,T).map(w=>was.find(o=>o.s===w.s)||w);if(!W.length)return;const C=T.C,N=C*T.R,oc=(T.ox|0)/T.cs,or=(T.oy|0)/T.cs,you=area.field(area.starts[G.enc&&G.enc.post?1:0]);T.lift=T.lift||new Uint8Array(N);T.towers=W;
+    for(const w of W){if(was.includes(w))continue;const {c0,r0,c1,r1}=w,cs=T.cs,mx=(c0+c1+1)/2*cs,my=(r0+r1+1)/2*cs,dx=you.x-mx,dy=you.y-my;let g=0;
+      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)g=Math.max(g,T.lvl[(r-or)*C+c-oc]);
       w.lv=g+X.rise[w.s.towerLv];w.ladder=Math.abs(dx)>Math.abs(dy)?(dx>0?2:0):(dy>0?3:1);const z=w.z=Math.round(this.top(w.s)*area.scale/WORLD_BATTLE.sprite);
       const lm=(w.ladder&1?c0:r0)+Math.max(0,Math.floor(((w.ladder&1?c1-c0:r1-r0)+1-X.ladder)/2)),lad=(q,c,r)=>{if(q!==w.ladder)return false;const k=q&1?c:r;return k>=lm&&k<lm+X.ladder},face=(i,j,q)=>{T.wall[i]|=1<<q;if(j>=0&&j<N)T.wall[j]|=1<<(q+2&3)};
       w.l0=lm;w.l1=lm+X.ladder;
-      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=r*C+c;T.built[i]=0;T.kind[i]=TKIND.open;T.road[i]=0;T.lvl[i]=w.lv;T.lift[i]=z;
+      for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=(r-or)*C+c-oc;T.built[i]=0;T.kind[i]=TKIND.open;T.road[i]=0;T.lvl[i]=w.lv;T.lift[i]=z;
         if(c===c1&&!lad(0,c,r))face(i,i+1,0);if(r===r1&&!lad(1,c,r))face(i,i+C,1);if(c===c0&&!lad(2,c,r))face(i,i-1,2);if(r===r0&&!lad(3,c,r))face(i,i-C,3)}}},
   // (its top, world px over its foot: a share of its model's height)
   top(s,view=footView()){return outpostCell(s)*(view===3?OUTPOST.tower.top3:OUTPOST.tower.top)[s.towerLv]},

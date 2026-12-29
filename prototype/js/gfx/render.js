@@ -257,7 +257,7 @@ let MEM=null;const memCv=()=>{const r=sceneRes();return MEM&&MEM.r===r&&MEM.widt
    again only when the camera or the screen moves, more land becomes known (fog.js seenTick), or every every s (a fire's flame, a
    flag's wave, the tracks); kept only once the painted land in view is all in (WorldArt.ready); no leaping fish (drawEnv's layer 0)
    while it lasts. Its men, the fallen, everyone who moves, the fog, the night and the weather drawn every frame over it. on false:
-   all of it every frame, as ever: off since the ring's cut kept every feature of a fight on the map (the owner, 2026-11-26: "Can you
+   all of it every frame, as ever: off since a fight on the map keeps every feature (the owner, 2026-11-26: "Can you
    also include all feature in separated battle?": its fires, flags, water and fish live), and it saved little (its drawing 3.7 ms
    either way, measured) */
 const FIGHT_SNAP={on:false,every:2};
@@ -267,24 +267,6 @@ const FightSnap={key:'',at:0,q:null,
   fresh(key,now){return this.live()&&!!this.q&&this.key===key&&now-this.at<FIGHT_SNAP.every*1000},
   keep(key,now,q){if(!this.live()||!WorldArt.ready())return this.clear();this.key=key;this.at=now;this.q=q},
   clear(){this.key='';this.q=null}};
-/* a fight on the map drawn as a cut of the map (the owner, 2026-11-26: "the separated should remain the same map detail just a cut
-   version in the battle ring ... keep all element the same and draw only ring's picture"): while a fight is fought on the map, the
-   map's picture inside its ring only, every element and every feature as the map draws it (its ground, woods, water, buildings, its
-   fires, flags and fish, the fog of what your men do not see: the owner, 2026-11-26, "include all feature in separated battle"),
-   whoever moves inside it, its men and its fallen; whoever moves outside it not drawn, and the dark past its edge (pad px past the ring, soft over feather px, in col). The world runs on round it as ever (armies riding
-   in: OPEN_FIGHT, worldbattle.js reinforce). on: PREFS.separate (the developer console's Ring only) */
-const RING_CUT={pad:4,feather:12,col:[12,14,19]};
-const RingCut={
-  on(){return !!B?.world&&!!prefGet('separate')},
-  inside(x,y){const a=B.world;return Math.hypot(x-a.x,y-a.y)<=a.r+RING_CUT.pad+RING_CUT.feather},
-  // (the dark past the ring's edge, over all the map drew: the feather's gradient only on its band, the flat dark past it, nothing
-  //  inside the ring, where the gradient is clear (a gradient over the whole screen was a fifth of a phone's frame); the view all in
-  //  the ring, nothing drawn. The bands overlap a px each way where both are clear or both whole, so the picture is the same; each circle its own path, moveTo: one joined to the last by a line leaves a hair of it)
-  draw(cam){const a=B.world,r=a.r+RING_CUT.pad,F=RING_CUT.feather,x=a.x-cam.x,y=a.y-cam.y,x0=-2,y0=-2,x1=VW+2,y1=VH+2,far=Math.max(Math.hypot(x-x0,y-y0),Math.hypot(x-x1,y-y0),Math.hypot(x-x0,y-y1),Math.hypot(x-x1,y-y1));
-    if(far<=r)return;const [R,G,Bl]=RING_CUT.col,col='rgb('+R+','+G+','+Bl+')',g=ctx.createRadialGradient(x,y,r,x,y,r+F);
-    g.addColorStop(0,'rgba('+R+','+G+','+Bl+',0)');g.addColorStop(1,col);
-    const ring=(R,O)=>{ctx.moveTo(x+R,y);ctx.arc(x,y,R,0,O)};ctx.beginPath();ring(r+F+2,Math.PI*2);ring(Math.max(0,r-1),Math.PI*2);ctx.fillStyle=g;ctx.fill('evenodd');
-    if(far>r+F+1){ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ring(r+F+1,Math.PI*2);ctx.fillStyle=col;ctx.fill('evenodd')}}};
 let OVR=null;const overCv=()=>OVR&&OVR.width===VW+1&&OVR.height===VH+1?OVR:(OVR=mkg(VW+1,VH+1));
 // the minimap's layers, bottom first, by what each thing is (mapKind): the holdings, then the sites, the beasts, the parties and
 // the caravans and the encounters on the road over them; a kind not here is not dotted
@@ -414,8 +396,8 @@ class WorldFrame{
     if(!at){reveal();FIGURES.frame()}const V=vis();if(!at&&!B?.world)MapCam.place();const C=at||G.cam;
     const cam={x:Math.floor(C.x),y:Math.floor(C.y)},fx=C.x-cam.x,fy=C.y-cam.y,scr=ctx,low=memCv(),hi=VS>1,ents=[];let nPlace=0;
     // (in a fight on the map: what stands kept from a frame before while it still holds, FightSnap)
-    const now=performance.now(),sk=FightSnap.keyOf(cam,low),snap=FightSnap.fresh(sk,now),fight=FightSnap.live(),cut=RingCut.on();
-    Object.assign(this,{V,cam,fx,fy,scr,low,hi,ents,nPlace,now,sk,snap,fight,cut})
+    const now=performance.now(),sk=FightSnap.keyOf(cam,low),snap=FightSnap.fresh(sk,now),fight=FightSnap.live();
+    Object.assign(this,{V,cam,fx,fy,scr,low,hi,ents,nPlace,now,sk,snap,fight})
   }
   // (a pass's layers in the table's order, each while it holds and on its own: drawSafe)
   pass(k){for(const l of WORLD_LAYERS)if(l.pass===k&&(!l.when||l.when(this)))drawSafe(()=>this[l.name]())}
@@ -513,10 +495,10 @@ class WorldFrame{
   /* figures. Everyone who moves: the list's entries that do not stand (in a fight drawn as its ring alone, those inside it), what lies
      first (lay), then each by its feet; each drawn (drawMover: on a bridge's deck, up by its ground's lift), then what stands in front
      of it put back over it (depth.js worldOverdraw: a tree before a man covers him, fading over yours); those in flight (top) last. */
-  figures(){const {ents,cam,cut}=this;
+  figures(){const {ents,cam}=this;
     // fog of war: keep the scene of structures, draw everyone, then put the remembered scene back over all but your sight, so
     // nothing that moves shows outside it; labels likewise (a place's, where you know the land; anyone's, only in your sight)
-    drawSafe(worldOverdraw,ents.filter(e=>!e.st&&(!cut||RingCut.inside(e.x,e.y))).sort(byLay),cam);// (in a fight drawn as its ring alone, whoever moves outside it not drawn: RingCut)
+    drawSafe(worldOverdraw,ents.filter(e=>!e.st).sort(byLay),cam);
     drawSafe(fogFigures,this.low,cam,this.V);// (each seen at your sight's rim kept whole under the fog: fog.js)
   }
   /* flyers. What is in the air over everyone: the birds (ambient.js ambientAir), a blessing's motes (blessing.js). */
@@ -601,12 +583,11 @@ class WorldFrame{
   }
   /* marks. Over all: the quests' and rumours' marks, a foe's strength, the dark past a fight's ring, then the pointer: your goal's
      arrow, the arrow over what you chase, the brackets round what the pointer is on (worldui.js wuiOver). */
-  marks(){const {cam,cut}=this;
+  marks(){const {cam}=this;
     drawQuestMarks(cam);drawRumourMarks(cam);// (the quests' marks, then the rumours' faint "?": news.js)
     drawSafe(()=>EnemyDifficulty.world(cam));
     drawSafe(()=>AlertMarks.draw(cam));// (a "!" over whoever just noticed you, over its stars)
     drawSafe(()=>Speech.draw(cam));// (what someone says over their head, your inspection's timer over you: ui/speech.js)
-    if(cut)drawSafe(()=>RingCut.draw(cam));// (a fight drawn as its ring alone: the dark past it)
     drawSafe(()=>DialogueBox.mark(cam));// (the ring round whoever you talk with: ui/dialoguebox.js)
     wuiOver(cam);// (your goal's arrow, the arrow over what you chase, the brackets round what the pointer is on: worldui.js)
   }
@@ -641,7 +622,6 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
   g.fillStyle='#000';g.fillRect(mx,my,mw,mh);g.restore();
   // (the holdings' walls and fences you have seen: each ring's outline, world/townwalls.js)
   g.lineWidth=.6*u;for(const t of TOWNS){const r=TownWall.of(t);if(!r||!r.parts.some(q=>seenTile(q.x,q.y)))continue;g.strokeStyle=TownWall.mapCol(t);g.beginPath();TownWall.outline(r).forEach(([x,y],k)=>{const px=mx+(x+.5-v.ox)*MS,py=my+(y+.5-v.oy)*MS;if(k)g.lineTo(px,py);else g.moveTo(px,py)});g.closePath();g.stroke()}
-  if(B?.world&&OPEN_FIGHT.ring){const a=B.world;g.save();g.strokeStyle='#bd873c';g.lineWidth=Math.max(.7*u,1/K);g.setLineDash([3*u,2*u]);g.beginPath();g.arc(X(a.x),Y(a.y),a.r/TILE*MS,0,Math.PI*2);g.stroke();g.restore()}
   // (the screen's own view, inked; turned and as deep as the 3D camera has it, the ground under the screen's corners)
   if(!B?.world){g.strokeStyle=M.view;g.lineWidth=.6*u;
     if(typeof World3D==='undefined'||!World3D.turns())g.strokeRect(X(G.cam.x),Y(G.cam.y),VW/TILE*MS,VH/TILE*MS);

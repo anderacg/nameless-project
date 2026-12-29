@@ -60,10 +60,11 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W;window.requestAnimationFrame
  ok(t.WorldCombat.remaining(b,liveXp)===0,'settlement does not pay the live kill XP a second time');
  const retreatBand=t.asParty({kind:'bandits',troops:['militia','militia'],x:P.x+30,y:P.y,cool:0});t.bandits.push(retreatBand);G.encCool=0;
  t.startEncounter({kind:'party',ref:retreatBand,list:retreatBand.troops.slice(),mine:true});let withdrawing=t.B,foe=withdrawing.units.find(u=>t.battleEnemy(0,u));
- ok(t.WorldCombat.move(withdrawing.world.cx+withdrawing.world.radius+80,withdrawing.world.cy)&&withdrawing.worldTravel&&t.playerGroups().every(id=>withdrawing.groups[id].order==='withdraw'),'a distant ground destination orders physical disengagement rather than clamping the click');
+ {const w=withdrawing.world,x=w.cx+w.radius+80,y=w.cy;ok(t.WorldCombat.move(x,y)&&t.playerGroups().every(id=>withdrawing.groups[id].order!=='withdraw')&&t.playerGroups().some(id=>{const g=withdrawing.groups[id];return Math.hypot(g.ax-x,g.ay-y)<120}),'a click on ground past the fight\'s reach sends the men there, no withdrawal and no clamp (the owner, 2026-12-28: like an RTS)');
+  withdrawing.worldTravel=w.world({x,y})}// (as when the sides part: fightground.js FightReach#part)
  t.Actor.of(foe).wound(10000,1,'slash',withdrawing.hero,false);const withdrawalXp=t.xpTotal();withdrawing.over=true;withdrawing.win=false;withdrawing.retreat=true;t.finishBattle();
  ok(!t.B&&G.mode==='world'&&!G.lootView&&t.xpTotal()>=withdrawalXp,'withdrawal keeps already-earned experience and returns to the world without a report');
- ok(P.tx!=null&&P.ty!=null,'travel continues to the chosen destination after disengagement');
+ ok(P.tx!=null&&P.ty!=null,'the sides parted, travel continues to where the men were sent');
  ok(retreatBand.troops.length===1,'the slain individual stays removed when the remaining army survives a withdrawal');
  ok(!t.WorldCombat.live({world:{},inside:{},opts:{}})&&!t.WorldCombat.live({world:{},opts:{tournament:true}})&&!t.WorldCombat.live({opts:{}}),'dungeons, tournaments and separate battle maps retain their result presentation');
  const inv=P.inv,qid=Object.keys(t.QUEST_ITEMS)[0];

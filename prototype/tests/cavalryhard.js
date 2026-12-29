@@ -45,6 +45,6 @@ Kit.suite(({ok,info})=>{
   const band=t.asParty({kind:'bandits',troops:Array(12).fill('militia'),x:P.x+25,y:P.y,cool:0});t.bandits.push(band);G.enc={kind:'party',ref:band,list:band.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,surprise:true});const b=t.B,a=b.world;t.setAuto(true,true);
   const cav=Object.values(b.groups).find(g=>g.player&&mounted(g)),put=(l,x,y)=>{const C=t.centroid(l);for(const u of l){u.x+=x-C.x;u.y+=y-C.y}};put(cav.units,a.cx+a.radius-45,a.cy);put(b.units.filter(u=>u.team),a.cx+a.radius-170,a.cy);for(const u of b.units)u.s={...u.s,dmg:u.team?.5:1};
   const edge=record(b,cav,45);say('the world battle edge',edge);const C=t.centroid(cav.units.filter(u=>u.hp>0&&!u.left));
-  ok(edge.left===0&&a.inside(C,60),'the world battle edge: no rider rides out of the battle, and they win back room from the edge');runUps('the world battle edge',edge,1);steady('the world battle edge',edge)}
+  ok(edge.left===0&&a.inside(C,60),'far off the fight\'s middle: no rider leaves the battle, its ground made with them');runUps('the world battle edge',edge,1);steady('the world battle edge',edge)}
  ok(!ERR.length,'cavalry in hard places has no runtime errors');
 });

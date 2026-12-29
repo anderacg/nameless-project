@@ -34,25 +34,16 @@ function herdSpotNow(c,i){const m=typeof HERD_FLOCK!=='undefined'&&HERD_FLOCK.ge
 function herdSpot(c,i){const m=c.m?.[i];if(m)return {x:c.x+m.dx,y:c.y+m.dy};const off=i?Math.ceil(i/2)*3:0;return {x:c.x+(i%2?-1:1)*off,y:c.y-off*.3}}
 class HuntBattleArea extends WorldBattleArea{
   constructor(e){
-    super(e);const a=e.hunt;this.herds=a.herds;this.x=a.x;this.y=a.y;this.r=HUNT_AREA.radius*(OPEN_FIGHT.on?OPEN_FIGHT.reach:1);this.span=Math.ceil(2*(this.r+WORLD_BATTLE.apron));this.x0=this.x-this.span/2;this.y0=this.y-this.span/2;this.cx=this.cy=this.span*this.scale/2;this.radius=this.r*this.scale;
+    super(e);const a=e.hunt;this.herds=a.herds;this.x=a.x;this.y=a.y;this.r=this.fit=HUNT_AREA.radius*(OPEN_FIGHT.on?OPEN_FIGHT.reach:1);this.frame();
     this.initial=new Set([P,...this.herds]);this.participants=new Set(this.initial);this.pending=[];this.animals=[];this.joinedFight=false;this.tracks=new HuntTracks();
   }
   reinforce(){}
   watchBlocked(){}
-  clamp(){
-    for(const u of B.units)if(!u.wildlife&&u.hp>0&&!u.rout&&!withdrawing(u)&&!u.waiting){const p=this.constrain(u);u.x=p.x;u.y=p.y}
-    for(const g of Object.values(B.groups))if(g.player&&g.order!=='rout'&&g.order!=='withdraw'){const p=this.constrain({x:g.ax,y:g.ay},16);g.ax=p.x;g.ay=p.y;for(const q of g.queue||[]){const a=this.constrain(q,16);q.x=a.x;q.y=a.y}}
-  }
-  depart(u){if(u.wildlife){u.fled=true;B.fledFoes=(B.fledFoes||0)+1;delete u.regroup;leaveField(u)}else super.depart(u)}
-  // Choose a reachable way away from the nearest hunter once, then keep it while that threat stays on the same side.
+  depart(u){if(u.wildlife){u.fled=true;B.fledFoes=(B.fledFoes||0)+1;leaveField(u)}else super.depart(u)}
+  // Choose a reachable way away from the nearest hunter once (fightground.js FightReach goal), then keep it while that threat stays on the same side.
   flight(u,threat){
-    const g=this.escapeRoutes[routeWho(u.s)],old=u.huntWay;if(old&&B.t<old.at&&Math.hypot(threat.x-old.tx,threat.y-old.ty)<HUNT_AREA.threatShift)return old;
-    const D=routeDist(g,u.x,u.y),dx=u.x-threat.x,dy=u.y-threat.y,dd=Math.hypot(dx,dy)||1;let at=-1,best=Infinity;
-    for(let i=0;i<D.length;i++){if(!Number.isFinite(D[i])||!g.cost[i])continue;const x=(i%g.C+.5)*g.cs,y=(Math.floor(i/g.C)+.5)*g.cs;if(this.distance({x,y})<this.radius+g.cs||y<fieldTop()||y>fieldBot())continue;
-      const vx=x-u.x,vy=y-u.y,d=Math.hypot(vx,vy)||1,alignment=(vx*dx+vy*dy)/d/dd,score=D[i]+(1-alignment)*this.radius;
-      if(score<best){best=score;at=i}
-    }
-    if(at<0)return null;const to={x:(at%g.C+.5)*g.cs,y:(Math.floor(at/g.C)+.5)*g.cs},p=routePath(g,u.x,u.y,to.x,to.y,{budget:g.cost.length});return u.huntWay={g,v:g.v,to,p,i:0,tx:threat.x,ty:threat.y,at:B.t+HUNT_AREA.replan};
+    const g=B.terrain.route[routeWho(u.s)],old=u.huntWay;if(old&&B.t<old.at&&!(old.to&&Math.hypot(old.to.x-u.x,old.to.y-u.y)<2*g.cs)&&Math.hypot(threat.x-old.tx,threat.y-old.ty)<HUNT_AREA.threatShift)return old;
+    const N=this.near;if(!N.mayPlan()&&old&&old.v===g.v)return old;const to=N.goal(u,g,threat).to;if(!to)return null;const p=routePath(g,u.x,u.y,to.x,to.y);return u.huntWay={g,v:g.v,to,p,i:0,tx:threat.x,ty:threat.y,at:B.t+HUNT_AREA.replan};
   }
   // (its flight: its map speed (CRITTERS spd) on the map's scale, as your men's steps are (terrain.js groundMul: fightSpace), at a
   //  gallop, HUNT_AREA.run x; the owner, 2026-11-20: "they like walking not running": the map's scale was left out, a deer fled at a
@@ -60,16 +51,15 @@ class HuntBattleArea extends WorldBattleArea{
   //  effected by water, rivers or hills?": terrain.js speedFor, which its step left out with the scale): slower up a slope, through
   //  a ford or a marsh, in a wood, but at home on its own ground (wildHome: a deer in its wood, a goat on its hill)
   turn(u,dt){
-    if(!(dt>0)){u.spdNow=0;return}if(!this.inside(u,-2))return this.depart(u);if(u.stun>0){u.stun-=dt;u.spdNow=0;return}if(PHYSICS.on&&physDown(u,dt))return;
+    if(!(dt>0)){u.spdNow=0;return}if(u.stun>0){u.stun-=dt;u.spdNow=0;return}if(PHYSICS.on&&physDown(u,dt))return;
     const hunters=B.units.filter(v=>!v.wildlife&&battleEnemy(v,u)&&v.hp>0&&!v.left&&!v.rout),near=Spatial.nearest(hunters,u.x,u.y),previous=u.huntThreat,dist=v=>v?Math.hypot(u.x-v.x,u.y-v.y):Infinity,threat=previous&&hunters.includes(previous)&&dist(previous)<=dist(near)/WILDLIFE_AWARE.switch?previous:near,D=CRITTERS[u.wildlife],seconds=dt/(WORLD_PACE*WORLD_SCALE.move*this.scale),distance=dist(threat),point=threat&&this.world(threat),hidden=point&&hiddenAt(point.x,point.y);u.huntThreat=threat;
     if(u.hp<u.max||distance<D.shy*this.scale*(hidden?WILDLIFE_AWARE.cover:1))u.alert=Math.min(1,u.alert+seconds/(hidden?HUNT_AREA.alertCover:HUNT_AREA.alertOpen));
     if(distance<WORLD_BATTLE.interaction*this.scale||u.hp<u.max)u.alert=1;
-    // (out of sight of all of yours OPEN_FIGHT.lost s: got away, the field open round it)
-    if(OPEN_FIGHT.on){if(seenBy(0,u))u.unseen=0;else if((u.unseen=(u.unseen||0)+seconds)>OPEN_FIGHT.lost)return this.depart(u)}
+    // (out of sight of all of yours OPEN_FIGHT.lost s, or EDGELESS.gone px from every hunter: got away, the field open round it)
+    if(seenBy(0,u))u.unseen=0;else if((u.unseen=(u.unseen||0)+seconds)>OPEN_FIGHT.lost||distance>EDGELESS.gone*this.scale)return this.depart(u);
     u.spdNow=0;if(!threat||u.alert<1){u.rest=(u.rest||0)+seconds;if(u.rest>ESCAPE_STAMINA.delay)u.escapeSta=Math.min(u.escapeCap,u.escapeSta+u.escapeCap*ESCAPE_STAMINA.recovery*seconds);u.sta=u.escapeSta/u.escapeCap*FATIGUE.max;return}
     u.rest=0;const way=this.flight(u,threat),dir=this.escapeWay(u,way);if(!dir)return;const ratio=clamp(u.escapeSta/u.escapeCap,0,1),factor=ratio>=.6?1:ratio>=.25?.8+(ratio-.25)/.35*.2:ESCAPE_STAMINA.floor+ratio/.25*(.8-ESCAPE_STAMINA.floor),step=Math.min(dir[2],u.s.spd*factor*dt*groundMul(u,dir[0],dir[1])*HUNT_AREA.run);
     const x=u.x+dir[0]*step,y=u.y+dir[1]*step;if(!lineClear(way.g,u.x,u.y,x,y))return;u.x=x;u.y=y;this.tracks.step(u);u.dir=Math.atan2(dir[1],dir[0]);u.face=dir[0]>=0?1:-1;u.spdNow=step/dt;u.escapeSta=Math.max(0,u.escapeSta-seconds);u.sta=u.escapeSta/u.escapeCap*FATIGUE.max;
-    if(!this.inside(u,-2))this.depart(u);
   }
   orders(groups){
     const prey=this.animals.filter(u=>u.hp>0&&!u.left),hunters=B.units.filter(u=>u.team===0&&u.hp>0&&!u.left&&!u.rout),live=u=>u.hp>0&&!u.left;for(const u of prey)if(seenBy(0,u))this.tracks.sight(u);
@@ -117,6 +107,6 @@ class HuntBattleSetup extends WorldBattleSetup{
     for(const [id,g] of Object.entries(B.groups))if(!g.player){const m=B.units.filter(u=>u.grp===id);for(const u of m){const c=u.herd;if(!c)continue;const index=a.animals.filter(v=>v.herd===c).indexOf(u),at=herdSpotNow(c,index);Object.assign(u,a.field(at));const f=at.f||c.m?.[index]?.f;if(f){u.face=f;u.dir=f<0?Math.PI:0}u.sta=u.escapeSta/u.escapeCap*FATIGUE.max;delete u.rout;delete u.left;u.hp=u.max;u.sx=u.sy=0;a.tracks.sight(u)}if(m.length){const p=centroid(m);g.ax=p.x;g.ay=p.y;g.order='hold'}}
     B.sight=null;sightStep(true);
   }
-  survey(){super.survey();this.env.name='Wildlife hunt';this.env.text='Click an individual to hunt it. Give orders directly, or enable AI to hunt automatically. '+(OPEN_FIGHT.on?'Game that runs out of reach gets away; what you kill lies where it fell: click it to take its meat and trophies.':'Wildlife can escape beyond the circle; kills provide meat and trophies.')}
+  survey(){super.survey();this.env.name='Wildlife hunt';this.env.text='Click an individual to hunt it. Give orders directly, or enable AI to hunt automatically. '+'Game that runs out of sight gets away; what you kill lies where it fell: click it to take its meat and trophies.'}
   present(){super.present();let end=document.getElementById('huntEnd');if(!end){end=document.createElement('button');end.id='huntEnd';end.type='button';end.className='btn sm';end.textContent='End hunt';end.addEventListener('click',()=>B?.hunt?.end());bbar.querySelector('.btime').appendChild(end)}end.hidden=false;window.mobileBattleHud?.sync();autoUI()}
 }

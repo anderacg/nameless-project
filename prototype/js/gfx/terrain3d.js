@@ -425,7 +425,7 @@ class Marks3D{
     if(x1<=x0)return null;const q=M.pad,X=Math.floor(x0-M.pad),Y=Math.floor(y0-M.pad);// (its size by pad px: made again seldom as they walk)
     return Marks3D.clip(X,Y,X+Math.ceil((x1+M.pad-X)/q)*q,Y+Math.ceil((y1+M.pad-Y)/q)*q,k)}
   // (k: the flat sheet's box. true: the marks are on it, and drawBattle lays none over the picture)
-  sync(k){const M=WORLD3D.marks,w=M.on&&G.mode==='battle'&&B&&B.world,R=w&&k?Marks3D.box(w.x0,w.y0,BW/w.scale,k,M.up):null,U=this.V.markR.value;
+  sync(k){const M=WORLD3D.marks,w=M.on&&G.mode==='battle'&&B&&B.world,q=w&&k&&w.box(),R=q?Marks3D.clip(Math.floor(q.x),Math.floor(q.y)-M.up,Math.ceil(q.x+q.w),Math.ceil(q.y+q.h),k):null,U=this.V.markR.value;
     if(!R)return this.feet(k);
     const now=performance.now();if(this.on&&now-this.lt<World3D.pace.get('life'))return true;this.lt=now;
     const r=M.res,W=R.w*r,H=R.h*r,c=this.cv,z=r/w.scale,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
