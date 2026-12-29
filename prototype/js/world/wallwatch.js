@@ -24,7 +24,7 @@ class WallWatch{
   static count(t){const w=this.of.get(t);return w?w.men.filter(m=>!m.hid).length:0}
   constructor(t){Object.assign(this,{t,geo:null,wards:[],men:[],R:seeded(((t.seed|0)*2654435761^0x5eed51)>>>0),o:null,torches:0,sg:undefined,camp:null,kn:null,kg:-1,ko:null,set:false,short:false})}
   // (who besieges it now, read with no list made (W14): the first lord laying siege to it, else your siege of it; null none)
-  sieger(){const t=this.t;for(const l of W.lords)if(!l.dead&&l.state==='siege'&&l.tgt===t.name)return l;return mySiege(t)}
+  sieger(){const t=this.t;for(const l of W.lords)if(!l.dead&&l.state==='siege'&&l.tgt===t.name)return l;return mySiege(t)||ArmySiege.at(t)[0]||null}
   /* (how many of its garrison show (W1, W9, W13, W15): {c: on its curtain, w: on each of its wards'}; a ward's share of them, to
      its caps, the curtain the rest to its own; more where its gates would take them all (WALL_WATCH.gates; the owner, 2026-12-27:
      "Make sure there's a guard defends gates"): its men for each gate (guards) and that share of the others still about, as its garrison allows, a man

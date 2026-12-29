@@ -3,7 +3,7 @@
    commander mode where you can control army in big picture etc.") ----------
    Zoomed out (the march, the country, the realm: worldcamera.js) each army of yours has a marker over the land: its flag in a ring of
    your colour, its leader and its men over it, a stem down to where it stands; those standing together side by side. A tap on one
-   chooses it; a tap on the land then sends it there at once (Go), on a foe (Attack), on a friend (Escort), on you (Return); its bar at
+   chooses it; a tap on the land then sends it there at once (Go), on a foe (Attack), on a foe's holding (Besiege), on yours (Defend), on a friend (Escort), on you (Return); its bar at
    the foot of the screen changes the order. With none chosen, or your own band, a tap travels as it always did. The way is a dashed
    line with an arrow and the hours it takes (world/armyorders.js ArmyOrders way, eta). Foes your far armies' scouts see are dotted.
    All of it is drawn over the finished picture, in CSS px, so it is the same in 2D, in 3D and on the paper map (draw: render.js
@@ -31,11 +31,11 @@ class HighCommandView{
   // what the chosen army is told by a tap there: {k, aim}, {pick: another army of yours}, or null (land you never saw)
   target(wx,wy){const O=ArmyOrders,q=this.at(wx,wy),of=o=>{const r=O.kindOf(o);return r&&{k:r==='foe'?'attack':'escort',aim:O.at(o)}};
     if(!MapCam.afar){let o=pickAt(wx,wy);if(typeof WorldFigure!=='undefined'&&o instanceof WorldFigure)o=o.owner;const k=objKind(o);if(k==='cparty')return{pick:o};const t=of(o);if(t)return t;
-      if(k==='town')return{k:'go',aim:O.atHold(o)}}
+      if(k==='town')return{k:ArmySiege.order(o),aim:O.atHold(o)}}
     let best=null,bd=HIGH_COMMAND.tapTo;const near=(o,x=o.x,y=o.y)=>{const s=this.at(x,y),d=Math.hypot(s.x-q.x,s.y-q.y);if(d<bd){bd=d;best=o}};
     const V=vis();for(const o of this.movers())if(O.kindOf(o)&&(O.all().some(p=>O.sees(p,o))||o.inView(V)))near(o);
     if(MapCam.afar){const h=FarView.near(wx,wy);if(h)near(h)}
-    if(best)return of(best)||(TOWNS.includes(best)?{k:'go',aim:O.atHold(best)}:{k:'go',aim:O.atPoint(best.x,best.y)});
+    if(best)return of(best)||(TOWNS.includes(best)?{k:ArmySiege.order(best),aim:O.atHold(best)}:{k:'go',aim:O.atPoint(best.x,best.y)});
     if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return null;if(!seenAt(wx,wy)){toast('You do not know that land yet.');return null}
     return{k:'go',aim:O.atPoint(wx,wy)}}
   // (whoever an army may be sent to)
@@ -47,19 +47,22 @@ class HighCommandView{
   cancel(){const p=this.army(),w=this.was;if(!p||p===P)return;if(p.next){p.next=null;this.was=null;return this.bar(true)}if(!w)return;
     const t=w.k==='patrol'&&townBy(w.base);if(ArmyOrders.give(p,w.k,t?{x:t.x,y:t.y}:w.aim)){this.was=null;this.bar(true)}}
   act(k){const p=this.army();if(k==='close')this.drop();else if(k==='list')this.list();else if(k==='home')MapCam.home();else if(!p||p===P)return;
-    else if(k==='cancel')this.cancel();else if(k==='patrol')this.order(k,{x:p.x,y:p.y});else this.order(k)}
+    else if(k==='cancel')this.cancel();else if(k==='patrol')this.order(k,{x:p.x,y:p.y});else if(k==='storm')this.order('besiege',{...p.aim,storm:true});else this.order(k)}
 
   // ---- its bar (Ashmark.html #armyBar): who, what it does and for how long, its buttons; its words brought up to date a few times a second
   bar(now){const el=document.getElementById('armyBar');if(!el)return;const t=performance.now();if(!now&&t-this.barAt<250)return;this.barAt=t;
     if(this.sel&&!this.army())this.sel=null;const p=G.mode==='world'&&!G.modal&&!B?this.army():null;if(el.hidden!==!p)el.hidden=!p;if(!p)return;
-    if(this.shown!==this.sel){this.shown=this.sel;const b=(k,ic,l)=>'<button type="button" class="ab-btn" data-army="'+k+'" title="'+l+'">'+icon(ic,18)+'<span>'+l+'</span></button>',K=ARMY_ORDERS;
+    // (before a wall: Storm in Patrol's place)
+    const sg=p!==P&&ArmySiege.camped(p),ks=[sg?'storm':'patrol','follow','return'],key=this.sel+(sg?'!':'');
+    if(this.shown!==key){this.shown=key;const b=(k,ic,l)=>'<button type="button" class="ab-btn" data-army="'+k+'" title="'+l+'">'+icon(ic,18)+'<span>'+l+'</span></button>',K=ARMY_ORDERS;
       el.innerHTML='<div class="ab-who"><div><strong></strong><small></small></div><button type="button" class="ab-x" data-army="close" aria-label="Close" title="None chosen (Esc)">×</button></div><div class="ab-btns">'+
-        (p===P?b('home','hero','Zoom to me')+b('list','banner','Armies'):['hold','patrol','follow','return'].map(k=>b(k,K[k].icon,K[k].label)).join('')+b('cancel','exit','Cancel'))+'</div>'}
+        (p===P?b('home','hero','Zoom to me')+b('list','banner','Armies'):b('hold',K.hold.icon,K.hold.label)+ks.map(k=>k==='storm'?b(k,'attack','Storm'):b(k,K[k].icon,K[k].label)).join('')+b('cancel','exit','Cancel'))+'</div>'}
     const [who,what]=this.words(p),q=s=>el.querySelector(s),put=(e,s)=>{if(e.textContent!==s)e.textContent=s};put(q('strong'),who);put(q('small'),what);
-    for(const k of ['hold','patrol','follow','return'])q('[data-army="'+k+'"]')?.classList.toggle('on',(p.next?.k||p.order)===k);const c=q('[data-army="cancel"]');if(c)c.disabled=!p.next&&!this.was}
+    for(const k of ['hold','patrol','follow','return'])q('[data-army="'+k+'"]')?.classList.toggle('on',(p.next?.k||p.order)===k);const c=q('[data-army="cancel"]');if(c)c.disabled=!p.next&&!this.was;
+    const st=q('[data-army="storm"]');if(st){st.disabled=!ArmySiege.ready(p)||!!p.aim.storm||!!p.next||!!p.fight;st.title=ArmySiege.ready(p)?ArmySiege.words(p):'Not ready yet'}}
   words(p){if(p===P)return['Your band, '+ArmyOrders.men(P),'Tap the map to travel'];const O=ArmyOrders,h=O.eta(p),a=(p.next||p).aim,o=(p.next?.k||p.order)==='attack'&&partyBy(a?.uid),
       hard=o&&o.power()>p.power()*ARMY_RULES.dare&&O.known(p,o);
-    return[COMPS[p.cid].short+', '+O.men(p),O.status(p)+(h!=null?', '+O.long(h):'')+(hard?'. Too strong for them':p.order==='follow'&&!p.next?'. Tap where to send them':'')]}
+    return[COMPS[p.cid].short+', '+O.men(p),O.status(p)+(h!=null?', '+O.long(h):'')+(hard?'. Too strong for them':ArmySiege.camped(p)&&!p.next&&!p.fight?'. '+ArmySiege.words(p):p.order==='follow'&&!p.next?'. Tap where to send them':'')]}
 
   // ---- the list of your armies: a window in the frame rule
   list(){if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}

@@ -112,7 +112,7 @@ class TownWall{
   /* (the owner, 2026-11-06: gates shut to its foes) its gates shut: while it is besieged (a lord's siege, yours), an army at war with
      it marches on it within TOWN_WALL.alarm tiles of its walls (its rim's box), or you, its foe, stand outside them that near; then no one passes (holdShut
      shuts its gates too), and its besiegers camp outside a gate (camp) */
-  static shutTo(t){const r=TownWall.of(t);if(!r)return false;if(t.besiegers().length||mySiege(t))return true;const A=TOWN_WALL.alarm*TILE,near=o=>Math.hypot(Math.max(r.x0*TILE-o.x,0,o.x-(r.x1+1)*TILE),Math.max(r.y0*TILE-o.y,0,o.y-(r.y1+1)*TILE))<A;
+  static shutTo(t){const r=TownWall.of(t);if(!r)return false;if(t.besiegers().length||mySiege(t)||ArmySiege.on(t))return true;const A=TOWN_WALL.alarm*TILE,near=o=>Math.hypot(Math.max(r.x0*TILE-o.x,0,o.x-(r.x1+1)*TILE),Math.max(r.y0*TILE-o.y,0,o.y-(r.y1+1)*TILE))<A;
     if(t.owner&&W.lords.some(l=>!l.dead&&!l.inside&&l.tgt===t.name&&l.state==='march'&&atWar(l.fac,t.owner)&&near(l)))return true;
     const tx=Math.floor(P.x/TILE),ty=Math.floor(P.y/TILE),inside=TownWall.inside(r,tx,ty);return foeAt(t)&&near(P)&&!inside}
   // (where its besiegers camp: TOWN_WALL.camp tiles out of the gate nearest from (an army, you); null with no walls or no gate)

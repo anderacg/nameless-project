@@ -2,8 +2,9 @@
 /* ---------- your armies under orders (doc/COMMANDER_DESIGN.md step 1; the owner, 2026-12-28: "how about the gameplay like using high
    commander mode where you can control army in big picture etc.") ----------
    An army of yours is a companion's party (parties.js CompanionParty). Beside its older orders (follow, patrol, stay, return:
-   companions.js cpOrder) it takes go, attack, hold and escort (data/armyorders.js ARMY_ORDERS): p.order and p.aim, {x, y, town (a
-   holding's name), uid (whom), n (what they are called), at (when last seen), since (when it set out), slot}. It walks by the router's
+   companions.js cpOrder) it takes go, attack, hold, escort, besiege and defend (data/armyorders.js ARMY_ORDERS; the last two:
+   world/armysiege.js): p.order and p.aim, {x, y, town (a holding's name), uid (whom), n (what they are called), at (when last seen),
+   since (when it set out), slot, sd (days of its siege), storm (told to)}. It walks by the router's
    ways at its own pace, eats and fights by the rules it always had (brains.js CompanionBrain, which hands it each moment: step), and
    uses its head: it does not throw itself at what is too strong (ARMY_RULES.dare), stands off from it, and sends word.
    How an order gets there (give): at once while you see the army; else by bird, as fast as a letter's (dispatches.js hours): p.next,
@@ -24,11 +25,13 @@ class ArmyOrders{
   static spot(a){const t=a.town&&townBy(a.town);return t?this.holding(t):this.place(a.x,a.y).replace(/^at /,'')}
   // (as it speaks of it itself: a holding, or its place)
   static dest(a){return a.town&&townBy(a.town)?this.spot(a):'its place '+this.place(a.x,a.y)}
-  // (what order rec, {k, aim, base}, is, in a few words)
-  static says(rec){const a=rec.aim||{},t=rec.base&&townBy(rec.base),h=t?this.holding(t):'';
+  // (what order rec, {k, aim, base, in, out: the holding it is in, or camps by}, is, in a few words)
+  static says(rec){const a=rec.aim||{},t=rec.base&&townBy(rec.base),h=t?this.holding(t):'',s=a.town&&townBy(a.town);
     return {go:()=>'Going to '+this.spot(a).replace(/^near /,'a place near '),attack:()=>'Attacking '+(a.n||'a foe'),hold:()=>'Holding '+this.place(a.x,a.y),escort:()=>'Escorting '+(a.n||'a friend'),
+      besiege:()=>a.sd==null?'Going to besiege '+this.spot(a):'Besieging '+this.spot(a)+', day '+a.sd+(s&&a.sd<ArmySiege.days(s)?' of '+ArmySiege.days(s):''),
+      defend:()=>rec.in===a.town?'Defending '+this.spot(a):rec.out===a.town?'Defending '+this.spot(a)+', camped by its gate':'Going to defend '+this.spot(a),
       patrol:()=>'Patrolling the land of '+h,follow:()=>'Following you',stay:()=>(rec.in?'Staying in ':'Going to stay in ')+h,return:()=>'Coming back to your band'}[rec.k]?.()||''}
-  static rec(p){return{k:p.order,aim:p.aim||(p.order==='hold'?{x:p.x,y:p.y}:null),base:p.base,in:p.inside}}
+  static rec(p){return{k:p.order,aim:p.aim||(p.order==='hold'?{x:p.x,y:p.y}:null),base:p.base,in:p.inside,out:p.campOut}}
   // (its order as it stands, or the one on its way to it)
   static status(p){return p.fight?'Fighting '+this.place(p.x,p.y):p.next?ARMY_ORDERS[p.next.k].label+': order on its way':this.says(this.rec(p))}
   static news(p,m,cls){log(this.name(p)+' '+m,cls||'','war')}
@@ -45,12 +48,15 @@ class ArmyOrders{
   static goalOf(p,rec){const a=rec.aim;
     if(rec.k==='return')return{x:P.x,y:P.y};if(rec.k==='stay'){const t=townBy(rec.base);return t&&gateGoal(t)}
     if(!a||rec.k==='hold'||!ARMY_ORDERS[rec.k]?.own)return null;
+    if(rec.k==='besiege')return a.sd==null?{x:a.x,y:a.y,tw:townBy(a.town)||undefined}:null;if(rec.k==='defend'&&(rec.in||rec.out)===a.town&&a.town)return null;
     if(a.town){const t=townBy(a.town);if(t)return gateGoal(t,a.slot||0)}
     if(rec.k==='escort'){const o=partyBy(a.uid);if(o)return{x:o.x,y:o.y}}
     return{x:a.x,y:a.y}}
   static goal(p){return this.goalOf(p,this.rec(p))}
-  // (how near a foe it can beat must be for it to turn on it: from its post or its ward, holding or escorting, else from itself)
-  static minds(p,o,dd){const K=ARMY_ORDERS[p.order],L=K?.leash;if(L==null)return true;if(p.order==='hold'||p.order==='escort'){const c=p.order==='escort'?this.goal(p):p.aim;return !c||Math.hypot(o.x-c.x,o.y-c.y)<L}return dd<L}
+  // (how near a foe it can beat must be for it to turn on it: from its post or its ward, holding or escorting, its siege's camp, the
+  // homes it defends, else from itself)
+  static minds(p,o,dd){const K=ARMY_ORDERS[p.order],L=K?.leash;if(L==null)return true;if(ArmySiege.camped(p))return Math.hypot(o.x-p.aim.x,o.y-p.aim.y)<ARMY_SIEGE.post;
+    if(p.order==='defend'&&p.aim){const t=townBy(p.aim.town);if(t&&ArmySiege.near(t,o))return true}if(p.order==='hold'||p.order==='escort'){const c=p.order==='escort'?this.goal(p):p.aim;return !c||Math.hypot(o.x-c.x,o.y-c.y)<L}return dd<L}
 
   // ---- giving an order
   // the aim for party o, for holding t, for point (x, y)
@@ -59,7 +65,8 @@ class ArmyOrders{
   static atPoint(x,y){const s=Router.open(clamp(x,8,MW*TILE-8),clamp(y,8,MH*TILE-8),P);return{x:s.x,y:s.y}}
   // why army p cannot be given order k, aim a ('' it can)
   static why(p,k,a){
-    if(k==='go'&&!Router.reach(p,a.town?gateGoal(townBy(a.town)):a))return 'There is no way there by land.';
+    if(k==='besiege'||k==='defend'){const t=townBy(a.town),w=ArmySiege[k==='besiege'?'foe':'yours'](t);if(!w)return !t?'It is gone.':k==='besiege'?t.name+' is no foe of yours.':t.name+' is not yours to defend.'}
+    if(['go','besiege','defend'].includes(k)&&!(p.inside&&p.inside===a.town)&&!Router.reach(p,a.town?gateGoal(townBy(a.town)):a))return 'There is no way there by land.';
     if(k==='attack'||k==='escort'){const o=partyBy(a.uid);if(!o)return 'They are gone.';if(k==='attack'&&o.mapKind==='monster'&&!fightsOnMap(o))return 'That beast is yours to face, not theirs.'}
     if(k==='stay'&&!Spatial.nearestHolding(p.x,p.y,cpStayOk))return COMPS[p.cid].short+' finds no holding that will take them in.';
     return ''}
@@ -68,17 +75,22 @@ class ArmyOrders{
   // (order k with aim a to army p: true if it is given; at once in your sight, else a bird takes it)
   static give(p,k,a=null){const w=this.why(p,k,a);if(w){toast(w,'bad');return false}
     if(k===p.order&&!ARMY_ORDERS[k].own&&!p.next&&k!=='patrol')return true;
+    if(k===p.order&&a?.town&&p.aim?.town===a.town&&!p.next&&!a.storm&&(k==='besiege'||k==='defend'))return true;// (at it already)
     if(this.heard(p)){p.next=null;this.take(p,k,a);return true}
     p.next={k,aim:a,due:Clock.hours()+this.hours(p)};return true}
   // (it has the order: companions.js cpOrder sets it)
-  static take(p,k,a){cpOrder(p.cid,k,a)}
+  // (Storm, to one before the walls already: its siege goes on, world/armysiege.js)
+  static take(p,k,a){if(k==='besiege'&&a.storm&&p.order===k&&p.aim?.town===a.town){p.aim.storm=true;const t=townBy(a.town);if(ArmySiege.ready(p))ArmySiege.storm(t);return}cpOrder(p.cid,k,a)}
   static hear(p){const n=p.next;if(!n||!(Clock.hours()>=n.due||this.heard(p)))return;p.next=null;
     const w=this.why(p,n.k,n.aim);if(w){this.news(p,'has your order but cannot carry it out: '+w.charAt(0).toLowerCase()+w.slice(1),'bad');return}
     toast('Your order reaches '+COMPS[p.cid].short+': '+ARMY_ORDERS[n.k].label.toLowerCase()+'.');this.take(p,n.k,n.aim)}
   // (the aim of an own kind as it sets out: when, its place before a gate beside the armies bound there already)
   static setOut(p,k,a){const m=this.mind(p);m.off=null;m.x=p.x;m.y=p.y;m.t=Clock.hours();p.aim=null;if(!ARMY_ORDERS[k].own)return;
     if(!a)a={x:p.x,y:p.y};p.aim={...a,since:Clock.hours()};
-    if(a.town){const n=this.all().filter(q=>q!==p&&q.aim?.town===a.town).length;p.aim.slot=((n+1)>>1)*(n%2?1:-1)*ARMY_RULES.gate}}
+    if(a.town){const n=this.all().filter(q=>q!==p&&q.aim?.town===a.town).length;p.aim.slot=((n+1)>>1)*(n%2?1:-1)*ARMY_RULES.gate}
+    const t=a.town&&townBy(a.town);if(t&&k==='defend')p.base=t.name;
+    // (back to a siege it has not left yet: its days go on)
+    if(t&&k==='besiege'){const on=a.sd!=null&&Math.hypot(p.x-a.x,p.y-a.y)<ARMY_SIEGE.camp;if(!on)Object.assign(p.aim,ArmySiege.camp(p,t,p.aim.slot),{sd:null})}}
   // (done or given up: it holds where it stands, a line of news)
   static stop(p,m,cls){p.order='hold';this.setOut(p,'hold');if(m)this.news(p,m,cls)}
 
