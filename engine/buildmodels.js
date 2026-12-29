@@ -77,7 +77,8 @@
 
   /* the sizes, one table (the owner's scale, 2026-10-22): each type's cell (px) and the households (dwellings) its building holds.
      16: objects, not buildings. 32: the smallest building. 64: the big ones and the groups, the centres of villages, castles and
-     towns. 128: a city's citadel or a capital (citadel with spec.capital), a town quarter. A building may rise above its plan into
+     towns. 80: a stable's yard, its riding field in it (stableYard). 128: a city's citadel or a capital (citadel with spec.capital),
+     a town quarter. A building may rise above its plan into
      its cell (roof, chimney, spire); its picture never leaves its cell. A culture's own types bring theirs (registerBuildStyle) */
   const SIZE={types:{
       well:[16,0],firepit:[16,0],signpost:[16,0],shrine:[16,0],tent:[16,1],wagon:[16,0],cart:[16,0],stall:[16,0],haystack:[16,0],woodpile:[16,0],fence:[16,0],crates:[16,0],barrels:[16,0],
@@ -85,7 +86,7 @@
       smithy:[32,0],barn:[32,0],granary:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],cave:[32,0],crypt:[32,0],
       ruins:[64,0],windmill:[64,0],tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
-    clusters:{row:64,stable:64,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
+    clusters:{row:64,stable:80,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
   /* the shared proportions (W4): a storey's walls (px: the door's 9 and its lintel's 3, then 7 a storey up), a roof's rise by its
      span (about 45°: never taller than the walls but on a church or in the frost); plans about square, their depth at least three
@@ -652,7 +653,8 @@
     for(const a of stallsAt(w))Q.dec('s.S','Barn',a);if(w===24)Q.prop('trough',[0,8])});
   /* what stands about a stable, a farm or a pasture (the owner, 2026-12-25: "have realistic portions and props used in stables. Same
      goes for farm or pasture"), each at [u, v] on a plan Q, n its parts' name, at a man's scale (8.5 px tall): a rack of hay on crossed
-     legs, a trough of a log, pails, a churn, a muck heap with its fork, saddles on a rail, a plough, a farrier's corner */
+     legs, a trough of a log, pails, a churn, a muck heap with its fork, saddles on a rail, a plough, a farrier's corner (the saddles'
+     rail and the farrier's things lie along v: up a lane's edge) */
   const YARD={
     rack(Q,n,[u,v],w=8){const h=w/2;for(const s of [-1,1])for(const t of [-1,1])Q.beam(n+s+t,[u+s*h,v-t*2,0],[u+s*h,v+t*2,6],'timber',1);
       Q.box(n+'h',[u-h+1,u+h-1],[v-1.5,v+1.5],[3,6],'thatch',{top:true,fine:true});for(const t of [-1,1])Q.box(n+'r'+t,[u-h,u+h],[v+t*2-.5,v+t*2+.5],[5,6],'timber',{top:true,thin:true})},
@@ -661,20 +663,22 @@
     churn(Q,n,[u,v]){Q.round(n,[u,v],1.4,[0,4],'plank',{form:'lid',mat:'timber'});Q.box(n+'s',[u-.5,u+.5],[v-.5,v+.5],[4,7],'timber',{top:true,thin:true})},
     fork(Q,n,[u,v]){Q.beam(n,[u,v,2],[u+1,v-1,8],'timber',1);Q.box(n+'b',[u-1.5,u+1.5],[v-.5,v+.5],[2,3],'iron',{top:true,thin:true});for(const a of [-1.5,0,1.5])Q.box(n+a,[u+a-.4,u+a+.4],[v-.4,v+.4],[0,2],'iron',{thin:true})},
     muck(Q,n,[u,v],r=3.5){Q.round(n,[u,v],r,[0,1],'mud',{form:'cone',rise:2,mat:'mud',o:0});YARD.fork(Q,n+'f',[u+r-1,v+1])},
-    saddles(Q,n,[u,v],k=2){const h=k*2.5;Q.box(n,[u-h,u+h],[v-.5,v+.5],[4,5],'log',{top:true,thin:true});for(const s of [-1,1])Q.box(n+s,[u+s*(h-1)-.5,u+s*(h-1)+.5],[v-1,v+1],[0,4],'timber',{top:true});
-      for(let i=0;i<k;i++){const c=u-h+2.5+i*5;Q.box(n+'c'+i,[c-1.5,c+1.5],[v-1.5,v+1.5],[3,6],'hide',{top:true,fine:true});Q.box(n+'p'+i,[c-1.5,c-.5],[v-1,v+1],[6,7],'hide',{top:true,thin:true})}},
+    saddles(Q,n,[u,v],k=2){const h=k*2.5;Q.box(n,[u-.5,u+.5],[v-h,v+h],[4,5],'log',{top:true,thin:true});for(const s of [-1,1])Q.box(n+s,[u-1,u+1],[v+s*(h-1)-.5,v+s*(h-1)+.5],[0,4],'timber',{top:true});
+      for(let i=0;i<k;i++){const c=v-h+2.5+i*5;Q.box(n+'c'+i,[u-1.5,u+1.5],[c-1.5,c+1.5],[3,6],'hide',{top:true,fine:true});Q.box(n+'p'+i,[u-1,u+1],[c-1.5,c-.5],[6,7],'hide',{top:true,thin:true})}},
     plough(Q,n,[u,v]){Q.box(n,[u-5,u+4],[v-.5,v+.5],[2,3],'timber',{top:true,thin:true});Q.beam(n+'h0',[u-4,v-1,2],[u-8,v-2,6],'timber',1);Q.beam(n+'h1',[u-4,v+1,2],[u-8,v+2,6],'timber',1);
       Q.box(n+'s',[u-3,u],[v-1,v+1],[0,2],'iron',{top:true,fine:true});Q.wheel(n+'w',u+4,v+1,2,2)},
-    farrier(Q,n,[u,v]){Q.prop('anvil',[u,v],0,1.6);YARD.pail(Q,n+'p',[u+4,v+1]);Q.box(n+'s',[u-5.5,u-2.5],[v-1,v+1],[0,2],'log',{top:true,topMat:'iron'})}
+    farrier(Q,n,[u,v]){Q.prop('anvil',[u,v],0,1.6);YARD.pail(Q,n+'p',[u,v+4.4]);Q.box(n+'s',[u-1,u+1],[v-5.5,v-2.5],[0,2],'log',{top:true,topMat:'iron'})}
   };
-  /* a stable's own yard (64): its range of stalls along the back, C's culture's range(C, at, w, d); its hay barn beside it, the great
-     doors on the lane that runs from the street; the paddock railed off before the stalls (pen(C, pts, gates)), the hay and the
-     water in it; along the lane the saddles, the farrier's anvil, a cart of hay, the muck heap behind. gfx/stable3d.js StableYard3D
-     lays the same yard in the 3D view */
-  function stableYard(C,range,pen){piece(C,'barn',[20,-20],0,{cut:['prop','bed','fence'],plain:true});range(C,[-9,-22],40,14);
-    pen(C,[[-29,-2],[7,-2],[7,28],[-29,28],[-29,-2]],[[8,16,1]]);
-    made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[-17,25],10);YARD.rack(Q,'hr',[-10,3]);YARD.saddles(Q,'sd',[11.5,22],1);YARD.farrier(Q,'fa',[28,-4]);YARD.muck(Q,'mk',[27,26],3);YARD.pail(Q,'p0',[4,-13]);YARD.pail(Q,'p1',[-15,-13],false)});
-    piece(C,'cart',[27,11],1);P(C,'hay',[11,3],0,1.3)}
+  /* a stable's own yard (80; the owner, 2026-12-29: "Stables field or tracks is too small right?"): its range of stalls along the
+     back, C's culture's range(C, at, w, d); the muck's bay and its hay barn beside it, the great doors on the lane that runs up
+     from the street; the forecourt before the stalls, a cart of hay at its far end; the riding field railed off before it
+     (pen(C, pts, gates)), its gate on the lane, the hay and the water in it; along the lane's outer edge the hay, the saddles
+     and the farrier's anvil. gfx/stableyard3d.js StableYard3D lays the same yard in the 3D view, its numbers the same */
+  function stableYard(C,range,pen){piece(C,'barn',[28.5,-29],0,{cut:['prop','bed','fence'],plain:true});range(C,[-41/3,-30],140/3,14);
+    pen(C,[[-38.5,-3.5],[22.5,-3.5],[22.5,38.5],[-38.5,38.5],[-38.5,-3.5]],[[3,17,1]]);
+    made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[-32.4,35.5],10);YARD.rack(Q,'hr',[-32.4,0]);YARD.saddles(Q,'sd',[38,4.4]);YARD.farrier(Q,'fa',[38,18]);YARD.muck(Q,'mk',[14.8,-31],3);YARD.pail(Q,'p0',[-23.4,-21]);YARD.pail(Q,'p1',[-10,-21],false);
+      for(const u of [-18,2])Q.box('pj'+u,[u-.5,u+.5],[13,22],[1,2],'timber',{top:true,thin:true})});
+    piece(C,'cart',[-34.5,-14],1);P(C,'hay',[38,-8],0,1.3)}
   // (a pasture's things: its byre's paddock's hay and water, the milking's corner, the muck)
   const herdYard=C=>made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[20,22],11);YARD.rack(Q,'hr',[19,2],10);for(let i=0;i<3;i++)YARD.churn(Q,'cn'+i,[-9+i*3.5,-1]);YARD.pail(Q,'p0',[-11,3]);YARD.pail(Q,'p1',[-7,3.5],false);YARD.muck(Q,'mk',[-6,23],3.5)});
   const railPen=(C,pts,gates)=>C.Q.parts.push({k:'fence',name:'pd',pts,gates,h:5,mat:'plank'});

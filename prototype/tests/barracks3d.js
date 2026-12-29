@@ -78,35 +78,59 @@ Kit.suite(({ok})=>{
           if(sec>lap*2.2&&sec<lap*2.25)held=held?held&&held.x===a.x&&held.y===a.y&&a:a
         }
         ok(jump<.6&&held,'the stable\'s own horse makes room for guests\' at yaw '+yaw+', '+jump.toFixed(2)+' px a step at most')
+        // men on its track (the owner, 2026-12-29: the bigger field's gate stands open, so an army can halt in it): told from men
+        // beside it, so the horse waits for them as for guests
+        let on=true;for(let i=0;i<40;i++){const a=t.Stable3D.horseAt(o,lap*i/40,0);on&&=t.Stable3D.onTrack(o,a.x,a.y)&&!t.Stable3D.onTrack(o,a.x+90,a.y+90)}
+        ok(on,'men on the horse\'s track are told from men beside it at yaw '+yaw)
       }
       lots.lots.set(stable,o);lots.drop(stable)
     }
   }
   ok(types.size===3&&!scene.children.length,'three stable silhouettes and complete cleanup');
-  // the stable on a yard of its own (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions"): StableYard3D
+  // the stable on a yard of its own (the owner, 2026-12-25: "Make stable size more bigger and have realistic portions"; 2026-12-29:
+  // "Stables field or tracks is too small right?", its riding field): StableYard3D on a plot of 5 tiles
   {
-    const yard={...stable,n:4,x:8,y:8,type:'stable',st:'built'},Y3=t.StableYard3D,tall=[];
-    ok(t.Shop3D.model('stable',yard)===Y3&&t.Shop3D.model('stable',stable)===t.Stable3D,'a yard of its own on a plot of 4 tiles only');
+    const Y3=t.StableYard3D,half=Y3.size*8,yard={...stable,n:Y3.size,x:8,y:8,type:'stable',st:'built'},tall=[],mid=(8+Y3.size/2)*16;
+    const S=Y3.stalls,T0=Y3.track,N=Y3.pen,B=Y3.barn,lap=2*(T0.walk+T0.rest),horse=11;
+    ok(t.Shop3D.model('stable',yard)===Y3&&t.Shop3D.model('stable',stable)===t.Stable3D&&t.Shop3D.model('stable',{...yard,n:4})===t.Stable3D&&
+      t.lotSize(t.STABLE_YARD.type)===Y3.size,'a yard of its own on a plot of '+Y3.size+' tiles only, the lot its building asks for');
+    ok(2*T0.x>=5*horse&&2*T0.y>=3*horse&&N.x1-N.x0>=2*T0.x+6&&N.y1-N.y0>=2*T0.y+6,
+      'the worn track is '+(2*T0.x/horse).toFixed(1)+' horses long and '+(2*T0.y/horse).toFixed(1)+' wide ('+2*T0.x+' x '+2*T0.y+' px), 3 px and more from its rails all round');
     const on=t.WORLD3D.on,state=t.World3D.state;t.WORLD3D.on=true;t.World3D.state='lost';const had=h.lots;h.lots=[l,yard];// (the 3D view's footings, its yard the holding's own stable)
     for(const kind of ['village','town','castle'])for(const yaw of [0,2,4,6]){
       h.kind=kind;yard.yaw=yaw;
       const o=lots.make(h,yard,'yard',0,'stable'),g=o.mesh.geometry;
       g.computeBoundingBox();
-      const b=g.boundingBox,[dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][yaw/2],own=p=>[(p.x-160)*dz-(p.y-160)*dx,(p.x-160)*dx+(p.y-160)*dz];
+      const b=g.boundingBox,[dx,dz]=[[0,1],[-1,0],[0,-1],[1,0]][yaw/2],own=p=>[(p.x-mid)*dz-(p.y-mid)*dx,(p.x-mid)*dx+(p.y-mid)*dz];
       if(!yaw)tall.push(b.max.y);
-      ok(o.shop==='stable'&&Math.max(b.max.x,b.max.z,-b.min.x,-b.min.z)<=32&&b.max.y>18&&b.max.y<34&&g.index.count<=16100&&Math.abs(own({x:160+o.mount.x,y:160+o.mount.z})[0]-13.4)<.01&&
+      ok(o.shop==='stable'&&Math.max(b.max.x,b.max.z,-b.min.x,-b.min.z)<=half&&b.max.y>18&&b.max.y<34&&g.index.count<=19500&&Math.abs(own({x:mid+o.mount.x,y:mid+o.mount.z})[0]-B.x0-1.9)<.01&&
         g.attributes.position.array.every(Number.isFinite)&&g.attributes.uv.array.every(Number.isFinite),
         kind+' stable yard fits its plot at yaw '+yaw+' in one mesh, its lantern by the barn, '+b.max.y.toFixed(1)+' px tall, '+g.index.count/3+' faces');
       if(kind!=='village')continue;
-      const pens=Y3.pens(yard),S=Y3.stalls,T0=Y3.track,lap=2*(T0.walk+T0.rest),F=t.lotFooting(h,yard),door=own(Y3.door(yard));
+      const pens=Y3.pens(yard),F=t.lotFooting(h,yard),door=own(Y3.door(yard));
+      // (footing rects in the plot's own px; is (x, y) within r px of one)
+      const R=F.map(r=>{const a=own({x:r.x,y:r.y}),c=own({x:r.x+r.w,y:r.y+r.h});return{x0:Math.min(a[0],c[0]),y0:Math.min(a[1],c[1]),x1:Math.max(a[0],c[0]),y1:Math.max(a[1],c[1])}});
+      const hit=(x,y,r=0)=>R.some(q=>x>q.x0-r&&x<q.x1+r&&y>q.y0-r&&y<q.y1+r);
       ok(pens.length>=t.REST.yard&&pens.every(p=>own(p)[1]>S.back&&own(p)[1]<S.front&&own(p.via)[1]>S.front),pens.length+' stalls for guests at yaw '+yaw+', each led to from the ground before it');
       ok(pens.slice(1).every((p,i)=>Math.hypot(p.x-pens[i].x,p.y-pens[i].y)>6)&&S.front-S.back>11,'a horse, 11 px long, has a stall as deep and 6 px wide');
-      ok(Math.abs(door[0]-20)<.01&&door[1]<Y3.pen.y1,'the door is the barn\'s, at the end of the lane');
-      let inside=true;for(let i=0;i<200;i++){const [x,y]=own(t.Stable3D.horseAt(o,lap*i/200,0));inside&&=x>Y3.pen.x0+3&&x<Y3.pen.x1-3&&y>Y3.pen.y0+3&&y<Y3.pen.y1-3}
-      ok(inside,'its horse keeps inside the paddock rails at yaw '+yaw);
-      // the lane from the street to the barn's doors is clear for a man
-      const free=[...Array(20).keys()].every(i=>{const p=Y3.spot(yard,20,30-i*2);return p.y===undefined||!F.some(r=>p.x>r.x-2&&p.x<r.x+r.w+2&&p.y>r.y-2&&p.y<r.y+r.h+2)});
-      ok(free,'the lane to the barn is clear at yaw '+yaw);
+      ok(pens.every(p=>[p,p.via].every(q=>Math.max(...own(q).map(Math.abs))<half)&&!hit(...own(p),1)&&!hit(...own(p.via),2)&&own(p.via)[1]<N.y0-3),
+        'guests\' places and the ground they are led over lie in the plot, clear of what stands there, at yaw '+yaw);
+      ok(Math.abs(door[0]-(B.x0+B.x1)/2)<.01&&door[1]<N.y0,'the door is the barn\'s, at the end of the lane');
+      let inside=true,clear=true;
+      for(let i=0;i<400;i++){const [x,y]=own(t.Stable3D.horseAt(o,lap*i/400,0));inside&&=x>N.x0+2.9&&x<N.x1-2.9&&y>N.y0+2.9&&y<N.y1-2.9;clear&&=!hit(x,y,2)}
+      ok(inside&&clear,'its horse keeps inside the field\'s rails all round its lap, clear of the hay, the water and the poles, at yaw '+yaw);
+      // the rails are solid all round the field, its gate on the lane open
+      const [g0,g1]=N.gate,rail=[];
+      for(let x=N.x0;x<=N.x1;x+=.5)rail.push([x,N.y0],[x,N.y1]);
+      for(let y=N.y0;y<=N.y1;y+=.5){rail.push([N.x0,y]);if(y<=g0||y>=g1)rail.push([N.x1,y])}
+      let open=true;for(let y=g0+1;y<=g1-1;y+=.5)for(let x=N.x1-3;x<=N.x1+.4;x+=.2)open&&=!hit(x,y);
+      ok(rail.every(([x,y])=>hit(x,y,.3))&&open,'the field\'s rails block all round, its open gate does not, at yaw '+yaw);
+      // (on the march's own ground, as a door's way out is read: lotdoors.js DoorGround. The gate is the field's one way out)
+      {const box=t.lotBox(yard),at=(x,y)=>Y3.spot(yard,x,y),G1=new t.DoorGround(box,F),bar=at(N.x1,g0),end=at(N.x1,g1),
+         shut=F.concat([{x:Math.min(bar.x,end.x)-1,y:Math.min(bar.y,end.y)-1,w:Math.abs(end.x-bar.x)+2,h:Math.abs(end.y-bar.y)+2}]),G0=new t.DoorGround(box,shut);
+       const c=at(T0.cx,T0.centre),lane=[...Array(26).keys()].map(i=>at((B.x0+B.x1)/2+1.5,half-1-i*2)),court=pens.map(p=>p.via);
+       ok(G1.walksOut(c.x,c.y)&&!G0.walksOut(c.x,c.y),'the march walks into the field by its gate and by no other way at yaw '+yaw);
+       ok(lane.every(p=>G1.walksOut(p.x,p.y))&&court.every(p=>G1.walksOut(p.x,p.y)),'the lane from the street to the barn\'s doors and the forecourt before the stalls are the march\'s ground at yaw '+yaw)}
       lots.lots.set(yard,o);lots.drop(yard)
     }
     t.WORLD3D.on=on;t.World3D.state=state;h.lots=had;

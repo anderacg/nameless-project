@@ -158,6 +158,23 @@ class Stable3D extends Shop3D{
     if(laps>b.held)b.lag=(b.lag||0)+laps-b.held;
     return Math.min(laps,b.held)
   }
+  // Men on the track (an army halted in the field, its gate standing open: stableyard3d.js): the stable's horse waits at its
+  // place as it does for guests' mounts, and goes on when they have gone. Looked for twice a second.
+  static onTrack(o,x,y){
+    const b=o.paddock,T=b.track||Stable3D.track,p=o.mesh.position,dx=x-p.x,dy=y-p.z;
+    return Math.abs(b.c*dx+b.s*dy-(T.cx||0))<T.x+3&&Math.abs(b.c*dy-b.s*dx-T.centre)<T.y+3
+  }
+  static crowded(o){
+    const b=o.paddock,p=o.mesh.position;
+    if(Time.t>=(b.look||0)&&Time.t<b.look+.5)return b.crowd;
+    b.look=Time.t;b.crowd=false;
+    for(const w of marchOwners()){
+      if(Math.abs(w.x-p.x)>200||Math.abs(w.y-p.z)>200)continue;
+      if(Stable3D.onTrack(o,w.x,w.y))return b.crowd=true;
+      for(const u of MARCH_ARMIES.get(w)?.units||[])if(!u.dead&&Stable3D.onTrack(o,u.x,u.y))return b.crowd=true
+    }
+    return false
+  }
   // Where guests' mounts stand in lot l's yard, heads to the hay, the outer places first.
   static pens(l){
     const a=(l.yaw||0)*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
@@ -178,7 +195,7 @@ class Stable3D extends Shop3D{
   }
   // (on a plot with stalls enough guests' mounts leave it the paddock, and another of the stable's looks out of its stall)
   static horse(o,ents,cam,guests){
-    const S=o.paddock.stall,{x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw,guests&&!S);
+    const S=o.paddock.stall,{x,y,lift,face,pose}=Stable3D.horseAt(o,Time.t,World3D.V.yaw,guests&&!S||Stable3D.crowded(o));
     if(S&&inSight(S.at.x,S.at.y)){
       const {x,y,nx,ny}=S.at;
       ents.push({x,y,lift:o.mesh.position.y+.9,top:true,f:()=>drawFig(figHorse(S.coat,0,true),x-cam.x,y-cam.y,1,.86,0,x,y,o.paddock.phase*9,false,null,Math.atan2(ny,nx))})

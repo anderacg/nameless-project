@@ -27,7 +27,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.LotDoors,D=t.LOT_DOOR,H=t.Hold
  const town=t.TOWNS.filter(h=>h.kind==='town'&&!t.foeAt(h)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
  ok(!!town,'a town to visit ('+(town&&town.name)+')');if(!town)return;
  {const N=[];
-  const mid=(h,l)=>{let y0=Infinity,y1=-Infinity;for(const b of t.lotFooting(h,l)){y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.h)}return(y0+y1)/2};
+  // (a stable's yard, lots.js STABLE_YARD: its door is its barn's, at the back of its plot behind its riding field: the barn's own middle)
+  const Y3=t.StableYard3D,barn=l=>l.type===t.STABLE_YARD.type&&Y3.fits(l)&&Y3.spot(l,(Y3.barn.x0+Y3.barn.x1)/2,(Y3.barn.y0+Y3.barn.y1)/2).y;
+  const mid=(h,l)=>{let y0=Infinity,y1=-Infinity;for(const b of t.lotFooting(h,l)){y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.h)}return barn(l)||(y0+y1)/2};
   for(const h of t.TOWNS)for(const l of built(h))if((l.yaw|0)===4&&l.k!=='centre'){const d=L.at(h,l);if(d&&d.ny===-1)N.push(d.y<mid(h,l))}
   ok(N.length>0&&N.every(v=>v),'a door that looks north ('+N.length+' of them): north of its building\'s middle, not at its south where it used to be met ('+N.filter(v=>!v).length+' not)')}
  // ======== what is walked to: a house's, an estate's and a badge's door, its lot's
