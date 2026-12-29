@@ -94,9 +94,26 @@ header a,.heading small{display:none}
 .heading{padding:0 6px 0 0}
 h1{font-size:23px}
 .layout{max-width:800px;margin:4px auto;grid-template-columns:minmax(295px,45%) 1fr}
-#board{height:calc(100dvh - 110px);width:auto;max-width:100%;margin:auto}
+#board{height:calc(100dvh - 100px);width:auto;max-width:100%;margin:auto}
 #places button{font-size:11px;transform:translate(-50%,-24%)}
 #places span{padding:2px 4px}
 #news{padding:4px;font-size:13px}
 aside{gap:4px}.panel{padding:5px}#roster{margin:3px 0}#selection{min-height:24px;padding:2px}
 }
+
+#materials{display:flex;gap:4px;padding:4px;background:#0b161e;border-radius:8px}
+#materials button{flex:1;font-size:14px;padding:4px}
+#materials button::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px;background:linear-gradient(145deg,var(--roof) 50%,var(--stone) 50%);box-shadow:0 0 0 1px #08101677}
+#material{display:none}
+@media(max-width:740px),(max-height:510px){
+ #materials{display:none}
+ #material{display:block;color:var(--gold);background:#182e34;border:1px solid var(--line);border-radius:6px;font:600 14px Arial;min-height:44px;padding:4px}
+ header{gap:4px}
+}
+@media(max-width:385px){
+ header a{font-size:17px}
+ header a span{display:none}
+ header button{padding:2px 4px;font-size:13px}
+ #material{font-size:13px}
+}
+@media(max-width:340px){header a{font-size:0}header a span{display:inline;font-size:18px}}

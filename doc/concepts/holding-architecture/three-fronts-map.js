@@ -14,105 +14,11 @@ class PassMap {
       this.buttons[k]=b
       document.getElementById('places').append(b)
     }
-    this.paint()
   }
-  paint(){
-    const g=this.land
-    let state=631
-    const rand=n=>{state=state*16807%2147483647;return Math.floor(state/2147483647*n)}
-    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
-    const line=(x,y,u,v,c,w)=>{
-      g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke()
-    }
-    rect(0,0,540,570,'#121d27')
-    for(let i=0;i<1150;i++){
-      const x=rand(555),y=rand(550),v=rand(28)+6
-      rect(x-v,y-v,v+8,v+12,'#0d1724')
-      rect(x-v,y-v,v+5,v+4,['#25323e','#303944','#202d39'][rand(3)])
-      rect(x-v,y-v,v+1,3,'#414750')
-    }
-    for(let y=40;y<570;y+=4){
-      const d=rand(9)+Math.max(0,178-y*1.18)
-      rect(d,y,Math.round(540-2*d),4,y>388?'#485440':'#42434a')
-    }
-    for(let i=0;i<5500;i++){
-      const x=rand(540),y=rand(570)
-      if(y<380&&Math.abs(x-270)>y*1.16+75)continue
-      rect(x,y,rand(6)+1,rand(4)+1,rand(2)?'#141a233d':'#f7d28a19')
-    }
-    for(const [k,n] of links){
-      const [,x,y]=posts[k],[,u,v]=posts[n]
-      line(x,y,u,v,'#27232a',23)
-      line(x,y,u,v,'#79695a',18)
-      line(x,y,u,v,'#a999785c',13)
-      for(let i=0;i<60;i++){
-        const f=rand(100)/100
-        rect(x+f*(u-x)-7+rand(14),y+f*(v-y)-6+rand(12),4,3,'#1b222742')
-      }
-    }
-    const wall=(x,y,w)=>{
-      rect(x,y-16,w,27,'#252633')
-      for(let j=0;j<4;j++)for(let i=0;i<w-10;i+=11)
-        rect(x+i+(j%2)*4,y-17+j*6,10,5,['#767179','#605e69','#898285'][rand(3)])
-      rect(x,y-20,w,5,'#b1a799')
-      for(let i=0;i<w;i+=13){rect(x+i,y-27,8,9,'#66626d');rect(x+i,y-27,8,3,'#c4b7a3')}
-    }
-    const tower=(x,y,h)=>{
-      rect(x-13,y-h,26,h,'#212433')
-      for(let i=0;i<h-4;i+=5){
-        rect(x-11,y-h+i,21,4,'#837876')
-        rect(x+3,y-h+i,8,4,'#514f5b')
-        rect(x-9,y-h+i,4,4,'#a29686')
-      }
-      rect(x-15,y-h-3,30,7,'#544b54')
-      rect(x-15,y-h-4,30,3,'#d4c5a7')
-      for(let d=-1;d<=1;d++)rect(x+11*d-3,y-h-10,6,7,'#beb096')
-      rect(x-3,y-h+7,5,10,'#1c2030')
-    }
-    const hut=(x,y,c)=>{
-      rect(x-15,y-19,34,24,'#201c24')
-      rect(x-14,y-19,29,20,'#bc9767')
-      rect(x-2,y-13,9,14,'#442e29')
-      rect(x-10,y-11,4,6,'#ffe49c')
-      for(let i=0;i<7;i++){
-        rect(x-18+i*2,y-15-i*3,36-i*4,4,c)
-        rect(x+2,y-15-i*3,16-i*2,4,'#19152354')
-        rect(x-18+i*2,y-16-i*3,21-i*2,1,'#ffdfab81')
-      }
-    }
-    for(const x of [28,335])wall(x,366,80)
-    wall(102,366,137);wall(301,366,141);wall(479,366,41)
-    for(const x of [28,160,234,306,386,512])tower(x,371,39)
-    for(let i=0;i<30;i++)rect(433+rand(60),348+rand(26),4+rand(9),4+rand(5),i%2?'#aa9c92':'#57515a')
-    for(const x of [66,81])rect(x,336,4,40,'#ae7542')
-    for(let i=0;i<8;i++)rect(66,338+i*5,18,2,'#e2b96d')
-    for(const x of [34,103,382,459])for(let i=0;i<2;i++)hut(x+rand(15),254+i*42,i?'#964c34':'#596975')
-    for(const [k,[,x,y]] of Object.entries(posts)){
-      rect(x-40,y-19,80,32,'#1c222da1')
-      if(k==='camp'){
-        for(const d of [-63,-25,19,57]){
-          for(let i=0;i<12;i++){
-            rect(x+d-19+i*1.45,y-8-3*i,38-i*3,4,'#d0b185')
-            rect(x+d,y-8-3*i,19-i*1.5,4,'#915f46')
-          }
-          rect(x+d-3,y-19,7,13,'#4c3836')
-        }
-      }else if(k==='hall'||k==='keep'||k==='gate'){
-        wall(x-40,y,80)
-        for(const d of [-38,38])tower(x+d,y,36)
-        rect(x-12,y-20,24,22,'#211d28')
-        rect(x-8,y-24,16,6,'#211d28')
-        if(k!=='gate')hut(x,y-12,'#37716b')
-      }else if(k!=='east'&&k!=='west'){
-        for(const d of [-24,6,32])hut(x+d,y-1,k==='forge'?'#9d492e':k==='market'?'#a88136':'#416275')
-      }
-    }
-    for(let i=0;i<210;i++){
-      const x=rand(540),y=rand(568)
-      if(y<400||Math.abs(x-270)<218-(y-400)*.75)continue
-      rect(x-2,y,4,6,'#423022')
-      for(let j=0;j<5;j++)rect(x-9+j*2,y-4-j*4,19-j*4,6,['#1b3331','#284336','#335539','#507046','#749052'][j])
-    }
+  paint(style){
+    if(this.style===style)return
+    this.style=style
+    new PassArt(this.land,style).paint()
   }
   draw(b,c){
     const g=this.g

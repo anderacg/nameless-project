@@ -8,7 +8,7 @@ This is an isolated playable study. Keep the idea if a split attack makes the ga
 
 ## Play the study
 
-Open [Three fronts](three-fronts.html) from the holding architecture folder. It runs locally in a browser with its four neighboring style and script files. Use **Attack** to start with a split deployment or **Defend** to lead the garrison. The simulation starts paused. Pick a company, then tap a destination. A gold outline marks its order. Captain delegates a single company. A manual order takes it back. Set the pace to half speed for a first playthrough.
+Open [Three fronts](three-fronts.html) from the holding architecture folder. It runs locally in a browser with its five neighboring style and script files. Use **Attack** to start with a split deployment or **Defend** to lead the garrison. The simulation starts paused. Pick a company, then tap a destination. A gold outline marks its order. Captain delegates a single company. A manual order takes it back. Set the pace to half speed for a first playthrough.
 
 | Route | Tactical use | Counterplay |
 | --- | --- | --- |
@@ -17,6 +17,12 @@ Open [Three fronts](three-fronts.html) from the holding architecture folder. It 
 | East breach and barracks | Reach the hall quickly through an existing breach. | Reinforce through the barracks or send troops out through the breach toward camp. |
 
 All three routes join at the great hall. The citadel has a single defended approach. There is no path through the rear cliff or the civilian shelter. The connectors are tactical routes. This map compresses the surface and interior into a single fight.
+
+## Structure materials
+
+Use the header selector on a phone or the swatches below the company controls on desktop. Highland uses cut stone and copper roofs. Frostpeak adds snow caps and slate. Sunstone uses sandstone, flat parapets, and palms. Open with `?style=frost` or `?style=dune` to start in a different climate. Each treatment shares the same roads, ownership markers, troops and objectives.
+
+The static canvas redraws on a material change. The foundry has twin furnaces, the barracks has a shield rack, and the market has striped awnings. The moving canvas carries flags, selection and soldiers. The climate is cosmetic.
 
 ## Who holds a post
 

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id)
 const bind=(id,fn)=>$(id).onclick=()=>{fn();render()}
 const set=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s}
-const press=(el,yes)=>el.setAttribute('aria-pressed',String(yes))
+const press=(el,yes)=>el.setAttribute('aria-pressed',String(!!yes))
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 let game,chosen,nextSide,last=0,started=false,feedback='',until=0
 const map=new PassMap(k=>{
@@ -13,6 +13,29 @@ const map=new PassMap(k=>{
   }else tell(!chosen.men.length?'Choose a surviving company.':chosen.rest||chosen.move?.retreat?'Wait for this company to rally.':'Route blocked. Secure an adjacent post first.')
   render()
 })
+function materials(){
+  const bar=$('materials'),picker=$('material')
+  const requested=new URLSearchParams(location.search).get('style')
+  const initial=Object.hasOwn(passMaterials,requested)?requested:'highland'
+  const choose=style=>{
+    picker.value=style
+    map.paint(style)
+    for(const btn of bar.children)press(btn,btn.dataset.style===style)
+  }
+  for(const [style,palette] of Object.entries(passMaterials)){
+    picker.add(new Option(palette.name,style))
+    const btn=document.createElement('button')
+    btn.dataset.style=style
+    btn.textContent=palette.name
+    btn.style.setProperty('--roof',palette.roof[4])
+    btn.style.setProperty('--stone',palette.stone[4])
+    btn.onclick=()=>choose(style)
+    bar.append(btn)
+  }
+  picker.onchange=()=>choose(picker.value)
+  choose(initial)
+}
+materials()
 function tell(s){feedback=s;until=performance.now()+3000}
 function select(c){
   chosen=c

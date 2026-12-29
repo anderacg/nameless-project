@@ -8,7 +8,7 @@
 </head>
 <body>
 <main>
-<header><a href="index.html"><span>✦</span> Ashmark</a><button id="help">How to play</button><button id="reset">Restart</button></header>
+<header><a href="index.html"><span>✦</span> Ashmark</a><select id="material" aria-label="Structure materials"></select><button id="help">How to play</button><button id="reset">Restart</button></header>
 <section class="heading"><div><small>ANVILCRAG &nbsp; / &nbsp; SIEGE STUDY</small><h1>Three fronts</h1></div><div class="sides"><button id="attack">Attack</button><button id="defend">Defend</button></div></section>
 <div class="layout">
 <section class="field">
@@ -27,6 +27,7 @@
 <div id="selection"></div>
 <div class="actions"><button id="hold">Hold</button><button id="guard">Post 3</button><button id="auto">Captain</button></div>
 </div>
+<div id="materials" role="group" aria-label="Structure materials"></div>
 <div id="brief"><div class="line"><small id="role"></small><span id="losses"></span></div><p id="goal"></p><p id="tip"></p></div>
 <div class="journal"><small>FIELD REPORT</small><ol id="log"></ol></div>
 </aside>
@@ -41,5 +42,5 @@
 <p><b>Delegate.</b> Captain hands one company to the commander. Auto all delegates the whole force. A manual order returns that company to you. Hold stops it at the next landing. Pause to plan or use Space. Keys 1–6 select a company.</p>
 <p>This study uses group combat, a fixed map and open sight. The full game would use its own troops, terrain, sight and attack rules.</p><button class="gold" id="close">Back to siege</button></dialog>
 <dialog id="confirm"><small>NEW DEPLOYMENT</small><h2 id="question"></h2><p>This replaces the current battle and restores both rosters.</p><div class="actions"><button id="cancel">Keep playing</button><button class="gold" id="restart">Start over</button></div></dialog>
-<script src="three-fronts.js"></script><script src="three-fronts-map.js"></script><script src="three-fronts-ui.js"></script>
+<script src="three-fronts.js"></script><script src="three-fronts-art.js"></script><script src="three-fronts-map.js"></script><script src="three-fronts-ui.js"></script>
 </body></html>
