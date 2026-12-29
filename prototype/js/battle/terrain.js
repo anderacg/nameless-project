@@ -1442,8 +1442,11 @@ class BattleSight{
   constructor(){this.next=-1;this.n=0;this.hv=0;this.sc=null;this.hid=new Map();this.sprung=new Map();this.goal=new Map();this.los=new Map();this.seer=new Map()}
   // (is there sight to keep: terrain or fog)
   static on(){return !!B&&!!(B.terrain||B.fog)}
-  // (does side team see u: always for his own side, and while nothing hides him)
-  static seen(team,u){if(u.indoors||u.residentHidden&&team!==u.team)return false;if(u.high)return true;return B?.world?u.team===team||B.world.visible(u,team)&&!(u.hid&1<<team):!(u.hid&1<<team)}
+  // (does side team see u: always for his own side, and while nothing hides him. A man up on a wall or a tower hides behind
+  //  nothing, but in a fight on the map the other side sees him only within its own men's sight, as anyone: the owner, 2026-12-29,
+  //  "The fog of war should only focus on the same side visibility range not every one", of a fight with a garrison's guards, whose
+  //  men on the walls showed all round the ring)
+  static seen(team,u){if(u.indoors||u.residentHidden&&team!==u.team)return false;if(u.high)return !B?.world||u.team===team||B.world.visible(u,team);return B?.world?u.team===team||B.world.visible(u,team)&&!(u.hid&1<<team):!(u.hid&1<<team)}
   seen(team,u){return BattleSight.seen(team,u)}
   /* (the soldiers of the other sides not hidden from side team (u.hid; a world battle's must be in sight too: seen), the fallen among
      them too, in B.units' order: everyone its men could pick, so a reader sifts these as it would sift the whole battle and finds

@@ -23,6 +23,10 @@ Kit.suite(({ok,info})=>{
   // ---- blades only: up he stays, no blow from the ground; one of yours at a time goes in at the door, is seen by no one on the stairs, fights him up there, he falls, and down again
   {beside();const b=fight(deck,{hum_foot:8},9999),m=b&&up(b);
    ok(!!m&&m.high&&m.z>0&&!b.over,'attacked, he keeps his place ('+(m&&m.z)+' px up in the fight), alone');
+   // ---- the fog (the owner, 2026-12-29: "The fog of war should only focus on the same side visibility range not every one"): up there
+   // he hides behind nothing, but your side sees him only while one of yours has his place in sight; his own side always
+   if(m){const near=t.seenBy(0,m);m.hid=1;const bare=t.seenBy(0,m);m.hid=0;b.world.visible=()=>false;const far=t.seenBy(0,m),own=t.seenBy(m.team,m);delete b.world.visible;
+    ok(near&&bare&&!far&&own,'up there he is seen by your side within your men\'s sight, hidden by no cover, and not beyond it; by his own side always')}
    if(m){const x0=m.x,y0=m.y,a=b.units.find(u=>u.team===0&&!u.hero),h0=m.hp;t.Actor.of(m).wound(50,1,'pierce',a,false);ok(m.hp===h0,'a blade on the ground does not reach him');
     t.Actor.of(m).wound(10,1,'pierce',a,true);ok(m.hp<h0&&b.high.cover(m,a)===H.cover&&b.high.cover(a,m)===1,'a shot does, his parapet taking half');m.hp=h0;
     let most=0,hid=false,saw=false;const at=step(40,b=>{const c=b.units.filter(u=>u.climb&&u.high);most=Math.max(most,c.length);if(c.some(u=>u.indoors)){hid=true;saw=saw||c.some(u=>u.indoors&&t.BattleSight.seen(0,u))}return c.some(u=>u.climb.st==='top')});
