@@ -22,6 +22,42 @@ Kit.suite(({ok,info})=>{
   ok(h,'a castle with an inner ward to storm');if(!h)return;
   const run=(s,dt=.05)=>{for(let i=0;i<s/dt&&!B().over;i++)t.updateBattle(dt)},live=u=>u.hp>0&&!u.left&&!u.rout;
   const barSays=()=>{t.frame();const e=document.querySelector('#bFrontsBar .fbar-say b');return e?e.textContent:''};
+  // ---- your defence
+  if(!hd)info('no friendly castle with an inner ward in this world: the defence not run');
+  else for(const stop of [true,false]){SF.stage.stop=stop;said.length=0;
+   P.troops={hum_foot:10,hum_levy:6,archer:8};const [gx,gy]=before(hd,70),Ls=W0.lords.filter(l=>!l.dead&&l.fac!==hd.owner&&l.fac!==P.fac),l=Ls[stop?0:1]||Ls[0];
+   Kit.world();P.home=hd.name;Kit.goTo(hd.x,hd.y);if(!P.stay){t.startStay(hd);if(P.stay)P.stay.warned=true}hd.gar=Math.max(hd.gar,16);
+   Object.assign(l,{inside:null,state:'siege',tgt:hd.name,x:gx,y:gy,troops:Array(26).fill('hum_levy').concat(Array(6).fill('archer')),cool:0,fight:null,sd:5,dead:false});
+   t.WallStand.call(l,hd);t.stayTick(.01);t.act('wall-defend');if(!B())t.act('fight');
+   const b=B();if(!b||!b.works){ok(false,'your defence of '+hd.name+' begins');break}
+   for(let i=0;i<4000&&b.muster&&b.muster.active;i++)t.updateBattle(.05);if(b.muster&&b.muster.active)b.muster.finish();
+   const w=b.works,F=b.fronts,k=w.unit,S=w.plan.S,W=w.wards.find(W=>W.g&&w.flagIn(W))||w.wards.find(W=>W.g);
+   const inW=p=>{const i=w.half(p.x,p.y);return i>=0&&(W.I.inside(i%S,(i-i%S)/S)||w.wardOf(i)===W)};
+   const mine=()=>t.playerGroups().map(id=>b.groups[id]).filter(g=>g.role!=='hero'&&t.grpUnits(g.id).length);
+   if(stop){ok(w.atk===1&&F&&F.def&&F.line===0&&W,'your defence of '+hd.name+': the fronts its outer wall\'s ('+F.list.map(o=>o.n).join(', ')+')');
+    ok(mine().filter(g=>F.shoots(g)).every(g=>g.onWall&&g.onWall.every(q=>!q.ward&&!(q.top&&q.top.ward))),'your shooters on the outer wall\'s walk')}
+   t.beginFight();t.SiegePlan.close();
+   // (his men kept off: the curtain's gate broken by hand)
+   const far=()=>{for(const u of b.units)if(u.team===w.atk&&u.hp>0){u.x=w.you.x;u.y=w.you.y;u.hp=u.max}b.lastHit=b.t};far();
+   const G0=w.gates.find(g=>!g.ward&&!g.open)||w.gates.find(g=>!g.ward);said.length=0;w.breach(G0);F.t=0;F.step(1);
+   if(!stop){ok(F.line===1&&!b.paused&&!t.SiegePlan.on,'no stop set (SIEGE_FRONTS.stage.stop false): the fronts move on, the fight is not held');
+    b.win=true;b.over=true;t.finishBattle();Kit.done({cont:true,world:true});break}
+   const g1=F.list.find(o=>o.kind==='gate'),sh=mine().filter(g=>F.shoots(g)),ft=mine().filter(g=>!F.shoots(g));
+   ok(F.line===1&&g1&&g1.g===W.g&&g1.n==='Inner gate','the outer gate lost: the fronts are the inner ward\'s ('+F.list.map(o=>o.n).join(', ')+')');
+   ok(t.SiegePlan.on&&b.paused&&said.some(m=>/Fall back to the inner ward/.test(m))&&/Hold the inner ward/.test(barSays()),'the fight held, the plan open: '+said.find(m=>/Fall back/.test(m))+' / '+barSays());
+   ok(mine().length>=2&&mine().every(g=>g.front==='gate'&&!t.aiHas(g)&&g.order==='hold'),'your groups fall back to the inner gate\'s front, yours to order: '+mine().map(g=>g.name+' '+g.front).join(', '));
+   ok(sh.length&&sh.every(g=>g.onWall&&g.onWall.length&&g.onWall.every(q=>q.ward===W||q.top&&q.top.ward===W)),'your shooters told to the ward\'s walk');
+   ok(ft.length&&ft.every(g=>!g.onWall&&inW({x:g.ax,y:g.ay})),'your foot told inside its gate');
+   ok(F.late(W),'men of yours still outside the ward: the garrison keeps its gate for them');
+   // (they come in; the gate shut behind them)
+   t.SiegePlan.close();let shutAt=0,inAt=0;const t0=b.t,allIn=()=>mine().every(g=>t.grpUnits(g.id).filter(live).every(u=>inW(u)));
+   for(let i=0;i<120&&!(shutAt&&inAt);i++){far();run(.5);if(!inAt&&allIn())inAt=b.t-t0;if(!shutAt&&!W.g.open)shutAt=b.t-t0}
+   ok(inAt>0,'your men come into the ward ('+inAt.toFixed(0)+' s)');
+   ok(shutAt>0&&said.some(m=>/shuts the gate of the inner ward/.test(m)),'then the garrison shuts its gate ('+shutAt.toFixed(0)+' s)');
+   ok(shutAt>=Math.min(inAt,t.WALL_GARRISON.lines.wait)-1,'not before they were in, or its wait was over ('+t.WALL_GARRISON.lines.wait+' s)');
+   {far();run(6);const up=sh.flatMap(g=>t.grpUnits(g.id).filter(live)),on=up.filter(u=>w.high(u.x,u.y)&&inW(u)).length;ok(up.length&&on>=up.length*.7,'your shooters up on the ward\'s walk ('+on+' of '+up.length+')')}
+   b.win=true;b.over=true;t.finishBattle();Kit.done({cont:true,world:true})}
+  SF.stage.stop=true;said.length=0;
   // ---- the assault
   {t.Timed.of(P,'hostile').extend(h.owner,60);P.troops={hum_foot:22,hum_levy:12,archer:10,hum_knight:5};
    const [gx,gy]=before(h,150);Kit.world();Kit.goTo(gx,gy);P.siege={town:h.name,days:9};G.bes=h;G.mode='besiege';t.startAssault(h,'siege');
@@ -77,41 +113,6 @@ Kit.suite(({ok,info})=>{
    // (and the castle falls: your men in the ward, the banner taken)
    {t.SiegePlan.close();let seen=0;for(let i=0;i<600&&!b.over;i++){run(.5);if(!seen&&b.units.some(u=>u.team===w.atk&&live(u)&&inW(u)&&!w.high(u.x,u.y)))seen=b.t}
     ok(seen>0,'your men come into the inner ward ('+seen.toFixed(0)+' s)');ok(b.over&&b.win&&f.taken,'the banner taken from inside it: '+h.name+' falls ('+b.t.toFixed(0)+' s)')}
-   t.SiegePlan.close();t.B=null;t.fieldDone();P.siege=null;Kit.world()}
-  // ---- your defence
-  if(!hd){info('no friendly castle with an inner ward in this world: the defence not run');return}
-  for(const stop of [true,false]){SF.stage.stop=stop;said.length=0;
-   P.troops={hum_foot:10,hum_levy:6,archer:8};const [gx,gy]=before(hd,70),Ls=W0.lords.filter(l=>!l.dead&&l.fac!==hd.owner&&l.fac!==P.fac),l=Ls[stop?0:1]||Ls[0];
-   Kit.world();P.home=hd.name;Kit.goTo(hd.x,hd.y);if(!P.stay){t.startStay(hd);if(P.stay)P.stay.warned=true}hd.gar=Math.max(hd.gar,16);
-   Object.assign(l,{inside:null,state:'siege',tgt:hd.name,x:gx,y:gy,troops:Array(26).fill('hum_levy').concat(Array(6).fill('archer')),cool:0,fight:null,sd:5,dead:false});
-   t.WallStand.call(l,hd);t.stayTick(.01);t.act('wall-defend');if(!B())t.act('fight');
-   const b=B();if(!b||!b.works){ok(false,'your defence of '+hd.name+' begins');break}
-   for(let i=0;i<4000&&b.muster&&b.muster.active;i++)t.updateBattle(.05);if(b.muster&&b.muster.active)b.muster.finish();
-   const w=b.works,F=b.fronts,k=w.unit,S=w.plan.S,W=w.wards.find(W=>W.g&&w.flagIn(W))||w.wards.find(W=>W.g);
-   const inW=p=>{const i=w.half(p.x,p.y);return i>=0&&(W.I.inside(i%S,(i-i%S)/S)||w.wardOf(i)===W)};
-   const mine=()=>t.playerGroups().map(id=>b.groups[id]).filter(g=>g.role!=='hero'&&t.grpUnits(g.id).length);
-   if(stop){ok(w.atk===1&&F&&F.def&&F.line===0&&W,'your defence of '+hd.name+': the fronts its outer wall\'s ('+F.list.map(o=>o.n).join(', ')+')');
-    ok(mine().filter(g=>F.shoots(g)).every(g=>g.onWall&&g.onWall.every(q=>!q.ward&&!(q.top&&q.top.ward))),'your shooters on the outer wall\'s walk')}
-   t.beginFight();t.SiegePlan.close();
-   // (his men kept off: the curtain's gate broken by hand)
-   const far=()=>{for(const u of b.units)if(u.team===w.atk&&u.hp>0){u.x=w.you.x;u.y=w.you.y;u.hp=u.max}b.lastHit=b.t};far();
-   const G0=w.gates.find(g=>!g.ward&&!g.open)||w.gates.find(g=>!g.ward);said.length=0;w.breach(G0);F.t=0;F.step(1);
-   if(!stop){ok(F.line===1&&!b.paused&&!t.SiegePlan.on,'no stop set (SIEGE_FRONTS.stage.stop false): the fronts move on, the fight is not held');
-    b.win=true;b.over=true;t.finishBattle();Kit.done({cont:true,world:true});break}
-   const g1=F.list.find(o=>o.kind==='gate'),sh=mine().filter(g=>F.shoots(g)),ft=mine().filter(g=>!F.shoots(g));
-   ok(F.line===1&&g1&&g1.g===W.g&&g1.n==='Inner gate','the outer gate lost: the fronts are the inner ward\'s ('+F.list.map(o=>o.n).join(', ')+')');
-   ok(t.SiegePlan.on&&b.paused&&said.some(m=>/Fall back to the inner ward/.test(m))&&/Hold the inner ward/.test(barSays()),'the fight held, the plan open: '+said.find(m=>/Fall back/.test(m))+' / '+barSays());
-   ok(mine().length>=2&&mine().every(g=>g.front==='gate'&&!t.aiHas(g)&&g.order==='hold'),'your groups fall back to the inner gate\'s front, yours to order: '+mine().map(g=>g.name+' '+g.front).join(', '));
-   ok(sh.length&&sh.every(g=>g.onWall&&g.onWall.length&&g.onWall.every(q=>q.ward===W||q.top&&q.top.ward===W)),'your shooters told to the ward\'s walk');
-   ok(ft.length&&ft.every(g=>!g.onWall&&inW({x:g.ax,y:g.ay})),'your foot told inside its gate');
-   ok(F.late(W),'men of yours still outside the ward: the garrison keeps its gate for them');
-   // (they come in; the gate shut behind them)
-   t.SiegePlan.close();let shutAt=0,inAt=0;const t0=b.t,allIn=()=>mine().every(g=>t.grpUnits(g.id).filter(live).every(u=>inW(u)));
-   for(let i=0;i<120&&!(shutAt&&inAt);i++){far();run(.5);if(!inAt&&allIn())inAt=b.t-t0;if(!shutAt&&!W.g.open)shutAt=b.t-t0}
-   ok(inAt>0,'your men come into the ward ('+inAt.toFixed(0)+' s)');
-   ok(shutAt>0&&said.some(m=>/shuts the gate of the inner ward/.test(m)),'then the garrison shuts its gate ('+shutAt.toFixed(0)+' s)');
-   ok(shutAt>=Math.min(inAt,t.WALL_GARRISON.lines.wait)-1,'not before they were in, or its wait was over ('+t.WALL_GARRISON.lines.wait+' s)');
-   {far();run(6);const up=sh.flatMap(g=>t.grpUnits(g.id).filter(live)),on=up.filter(u=>w.high(u.x,u.y)&&inW(u)).length;ok(up.length&&on>=up.length*.7,'your shooters up on the ward\'s walk ('+on+' of '+up.length+')')}
-   b.win=true;b.over=true;t.finishBattle();Kit.done({cont:true,world:true})}
+   t.SiegePlan.close();if(!b.over){b.win=true;b.over=true}t.finishBattle();Kit.done({cont:true,world:true});P.siege=null}
  }finally{window.toast=toast0;t.SiegePlan.close();[t.TOWN_WALL.on,t.FIELD_SIZES.on,t.TERRAIN.on,X.on,SF.on,t.CASUAL.on,SF.stage.stop]=keep}
 });
