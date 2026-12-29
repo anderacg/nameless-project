@@ -500,7 +500,7 @@ function huntRingItems(wx,wy,ground){if(!ground)return [];const lead=!HuntLeads.
 // over it while you go: icons.js ICONS.attack, else Meet), Follow (or Stop following, lit), and the map ring's Look on it
 function partyRingItems(o,cx,cy){const target=o;o=o instanceof WorldFigure?o.owner:o;const foe=wuiKind(o)==='foe'||objKind(o)==='monster',beast=objKind(o)==='monster';
   // (a foe: Attack, the fight at once; Talk (a beast: Choose), its window when you meet, its talk and choices: SEAMLESS, Talk)
-  return[{icon:foe?'attack':'people',label:foe?'Attack':'Meet',run:()=>{Talk.clear();worldApproach(target)}},foe&&SEAMLESS.on&&{icon:beast?'eye':'people',label:beast?'Choose':'Talk',run:()=>{Talk.set(o);worldApproach(o)}},followItem(o),...mapRingItems(o.x,o.y,o,cx,cy).filter(it=>it.icon==='eye')].filter(Boolean)}
+  return[{icon:foe?'attack':'people',label:foe?'Attack':'Meet',run:()=>{Talk.clear();worldApproach(target)}},foe&&SEAMLESS.on&&{icon:beast?'eye':'people',label:beast?'Choose':'Talk',run:()=>{Talk.set(o);worldApproach(o)}},objKind(o)==='cparty'&&{icon:'banner',label:'Orders',run:()=>HighCommand.select(o)},followItem(o),...mapRingItems(o.x,o.y,o,cx,cy).filter(it=>it.icon==='eye')].filter(Boolean)}
 
 /* ---------- the tavern's tapster (ui/town.js Tavern): liquor for the road and empty waterskins, at their base prices, and the
    well's water into your empty skins, free ---------- */

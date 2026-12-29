@@ -2,7 +2,8 @@
 /* ---------- companions grow as you do: a level from the experience you share, gear you give them, disciplines that rise as
    they fight, a perk every third level; and one you trust can lead a party of your soldiers on the map ---------- */
 // P.comps[id]: {ap, role, lv, xp, gear:{slot:itemId}, sk:{k:{lv,xp}}, perks:[], perkPend, party, hurt (wounded until day)}
-// party: {cid, uid, x, y, troops:[type], order:'follow'|'patrol'|'return'|'stay', base (holding name), inside, wx, wy, cool, dir, fight}
+// party: {cid, uid, x, y, troops:[type], order:'follow'|'patrol'|'return'|'stay', or go, attack, hold, escort
+// with its aim, and next: one on its way to it (armyorders.js), base (holding name), inside, wx, wy, cool, dir, fight}
 const COMP_SLOTS=['weapon','offhand','quiver','head','body','arms','legs','feet'];
 const COMP_SK={oneh:'One-Handed',twoh:'Two-Handed',archery:'Archery',med:'Medicine',scout:'Scouting',lead:'Leadership'};
 // what each brings when they join (they are no beginners); the rest start at 0 (Ander: a veteran, good at leading men)
@@ -127,9 +128,10 @@ function cpDisband(id,home){const c=P.comps[id];if(!c||!c.party)return;const p=c
 // where a party may shelter: as you may (stay.js), but a party pays only for its own soldiers
 const cpStayOk=t=>!yourShelterWhy(t);// (a companion's party shelters by your rules: parties.js)
 const cpStayCost=p=>STAY_BASE+Math.ceil(p.troops.length/2);
-function cpOrder(id,o){const p=compInit(id).party;if(!p)return;if(p.inside)p.leave();p.order=o;p.wx=null;
+// (at: where a patrol's land is asked for, you if none; the orders given on the map (armyorders.js ArmyOrders): their aim)
+function cpOrder(id,o,at){const p=compInit(id).party;if(!p)return;if(p.inside)p.leave();p.order=o;p.wx=null;p.next=null;ArmyOrders.setOut(p,o,at);if(ARMY_ORDERS[o].own)return;
   if(o==='stay'){const h=Spatial.nearestHolding(p.x,p.y,cpStayOk);if(!h){p.order='follow';toast(COMPS[id].short+' finds no holding that will take them in.','bad');return}p.base=h.name;toast(COMPS[id].short+' will shelter in '+h.name+(stayFree(h)?'':' ('+cpStayCost(p)+'g a day from your purse)')+' and hire there.');return}
-  if(o==='patrol'){const h=Spatial.nearestHolding(P.x,P.y,t=>!hostileTo(t.owner))||Spatial.nearestHolding(P.x,P.y);p.base=h.name;toast(COMPS[id].short+' will patrol the land of '+h.name+'.')}
+  if(o==='patrol'){const c=at||P,h=Spatial.nearestHolding(c.x,c.y,t=>!hostileTo(t.owner))||Spatial.nearestHolding(c.x,c.y);p.base=h.name;toast(COMPS[id].short+' will patrol the land of '+h.name+'.')}
   else if(o==='follow'){p.fseq=Math.max(0,...cparties().map(x=>x.fseq||0))+1;toast(COMPS[id].short+' will follow you.')}else toast(COMPS[id].short+' is coming back to your band.')}
 // each moment on the map: keep clear of what it cannot beat, run down bandits and weak enemies near it, otherwise follow
 // you, patrol its holding's land, or come back to you

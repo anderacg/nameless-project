@@ -1,0 +1,30 @@
+'use strict';
+/* ---------- the orders your armies take from the map (world/armyorders.js ArmyOrders, ui/highcommand.js HighCommand;
+   doc/COMMANDER_DESIGN.md; the owner, 2026-12-28: "how about the gameplay like using high commander mode where you can control army in
+   big picture etc.") ----------
+   A kind: label and icon (its button), to: what a tap sends it to (ground, hold: a holding, foe, friend, you), leash: how near a foe
+   it can beat must be for it to turn on it, px (from its way; holding or escorting, from its post; none given: as far as it weighs
+   them, WORLD_SCALE.ai.compFoes), col: its way's colour on the map, own: given and carried out here (the others are older:
+   world/companions.js cpOrder). Step 2 adds besiege and defend here */
+const ARMY_ORDERS={
+  go:{label:'Go',icon:'move',to:['ground','hold'],leash:45,col:'#f6e6b8',own:true},
+  attack:{label:'Attack',icon:'attack',to:['foe'],leash:0,col:'#ff6a58',own:true},
+  hold:{label:'Hold',icon:'hold',to:[],leash:80,col:'#f6e6b8',own:true},
+  escort:{label:'Escort',icon:'shield',to:['friend'],leash:80,col:'#8fd67e',own:true},
+  patrol:{label:'Patrol',icon:'region',to:[],col:'#f6e6b8'},
+  follow:{label:'Follow',icon:'people',to:[],col:'#9fc0ff'},
+  stay:{label:'Stay in town',icon:'house',to:[],col:'#f6e6b8'},
+  return:{label:'Return',icon:'rally',to:['you'],col:'#9fc0ff'}
+};
+/* dare: a foe more than that many times as strong is too strong for it: it holds off and sends word. see: how far its scouts see, px
+   (half in woods). word: hours it goes after a foe it has lost, to where it was last seen; chase: hours it goes after one foe at most.
+   wait: hours it stands off from a strong foe across its way before it gives up; clear: the foe gone when that many times compFoes
+   away. stuck: hours without a step before it says it cannot get on. at: arrived within that many px; by: how close it keeps to whom it
+   escorts; gate: its place before a holding's gate, px apart from the next army's. post: what takes an order to it out of your sight, as fast as a letter
+   (data/dispatches.js DISPATCH: a bird, as a courier is slower than an army on the march) */
+const ARMY_RULES={dare:1.2,see:90,word:12,chase:48,wait:8,clear:1.5,stuck:5,at:10,by:34,gate:18,post:'bird'};
+/* seen from above (ui/highcommand.js), CSS px. r: a marker's disc, on: the chosen one's; stem: its foot to its middle; tap: how near its
+   middle a tap takes it, tapTo: how near a foe, a friend or a holding; step: two markers' middles at least; flag: its flag's height; font;
+   way: a line's width (thin: of one not chosen), its dashes, its arrow; every: ms between two looks at what your armies see */
+const HIGH_COMMAND={r:14,on:18,stem:28,tap:24,tapTo:22,step:[58,44],flag:17,font:11,way:{w:3,thin:1.75,dash:[7,5],head:10},every:300,
+  ink:'#1a120b',face:'#2a1f16',halo:'rgba(20,12,6,.88)',text:'#fff3d2',gold:'#f3c552',fight:'#ff5a48'};

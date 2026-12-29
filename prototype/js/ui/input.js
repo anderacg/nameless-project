@@ -125,8 +125,8 @@ cv.addEventListener('pointerdown',e=>{
   if(G.modal)return;
   if(G.mode==='world'&&!G.place&&e.button===0&&fullMapHit(p)){if(fullMapOpen())eatClick();return}// (a click or a tap on the minimap: the full map, map.js; the click its letting go still sends goes nowhere)
   if(e.pointerType==='touch'&&touchDown(e,p))return;// (a finger in battle or on the map: below; it acts when it lifts)
-  if(G.mode==='world'){const {x:wx,y:wy}=MapCam.at(p);if(G.place){if(e.button===2){G.place=null;toast('You stop placing.')}else placeClick(wx,wy);return}if(P.stay)return stayClick(wx,wy);
-    if(e.button===0)ringPress(e,wx,wy);else if(MapCam.afar)FarView.tap(wx,wy);else worldMove(wx,wy)}// (the left button: nothing yet; let go, you travel (on a party, its ring: worldGo); held still, the action ring: ring.js. The right one travels, or chases, at once)
+  if(G.mode==='world'){const {x:wx,y:wy}=MapCam.at(p);if(G.place){if(e.button===2){G.place=null;toast('You stop placing.')}else placeClick(wx,wy);return}if(P.stay)return HighCommand.tap(wx,wy)||stayClick(wx,wy);
+    if(e.button===0)ringPress(e,wx,wy);else if(HighCommand.army()!==P&&HighCommand.army()&&HighCommand.tap(wx,wy)){}else if(MapCam.afar)FarView.tap(wx,wy);else worldMove(wx,wy)}// (the left button: nothing yet; let go, you travel (on a party, its ring: worldGo); held still, the action ring: ring.js. The right one travels, or chases, at once)
   // battle: RTS command (commands.js): left-click or drag to select, right-click to move or attack (a touch: select, then a
   // second touch sends them)
   // (the camera, camera.js: the middle button pans, a click on the small map looks there; every point is on the field)
@@ -166,6 +166,7 @@ function battleTap(x,y){if(!B||G.mode!=='battle'||G.modal||B.over)return false;
 // the map's click or tap (ring.js ringUp, touchUp): on another party, its ring (partyRing); else worldMove
 function worldGo(wx,wy){
   if(G.mode!=='world'||G.modal)return;
+  if(HighCommand.tap(wx,wy))return;// (an army of yours chosen, or told where to go: ui/highcommand.js)
   if(MapCam.afar)return FarView.tap(wx,wy);// (the map from afar: a holding's mark or land you have seen, gfx/farview.js)
   // (seamless: a foe clicked or tapped is attacked at once; held, its ring: Attack, Talk, Follow, Look: ring.js ringOpen)
   {const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&wuiKind(o)==='foe'&&!o.fight){Talk.clear();return worldApproach(o)}}
@@ -325,7 +326,7 @@ window.addEventListener('keydown',e=>{
   if(typeof Dice!=='undefined'&&Dice.key(k)){e.preventDefault();e.stopPropagation();return}// (the dice up (ui/dice.js): the key is theirs, till you close them)
   if(e.key==='F6'){e.preventDefault();saveGame(false,'quick');return}
   if(k==='tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!G.modal&&['world','battle'].includes(G.mode)){e.preventDefault();if(!e.repeat)menuKey();return}// Tab: the Game Menu (hub.js; in a window, the menu too, Tab moves between its buttons)
-  if(k==='escape'){e.preventDefault();if(window.battleArmyHud?.close()||window.mobileBattleHud?.close()||window.mobileWorldHud?.close()||ActionRing.close()||dragCancel()||G.mode==='world'&&!G.modal&&MapCam.away()&&MapCam.home())uiSfx('back');else if(G.mode==='battle'&&B&&B.amArm){armAttackMove(false);uiSfx('back')}else onEscape();return}// (a drag first, then an armed attack-move: Esc calls it off and nothing else)
+  if(k==='escape'){e.preventDefault();if(window.battleArmyHud?.close()||window.mobileBattleHud?.close()||window.mobileWorldHud?.close()||ActionRing.close()||HighCommand.drop()||dragCancel()||G.mode==='world'&&!G.modal&&MapCam.away()&&MapCam.home())uiSfx('back');else if(G.mode==='battle'&&B&&B.amArm){armAttackMove(false);uiSfx('back')}else onEscape();return}// (a drag first, then an armed attack-move: Esc calls it off and nothing else)
   if(k==='m'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat){if(e.shiftKey)toggleMute();else if(G.mode==='battle'&&B){if(!KITS.keys2)shootingCycle()}else fullMapKey()}return}// M: the full map (map.js), in battle free (step 1's keys: the Shooting stance's next choice, commands.js); Shift+M: the sound off or on, anywhere (ui.js)
   if(/^[0-9]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&G.mode!=='battle'&&(railKey(k)||railActKey(k)||Conversation.key(k))){e.preventDefault();return}// a number: a place on the window's rail (window.js), a choice on a story's page (story/choice.js), or a reply in a talk (story/conversation.js)
   if(/^[qwer]$/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&G.mode!=='battle'&&railActKey(k)){e.preventDefault();return}// Q, W, E, R: the window's key actions (window.js)

@@ -394,6 +394,26 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 /* (the map seen from afar, WorldCamera#afar: its minimap would show less than the screen does) */
 .screen.afar .campaign-mobile-survey,.screen.afar .mini-compass{visibility:hidden}
 
+/* ---- armies: the chosen army's bar at the foot of the map and the list of them (ui/highcommand.js) ---- */
+.armybar{position:absolute;left:50%;bottom:calc(var(--e-b) + 6px);transform:translateX(-50%);z-index:4;width:max-content;max-width:min(400px,calc(100% - 12px));padding:5px 7px 6px;
+  background:var(--hud-face);border:1px solid var(--trim);border-radius:var(--r-sm);box-shadow:var(--plate-sm)}
+.armybar[hidden]{display:none}.screen:not([data-mode="world"]) .armybar{display:none}
+.ab-who{display:flex;align-items:center;gap:8px}.ab-who>div{flex:1;min-width:0;line-height:1.25}.ab-who strong{display:block;font-size:13px;color:var(--trim-hi)}
+.ab-who small{display:block;font-size:12px;color:var(--fg)}
+.ab-x{flex:none;width:40px;height:32px;margin:-3px -5px 0 0;border:0;background:none;color:var(--fg-2);font-size:21px;line-height:1;cursor:pointer}
+.ab-btns{display:flex;gap:4px;margin-top:4px;justify-content:center}
+.ab-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:55px;min-height:42px;padding:3px 2px;color:var(--fg);font:inherit;font-size:11px;
+  background:var(--button-face);border:1px solid var(--trim);border-radius:var(--r-sm);box-shadow:var(--plate-sm);cursor:pointer}
+.ab-btn.on{border-color:var(--trim-hi);color:#fff0c7;background:var(--button-on)}.ab-btn:disabled{opacity:.45;cursor:default}
+.screen.mobile-world .armybar{bottom:calc(var(--e-b) + var(--mobile-hud-height,56px) + 8px);left:var(--e-l);transform:none;max-width:calc(100% - var(--e-l) - var(--e-r) - 54px)}/* (beside the phone's own buttons; lying down, beside the lower row too) */
+@media (min-width:640px){.screen.mobile-world .armybar{bottom:var(--e-b)}}
+/* (the phone's toasts stand above it; the view's own buttons, in its place, are back when it closes) */
+.screen.mobile-world:has(.armybar:not([hidden])) .viewpad{display:none}
+.screen.mobile-world:has(.armybar:not([hidden])) .toasts{margin-bottom:100px}
+.armylist{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto}
+.armyrow{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;text-align:left;cursor:pointer}
+.armyrow img{flex:none;height:26px;width:auto;image-rendering:pixelated}.armyrow>span{flex:1;min-width:0}.armyrow small{display:block}.armyrow>b{flex:none;white-space:nowrap}
+.armymore{display:flex;align-items:center;gap:10px;margin-top:8px}.armymore p{flex:1;margin:0}
 /* (the map's legend as a window of its own: ui/map.js mapLegendOpen) */
 .panel.fmleg .fm{margin:0}.panel.fmleg .fm-leg{flex:1;width:auto;border-left:0;background:none;padding:4px 0}
 .panel.fmleg .fm-leg ul{flex-direction:row;flex-wrap:wrap;gap:4px 16px}

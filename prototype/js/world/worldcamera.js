@@ -135,9 +135,10 @@ class WorldCamera{
     FarView.warm(true);this.pin=null;this.wheelAt=0;this.back=back||null;this.glideOn(s1,()=>w);return true}
   /* the buttons over the map (Ashmark.html #camBar): Back to me while the view is not on you, the way back to the window that asked
      for it (show), the Legend afar; and the screen told the map is seen from afar (style.css: its minimap put away) */
-  button(){const w=G.mode==='world'&&!G.modal,far=this.afar,on=[w&&this.away(),w&&this.away()&&!!this.back,w&&far],key=on.join()+far+(this.back?this.back[2]:'');if(key===this.shown)return;this.shown=key;
-    ['camHome','camBack','camLegend'].forEach((id,i)=>{const b=document.getElementById(id);if(b)b.hidden=!on[i]});
+  button(){const w=G.mode==='world'&&!G.modal,far=this.afar,arm=w&&HighCommand.button()||'',on=[w&&this.away(),w&&this.away()&&!!this.back,w&&far,!!arm],key=on.join()+far+arm+(this.back?this.back[2]:'');if(key===this.shown)return;this.shown=key;
+    ['camHome','camBack','camLegend','camArmies'].forEach((id,i)=>{const b=document.getElementById(id);if(b)b.hidden=!on[i]});
     {const b=document.getElementById('camBack');if(b&&this.back)b.textContent=this.back[2]}
+    {const b=document.getElementById('camArmies');if(b&&arm)b.textContent=arm}// (your armies' list: ui/highcommand.js)
     {const b=document.getElementById('camBar');if(b)b.hidden=!on.some(Boolean);cv.parentElement.classList.toggle('afar',far)}window.inkHud?.place()}
   // ---- the zoom
   /* the scale set to s. From the march out the view stays where it is put, so it is let loose there; loose, map point w stays o CSS

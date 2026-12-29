@@ -165,14 +165,14 @@ class TravelStyle{
     for(const g of partyRoster(o).groups)s+=g.count/2*C.rank*marchBodyOf(g.type)*k;return s}
   // (the straight way left to where o goes: yours to your goal, a lord's or a companion's to his holding (or you), a caravan's to
   // its market's gate, a patrol's to its beat's stop; null when it goes nowhere)
-  static left(o){const m=o.mapKind,t=o===P?(P.tx!=null?{x:P.tx,y:P.ty}:null):m==='lord'?townBy(o.tgt):m==='cparty'?(o.order==='return'?P:o.order==='stay'?townBy(o.base):null):m==='caravan'||m==='refugee'?townBy(o.to):m==='patrol'&&o.wx!=null?{x:o.wx,y:o.wy}:null;
+  static left(o){const m=o.mapKind,t=o===P?(P.tx!=null?{x:P.tx,y:P.ty}:null):m==='lord'?townBy(o.tgt):m==='cparty'?ArmyOrders.goal(o):m==='caravan'||m==='refugee'?townBy(o.to):m==='patrol'&&o.wx!=null?{x:o.wx,y:o.wy}:null;
     return t?Math.hypot(t.x-o.x,t.y-o.y):null}
   // (a trip long enough for its column: yours shorter goes the plain way, router.js Router.travel)
   static long(o){const T=TRAVEL_STYLES,l=this.left(o);return l==null||l>=this.len(o)*T.trip+T.margin}
   // (steady: o's column given up, its forming run out with its men blocked: its formation till its march's time until)
   static giveUp(o,a){const T=TRAVEL_STYLES,c=TRAVEL_SEEN.get(o);if(!T.steady||!c)return;c.a=a;c.until=a.time+T.retry;c.at=a.time;if(c.col)c.sw++;c.col=false;c.n=WORLD_LOD.n}
   // (what its trip is: true when that changed since it was decided)
-  static trip(o,c){const m=o.mapKind,k=o===P?!!P.byRoad:m==='lord'?o.tgt:m==='cparty'?o.order:m==='caravan'?o.to:o.hunt,k2=o===P?G.byRoad:o.state;
+  static trip(o,c){const m=o.mapKind,k=o===P?!!P.byRoad:m==='lord'?o.tgt:m==='cparty'?o.order+(o.aim?'|'+(o.aim.uid||Math.round(o.aim.x)+','+Math.round(o.aim.y)):''):m==='caravan'?o.to:o.hunt,k2=o===P?G.byRoad:o.state;
     if(k===c.k&&k2===c.k2)return false;c.k=k;c.k2=k2;return true}
   static always(){return true}
   // (a lord or a companion's party far from where it is bound: a lord about his realm's business, through land of no realm at war
@@ -181,7 +181,7 @@ class TravelStyle{
   // (was: in its column now: it keeps it till nearer than band × long, and from an enemy's land band × near: no flip at the edge)
   static far(o,was){const T=TRAVEL_STYLES,L=T.long*(was?T.band:1);
     if(o.follow||o.with||o.mapKind==='cparty'&&o.order==='follow')return false;
-    if(o.mapKind==='cparty'){const t=o.order==='return'?P:o.order==='stay'?townBy(o.base):null;return !!t&&Math.hypot(t.x-o.x,t.y-o.y)>L}
+    if(o.mapKind==='cparty'){const t=ArmyOrders.goal(o);return !!t&&Math.hypot(t.x-o.x,t.y-o.y)>L}
     if(o.waylay||o.defend||!(o.state==='march'||o.state==='home'||o.state==='patrol'||o.state==='relieve'))return false;
     const t=townBy(o.tgt);return !!t&&Math.hypot(t.x-o.x,t.y-o.y)>L&&!this.enemyLand(o,was?T.near*T.band:T.near)}
   // (a patrol walking its beat, hunting nothing)

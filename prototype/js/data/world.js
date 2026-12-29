@@ -59,7 +59,7 @@ const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:22
     dot:{u:1.6,min:2.2,ink:'#3b2612',glyph:14},goal:{r:5,ink:'#3b2612'},
     you:{d:12,fill:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',pulse:1.2}},
   country:{on:true,win:256,phoneWin:128,cap:64,phoneCap:24,reach:400,min:3,stale:120000,fade:.8,flag:{w:9,h:6,pole:13,ink:'#2a1a0c',n:[9,'#f3e2b8','#2a1a0c']}},
-  keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap','maplegend']};
+  keep:['world','esc','char','skills','inv','petpage','perk','journal','quests','help','fullmap','maplegend','armies']};
 /* the map painted round you as you play (gfx/worldart.js WorldArt; the owner, 2026-11-18: "after i walk my character to new areas it
    seems to have long load time"): a chunk takes a second or more to paint (several on a phone), so in play none is painted whole in
    one frame. One in view not painted yet shows the minimap's colours while it is painted, view ms a frame; those queued ahead get

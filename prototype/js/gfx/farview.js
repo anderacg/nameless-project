@@ -174,11 +174,13 @@ class FarMap{
   /* a tap or a click afar at map point (wx, wy) (ui/input.js worldGo): within STRATEGIC_ZOOM.tap CSS px of a holding's or a place's
      mark you set out for it, as a click on it does; on land you have seen, for that point; land you never saw, or off the sheet,
      nowhere (false) */
-  tap(wx,wy){if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return false;let best=null,bd=STRATEGIC_ZOOM.tap/MapCam.px;
-    const near=(o,x,y)=>{const q=Math.hypot(x-wx,y-wy);if(q<bd){bd=q;best=o}};
-    for(const t of TOWNS)if(seenTile(t.tx,t.ty))near(t,(t.tx+.5)*TILE,(t.ty+.5)*TILE);for(const o of fullMapSites())near(o,o.x,o.y);
+  tap(wx,wy){if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return false;const best=this.near(wx,wy);
     if(best){worldApproach(best);return true}
     if(!seenAt(wx,wy)){toast('You do not know that land yet.');return false}
     worldMove(wx,wy);return true}
+  // (the holding or the place whose mark that point is on, or null)
+  near(wx,wy){let best=null,bd=STRATEGIC_ZOOM.tap/MapCam.px;
+    const near=(o,x,y)=>{const q=Math.hypot(x-wx,y-wy);if(q<bd){bd=q;best=o}};
+    for(const t of TOWNS)if(seenTile(t.tx,t.ty))near(t,(t.tx+.5)*TILE,(t.ty+.5)*TILE);for(const o of fullMapSites())near(o,o.x,o.y);return best}
 }
 const FarView=new FarMap();
