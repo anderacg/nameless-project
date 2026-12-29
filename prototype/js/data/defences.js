@@ -42,7 +42,9 @@
    gate: look its recipe (none: an open way); rise: its height over the wall (px); mat: as a tower's; arch: its opening [wide,
      high], one to each tile of the map it spans (the owner, 2026-12-06: "gates should be bigger": a rider's height and more, as
      wide as its towers leave it, they standing over it as on the boards; a third 'sq': a square opening under a lintel, a timber
-     gate's, its doors shut in it, no portcullis); horns: its posts' horns (their material); holes: pitch holes in its
+     gate's, its doors shut in it, no portcullis. A main gate's is twice as wide as a postern's, all its one tile takes with its
+     jambs, and as tall as its gatehouse leaves it: the owner, 2026-12-28, "Is this the main gate? Make sure the main gate is
+     big enough"; its towers stand back from it by as far as they stand out, gfx/defenceart.js DefenceArt.fit); horns: its posts' horns (their material); holes: pitch holes in its
      passage's roof, the pitch at it worse (battle/siegeworks.js SIEGE_FIGHT.pitch.holes; not drawn). An east or west gate, seen from its side: leaf: each of its doors [wide,
      high] (px); over its way a gatehouse of the same recipe across its wall, its arch toward you (2026-12-06; was a walk across it).
      base.postern: a postern's type by its wall (2026-12-07; world/mapplan.js MapPlan#rule: a small gate a tile wide, no towers
@@ -75,12 +77,12 @@ const DEFENCES={
     gatetower:{n:'Gate tower',look:'square',out:4,up:10,banner:true}},
   gate:{
     gap:{n:'Open way'},
-    posts:{n:'Timber gate',look:'house',rise:16,arch:[18,26,'sq'],leaf:[9,11]},
-    dike:{n:'Bank gate',look:'house',rise:20,arch:[18,26,'sq'],leaf:[9,11]},
-    gatehouse:{n:'Gatehouse',look:'house',rise:16,arch:[22,36],leaf:[10,20],holes:true},
-    greatgate:{n:'Great gate',look:'house',rise:20,arch:[24,40],leaf:[10,22],holes:true},
+    posts:{n:'Timber gate',look:'house',rise:22,arch:[28,30,'sq'],leaf:[14,14]},
+    dike:{n:'Bank gate',look:'house',rise:26,arch:[28,28,'sq'],leaf:[14,12]},
+    gatehouse:{n:'Gatehouse',look:'house',rise:24,arch:[28,44],leaf:[14,22],holes:true},
+    greatgate:{n:'Great gate',look:'house',rise:26,arch:[28,50],leaf:[14,24],holes:true},
     wicket:{n:'Wicket',look:'house',rise:10,arch:[14,26,'sq'],leaf:[6,9]},
-    postern:{n:'Postern',look:'house',rise:4,arch:[15,31],leaf:[6,10]}}
+    postern:{n:'Postern',look:'house',rise:4,arch:[14,31],leaf:[6,10]}}
 };
 // (the salt a holding's walls draw their style by: world/defences.js Defences.look)
 DEFENCES.look=7759;

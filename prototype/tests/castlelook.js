@@ -64,6 +64,19 @@ Kit.suite(({ok,info})=>{const t=T,PX=t.PX,DA=t.DefenceArt,D=t.DEFENCES,A=t.SETTL
   // ---- the wall's height carries the rest
   ok(W.palisade.z<W.mantle.z&&W.mantle.z<W.stone.z&&W.stone.z<W.great.z,'palisade, outer, stone and great wall in order: '+[W.palisade,W.mantle,W.stone,W.great].map(w=>w.z).join(', '));
   for(const k of ['gatehouse','greatgate']){const g=D.gate[k],w=k==='greatgate'?W.great:W.stone;ok(g.arch[1]<w.z+g.rise-4&&g.arch[1]>=30,g.n+': its arch '+g.arch[1]+' px clears a rider and fits under its deck at '+(w.z+g.rise))}
+  /* ---- the main gate plainly the main one (the owner, 2026-12-28, of a postern: "Is this the main gate? Make sure the main gate is big
+     enough"): in every people's style its opening twice a small gate's or more and within its one tile's jambs, taller, its house over it;
+     a rider and a cart through it (its lane as wide as its opening less half a px each side); its front in the holder's colours */
+  {const row=(c,id)=>t.Defences.styled(c,'gate',id),bad=[],small=['wicket','postern'],mains=[['posts','wicket'],['gatehouse','postern'],['greatgate','postern']];
+   for(const c of ['vale','league','karn','ashgor','sylvan']){for(const [m,s] of mains){const a=row(c,m),b=row(c,s);if(!(a.arch[0]>=2*b.arch[0]&&a.arch[0]<=2*T0-4&&a.arch[1]>=D.rider+3&&a.rise>b.rise))bad.push(c+' '+m+' '+a.arch.slice(0,2)+' beside '+b.arch.slice(0,2))}
+    if(!(row(c,'gatehouse').arch[1]>=row(c,'postern').arch[1]&&row(c,'greatgate').arch[1]>row(c,'gatehouse').arch[1]))bad.push(c+' heights')}
+   ok(!bad.length,'every people\'s main gates twice as wide as their small ones ('+mains.map(([m,s])=>m+' '+D.gate[m].arch[0]+' to '+D.gate[s].arch[0]).join(', ')+' px), a rider under each'+(bad.length?'; not: '+bad.join(', '):''));
+   const was=t.WORLD3D.on;t.WORLD3D.on=true;try{let n=0;const off=[],lanes=[];for(const z of t.TOWNS.filter(z=>t.wallOf(z)>0)){const r=t.TownWall.of(z),p=r.plan,A=new DA(...t.TownWall.specs(z,r)[0]);
+     for(const g of p.gates){if(g.postern)continue;n++;const ns=g.side==='N'||g.side==='S',a=(ns?g.x:g.y)*T0,b=a+(ns?g.w:g.h)*T0,m=(ns?g.y:g.x)*T0;
+      // (no tower drawn over its opening: each stands back from its way)
+      for(const c of A.towers){if(!c.drawn||!c.q.gate)continue;const x0=(ns?c.x*T0+c.dx:c.y*T0+c.dy)-c.out,y0=(ns?c.y*T0+c.dy:c.x*T0+c.dx)-c.out,w=c.T+2*c.out;if(x0<b-.01&&x0+w>a+.01&&y0<m+2*T0&&y0+w>m)off.push(z.name+' '+g.side)}
+      const L=t.gateLanes({...p,gates:[g],lines:[],px:(...q)=>p.px(...q)},[]),w=Math.min(...L.map(q=>ns?q.w:q.h));if((ns?g.w:g.h)===2&&w<t.WORLD_WAYS.bridge.body*2+8)lanes.push(z.name+' '+g.side+' '+w)}}
+    ok(n>=15&&!off.length&&!lanes.length,n+' main gates on the map: no tower over an opening, a cart\'s and a rider\'s lane through each'+(off.length||lanes.length?'; not: '+off.concat(lanes).slice(0,6).join(', '):''))}finally{t.WORLD3D.on=was}}
   // ---- each people's keep and citadel: broad, tall, of many parts
   for(const c of ['vale','league','karn','ashgor','sylvan'])for(const k of ['keep','citadel']){const s=PX.buildingModelSpec({type:k,culture:c,seed:3,ring:true,yaw:0});
    const U=s.parts.flatMap(q=>q.k==='box'&&q.u?q.u:q.k==='tower'&&q.c?[q.c[0]-(q.r||q.w/2||0),q.c[0]+(q.r||q.w/2||0)]:[]),w=Math.max(...U)-Math.min(...U),h=Math.max(...s.parts.map(q=>q.z?q.z[1]:0));

@@ -30,7 +30,9 @@ function occReserve(fresh){if(!fresh&&typeof Outposts!=='undefined')Outposts.res
     // (and its heart, the open ground before its gate: LOT_HEART)
     const h=heartBox(t);if(h)for(let y=h.y;y<h.y+h.h;y++)for(let x=h.x;x<h.x+h.w;x++)if(x>=0&&y>=0&&x<MW&&y<MH&&!OCC[y*MW+x])OCC[y*MW+x]=-2;
     // (a planned castle's ways too, from its gate to its court and on to its keep's door: world/castleplan.js)
-    const P=CastlePlan.of(t);if(P)for(const v of P.free)if(!OCC[v])OCC[v]=-2}}
+    const P=CastlePlan.of(t);if(P)for(const v of P.free)if(!OCC[v])OCC[v]=-2;
+    // (and the ground before each of its gates: CastlePlan.front)
+    if(P)for(const [x,y] of P.gates||(P.at?[P.at]:[]))for(const v of CastlePlan.front(x,y,P.gates?P.side(x,y):P.f,t))if(v>=0&&!OCC[v])OCC[v]=-2}}
 // bandits keep their distance from the estates: no estate's building or field within BANDIT_GAP tiles of a bandit camp or hideout
 // (estates avoid the camps and hideouts there are; hideouts are placed after the estates and avoid them, sites.js;
 // a camp spot inside a planned city's walls gets no camp, genSites, so it keeps nothing off: 2026-12-08)

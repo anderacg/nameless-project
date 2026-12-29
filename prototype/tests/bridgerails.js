@@ -8,7 +8,9 @@ Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,WA=t.WorldArt,TL=t.TILE,W3=t.WORLD3D,V=t.World3D,on0=W3.on,st0=V.state;Kit.begin('soldier',3);Kit.clear();Kit.world();try{
  const r=t.sceneRes(),BR=t.waysOf(WA.ensure()).bridges,C=t.CHUNK;
  for(const b of BR)if(!b.pr||b.picR!==r){for(const s of [-1,0,1])WA.chunk(Math.max(0,Math.min(WA.cols-1,Math.floor((b.mx+s*b.ux*40)/C))),Math.max(0,Math.min(WA.rows-1,Math.floor((b.my+s*b.uy*40)/C))));b.pic=t.bridgePic(b,r)||{none:true};b.picR=r}
- const ground=(x,y)=>{const g=new t.MarchGround(P,[{x:x-60,y:y-60},{x:x+60,y:y+60}]);return (u,v)=>g.grid.cost[Math.floor((v-g.y)/4)*g.grid.C+Math.floor((u-g.x)/4)]>0};
+ const ground=(x,y)=>{const g=new t.MarchGround(P,[{x:x-60,y:y-60},{x:x+60,y:y+60}]);const f=(u,v)=>g.grid.cost[Math.floor((v-g.y)/4)*g.grid.C+Math.floor((u-g.x)/4)]>0;
+  // (its cell's middle, where the band's ground asks)
+  f.mid=(u,v)=>[g.x+(Math.floor((u-g.x)/4)+.5)*4,g.y+(Math.floor((v-g.y)/4)+.5)*4];return f};
  // (the 3D view has no models here: its band's ground read by the rule itself)
  const open3=(x,y)=>{const k=Math.floor(y/TL)*t.MW+Math.floor(x/TL);return t.walkTile(k)&&!t.bridgeSide(k)&&!t.deckOut(x,y)};
  // (the 3D library, for the footings a yard's models give in the 3D view: a stable's range)
@@ -16,7 +18,9 @@ Kit.suite(({ok,info})=>{
  for(const view of [2,3]){W3.on=view===3;if(view===3)V.state='ready';else V.state=st0;t.holdShut(true);ok(t.footView()===view,'the '+view+'D view');
   const leaks=[],shut=[],stuck=[],through=[],join=new Set();let n=0,walks=0,past=0;
   for(const b of BR){if(!b.pr||b.diag)continue;n++;const p=view===3?t.BridgeSpan3D.profile(b):b.pr,lo=p.lo/p.r,hi=p.hi/p.r,nm=(b.mx|0)+','+(b.my|0),op=view===3?open3:ground(b.mx,b.my),at=(s,q)=>[b.mx+b.ux*s-b.uy*q,b.my+b.uy*s+b.ux*q];let l=0,m=0,c=0;
-   for(let s=lo+1.5;s<hi-1.5;s+=1.5){c+=2;for(const q of [-5.6,5.6])if(op(...at(s,q)))l++;if(!op(...at(s,0)))m++}
+   // (a brook's, aslant: a cell whose middle lies on its walk, not on its rail)
+   const walk=(x,y)=>{if(!b.small||!op.mid)return false;const [u,v]=op.mid(x,y);return Math.abs((v-b.my)*b.ux-(u-b.mx)*b.uy)<4};
+   for(let s=lo+1.5;s<hi-1.5;s+=1.5){c+=2;for(const q of [-5.6,5.6])if(op(...at(s,q))&&!walk(...at(s,q)))l++;if(!op(...at(s,0)))m++}
    if(m)shut.push(nm+': '+m);
    const Z=[...new Set([...t.RAILS.at.values()].flat())].filter(z=>Math.hypot(z.x-b.mx,z.y-b.my)<40),joined=Z.some(z=>z.open[0]||z.open[1]);if(joined)join.add(nm);else if(l>Math.max(2,c*(b.small?.25:.06)))leaks.push(nm+(b.small?' small':'')+': '+l+' of '+c);
    const spot=(s,q)=>{const o=t.wayOpenSpot(...at(s,q));return o},A=spot(lo-24,0),B=spot(hi+24,0),runs=[[A,B],[B,A]];

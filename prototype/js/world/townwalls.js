@@ -70,13 +70,17 @@
    kept way is looked for; turn, road: a turn's cost, an old road's tile's (ground: 1). span: no run of wall between two
    towers longer than this (tiles; 0: its shape's own side towers, as till then). foot (MapPlan#foots): a work outside
    whose walk in is over round times the straight way and more tiles gets a postern, gap tiles from any other way, where it
-   leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none. lift (TownWall.lifts):
+   leaves at most save of that walk; reach: how far from the rim the walks are measured (tiles); off: none.
+   approach (the owner, 2026-12-28: "Is this the main gate? Make sure the main gate is big enough and not blocked by environment
+   or landscape"; MapPlan#fores, #before): the way before a main gate, side tiles more either side of it, out from its wall or
+   its moat: long tiles of it bare (nothing grows there, no camp is pitched, no picture over it: clearOf, picOf), the first clean
+   of them dry open ground; a road's stretch along the wall's line over run tiles long is no way in (MapPlan#rule). lift (TownWall.lifts):
    a wall's lift on the map along its line (the lowest of its own and the ground front px south of it, where its face's foot
    stands), smoothed pass times with its neighbours; look: half tiles up its column (and down one) a piece looks for its line;
    again: ms between its lifts made again till the ground under it is painted */
 const MOAT_DECKS=new WeakMap();// (each ring's moat decks by its drawing, map px boxes: TownWall.deckAt)
 const TOWN_WALL={on:true,fences:false,span:9,gates:{fort:{main:1,pri:0,postern:1},castle:{main:1,pri:0,postern:1},city:{main:4,pri:1,postern:0},other:{main:2,pri:1,postern:0}},
-  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,turn:{min:5,most:27,mids:[11,21],gate:4,room:6,wide:1.75,salt:7741,of:{sylvan:1,ashgor:1,league:.8,vale:.5}},wet:3,rise:{wall:30,tower:64,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,high:true,sure:true,width:2,join:2,shore:40,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
+  round:{off:1,from:5,out:.2,reach:12,seek:40,turn:.4,road:.6},foot:{round:2,more:3,save:.7,gap:6,reach:24},approach:{side:1,long:6,clean:3,run:3},pad:[1,1,2,1],land:2,grow:6,apart:4,bend:5,byGate:4,shift:[1,2,-1,3],merge:1,wide:3,clear:1,alarm:16,camp:3,deck:true,diag:true,oct:.29,stand:{water:true,rock:true},hold:3,clip:7,turn:{min:5,most:27,mids:[11,21],gate:4,room:6,wide:1.75,salt:7741,of:{sylvan:1,ashgor:1,league:.8,vale:.5}},wet:3,rise:{wall:30,tower:64,side:3,foot:4},dryOnly:true,dry:{in:16,out:3,water:100,bridge:600,pond:1,lot:6,built:1000,road:90,size:.05,least:.7,small:8,grow:2,never:1e5,tight:.4,hug:1,pool:4},moat:{wall:2,share:.4,salt:9127,high:true,sure:true,width:2,join:2,shore:40,under:10,span:12,bank:3},ditch:{width:1},bank:{reach:.4,line:3,rock:1,pond:1,gain:3,size:.2},step:{long:8,deep:3,share:.25},lift:{pass:24,look:4,front:[8,15],again:400}};
 /* (the owner, 2026-11-06: "the wall may be based on the holdings as well, if very poor they may start from none; think it like an
    upgrade") a fence: a wattle fence round a holding with no walls (fenceOf: t.fence once set), the first step before a palisade,
    drawn and blocking as a wall is but no wall in a fight (no siege, no defender's level). At the start (fenceStart), by what it
@@ -118,13 +122,15 @@ class TownWall{
     const [x,y]=best,c=TOWN_WALL.camp,mx=(r.x0+r.x1)/2,my=(r.y0+r.y1)/2,ox=x+.5-mx,oy=y+.5-my,ax=Math.abs(ox)/(r.x1-r.x0+1),ay=Math.abs(oy)/(r.y1-r.y0+1),dx=ax>=ay*.6?Math.sign(ox)*c:0,dy=ay>=ax*.6?Math.sign(oy)*c:0;return{x:(x+.5+dx)*TILE,y:(y+.5+dy)*TILE}}
   // (its colour on the full map and the minimap: stone, a palisade's timber, a fence's wattle)
   static mapCol(t){const L=wallOf(t);return L>=2?'#e4ddd0':L===1?'#b06a3c':'#c8a06a'}
+  // (the way before each of its main gates, bare (TOWN_WALL.approach): mark(x, y, w, h) in px)
+  static fores(r,mark){for(const [x0,y0,x1,y1] of r.plan.fores())mark(x0*TILE,y0*TILE,(x1-x0+1)*TILE,(y1-y0+1)*TILE)}
   // (the ground its walls keep clear of trees and growth: their line and TOWN_WALL.clear tiles either side, its gates too; mark(x, y, w, h) in px)
-  static clearOf(t,mark){const r=TownWall.of(t);if(!r)return;const c=TOWN_WALL.clear;for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;mark((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}}
+  static clearOf(t,mark){const r=TownWall.of(t);if(!r)return;TownWall.fores(r,mark);const c=TOWN_WALL.clear;for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;mark((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}}
   /* (where its picture stands on the map, for the land's nature: no tree, bush or rock is put where its own picture would lie
      over a wall's (the owner, 2026-12-06: "no overlap trees and walls"; gfx/worldterrain.js terrainProps reads the plan's mask,
      gfx/worldart.js worldArtPlan wall). Each half tile a wall, a tower or a gate stands on, and what rises over it
      (TOWN_WALL.rise: a wall's px, a tower's and a gatehouse's; side: px either side; foot: px before it); mark(x, y, w, h) in px) */
-  static picOf(t,mark){const r=TownWall.of(t);if(!r)return;const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0);
+  static picOf(t,mark){const r=TownWall.of(t);if(!r)return;TownWall.fores(r,mark);const p=r.plan,S=p.S,X=TOWN_WALL.rise,h=TILE/2,[ox,oy]=p.px(0,0);
     // (its wards' own walls with it: world/mapplan.js WallLine)
     for(const L of [p,...(p.lines||[])]){const tall=new Uint8Array(S*S);for(const g of L.gates)for(let y=g.y;y<g.y+g.h;y++)for(let x=g.x;x<g.x+g.w;x++)if(x>=0&&y>=0&&x<S&&y<S)tall[y*S+x]=1;
       for(let i=0;i<S*S;i++){const up=L.block[i]||tall[i]?X.tower:L.ring[i]||L.fore[i]?X.wall:0;if(up)mark(ox+(i%S)*h-X.side,oy+((i/S)|0)*h-up,h+2*X.side,h+up+X.foot)}}
@@ -185,7 +191,7 @@ class TownWall{
   // other gates, the plan made again, its roads led through them (gfx/worldart.js wallLead), and their speed (RoadBand))
   static repaint(r){if(!r||typeof WorldArt==='undefined')return;const A=WorldArt,c=TOWN_WALL.clear;
     if(A.plan&&(A.plan.gsig!=null&&A.plan.gsig!==wallSig(wallGates())||A.plan.mo&&A.plan.mo!==TownWall.moats())){A.plan=null;if(typeof RoadBand!=='undefined')RoadBand.touch()}
-    if(A.plan){for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
+    if(A.plan){TownWall.fores(r,(x,y,w,h)=>A.plan.clear.fill(x,y,w,h));for(const i of r.shut.concat(r.gates)){const x=i%MW,y=(i-x)/MW;A.plan.clear.fill((x-c)*TILE,(y-c)*TILE,(2*c+1)*TILE,(2*c+1)*TILE)}
       if(A.plan.wall)TownWall.picOf(r.plan.t,(x,y,w,h)=>A.plan.wall.fill(x|0,y|0,w,h))}
     const M=TOWN_WALL.moat,a=PX.WN_APRON+TILE*(c+1+(r.plan.moat?M.width+M.join+1:0))+TOWN_WALL.rise.tower;A.forget(r.x0*TILE-a,r.y0*TILE-a,(r.x1+1)*TILE+a,(r.y1+1)*TILE+a)}
   // (is tile (tx, ty) one of a ring's walls: SHUT's bit 4, router.js)

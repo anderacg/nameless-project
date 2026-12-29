@@ -1427,7 +1427,17 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  camps, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second
 //  begin (B2). W2 and the sums held. Were W1 641b29dd, W3 c4284d66, W4 1535fb25, W5 1acc2944, W6 1d2e1f56, W7 44be3913,
 //  W8 a7eee5b7, B2 9e6fbb6a)
-const EXPECT={W1:'00c106cd',W2:'4a7a3193',W3:'611717eb',W4:'bfc4d126',W5:'bcb666b0',W6:'6caa1451',W7:'29be100b',W8:'c87d40c7',B2:'226ab500'};
+// (W1, W3 to W8 and B2 re-recorded 2026-12-28, on purpose, on Linux Chromium: the owner, "Is this the main gate? Make sure the main
+//  gate is big enough and not blocked by environment or landscape" (world/mapplan.js MapPlan#rule, before, reseat, fores;
+//  world/castleplan.js fair, front; world/ringroads.js; TOWN_WALL.approach; doc/CASTLE_LAYOUT_DESIGN.md "The way out of a main gate").
+//  W1: the roads led to the gates that moved: Highmoor's main from its south wall, houses before it, to its east; Saltmere's two
+//  west gates, 3 tiles apart, one; Brinewatch's off the rock; Granitegate's and Redspire's along their wall; Karn Hold's east one a
+//  tile; six posterns. W3: no lot stands on the ground before a planned holding's gates, and the lots by the moved ways stand
+//  otherwise. W4: the claims are reckoned over them. W5, W6: those roads and lots painted, the ground before each main gate bare,
+//  the gates' wider fronts, banners and bridges drawn. W7, W8, B2: bands walk by the moved roads and gates, so the shared
+//  Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and after the second begin (B2). W2 and the
+//  sums held. Were W1 00c106cd, W3 611717eb, W4 bfc4d126, W5 bcb666b0, W6 6caa1451, W7 29be100b, W8 c87d40c7, B2 226ab500)
+const EXPECT={W1:'0f0d1678',W2:'4a7a3193',W3:'78a1afcd',W4:'6f5b72a5',W5:'2c411319',W6:'91cd9cd9',W7:'af0b714f',W8:'16437e39',B2:'dfdb92b2'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water

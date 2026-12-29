@@ -180,10 +180,13 @@ try{
    t.BEAST_MIND.farStep(m,1,{},0);ok(!W.monsters.includes(m)&&r.guard&&r.guard.n===m.n,'far from you: back in at once')}
  // (water between them and its entrance: round it by the router's way, in well before the fail-safe (the Ruined Abbey's pond, 2026-12-28:
  // straight at it, they stood at the bank the whole RUIN.late))
- {const r=W.sites.find(x=>x instanceof t.Ruins&&x.name==='Ruined Abbey'),e=t.doorOutOf(r),m={x:r.x+Math.cos(Math.PI/8)*80,y:r.y+Math.sin(Math.PI/8)*80,ruin:r.name,n:3,lv:1,id:'skeleton',a:0},g0=r.guard,w0=r.woke;
-   let wet=false,inn=false,k=0;for(let i=1;i<40;i++)if(!t.walkAt(m.x+(e.x-m.x)*i/40,m.y+(e.y-m.y)*i/40))wet=true;for(;k<1200&&!inn;k++)inn=r.walkHome(m,.05);
+ // (the ruin stood by a pond of this world, wherever its roads and sites fell: 5 tiles of dry land from either side of the water, a short way round)
+ {const r=W.sites.find(x=>x instanceof t.Ruins),m={ruin:r.name,n:3,lv:1,id:'skeleton',a:0},g0=r.guard,w0=r.woke,rx=r.x,ry=r.y,TL=t.TILE,o0=t.doorOutOf(r),dx=o0.x-rx,dy=o0.y-ry;
+   const dry=(x,y)=>t.walkAt(x*TL+8,y*TL+8),round=(ax,ay,bx,by)=>{const D=new Map([[ay*t.MW+ax,0]]),Q=[[ax,ay]];for(let i=0;i<Q.length;i++){const [x,y]=Q[i],d=D.get(y*t.MW+x);if(x===bx&&y===by)return d;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const u=x+a,v=y+b,k=v*t.MW+u;if(D.has(k)||Math.abs(u-ax-5)>9||Math.abs(v-ay)>8||!dry(u,v))continue;D.set(k,d+1);Q.push([u,v])}}return 1e9};
+   let wet=false,inn=false,k=0;for(let y=12;y<t.MH-12&&!wet;y++)for(let x=12;x<t.MW-12&&!wet;x++)if(t.tiles[y*t.MW+x]===3&&!dry(x,y)&&[-6,-5,-4,4,5,6].every(q=>dry(x+q,y))&&round(x-5,y,x+5,y)<=24){wet=true;m.x=(x-5)*TL+8;m.y=y*TL+8;r.x=(x+5)*TL+8-dx;r.y=y*TL+8-dy}
+   const e=t.doorOutOf(r);for(;k<1200&&!inn;k++)inn=r.walkHome(m,.05);
    ok(wet&&inn&&m.homing<t.RUIN.late&&Math.hypot(m.x-e.x,m.y-e.y)<=t.RUIN.home+2,'water in the straight way to its entrance: they walk round and go in ('+(k*.05).toFixed(0)+' s, the fail-safe '+t.RUIN.late+' s; '+Math.hypot(m.x-e.x,m.y-e.y).toFixed(1)+' px from it)');
-   r.guard=g0;if(w0)r.woke=w0;else delete r.woke}
+   r.x=rx;r.y=ry;r.guard=g0;if(w0)r.woke=w0;else delete r.woke}
  // gone without you (slain by others): the treasure lies unguarded
  {const r=R1;fresh(r);strong();enter(r);rolls([0,.99,.99],()=>t.act('site-search'));const m=G.enc.ref;t.concludeEncounter(false,{},0,false,[],{caught:0,got:1,standing:m.n,fallen:0});done();
    W.monsters=W.monsters.filter(x=>x!==m);const g0=P.gold;enter(r);ok(/Search/.test(q('.rkact[data-act="site-search"]')?.textContent||'')&&r.free,'they are gone: Search again');
