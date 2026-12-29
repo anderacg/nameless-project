@@ -258,6 +258,7 @@ js/world/             the campaign map and everything on it
                         range, stalking it, a shot, the kill carried home as the holding's meat or left lying as a carcass
   armyorders.js         your armies' orders from the map: go, attack, hold, escort beside follow, patrol, stay, return; what an army makes of them, the bird that takes them, its way and its hours (numbers: data/armyorders.js); doc/COMMANDER_DESIGN.md; those sent at one foe attacking together
   armysiege.js          two more of them, besiege and defend: the camp by the gate, its days, hunger, the storm, the lords who come to break it; a holding of yours held from inside
+  lordorders.js         orders to the lords of the realm you rule, by letter: besiege, defend, join you, release; his answer, why he refuses, when it ends
   companions.js         the Companion role: companions who grow as you do (level, gear, proficiencies, perks) and lead
                         parties of your soldiers
   ships.js              fishing boats out to the fishing grounds by day; trade ships between ports on the same sea; on the
@@ -3226,6 +3227,10 @@ Battle fog integration: use normal fogMem/drawWorldFog directly; WorldBattleArea
 
 **Your armies attack together** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/armyorders.js` `ArmyOrders.gather`, `data/armyorders.js` `ARMY_RULES.pact`). Send two or more armies at the same foe: the first to come up waits in sight of it and follows it, the others come up beside it, and they go in as one, weighing the foe with their strength together.
 - The bar names the others ("with Elske", "waiting for Elske"). The wait ends after a day; one sent elsewhere leaves the others alone. Tests: `tests/armypact.js`.
+
+**Orders to the lords who serve you** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/lordorders.js` `LordOrders`, `data/armyorders.js` `LORD_ORDERS`). Ruling a realm, each of its lords in the field has a marker on the zoomed-out map. Choose one and tap a foe's holding (Besiege), one of the realm's (Defend) or yourself (Join me); Release ends his order.
+- The order goes by bird and he answers by bird: he rides, or he will not and says why (his regard for you, a siege of his own, his losses, walls too strong).
+- Lords sent at one holding storm it together. An order ends when the holding is taken or lost, the siege is beaten off, or after 14 days. Tests: `tests/lordorders.js`.
 
 **Zoom and view in a fight on the map** (2026-12-25, the owner: "Revisit zooming in battle and camera panning"; `world/worldcamera.js` `WorldCamera` `fight`, `change`, `aim`; `battle/camera.js`; `battle/worldbattle.js` `mid`, `look`). In play the buttons, the wheel and a pinch changed nothing: each step glided off on the map's camera, which put it back the next frame, and every try threw the view to the fight's middle. The tests' fixed view steps at once and never saw it.
 - **The zoom is the map's own:** its stops (the painter's; no paper map under a fight), its glide and its pinch, which follows the fingers and settles sharp on a stop. It is about your fingers or the pointer: what lies there stays there. The buttons and keys zoom on the middle of the view.

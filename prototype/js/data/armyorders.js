@@ -32,6 +32,15 @@ const ARMY_RULES={dare:1.2,see:90,word:12,chase:48,wait:8,clear:1.5,stuck:5,at:1
    share of an army lost inside a holding that holds, that falls. out, far: how near a holding's homes, and its middle, a raider brings
    its defenders out, px; look: hours between two looks */
 const ARMY_SIEGE={dare:1.15,poor:.85,camp:70,tents:40,apart:60,post:80,held:.12,broken:.45,out:60,far:320,look:.25};
+/* orders to the lords who serve you: those of the realm you rule (world/lordorders.js LordOrders; the owner, 2026-12-29: "Ok"), by
+   letter. kinds: its button's label and icon, hold: aimed at a holding (a foe's to besiege, one of the realm's to defend), say: in a
+   line of news, col: its way on the map. post: what carries the letter, and his answer back (data/dispatches.js DISPATCH); days: an
+   order stands that long at most; cost: what an order costs of his regard for you. He refuses: rel: his regard for you at or under
+   that; men: fewer men than that, or share: under that share of his full company (his losses; not to defend); odds: his might, with
+   the lords sent there already, under that share of the walls' */
+const LORD_ORDERS={post:'bird',days:14,cost:1,refuse:{rel:-20,men:9,share:.5,odds:.6},
+  kinds:{besiege:{label:'Besiege',icon:'ladder',hold:true,say:'besiege',col:'#ff6a58'},defend:{label:'Defend',icon:'shield',hold:true,say:'defend',col:'#8fd67e'},
+    join:{label:'Join me',icon:'people',say:'join you',col:'#9fc0ff'},free:{label:'Release',icon:'move',say:'serve under your orders',col:'#f6e6b8'}}};
 /* seen from above (ui/highcommand.js), CSS px. r: a marker's disc, on: the chosen one's; stem: its foot to its middle; tap: how near its
    middle a tap takes it, tapTo: how near a foe, a friend or a holding; step: two markers' middles at least; flag: its flag's height; font;
    way: a line's width (thin: of one not chosen), its dashes, its arrow; every: ms between two looks at what your armies see */

@@ -74,11 +74,28 @@ Tests: `tests/armysiege.js`.
 
 Tests: `tests/armypact.js`.
 
+### Orders to the lords who serve you, as built (2026-12-29; `world/lordorders.js` `LordOrders`, numbers `LORD_ORDERS` in `data/armyorders.js`)
+
+- **Who.** The lords of the realm you rule (`Crown.rules`), in the field: not beaten, not held. You rule none: nothing of this shows.
+- **On the map.** Each has a marker in the realm's colour beside your armies', and a row in the Armies window ("The lords who serve you"). One chosen, a tap on a foe's holding is **Besiege**, on one of the realm's **Defend**, on you **Join me**; his bar has Join me, Release and Cancel.
+- **By letter.** The order goes as an army's does: a bird, with its hours; in your sight he has it at once. Cancel calls back a letter not yet read.
+- **He answers**, and the answer flies back: he rides, or he will not, and says why.
+  - His regard for you is `refuse.rel` or lower.
+  - His own war: a siege he keeps, a holding he is besieged in, one he rides to relieve.
+  - His losses: fewer than `refuse.men` men, or under `refuse.share` of his full company (he will still defend).
+  - The walls: his might, with the lords sent there already, under `refuse.odds` of what they hold.
+- **Obeying**, the order is his aim each time he thinks (`LordOrders.think`, from `lordThink`). To besiege he marches and lays siege as any lord does; to defend he rides to it and rests there, or to its relief. A lord in a marshal's host leaves it. It costs `cost` of his regard.
+- **Lords sent at one holding storm it together** (`LordOrders.beside`, in `Host.besiegers`): one roll with all their strength.
+- **It ends** with a line of news: the holding taken, or lost; his siege beaten off (and theirs who stormed with him); `days` up; his men too few; he beaten. Release ends it too. Then he thinks for himself again.
+- **Join me** is the call to your host (`Host.lead`), for one lord, by letter. A lord with an order is left out of the realm's own campaigns.
+- Saved: `lordorders` {on, list, back}. Not built: a lord sent at an army on the map; lords' and your own armies' sieges of one holding are still two sieges.
+
+Tests: `tests/lordorders.js`.
+
 ### Next
 
 [Play the three-front siege](concepts/holding-architecture/three-fronts.html) or read [the design and integration notes](concepts/holding-architecture/THREE_FRONTS.md). This standalone study tests simultaneous orders, finite garrisons and a commander who shifts reserves. Live campaign integration is pending.
 
-- **Orders to your vassal lords**, who may refuse: by their honour with you, their own war, their losses. By letter, with an answer.
 - **Meeting points** for armies on the march.
 
 ## 4. Step 3, later
