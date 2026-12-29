@@ -271,8 +271,15 @@ class RingWorks extends WallRules{
   stalled(){const X=WALL_STAND,A=this.atk;return !!A&&B.t-(B.lastHit||0)>X.lull&&!this.gates.some(g=>!g.open&&B.t-(g.ramT??-99)<X.lull)&&!B.units.some(u=>u.team===A&&u.hp>0&&!u.left&&!u.rout&&(this.high(u.x,u.y)||this.within(u)))}
   mark(){if(!this.lined())return super.mark();if(this.aim&&!this.aim.down)return this.aim;const n=this.linesDown(),L=n?this.rows[Math.min(n,this.rows.length)-1]:null;
     return this.weakest(this.secs.filter(s=>!s.down&&(L?L.includes(s.ward):!s.ward)))}
-  ramGate(){const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
+  // (a ward's stage, battle/siegefronts.js SiegeFronts#line: that ward's gate while shut)
+  ramGate(){const F=B&&B.fronts,fg=F&&F.w===this&&F.line?F.L[0].g:null;if(fg&&!fg.open)return fg;const n=this.linesDown(),R=n?this.rows[Math.min(n,this.rows.length)-1]:null,wg=R&&R.map(W=>W.g).find(g=>g&&!g.open);return wg||this.gateBy(this.you,true)||this.gateBy(this.you)}
   broken(){return this.open||this.secs.some(s=>s.down&&!s.ward)}
+  /* (the banner in an inner ward (the owner, 2026-12-29: "Go for the inner-ward stage"): flagIn(W): it stands in ward W's
+     court. flagBy(u): a stormer counts at it only on the ground inside every ward it stands in that has a gate: not from
+     outside its wall, nor from that wall's walk; the holders anywhere by it) */
+  flagIn(W){const f=this.flag,S=this.plan.S,h=f?this.half(f.x,f.y):-1;return h>=0&&W.I.inside(h%S,(h-h%S)/S)}
+  flagBy(u){if(u.team!==this.atk)return true;const H=this._fw||(this._fw=this.wards.filter(W=>W.g&&this.flagIn(W)));if(!H.length)return true;
+    const i=this.half(u.x,u.y),S=this.plan.S;return i>=0&&!this.high(u.x,u.y)&&H.every(W=>W.I.inside(i%S,(i-i%S)/S))}
   // (how many of its lines are broken, the curtain first (rows): a stretch of one down, or its gate rammed open)
   linesDown(){if(!this.broken())return 0;let n=1;for(const R of this.rows){if(!R.some(W=>W.g&&W.g.open&&W.g.hp<=0||this.secs.some(s=>s.down&&s.ward===W)))break;n++}return n}
   /* (where a group of yours inside the curtain goes (commander.js siege) while an inner ward's gate is shut with the banner
@@ -362,7 +369,7 @@ class RingWorks extends WallRules{
      make it back off (battle/battlecontrol.js step).
      perchStep: blades up on the walk within perch.near half tiles of one of its men or its posts, or one of them just struck with a blade
      within perch.touch: off the wall to the court at a run
-     (wallOff: the posts it left). The walk by those posts clear of foes perch.clear s, the posts standing and half of them or more
+     (wallOff: the posts it left; off an inner ward's wall, to that ward's court). The walk by those posts clear of foes perch.clear s, the posts standing and half of them or more
      free (a comrade may have taken one), the group its captain's or still where it fell back to: up again (wallUp) */
   keeps(g){return !!(g.onWall||g.wallOff)&&!g.post&&g.team!==this.atk&&(g.role==='arc'||g.role==='mag')}
   step(dt){super.step(dt);this.perchStep(dt)}
@@ -372,7 +379,7 @@ class RingWorks extends WallRules{
     for(const g of Object.values(B.groups)){if(g.resolve?.routed)continue;
       if(g.onWall&&this.keeps(g)){const m=grpUnits(g.id).filter(u=>u.hp>0&&!u.left);if(m.length&&(this.upBy(g.team,m.concat(g.onWall),R,true)||m.some(u=>B.t-(u.hitAt??-9)<1&&meleeFoe(u,X.touch*this.unit))))this.wallOff(g)}
       else if(g.wallOff&&!g.onWall)this.wallUp(g,R)}}
-  wallOff(g){const pts=g.onWall,y=this.yard||{...this.hallAt(),face:0},n=Object.values(B.groups).filter(o=>o!==g&&o.wallOff).length,s=((n+1)>>1)*(n&1?1:-1)*RING_FIGHT.yard.gap,p=this.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s});
+  wallOff(g){const pts=g.onWall,W=pts[0]&&(pts[0].ward||pts[0].top?.ward),y=W?this.courtAt(W):this.yard||{...this.hallAt(),face:0},n=Object.values(B.groups).filter(o=>o!==g&&o.wallOff).length,s=((n+1)>>1)*(n&1?1:-1)*RING_FIGHT.yard.gap,p=this.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s});
     g.moveTo(p.x,p.y,{run:true,face:y.face});g.wallOff={pts,x:g.ax,y:g.ay,t:B.t};if(g.player)toast(htmlText(groupName(g.id))+': off the wall, blades are up on it.')}
   wallUp(g,R){const O=g.wallOff,pts=O.pts.filter(p=>this.stand(p)),n=grpUnits(g.id).length;if(!n)return;
     if(!pts.length||g.player&&!aiHas(g)&&(g.order!=='hold'||Math.hypot(g.ax-O.x,g.ay-O.y)>8)){delete g.wallOff;return}
@@ -446,9 +453,11 @@ class RingWorks extends WallRules{
   postsAt(gs,x,y,ok){const d=p=>Math.hypot(p.x-x,p.y-y),near=this.allPosts().filter(p=>this.stand(p)&&(!ok||ok(p))).sort((a,b)=>d(a)-d(b)),out=[];let at=0;
     for(const g of gs){const n=grpUnits(g).length,pts=[];for(;at<near.length&&pts.length<n;at++)if(this.free(near[at],gs))pts.push(near[at]);if(pts.length)out.push({g,pts})}
     return out.length?out:null}
-  // (your groups gs ordered onto the walk at (x, y): each to its posts (onWall), turned out over its parapet; false: not there)
+  /* (your groups gs ordered onto the walk at (x, y): each to its posts (onWall), turned out over its parapet; false: not there.
+     Its place the posts' middle; that off the walk (posts round a corner, or either side of an open gate): the post nearest it,
+     so its way leads up the stairs) */
   man(gs,x,y,P=this.pick(gs,x,y)){if(!P)return false;
-    for(const {g,pts} of P){const gr=B.groups[g],s=pts[0].s;gr.moveTo(pts.reduce((a,q)=>a+q.x,0)/pts.length,pts.reduce((a,q)=>a+q.y,0)/pts.length,{turn:false});gr.onWall=pts;if(s)gr.face=gr.currentFacing=Math.atan2(s.ny,s.nx);layForm(g)}
+    for(const {g,pts} of P){const gr=B.groups[g],s=pts[0].s,m={x:pts.reduce((a,q)=>a+q.x,0)/pts.length,y:pts.reduce((a,q)=>a+q.y,0)/pts.length},d=q=>Math.hypot(q.x-m.x,q.y-m.y),a=this.high(m.x,m.y)?m:pts.reduce((a,q)=>d(q)<d(a)?q:a);gr.moveTo(a.x,a.y,{turn:false});gr.onWall=pts;if(s)gr.face=gr.currentFacing=Math.atan2(s.ny,s.nx);layForm(g)}
     return true}
   /* (the defenders at their posts. Shooters on the walk of the stretches on your side, RING_FIGHT.perTile a half tile, each group
      together; foot inside the gates nearest you, turn about; the rest by the hall. Placed: the fight's muster leaves them there,

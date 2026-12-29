@@ -382,9 +382,13 @@ class Commander{
      every group as ever, through it */
   siege(N){const w=B.works;if(!SIEGE_AI.on||!w||this.team!==w.atk||!N||!N.inf)return;const K=w.k,gaps=w.gapsOut(SIEGE_AI.foot*K);
     // (a group inside the wall with no one to fight: at the lord's standard in the court, to take it (SIEGE_FIGHT.flag); never back out to a ladder)
-    const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);return m.length&&w.within(centroid(m))};
+    // (inside too: on a fallen stretch or in the broken gateway of a ward's wall, which is no ground of the plan's; else a group there went back and forth between the standard and whoever was nearest)
+    const f=w.flag,inside=id=>{const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left);if(!m.length)return false;const C=centroid(m);return w.within(C)||!!w.wardOf&&!!w.wardOf(w.half(C.x,C.y))&&!w.high(C.x,C.y)};
     // (an inner ward's gate shut with the standard behind it: at its ram's place or one of its ladders' feet instead, by turns (battle/ringworks.js RingWorks#wayIn))
-    let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],to=w.wayIn&&w.wayIn(nIn++)||f;if(f&&!f.taken&&!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4))g.standAt(to.x,to.y)}
+    // (on a front of a ward within (battle/siegefronts.js SiegeFronts#wayIn): to that front's way; at its ladder's foot, at the foe of that ward nearest it (prey), so up by it)
+    let nIn=0;for(const id of N.inf){if(!inside(id))continue;const g=B.groups[id],fw=B.fronts?B.fronts.wayIn(g,SIEGE_AI.foot*K):undefined,to=(fw===undefined?w.wayIn&&w.wayIn(nIn++):fw)||f;if(!f||f.taken||g.hasTarget)continue;
+      if(fw&&fw.lad){const m=grpUnits(id).filter(u=>u.hp>0&&!u.rout&&!u.left),C=centroid(m),e=Math.hypot(C.x-fw.x,C.y-fw.y)<=SIEGE_AI.near*K?B.fronts.prey(this.team,fw):null;if(e){g.attack(e);continue}}
+      if(g.order!=='hold'||Math.hypot(g.ax-to.x,g.ay-to.y)>4)g.standAt(to.x,to.y)}
     // (a group on a front (battle/siegefronts.js): to that front's ways alone, its ladders even with the gate down, its breach
     // though another is nearer; on a gate broken open, in by it as ever; the rest as before)
     const FR=B.fronts,fr=id=>{const F=FR?FR.of(B.groups[id]):null;return F==='reserve'?null:F},wall=F=>!!F&&F.kind!=='gate';
@@ -405,7 +409,7 @@ class Commander{
       // (its way kept while it stands, g.ladAt: by its turn alone it changed ladders as often as the groups' order by the ram did, walking between them and climbing none)
       let ways=F?FR.feet(F,SIEGE_AI.foot*K):[...gaps,...gaps,...w.lad.map(l=>w.ladFoot(l,SIEGE_AI.foot*K))];if(!ways.length)return;const k=F?turn.get(F)||0:i-nRam;if(F)turn.set(F,k+1);const who=groupWho(live(o.id));if(who.startsWith('heavy')){ways=ways.filter(p=>canReach(o.C,p,who));if(!ways.length){if(!g.hasTarget&&(g.order!=='hold'||Math.hypot(g.ax-ram.x,g.ay-ram.y)>4))g.standAt(ram.x,ram.y);return}}const at=g.ladAt&&ways.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||ways[k%ways.length];g.ladAt=at;
       if(d2(o.C,at)>SIEGE_AI.near*K){if((F||!g.hasTarget)&&(g.order!=='hold'||Math.hypot(g.ax-at.x,g.ay-at.y)>4))g.standAt(at.x,at.y)}// (sent to a front: there first, whoever it sees on the way)
-      else if(!g.hasTarget&&foes.length){const e=foes.reduce((a,u)=>d2(u,at)<d2(a,at)?u:a);g.attack(e)}})}
+      else if(!g.hasTarget&&foes.length){const e=F&&FR.line?FR.prey(this.team,at):foes.reduce((a,u)=>d2(u,at)<d2(a,at)?u:a);if(e)g.attack(e);else if(f&&(g.order!=='hold'||Math.hypot(g.ax-f.x,g.ay-f.y)>4))g.standAt(f.x,f.y)}})}// (a ward's ladders: at a foe of that ward; none left in it: on to the banner)
   // (of points P, the one nearest p: the army's middle on ground it stands on, not between two groups in the rock)
   /* (going looking on ground that blocks: step px on along the walking way toward `to`, not a straight step into the rock) */
   pathStep(from,to,step){const T=this.ground();if(!PATH_PLACE.on||!T||!T.blocky)return null;const gr=T.route&&T.route.foot;if(!gr||lineClear(gr,from.x,from.y,to.x,to.y,gr.wcap||255))return null;

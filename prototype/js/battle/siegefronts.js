@@ -17,6 +17,12 @@
    shooters always, its foot where ladders come; else inside the gate or the breach, behind the garrison's line. In reserve:
    in the court, where your foot stood. No camp, no sortie, and the plan opens with every group its captain's, where the muster
    put it; it opens at the fight's start, the fight held, also where no army marches to its place first (stand).
+   The inner ward (chain, line, advance; the owner, 2026-12-29: "Go for the inner-ward stage"): each ward a stormer passes on
+   his way to the banner is a stage of its own. A way through the curtain made, the fronts are the first such ward's: its gate
+   (open till the garrison shuts it, then the ram's), each stretch of ladders against its wall, each breach of it. The fight is
+   held and the plan opens again; your groups on the wall lost go back to their captain, his plan made anew.
+   Your defence: your groups fall back to the inner gate's front, the garrison keeping it open for them a while
+   (battle/wallgarrison.js wardStep). The banner in the ward is taken from inside it alone (RingWorks#flagBy).
    B.fronts; none in the lab or in a sandbox. ---------- */
 // on: fronts at all. flank: half tiles between two stretches of ladders (the second flank that far from the first, at least).
 // reach: half tiles round a front's place within which a man counts as at it. back: half tiles out from the wall its shooters and
@@ -33,8 +39,9 @@
 // holds a place, more of its men there than yours, to burn it; decay: s lost a s else; shock: the nerve each company of yours
 // loses at its camp's burning (morale.js shock); flee: under this share of its men, home; smoke: s a burnt place smokes; said:
 // s the camp's plate stays after it burns. def (your defence): posts: half tiles round a front within which the walk's posts
-// are its; in: half tiles inside a gate's line or a breach your men stand
-const SIEGE_FRONTS={on:true,flank:10,reach:9,back:5,apart:3,every:.5,reserve:{every:2,least:4,lead:1.5},breach:{share:.5,near:24},camp:{back:2.2,front:2,room:3,step:4,tries:9},def:{posts:14,in:3},
+// are its; in: half tiles inside a gate's line or a breach your men stand. stage: stop: a ward within reached, the fight held
+// and the plan opened; out: half tiles out from a ward's gate, or in from a stretch, a place is looked at (which ward it lies in)
+const SIEGE_FRONTS={on:true,flank:10,reach:9,back:5,apart:3,every:.5,reserve:{every:2,least:4,lead:1.5},breach:{share:.5,near:24},camp:{back:2.2,front:2,room:3,step:4,tries:9},def:{posts:14,in:3},stage:{stop:true,out:3},
   sortie:{on:true,share:.5,least:4,most:14,after:8,odds:.25,thin:.5,clear:6,pass:3,r:5,hold:8,decay:.5,shock:10,flee:.4,smoke:40,said:8}};
 const WALL_SIDES={N:'North',S:'South',E:'East',W:'West'};
 class SiegeFronts{
@@ -44,7 +51,26 @@ class SiegeFronts{
      stands off while you plan, the fight held as it is when armies stand ready; Begin the defence starts it) */
   static stand(){const F=B&&B.fronts;if(!F||!F.def||B.muster||B.ready||B.over)return;B.ready=true;B.paused=true;battleSpeedUI();setOrderUI();toast('His army is before the walls. Plan your defence, then begin it.');SiegePlan.open()}
   // (def: the wall yours to defend, the stormers his)
-  constructor(w){this.w=w;this.t=0;this.seen=0;this.def=!!w.atk;this.camp=this.def?null:this.campAt();this.sortie=!this.def&&SIEGE_FRONTS.sortie.on&&w.gar?new Sortie(this):null;this.build();if(!this.def)this.propose()}
+  constructor(w){this.w=w;this.t=0;this.seen=0;this.def=!!w.atk;this.camp=this.def?null:this.campAt();this.sortie=!this.def&&SIEGE_FRONTS.sortie.on&&w.gar?new Sortie(this):null;this.line=this.lineNow();this.L=this.lineWards();this.build();if(!this.def)this.propose()}
+  /* (its stages within the curtain. chain: the wards a stormer passes on his way to the banner, the outermost first: the ward
+     with a gate the banner stands in (the innermost such), before it any ward the way out of its gate lies in, and so on; none:
+     the banner in no ward, no stage but the curtain's. line: 0 the curtain; n the chain's nth, the first the stormers have not
+     passed (past), its last for good. L: that ward, the one the fronts are of) */
+  inside(W,p){const w=this.w,S=w.plan.S,i=w.half(p.x,p.y);return i>=0&&W.I.inside(i%S,(i-i%S)/S)}
+  chain(){if(this.ch)return this.ch;const w=this.w,k=SIEGE_FRONTS.stage.out*w.unit,out=g=>({x:g.x+g.nx*k,y:g.y+g.ny*k}),G=(w.wards||[]).filter(W=>W.g),H=G.filter(W=>w.flagIn(W)),C=[];
+    let W=H.find(W=>!H.some(O=>O!==W&&this.inside(W,out(O.g))))||H[0];while(W&&C.length<4){C.unshift(W);const p=out(W.g);W=G.find(O=>!C.includes(O)&&this.inside(O,p))}if(w.flag)this.ch=C;return C}
+  /* (ward W passed, for good: its gate rammed open, a stretch of its wall down, or a stormer on the ground within it (come by a
+     breach of the curtain it is built against, by its gate before that shut, or over its wall)) */
+  past(W){if(W.past)return true;const w=this.w,g=W.g;return W.past=g.open&&g.hp<=0||w.secs.some(s=>s.down&&s.ward===W)||B.units.some(u=>u.team===w.atk&&u.hp>0&&!u.left&&!u.rout&&this.inside(W,u)&&!w.high(u.x,u.y))}
+  lineNow(){const w=this.w,C=w.broken&&w.broken()?this.chain():[],i=C.findIndex(W=>!this.past(W));return i<0?C.length:i+1}
+  lineWards(){return this.line?[this.chain()[this.line-1]]:null}
+  // (is o (a gate, a stretch, a ladder: by its ward) of the wall its fronts are of; a post on the walk or a tower's top)
+  inLine(o){return this.line?this.L.includes(o.ward):!o.ward}
+  postIn(q){return this.inLine(q)&&(!q.top||this.inLine(q.top))}
+  // (a stretch down that is a way in at this stage: of its wall; a ward's: also one of the curtain it is built against, opening into it)
+  gapIn(s){if(this.inLine(s))return true;if(!this.line||s.ward)return false;const d=SIEGE_FRONTS.stage.out*this.w.unit;return this.inside(this.L[0],{x:s.x-s.nx*d,y:s.y-s.ny*d})}
+  // (what a ward's fronts are called by: the banner's own Inner, one before it Middle)
+  pre(){return this.line?this.line<this.chain().length?'Middle':'Inner':''}
   /* (your camp: SIEGE_FRONTS.camp.back times your engines' distance behind where you formed up, on the clearest ground there:
      nothing solid within camp.room half tiles (a farm's yard, a wood, a wall), tried along the line behind you. {x, y; ux, uy:
      the way to the wall from it}; its plate's front (campF), shown while a sortie is out) */
@@ -55,25 +81,26 @@ class SiegeFronts{
   // (where group g of your reserve stands: SIEGE_FRONTS.camp.front half tiles before the camp, beside those there already; in
   // your defence: in the court where your foot stood (battle/ringworks.js placeYours), facing its gate)
   post(g){const X=SIEGE_FRONTS,c=this.camp,w=this.w,k=w.unit,n=Object.values(B.groups).filter(o=>o!==g&&o.fAt&&o.front==='reserve').length,s=((n+1)>>1)*(n&1?1:-1)*X.apart*k,f=X.camp.front*k;
-    if(this.def){const y=w.yard||{...w.hallAt(),face:0};return{...w.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s}),face:y.face}}
+    if(this.def){const y=this.line?w.courtAt(this.L[0]):w.yard||{...w.hallAt(),face:0};return{...w.openAt({x:y.x-Math.sin(y.face)*s,y:y.y+Math.cos(y.face)*s}),face:y.face}}
     return{x:c.x+c.ux*f-c.uy*s,y:c.y+c.uy*f+c.ux*s}}
   /* (its fronts, of the outer wall: the gate your ram is brought to first, any other gate of it broken open, each stretch of it
      brought down (a breach: stretches down within SIEGE_FRONTS.flank half tiles of one another are one), then the ladders by
      stretches, a ladder within flank half tiles of a stretch's first with it; named by their wall, two on one wall by their end
      of it. Made again (next), a front keeps its id: a gate's and a breach's their own, a ladder stretch's while its first ladder
-     stands; so a group sent to one stays on it. An inner ward is its captain's as before) */
-  build(){const w=this.w,X=SIEGE_FRONTS,old=this.list||[],L=this.list=[],off=g=>Math.hypot(g.x-w.you.x,g.y-w.you.y);this.sig=this.sign();
-    const g=this.g0||(this.g0=w.broken()?w.gates.filter(g=>!g.ward).sort((a,b)=>off(a)-off(b))[0]:w.ramGate()),gate=(g,id)=>L.push({id,kind:'gate',g,lad:[],n:(WALL_SIDES[g.side]||'Main')+' gate'});
-    if(g)gate(g,'gate');w.gates.forEach((o,i)=>{if(o!==g&&o.open&&!o.ward)gate(o,'gate'+i)});
-    w.secs.forEach((s,i)=>{if(!s.down||s.ward)return;const F=L.find(F=>F.kind==='breach'&&Math.hypot(F.secs[0].x-s.x,F.secs[0].y-s.y)<X.flank*w.unit);if(F)F.secs.push(s);else L.push({id:'br'+i,kind:'breach',secs:[s],lad:[],side:s.side})});
-    for(const F of L)if(F.kind==='breach')F.id=old.find(O=>O.kind==='breach'&&O.secs.some(s=>F.secs.includes(s)))?.id||F.id;
-    for(const l of w.lad){if(l.ward||w.ladSec(l)?.down)continue;const F=L.find(F=>F.kind==='lad'&&Math.abs(F.lad[0].hx-l.hx)+Math.abs(F.lad[0].hy-l.hy)<X.flank);
+     stands; so a group sent to one stays on it. A ward's (line): its gate, the ladders against its wall, its breaches (gapIn),
+     named Inner (one before the banner's own: Middle)) */
+  build(){const w=this.w,X=SIEGE_FRONTS,old=this.list||[],L=this.list=[],off=g=>Math.hypot(g.x-w.you.x,g.y-w.you.y),pre=this.pre();this.sig=this.sign();
+    const g=this.g0||(this.g0=this.line?this.L[0].g:w.broken()?w.gates.filter(g=>!g.ward).sort((a,b)=>off(a)-off(b))[0]:w.ramGate()),side=g=>WALL_SIDES[g.side]||'Main',gate=(g,id)=>L.push({id,kind:'gate',g,lad:[],n:pre?pre+(id==='gate'?'':' '+side(g).toLowerCase())+' gate':side(g)+' gate'});
+    if(g)gate(g,'gate');w.gates.forEach((o,i)=>{if(o!==g&&o.open&&this.inLine(o))gate(o,'gate'+i)});
+    w.secs.forEach((s,i)=>{if(!s.down||!this.gapIn(s))return;const F=L.find(F=>F.kind==='breach'&&Math.hypot(F.secs[0].x-s.x,F.secs[0].y-s.y)<X.flank*w.unit);if(F)F.secs.push(s);else L.push({id:'br'+i,kind:'breach',secs:[s],lad:[],side:s.side})});
+    for(const O of old)if(O.kind==='breach'){const F=L.find(F=>F.kind==='breach'&&F.secs.includes(O.secs[0]));if(F)F.id=O.id}// (its id goes with its first stretch: two breaches never one id)
+    for(const l of w.lad){if(!this.inLine(l)||w.ladSec(l)?.down)continue;const F=L.find(F=>F.kind==='lad'&&Math.abs(F.lad[0].hx-l.hx)+Math.abs(F.lad[0].hy-l.hy)<X.flank);
       if(F)F.lad.push(l);else L.push({id:old.find(O=>O.kind==='lad'&&O.lad[0]===l)?.id||'lad'+(this.nl=(this.nl||0)+1),kind:'lad',lad:[l]})}
     for(const [k,end] of [['breach',' breach'],['lad',' ladders']]){const S=L.filter(F=>F.kind===k);if(k==='lad')for(const F of S){const p=this.place(F);F.side=w.sideAt(p.x,p.y)}
       for(const F of S){const p=this.place(F),o=S.find(O=>O!==F&&O.side===F.side),q=o&&this.place(o),ns=F.side==='N'||F.side==='S';
-        F.n=o?(ns?(p.x<q.x?'West':'East'):p.y<q.y?'North':'South')+end:(WALL_SIDES[F.side]||'The')+' wall'+end}}}
+        F.n=o?(ns?(p.x<q.x?'West':'East'):p.y<q.y?'North':'South')+(pre?' '+pre.toLowerCase():'')+end:(pre||WALL_SIDES[F.side]||'The')+' wall'+end}}}
   // (what its fronts were made from: its gates open, its stretches down, its ladders)
-  sign(){const w=this.w;return w.gates.filter(g=>g.open&&!g.ward).length+':'+w.secs.filter(s=>s.down&&!s.ward).length+':'+w.lad.filter(l=>!l.ward).length}
+  sign(){const w=this.w;return w.gates.filter(g=>g.open&&this.inLine(g)).length+':'+w.secs.filter(s=>s.down&&this.gapIn(s)).length+':'+w.lad.filter(l=>this.inLine(l)).length}
   // (a front's ladders still standing against their wall; its place and the way out from the wall there, field px)
   ladders(F){return F.lad.filter(l=>this.w.lad.includes(l))}
   place(F){if(F.kind==='gate'){const g=F.g;return{x:g.x,y:g.y,nx:g.nx,ny:g.ny}}if(F.kind==='camp'){const c=this.camp;return{x:c.x,y:c.y,nx:-c.ux,ny:-c.uy}}
@@ -84,8 +111,8 @@ class SiegeFronts{
   feet(F,d){return F.kind==='breach'?F.secs.map(s=>({x:s.x+s.nx*d,y:s.y+s.ny*d})):this.ladders(F).map(l=>this.w.ladFoot(l,d))}
   // (walked in by, the wall no more in the way: a breach, a gate broken open)
   through(F){return F.kind==='breach'||F.kind==='gate'&&F.g.open}
-  // (open to your men: a way through; the gate with the ram brought to it; ladders, one standing)
-  open(F){return F.kind==='lad'?this.ladders(F).length>0:this.through(F)||!!this.w.ram&&this.w.ramGate()===F.g}
+  // (open to your men: a way through; the gate with the ram brought to it (a ward's: a ram left); ladders, one standing)
+  open(F){return F.kind==='lad'?this.ladders(F).length>0:this.through(F)||!!this.w.ram&&(!!F.g.ward||this.w.ramGate()===F.g)}
   at(id){const F=this.list.find(F=>F.id===id);return F&&this.open(F)?F:null}
   usable(){return this.list.filter(F=>this.open(F))}
   foot(g){return g.role==='inf'}
@@ -118,14 +145,16 @@ class SiegeFronts{
      its shooters at any front, every group where ladders come (the climbers met at the parapet). No post free there, or foot at
      a gate or a breach: inside it, def.in half tiles behind the garrison's line at a gate (RingWorks#hold) or within a breach,
      beside those of yours there already, facing out) */
-  man(F,g){const w=this.w,X=SIEGE_FRONTS,k=w.unit,p=this.place(F),R=X.def.posts*k,up=F.kind==='lad'||this.shoots(g);
-    if(up&&w.man([g.id],0,0,w.postsAt([g.id],p.x,p.y,q=>!q.ward&&!q.top?.ward&&Math.hypot(q.x-p.x,q.y-p.y)<R)))return;
+  man(F,g){const w=this.w,X=SIEGE_FRONTS,k=w.unit,p=this.place(F),R=X.def.posts*k,up=F.kind==='lad'||this.shoots(g),sd=q=>Math.sign((q.y-p.y)*p.nx-(q.x-p.x)*p.ny);
+    // (a ward's gate has no walk over it: its posts on one side of it, that of the ward's stair nearest)
+    const st=this.line&&F.kind==='gate'?w.climbs().filter(l=>this.inLine(l)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]:null,sg=st?sd(st.top):0;
+    if(up&&w.man([g.id],0,0,w.postsAt([g.id],p.x,p.y,q=>this.postIn(q)&&Math.hypot(q.x-p.x,q.y-p.y)<R&&(!sg||sd(q)===sg)))){g.run=!!this.hurry;return}
     const n=Object.values(B.groups).filter(o=>o!==g&&o.fAt&&!o.onWall&&o.front===F.id).length,s=((n+1)>>1)*(n&1?1:-1)*X.apart*k,h=F.kind==='gate'?w.hold(F.g):p,a=Math.atan2(p.ny,p.nx),q=w.openAt({x:h.x-p.nx*X.def.in*k-p.ny*s,y:h.y-p.ny*X.def.in*k+p.nx*s});
-    g.moveTo(q.x,q.y,{face:a})}
+    g.moveTo(q.x,q.y,{face:a,run:!!this.hurry})}
   // (groups ids off their front: their captain's, to go where he sees fit)
   free(ids){for(const k of ids){const g=B.groups[k];if(!g||g.role==='hero')continue;delete g.front;delete g.fAt;delete g.ladAt;delete g.fSent;if(g.player){setGroupsAuto([k],true,true);g.casual='attack';this.perch(g)}else g.front=null}this.seen=0;setOrderUI()}
   // (your defence: the captain's shooters go up onto the walk, the free posts nearest the stormers, if they are not on it)
-  perch(g){const w=this.w;if(!this.def||!this.shoots(g)||g.onWall||g.wallOff)return;const P=w.postsAt([g.id],w.you.x,w.you.y,q=>!q.ward&&!q.top?.ward);if(P&&P[0].pts.length>=grpUnits(g.id).length)w.man([g.id],0,0,P)}
+  perch(g){const w=this.w;if(!this.def||!this.shoots(g)||g.onWall||g.wallOff)return;const P=w.postsAt([g.id],w.you.x,w.you.y,q=>this.postIn(q));if(P&&P[0].pts.length>=grpUnits(g.id).length)w.man([g.id],0,0,P)}
   /* (the plan it opens with: your foot the captain has, as he would send them: the nearest SIEGE_AI.ram of them at the gate
      while it stands and a ram is brought, the rest by turns at the ladders, each ladder a turn; a way through the wall already
      (a breach, the gate open: a wall taken before and not mended), none at the ram: by turns at the ways through, each worth two
@@ -156,9 +185,37 @@ class SiegeFronts{
     for(const F of this.usable()){const p=this.place(F),d=Math.hypot(p.x-C.x,p.y-C.y);if(d<bd){bd=d;best=F}}return best}
   /* (every SIEGE_FRONTS.every s: a way through made or its ladders changed, the fronts made again; an allied army's foot with no
      front yet, the one nearest it: it storms from its own side) */
-  step(dt){if((this.t-=dt)>0)return;this.t=SIEGE_FRONTS.every;const w=this.w;if(this.sortie)this.sortie.step(this.t);if(this.sig!==this.sign())this.next();if(this.def)return;const F=this.usable();
+  step(dt){if((this.t-=dt)>0)return;this.t=SIEGE_FRONTS.every;const w=this.w;if(this.sortie)this.sortie.step(this.t);{const n=this.lineNow();if(n!==this.line)this.advance(n);else if(this.sig!==this.sign())this.next()}if(this.def)return;const F=this.usable();
     for(const g of Object.values(B.groups)){if(g.player||g.team!==w.atk||g.front!==undefined||!this.foot(g)||!grpUnits(g.id).length)continue;const C=g.centre();let best=null,bd=Infinity;
       for(const f of F){const p=this.place(f),d=Math.hypot(p.x-C.x,p.y-C.y);if(d<bd){bd=d;best=f}}g.front=best?best.id:null}}
+  /* (stage n reached: the wall before it passed, this ward standing within. The fronts are this ward's from now on. An army's
+     groups take the nearest again; yours on a front go back to their captain and his plan is made anew (propose); your
+     reserve stays. Your defence: fallBack. The fight held, the plan open (SIEGE_FRONTS.stage.stop)) */
+  advance(n){const w=this.w,was=this.line?'The '+this.pre().toLowerCase()+' ward':'The outer wall';this.line=n;this.L=this.lineWards();this.g0=null;this.build();
+    const mine=playerGroups().map(k=>B.groups[k]).filter(g=>g.role!=='hero'&&!g.resolve?.routed&&grpUnits(g.id).length);
+    for(const g of Object.values(B.groups))if(!g.player&&g.front!=null&&g.front!=='reserve'){delete g.front;delete g.fSent}
+    if(this.def)this.fallBack(mine);else{this.free(mine.filter(g=>g.front&&g.front!=='reserve').map(g=>g.id));this.propose()}
+    const next='the '+this.pre().toLowerCase()+' ward';this.seen=0;setOrderUI();
+    toast(was+' is '+(this.def?'lost. Fall back to '+next+'!':'yours. The garrison falls back to '+next+'.'),this.def?'bad':'good');
+    if(SIEGE_FRONTS.stage.stop&&this.list.length)SiegePlan.open()}
+  /* (your defence, a line lost: your groups their captain has, and those on a front of it, to the next line's gate (sendIn, at
+     a run: its shooters onto that ward's walk, its foot inside the gate), yours to order there; your reserve to that ward's court) */
+  fallBack(mine){const F=this.list.find(F=>F.kind==='gate')||this.list[0];if(!F)return;this.hurry=true;
+    this.sendIn(mine.filter(g=>g.front==='reserve').map(g=>g.id),'reserve',null);this.sendIn(mine.filter(g=>g.front!=='reserve'&&(aiHas(g)||g.front)).map(g=>g.id),F.id,F);this.hurry=false}
+  /* (your defence: a group of yours bound for a front of ward W's with a man still outside it, on the ground or its walk: the
+     garrison keeps its gate open for him a while, battle/wallgarrison.js wardStep) */
+  late(W){if(!this.def||!this.line||!this.L.includes(W))return false;const w=this.w,S=w.plan.S,out=u=>{const i=w.half(u.x,u.y);return !(i>=0&&(W.I.inside(i%S,(i-i%S)/S)||w.wardOf(i)===W))};
+    return Object.values(B.groups).some(g=>g.player&&g.front&&!g.resolve?.routed&&grpUnits(g.id).some(u=>u.hp>0&&!u.left&&!u.rout&&out(u)))}
+  /* (a ward's, for the stormers' captain (battle/commander.js siege): where group g, inside the curtain, goes for its front:
+     the ram's place at its gate while that is shut; a ladder's foot of its stretch, d px out, kept (g.ladAt) and by turns (lad:
+     a ladder's), while a foe holds the ward (prey); null: a way through, the group in the ward already (come by the curtain's
+     walk), or no foe left in the ward: on in, to the banner;
+     undefined: no front of this ward) */
+  wayIn(g,d){if(!this.line)return;const F=this.of(g);if(!F||F==='reserve')return;if(this.through(F)||this.inside(this.L[0],g.centre()))return null;if(F.kind==='gate')return this.w.ramPoint(F.g);
+    if(!this.prey(g.team))return null;const P=this.feet(F,d);if(!P.length)return;const p=g.ladAt&&P.find(p=>p.x===g.ladAt.x&&p.y===g.ladAt.y)||P[(this.turn=(this.turn||0)+1)%P.length];g.ladAt=p;return{x:p.x,y:p.y,lad:true}}
+  // (the foe of team nearest p in the ward the fronts are of, on its ground or its wall; none there: null)
+  prey(team,p){const w=this.w,W=this.L&&this.L[0];if(!W)return null;let e=null,m=Infinity;
+    for(const u of B.units){if(u.hp<=0||u.left||u.rout||!battleEnemy(team,u)||!(this.inside(W,u)||w.wardOf(w.half(u.x,u.y))===W))continue;const d=p?Math.hypot(u.x-p.x,u.y-p.y):0;if(d<m){m=d;e=u}}return e}
   /* (a way through made, or its ladders changed: the fronts made again. A group keeps its front while that front stands (one
      gone: yours back to the captain); an army's you did not send takes the nearest again; your reserve stays yours. Each new
      way through, the captain's answer (answer)) */
@@ -196,6 +253,7 @@ class SiegeFronts{
     L.forEach((F,i)=>{const p=this.place(F),q=fromField({x:p.x+p.nx*this.w.unit,y:p.y+p.ny*this.w.unit}),b=el.children[i],[bw,bh]=this.sz[i]||[130,50],lo=bw/2+4,hi=W-bw/2-4,m=band.mini;let x=clamp(q.x*k,lo,hi),y=clamp(q.y*k,Math.min(bot,top+bh),bot);if(m&&x+bw/2>m.l&&y-bh<m.b)x=Math.max(lo,m.l-bw/2-4);const off=x!==q.x*k||y!==q.y*k;// (clear of the map's ring)
       for(const o of at){if(!(Math.abs(o.x-x)<(o.w+bw)/2+4&&y>o.y-o.h-4&&y-bh<o.y+4))continue;const up=o.y-o.h-6,dn=o.y+bh+6;if(up-bh>=top){y=up;continue}if(dn<=bot){y=dn;continue}// (plates that would cover each other: this one over that, or under it,
         const d=(o.w+bw)/2+6,r=x>=o.x?1:-1;x=clamp(o.x+r*d,lo,hi);if(Math.abs(x-o.x)<d-1)x=clamp(o.x-r*d,lo,hi)}// or beside it where there is no room)
+      if(m&&x+bw/2>m.l&&y-bh<m.b)x=Math.max(lo,m.l-bw/2-4);// (moved up beside the map's ring: clear of it again)
       at.push({x,y,w:bw,h:bh});b.classList.toggle('off',off);b.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px) translate(-50%,-100%)'})}// (out of the view: at its edge, paler)
   // (a plate tapped: those chosen sent there; none chosen, the plan opened)
   tap(id){const gs=this.chosen(),F=this.at(id);if(id==='camp'&&gs.length){const ids=gs.filter(k=>B.groups[k].player);if(ids.length&&this.send(ids,'reserve'))toast(htmlText(ids.map(groupName).join(' and '))+': back to the camp.');return}
@@ -307,7 +365,7 @@ class SiegePlan{
   static frame(F){if(this.on&&!(F&&F.list.length))this.close();const on=this.on,el=F||document.getElementById('bFrontsBar')?this.bar():null;document.getElementById('screen').classList.toggle('fronts-plan',on);
     {const b=document.getElementById('bFrontsPlan');if(b){b.hidden=!(F&&F.list.length);if(F)b.textContent=F.def?'Defence plan':'Assault plan'}}if(!el)return;el.hidden=!on;if(!on)return;
     const key=F.seen+'|'+B.sel+'|'+this.army;if(key===this.key)return;this.key=key;const C=F.chosen(),before=!!(B.ready||B.deploy),who=this.army!=null?F.armies().find(a=>a.id===this.army)?.n:C.map(groupName).join(' and '),cap=F.tokens('');
-    const D=F.def;setHtml(el,'<div class="fbar-say"><b>Plan the '+(D?'defence':'assault')+'</b><span>'+(C.length?htmlText(who)+': tap a front on the walls, Reserve or Captain.':'Tap a group, then a front on the walls.')+'</span></div><button type="button" class="btn sm primary" data-fplan="go">'+(before?D?'Begin the defence':'Begin the assault':'Resume')+'</button>'+
+    const D=F.def;setHtml(el,'<div class="fbar-say"><b>'+(F.line?(D?'Hold the ':'Storm the ')+F.pre().toLowerCase()+' ward':'Plan the '+(D?'defence':'assault'))+'</b><span>'+(C.length?htmlText(who)+': tap a front on the walls, Reserve or Captain.':'Tap a group, then a front on the walls.')+'</span></div><button type="button" class="btn sm primary" data-fplan="go">'+(before?D?'Begin the defence':'Begin the assault':'Resume')+'</button>'+
       '<button type="button" class="fbar-t'+(C.length?' pick':'')+'" data-fplan="reserve" title="'+(D?'Reserve: it stands in the court for your order':'Reserve: it stands by your camp for your order, the answer to a sortie')+'"><b>Reserve</b><u>'+F.tokens('reserve')+'</u></button><button type="button" class="fbar-t'+(C.length?' pick':'')+'" data-fplan="captain" title="Captain: he sends it where he sees fit"><b>Captain</b><u>'+cap+'</u></button>');
     if(this.fresh){this.fresh=false;F.look()}}// (the view drawn back once the bar has its place)
 }

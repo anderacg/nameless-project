@@ -34,11 +34,11 @@
    its walk's shooters, the rest in its gallery (battle/ringworks.js RingWorks#galleries); lines (a concentric castle's,
    doc/CASTLE_LINES_LEVELS_DESIGN.md §2.4, T2): share, of its shooters on its curtain (a watch) and on its main line (its
    strength) at the start; each line held in turn, outermost first, its gate shut once the line before it is broken, held
-   open up to wait s while its men falling back onto it are still outside, none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
+   open up to wait s while its men falling back onto it are still outside (yours: s, for men of yours in your defence), none of yours within near tiles of it, its own men in its gateway sent deep tiles in (wait over: stepped in); ram: the ram's pace at its main
    line's gate, in the lists (battle/ringworks.js RingWorks#ramMul) */
 const WALL_GARRISON={on:true,tower:2,gate:2,gates:2,side:2,away:.3,front:.35,line:.5,shut:2,least:4,guard:4,alarm:5,gap:.6,every:.4,ladder:3,taken:16,over:2,gateBreak:.5,
   stones:{every:[3,5],first:[2,4],hurt:[8,14],r:28,ram:[18,30],hp:240},slit:{men:1,hit:.25,glint:.35},ward:{on:true,shut:4,ladders:2},gallery:1.5,
-  lines:{share:[.35,.65],wait:20,near:5,deep:3,ram:.5}};
+  lines:{share:[.35,.65],wait:20,yours:60,near:5,deep:3,ram:.5}};
 const WG_OUT={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
 class WallGarrison{
   // w: the wall's works (RingWorks); its squads at their places
@@ -141,7 +141,7 @@ class WallGarrison{
   shift(){const F=B.fronts,X=SIEGE_FRONTS.reserve;if(!F||(this.rt=(this.rt||0)-WALL_GARRISON.every)>0)return;this.rt=X.every;
     const w=this.w,k=w.unit,d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),C=F.tally(),T=F.usable().map(f=>({f,n:C.get(f.id).near})).sort((a,b)=>b.n-a.n)[0],n0=this.rAt&&C.get(this.rAt)?.near||0;
     if(!T||T.f.id===this.rAt||T.n<X.least||T.n<n0*X.lead)return;const foes=fillFoes(this.team),sq=this.sq.filter(q=>q.kind==='reserve'&&this.live(q).length&&!this.live(q).some(u=>fillEngaged(u,foes)));if(!sq.length)return;
-    const p=F.place(T.f),thr=F.through(T.f),st=thr?null:w.climbs().filter(l=>!l.ward).sort((a,b)=>d(a,p)-d(b,p))[0],to=thr?w.hold(p):st?w.openAt({x:st.x+st.nx*k,y:st.y+st.ny*k}):w.hallAt();this.rAt=T.f.id;
+    const p=F.place(T.f),thr=F.through(T.f),st=thr?null:w.climbs().filter(l=>F.inLine(l)).sort((a,b)=>d(a,p)-d(b,p))[0],to=thr?w.hold(p):st?w.openAt({x:st.x+st.nx*k,y:st.y+st.ny*k}):w.hallAt();this.rAt=T.f.id;
     for(const q of sq){q.home=st||null;if(st)q.face=Math.atan2(-st.ny,-st.nx);else if(thr)q.face=to.face;q.g.moveTo(to.x,to.y,{run:true,face:q.face})}}
   /* (the gatehouse (§11.4): a gate shut, your men at it or the ram at work, one of the garrison over it (on the walk or a tower's
      top beside it): a stone dropped every so many s, each of yours at its face hurt, the ram's shed struck) */
@@ -242,10 +242,10 @@ class WallGarrison{
   /* ---- an inner ward (§11.12): the curtain broken, its gate shut WALL_GARRISON.ward.shut s on, once no man stands in it (a
      squad of its own left outside it on the ground stands before it, facing out) */
   wardStep(dt){if(this.shutT==null||(this.shutT-=dt)>0)return;const w=this.w,S=w.plan.S;let wait=false;
-    const late=this.toShut&&w.rows.length>1&&(this.waitT=(this.waitT||0)+.5)<=WALL_GARRISON.lines.wait;
+    const L=WALL_GARRISON.lines,yours=W=>!!B.fronts&&B.fronts.late(W),mine=!!this.toShut&&this.toShut.some(yours),late=this.toShut&&(w.rows.length>1||mine)&&(this.waitT=(this.waitT||0)+.5)<=(mine?L.yours:L.wait);// (yours: in your defence, your men still on their way in)
     for(const W of this.toShut||w.wards){const g=W.g;if(!g||!g.open||g.shutDone)continue;const inG=B.units.filter(u=>u.hp>0&&!u.left&&g.tiles.includes(w.half(u.x,u.y)));
       const own=w.rows.length>1&&inG.length&&!inG.some(u=>u.team===this.atk);if(own&&this.toShut&&!late)this.inward(g,inG,true);
-      else if(inG.length||late&&this.outside(W)&&!this.near(g)){wait=true;if(own)this.inward(g,inG);continue}
+      else if(inG.length||late&&(this.outside(W)||yours(W))&&!this.near(g)){wait=true;if(own)this.inward(g,inG);continue}
       g.shutDone=true;w.shut(g);toast((w.mine?'They shut':'The garrison shuts')+' the gate of the inner ward!',w.mine?'bad':'');log('The garrison of '+w.t.name+' shut themselves in its inner ward.',w.mine?'bad':'','war');
       for(const q of this.sq){if(q.pts||q.kind==='out'||q.kind==='reserve'||q.kind==='sortie')continue;const m=this.live(q);if(!m.length)continue;const C=centroid(m),h=w.half(C.x,C.y);if(h<0||W.I.inside(h%S,(h-h%S)/S)||w.high(C.x,C.y))continue;
         const o=w.openAt({x:g.x+g.nx*w.unit*1.5,y:g.y+g.ny*w.unit*1.5});q.kind='out';q.g.moveTo(o.x,o.y,{run:true,face:Math.atan2(g.ny,g.nx)})}}
