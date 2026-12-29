@@ -20,6 +20,10 @@ const NONE_TAKEN=' With none of your army left standing, no prisoners are taken.
 // siege.js siegeFallen): e.felled)
 function ownFallen(b,e){const r=b.sides?.byOwner.get(armySource(e?.ref)),own=r?u=>r.groups.includes(u.grp):u=>String(u.grp||'').startsWith('e0_');
   return b.units.filter(u=>u.team!==0&&u.hp<=0&&!u.left&&!u.leader&&own(u)).map(u=>u.type)}
+// (those of them who got away, or were still standing, in a fight b on the map you won, each where he was: they are still out there (the
+// owner, 2026-12-28: "he ran away success fully but he's disappeared once the battle ends"); its chief is dealt with apart; null: fought elsewhere)
+function ownAway(b,e){if(!b.world)return null;const r=b.sides?.byOwner.get(armySource(e?.ref)),own=r?u=>r.groups.includes(u.grp):u=>String(u.grp||'').startsWith('e0_');
+  return b.units.filter(u=>u.team!==0&&(u.hp>0||u.left)&&!u.leader&&u.type!=='chief'&&own(u)).map(u=>({type:u.type,...b.world.world(u)}))}
 // (the men of posts of their own who fought in b (world/worldbattle.js place: a holding's guards), how each fared: his post's key, slain
 // or not, whether he yielded (highpost.js), and where he is; null: none had one)
 function postFates(b){const L=b.units.filter(u=>u.post);return L.length?L.map(u=>({key:u.post.key,slain:u.hp<=0&&!u.left,yields:!!u.yields,...b.world.world(u)})):null}
@@ -100,7 +104,7 @@ class BattleResolution{
       .filter(x=>x.kills||x.damage).sort((x,y)=>y.kills-x.kills||y.damage-x.damage)[0]||null}
     const armies=o.tournament?null:new ArmyReport(b);// (read off the field before it goes)
     const fell=Carcass.from(b);// (the foes fallen on the map, laid there once the fight is settled: world/carcasses.js)
-    const own=ownFallen(b,G.enc);if(G.enc&&!o.tournament){G.enc.felled=own;const F=postFates(b);if(F)G.enc.fates=F}this.wallsFell=own.length;// (the walls' own men slain: siege.js siegeFallen)
+    const own=ownFallen(b,G.enc);if(G.enc&&!o.tournament){G.enc.felled=own;if(b.win)G.enc.ran=ownAway(b,G.enc);const F=postFates(b);if(F)G.enc.fates=F}this.wallsFell=own.length;// (the walls' own men slain: siege.js siegeFallen)
     B=null;fieldDone();updateHint();// (the field back to today's height: setup.js)
     if(o.tournament){
       let html;if(win){P.gold+=45;P.renown+=6;gainXp(25,'tourney');if(G.town)addRep(G.town.ref.name,8);html='<h2>Champion</h2><p>The crowd chants your name. You take <strong class="gold">45 gold</strong> and gain renown.</p>';log('You win the tournament.','good')}

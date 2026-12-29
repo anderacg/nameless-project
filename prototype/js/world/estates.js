@@ -71,11 +71,16 @@ class Estate extends Fixture{
     return a}
   // beaten (or fled the field): the guards there are gone, their own posts filled again one a day after GUARDS.refill days, the
   // garrison's men lost from the garrison
-  guardsBeaten(){this.guardsFell(Infinity)}
+  // (ran of them got away: no man fewer for those, their own posts filled again GUARD_TALK.fled days on)
+  guardsBeaten(ran=0){
+    const t=this.#t,k=this.k,own=Math.max(0,GUARDS.base+GUARDS.per*bldLv(t,k)-this.guardsDown()),n=own+(this.nearWalls()?Math.min(GUARDS.gar,t.gar||0):0)-ran;
+    this.guardsFell(Math.max(0,n));for(let i=Math.max(0,n);i<own;i++){t.gd[k].push(G.day+GUARD_TALK.fled);t.pop++}}// (refillGuards takes him from its people)
+  // (one of those who got away slain on the run after all, his post empty till day: a slain man's now)
+  runnerFell(day){const t=this.#t,L=t.gd?.[this.k],i=L?L.indexOf(day):-1;if(i>=0){L.splice(i,1);t.pop--}this.guardsFell(1)}
   // (n of them slain, its own first, then the garrison's who stood with them)
   guardsFell(n){
     const t=this.#t,k=this.k,lv=bldLv(t,k),down=this.guardsDown(),has=Math.max(0,GUARDS.base+GUARDS.per*lv-down),own=Math.min(n,has),near=this.nearWalls();
-    t.gd=t.gd||{};const L=(t.gd[k]||[]).filter(d=>d>G.day),last=L.length?Math.max(...L):G.day+GUARDS.refill-1;for(let i=1;i<=own;i++)L.push(last+i);t.gd[k]=L;
+    t.gd=t.gd||{};const L=(t.gd[k]||[]).filter(d=>d>G.day),last=Math.max(G.day+GUARDS.refill-1,...L);for(let i=1;i<=own;i++)L.push(last+i);t.gd[k]=L;
     t.pop=Math.max(10,(t.pop||0)-own);// (the dead are the holding's people)
     if(near)t.gar=Math.max(0,(t.gar||0)-Math.min(n-own,GUARDS.gar,t.gar||0))}
   // a new day: each post whose time has come is filled from the holding's people (one person each); too few people left
@@ -133,8 +138,9 @@ const fieldSpot=F=>{const [tx,ty]=F.tiles[rint(0,F.tiles.length-1)];return{x:tx*
 const GUARDS={base:1,per:1,refill:5,gar:2,minPop:20};// (own guards: base + per a level; gar: the garrison's most that stand with them)
 
 // won the fight at an estate (from concludeEncounter): the spoils and the damage
+// (those of its guards who live run for the holding: world/guardrun.js)
 function estateWon(e){
-  const r=e.ref,t=townBy(r.town);if(!t)return '';ensureEcon(t);guardsBeaten(t,r.k);const lv=bldLv(t,r.k),M=MAKE[r.k]||{},got=[];
+  const r=e.ref,t=townBy(r.town);if(!t)return '';ensureEcon(t);guardsBeaten(t,r.k,e.ran?.length);GuardRun.estate(t,r.k,e.ran);const lv=bldLv(t,r.k),M=MAKE[r.k]||{},got=[];
   if(r.sab){sabotage(t,r.k);const cost=wrong(t,{rep:CONDUCT.plunderEstate.rep,honor:CONDUCT.plunderEstate.honor});return ' You beat its guards and wreck the '+ESTATES[r.k].n.toLowerCase()+' of '+t.name+' anyway: idle for '+(t.sab[r.k]-G.day)+' days ('+cost+').'}
   for(const g in M.out||{}){const n=Math.min(t.stock[g]||0,Math.ceil(M.out[g]*Math.max(1,lv)*3));if(n<=0)continue;const k=invAdd('good',g,n);t.stock[g]-=n;if(k)got.push(k+' '+GOODS[g].n.toLowerCase())}
   const gold=rint(10,25)*Math.max(1,lv),c=r.burn?CONDUCT.burnEstate:CONDUCT.plunderEstate;P.gold+=gold;
@@ -166,5 +172,5 @@ const guardsDown=(t,k)=>estateOf(t,k).guardsDown();
 const estateGuards=(t,k)=>estateOf(t,k).guards();
 const sabotageChance=(t,k)=>estateOf(t,k).sabotageChance();
 const sabotage=(t,k)=>estateOf(t,k).sabotage();
-const guardsBeaten=(t,k)=>estateOf(t,k).guardsBeaten();
+const guardsBeaten=(t,k,ran)=>estateOf(t,k).guardsBeaten(ran);
 const guardsDay=t=>t.refillGuards();
