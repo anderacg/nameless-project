@@ -41,12 +41,14 @@ const OPEN_FIGHT={on:true,reach:2.2,lost:20,world:true,every:3,still:['march','a
    part: the sides have parted with no foe this near any of yours for loose s; away: that, where the foe holds a place or your allies
    fight on; start: s before that may be asked of two who never met; still: s more before a foe who withdrew is let go in your sight;
    gone: game this far from every hunter, or a foe who got away this far from every man of yours, has left.
+   chase (FightReach chase): t, s one the game leads goes after a runner; far, or px of the map from where he took it up; rest, s he
+   then takes up no runner; cav, a rider's share more of both.
    flee: far, how far off the broken make for at a time; ways, the headings weighed; straight, what a clear straight way is worth; again,
    s a heading is kept; plans, ways found a frame at most.
    ground (the grids' window, FightGround): block, cells it is cut in; near, px from its edge a man or an order may come before a new one
    is made, ahead px past them; most, cells a side at most (a man is sent no farther from the others than that); ms, a frame's time for
    it; slack, a window wanted this share of the one in use, for idle s: a smaller one */
-const EDGELESS={foe:70,press:25,loose:5,tire:20,look:.5,part:120,away:220,start:30,still:12,gone:200,
+const EDGELESS={foe:70,press:25,loose:5,tire:20,look:.5,part:120,away:220,start:30,still:12,gone:200,chase:{t:8,far:90,rest:30,cav:1.5},
   flee:{far:90,ways:12,straight:.25,again:2,plans:4},ground:{block:16,near:45,ahead:95,most:448,ms:3,slack:.45,idle:12}};
 // (in the fight on the map now: you, or a party, a beast or a herd in it or riding to it; the world's own moments leave it be:
 // worldobject.js lodThink, march.js)
@@ -224,7 +226,8 @@ class WorldBattleArea{
     units.forEach((u,i)=>{u.sx=slots[i][0];u.sy=slots[i][1];const mini=march[i],worker=owner.ws?.find(f=>!f.gone&&workerAppearance(f).type===u.type&&!B.units.some(v=>v.worker===f)),post=owner.postsAt?.find(f=>f.type===u.type&&!B.units.some(v=>v.post===f));let q=worker?this.field(worker):post?post.up?this.field(u.post=post):this.openPoint(this.field(u.post=post)):mini?this.field(mini):initial&&Number.isFinite(owner.x)&&!this.madeBy(owner)?this.field(owner):this.openPoint({x:p.x+u.sx,y:p.y+u.sy});{const T=B.terrain,c=T&&this.inside(q,6)?tIx(T,q.x,q.y):-1;if(!u.post?.up&&c>=0&&T.solid[c]&&(!initial&&mini||T.kind[c]===TKIND.rock))q=this.openPoint(q)}/* (none on the rock: one who climbed or flew there steps off it, map.js rockOk) */u.x=q.x;u.y=q.y;u.dir=worker?(worker.dir<0?Math.PI:0):mini?.dir??face;u.face=Math.cos(u.dir)>=0?1:-1;
       u.v=u.hero||u.leader?0:mini?mini.id%6:u.v;u.worldTint=owner!==P&&FACS[forceRealm(owner)]?.col||(owner?.look?owner:u.sourceArmy)?.look?.().col;u.worldSide=owner.mapKind==='monster'?1:0;delete u.look;delete u.side;// (your band keeps its map colour, P.look; any other force wears its realm's; a bare record, as guards at their posts, its army's)
       if(owner.ws)u.worldTint=FACS[owner.fac]?.col||'#bda882';if(worker){u.worker=worker;const L=workerAppearance(worker);u.v=L.v;u.worldTint=L.tint}
-      if(mini){u.marchUnit=mini;if(!this.inside(q,6)){u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true;this.arrivals.push({u,mini,army})}}});
+      if(mini){u.marchUnit=mini;if(!mini.character)Wounds.into(u,Wounds.share(mini));/* (with the health his last fight left him: world/wounds.js) */if(!this.inside(q,6)){u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true;this.arrivals.push({u,mini,army})}}
+      if(u.post&&owner.town)Wounds.into(u,Wounds.post(townBy(owner.town),u.post.key))});
     if(march.length||owner.postsAt){const live=units.filter(u=>u.hp>0);if(live.length){g.ax=live.reduce((n,u)=>n+u.x-u.sx,0)/live.length;g.ay=live.reduce((n,u)=>n+u.y-u.sy,0)/live.length}}
   }
   syncCamera(){
@@ -388,7 +391,7 @@ class WorldBattleArea{
     SiteLife.finish(b,this);this.bystanders?.finish();if(b.high)HighPost.finish(b);
     if(G.enc?.kind==='villagers')workerBattleFinish(b,this);
     const marched=new Set();for(const u of b.units)if(u.marchUnit&&!u.waiting){const m=u.marchUnit;m.hp=Math.max(0,u.left?u.hpLeft??u.hp:u.hp);m.max=u.max;const army=MARCH_ARMIES.get(u.sourceArmy?.src||u.sourceArmy);if(army)marched.add(army);if(u.hp>0||u.left){const p=this.world(u);m.x=p.x;m.y=p.y;m.dir=u.dir}else m.dead=true}
-    for(const army of marched)army.settle();
+    for(const army of marched){army.settle();Wounds.note(army)}
     const waiting=new Set([...this.pending.map(p=>p.o),...this.turned]),e=G.enc;
     if(e)for(const key of ['allies','foes'])e[key]=(e[key]||[]).filter(f=>!waiting.has(f.src||f));
     BVH=FIELD_H;BVW=Math.round(FIELD_H*MAPZOOM.vw/MAPZOOM.vh);if(b.hero&&(b.hero.hp>0||b.hero.left)){const a=MARCH_ARMIES.get(P),p=a?a.middleOf('hero',this.world(b.hero)):this.world(b.hero);P.x=p.x;P.y=p.y;P.tx=null;if(a){a.x=P.x;a.y=P.y}}// (your army's middle where your hero's place puts it)

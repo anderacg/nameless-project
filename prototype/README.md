@@ -393,6 +393,8 @@ js/world/guardtalk.js the guards met where they stand (GuardFigure, GuardTalk; G
                       its foe, they come at you (roused, fallOn; townwatch.js chase, after), each man's post empty by how he fared (fell)
 js/world/guardrun.js  one of them who got away in a fight you won (GuardRun; GUARD_TALK.run): out on the map from where he was, running for a
                       door of his holding, to be caught on the way; in, his garrison knows of you (defence.js alarm)
+js/world/wounds.js    a man's health kept between the map and a fight on it (Wounds; WOUNDS): on his band and on his map figure, a holding's
+                      guard by his post; healed heal (25%) a day
 js/battle/highpost.js a man up on a tower, a wall or a lord's house in a fight on the map (HighPost, Perch; HIGH_POST in data/wallwatch.js):
                       he keeps his place; shot from below, or gone up to by the way there, as many at once as it has room for
 js/world/giverfigure.js the quest givers where they stand (GiverFigure, GiverTalk; GIVER_FIG in data/quests.js): each of a
@@ -2623,6 +2625,14 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
     - **A place you took** (2026-12-29; `battle/resolution.js` `ownAway`, `e.ran`): a fight for an estate, an outpost or a camp fought on the map keeps those who got away too. An estate's guards run for its holding (`GuardRun.estate`): no man fewer, their posts filled `fled` 2 days on (`Estate.guardsBeaten`), or as a slain man's if you catch and kill one (`runnerFell`). Bandits, raiders and goblins driven out of an outpost or a camp are one band on the map again, from where one of them was (`engage.js` `bandAway`), saved like any. Settled by chance, all are beaten as before.
     - **A band beaten on the road** (2026-12-29, the owner: "Ok fix"; `engage.js` `roadAway`): those of it who got away are a smaller band on the map, told in the log, out to keep clear of you. A bounty on it is done all the same. Raiders out of a camp, or its lookout's men, run back to its fire and rouse it (`sitelife.js` `returnRaid`). A realm's soldiers (an attack on an outpost you hold, real toll-men) go home, no band.
     - The men are art, never saved: after a load the empty posts are the record.
+  - **Wounds stay too** (2026-12-29, the owner: "The attacked guards or units on the world casualties should remain." "The casualties also include the health etc."; `world/wounds.js` `Wounds`; `WOUNDS`): before, every man came into the next fight whole.
+    - **A band's man** (yours, a lord's, bandits, a caravan's guards, monsters): the health a fight on the map left him is on his map figure and on his band (`hurt`: his kind and his health in hundredths, as at `hurtAt`; saved with the band). The next fight puts him in with it (`worldbattle.js` `place`, `finish`), however the last one ended: won, lost or left.
+    - **A holding's guard:** kept by his post (`gw` on the holding, saved), so the same man at the same post is the wounded one. A post whose man fell is empty as before.
+    - **Those who got away** from a beaten band are the new, smaller band with their wounds.
+    - **Healing:** `heal` (25%) of a man's health a day, by the hour, for everyone.
+    - **Their own:** you, your companions and a lord himself keep their own health rules. Lairs', camps' and outposts' people already kept theirs (`sitelife.js`).
+    - **Not yet:** a guard's wound is not drawn over him on the map (a band's is: `ui/individualhealth.js`); a fight on a field of its own (the arena, a cave) and an estate attacked by its own window start whole.
+    - Test: `tests/wounds.js`.
   - **It costs more each time:** turned on when already your foe, honour −`again.honor` and the hostility runs `again.days` anew; each guard slain, `slain.rep` and `slain.honor` more. A fight they began costs only for those you slew. Let go by the realm after it took you captive, the score is settled as before (`captivity.js` `pardon`).
   - Test: `tests/guardhostile.js`.
 - **Walls:** one man to a post in peace (`WALL_WATCH.alone`): no second gate guard nor second sentry on a long beat but under siege; the gatehouses keep their own man.
