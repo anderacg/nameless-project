@@ -309,11 +309,15 @@ function lossText(lost){const k=Object.keys(lost).filter(x=>lost[x]>0);return k.
 const gearTop=()=>Math.min(MATERIALS.length-1,1+Math.floor(G.day/20));
 const clearPlace=(o,days)=>{delete o.vis;delete o.lvd;delete o.wear;o.cleared=true;o.back=G.day+days;pacify(o.x,o.y)};
 // (those of a band of a kind who got away as you took its lair or its camp (e.ran: resolution.js ownAway): one band again, on the map where
-// one of them was, and out to keep clear of you for now)
-function bandAway(e,kind){const L=e?.ran;if(!L?.length)return '';const m=k=>L.reduce((a,r)=>a+r[k],0)/L.length,x=m('x'),y=m('y'),q=L.reduce((a,r)=>Math.hypot(r.x-x,r.y-y)<Math.hypot(a.x-x,a.y-y)?r:a);
-  bandits.push(asParty({kind:kind||'bandits',list:L.map(r=>r.type),x:q.x,y:q.y,t:0,a:0,idle:false,cool:ESCAPE_GRACE.foe,ld:null}));return ' '+(L.length>1?L.length+' of them get':'One of them gets')+' away.'}
+// one of them was, and out to keep clear of you for now; more: what else it keeps)
+function bandAway(e,kind,more){const L=e?.ran;if(!L?.length)return '';const m=k=>L.reduce((a,r)=>a+r[k],0)/L.length,x=m('x'),y=m('y'),q=L.reduce((a,r)=>Math.hypot(r.x-x,r.y-y)<Math.hypot(a.x-x,a.y-y)?r:a);
+  bandits.push(asParty({kind:kind||'bandits',list:L.map(r=>r.type),x:q.x,y:q.y,t:0,a:0,idle:false,cool:ESCAPE_GRACE.foe,ld:null,...more}));return ' '+(L.length>1?L.length+' of them get':'One of them gets')+' away.'}
+// (a band beaten on the road: its own who got away, a band still (the owner, 2026-12-29: "Ok fix"), no quest's nor holding a captive now;
+// of a camp's raiders or its lookout, back to its fire at once, and the camp roused (sitelife.js returnRaid); a realm's soldiers go home)
+function roadAway(e){const b=e.ref,m={};if(b.wave||b.colB)return '';for(const k of ['lair','camp','haunt'])if(b[k]!=null)m[k]=b[k];
+  if(b.residentHome!=null)Object.assign(m,{residentHome:b.residentHome,residentEpoch:b.residentEpoch,residentIds:b.residentIds,returnAt:Clock.hours(),picket:true});return bandAway(e,b.kind,m)}
 const ON_WIN={
-  party:{drop:()=>Math.random()<.3?randomGear(0,gearTop()):null,won:e=>{worldEmit('band:beaten',{band:e.ref});bandits=bandits.filter(x=>x!==e.ref);return ''}},
+  party:{tell:true,drop:()=>Math.random()<.3?randomGear(0,gearTop()):null,won:e=>{worldEmit('band:beaten',{band:e.ref});bandits=bandits.filter(x=>x!==e.ref);return roadAway(e)}},
   camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return bandAway(e,e.band||e.ref.bandKind)+e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
   outpost:{fame:4,place:true,tell:true,won:e=>e.ref.beaten(e),lost:(e,slain)=>e.ref.held(slain)},

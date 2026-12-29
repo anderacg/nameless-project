@@ -164,6 +164,8 @@ class BattleSides{
   // a battle of two: engage.js ON_WIN place; before, a third army in it left the place as it was)
   {const O=ON_WIN[e?.kind],at=O?.place&&b.win&&this.byOwner.get(armySource(e.ref));if(at?.joined){const res={gold:0,fame:O.fame};placeSay=tellWon(b,O,O.won(e,e.felled||[],res));P.gold+=res.gold||0;
    if(e.kind==='camp'){spoilsWon(e);const c=e.ref.ld;if(c){if(down)chiefEscapes(c);else captureChief(c);e.ref.ld=null}}}}
+  // (a road's band is on no list of the map's: those of it left are a band on it now: engage.js roadAway)
+  if(b.win&&e?.kind==='party'&&e.road&&!e.ref.colB&&e.ref.troops.length&&!bandits.includes(e.ref))bandits.push(e.ref);
   this.continueFight();let escaped=false,heading=b.win?'Victory':b.retreat?'Withdrawn':'Defeat',detail=(b.byAllies?'Your army fell, but '+(b.units.some(u=>u.team!==0&&u.hp>0&&this.relation(0,u.team)>0)?'your allies':'the others')+' held the field. ':'')+'Your army defeated '+kills.length+(kills.length===1?' foe. ':' foes. ')+(b.win?'The spoils are shared by each army’s part in the fight: yours '+Math.round(mine*100)+'%.'+(down&&spoils.length?NONE_TAKEN:''):'You keep only what your men learned.')+placeSay.replace(/<[^>]+>/g,'');
   if(b.win){this.thanks();
    // (as a battle of two gives (resolution.js conclude, engage.js reinfAfter): the holding near the fight thinks better of you, and a
