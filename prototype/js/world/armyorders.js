@@ -82,7 +82,7 @@ class ArmyOrders{
   // (Storm, to one before the walls already: its siege goes on, world/armysiege.js)
   static take(p,k,a){if(k==='besiege'&&a.storm&&p.order===k&&p.aim?.town===a.town){p.aim.storm=true;const t=townBy(a.town);if(ArmySiege.ready(p))ArmySiege.storm(t);return}cpOrder(p.cid,k,a)}
   static hear(p){const n=p.next;if(!n||!(Clock.hours()>=n.due||this.heard(p)))return;p.next=null;
-    const w=this.why(p,n.k,n.aim);if(w){this.news(p,'has your order but cannot carry it out: '+w.charAt(0).toLowerCase()+w.slice(1),'bad');return}
+    const w=this.why(p,n.k,n.aim);if(w){this.news(p,'has your order but cannot carry it out. '+w,'bad');return}
     toast('Your order reaches '+COMPS[p.cid].short+': '+ARMY_ORDERS[n.k].label.toLowerCase()+'.');this.take(p,n.k,n.aim)}
   // (the aim of an own kind as it sets out: when, its place before a gate beside the armies bound there already)
   static setOut(p,k,a){const m=this.mind(p);m.off=null;m.wait=null;m.x=p.x;m.y=p.y;m.t=Clock.hours();p.aim=null;if(!ARMY_ORDERS[k].own)return;
@@ -166,6 +166,9 @@ class ArmyOrders{
   static along(w,p){let b=Infinity,j=w.i;for(let i=w.i;i<w.pts.length-1;i++){const [x0,y0]=w.pts[i],[x1,y1]=w.pts[i+1],d=segDist(p,{x:x0,y:y0},{x:x1,y:y1});if(d<b-.01){b=d;j=i}}w.i=j;return b<4*TILE||w.pts.length<2}
   // (the hours till army p is there: the bird's too with an order on its way; null: it goes nowhere)
   static eta(p){const n=p.next,w=this.way(p),r=n?Math.max(0,n.due-Clock.hours()):0;return w?r+w.h:n?r:null}
+  // (on the map, ui/highcommand.js: its way's colour; an order on its way to it)
+  static col(p){return ARMY_ORDERS[(p.next||{k:p.order}).k].col}
+  static pending(p){return !!p.next}
   static long(h){return h<1.5?'about 1 h':h<36?'about '+Math.round(h)+' h':'about '+Math.round(h/24)+' days'}
   static men(p){return p.fighters+(p.fighters===1?' man':' men')}
 }

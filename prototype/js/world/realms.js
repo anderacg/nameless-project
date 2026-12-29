@@ -233,6 +233,7 @@ const nearestReach=(o,L,avoid)=>Spatial.nearest(walkable(o,L,avoid),o.x,o.y)||nu
 function lordThink(l,avoid){
   if(l.inside){const h=townBy(l.inside);if(h&&besieged(h)&&h.owner===l.fac){l.state='rest';l.tgt=h.name;return}}
   const own=fiefsOf(l.fac);if(!own.length){l.dead=true;l.gone=true;return}
+  if(LordOrders.think(l,avoid))return;// (your order his aim: world/lordorders.js)
   // (each choice among those he can walk to; none of his own he can reach: he rests where he is (tgt none), and thinks again later)
   const mine=walkable(l,own,avoid),foes=walkable(l,TOWNS.filter(t=>atWar(l.fac,t.owner)),avoid),hit=mine.find(besieged);
   if(!mine.length){l.state='rest';l.tgt=null;return}
