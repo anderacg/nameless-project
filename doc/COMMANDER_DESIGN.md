@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege in a first version). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next: the siege's later parts (breaches as fronts, the sortie on your camp, the same marks when you defend) and step 3 (the region view).
 
 ## 1. What it is
 
@@ -92,9 +92,9 @@ Tests: `tests/armypact.js`.
 
 Tests: `tests/lordorders.js`.
 
-### The three-front siege, first version, as built (2026-12-29; `battle/siegefronts.js` `SiegeFronts`, `SiegePlan`, numbers `SIEGE_FRONTS`)
+### The three-front siege, as built (2026-12-29; `battle/siegefronts.js` `SiegeFronts`, `SiegePlan`, `Sortie`, numbers `SIEGE_FRONTS`)
 
-The owner: "Ok" to the plan, then "Make the plan screen use 3d screen". An assault on a walled holding now has **fronts**: places on the real wall where it can be gone at.
+The owner: "Ok" to the plan, then "Make the plan screen use 3d screen"; "Go" to breaches as fronts and the sortie. An assault on a walled holding now has **fronts**: places on the real wall where it can be gone at.
 
 - **The fronts come from the castle as it stands.** The main gate, where your ram goes. Each stretch of wall your ladders stand against: `RingWorks#setLadders` now raises a second flank at least `flank` (10) half tiles from the first, across the gate from it where the ground allows. Each army of yours camped at another gate gets one more ladder on its own side, and its foot storm there.
 - **The plan is made on the 3D field, not in a window.** When the armies stand ready the view draws back over the walls. A plate stands over each front with its name, your men against theirs, and "their reserve" on the one the garrison's reserve stands behind. Each group sent to a front is named on its plate. A slim bar above the battle's own holds what a plate cannot: Reserve, Captain, and Begin the assault.
@@ -110,8 +110,21 @@ The owner: "Ok" to the plan, then "Make the plan screen use 3d screen". An assau
     - Your shooters with him look for a place to shoot from on your own side of the town only (`SiegeFronts#yours`), not round at the wall an army of yours is at.
   - Attack, Hold and Fall back take a group off its front.
 - **The garrison answers.** Its reserve is one group by the stairs. Every 2 s it looks at how many stormers stand near each front. A man counts for the gate or ladder nearest him. It runs to the stairs nearest the front most pressed, when that front has 4 or more and half as many again as the one it stands behind (`WallGarrison#shift`). A feint at one front draws it from another.
-- **The wall broken, the fronts end.** The gate down or a stretch brought down: every group goes to its captain and the fight is in the court, as before. An inner ward is still the captain's.
-- **Not in this version:** a breach as a front of its own, the garrison's sortie on your camp (burning ram and ladders), the same plates when you defend a wall, supply lines, the keep's interior fight.
+- **A breach is a front of its own.** The fronts last the whole fight.
+  - A stretch of wall your engines bring down, or another gate broken open, gets its own plate ("South wall breach"; a gate's reads "open"). The gate your ram broke stays a front, now a way in.
+  - A group you sent to a front by hand keeps it. A group once inside is its captain's.
+  - The captain answers a new way in: of his foot within `breach.near` (24) half tiles and not yet up or in, the nearest `breach.share` (half, one group at least) go to it (`SiegeFronts#answer`).
+  - The garrison's reserve runs to hold the inside of the way in most pressed (`WallGarrison#shift`, `RingWorks#hold`). An inner ward is still the captain's.
+- **Your camp.** Behind where you formed up stands your siege park (`SiegeFronts#campAt`): stores, shot, spare ladders and your banner, on clear ground (never in a farm's yard or a wood). Your reserve stands before it.
+- **The sortie** (`Sortie`, numbers `SIEGE_FRONTS.sortie`). The changed rule from Codex's study: a sortie that holds your camp burns it and shakes your men; it does not end the battle.
+  - Before the assault the garrison tells off half its reserve's foot (4 to 14 men) behind a gate other than the ram's, the one nearest your camp. You can see them there. No second gate, or too few men to spare: no sortie.
+  - It stands down, back into the reserve, when the wall is broken, its gate is opened, or your men stand before its gate.
+  - After `after` (8) s of the fight it may come out, when your foot by the camp are fewer than half its men (shooters do not count).
+  - Out, it makes for the camp. Holding it `hold` (8) s with more men there than you: the camp burns. Then no ladder thrown down is raised again, the engines by it are lost, and every company of yours loses nerve (`shock`).
+  - Then it goes for the ram while its gate is shut, then your ladders one by one.
+  - Under `flee` (0.4) of its men it runs home by its gate and is the reserve again.
+  - While it is out a red plate stands over your camp ("sortie", "burning", "burnt"). Tap it with a group chosen to send that group back to the camp.
+- **Not built yet:** the same plates when you defend a wall, a stage for the inner ward, supply lines, the keep's interior fight.
 - Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab, a sandbox or your own defence of a wall.
 
 Tests: `tests/siegefronts.js`.

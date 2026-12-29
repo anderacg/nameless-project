@@ -411,9 +411,10 @@ js/battle/wallgarrison.js the garrison's defence in an assault on the ring (WALL
                       tops, over the gates, on every side, in the gate's passage and a reserve by the stairs; refilled, falling back
                       to the towers and the court, stones on the ram; bowmen in the towers' rooms behind the slits, an
                       inner ward's wall manned and shut
-js/battle/siegefronts.js  an assault's fronts (SIEGE_FRONTS, SiegeFronts, SiegePlan): the gate and each stretch of ladders as named
-                      places; the plan made on the 3D field (plates over the fronts, a slim bar: Reserve, Captain, Begin); the
-                      garrison's reserve drawn to the front most pressed
+js/battle/siegefronts.js  an assault's fronts (SIEGE_FRONTS, SiegeFronts, SiegePlan, Sortie): the gate, each stretch of ladders
+                      and each breach as named places; the plan made on the 3D field (plates over the fronts, a slim bar:
+                      Reserve, Captain, Begin); the garrison's reserve drawn to the front most pressed; your camp behind
+                      your lines and the garrison's sortie on it
 js/battle/bosses.js     the bosses (Bosses: their homes, the fight that has one, the piece; BossMind: phases, telegraphed moves, those it calls)
 js/battle/drops.js      what falls in a fight (BattleDrops; data/drops.js DROPS): XP dots to your hero, blue ones to the soldier who struck, coins, gear (whole, damaged or junk) and hides on the ground, picked up walking near
                       and the ram, the ladders, the defenders at their posts
@@ -3231,11 +3232,14 @@ Battle fog integration: use normal fogMem/drawWorldFog directly; WorldBattleArea
 **Your armies attack together** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/armyorders.js` `ArmyOrders.gather`, `data/armyorders.js` `ARMY_RULES.pact`). Send two or more armies at the same foe: the first to come up waits in sight of it and follows it, the others come up beside it, and they go in as one, weighing the foe with their strength together.
 - The bar names the others ("with Elske", "waiting for Elske"). The wait ends after a day; one sent elsewhere leaves the others alone. Tests: `tests/armypact.js`.
 
-**The three-front siege, first version** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `battle/siegefronts.js` `SiegeFronts`, `SiegePlan`, `SIEGE_FRONTS`; the owner: "Make the plan screen use 3d screen"). An assault on a walled holding has fronts: its main gate (the ram) and each stretch of wall your ladders stand against. `RingWorks#setLadders` raises a second flank away from the first, and one more ladder beside each army of yours camped at another gate.
+**The three-front siege** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `battle/siegefronts.js` `SiegeFronts`, `SiegePlan`, `Sortie`, `SIEGE_FRONTS`; the owner: "Make the plan screen use 3d screen", then "Go" to breaches and the sortie). An assault on a walled holding has fronts: its main gate (the ram) and each stretch of wall your ladders stand against. `RingWorks#setLadders` raises a second flank away from the first, and one more ladder beside each army of yours camped at another gate.
 - **The plan** is made on the field itself when the armies stand ready: the view draws back, a plate over each front shows its name, your men against theirs and where the garrison's reserve stands, and names the groups sent to it. A bar over the battle's own holds Reserve, Captain and Begin the assault. Tap a group's name, then a front.
 - **A group on a front:** foot go at that front's ram or ladders under their captain (`Commander#siege`); shooters and riders stand back from it, yours to order; the reserve holds until you send it. Your shooters with the captain keep to your own side of the town (`SiegeFronts#yours`). Attack, Hold and Fall back take a group off its front.
 - **The garrison's reserve** runs to the stairs behind the front most pressed (`WallGarrison#shift`, `SIEGE_FRONTS.reserve`), so a feint draws it off.
-- The outer wall broken, the fronts end and the captain leads as before. Breaches as fronts, the sortie on your camp and the plates in your own defence are not built yet.
+- **Breaches** are fronts of their own, and the fronts last the fight: a stretch brought down or another gate broken open gets a plate; the captain sends the nearest half of his foot there (`SiegeFronts#answer`, `SIEGE_FRONTS.breach`); a group you sent by hand keeps its front; the garrison's reserve runs to hold the way in.
+- **Your camp** stands behind where you formed up, on clear ground (`SiegeFronts#campAt`; in 3D `Siege3D#park`: stores, shot, spare ladders, your banner; charred once burnt). Your reserve stands before it.
+- **The sortie** (`Sortie`, `SIEGE_FRONTS.sortie`): half the garrison's reserve's foot wait behind a side gate from the start and come out when your camp is thinly held. Holding it 8 s they burn it: thrown-down ladders are not raised again, the engines by it are lost, your men lose nerve. Then the ram, then the ladders. Beaten to under 0.4 of its men it runs home. A red plate over the camp while it is out; tap it with a group chosen to send the group back. It needs a second gate and a garrison with men to spare; the wall broken or your men before its gate, it stands down.
+- The plates in your own defence, an inner-ward stage, supply lines and the keep's interior are not built yet.
 - Tests: `tests/siegefronts.js`.
 
 **Orders to the lords who serve you** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/lordorders.js` `LordOrders`, `data/armyorders.js` `LORD_ORDERS`). Ruling a realm, each of its lords in the field has a marker on the zoomed-out map. Choose one and tap a foe's holding (Besiege), one of the realm's (Defend) or yourself (Join me); Release ends his order.
