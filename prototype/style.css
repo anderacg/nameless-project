@@ -414,6 +414,14 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .armyrow{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;text-align:left;cursor:pointer}
 .armyrow img{flex:none;height:26px;width:auto;image-rendering:pixelated}.armyrow>span{flex:1;min-width:0}.armyrow small{display:block}.armyrow>b{flex:none;white-space:nowrap}
 .armymore{display:flex;align-items:center;gap:10px;margin-top:8px}.armymore p{flex:1;margin:0}
+/* ---- region: the region view's switch in the map's bar, a holding's or a host's card, the Armies window's pages (ui/regionview.js) ---- */
+.cambar:has(#camRegion:not([hidden])){flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - var(--e-l) - var(--e-r) - 12px)}
+.regiontabs{margin:0 0 8px}.regiontabs .btn{flex:1;min-height:36px}
+.regionfacts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 8px;font-size:var(--fs-md);color:var(--fg)}
+.regionfacts b{margin-right:4px;color:var(--trim-hi)}.regionfacts .bad{color:#ff9a8a;font-weight:700}
+.regionbtns{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto}.regionbtns p{margin:0}
+.regionbtns .btn{display:flex;align-items:center;gap:8px;min-height:44px;text-align:left}
+.regionrow.bad{border-color:#b5483c}.regionrow.bad>b{color:#ff9a8a}
 /* (the map's legend as a window of its own: ui/map.js mapLegendOpen) */
 .panel.fmleg .fm{margin:0}.panel.fmleg .fm-leg{flex:1;width:auto;border-left:0;background:none;padding:4px 0}
 .panel.fmleg .fm-leg ul{flex-direction:row;flex-wrap:wrap;gap:4px 16px}

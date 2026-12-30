@@ -164,8 +164,8 @@ class BattleResolution{
       if(retreat.blocked)html='<h2>Disengaged</h2><p>Impassable ground blocks every route through the battle area. Both armies break contact; neither side claims victory.</p>'+moodLine;
     }else{
       const moodLine=battleMood(-15,'defeat');if(auto){vitals();P.hp=Math.max(1,Math.round(P.hp*.5))}if(kills)gainXp(WorldCombat.remaining(this.battle,kills*BATTLE_SPOILS.lostXp));// (beaten: only the experience earned, sides.js BATTLE_SPOILS)
-      if(prisonerCount()){P.prisoners={};log('Your prisoners escape in the chaos.','bad','war')}
-      captivesEscape();
+      if(e.kind!=='keep'){if(prisonerCount()){P.prisoners={};log('Your prisoners escape in the chaos.','bad','war')}
+        captivesEscape()}// (beaten inside a keep, your camp holds them still: world/keepfight.js)
       if(e.kind==='siege'||e.kind==='raid'){if(auto)Scars.storm(e.ref,P,siegeEngines(e.ref),false);P.siege=null;G.capWith=null;siegeFallen(e.ref,auto?Math.round((e.list||[]).length*(e.fell??.25)):this.wallsFell??0)}// (those slain: siege.js)
       if(e.walls)WallStand.lost(e);// (beaten on the walls of a holding you defended: it falls, world/wallstand.js)
       if(e.kind==='patrol'){const h=townBy(e.ref.home);if(h)h.crime=null}

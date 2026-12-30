@@ -259,6 +259,9 @@ js/world/             the campaign map and everything on it
   armyorders.js         your armies' orders from the map: go, attack, hold, escort beside follow, patrol, stay, return; what an army makes of them, the bird that takes them, its way and its hours (numbers: data/armyorders.js); doc/COMMANDER_DESIGN.md; those sent at one foe attacking together
   armysiege.js          two more of them, besiege and defend: the camp by the gate, its days, hunger, the storm, the lords who come to break it; a holding of yours held from inside
   lordorders.js         orders to the lords of the realm you rule, by letter: besiege, defend, join you, release; his answer, why he refuses, when it ends
+  keepfight.js          the fight inside the keep (KeepFight, KEEP_FIGHT): the walls of a holding you besiege won, its best shut themselves in; the keep stormed in its hall, called on to yield, or starved
+  supplylines.js        supply lines for siege camps (yours, your armies', the lords'): the base, the line by the road, food a day, a foe on the line cuts it, hunger, the siege lifted; drawn from above by ui/supplyview.js
+  sightings.js          where a foe's hosts were last seen (Sightings): seen by you, an army's scouts or a holding's watch; kept, aged, forgotten; saved (the region view, ui/regionview.js)
   companions.js         the Companion role: companions who grow as you do (level, gear, proficiencies, perks) and lead
                         parties of your soldiers
   ships.js              fishing boats out to the fishing grounds by day; trade ships between ports on the same sea; on the
@@ -333,6 +336,7 @@ js/world/             the campaign map and everything on it
   world.js              travel (your step: straight while the way is open, else by the router: heroStep, heroWay; where you come out
                         by a holding: gateSpot, open land in front of its gate), Follow (FOLLOW, followStart, followStep,
                         followWatch: your band shadows a party), the daily tick, the world update
+js/ui/regionview.js    the region view from afar (RegionView): your land marked, a plate over each holding of yours (food, guards, its trouble), the hosts' marks, a holding's and a host's card, the Armies window's pages The realm and Seen; drawn with the armies' markers (ui/highcommand.js)
 js/ui/march.js         the Army window's March formation tab: Field (drag your groups and your hero round the army's middle) and
                        By road (ColumnEditor: your column's order, dragged or tapped along its preview), each Apply, Reset, Discard
 js/battle/sides.js    BattleSides: per-army relationships, reinforcement budgets, participation rewards and continued NPC fights
@@ -401,7 +405,7 @@ js/world/giverfigure.js the quest givers where they stand (GiverFigure, GiverTal
                       holding's givers by the door of their trade's building (GIVERS stand), a world object near it; their talk
                       takes their work (gvt-take) and reports it (story/questtalk.js); the board's Go to walks you to them (gv-go);
                       where each stands (spot, keep, hidden): off doors and guards' places, in the open; one inside a ring is walked to with any band (it camps at the gate)
-js/battle/interior.js fights inside (INTERIOR, InteriorLayout, InteriorArt, Interior, InteriorSetup): caves, ruins' cellars and hideouts
+js/battle/interior.js fights inside (INTERIOR, InteriorLayout, InteriorArt, Interior, InteriorSetup): caves, ruins' cellars, hideouts and a keep's hall (its things: gfx/hall.js HallArt, Hall3D)
                       fought on a rock-walled ground of their own; who goes in (the page), the dark, the foes waiting in their chambers
 js/battle/siegeworks.js a siege's wall in a fight: its tables (SIEGE_WALL, SIEGE_ENGINE, SIEGE_FIGHT) and WallRules, what a wall under assault does (the ram, pitch, ladders, engines, the standard, cover)
 js/battle/ringworks.js  a holding's ring in a fight on the map (RING_FIGHT, RingWorks, RingFightArt): the assault at the holding itself, the ring laid on
@@ -3266,6 +3270,19 @@ Battle fog integration: use normal fogMem/drawWorldFog directly; WorldBattleArea
 **Orders to the lords who serve you** (commander mode, step 2, 2026-12-29; doc/COMMANDER_DESIGN.md §3; `world/lordorders.js` `LordOrders`, `data/armyorders.js` `LORD_ORDERS`). Ruling a realm, each of its lords in the field has a marker on the zoomed-out map. Choose one and tap a foe's holding (Besiege), one of the realm's (Defend) or yourself (Join me); Release ends his order.
 - The order goes by bird and he answers by bird: he rides, or he will not and says why (his regard for you, a siege of his own, his losses, walls too strong).
 - Lords sent at one holding storm it together. An order ends when the holding is taken or lost, the siege is beaten off, or after 14 days. Tests: `tests/lordorders.js`.
+
+**Supply lines** (commander mode, 2026-12-30; the owner: "Go commander mode"; doc/COMMANDER_DESIGN.md "Supply lines, as built"; `world/supplylines.js` `SupplyLines`, `ui/supplyview.js` `SupplyView`, `data/armyorders.js` `SUPPLY_LINES`). Every siege camp is fed from a base, the nearest holding of its own side by the road with food to spare, along the real way between them.
+- A camp starts with 3 days of food, eats one a day, and an open line brings up to 2 days a day, 5 at most. An army's and a lord's come out of the base's stores. Yours come into your packs: free from a holding of your side, bought at the market elsewhere.
+- A hostile party of 6 or more standing on the line cuts it; so does the base taken, besieged or out of food. Said once when cut and once when open.
+- No food: the siege's days stand still, then men leave (a tenth a day after 2 days), and after 5 days an army or a lord lifts the siege. Your own band builds nothing while it is hungry.
+- A lord too weak to relieve a holding your armies besiege stands on their supply line instead.
+- On the zoomed-out map a line is wheat dots with a small wagon; cut, red with a cross. The army's bar and row say "food for 3 days, from Ashford". Tests: `tests/supplylines.js`.
+**The region view** (commander mode, step 3, 2026-12-30; the owner: "Go commander mode"; doc/COMMANDER_DESIGN.md §4; `ui/regionview.js` `RegionView`, `world/sightings.js` `Sightings`, `data/armyorders.js` `REGION_VIEW`). From the Country and Realm stops the map reads the war: your realm's land tinted and rimmed (red stripes over a holding's land under siege or raided), your holdings' food and guards on a plate each, and the hosts of your foes where they were last seen. The **Region** switch in the map's bar turns it off and on, and is remembered.
+- **Hosts:** a foe's lord, a marshal, an invasion's host or a big band is marked when you, an army's scouts or a holding's watch see it. Out of sight the mark stays with its age and fades in 6 days. Saved.
+- **Plates:** food for N days, guards n of their room, and one word when it matters (Besieged, Raided, Hungry, Under-manned, Host marching). Troubled ones are red. Plates never cover each other, an army's marker, or a holding's own mark, name and province word.
+- **Orders:** tap a plate for the holding's card (Send an army to defend it); tap a host's mark to send the chosen army (Attack, or Go where it was last seen). The Armies window has two more pages, The realm and Seen.
+- **Speed:** what it shows is looked up every 0.4 s. While the camera stands still the land's layer is one kept picture of the view; it is drawn afresh only while the camera moves.
+- Tests: `tests/regionview.js`.
 
 **Zoom and view in a fight on the map** (2026-12-25, the owner: "Revisit zooming in battle and camera panning"; `world/worldcamera.js` `WorldCamera` `fight`, `change`, `aim`; `battle/camera.js`; `battle/worldbattle.js` `mid`, `look`). In play the buttons, the wheel and a pinch changed nothing: each step glided off on the map's camera, which put it back the next frame, and every try threw the view to the fight's middle. The tests' fixed view steps at once and never saw it.
 - **The zoom is the map's own:** its stops (the painter's; no paper map under a fight), its glide and its pinch, which follows the fingers and settles sharp on a stop. It is about your fingers or the pointer: what lies there stays there. The buttons and keys zoom on the middle of the view.

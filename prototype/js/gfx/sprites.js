@@ -447,7 +447,7 @@ function* arenaSteps(c){const s='|'+BW+'x'+BH,k=c+s;if(!ARENAS[k]){for(const q o
    Math.random); drawing only: where they stand and what they block (r) are the battle's. obstacleGround: their shadows, roots and
    scree, under everyone, once a frame (render.js, before the depth-sorted list), and each one covering one of your men behind it
    fading to PROPFADE.a, as a terrain prop does (OBFADE, by obstacle); drawObstacle: one standing, in the depth order */
-const obstacleLook=o=>PX.battleObstacle(o.kind,B.env.c,Math.floor(PX.hash(o.x,o.y,71)*6));
+const obstacleLook=o=>o.kind==='fur'?HallArt.look(o):PX.battleObstacle(o.kind,B.env.c,Math.floor(PX.hash(o.x,o.y,71)*6));// (a hall's things: gfx/hall.js)
 const OBFADE=new WeakMap();let OBT=0;
 function obstacleGround(){
   const L=B.obs;if(!L||!L.length)return;const c=B.cam,z=c?c.z:1,vx=c?c.x:0,vy=c?c.y:0,x0=vx-ENT_PAD.x,x1=vx+BVW/z+ENT_PAD.x,y0=vy-ENT_PAD.up,y1=vy+BVH/z+ENT_PAD.down;

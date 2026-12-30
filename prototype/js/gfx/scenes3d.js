@@ -132,7 +132,7 @@ class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
     this.tape.hero=new Hero3D(V,sc,this.U,(x,y)=>this.up(x,y));
     this.tape.units=new Units3D(V,sc,this.U,(x,y)=>this.up(x,y),this.cam);
-    this.trees=new Trees3D(V,sc,this.U);
+    this.trees=new Trees3D(V,sc,this.U);this.fires=new Fire3D(V,sc,this.U);// (an interior's fires burning: gfx/fire3d.js)
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.waters=new Sheet3D(V,'fwaters',{scene:sc,U:this.U,light:this.light,soft:true});this.men.models=[this.tape.units];this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     // (what lies flat: its sheet and its box (x, z, w, h), read by the ground's own material and the lists': View3D laid)
     this.laid={laidMap:{value:this.ftex},laidR:{value:new T.Vector4(0,0,1,1)}};
@@ -158,6 +158,7 @@ class Field3D{
     this.lists.drop();this.art=[L,B.arena].find(a=>a instanceof InteriorArt)||null;this.rise(B.interior?null:FieldHills.of(B.terrain));
     const r=Math.min(2,WORLD3D.fieldTex/Math.max(BW,BH)),c=mkcv(Math.ceil(BW*r),Math.ceil(BH*r)),g=c.getContext('2d'),was=ctx;g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,0,0);
     CAM_WIDE={x:0,y:0,w:BW,h:BH,z:r};ctx=g;
+    if(this.art)this.art.bare=true;
     try{
       fieldBase();
       if(this.props){this.scene.remove(this.props);dropMesh(this.props)}
@@ -165,10 +166,12 @@ class Field3D{
       // (what stands on a cave's floor taken off its picture, the last painted first: its chests models, the rest stood in things)
       const S=this.art?this.art.stood:[];for(let i=S.length-1;i>=0;i--)g.drawImage(S[i].under,S[i].x0,S[i].y0);
       for(const {x,y} of L?.chests||[])batch.chest(x,y);
+      // (a keep's hall: its tables, seats, barrels, barricade, hearths and banners, each a model: gfx/hall.js)
+      for(const f of B.interior?.stands?.()||[])Hall3D.add(batch,{...f,up:this.up(f.x,f.y)});
       for(const o of B.obs||[])if(o.kind==='rock'&&o.r>0)batch.rock(o.x,o.y,this.up(o.x,o.y),2*o.r,1.4*o.r,B.env.c);
       this.props=batch.mesh(this.V,this.U);if(this.props)this.scene.add(this.props)
       fieldEdges()
-    }finally{ctx=was;CAM_WIDE=null}
+    }finally{ctx=was;CAM_WIDE=null;if(this.art)this.art.bare=false}
     const m=this.ground.material;if(m.map)m.map.dispose();m.map=this.V.tex(c);m.needsUpdate=true;if(!this.hills)this.lay(this.ground,0,0,BW,BH);this.ground.visible=true;this.relief(B.interior,this.art)}
   /* (a cave's or cellar's rock (battle/interior.js InteriorLayout d at least 1) as it stands (the owner, 2026-12-15: "caves map or
      arena should be in 3d"), over the field's ground laid flat: on a grid of caveStep px, its top WORLD3D.cave.high px over the
@@ -231,9 +234,10 @@ class Field3D{
   // (each that stands drawn onto the tape about its foot and stood there; a leader's name plate put where drawBattle draws it (s
   //  device px a field px, the camera at cx, cy) for namePlates under lay)
   figures(s,cx,cy,Cz){const t=this.tape,k=t.k,was=ctx,K=WORLD3D.reach,NP=NAME_PLATE.q,N=NAME_PLATE,w=FRAME_CSS.live?FRAME_CSS.w:cv.clientWidth,r=w&&cv.width?w/cv.width:1,q=bview().k;
-    t.hero.begin();t.units.begin(1);this.trees.begin();
+    t.hero.begin();t.units.begin(1);this.trees.begin();this.fires.begin();
+    for(const f of B.interior?.fires||[])this.fires.burn(f.x,this.up(f.x,f.y)+1.4,f.y,(f.x*7+f.y)|0,1,1.1);
     try{for(const o of battleEnts()){
-      if(o.kind==='rock'&&o.r>0)continue;
+      if(o.kind==='rock'&&o.r>0||o.kind==='fur')continue;
       const tree=o.dk===1?o.s?.tree:o.kind==='tree'?obstacleLook(o).s.tree:null;
       if(tree){
         this.trees.add(tree,o.x,o.y,this.up(o.x,o.y),28,o.dk?(o.al??1)*TREE_A:(OBFADE.get(o)??1));
@@ -245,7 +249,7 @@ class Field3D{
       this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:t.h+','+t.ops.length});if(t.washes)this.men.washes(this.waters,t,K)}}
     finally{ctx=was}
     const S=camView();for(const c of B.corpses||[])if(c.sp&&(c.bare||!c.baked)&&c.x>S.x-24&&c.x<S.x+S.w+24&&c.y>S.y-24&&c.y<S.y+S.h+24)t.units.falls(c,Math.min(1,(B.t-(c.td||0))/GORE.fall),c.x,this.up(c.x,c.y),c.y);
-    t.units.birds.field((x,y)=>this.up(x,y));this.lists.flags(this,t);warBanners3D(t.units.flags,(x,y)=>[x,this.up(x,y),y,1]);t.units.end();this.trees.end();this.things(t);this.men.end();this.waters.end()}
+    t.units.birds.field((x,y)=>this.up(x,y));this.lists.flags(this,t);warBanners3D(t.units.flags,(x,y)=>[x,this.up(x,y),y,1]);t.units.end();this.trees.end();this.fires.end();this.things(t);this.men.end();this.waters.end()}
   // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
   //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
   things(t){const S=this.art?this.art.stood:[],was=ctx;

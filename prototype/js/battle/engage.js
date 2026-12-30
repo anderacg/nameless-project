@@ -268,7 +268,7 @@ function chaserSpeed(e){const o=e.ref,k=e.kind,at=Math.max(.45,speedAt(P.x,P.y)|
   if(k==='lord')return lordSpeed(o);if(k==='party')return partySpeed(o,o.troops);if(k==='patrol')return partySpeed(o,o.troops)*.75*1.25;
   return (k==='camp'?30:k==='caravan'?CARAVAN_SPD:k==='estate'?22:26)*at}
 function fleeOdds(e){
-  if(['siege','raid','field','tourney','cave'].includes(e.kind)||e.mine&&!e.sally&&!(e.ref&&e.ref.sab))return{leave:true,ch:1};// (sally: out of a besieged holding you stayed in, world/stay.js: no free leave past its odds to slip out)
+  if(['siege','raid','field','tourney','cave','keep'].includes(e.kind)||e.mine&&!e.sally&&!(e.ref&&e.ref.sab))return{leave:true,ch:1};// (sally: out of a besieged holding you stayed in, world/stay.js: no free leave past its odds to slip out)
   if(e.btype&&e.btype.kind==='ambush'&&e.btype.hid===1)return{ch:0,why:'They have you in their trap'};// (an ambush: no way out but through)
   const pw=['lord','party','patrol'].includes(e.kind)?e.ref.power():null;if(pw!=null&&stance(pw)==='afraid')return{leave:true,ch:1};
   if(e.noFlee)return{ch:0,why:'They caught you'};
@@ -328,7 +328,8 @@ const ON_WIN={
   patrol:{fame:0,tell:true,won:(e,slain)=>patrolWon(e,slain)},
   guards:{fame:0,place:true,tell:true,won:(e,slain)=>GuardTalk.won(e,e.felled||slain),lost:(e,slain)=>GuardTalk.lost(e,slain)},// (a holding's guards you attacked where they stand: world/guardtalk.js)
   field:{won:e=>fieldWon(e)+(e.spoils||'')},
-  siege:{big:true,fame:0,won:e=>siegeWon(e)},
+  siege:{big:true,fame:0,won:(e,slain)=>siegeWon(e,slain)},
+  keep:{big:true,fame:0,won:e=>KeepFight.won(e),lost:(e,own)=>KeepFight.held(e,own)},// (the fight inside its keep: world/keepfight.js)
   raid:{fame:0,won:e=>siegeWon(e)},
   villagers:{fame:0,place:true,tell:true,won:e=>villagersWon(e),lost:(e,slain)=>villagersLost(e,slain)},
   ruin:{place:true,tell:true,drop:()=>Math.random()<RUIN.drop?randomGear(0,gearTop()):null,won:e=>e.ref.occWon(e)}

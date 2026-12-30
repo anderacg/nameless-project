@@ -47,7 +47,8 @@ class ArmySiege{
     W.lords.forEach(l=>{if(!l.dead&&l.fac===t.owner&&l.state!=='siege'&&!l.follow&&!l.with)lordThink(l)})}
   // (a day of every siege of theirs; yours there leads: only its days go by)
   static day(){for(const t of TOWNS)if(this.on(t))this.dayAt(t,this.at(t))}
-  static dayAt(t,L){for(const p of L){p.aim.sd++;compTrain(p.cid,'lead',1)}if(mySiege(t)||!this.foe(t)||G.capture===t)return;const free=L.filter(p=>!inFight(p));if(free.length<L.length||!free.length)return;
+  static dayAt(t,L){for(const p of L)if(SupplyLines.feed(p,t,p.aim)){p.aim.sd++;compTrain(p.cid,'lead',1)}L=this.at(t);if(!L.length)return;// (hungry: its days stand still, or it lifted the siege: world/supplylines.js)
+    if(mySiege(t)||!this.foe(t)||G.capture===t)return;const free=L.filter(p=>!inFight(p));if(free.length<L.length||!free.length)return;
     const sal=lordsInside(t).filter(o=>!o.fight);if(sal.length&&power(sal.flatMap(o=>o.troops))>=.9*this.might(L)){sallyOut(t,sal,L);return}
     siegeHunger(t);const lead=L[0],n=this.days(t);
     if(t.gar<=1&&!sal.length){ArmyOrders.news(lead,'takes '+t.name+': it surrenders!','good');if(plunderLeft(t))P.renown+=5;return this.taken(t,L)}
@@ -73,6 +74,7 @@ class ArmySiege{
   static near(t,o){return Math.hypot(o.x-t.x,o.y-t.y)<ARMY_SIEGE.far&&LandDefence.homeDist(t,o.x,o.y)<ARMY_SIEGE.out}
   // ---- a lord riding to relieve t, besieged by your armies: at them (true), no gate to get in by (world/brains.js LordBrain)
   static relief(l,t,step){if(!t||!this.on(t)||l.cool>0)return false;const L=this.at(t).filter(p=>!inFight(p)&&armyRelation(l,p)<0);if(!L.length)return false;
+    if(SupplyLines.sits(l,L,step))return true;// (too weak for them: he stands on their supply line)
     const p=Spatial.nearest(L,l.x,l.y);if(Math.hypot(p.x-l.x,p.y-l.y)<14){startFight([l],L.filter(q=>Math.hypot(q.x-p.x,q.y-p.y)<ARMY_SIEGE.camp));return true}
     return Router.travel(l,{x:p.x,y:p.y},step)}
 }
