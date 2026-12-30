@@ -98,9 +98,10 @@ function stayTick(d){
   P.x=t.x;P.y=t.y;P.tx=null;G.chase=null;G.encCool=Math.max(G.encCool,.5);G.lastTown=t;
   regenVitals(d/DAY);P.morale=Math.min(100,P.morale+15*d/DAY);// on top of the road's rate: 4x in all
   StaySplit.step(t);
+  if(KeepStand.tick())return true;// (shut in its keep, its walls lost: he comes for the hall, world/keepstand.js)
   if(WallStand.tick())return true;// (the besiegers' assault come: yours to fight on the walls, world/wallstand.js)
   if(!P.stay.warned&&siegeLordsAt(t).length){P.stay.warned=true;staySiege(t);return true}
-  if(!stayFree(t)&&worldTime()>=P.stay.paidTo){
+  if(!stayFree(t)&&!KeepStand.at(t)&&worldTime()>=P.stay.paidTo){// (no innkeeper's bill in a keep shut against its besiegers)
     if(P.gold<stayCost()){leaveStay('You cannot pay for another day. The innkeeper of '+t.name+' sends your band out.','bad');return false}
     P.gold-=P.stay.cost=stayCost();P.stay.paidTo+=DAY;
   }
@@ -114,7 +115,8 @@ function stayClick(wx,wy){
 }
 // a siege on the holding while you are inside: man the walls, slip out, or wait it out
 function staySiege(t){
-  const ls=siegeLordsAt(t);if(!ls.length)return;G.mode='dialog';P.tx=null;
+  const ls=siegeLordsAt(t);if(!ls.length)return;if(KeepStand.at(t))return KeepStand.show();// (shut in its keep: that page, world/keepstand.js)
+  G.mode='dialog';P.tx=null;
   const l=ls.slice().sort((a,b)=>lordSpeed(b)-lordSpeed(a))[0],od=fleeOdds({kind:'lord',ref:l,foes:ls.filter(o=>o!==l&&Math.hypot(o.x-l.x,o.y-l.y)>40)});
   showPanel('<div class="top"><h2>'+t.name+' is besieged</h2><span class="muted">You are inside</span></div>'+
     '<p>'+ls.map(o=>o.name+' of the '+FACS[o.fac].n+' ('+o.troops.length+' soldiers, power '+o.power()+')').join(' and ')+' '+(ls.length>1?'surround':'surrounds')+' the walls. Your power <strong>'+partyPower()+'</strong>, the garrison '+t.gar+'.</p>'+

@@ -207,7 +207,7 @@ function loseHolding(t){if(t.gone)return;t.gone=true;t.owner=null;(t.lots||[]).s
 function initWorld(){runGen(initWorldSteps())}
 // (the same as steps, a holding's lots at a time: the loading screen's, session.js; the owner, 2026-11-14, "the game lags when start")
 function* initWorldSteps(){
-  TOWNS.forEach(initHolding);lotsReset();for(let i=0;i<TOWNS.length;i++){initLots(TOWNS[i]);yield (i+1)/(TOWNS.length+2)}W.caravans=[];W.folk=[];W.refugees=[];W.patrols=[];W.fights=[];W.lrel={};W.treas={};W.tolls={};
+  TOWNS.forEach(initHolding);lotsReset();for(let i=0;i<TOWNS.length;i++){initLots(TOWNS[i]);yield (i+1)/(TOWNS.length+2)}W.caravans=[];W.folk=[];W.refugees=[];W.patrols=[];W.fights=[];W.lrel={};W.treas={};W.tolls={};W.keeps={};
   W.rel={};W.dead={};W.lords=[];W.exiles=[];W.monsters=[];W.mythic={};
   {const a=FIDS[rint(0,FIDS.length-1)],others=FIDS.filter(x=>x!==a),b=others[rint(0,others.length-1)];W.rel[rk(a,b)]={s:'war',since:1}}
   addMissingLords();yield (TOWNS.length+1)/(TOWNS.length+2);patrolDay();
@@ -266,7 +266,7 @@ const garWorn=t=>{t.gar=Math.max(2,Math.round(t.gar*.6))};
 // (a marshal's siege: all his host's strength there, hosts.js Host.besiegers; each takes his share of the losses)
 function resolveSiege(l,t){
   const from={x:l.x,y:l.y},arms=enginesBy(l.sd|0,SIEGE_ENGINE.lord),ls=Host.besiegers(l,t),pa=power(ls.flatMap(o=>o.troops))*lordTac(ls)*(.8+Math.random()*.4),pd=siegeHold(t)*(.8+Math.random()*.4);
-  if(pa>pd){ls.forEach(o=>cull(o,clamp(.1+.5*(pd/pa)**2,.05,.6)));siegeFalls(l,t)}
+  if(pa>pd){ls.forEach(o=>cull(o,clamp(.1+.5*(pd/pa)**2,.05,.6)));if(KeepHold.shut(t))KeepHold.told(l,t);else siegeFalls(l,t)}// (its keep may hold yet: world/keephold.js)
   else{ls.forEach(o=>cull(o,.55));siegeFails(l,t)}
   Scars.storm(t,from,arms,pa>pd);// (what it leaves on the wall)
 }
@@ -327,6 +327,7 @@ function worldDay(){
       const sal=[...lordsInside(t).filter(o=>!o.fight&&atWar(o.fac,l.fac)),...ArmySiege.sallies(t,l)],them=siegeLordsAt(t).filter(o=>!o.fight);
       if(sal.length&&power(sal.flatMap(o=>o.troops))>=.9*power(them.flatMap(o=>o.troops))){sallyOut(t,sal,them);continue}
       if(!SupplyLines.feed(l,t,l))continue;// (hungry: his days stand still, or he lifted the siege: world/supplylines.js)
+      if(KeepHold.on(t)){KeepHold.day(l,t);continue}// (its walls his, its keep holding: the stair, not the walls again, world/keephold.js)
       if(++l.sd>=CastlePlan.siegeDays(t)&&!WallStand.call(l,t))resolveSiege(l,t);continue}// (you inside its walls: yours to fight, world/wallstand.js)
     if(l.state==='rest'&&t&&realmOf(l.fac).holds(t))lordRecruit(l,t);
     if(l.state==='rest'||Math.random()<.35)lordThink(l);

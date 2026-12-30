@@ -48,6 +48,26 @@ Kit.suite(({ok})=>{
  {b.troops=Array(5).fill('hum_levy');back(b,12);ok(O.give(b,'besiege',{...b.aim,storm:true})&&b.aim.storm&&S.camped(b)&&!b.fight,'Storm told before it is ready: it will as soon as it is');Math.random=()=>.5;days(need);Math.random=rnd;
   ok(!G.capture&&b.order==='hold'&&A.gar<12&&L.some(m=>/thrown back/.test(m)),'too weak: thrown back, the garrison worn too ('+A.gar+' left): '+L[L.length-1]);ok(!t.besieged(A),'the siege is over')}
  {b.troops=Array(12).fill('hum_knight');back(b);b.aim.sd=need;Math.random=()=>.5;ok(O.give(b,'besiege',{...b.aim,storm:true})&&(G.capture===A||b.order==='hold'),'Storm when ready: at once');Math.random=rnd}
+ // ---- a garrison big enough to hold its keep (world/keephold.js KeepHold): the walls stormed, the keep holds; the stair by the dice
+ {const KH=t.KeepHold,H=t.KEEP_HOLD,F=t.KEEP_FIGHT,d0=G.day,f0=F.on;F.on=true;try{b.troops=Array(60).fill('hum_knight');back(b,20);Math.random=()=>.5;days(need);Math.random=rnd;const nm=t.KeepFight.name(A);
+  ok(!G.capture&&KH.on(A)&&A.owner===oA&&A.gar>=F.least&&A.gar<=F.most&&S.camped(b)&&L.some(m=>/storms the walls of /.test(m)&&m.includes('hold the '+nm)),'a garrison of 20: it storms the walls and '+A.gar+' shut themselves in: '+L[L.length-1]);
+  ok(t.Scars.of(A)?.gate&&KH.left(A)===H.days&&t.besieged(A),'its gate broken; the '+nm+' can hold '+H.days+' days');
+  // (too weak for the stair: thrown back, it holds yet)
+  {const g=A.gar,k=b.troops;b.troops=Array(8).fill('hum_levy');L.length=0;let i=0;Math.random=()=>[0,.999][i++]??.5;G.day++;days(1);Math.random=rnd;
+   ok(!G.capture&&KH.on(A)&&A.gar<g&&A.gar>=1&&b.troops.length<=8&&L.some(m=>/thrown back from the /.test(m)),'eight levies at the stair: thrown back, the holders worn ('+g+' to '+A.gar+'): '+L[L.length-1]);b.troops=k}
+  // (you make camp before it: your siege's page is the keep's)
+  {P.x=b.x+10;P.y=b.y;G.bes=A;G.mode='besiege';t.showSiege();t.act('sg-camp');const k=P.siege&&P.siege.keep;
+   ok(!!k&&k.list.length===A.gar&&k.day===KH.of(A).day&&document.getElementById('panel').textContent.includes('The '+nm+' of '+A.name)&&/data-act="kp-storm"/.test(document.getElementById('panel').innerHTML),'you make camp before it: the keep is yours to storm ('+(k&&k.list.length)+' hold it)');
+   const sd=b.aim.sd;days(1);ok(!G.capture&&KH.on(A),'your siege there: your army waits for your word');P.siege=null;world();P.x=b.x;P.y=b.y}
+  // (strong: the stair taken)
+  {L.length=0;let i=0;Math.random=()=>[.999,0][i++]??.5;G.day++;days(1);Math.random=rnd;// (the stair's two throws: theirs high, the holders' low)
+   ok(G.capture===A&&L.some(m=>m.includes('storms the '+nm+' of '+A.name+' and takes it')),'sixty knights at the stair: taken: '+L[L.length-1]);ok(!KH.on(A)||A.owner===oA,'its fate yours to decide');t.showCapture();t.act('cap-leave');world();ok(!KH.on(A),'sacked and left: no keep holding');L.length=0;b.brain.think(b,.2)}
+  // (its stores gone: it yields)
+  {b.troops=Array(60).fill('hum_knight');back(b,20);Math.random=()=>.5;days(need);const k=b.troops;b.troops=Array(8).fill('hum_levy');G.day+=H.days;L.length=0;days(1);Math.random=rnd;
+   ok(G.capture===A&&L.some(m=>/it yields, its stores gone/.test(m)),'day '+H.days+' of it: the '+nm+' yields: '+L[L.length-1]);b.troops=k;t.showCapture();t.act('cap-leave');world();L.length=0;b.brain.think(b,.2)}
+  // (the rule off: whole, as before)
+  {H.on=false;b.troops=Array(60).fill('hum_knight');back(b,20);Math.random=()=>.5;days(need);Math.random=rnd;ok(G.capture===A&&!KH.on(A),'KEEP_HOLD.on false: it takes it whole');H.on=true;t.showCapture();t.act('cap-leave');world();L.length=0;b.brain.think(b,.2)}
+  }finally{F.on=f0;H.on=true;G.day=d0}}
  // ---- away and back
  {b.troops=Array(20).fill('hum_knight');back(b);days(1);const x=b.x,y=b.y,aim={...b.aim};O.give(b,'go',O.atPoint(out.x,out.y));ok(!t.besieged(A),'sent off: the siege is lifted');run(b,.4);O.give(b,'besiege',aim);ok(b.aim.sd===1&&t.besieged(A),'called back at once: its days go on');
   b.x=out.x;b.y=out.y;L.length=0;run(b,.4);ok(b.aim.sd==null&&L.some(m=>/lifted/.test(m)),'driven off its camp: lifted: '+L[0])}

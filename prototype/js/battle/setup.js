@@ -157,7 +157,7 @@ class BattleSetup{
       else{u.s=C.fieldStats(env,L.team,lv);u.unit=C;u.type=C.key}
       u.hp=u.max=u.s.hp;u.leader=L;if(L.comp)u.comp=true;
       const owner=L.ref=== (enc.ref&&enc.ref.ld)?main:L.ref;
-      const i=(L.team?enc.foes:enc.allies||[]).indexOf(L.ref),prefix=L.team?(i<0?'e0_':'e'+(i+1)+'_'):'a'+i+'_';
+      const i=(L.team?enc.foes:enc.allies||[]).indexOf(L.force||L.ref),prefix=L.team?(i<0?'e0_':'e'+(i+1)+'_'):'a'+i+'_';
       u.grp=prefix+'leader';u.sourceArmy=owner;
     }
     Specials.muster(this);// (the fight's own specials, a lord's or a band's, and every special's bound beasts: battle/specials.js)
