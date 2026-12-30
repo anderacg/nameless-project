@@ -21,6 +21,10 @@ const RHYTHMS={8:[[2,2,2,2],[3,1,2,2],[1,1,2,4],[2,1,1,4],[4,2,2],[2,2,4],[1,1,1
 const PHRASE_FORMS=[['A','A+','B','C'],['A','B','A','C'],['A','A-','B','C'],['B','A','B+','C'],['A','B','B-','C'],['A','A^','B','C']];
 // the chord under each bar (a degree of the mode), by mode
 const PROG={dorian:[[0,6,3,0],[0,3,0,4],[0,0,6,0],[0,6,0,4],[0,3,6,0]],aeolian:[[0,5,6,0],[0,0,5,4],[0,3,6,0],[0,6,5,4],[0,5,3,4]],mixolydian:[[0,6,3,0],[0,3,6,0],[0,0,6,0],[0,4,6,0]]};
+const ACCOMPANIMENT={
+  harp:[[0,4,7,null,2,null],[0,null,4,7,null,4],[0,4,null,2,7,null]],
+  pluck:[[0,null,4,7,null,2,4,null],[0,4,null,2,7,null,4,null],[0,null,7,4,null,2,null,4]]
+};
 const DRUM_PATS={
   march:['D--tH-t-','D-ttD--t'],trail:['t---H-','D--t--'],siege:['D--H-D-t','D-tD--H-','D---DtH-'],
   soft:['D-------','t-------'],jig:['D-tH-t','D-tt-t'],war:['D-tHD-tt','Dt--D-Ht','D-HtD-t-'],
@@ -67,21 +71,33 @@ function musicWake(){if(MUSIC.want)music(MUSIC.want)}
 // everything stopped (audioStop)
 function musicHalt(){if(MUSIC.timer)clearInterval(MUSIC.timer);MUSIC.timer=null;MUSIC.cur=null;MUSIC.fading=[]}
 function musicSwitch(name){const c=AUDIO.ctx,now=c.currentTime,old=MUSIC.cur;
-  if(old){const g=old.gain.gain;g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+MUSIC.xf);old.out=now+MUSIC.xf+.05;MUSIC.fading.push(old)}
+  if(old){
+    const fade=MOODS[name]?.stinger ? .38 : MUSIC.xf;
+    const g=old.gain.gain;
+    const level=old.M.stinger ? 1 : Math.min(1,(now-old.start)/MUSIC.xf);
+    g.cancelScheduledValues(now);g.linearRampToValueAtTime(level*MUSIC.gain,now);
+    g.linearRampToValueAtTime(0,now+fade);old.out=now+fade+.05;MUSIC.fading.push(old)
+  }
   MUSIC.cur=null;
   if(name){const M=MOODS[name],gain=c.createGain();gain.connect(AUDIO.bus.music);
-    const I={name,M,gain,t:now+.08,n:0,bar:0,ph:null,end:Infinity,out:Infinity,rng:mkRng(((M.seed||1)*7919)^(++MUSIC.count*104729)^(Date.now()&0xfffff)),motifs:M.stinger?null:musicMotifs(M)};
+    const I={name,M,gain,start:now,t:now+.08,n:0,bar:0,ph:null,end:Infinity,out:Infinity,rng:mkRng(((M.seed||1)*7919)^(++MUSIC.count*104729)^(Date.now()&0xfffff)),motifs:M.stinger?null:musicMotifs(M)};
     I.left=c.createGain();I.right=c.createGain();
     connectSound(c,I.left,gain,-.26);connectSound(c,I.right,gain,.24);
-    if(M.stinger){gain.gain.value=MUSIC.gain;I.end=musicStinger(I,now+.05)}else{gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(MUSIC.gain,now+MUSIC.xf)}
+    if(M.stinger){gain.gain.setValueAtTime(MUSIC.gain,now);I.end=musicStinger(I,now+.05)}else{gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(MUSIC.gain,now+MUSIC.xf)}
     MUSIC.cur=I}
   musicSchedule();}
 // the scheduler: every MUSIC.tick s (a timer only wakes it; the notes are timed by the audio clock), the notes due before
 // now + ahead are put on the clock. ahead: more (a test renders a stretch offline)
 function musicSchedule(ahead){const c=AUDIO.ctx;if(!c){musicTimer();return}const now=c.currentTime,h=now+(ahead||MUSIC.ahead),cur=MUSIC.cur;
   if(cur&&cur.M.stinger&&MUSIC.want!==cur.name&&now>=cur.end-.3)return musicSwitch(MUSIC.want);// (a stinger over: on to the mood wanted)
-  for(const I of MUSIC.fading.concat(cur?[cur]:[]))if(!I.M.stinger){if(I.t<now-.25)I.t=now+.05;// (fell behind: the tab slept)
-    while(I.t<Math.min(h,I.out)){if(!AUDIO.muted)musicStep(I,I.t);I.t+=I.M.step;I.n++}}
+  // Let the outgoing notes decay without starting another phrase underneath the new theme.
+  if(cur&&!cur.M.stinger){
+    if(cur.t<now-.25)cur.t=now+.05;
+    while(cur.t<h){
+      if(!AUDIO.muted&&AUDIO.vol.music>0&&AUDIO.vol.master>0)musicStep(cur,cur.t);
+      cur.t+=cur.M.step;cur.n++
+    }
+  }
   MUSIC.fading=MUSIC.fading.filter(I=>{if(now<I.out)return true;try{I.gain.disconnect()}catch(e){}return false});
   musicTimer()}
 function musicTimer(){const need=!!(AUDIO.ctx&&(MUSIC.cur||MUSIC.fading.length));
@@ -118,50 +134,61 @@ const ORCHESTRA={
   harp:[[45,'harp2'],[52,'harp3'],[59,'harp4'],[62,'harp1'],[69,'harp5']],
   pizzicato:[[50,'pizz']],spiccato:[[50,'short2'],[57,'short']]
 };
+// Level and articulation of the recorded instruments, in seconds.
+const MUSIC_PARTS={
+  cello:{gain:1.08,attack:.065,release:.31},solo:{gain:1.12,attack:.043,release:.23},
+  fiddle:{gain:1.32,attack:.031,release:.2},flute:{gain:.72,attack:.058,release:.21},
+  horn:{gain:.72,attack:.053,release:.24},harp:{gain:.93},pizzicato:{gain:.95},spiccato:{gain:.83}
+};
 function musicNote(V,part,midi,amp,len,at=0){
   const [base,key]=ORCHESTRA[part].reduce((a,b)=>Math.abs(midi-a[0])<=Math.abs(midi-b[0])?a:b);
   const rate=2**((midi-base)/12),delay=at+V.r()*.014;
   const side=part==='cello'||part==='horn'||part==='pizzicato'?V.right:V.left;
-  SampleBank.play({...V,out:side},key,amp*(.88+V.r()*.18),delay,rate,len)
+  const tone=MUSIC_PARTS[part];
+  SampleBank.play({...V,out:side,attack:tone.attack,release:tone.release},key,amp*tone.gain*(.9+V.r()*.16),delay,rate,len)
 }
 function musicStep(I,t){
   const M=I.M,s=I.n%M.bar,V={c:AUDIO.ctx,t,out:I.gain,left:I.left,right:I.right,r:I.rng,p:1},bar=Math.floor(I.n/M.bar);
-  if(!s||!I.ph){
-    I.bar=bar%4;
-    if(!I.bar||!I.ph)I.ph=bar%8===0?themePhrase(I):musicPhrase(I)
+  const phrase=Math.floor(bar/4);
+  I.bar=bar%4;
+  if(I.phrase!==phrase){
+    I.phrase=phrase;
+    I.ph=phrase%2?musicPhrase(I):themePhrase(I)
   }
   const ph=I.ph,ch=ph.chords[I.bar],note=d=>degNote(M,d),span=M.bar*M.step;
+  const cadence=I.bar===3,accent=s===0?1:s%(M.bar/2)===0 ? .94 : .83;
   MUSIC.notes++;
   if(!s){
     const low=note(ch),bass=low>52?low-12:low;
     const quiet=I.name==='camp'||I.name==='night'||M.acc==='stalk';
-    musicNote(V,'cello',bass,quiet?.165:.245,span+.27);
+    musicNote(V,'cello',bass,quiet ? .165 : .245,span+.27);
     if(!quiet&&I.bar!==3&&M.acc!=='jig')musicNote(V,'cello',bass+7,.12,span*.59,span*.43)
   }
   const e=ph.mel[I.bar].find(x=>x.s===s);
   if(ph.lead&&e&&e.d!=null){
     const lead=ph.horn&&M.lead==='fiddle'?'horn':M.lead;
     const midi=note(e.d+7),len=e.l*M.step;
-    musicNote(V,lead,lead==='horn'&&midi>65?midi-12:midi,lead==='horn'?.24:lead==='flute'?.255:.32,len+.14);
+    const amp=lead==='horn' ? .24 : lead==='flute' ? .255 : .32;
+    musicNote(V,lead,lead==='horn'&&midi>65?midi-12:midi,amp*accent,len+(e.l===1 ? .052 : .16));
     if(lead==='horn'&&e.l>=2)musicNote(V,'fiddle',midi>61?midi:midi+12,.14,len+.18,.034)
   }
   if(M.acc==='ostinato'){
     const d=[0,0,4,0,0,7,4,0][s];
-    if(!s||s===4||s===6||s===2+ph.acc)musicNote(V,'spiccato',note(ch+d),s%4?.24:.39,M.step*1.9)
+    if(!s||s===4||s===6&&!cadence||s===[2,3,5][ph.acc])musicNote(V,'spiccato',note(ch+d),s%4 ? .24 : .39,M.step*1.9)
   }else if(M.acc==='stalk'){
-    if(s===0||s===3||s===5&&I.bar%2)musicNote(V,'pizzicato',note(ch+(s?4:0)),s?.25:.34,.72)
+    if(s===0||s===3||s===5&&I.bar%2)musicNote(V,'pizzicato',note(ch+(s?4:0)),s ? .25 : .34,.72)
   }else if(M.acc==='jig'){
     if(s%3===0)musicNote(V,'pizzicato',note(ch-7+(s?4:0)),.41,.64);
-    else musicNote(V,'harp',note(ch+(s%3===1?2:4)),.27,.79)
+    else if(!cadence||s<4)musicNote(V,'harp',note(ch+(s%3===1?2:4)),s%3===1 ? .23 : .27,.79)
   }else{
-    const pattern=M.acc==='harp'?[0,4,7,null,2,null]:[0,null,4,7,null,2,4,null];
-    if(pattern[s]!=null)musicNote(V,'harp',note(ch+pattern[s]),s?.25:.4,1.78)
+    const pattern=ACCOMPANIMENT[M.acc][ph.acc];
+    if(pattern[s]!=null&&(!cadence||s<M.bar/2))musicNote(V,'harp',note(ch+pattern[s]),s ? .25 : .39,1.78)
   }
   if(ph.drum&&(M.drums!=='soft'||ph.lead)){
-    const pattern=I.bar===3&&ph.fill?ph.fill:ph.drum,x=pattern[s],accent=s===0?1:.69;
-    if(x==='D')SampleBank.play(V,'drum',M.drumAmp*accent,0,.94+V.r()*.09);
-    if(x==='t')SampleBank.play(V,V.r()<.5?'skin':'skin2',M.drumAmp*.63,.006,.85+V.r()*.18,.39);
-    if(x==='H')SampleBank.play(V,'highDrum',M.drumAmp*.69,.009,.89+V.r()*.14,.79)
+    const pattern=cadence&&ph.fill?ph.fill:ph.drum,x=pattern[s],amp=M.drumAmp*(cadence&&!ph.fill ? .77 : 1);
+    if(x==='D')SampleBank.play(V,I.bar===2&&!s?'drum2':'drum',amp*accent,0,.94+V.r()*.09);
+    if(x==='t')SampleBank.play(V,V.r()<.5?'skin':'skin2',amp*.54,.006,.85+V.r()*.18,.39);
+    if(x==='H')SampleBank.play(V,'highDrum',amp*.66,.009,.89+V.r()*.14,.79)
   }
 }
 function musicStinger(I,t){
@@ -213,6 +240,7 @@ function audioWatch(){if(typeof G==='undefined')return;const mood=sceneMood();if
   else if(m==='battle'&&AW.fight!==b&&!b.over&&mood!=='muster'){
     AW.fight=b;sfx(Soundscape.opening(b))
   }
+  Soundscape.town(m==='town'?G.town:null);
   Soundscape.travel(m==='world'&&!town&&!G.modal&&!G.paused&&!G.dead,typeof Clock!=='undefined'&&Clock.isNight);
   Soundscape.fight(m==='battle'?b:null);
   AW.mode=m}

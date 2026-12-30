@@ -20,7 +20,7 @@ const CUES=[
   'click','confirm','back','refused','coin','levelup','notify','pages','pack','equip',
   'unequip','contract','reward','distantbattle','encounter','town','day','boots','paving','sand',
   'woodland','trot','wade','lark','crickets','shower','wind','thunder','stream','tent',
-  'hearth','found','rustle','harvest','march','gear','fall','growl','whinny','dismount',
+  'hearth','market','forge','stable','tavern','drills','found','rustle','harvest','march','gear','fall','growl','whinny','dismount',
   'cry','withdraw','signal','reinforcement','ambush','leader','horn','charge','clash','hit',
   'block','swipe','loose','bolt','arrowhit','volley','chant','cast','arcane','flame',
   'heal','ward','slam','brace','gallop','rout','rally','ram','rubble','breach',
@@ -115,6 +115,13 @@ try{
     ok(A.last[cue]===at,'with music off the '+cue+' effect sounds once')
    }
   }finally{B=b;A.vol.music=vol;G.mode=was}}
+ {const {k}=clock(),S=t.Soundscape;
+  k.t=1;S.town({tab:'smith'});k.t=1.1;S.town({tab:'trade'});k.t=1.4;S.town({tab:'trade'});k.t=7;S.town({tab:'trade'});
+  ok(A.last.market===1.4&&A.last.forge==null,'town sounds play once after settling on a tab and skip tabs passed over');S.town(null)}
+ {const {k}=clock();t.music('world');const old=MU.cur,n=old.n;k.t=.2;t.music('town');t.musicSchedule(1);
+  ok(old.n===n&&MU.cur.n>0,'a scene change lets existing notes decay without scheduling more for the old theme')}
+ {const {k}=clock();k.t=1;t.sfx('horn');const end=A.duckUntil;k.t=1.03;t.sfx('encounter');
+  ok(end>2&&A.duckUntil>=end,'a shorter signal cannot bring the score back up before the horn finishes')}
  // ---- the music follows the scene
  {const {k}=clock(4),cur=()=>MU.cur&&MU.cur.name;let threw=null;
   try{

@@ -6,7 +6,7 @@ const AUDIO={on:true,ctx:null,bus:null,rng:mkRng(0xA5B1),
   vol:{master:.8,music:.5,sfx:.8},muted:false,// (the settings' values, 0–1; ui.js PREFS keeps them: audioPrefs)
   fxBoost:1.5,// the effects bus over its setting (about +3.5 dB: the cues sit above the music; the limiter holds the peaks. Was 2: the owner, 2026-12-22, "reduce sound effect a bit")
   voices:24,// at most this many effects at once: past it a new one takes the place of the oldest less important one, or is dropped
-  live:[],last:{},stats:{played:0,limited:0,capped:0,stolen:0,errors:0,err:''},
+  live:[],last:{},duckUntil:0,stats:{played:0,limited:0,capped:0,stolen:0,errors:0,err:''},
   ear:null};// sfxAt's listener: a function → {x, y, w} (the point heard from, the width of the view), else the battle camera
 const quiet=p=>{if(p&&p.catch)p.catch(()=>{})};
 // a setting's volume (0–1) as a gain: squared, so the steps sound even
@@ -23,7 +23,11 @@ function audioStart(given){
     comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=12;comp.attack.value=.002;comp.release.value=.18;
     const n=1024,curve=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;curve[i]=Math.abs(x)<.7?x:Math.sign(x)*(.7+.3*Math.tanh((Math.abs(x)-.7)/.3))}clip.curve=curve;
     const score=c.createGain();music.connect(score);score.connect(master);fx.connect(master);master.connect(comp);comp.connect(clip);clip.connect(c.destination);
-    AUDIO.ctx=c;AUDIO.bus={master,music,fx,comp,clip,score};AUDIO.primed=false;AUDIO.live=[];AUDIO.last={};audioPrefs();
+    // Quiet, filtered early reflection shared by the orchestra. No feedback or per-note effects.
+    const room=c.createDelay(.1),wall=c.createBiquadFilter(),wet=c.createGain();
+    room.delayTime.value=.061;wall.type='lowpass';wall.frequency.value=3600;wet.gain.value=.13;
+    music.connect(room);room.connect(wall);wall.connect(wet);wet.connect(score);
+    AUDIO.ctx=c;AUDIO.bus={master,music,fx,comp,clip,score};AUDIO.primed=false;AUDIO.live=[];AUDIO.last={};AUDIO.duckUntil=0;audioPrefs(true);
     if(typeof musicWake==='function')musicWake();// (the mood already wanted starts now)
     return c}catch(e){AUDIO.ctx=null;AUDIO.bus=null;AUDIO.stats.errors++;AUDIO.stats.err='start: '+e.message;return null}}
 // the context let go (tests; a fresh start)
@@ -39,11 +43,11 @@ if(typeof window!=='undefined'){
   document.addEventListener('visibilitychange',()=>{const c=AUDIO.ctx;if(!c)return;
     try{if(document.hidden){if(c.state==='running'&&c.suspend)quiet(c.suspend())}else if(AUDIO.on&&(c.state==='suspended'||c.state==='interrupted')&&c.resume)quiet(c.resume())}catch(e){}})}
 // the buses follow the settings (AUDIO.vol, AUDIO.muted); AUDIO.level: the gains set, for a look
-function audioVolumes(){const b=AUDIO.bus,c=AUDIO.ctx,L={master:AUDIO.muted?0:volGain(AUDIO.vol.master),music:volGain(AUDIO.vol.music),sfx:volGain(AUDIO.vol.sfx)*AUDIO.fxBoost};AUDIO.level=L;if(!b)return;
-  const t=c.currentTime,set=(g,v)=>{try{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(v,t,.03)}catch(e){g.gain.value=v}};
+function audioVolumes(initial=false){const b=AUDIO.bus,c=AUDIO.ctx,L={master:AUDIO.muted?0:volGain(AUDIO.vol.master),music:volGain(AUDIO.vol.music),sfx:volGain(AUDIO.vol.sfx)*AUDIO.fxBoost};AUDIO.level=L;if(!b)return;
+  const t=c.currentTime,set=(g,v)=>{try{if(initial)g.gain.value=v;else{g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(v,t,.03)}}catch(e){g.gain.value=v}};
   set(b.master,L.master);set(b.music,L.music);set(b.fx,L.sfx)}
 // the settings read (ui.js PREFS; the sound gallery has none and sets AUDIO.vol itself) and put on the buses
-function audioPrefs(){if(typeof PREFS!=='undefined'&&PREFS.mute){AUDIO.muted=!!PREFS.mute.v;AUDIO.vol.master=PREFS.volmaster.v;AUDIO.vol.music=PREFS.volmusic.v;AUDIO.vol.sfx=PREFS.volsfx.v}audioVolumes()}
+function audioPrefs(initial=false){if(typeof PREFS!=='undefined'&&PREFS.mute){AUDIO.muted=!!PREFS.mute.v;AUDIO.vol.master=PREFS.volmaster.v;AUDIO.vol.music=PREFS.volmusic.v;AUDIO.vol.sfx=PREFS.volsfx.v}audioVolumes(initial===true)}
 
 // Headerless IMA ADPCM. Keep the original sample rate across devices and reuse decoded takes.
 class SampleBank{
@@ -67,10 +71,11 @@ class SampleBank{
     const c=V.c,buf=this.buffer(c,key),src=c.createBufferSource(),gain=c.createGain(),start=V.t+at;
     rate*=V.p;
     const dur=Math.min(length,(buf.duration-offset)/rate),end=start+dur;
+    const attack=Math.min(V.attack||(offset ? .012 : .002),dur*.24),release=Math.min(V.release||.18,dur*.38);
     src.buffer=buf;src.playbackRate.value=rate;
     gain.gain.setValueAtTime(0,start);
-    gain.gain.linearRampToValueAtTime(amp,start+(offset ? .012 : .002));
-    gain.gain.setValueAtTime(amp,end-Math.min(.18,dur*.32));
+    gain.gain.linearRampToValueAtTime(amp,start+attack);
+    gain.gain.setValueAtTime(amp,end-release);
     gain.gain.linearRampToValueAtTime(0,end);
     src.connect(gain);gain.connect(V.out);src.start(start,offset);src.stop(end+.005);
     return at+dur
@@ -94,8 +99,8 @@ function foley(...layers){
   }
 }
 const SFX={
-  click:{g:'ui',n:'Wooden toggle',pri:2,gap:.045,vol:.16,vary:.04,play:foley([['bag','wood2'],.82,0,1.19,.11])},
-  confirm:{g:'ui',n:'Latch fastened',pri:2,gap:.075,vol:.23,play:foley(['catch',.62],['lock',.44,.064,1.08])},
+  click:{g:'ui',n:'Wooden toggle',pri:2,gap:.06,vol:.15,vary:.035,play:foley([['bag','wood2'],.66,0,1.08,.12],['leather',.19,.018,1.22,.13,.09])},
+  confirm:{g:'ui',n:'Latch fastened',pri:2,gap:.1,vol:.21,vary:.025,play:foley(['catch',.55,0,.91],['lock',.36,.084,1.03])},
   back:{g:'ui',n:'Leather flap',pri:2,gap:.08,vol:.21,vary:.04,play:foley(['leather',.48,0,1.09,.25],['bag',.72,.104])},
   refused:{g:'ui',n:'Bolt stuck',pri:2,gap:.22,vol:.32,play:foley(['lever',.72,0,.79,.184],['catch',.62,.137,.83])},
   coin:{g:'ui',n:'Coins changing hands',pri:2,gap:.14,vol:.32,vary:.05,play:foley(['coins',.76],['coin',.53,.132,.93])},
@@ -113,19 +118,24 @@ const SFX={
   town:{g:'world',n:'Through the town gate',pri:2,gap:3,vol:.39,play:foley(['mail2',.34,0,.77],['close',.68,.27,.61],['bell2',.58,.51,.58],['bell',.37,1.44,.54])},
   day:{g:'world',n:'Dawn bells',gap:3,max:1,vol:.24,play:foley(['bell2',.66,0,.83],['bell',.41,.58,1.17])},
   boots:{g:'world',n:'Leather boots',gap:.26,max:2,vol:.19,vary:.036,play:foley([['step','step2','step3'],.72,0,.96,.22],[['sand','sand2','gravel'],.24,.035,.86,.18])},
-  paving:{g:'world',n:'Footsteps on stone',gap:.25,max:2,vol:.19,vary:.038,play:foley([['road','road2'],.78,.014,.94,.26],[['step','step2','step3'],.3,0,1.04,.15])},
+  paving:{g:'world',n:'Footsteps on stone',gap:.25,max:2,vol:.19,vary:.038,play:foley([['road','road2'],.45,.015,.85,.21],[['step','step2','step3'],.62,0,.96,.19])},
   sand:{g:'world',n:'Footsteps in sand',gap:.27,max:2,vol:.20,vary:.045,play:foley([['sand','sand2'],.71,.025,.94,.29],[['step2','step3','step'],.32,0,.94,.17])},
   woodland:{g:'world',n:'Forest floor',gap:.28,max:2,vol:.19,vary:.048,play:foley([['leaf','leaves'],.44,.024,.85,.24],[['step','step2','step3'],.57,0,.95,.18])},
   trot:{g:'world',n:'Hooves and tack',gap:.72,max:1,vol:.31,vary:.038,play:foley([['horse','horseB'],.91,0,1,.72],['leather',.22,.083,1.31])},
   wade:{g:'world',n:'Wading',gap:.32,max:2,vol:.21,vary:.055,play:foley([['splash','splash2'],.78,0,.94,.42],['river',.18,.048,.92,.34])},
   lark:{g:'world',n:'Birdsong',gap:6,max:1,vol:.17,vary:.023,play:foley([['bird','birdB','birdC'],.84])},
-  crickets:{g:'world',n:'Night insects',gap:3,max:1,vol:.11,vary:.028,play:foley([['cricket','cricketB'],.76])},
+  crickets:{g:'world',n:'Night insects',gap:2.4,max:2,vol:.11,vary:.028,play:foley([['cricket','cricketB'],.76])},
   shower:{g:'world',n:'Rain on the road',gap:2.5,max:2,vol:.21,vary:.025,play:foley([['rain','rainB'],.66])},
   wind:{g:'world',n:'Wind on the ridge',gap:4,max:2,vol:.19,vary:.045,play:foley(['wind',.65])},
   thunder:{g:'world',n:'Distant thunder',gap:12,max:1,vol:.34,vary:.065,play:foley(['thunder',.76])},
-  stream:{g:'world',n:'Running water',gap:2,max:1,vol:.19,play:foley(['river',.64],['river',.52,1.44,.92])},
+  stream:{g:'world',n:'Running water',gap:2,max:2,vol:.15,vary:.028,play:foley(['river',.54,0,.89],['river',.51,1.64,.96])},
   tent:{g:'world',n:'Pitching camp',gap:2,max:1,vol:.31,play:foley(['leather',.76],['hammer',.73,.19,.74],['wood',.56,.49,.86],['hammer',.74,.84,.85])},
   hearth:{g:'world',n:'Campfire',gap:2.3,max:2,vol:.25,vary:.036,play:foley(['fire',.69])},
+  market:{g:'world',n:'Market stall',gap:4,max:1,vol:.22,vary:.04,play:foley(['bag',.65],['coins',.5,.17,.92],['wood2',.21,.45,.71])},
+  forge:{g:'world',n:'Hammer on the anvil',gap:4,max:1,vol:.26,vary:.035,play:foley(['fire',.36],['hammer',.64,.21,.87],['sword',.54,.22,.73],['hammer',.54,.87,.93],['sword2',.4,.88,.8])},
+  stable:{g:'world',n:'Stable yard',gap:5,max:1,vol:.25,vary:.035,play:foley([['horse','horseB'],.63],['strap',.29,.31,.9],['horseCall',.21,.46,.95])},
+  tavern:{g:'world',n:'Tavern door and hearth',gap:5,max:1,vol:.25,vary:.03,play:foley(['leather',.35,0,.72],['close',.48,.29,.8],['fire',.62,.16],['wood',.31,1.08,.82])},
+  drills:{g:'world',n:'Barracks practice',gap:5,max:1,vol:.22,vary:.045,play:foley(['swing',.38],['wood',.65,.22,.8],['mail',.24,.28],['swing2',.29,.76],['block2',.57,.99,.9,.38])},
   found:{g:'world',n:'New location',gap:4,max:1,vol:.26,play:foley(['harp3',.7],['harp4',.58,.16],['gem',.25,.18])},
   rustle:{g:'world',n:'Game in the brush',gap:.7,max:1,vol:.37,vary:.065,play:foley(['leaf',.68],['leaves',.84,.21,.79],['gravel',.32,.44])},
   harvest:{g:'world',n:'Spoils collected',gap:.8,max:1,vol:.32,play:foley(['bag',.8],['leather',.52,.076],['strap',.42,.32])},
@@ -143,13 +153,13 @@ const SFX={
   ambush:{g:'unit',n:'Ambush sprung',gap:2,max:1,pri:2,vol:.46,play:foley(['leaf',.74],['drawB',.68,.034],['yell2',.48,.123,.79],['crowd',.43,.191,1.04,1.49])},
   leader:{g:'unit',n:'Leader lost',gap:3,max:1,pri:2,vol:.36,play:foley(['drum2',.64],['brass1',.46,.13,.79,1.29],['sheath',.34,.29])},
 
-  horn:{g:'battle',n:'Battle horn',pri:3,gap:2,vol:.43,play:foley(['brass1',.56,0,.988,1.75],['brass2',.32,.19,.998,1.36],['skin',.47,.1,.79])},
+  horn:{g:'battle',n:'Battle horn',pri:3,gap:2,vol:.43,play:foley(['brass1',.49,0,.99,1.64],['brass2',.25,.27,1,1.17],['skin',.47,.1,.79])},
   charge:{g:'battle',n:'Charge signal',pri:3,gap:1.5,vol:.38,play:foley(['brass1',.47,0,1,.31],['brass1',.51,.28,1,.28],['brass2',.62,.53,1,1.1],['crowdB',.45,.34,.95,1.53])},
-  clash:{g:'battle',n:'Blade on blade',gap:.065,max:4,vol:.49,vary:.048,play:foley([['sword','sword2','sword3','swordB'],.94])},
+  clash:{g:'battle',n:'Blade on blade',gap:.078,max:4,vol:.44,vary:.061,play:foley([['sword','sword2','sword3','swordB'],.91,0,.94,.59])},
   hit:{g:'battle',n:'Body impact',gap:.073,max:3,vol:.39,vary:.084,play:foley([['hit2','hit3'],.84,0,.81],['hit',.29,.012,.86,.248],['leather',.21,.02,1.37,.19])},
-  block:{g:'battle',n:'Shield block',gap:.089,max:3,vol:.38,vary:.065,play:foley([['block','block2','blockB'],.81],[['wood','axe'],.54,.017,.81],['mail',.17,.054])},
+  block:{g:'battle',n:'Shield block',gap:.089,max:3,vol:.38,vary:.065,play:foley([['block','block2','blockB'],.73,0,.92,.37],[['wood','axe'],.54,.011,.77],['mail',.13,.046])},
   swipe:{g:'battle',n:'Weapon swing',gap:.16,max:2,vol:.24,vary:.079,play:foley([['swing','swing2','swing3'],.81],['strap',.16,0,1.16])},
-  loose:{g:'battle',n:'Bowstring release',gap:.083,max:3,vol:.43,vary:.047,play:foley([['loose','loose2','looseB'],.94],[['fly','bowPass'],.25,.084,1.17])},
+  loose:{g:'battle',n:'Bowstring release',gap:.083,max:3,vol:.43,vary:.047,play:foley([['loose','loose2','looseB'],.87,0,1,.4],[['fly','bowPass'],.22,.065,1.12])},
   bolt:{g:'battle',n:'Crossbow release',gap:.12,max:2,vol:.43,vary:.039,play:foley([['bolt','boltB'],.92],['lever',.43,.009,1.13,.2])},
   arrowhit:{g:'battle',n:'Arrow strikes',gap:.063,max:3,vol:.36,vary:.095,play:foley([['wood','wood2','hammer'],.78],['crack',.33,.02,1.06],['quiver',.16,.052,1.18,.16])},
   volley:{g:'battle',n:'Massed volley',gap:1.3,max:1,vol:.45,play:foley(['quiver',.46],['looseB',.78,.105],['loose2',.67,.17],['boltB',.44,.29],['bowPass',.47,.35])},
@@ -179,6 +189,15 @@ function connectSound(c,node,dest,pan){
   const p=c.createStereoPanner();p.pan.value=Math.max(-1,Math.min(1,pan));node.connect(p);p.connect(dest)
 }
 
+// Leave space for orders even when the same weapons strike in quick succession.
+const COMBAT_FOLEY=new Set(['clash','hit','block','swipe','loose','bolt','arrowhit','gear','fall']);
+function duckScore(now,until){
+  const level=AUDIO.bus.score.gain;
+  AUDIO.duckUntil=Math.max(AUDIO.duckUntil,until);
+  level.cancelScheduledValues(now);level.setTargetAtTime(.61,now,.05);
+  level.setTargetAtTime(1,AUDIO.duckUntil,.35)
+}
+
 /* ---------- playing them ---------- */
 // is anything heard (the battle's hooks ask first, so a cue that needs reckoning costs nothing with sound off)
 const sfxOn=()=>AUDIO.on&&!!AUDIO.ctx&&!AUDIO.muted&&AUDIO.vol.master>0&&AUDIO.vol.sfx>0;
@@ -193,7 +212,14 @@ function sfx(name,o){
     if(L.length>=AUDIO.voices){// the cap: the oldest of the least important gives way, if less important than this one
       let k=-1;for(let i=0;i<L.length;i++)if(L[i].pri<pri&&(k<0||L[i].pri<L[k].pri||L[i].pri===L[k].pri&&L[i].t0<L[k].t0))k=i;
       if(k<0){AUDIO.stats.capped++;return false}voiceEnd(L[k],now);L.splice(k,1);AUDIO.stats.stolen++}
-    const t=now+.01+(o.delay||0),out=c.createGain();out.gain.value=(S.vol==null?1:S.vol)*(o.vol==null?1:o.vol);
+    const t=now+.01+(o.delay||0),out=c.createGain();
+    let volume=(S.vol??1)*(o.vol??1);
+    if(COMBAT_FOLEY.has(name)){
+      let recent=0;
+      for(const v of L)if(now-v.t0<.24&&COMBAT_FOLEY.has(v.name))recent++;
+      volume*=(.94+.06*AUDIO.rng())/Math.sqrt(1+recent*.28)
+    }
+    out.gain.value=volume;
     if(o.distance>1){
       const filter=c.createBiquadFilter();filter.type='lowpass';
       filter.frequency.value=9000/(1+(o.distance-1)*1.6);
@@ -201,9 +227,7 @@ function sfx(name,o){
     }else connectSound(c,out,AUDIO.bus.fx,o.pan)
     const r=AUDIO.rng,len=S.play({c,t,out,r,p:(o.pitch||1)*(S.vary?1+(r()*2-1)*S.vary:1)},o)||.5;
     if(pri>=2&&S.g!=='ui'&&name!=='cheer'){
-      const level=AUDIO.bus.score.gain;
-      level.cancelScheduledValues(now);level.setTargetAtTime(.61,now,.05);
-      level.setTargetAtTime(1,now+Math.min(len,1.35),.35)
+      duckScore(now,t+Math.min(len,1.35))
     }
     L.push({name,pri,t0:now,end:t+len+.05,out});AUDIO.last[name]=now;AUDIO.stats.played++;return true
   }catch(e){AUDIO.stats.errors++;AUDIO.stats.err=name+': '+e.message;return false}}

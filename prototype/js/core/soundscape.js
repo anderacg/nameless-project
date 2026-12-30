@@ -27,6 +27,18 @@ class Soundscape{
     if(terrain===T_FOREST)return 'woodland';
     return climate==='desert'?'sand':'boots'
   }
+  static places={trade:'market',smith:'forge',stable:'stable',tavern:'tavern',recruit:'drills'};
+  static town(town){
+    const cue=town&&this.places[town.tab];
+    if(!cue||!sfxOn()){this.place=null;this.placeCtx=null;return}
+    const now=AUDIO.ctx.currentTime;
+    if(cue!==this.place||this.placeCtx!==AUDIO.ctx){
+      this.placeCtx=AUDIO.ctx;this.place=cue;this.placeAt=now+.24
+    }
+    if(now>=this.placeAt){
+      this.placeAt=Infinity;sfx(cue,{pan:(AUDIO.rng()-.5)*.5})
+    }
+  }
   static travel(active,night){
     if(!active||!sfxOn()){this.walk=null;return}
     const now=AUDIO.ctx.currentTime,m=mountDef(),d=WALKED.get(P)||0,n=this.foot(this.walked(),2*WALK.foot*WALK.step);
@@ -60,12 +72,12 @@ class Soundscape{
   static ambient(sky,terrain,night,now){
     const pan=(AUDIO.rng()-.5)*.8,rain=sky==='rain'||sky==='storm';
     if(sky==='storm')sfx('thunder',{pan});
-    if(rain){sfx('shower');this.next=now+3.36;return}
+    if(rain){sfx('shower');this.next=now+3.3;return}
     if(['snow','blizzard','sandstorm'].includes(sky)||terrain===T_HILL){
-      sfx('wind',{pan,vol:sky==='blizzard'||sky==='sandstorm'?1:.62});this.next=now+5.4;return
+      sfx('wind',{pan,vol:sky==='blizzard'||sky==='sandstorm'?1:.62});this.next=now+4.62;return
     }
-    if(terrain===T_FORD||terrain===T_WATER){sfx('stream',{pan});this.next=now+3.48;return}
-    sfx(night?'crickets':'lark',{pan});this.next=now+(night?4:7)+AUDIO.rng()*6
+    if(terrain===T_FORD||terrain===T_WATER){sfx('stream',{pan});this.next=now+3.12;return}
+    sfx(night?'crickets':'lark',{pan});this.next=now+(night?2.76:7+AUDIO.rng()*6)
   }
   static move(group){
     const u=group.units.find(u=>u.hp>0&&!u.left);
