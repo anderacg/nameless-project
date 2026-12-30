@@ -82,20 +82,50 @@ class SampleBank{
   }
 }
 
+// Draw every option once before refilling. Keep the last draw out of the next opening.
+function audioCycle(options,first=false){
+  const bag=[];
+  let last;
+  return rng=>{
+    if(!bag.length){
+      bag.push(...options);
+      for(let i=bag.length-1;i>0;i--){
+        const j=Math.floor(rng()*(i+1));
+        [bag[i],bag[j]]=[bag[j],bag[i]]
+      }
+      const end=bag.length-1;
+      if(first||bag[end]===last){
+        const i=first?bag.indexOf(options[0]):Math.floor(rng()*end);
+        [bag[i],bag[end]]=[bag[end],bag[i]]
+      }
+      first=false
+    }
+    last=bag.pop();return last
+  }
+}
 // Each layer is [take or alternative takes, gain, delay, rate, length, offset].
 function foley(...layers){
-  const last=[];
+  const parts=layers.map(([key,...args])=>[Array.isArray(key)?audioCycle(key):()=>key,args]);
   return V=>{
     let end=0;
-    for(let i=0;i<layers.length;i++){
-      const [key,...settings]=layers[i];let take=key;
-      if(Array.isArray(key)){
-        const k=last[i]==null?Math.floor(V.r()*key.length):(last[i]+1+Math.floor(V.r()*(key.length-1)))%key.length;
-        last[i]=k;take=key[k]
-      }
-      end=Math.max(end,SampleBank.play(V,take,...settings))
-    }
+    for(const [take,args] of parts)end=Math.max(end,SampleBank.play(V,take(V.r),...args));
     return end
+  }
+}
+function arrangements(...recipes){
+  const draw=audioCycle(recipes);
+  return V=>draw(V.r)(V)
+}
+// The boot and ground stay in sync. Vary the balance between a firm landing and a scuff.
+function footfalls(ground,level,rate,length,boot){
+  const sole=audioCycle(['step','step2','step3']),surface=audioCycle(ground);
+  const weight=audioCycle([.78,1,1.13]);
+  return V=>{
+    const w=weight(V.r);
+    return Math.max(
+      SampleBank.play(V,sole(V.r),boot*(1.36-.36*w),0,.96,.19),
+      SampleBank.play(V,surface(V.r),level*w,.012+V.r()*.026,rate,length)
+    )
   }
 }
 const SFX={
@@ -117,36 +147,66 @@ const SFX={
   encounter:{g:'world',n:'Blades drawn',pri:3,gap:1,vol:.49,play:foley([['draw','drawB'],.77],['mail2',.32,.094,.87],['skin',.39,.21,.81])},
   town:{g:'world',n:'Through the town gate',pri:2,gap:3,vol:.39,play:foley(['mail2',.34,0,.77],['close',.68,.27,.61],['bell2',.58,.51,.58],['bell',.37,1.44,.54])},
   day:{g:'world',n:'Dawn bells',gap:3,max:1,vol:.24,play:foley(['bell2',.66,0,.83],['bell',.41,.58,1.17])},
-  boots:{g:'world',n:'Leather boots',gap:.26,max:2,vol:.19,vary:.036,play:foley([['step','step2','step3'],.72,0,.96,.22],[['sand','sand2','gravel'],.24,.035,.86,.18])},
-  paving:{g:'world',n:'Footsteps on stone',gap:.25,max:2,vol:.19,vary:.038,play:foley([['road','road2'],.45,.015,.85,.21],[['step','step2','step3'],.62,0,.96,.19])},
-  sand:{g:'world',n:'Footsteps in sand',gap:.27,max:2,vol:.20,vary:.045,play:foley([['sand','sand2'],.71,.025,.94,.29],[['step2','step3','step'],.32,0,.94,.17])},
-  woodland:{g:'world',n:'Forest floor',gap:.28,max:2,vol:.19,vary:.048,play:foley([['leaf','leaves'],.44,.024,.85,.24],[['step','step2','step3'],.57,0,.95,.18])},
-  trot:{g:'world',n:'Hooves and tack',gap:.72,max:1,vol:.31,vary:.038,play:foley([['horse','horseB'],.91,0,1,.72],['leather',.22,.083,1.31])},
+  boots:{g:'world',n:'Leather boots',gap:.26,max:2,vol:.19,vary:.036,play:footfalls(['sand','sand2','gravel'],.24,.86,.18,.72)},
+  paving:{g:'world',n:'Footsteps on stone',gap:.25,max:2,vol:.19,vary:.038,play:footfalls(['road','road2'],.45,.85,.21,.62)},
+  sand:{g:'world',n:'Footsteps in sand',gap:.27,max:2,vol:.20,vary:.045,play:footfalls(['sand','sand2'],.71,.94,.29,.32)},
+  woodland:{g:'world',n:'Forest floor',gap:.28,max:2,vol:.19,vary:.048,play:footfalls(['leaf','leaves'],.44,.85,.24,.57)},
+  trot:{g:'world',n:'Hooves and tack',gap:.72,max:1,vol:.31,vary:.038,play:arrangements(
+    foley([['horse','horseB'],.91,0,1,.72],['leather',.22,.083,1.31]),
+    foley(['horseB',.86,0,.96,.71,.52],['strap',.26,.18,.93]),
+    foley(['horse',.88,0,1.04,.72,.62],['mail',.13,.32,1.11]))},
   wade:{g:'world',n:'Wading',gap:.32,max:2,vol:.21,vary:.055,play:foley([['splash','splash2'],.78,0,.94,.42],['river',.18,.048,.92,.34])},
   lark:{g:'world',n:'Birdsong',gap:6,max:1,vol:.17,vary:.023,play:foley([['bird','birdB','birdC'],.84])},
   crickets:{g:'world',n:'Night insects',gap:2.4,max:2,vol:.11,vary:.028,play:foley([['cricket','cricketB'],.76])},
   shower:{g:'world',n:'Rain on the road',gap:2.5,max:2,vol:.21,vary:.025,play:foley([['rain','rainB'],.66])},
-  wind:{g:'world',n:'Wind on the ridge',gap:4,max:2,vol:.19,vary:.045,play:foley(['wind',.65])},
+  wind:{g:'world',n:'Wind on the ridge',gap:4,max:2,vol:.19,vary:.045,play:arrangements(
+    foley(['wind',.65]),
+    foley(['wind',.57,0,.96,5.24,.4],['leaves',.13,1.85,.63]),
+    foley(['wind',.64,0,.89,5.38,.67],['wind',.15,.85,1.16,2.82,1.62]))},
   thunder:{g:'world',n:'Distant thunder',gap:12,max:1,vol:.34,vary:.065,play:foley(['thunder',.76])},
-  stream:{g:'world',n:'Running water',gap:2,max:2,vol:.15,vary:.028,play:foley(['river',.54,0,.89],['river',.51,1.64,.96])},
+  stream:{g:'world',n:'Running water',gap:2,max:2,vol:.15,vary:.028,play:arrangements(
+    foley(['river',.54,0,.89],['river',.51,1.64,.96]),
+    foley(['river',.52,0,.94],['river',.48,1.55,.84],['splash2',.11,2.34,.87]),
+    foley(['river',.49,0,.85],['river',.55,1.84,.94],['splash',.09,.74,1.19]))},
   tent:{g:'world',n:'Pitching camp',gap:2,max:1,vol:.31,play:foley(['leather',.76],['hammer',.73,.19,.74],['wood',.56,.49,.86],['hammer',.74,.84,.85])},
-  hearth:{g:'world',n:'Campfire',gap:2.3,max:2,vol:.25,vary:.036,play:foley(['fire',.69])},
-  market:{g:'world',n:'Market stall',gap:4,max:1,vol:.22,vary:.04,play:foley(['bag',.65],['coins',.5,.17,.92],['wood2',.21,.45,.71])},
-  forge:{g:'world',n:'Hammer on the anvil',gap:4,max:1,vol:.26,vary:.035,play:foley(['fire',.36],['hammer',.64,.21,.87],['sword',.54,.22,.73],['hammer',.54,.87,.93],['sword2',.4,.88,.8])},
-  stable:{g:'world',n:'Stable yard',gap:5,max:1,vol:.25,vary:.035,play:foley([['horse','horseB'],.63],['strap',.29,.31,.9],['horseCall',.21,.46,.95])},
-  tavern:{g:'world',n:'Tavern door and hearth',gap:5,max:1,vol:.25,vary:.03,play:foley(['leather',.35,0,.72],['close',.48,.29,.8],['fire',.62,.16],['wood',.31,1.08,.82])},
-  drills:{g:'world',n:'Barracks practice',gap:5,max:1,vol:.22,vary:.045,play:foley(['swing',.38],['wood',.65,.22,.8],['mail',.24,.28],['swing2',.29,.76],['block2',.57,.99,.9,.38])},
+  hearth:{g:'world',n:'Campfire',gap:2.3,max:2,vol:.25,vary:.036,play:arrangements(
+    foley(['fire',.69]),
+    foley(['fire',.61,0,.95],['wood2',.11,.67,.82],['crack',.065,1.91,1.39]),
+    foley(['fire',.65,0,.93,3.48,.22],['leaf',.13,2.03,.7]))},
+  market:{g:'world',n:'Market stall',gap:4,max:1,vol:.22,vary:.04,play:arrangements(
+    foley(['bag',.65],['coins',.5,.17,.92],['wood2',.21,.45,.71]),
+    foley(['wood',.35,0,.81],['leather',.47,.14],['coin',.49,.42],['coin',.31,.57,1.16]),
+    foley(['coins',.56],['bag',.62,.34],['strap',.31,.54,.85]))},
+  forge:{g:'world',n:'Hammer on the anvil',gap:4,max:1,vol:.26,vary:.035,play:arrangements(
+    foley(['fire',.36],['hammer',.64,.21,.87],['sword',.54,.22,.73],['hammer',.54,.87,.93],['sword2',.4,.88,.8]),
+    foley(['hammer',.58,0,.92],['swordB',.41,.012,.89,.46],['fire',.38,.24],['hammer',.51,1.12,1.07],['sword',.39,1.13,.96]),
+    foley(['fire',.34],['hammer',.59,.34,.83],['sword2',.46,.35,.71],['hammer',.33,.64,1.18],['mail2',.25,.96,.86]))},
+  stable:{g:'world',n:'Stable yard',gap:5,max:1,vol:.25,vary:.035,play:arrangements(
+    foley([['horse','horseB'],.63],['strap',.29,.31,.9],['horseCall',.21,.46,.95]),
+    foley(['strap',.54],['horseB',.52,.24,.88],['leather',.29,.68]),
+    foley(['horseCall',.34,0,.91],['horse',.56,.57,1.07],['mail',.17,.82]))},
+  tavern:{g:'world',n:'Tavern door and hearth',gap:5,max:1,vol:.25,vary:.03,play:arrangements(
+    foley(['leather',.35,0,.72],['close',.48,.29,.8],['fire',.62,.16],['wood',.31,1.08,.82]),
+    foley(['fire',.53],['crowd',.13,0,.87,1.8,.24],['wood2',.46,.37,.77],['coin',.24,.69]),
+    foley(['close',.46,0,.73],['fire',.54,.054],['step3',.42,.39],['step',.39,.78]))},
+  drills:{g:'world',n:'Barracks practice',gap:5,max:1,vol:.22,vary:.045,play:arrangements(
+    foley(['swing',.38],['wood',.65,.22,.8],['mail',.24,.28],['swing2',.29,.76],['block2',.57,.99,.9,.38]),
+    foley(['step3',.41],['swing3',.44,.16],['block',.56,.36,.86,.37],['mail2',.34,.48,.83]),
+    foley(['wood2',.58],['swing',.41,.33,.88],['axe',.46,.58],['step2',.34,.78],['step',.31,1.09]))},
   found:{g:'world',n:'New location',gap:4,max:1,vol:.26,play:foley(['harp3',.7],['harp4',.58,.16],['gem',.25,.18])},
   rustle:{g:'world',n:'Game in the brush',gap:.7,max:1,vol:.37,vary:.065,play:foley(['leaf',.68],['leaves',.84,.21,.79],['gravel',.32,.44])},
   harvest:{g:'world',n:'Spoils collected',gap:.8,max:1,vol:.32,play:foley(['bag',.8],['leather',.52,.076],['strap',.42,.32])},
 
-  march:{g:'unit',n:'Infantry steps off',gap:.78,max:1,pri:1,vol:.4,vary:.045,play:foley(['step',.65],['gravel',.33,.02],['step2',.52,.12],['mail',.25,.19],['road',.68,.43],['step3',.55,.55])},
+  march:{g:'unit',n:'Infantry steps off',gap:.78,max:1,pri:1,vol:.4,vary:.045,play:arrangements(
+    foley(['step',.65],['gravel',.33,.02],['step2',.52,.12],['mail',.25,.19],['road',.68,.43],['step3',.55,.55]),
+    foley(['step3',.63],['road2',.45,.077],['step',.53,.17],['strap',.34,.19],['step2',.63,.47],['gravel',.35,.56]),
+    foley(['step2',.66],['sand',.36,.047],['step3',.5,.14],['mail2',.27,.21],['step',.65,.39],['leather',.41,.54]))},
   gear:{g:'unit',n:'Armoured soldier falls',gap:.52,max:2,vol:.34,vary:.064,play:foley(['hit',.51,0,.8],[['mail2','mail'],.57,.046,.8],['rattle',.46,.119,.65])},
   fall:{g:'unit',n:'Soldier falls',gap:.74,max:2,vol:.29,vary:.066,play:foley([['grunts','gruntsB'],.48,0,.96],['hit',.49,.21,.83],['gravel',.39,.24])},
   growl:{g:'unit',n:'Beast warning',gap:1.37,max:1,vol:.43,vary:.07,play:foley([['bear','growl'],.64,0,.86],['snarl',.4,.36,.81])},
   whinny:{g:'unit',n:'Mount and saddle',gap:2,max:1,vol:.36,vary:.042,play:foley(['horseCall',.62,0,.92],['strap',.59,.054],['horse',.43,.34,1,.72])},
   dismount:{g:'unit',n:'Dismount',gap:.8,max:1,vol:.32,vary:.042,play:foley(['leather',.75],['strap',.55,.09],['step',.74,.25],['step2',.53,.33])},
-  cry:{g:'unit',n:'War cry',gap:1.5,max:1,pri:1,vol:.43,vary:.055,play:foley([['yell','yell2'],.63,0,.91],['crowdB',.38,.115,1,1.53])},
+  cry:{g:'unit',n:'War cry',gap:1.5,max:1,pri:1,vol:.43,vary:.055,play:foley([['yell','yell2'],.63,0,.91],[['crowdB','crowd'],.38,.115,1,1.53])},
   withdraw:{g:'unit',n:'Withdrawal',gap:1.8,max:1,pri:2,vol:.35,play:foley(['brass2',.52,0,1,.44],['brass1',.55,.37,1,.83],['skin2',.62,.57])},
   signal:{g:'unit',n:'Scout signal',gap:1.2,max:1,vol:.36,play:foley(['skin',.61],['skin2',.57,.152,1.09],['strap',.26,.16])},
   reinforcement:{g:'unit',n:'Reinforcements arrive',gap:2,max:1,pri:2,vol:.38,play:foley(['skin',.77],['skin2',.63,.14],['brass1',.41,.2,1,.53],['brass2',.38,.65,1,.89],['horseB',.36,.25])},
@@ -156,13 +216,16 @@ const SFX={
   horn:{g:'battle',n:'Battle horn',pri:3,gap:2,vol:.43,play:foley(['brass1',.49,0,.99,1.64],['brass2',.25,.27,1,1.17],['skin',.47,.1,.79])},
   charge:{g:'battle',n:'Charge signal',pri:3,gap:1.5,vol:.38,play:foley(['brass1',.47,0,1,.31],['brass1',.51,.28,1,.28],['brass2',.62,.53,1,1.1],['crowdB',.45,.34,.95,1.53])},
   clash:{g:'battle',n:'Blade on blade',gap:.078,max:4,vol:.44,vary:.061,play:foley([['sword','sword2','sword3','swordB'],.91,0,.94,.59])},
-  hit:{g:'battle',n:'Body impact',gap:.073,max:3,vol:.39,vary:.084,play:foley([['hit2','hit3'],.84,0,.81],['hit',.29,.012,.86,.248],['leather',.21,.02,1.37,.19])},
-  block:{g:'battle',n:'Shield block',gap:.089,max:3,vol:.38,vary:.065,play:foley([['block','block2','blockB'],.73,0,.92,.37],[['wood','axe'],.54,.011,.77],['mail',.13,.046])},
-  swipe:{g:'battle',n:'Weapon swing',gap:.16,max:2,vol:.24,vary:.079,play:foley([['swing','swing2','swing3'],.81],['strap',.16,0,1.16])},
+  hit:{g:'battle',n:'Body impact',gap:.073,max:3,vol:.39,vary:.084,play:foley([['hit2','hit3'],.84,0,.81],['hit',.29,.012,.86,.248],[['leather','bag','strap'],.21,.02,1.37,.19])},
+  block:{g:'battle',n:'Shield block',gap:.089,max:3,vol:.38,vary:.065,play:foley([['block','block2','blockB'],.73,0,.92,.37],[['wood','axe'],.54,.011,.77],[['mail','strap','mail2'],.13,.046])},
+  swipe:{g:'battle',n:'Weapon swing',gap:.16,max:2,vol:.24,vary:.079,play:foley([['swing','swing2','swing3'],.81],[['strap','leather','mail'],.16,0,1.16])},
   loose:{g:'battle',n:'Bowstring release',gap:.083,max:3,vol:.43,vary:.047,play:foley([['loose','loose2','looseB'],.87,0,1,.4],[['fly','bowPass'],.22,.065,1.12])},
-  bolt:{g:'battle',n:'Crossbow release',gap:.12,max:2,vol:.43,vary:.039,play:foley([['bolt','boltB'],.92],['lever',.43,.009,1.13,.2])},
-  arrowhit:{g:'battle',n:'Arrow strikes',gap:.063,max:3,vol:.36,vary:.095,play:foley([['wood','wood2','hammer'],.78],['crack',.33,.02,1.06],['quiver',.16,.052,1.18,.16])},
-  volley:{g:'battle',n:'Massed volley',gap:1.3,max:1,vol:.45,play:foley(['quiver',.46],['looseB',.78,.105],['loose2',.67,.17],['boltB',.44,.29],['bowPass',.47,.35])},
+  bolt:{g:'battle',n:'Crossbow release',gap:.12,max:2,vol:.43,vary:.039,play:foley([['bolt','boltB'],.92],[['lever','catch','lock'],.43,.009,1.13,.2])},
+  arrowhit:{g:'battle',n:'Arrow strikes',gap:.063,max:3,vol:.36,vary:.095,play:foley([['wood','wood2','hammer'],.78],['crack',.33,.02,1.06],[['quiver','leaf','gravel'],.16,.052,1.18,.16])},
+  volley:{g:'battle',n:'Massed volley',gap:1.3,max:1,vol:.45,play:arrangements(
+    foley(['quiver',.46],['looseB',.78,.105],['loose2',.67,.17],['boltB',.44,.29],['bowPass',.47,.35]),
+    foley(['quiver',.39],['loose',.7,.058],['looseB',.62,.19,.94],['loose2',.46,.23],['fly',.42,.37]),
+    foley(['loose2',.74],['quiver',.44,.02],['bolt',.49,.095],['loose',.56,.22,1.04],['bowPass',.49,.31,.89]))},
   chant:{g:'battle',n:'Spell gathering',gap:.75,max:1,vol:.31,play:foley(['solo1',.42,0,1,1.14],['solo2',.25,.15,1,1],['harp4',.46,.24])},
   cast:{g:'battle',n:'Spell released',gap:.33,max:2,vol:.42,vary:.044,play:foley(['drawB',.46,0,.74],['harp5',.61,.087,1.25],['bowPass',.49,.12,.79])},
   arcane:{g:'battle',n:'Magic impact',gap:.21,max:2,vol:.46,vary:.062,play:foley(['highDrum',.55,0,.74],['rock2',.62,.013,.89],['bell2',.42,.055,.74])},
@@ -171,11 +234,20 @@ const SFX={
   ward:{g:'battle',n:'Protective ward',gap:1,max:1,vol:.36,play:foley(['bell2',.52,0,1.4],['mail',.44,.07],['solo3',.37,.06,1,.87])},
   slam:{g:'battle',n:'Heavy blow',gap:.28,max:2,vol:.49,vary:.068,play:foley(['hit',.53,0,.69],['axe',.69,.012,.84],['highDrum',.54,.021,.71])},
   brace:{g:'battle',n:'Spears brace',gap:.5,max:2,vol:.39,vary:.065,play:foley(['axe',.61],['block2',.54,.081],['wood2',.64,.152,.78],['mail',.3,.16])},
-  gallop:{g:'battle',n:'Cavalry gallop',gap:.59,max:2,vol:.42,vary:.048,play:foley(['horse',.74,0,1.27],['horseB',.56,.093,1.2],['mail2',.23,.15,1.07])},
+  gallop:{g:'battle',n:'Cavalry gallop',gap:.59,max:2,vol:.42,vary:.048,play:arrangements(
+    foley(['horse',.74,0,1.27],['horseB',.56,.093,1.2],['mail2',.23,.15,1.07]),
+    foley(['horseB',.73,0,1.23],['horse',.51,.18,1.34,.88,.22],['strap',.31,.28]),
+    foley(['horse',.77,0,1.18,1.02,.21],['horseB',.51,.068,1.31],['leather',.34,.37,1.14]))},
   rout:{g:'battle',n:'Unit breaks',pri:2,gap:1.5,vol:.38,play:foley(['gruntsB',.39,0,.9],['brass1',.47,.143,.74,1.23],['crowdB',.42,.15,.9,1.74])},
   rally:{g:'battle',n:'Rally',pri:2,gap:1.4,vol:.4,play:foley(['skin',.56],['brass2',.49,.065,1,.45],['brass3',.51,.419,1.12,1.08],['cheers',.27,.53])},
-  ram:{g:'battle',n:'Ram against a gate',gap:.41,max:2,vol:.58,vary:.036,play:foley(['axe',.64,0,.59],['drum',.64,0,.82],['crack',.63,.061,.72],['mail2',.34,.22,.67])},
-  rubble:{g:'battle',n:'Siege stone impact',gap:.44,max:2,vol:.5,vary:.087,play:foley(['drum',.67],['rock',.7,.022,.67],['gravel',.52,.24,.87],['rock2',.33,.49])},
+  ram:{g:'battle',n:'Ram against a gate',gap:.41,max:2,vol:.58,vary:.036,play:arrangements(
+    foley(['axe',.64,0,.59],['drum',.64,0,.82],['crack',.63,.061,.72],['mail2',.34,.22,.67]),
+    foley(['wood',.51,0,.55],['drum2',.56,0,.8],['axe',.54,.04,.68],['rattle',.34,.24,.71]),
+    foley(['drum',.63,0,.73],['hammer',.63,.012,.64],['crack',.5,.15,.65],['gravel',.29,.29,.8]))},
+  rubble:{g:'battle',n:'Siege stone impact',gap:.44,max:2,vol:.5,vary:.087,play:arrangements(
+    foley(['drum',.67],['rock',.7,.022,.67],['gravel',.52,.24,.87],['rock2',.33,.49]),
+    foley(['drum2',.55,0,.8],['rock2',.66,.02,.75],['rock',.4,.24,.88],['gravel',.48,.48]),
+    foley(['rock',.72,0,.68],['drum',.58,.01,.75],['rock2',.49,.14,.79],['gravel',.41,.31,.81]))},
   breach:{g:'battle',n:'Defences collapse',gap:1.5,max:1,pri:2,vol:.59,vary:.048,play:foley(['crack',.74,0,.58],['drum2',.55,.11,.71],['collapse',.72,.047],['rock',.55,.58,.7],['rock2',.42,1.81,.66])},
   boss:{g:'battle',n:'Monster enraged',gap:2,max:1,pri:2,vol:.45,vary:.05,play:foley(['bear',.64,0,.68],['howl',.41,.25,.68],['highDrum',.53,.38,.58])},
   victory:{g:'battle',n:'Victory fanfare',pri:3,gap:2,vol:.41,play:foley(['brass1',.63,0,1,.57],['brass2',.5,.4,1,.63],['brass3',.57,.93,1.122,1.79],['skin',.47,.33],['cheers',.39,.85])},

@@ -59,6 +59,38 @@ try{
   t.music('battle');t.musicSchedule(18);
   ok(!k.made.createOscillator&&k.made.createBufferSource>4,'battle score and strikes play recordings through both phrases')
  }
+ // ---- variations across short visits and long sessions
+ // Earlier checks have already played some cues. Any five draws include a complete three-item bag.
+ const rotates=seq=>new Set(seq).size===3&&seq.every((v,i)=>!i||v!==seq[i-1]);
+ {const rng=t.mkRng(918),bad=[];
+  for(const [name,theme] of Object.entries(t.ROAD_THEMES)){
+    const M=t.MOODS[name],verses=t.ROAD_VERSES[name];
+    const scores=[theme,...verses.map(v=>v.slice(1))];
+    const valid=scores.every(([roots,...bars])=>/^[0-6]{4}$/.test(roots)&&bars.length===4&&bars.every(b=>b.length===M.bar&&/^[.0-7-]+$/.test(b)));
+    const cycle=t.audioCycle([0,1,2],true),draws=Array.from({length:12},()=>cycle(rng));
+    const phrases=Array.from({length:5},()=>t.themePhrase({M,name,rng}));
+    if(!valid||draws[0]!==0||!rotates(draws)||[0,3,6,9].some(i=>!rotates(draws.slice(i,i+3)))||
+      phrases.some(p=>!t.ORCHESTRA[p.voice]||M.drums&&p.drum?.length!==M.bar)||
+      !rotates(phrases.map(p=>JSON.stringify(p.mel))))bad.push(name)
+  }
+  ok(!bad.length,'each scene cycles three distinct tunes with valid bars, leads and drum patterns '+bad.join(', '))}
+ {const {ctx}=clock(),bank=t.SampleBank,play=bank.play,bad=[],rng=t.mkRng(241);
+  try{
+   const V={r:rng,p:1,c:ctx,t:0};let parts;
+   bank.play=(v,key,gain,delay,rate,length,offset=0)=>{
+     if(!t.RECORDINGS[key]||bank.buffer(ctx,key).duration<=offset)bad.push(key);
+     parts.push([key,delay,offset]);return 1
+   };
+   for(const name of ['market','forge','stable','tavern','drills','trot','hearth','wind','stream','volley','march','gallop','ram','rubble']){
+     const seq=Array.from({length:5},()=>{parts=[];t.SFX[name].play(V);return JSON.stringify(parts.map(([,at,offset])=>[at,offset]))});
+     if(!rotates(seq))bad.push(name)
+   }
+   for(const name of ['boots','woodland','paving','sand']){
+     const steps=Array.from({length:5},()=>{parts=[];t.SFX[name].play(V);return parts[0]});
+     if(!rotates(steps.map(s=>s[0]))||steps.some(s=>s[1]!==0))bad.push(name)
+   }
+  }finally{bank.play=play}
+  ok(!bad.length,'all effect arrangements use valid recordings, rotate without repeats and keep the boot on the landing '+bad.join(', '))}
  // ---- the per-cue limit
  {const {k}=clock(4),S=t.SFX.clash;k.t=1;const a=t.sfx('clash'),l0=A.stats.limited,b=t.sfx('clash');k.t+=S.gap+.001;const c=t.sfx('clash');
   ok(a&&!b&&c&&A.stats.limited===l0+1,'a cue again within its gap ('+S.gap+' s) is held back; after it, it plays');

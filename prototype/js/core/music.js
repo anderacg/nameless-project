@@ -26,9 +26,9 @@ const ACCOMPANIMENT={
   pluck:[[0,null,4,7,null,2,4,null],[0,4,null,2,7,null,4,null],[0,null,7,4,null,2,null,4]]
 };
 const DRUM_PATS={
-  march:['D--tH-t-','D-ttD--t'],trail:['t---H-','D--t--'],siege:['D--H-D-t','D-tD--H-','D---DtH-'],
-  soft:['D-------','t-------'],jig:['D-tH-t','D-tt-t'],war:['D-tHD-tt','Dt--D-Ht','D-HtD-t-'],
-  dread:['D-D---H-','DH--D--H'],warFill:['D-tHDHtt','Dtt-DtHH']
+  march:['D--tH-t-','D-ttD--t','D-t---Ht'],trail:['t---H-','D--t--','--t-D-'],siege:['D--H-D-t','D-tD--H-','D---DtH-'],
+  soft:['D-------','t-------','----t---'],jig:['D-tH-t','D-tt-t','Dt-H--'],war:['D-tHD-tt','Dt--D-Ht','D-HtD-t-'],
+  dread:['D-D---H-','DH--D--H','D--t-H-D'],warFill:['D-tHDHtt','Dtt-DtHH']
 };
 // Four bars of scale degrees. A dash sustains and a dot rests.
 const ROAD_THEMES={
@@ -44,8 +44,48 @@ const ROAD_THEMES={
   tourney:['0340','0-2404','535--3','461-24','7-40--'],
   boss:['0054','0-0---..','7--40---','5--2-05-','4---1-..']
 };
+// Two more tunes per scene. The lead trades places with the answering instrument after two bars.
+const ROAD_VERSES={
+  menu:[
+    ['flute','0320','2-4-32','1--05-','4-23-1','2-0---'],
+    ['fiddle','0640','4--75-','6-4-21','1-24--','3-20--']],
+  world:[
+    ['solo','0530','2-4--.20','5--4-21-','3--.54-1','2-10----'],
+    ['fiddle','0640','4--2.012','1--64-3-','4-21--..','0----...']],
+  town:[
+    ['flute','0630','42024-','16-431','3-5310','2--0--'],
+    ['fiddle','0350','2-4704','3-1531','50232-','4-20--']],
+  night:[
+    ['solo','0350','4---..','..3-15','5---2-','0---..'],
+    ['flute','0640','..2-4-','1---6-','4-..1-','2-0---']],
+  muster:[
+    ['fiddle','0350','2---0-2-','3--.1---','5-52--0-','4---2---'],
+    ['horn','0640','4--0-24-','6---4-31','1--.4---','2-0-----']],
+  hunt:[
+    ['flute','0350','..2-40','3--.51','2-05-.','4-2...'],
+    ['fiddle','0640','0.24-.','1-.6-4','4..21-','0--...']],
+  battle:[
+    ['horn','0630','4-2-0-47','6--.1-43','3-513--5','4-20----'],
+    ['fiddle','0350','2--40247','5-3--153','2-002--5','7--420--']],
+  siege:[
+    ['fiddle','0530','0--.247-','5--2--05','3----.51','2---0---'],
+    ['horn','0360','4-----2-','3-13--5-','6--.4-21','0-------']],
+  camp:[
+    ['flute','0530','2-40--','5---2-','3--.15','4-2---'],
+    ['solo','0640','..0-2-','1-64--','4---1-','0-----']],
+  tourney:[
+    ['fiddle','0360','42-024','53513-','64-216','7-4-20'],
+    ['horn','0540','2-4047','5--205','4-1214','0-----']],
+  boss:[
+    ['horn','0530','0---0-2-','5--.2-05','3--15---','4--20-..'],
+    ['fiddle','0604','40--2-47','6---1--3','2-004-20','1---4---']]
+};
+const themeCycles=new Map();
 function themePhrase(I){
-  const [roots,...bars]=ROAD_THEMES[I.name],M=I.M,drums=DRUM_PATS[M.drums];
+  const M=I.M,drums=DRUM_PATS[M.drums];
+  if(!themeCycles.has(I.name))themeCycles.set(I.name,audioCycle([0,1,2],true));
+  const verse=themeCycles.get(I.name)(I.rng);
+  const [voice,roots,...bars]=verse?ROAD_VERSES[I.name][verse-1]:[M.lead,...ROAD_THEMES[I.name]];
   const mel=bars.map(bar=>{
     const notes=[];
     for(let s=0;s<bar.length;s++)if(/\d/.test(bar[s])){
@@ -54,7 +94,7 @@ function themePhrase(I){
     }
     return notes
   });
-  return {mel,chords:Array.from(roots,Number),lead:true,horn:I.name==='siege',acc:0,drum:drums?.[0]}
+  return {mel,chords:Array.from(roots,Number),lead:true,voice,acc:verse,drum:drums?.[verse]}
 }
 // a degree of a mood's mode (any whole number: 7 is the octave up) as a MIDI note
 const degNote=(M,d)=>{const sc=MODES[M.mode],i=((d%7)+7)%7;return M.root+12*Math.floor(d/7)+sc[i]};
@@ -166,7 +206,7 @@ function musicStep(I,t){
   }
   const e=ph.mel[I.bar].find(x=>x.s===s);
   if(ph.lead&&e&&e.d!=null){
-    const lead=ph.horn&&M.lead==='fiddle'?'horn':M.lead;
+    const lead=ph.voice&&I.bar<2 ? ph.voice : ph.horn&&M.lead==='fiddle' ? 'horn' : M.lead;
     const midi=note(e.d+7),len=e.l*M.step;
     const amp=lead==='horn' ? .24 : lead==='flute' ? .255 : .32;
     musicNote(V,lead,lead==='horn'&&midi>65?midi-12:midi,amp*accent,len+(e.l===1 ? .052 : .16));
