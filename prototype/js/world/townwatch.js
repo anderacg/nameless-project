@@ -11,14 +11,14 @@
    only: never saved, nothing the world reads, their own seeded stream (the world's Math.random untouched) ---------- */
 class TownWatch{
   static of=new Map();
-  // (each frame: the holdings near you watched, each stepped; those past TOWN_WATCH.forget forgotten. None in a fight)
-  static step(d){const X=TOWN_WATCH;if(!X.on||B){if(this.of.size)this.of.clear();return}
+  // (each frame: the holdings near you watched, each stepped; those past TOWN_WATCH.forget forgotten. On through a fight on the map: watchcall.js)
+  static step(d){const X=TOWN_WATCH;if(!X.on||!WatchCall.on()){if(this.of.size)this.of.clear();return}
     for(const t of this.of.keys())if(!TOWNS.includes(t)||Math.hypot(t.x-P.x,t.y-P.y)>X.forget)this.of.delete(t);
     for(const t of TOWNS){if(t.gone||!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>X.near)continue;let w=this.of.get(t);if(!w)this.of.set(t,w=new TownWatch(t));w.step(d)}
     GuardRun.step(d)}
   // (the men of holding t's watch now: kind 'way' | 'hall' | 'beat' | 'estate', and an estate's its kind)
   static men(t){const w=this.of.get(t);return w?w.men:[]}
-  constructor(t){Object.assign(this,{t,R:seeded(((t.seed|0)*2246822519^0x7a7c4)>>>0),men:[],key:null,ground:null,o:null,torches:0})}
+  constructor(t){Object.assign(this,{t,R:seeded(((t.seed|0)*2246822519^0x7a7c4)>>>0),men:[],key:null,ground:null,o:null,own:null,torches:0})}
   // (how many of its garrison stand watch now: none behind walls (theirs are on them), sacked or with no garrison; those slain at
   //  their posts counted still: their posts are left empty, roster)
   count(night){const X=TOWN_WATCH,t=this.t,g=(t.gar|0)+GuardTalk.empty(t);if((t.gar|0)<=0||wallOf(t)>0||t.ruined())return 0;
@@ -32,24 +32,24 @@ class TownWatch{
   guards(k){const t=this.t,lv=bldLv(t,k);if(!lv||t.ruined())return 0;return Math.min(TOWN_WATCH.estate.most,Math.max(0,GUARDS.base+GUARDS.per*lv-estatePick(t,k).guardsDown()))}
   // (a moment: laid out again only when what it shows changed (its lots, day or night, its garrison, its holder, its estates'
   //  guards), then each man's step)
-  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t,true),t.owner,wallOf(t)>0,t.ruined(),footView(),lotCentre(t)?.type,lotCentre(t)?.lv,lotCentre(t)?.st,GuestWatch.key(t),...E.map(l=>l.k+this.guards(l.k))].join();
+  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t,true),WatchCall.count(t),t.owner,wallOf(t)>0,t.ruined(),footView(),lotCentre(t)?.type,lotCentre(t)?.lv,lotCentre(t)?.st,GuestWatch.key(t),...E.map(l=>l.k+this.guards(l.k))].join();
     if(key!==this.key){this.key=key;if(!this.ground||this.ground.n!==L.length)this.ground=new WatchPosts(t);this.roster(night,E)}
     const F=GuardTalk.chase(this,d);for(const m of this.men)if(!m.after(d,F))m.step(d,this)}
   /* (who stands where: its lord's door first, then the men of a lord at home (guestwatch.js), then its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix
-     (each kind's own list in its order), then each estate's guards; a post whose man was slain empty a while (GuardTalk.fell); the men kept by their post, the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
+     (each kind's own list in its order), then each estate's guards; a post whose man was slain empty a while (GuardTalk.fell); the men kept by their post, whatever the garrison's kinds have come to since, while it is in the same hands (one slain, and the man on the round was another, elsewhere on it); the rest made afresh, of the garrison's own kinds, an estate's as its guards fight) */
   roster(night,E){const X=TOWN_WATCH,t=this.t,Gd=this.ground,out=[...Gd.hall.slice(0,TownWatch.hall(t)),...GuestWatch.posts(t,Gd,TownWatch.hall(t,'up')),...Gd.guards(TownWatch.hall(t,'round')),...Gd.decks(TownWatch.hall(t,'up'))],n=out.length+this.count(night);
-    this.o=watchArmy(t);
+    this.o=watchArmy(t);const same=this.own===t.owner;this.own=t.owner;
     const Q={way:Gd.ways.slice(),round:Gd.rounds.slice(),beat:Gd.beats.slice()},mix=X.mix[night?'night':'day'];let left=true;
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     // (an estate's: its posts but those whose men fell or fled, as many as it has guards)
     for(const l of E){const g=this.guards(l.k),S=Gd.posted(t,l);for(let i=0,k=0;i<S.length&&k<g;i++){const key='e'+l.k+i;if(!GuardTalk.vacant(t,key)){out.push({...S[i],key,est:l.k,i});k++}}}
     const rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),ft=garList(t).filter(k=>!rng.has(k)&&!mg.has(k)),c0=rc[0]||{},old=new Map(this.men.map(m=>[m.key,m]));
     let b=0;this.men=out.map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=s.type||(c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia'),m=old.get(s.key);if(GuardTalk.vacant(t,s.key))return null;
-      return (m&&m.type===ty?m:GuardTalk.homeward(t,new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
+      return (m&&(m.type===ty||same&&!s.type&&!m.src)?m:GuardTalk.homeward(t,new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each on the screen and in your
      sight, through his coming into it and going (SeenFade: TownMan show); drawn as the wall watch's (WallWatch.draw)) */
-  static ents(t,ents,cam){const w=this.of.get(t);if(!w||B)return;WallWatch.cam=cam;const S=yourSight();
+  static ents(t,ents,cam){const w=this.of.get(t);if(!w||!WatchCall.on())return;WallWatch.cam=cam;const S=yourSight();
     for(const m of w.men)m.show(ents,cam,S)}
 }
 /* ---------- where a holding's watch may stand, read once off its lots and roads (again when its lots change): ways (a pair where
@@ -127,10 +127,11 @@ class TownMan extends WatchMan{
   show(ents,cam,S){const sx=this.x-cam.x,sy=this.y-cam.y-this.z;if(sx<-24||sx>VW+24||sy<-8||sy>VH+48)return;const a=SeenFade.of(this,!this.hid&&S.sees(this.x,this.y,1.3));if(a<=0)return;
     const e=this.ent,h=this.deck;e.x=e.lx=this.x;e.y=e.ly=this.y;e.a=a;e.py=undefined;e.wall=!!h;if(h){e.y=h.dep;e.py=this.y;e.lx=h.lx;e.ly=h.ly}ents.push(e)}
   // (to post s of watch w: a sentry onto his beat (where he was, else by its stream), the rest where it stands, facing its way)
+  // (on the same round as before, the watch only called over again: on from where he is; the owner, 2026-12-30: no "teleport")
   // (px, py: his post; off: away from it, after you or on his way back: he keeps where he is)
   post(s,w,night){const x=this.x,y=this.y;this.stand(s,w,night);this.px=this.x;this.py=this.y;if(this.off){this.x=x;this.y=y}return this}
   stand(s,w,night){this.w=w;this.src=s.guest||null;this.post0=s;this.kind=s.k;this.face=s.face;this.torch=night;this.deck=s.k==='deck'?s:null;this.z=s.z||0;this.up=s.up??null;
-    if(s.pts){const b=s;if(this.b!==b||!this.b){this.b=b;b.L=b.L||b.pts.reduce((a,q,i)=>(a.push(i?a[i-1]+Math.hypot(q.x-b.pts[i-1].x,q.y-b.pts[i-1].y):0),a),[]);b.len=b.L[b.L.length-1];this.s=b.at!=null?b.at*b.len:w.R()*b.len;this.v=b.back?-1:b.loop||w.R()<.5?1:-1;this.wait=0}this.at();return this}
+    if(s.pts){const b=s;if(this.b!==b){const on=this.b?.pts===b.pts;this.b=b;b.L=b.L||b.pts.reduce((a,q,i)=>(a.push(i?a[i-1]+Math.hypot(q.x-b.pts[i-1].x,q.y-b.pts[i-1].y):0),a),[]);b.len=b.L[b.L.length-1];if(on){this.at();return this}this.s=b.at!=null?b.at*b.len:w.R()*b.len;this.v=b.back?-1:b.loop||w.R()<.5?1:-1;this.wait=0}this.at();return this}
     this.b=null;this.walking=false;this.x=s.x;this.y=s.y;this.dir=s.face;return this}
   // (where he is on his beat at s)
   at(){const b=this.b,L=b.L;let k=0;while(k<L.length-2&&this.s>L[k+1])k++;const A=b.pts[k],C=b.pts[k+1],u=L[k+1]>L[k]?Math.max(0,Math.min(1,(this.s-L[k])/(L[k+1]-L[k]))):0;
