@@ -58,3 +58,28 @@ const SUPPLY_LINES={on:true,start:3,store:5,bring:2,ration:.25,spare:2,cut:26,me
    way: a line's width (thin: of one not chosen), its dashes, its arrow; every: ms between two looks at what your armies see */
 const HIGH_COMMAND={r:14,on:18,stem:28,tap:24,tapTo:22,step:[58,44],flag:17,font:11,way:{w:3,thin:1.75,dash:[7,5],head:10},every:300,
   ink:'#1a120b',face:'#2a1f16',halo:'rgba(20,12,6,.88)',text:'#fff3d2',gold:'#f3c552',fight:'#ff5a48'};
+/* the region view (ui/regionview.js RegionView, world/sightings.js Sightings; doc/COMMANDER_DESIGN.md section 4; the owner, 2026-12-30: "Go
+   commander mode"): from afar (the Country and Realm stops), whose land, where their hosts were last seen, your holdings' food and
+   guards. on: false, the map as before; key: where its switch is remembered; every: ms between two looks at the holdings and hosts.
+   land: your realm's land marked over the paper's own tints: px a tile of its kept picture (fewer on a wide map: most px across),
+   tint: its alpha, rim: its edge's width (CSS px at any stop) and alpha, hatch: over a holding under siege or raided (its colour,
+   the lines' gap and width, CSS px at any stop, their alpha, wash: the alpha of the same colour under them), look: ms between two
+   checks that it still holds, keep: px at most of the view's kept picture of all that (a still camera's).
+   seen: the hosts worth a mark: a foe's lord, a marshal, an invasion's host, a band of band men or more; in your sight, an army's
+   scouts' (ARMY_RULES.see) or a holding's watch's (DEFEND.see, woods: its share of that into woods); forget: days a mark stays;
+   most: marks kept; fresh: hours a mark of a host marching on a holding of yours still troubles it; r: a mark's size, pale: an old
+   one's alpha; arrow: to the holding it marched on; tap: how near a tap takes it; cut: words dropped from a name on the map.
+   plate: over a holding: h: its height, tall: with a word; pad, gap: between two; font; hit: a tap's reach at least, px; hungry:
+   food for fewer days than that; thin: guards under that share of its room; ico, sp: its two signs and the gaps by them. Where it
+   stands: slots: beside its holding's mark (right, left, under, over, then the corners), kept clear of a marker (flag: half its
+   width with its words) and of every holding's mark as the paper draws it (gfx/farview.js: its icon by kind and stop; mark: half
+   its width at least, name: its name under it, over: how far over it the province's danger stands (x the icon's scale) and overH:
+   half that word's height); ring: round a holding fought over, that far past its mark.
+   list: rows at most in the Armies window */
+const REGION_VIEW={on:true,key:'ashmark.region',every:400,
+  land:{px:3,most:1536,tint:.16,rim:[2,.85],hatch:{col:'#ff5a48',gap:11,w:1.25,a:.5,wash:.07},look:600,keep:3.2e6},
+  seen:{band:12,woods:.55,forget:6,most:24,fresh:24,r:7,pale:.6,font:10,arrow:{w:1.5,a:.75,dash:[5,4],head:7},tap:22,col:'#ff6a58',cut:/^A host of /},
+  plate:{h:18,tall:30,pad:6,gap:3,font:10,hit:44,hungry:3,thin:.5,ico:8,sp:3,flag:34,mark:10,name:14,over:26,overH:8,ring:4,
+    slots:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]],
+    bg:'rgba(26,18,11,.9)',bad:'rgba(92,22,16,.94)',rim:'#8a6f43',badRim:'#ff6a58',food:'#e9c46a',men:'#b9c6d8',text:'#fff3d2',word:'#ffb4a6'},
+  list:8};

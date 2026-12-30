@@ -31,6 +31,7 @@ class HighCommandView{
   // ---- a tap or a click at map point (wx, wy) (input.js worldGo): true if it was an army's, or an order
   tap(wx,wy){if(!this.on())return false;const p=this.army(),m=this.hit(wx,wy);
     if(m){if(m===P&&p&&p!==P)this.order(p.mapKind==='lord'?'join':'return');else this.select(m===p?null:m);uiSfx('click');return true}
+    if(RegionView.tap(wx,wy,p))return true;// (a holding's plate, a host's mark: ui/regionview.js)
     if(!p||p===P)return false;
     const t=p.mapKind==='lord'?this.lordTarget(wx,wy):this.target(wx,wy);if(!t)return true;if(t.pick)this.select(t.pick);else this.order(t.k,t.aim);return true}
   // (the army whose marker (wx, wy) is on, as last drawn)
@@ -81,13 +82,14 @@ class HighCommandView{
     return[COMPS[p.cid].short+', '+O.men(p),O.status(p)+(h!=null&&!wait?', '+O.long(h):'')+(hard?'. Too strong for them':ArmySiege.camped(p)&&!p.next&&!p.fight?'. '+ArmySiege.words(p):p.order==='follow'&&!p.next?'. Tap where to send them':'')]}
 
   // ---- the list of your armies: a window in the frame rule
-  list(){if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}
-  listHtml(){const O=ArmyOrders,all=[P,...O.all()],lords=LordOrders.all(),row=p=>{const h=p===P?null:this.cmd(p).eta(p);return '<button type="button" class="card armyrow" data-act="army-pick" data-arg="'+this.keyOf(p)+'"><img src="'+flagUrl(p.banner())+'" alt=""><span><strong>'+
+  list(){RegionView.tab='armies';if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}
+  listHtml(){const page=RegionView.pageHtml();if(page)return page;// (its other pages, The realm and Seen: ui/regionview.js)
+    const O=ArmyOrders,all=[P,...O.all()],lords=LordOrders.all(),row=p=>{const h=p===P?null:this.cmd(p).eta(p);return '<button type="button" class="card armyrow" data-act="army-pick" data-arg="'+this.keyOf(p)+'"><img src="'+flagUrl(p.banner())+'" alt=""><span><strong>'+
       htmlText(p===P?heroName()||'You':p.mapKind==='lord'?p.name:COMPS[p.cid].short)+'</strong><small>'+O.men(p)+'. '+htmlText(p===P?(P.stay?'Staying in '+P.stay.town:P.tx!=null?'On the march':'Your own band'):this.cmd(p).status(p))+'</small></span><b>'+(h!=null?O.long(h):'')+'</b></button>'};
     const free=Object.keys(P.comps).filter(id=>compInBand(id)),lead=free.find(canLead),id=lead||free[0];
     const more=lead?'<p>'+COMPS[id].short+' can lead an army too: hand over some soldiers.</p>'+qwBtn('army-new',id,'Give '+COMPS[id].short+' soldiers'):
       all.length>1?'':id?'<p>You have one army, your own. A companion of level '+COMP_LEAD.lv+' who trusts you (approval '+COMP_LEAD.ap+') can lead another.</p>'+qwBtn('army-new',id,'See '+COMPS[id].short):'<p>You have one army, your own. A companion can lead another: hire one in a tavern.</p>';
-    return '<h2>Your armies</h2><div class="armylist">'+all.map(row).join('')+'</div>'+(lords.length?'<div class="lab">The lords who serve you</div><div class="armylist">'+lords.map(row).join('')+'</div>':'')+(more?'<div class="armymore">'+more+'</div>':'')+nav(null,['army-close',null,'Back to the map'])}
+    return '<h2>Your armies</h2>'+RegionView.tabsHtml()+'<div class="armylist">'+all.map(row).join('')+'</div>'+(lords.length?'<div class="lab">The lords who serve you</div><div class="armylist">'+lords.map(row).join('')+'</div>':'')+(more?'<div class="armymore">'+more+'</div>':'')+nav(null,['army-close',null,'Back to the map'])}
 
   // ---- drawn over the map
   // map point (x, y), its foot on the land, on the canvas, CSS px of the picture as drawn
@@ -99,12 +101,13 @@ class HighCommandView{
     const K=HIGH_COMMAND,d=dprOf(),W=cv.width/d,H=cv.height/d,g=ctx;g.save();
     try{g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle';
       if(!MapCam.afar){const r=worldMiniRect(),k=VS/d;g.beginPath();g.rect(0,0,W,H);g.arc((r.x+r.w/2)*k,(r.y+r.h/2)*k,r.w/2*k+8,0,Math.PI*2);g.clip('evenodd')}// (never over the minimap)
-      if(MapCam.afar)this.scouted(g,mine);
+      if(MapCam.afar){RegionView.under(g,W,H);this.scouted(g,mine)}// (the region view under the markers: ui/regionview.js)
       SupplyView.draw(g,this);// (the siege camps' supply lines, under the ways: ui/supplyview.js)
       const rows=L.filter(p=>p!==P).map(p=>({p,w:this.cmd(p).way(p)}));for(const r of rows)if(r.w)this.way(g,r.p,r.w,r.p===sel);
       if(sel&&sel!==P)this.prey(g,sel);
       for(const m of this.lay(L,sel,W,H))this.mark(g,m,m.p===sel);
-      for(const r of rows)if(r.w)this.when(g,r.p,r.w,W,H)}
+      for(const r of rows)if(r.w)this.when(g,r.p,r.w,W,H);
+      if(MapCam.afar)RegionView.over(g,this.marks,W,H)}
     finally{g.restore()}}
   // (the foes and friends your far armies see and you do not: a dot each in its colour)
   scouted(g,mine){const now=performance.now(),O=ArmyOrders;if(now-this.seenAt>HIGH_COMMAND.every){this.seenAt=now;const V=vis(),far=mine.filter(p=>!p.inside&&!O.heard(p));this.seen=[];
@@ -137,7 +140,7 @@ class HighCommandView{
   prey(g,p){const n=p.next||{k:p.order,aim:p.aim};if(n.k!=='attack'||!n.aim)return;const q=this.at(n.aim.x,n.aim.y),r=11;g.lineWidth=2.5;for(const [c,w] of [[HIGH_COMMAND.halo,4.5],[ARMY_ORDERS.attack.col,2]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();
       for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]]){g.moveTo(q.x+i*r,q.y+j*(r-5));g.lineTo(q.x+i*r,q.y+j*r);g.lineTo(q.x+i*(r-5),q.y+j*r)}g.stroke()}}
   // (the Armies button over the map, #camArmies: with more than one army; from afar always. worldcamera.js button)
-  button(){const n=this.armies().length;return n>1||MapCam.afar?'Armies '+n:''}
+  button(){RegionView.button();const n=this.armies().length;return n>1||MapCam.afar?'Armies '+n:''}
 }
 const HighCommand=new HighCommandView();
 onWorld(()=>{HighCommand.sel=null;HighCommand.was=null;HighCommand.seen=[]});

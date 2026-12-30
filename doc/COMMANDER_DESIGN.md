@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall, then the inner-ward stage). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Supply lines and the fight inside the keep built (2026-12-30; the owner: "Go commander mode"). Next: step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall, then the inner-ward stage), **step 3 built** (2026-12-30: the region view, §4). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Supply lines and the fight inside the keep built (2026-12-30; the owner: "Go commander mode").
 
 ## 1. What it is
 
@@ -210,6 +210,33 @@ Tests: `tests/keepfight.js`.
 
 - **Meeting points** for armies on the march.
 
-## 4. Step 3, later
+## 4. Step 3: the region view, as built
 
-- **The region view**: whose land it is, where their hosts were last seen, your holdings' food and guards, on the same map.
+Built 2026-12-30 (the owner: "Go commander mode"). Code: `ui/regionview.js` `RegionView`, `world/sightings.js` `Sightings`, numbers in `data/armyorders.js` `REGION_VIEW`. Tests: `tests/regionview.js`.
+
+**When it shows.** At the Country and Realm stops, where the armies' markers always show. A **Region** switch stands in the map's bar there; it is on at first and remembered on the device. In the street and on the march nothing of it shows. `REGION_VIEW.on` false turns all of it off.
+
+**Whose land.** The paper map already tints each realm and draws its borders. The region view marks your realm's land over that: a light tint of your colour, a rim round it, and thin red stripes over the land of a holding of yours that is besieged, raided or sacked. The rim and the stripes are the same width on the screen at every stop. A foe's holding you besiege gets a dashed ring. The marked land is kept: its tint as a picture, its rim and the striped land as shapes. They are made again only when land changes hands or a siege starts or ends (checked every 0.6 s), never per frame.
+
+**Where their hosts were last seen** (`Sightings`).
+- Worth a mark: a foe's lord in the field, a marshal on campaign, an invasion's host, a band of 12 men or more.
+- Seen by: your own sight, the scouts of an army of yours (`ARMY_RULES.see`, 90 px), or the watch of a holding of yours or your realm's (`DEFEND.see`, 110 px, the reach the land's defence already uses; 55% of it into woods).
+- Seen now: a solid mark in its realm's colour with its name ("A host of" dropped on the map) and its men counted. Its words stand over the mark, or under it where an army's marker and its name stand there. Out of sight: a paler mark where it was last seen with its age ("two days ago") and its strength in the game's rough words ("about a score"). It fades and is forgotten after 6 days, or at once when the host is no more.
+- If it was besieging or marching on a holding when seen, a thin dashed arrow points there.
+- At most 24 marks are kept. They are saved (`sightings`); an older save has none.
+- A mark gives a host no number of its own (lords are known by their id), so the world's fingerprints do not move.
+
+**Your holdings' food and guards.** Each holding of yours and of the realm you rule has a plate: food for N days and guards n of their room. A troubled one is red, taller and placed first, with one word: Besieged, Sacked, Raided, Host marching, Hungry (under 3 days) or Under-manned (under half). A plate stands beside its holding's mark, in the first of eight places that is on the screen and clear of the other plates, the armies' markers, the hosts' marks and every holding's mark as the paper draws it (its icon at that stop, its name under it, its province's word over it). With no clear place it is left out; the list has them all. A tap takes a plate within 44 px.
+
+**From reading to ordering.** No new order kinds.
+- A tap on a plate opens that holding's card: its food, guards and trouble, the hosts marching on it, and **Send (army) to defend** for each army of yours and each lord who serves you (the chosen one first). For a foe's holding you besiege: **Send (army) to besiege**. Also **Go there yourself**.
+- A tap on a host's mark with an army chosen: **Attack** while the host is seen, **Go** to where it was last seen. With none chosen it opens the host's card with the same choices for each army.
+
+**The Armies window** has two more pages beside Armies: **The realm** (your holdings, the worst first: trouble, food, guards) and **Seen** (the hosts and how long ago). A row glides the map there. Each page shows 8 rows at most.
+
+**Speed.** What it shows is looked up every 0.4 s, and the words are measured then. A frame only places the plates and draws: the land, a few shapes and words for each mark and plate, no new lists. While the camera moves the land is drawn afresh (its picture, its rim, its stripes). Once the camera stands a frame, all of it is kept as one picture of the view and laid from that, so a map you are reading costs one picture a frame. Measured in the test browser (drawn by the CPU, a 390 x 844 view at 2 px a point, the Country stop): without the kept picture the land took about a third of the frames; with it, the frames with the layer on and off are within the measure's noise.
+
+**Left for later.**
+- A plate can stand under the round minimap's ring or another part of the HUD: it is laid clear of what is on the map, not of the HUD.
+- The holdings of a realm you serve but do not rule have no plates (their land is marked, and their watch reports hosts).
+- A mark tells what was seen, not what was heard: news and rumours of a host do not make one.
