@@ -83,6 +83,25 @@ Status: built 2026-12-30 (`world/watchcall.js` `WatchCall`; `world/townfolk.js` 
 
 This is beside what a fight with guards cost before: standing, a fine, honour, the realm's hostility, the garrison and its empty posts.
 
+## Whose man he is, and when his realm turns on you
+
+Status: built 2026-12-30 (`world/living.js` `Living`, `Person`; `world/realms.js` `Realm.provoke`, `wrath`, `avenge`, `forgive`; numbers `HOSTILITY` in `data/factions.js`; `tests/factionlink.js`). The owner: "make sure that each unit in cluding guards use the same class and link to the same faction logics and game logic."
+
+**One class, one question.** Everyone alive on the map is a `Living`; a guard, a worker, a townsman and a quest giver are each a `Person`, an army a `Party`. Each answers `faction` (his realm), `ofHolding` (the holding he is of) and `isFoe`. A holding's man is your foe when his holding is: its realm hostile, or its free folk angry. A lord's man standing guard as a guest is his lord's.
+
+**When a realm turns.** At once, by the deed, with no threshold:
+
+| Deed | Days hostile | Honour |
+| --- | --- | --- |
+| Attack a holding's guards, a patrol or a caravan, an outpost, or join a fight against it | 20 | −10 |
+| Refuse its patrol's fine | 20 | −5 |
+| Attack a lord, or the lord besieging a holding | 20 | −15 |
+| Turn on a holding, or storm one with another realm | 60 | −20 |
+| Take a holding | 60 | −15 |
+| Keep a holding from the realm you serve | 30 | −30 |
+
+A new deed never shortens it. Each guard, patrolman or outpost soldier you slay adds 2 days, to 60 days from that day at most, whether you win or withdraw. In a war of the realm you serve nothing is added. The log says when it ends.
+
 ## A man up on a tower
 
 Status: built 2026-12-27 (`battle/highpost.js` `HighPost`, `Perch`; numbers `HIGH_POST`, `data/wallwatch.js`; `tests/highpost.js`). The owner: "how the battle play out if the tower can stand only 1 unit? How can ground unit kill him? Should there be any mechanic for that?" and "The unit's battle AI will prioritize the fighting first."

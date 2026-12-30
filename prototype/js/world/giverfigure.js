@@ -15,7 +15,7 @@
 class GiverFigure extends Person{
   constructor(g,t,x,y){super();this.g=g;this.t=t;this.x=x;this.y=y;this.v=folkHash(g.key)%32}
   get mapKind(){return 'giver'}
-  get fac(){return this.t.owner} get faction(){return this.t.owner}
+  get ofHolding(){return this.t}
   get meetsAnyTime(){return true}
   here(){return GiverFigure.out(this.t)&&GiverFigure.of(this.t).includes(this)}
   inView(V){return this.here()&&yourSight(V).sees(this.x,this.y,1.3)}

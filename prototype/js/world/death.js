@@ -101,7 +101,7 @@ class Death{
   // marking where
   static scatter(){
     const X=DEATH.comps,ids=this.with();if(!ids.length)return '';
-    const near=TOWNS.filter(t=>!t.gone&&!hostileTo(t.owner)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,X.n);if(!near.length)return '';
+    const near=TOWNS.filter(t=>!t.gone&&!foeAt(t)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,X.n);if(!near.length)return '';
     const at={};for(const id of ids){const c=compInit(id),t=near[Math.floor(Math.random()*near.length)];
       c.lost={at:t.name,until:G.day+X.wander,left:false};c.hurt=Math.max(c.hurt||0,G.day+X.hurt);(at[t.name]=at[t.name]||[]).push(COMPS[id].short);
       const q=Quest.make('reunion',t,null,{id});if(q)q.accept()}
@@ -147,7 +147,7 @@ class Death{
   // each hour: one left waiting too long gives up on you, for another holding (DEATH.comps.far tiles off)
   static hour(){const X=DEATH.comps;if(this.slain){if(G.mode==='world'&&!G.modal)this.open();return}Remains.hour();Grave.hour();if(this.day!==G.day){this.day=G.day;Grave.daily()}
     for(const id of this.lost()){const c=P.comps[id],L=c.lost;if(L.left||G.day<L.until)continue;const from=townBy(L.at)||P,[lo,hi]=X.far;
-      const ts=TOWNS.filter(t=>!t.gone&&t.name!==L.at&&!hostileTo(t.owner)),far=ts.filter(t=>{const d=Math.hypot(t.x-from.x,t.y-from.y)/TILE;return d>=lo&&d<=hi}),t=(far.length?far:ts)[Math.floor(Math.random()*(far.length||ts.length))];
+      const ts=TOWNS.filter(t=>!t.gone&&t.name!==L.at&&!foeAt(t)),far=ts.filter(t=>{const d=Math.hypot(t.x-from.x,t.y-from.y)/TILE;return d>=lo&&d<=hi}),t=(far.length?far:ts)[Math.floor(Math.random()*(far.length||ts.length))];
       if(!t)continue;L.at=t.name;L.left=true;c.ap=(c.ap||0)-X.left;const q=this.questOf(id);if(q)q.moved(t);
       log(COMPS[id].short+' gave up waiting for you and left your service. They are said to be in '+t.name+'.','bad','story',q?.journalKey)}}
   // ---- in a tavern: your lost companions there (Find; or, gone from your service, win them back)

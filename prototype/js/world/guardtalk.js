@@ -27,7 +27,7 @@ class GuardFigure extends Person{
   get x(){return this.m.x} get y(){return this.m.y-(this.m.deck?0:this.m.z||0)}
   get mapKind(){return 'guard'}
   // (his realm: his holding's, or his lord's who rests there: guestwatch.js; yours: one of your own men, or a companion's)
-  get fac(){return this.m.src?this.m.src.faction:this.t.owner} get faction(){return this.fac}
+  get fac(){return this.m.fac} get ofHolding(){return this.m.ofHolding}
   get yours(){return GuestWatch.yours(this.m.src)}
   get meetsAnyTime(){return true}
   here(){const m=this.m,t=this.t;return !m.hid&&!m.inside&&!t.gone&&(TownWatch.men(t).includes(m)||!!WallWatch.of.get(t)?.men.includes(m)||GuardRun.out.includes(m)||GuardFigure.sentry(t)===m)}
@@ -52,7 +52,12 @@ class GuardFigure extends Person{
   static show(t,x,y){let m=this.shown.get(t);if(!m)this.shown.set(t,m=this.man(t,'barracks',t.seed|0));m.x=x;m.y=y;m.at=performance.now()}
   static sentry(t){const m=this.shown.get(t);return m&&performance.now()-m.at<500?m:null}
   // (a man of t's foot who is none of its watches': the barracks' sentry, the captain in his talk)
-  static man(t,kind,id){return{key:kind,kind,id,type:levyOf((t.races||[])[0]),x:0,y:0,z:0,hid:false,inside:false}}
+  static man(t,kind,id){return new PostMan(t,kind,id)}
+}
+// (a guard who is none of its watches', of holding t: the barracks' sentry (kind barracks), the captain in his talk (captain))
+class PostMan extends Person{
+  constructor(t,kind,id){super();Object.assign(this,{t,key:kind,kind,id,type:levyOf((t.races||[])[0]),x:0,y:0,z:0,hid:false,inside:false})}
+  get ofHolding(){return this.t}
 }
 class GuardTalk{
   // (what he guards, in a line)
@@ -147,7 +152,7 @@ class GuardTalk{
   static record(m){return{key:m.key,type:m.type,id:m.id,kind:m.kind,run:m instanceof GuardRun?m:null,est:m.post0?.est,lord:m.src?.id,hall:TownWatch.household(m)}}
   // (mine: you turned on them; else they fell on you)
   static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),G0=this.men(f),men=G0.map(m=>this.record(m)),was=foeAt(t);G.gd=null;GuardRun.out=GuardRun.out.filter(m=>!G0.includes(m));closeDialog();frighten(t,GUARD_TALK.city.fear.base);
-    if(!mine);else if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke(20,10))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
+    if(!mine);else if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke('guards'))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
     return startEncounter({kind:'guards',mine,again:mine&&was,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men,alone:f.up()},list:L,word:'guards',title:'The guards of '+t.name})}
   /* what fight e with them (slain: the kinds slain) leaves at their posts (t.gp, kept in the save), each man's own by how he fared
      (e.fates: battle/resolution.js postFates; settled by chance, the slain by their kinds, the rest fled): a slain one off the
@@ -173,7 +178,8 @@ class GuardTalk{
      turned on when already your foe, its hostility runs anew. They fell on you: the slain alone) */
   static price(t,e,n){const X=GUARD_TALK,A=e.again?X.again:null,s=wrong(t,{rep:(e.mine?X.rep:0)+X.slain.rep*n,honor:X.slain.honor*n+(A?A.honor:0)}),c=crimeAt(t),k=this.city(t,n);
     if(A){if(t.owner)realmOf(t.owner).hostility.extend(t.owner,A.days);else t.angry=G.day+FREE_FOE.days}
-    return (s?' '+cap1(s)+(c?'; its watch wants '+c.fine+' gold of you':'')+'.':'')+k}
+    const anger=avengeGuards(t,n);
+    return (s?' '+cap1(s)+(c?'; its watch wants '+c.fine+' gold of you':'')+'.':'')+anger+k}
   /* (what the fight leaves in the holding itself, n of its guards slain (GUARD_TALK.city; the owner, 2026-12-30: "The city should have some
      consequence"): its people shut in and its fields and workshops at half for days, prosperity gone; in words) */
   static city(t,n){const X=GUARD_TALK.city,of=q=>Math.min(q.most,q.base+q.slain*n),p0=t.pros,days=of(X.fear);wrong(t,{fear:days,pros:of(X.pros)});const lost=Math.round(p0-t.pros);

@@ -71,6 +71,7 @@ class TownWalk{
    and holding over him. Nearby clicks start a conversation; busy, or from farther away, he calls out over his head (ui/speech.js). */
 class TownDweller extends Person{
   get mapKind(){return 'townsfolk'}
+  get ofHolding(){return this.holding}
   here(){const C=TownFolk.of.get(this.holding);return !!C&&!this.hid&&C.ppl.includes(this)}
   get meetsAnyTime(){return true}
   inView(V){return !this.hid&&yourSight(V).sees(this.x,this.y,1.3)}

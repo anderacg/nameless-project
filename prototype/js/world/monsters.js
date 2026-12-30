@@ -22,6 +22,7 @@ class Monster extends Party{
   changed(){const c=MON_COUNTS.get(this);if(c&&monMix(this))this.n=sumOf(c);else if(c){const a=this.id==='wolf'?Math.min(1,c[WOLF_ALPHA.unit]||0):0;if(this.id==='wolf')this.alpha=a;this.n=(c[monOf(this).unit]||0)+a}this.pw=0;super.changed()}
   look(){return{col:'#c58af0',dir:faceDir(this),moving:true,race:ST[monOf(this).unit]?.race}}
   get mapKind(){return 'monster'}
+  get isFoe(){return true}
   get kin(){return 'monster'}
   get flies(){return beastFlies(this)}
   // its record in a save (MON_KEYS, below)
@@ -51,9 +52,9 @@ class Monster extends Party{
   get faction(){return null}
   removeAny(k=1){if(monMix(this)){const c=mixCounts(this),L=monsterTroops(this),out=L.slice(L.length-Math.max(0,Math.min(Math.floor(k),L.length)));for(const u of out)c[u]--;this.n-=out.length;this.pw=0;super.changed();return out}
     const n=Math.max(0,Math.min(Math.floor(k),this.n)),a=this.id==='wolf'&&this.alpha&&this.n>0?1:0,regular=Math.min(n,this.n-a),out=Array(regular).fill(monOf(this).unit);if(n>regular){out.push(WOLF_ALPHA.unit);this.alpha=0}this.n-=n;this.pw=0;MON_COUNTS.delete(this);super.changed();return out}
-  // a blow in a fight on the map (blow: the strength of the fighter that dealt it): a wound (hurt); wounds as strong as one of
+  // a blow in a fight on the map (blow: the strength of the fighter that dealt it): a wound (blows; not hurt, which is its wounded after a fight of yours: wounds.js); wounds as strong as one of
   // the pack fell it, so a troll takes the blows of many militia
-  takeLoss(blow){const one=this.fightPower()/Math.max(1,this.n);this.hurt=(this.hurt||0)+blow;while(this.n>0&&this.hurt>=one){this.hurt-=one;this.removeAny(1)}}
+  takeLoss(blow){const one=this.fightPower()/Math.max(1,this.n);this.blows=(this.blows||0)+blow;while(this.n>0&&this.blows>=one){this.blows-=one;this.removeAny(1)}}
 }
 // (its record in a save: packed on a generated world, worldobject.js packRec, its strength made again and its wandering drawn
 // again on its next moment (t, a: 0); read back either way)

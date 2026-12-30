@@ -8,6 +8,7 @@ class WorldFigure extends WorldObject{
   get id(){return this.owner.id}
   get fac(){return this.owner.fac}
   get faction(){return this.owner.faction}
+  get isFoe(){return !!this.owner.isFoe}
   get meetsAnyTime(){return true}
   here(){return this.owner.here()&&!this.unit.dead&&(this.index==null?MARCH_ARMIES.get(this.owner)?.units.includes(this.unit):HERD_FLOCK.get(this.owner)?.m[this.index]===this.unit)}
   inView(V){return this.index!=null?this.here()&&this.owner.memberVisible(this.unit,V):this.owner.inView(V)&&manSpotted(yourSight(V),this)}

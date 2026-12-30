@@ -102,7 +102,7 @@ class KeepStand{
   // (abandoned: the walls' defeat, no fight and no more of his slain)
   static leave(){G.inside=null;G.enc=KeepStand.enc({g:{},comps:[]});log('You abandon the '+KeepFight.name(G.keepStand.t)+' of '+G.keepStand.t.name+'.','bad','war');concludeEncounter(false,{},0,false,[])}
   // (out at him: his whole army before the gate, as a ride out of any besieged holding (stay.js), and no calling it off)
-  static sally(){const {l,t}=G.keepStand;G.keepStand=null;realmOf(l.fac).provoke(20,15);leaveStay('You sally out of the '+KeepFight.name(t)+' of '+t.name+' against '+l.name+'.');G.encCool=0;
+  static sally(){const {l,t}=G.keepStand;G.keepStand=null;realmOf(l.fac).provoke('sally');leaveStay('You sally out of the '+KeepFight.name(t)+' of '+t.name+' against '+l.name+'.');G.encCool=0;
     startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:false,sally:true,sealed:KEEP_STAND.out})}
   // (its fight, or its abandoning, over: what the walls' own end does, by how they were fought: world/wallstand.js won, lost. Won, and
   // another lord before the walls yet: shut in still, against him)

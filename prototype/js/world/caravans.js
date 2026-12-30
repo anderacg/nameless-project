@@ -119,7 +119,7 @@ class CaravanParty extends Party{
           btn('cv-buy',g,'Buy '+n+' for '+p*n+'g',P.gold<p*n?'Not enough gold':goodRoom(g)<n?'No room in your bag':'')+'</div></div>'}).join('')+
         wants.map(g=>{const p=c.pays(g),n=Math.min(5,goodN(g));return '<div class="row"><div class="info"><strong>Sell '+GOODS[g].n.toLowerCase()+'</strong><small>'+c.to+' is short of it, '+p+'g each</small></div><div class="acts">'+btn('cv-sell',g,'Sell '+n+' for '+p*n+'g')+'</div></div>'}).join(''))+
       '<div class="btns">'+c.demands(hostile)+(mine?btn('cv-repeat',null,c.repeat?'End the standing route':'Make it a standing route')+btn('cv-disband',null,'Disband here'):'<button class="btn" type="button" data-act="cv-attack"'+(P.fac===c.fac?' disabled title="Your employer"':'')+'>Attack'+(hostile?'':' (the '+f.n+' turns hostile)')+'</button>')+'</div>'+
-      (mine||hostile?'':'<p class="muted">Attacking a caravan makes its owner hostile for 20 days and costs 10 honor with them.</p>')});
+      (mine||hostile?'':'<p class="muted">Attacking a caravan makes its owner hostile for '+HOSTILITY.caravan.days+' days and costs '+HOSTILITY.caravan.honor+' honor with them.</p>')});
   }
   // a button in its window (cv-…: onAct below)
   act(a,arg){
@@ -131,7 +131,7 @@ class CaravanParty extends Party{
     if(a==='cv-sell'){const g=arg,p=c.pays(g),n=goodTake(g,Math.min(5,goodN(g)));if(n){P.gold+=p*n;c.goods[g]=(c.goods[g]||0)+n;train('trade',n*p/40);log('You sell '+n+' '+GOODS[g].n.toLowerCase()+' to the caravan.')}c.meet();updateHUD(true);return true}
     if(a==='cv-repeat'&&c.mine){c.repeat=!c.repeat;c.meet();return true}
     if(a==='cv-disband'&&c.mine){if(c.purse){P.gold+=c.purse;c.purse=0}const got=Object.keys(c.goods).map(g=>invAdd('good',g,c.goods[g])).reduce((x,y)=>x+y,0);W.caravans=W.caravans.filter(x=>x!==c);G.cv=null;G.mode='world';hidePanel();log('You disband the caravan'+(got?' and take '+got+' goods into your bag':'')+'.');updateHUD(true);return true}
-    if(a==='cv-attack'&&!c.mine&&P.fac!==c.fac){realmOf(c.fac).provoke(20,10);G.cv=null;
+    if(a==='cv-attack'&&!c.mine&&P.fac!==c.fac){realmOf(c.fac).provoke('caravan');G.cv=null;
       startEncounter({kind:'caravan',ref:c,mine:true,list:c.troops.slice(),title:'Caravan of '+c.from});return true}
     return true;
   }
@@ -156,7 +156,7 @@ class CaravanParty extends Party{
       c.meet();updateHUD(true);return true}
     if(a==='cv-yield'&&hostileTo(c.fac)){if(Math.random()<.75){const txt=c.loot();G.cv=null;mood('cruel');notice('The caravan yields','The guards throw down their spears rather than die for another man\'s goods.'+txt,'good')}
       else{log('The guards will not give up the carts.','bad');G.cv=null;startEncounter({kind:'caravan',ref:c,mine:true,list:c.troops.slice(),title:'Caravan of '+c.from})}return true}
-    if(a==='cv-seize'&&playerFiefs().length&&P.fac!==c.fac){realmOf(c.fac).provoke(20,10);G.cv=null;
+    if(a==='cv-seize'&&playerFiefs().length&&P.fac!==c.fac){realmOf(c.fac).provoke('caravan');G.cv=null;
       startEncounter({kind:'caravan',ref:c,mine:true,seize:true,list:c.troops.slice(),title:'Caravan of '+c.from});return true}
     return false;
   }
@@ -191,7 +191,7 @@ onAct('cv-',(a,arg)=>G.cv?G.cv.act(a,arg):true);
    at the market there and bring the gold home. Standing routes reload and go again. Upkeep is paid daily. */
 const myCaravans=()=>W.caravans.filter(c=>c.mine);
 function hireCaravan(from,to,cargo,guards,repeat){
-  const t=townBy(from),d=townBy(to);if(!t||!d||t.owner!=='player'||hostileTo(d.owner)&&d.owner!=='player')return 'Pick a destination that is not hostile to you.';
+  const t=townBy(from),d=townBy(to);if(!t||!d||t.owner!=='player'||foeAt(d)&&d.owner!=='player')return 'Pick a destination that is not hostile to you.';
   if(myCaravans().length>=PCV.max)return 'You already run '+PCV.max+' caravans.';
   const cost=PCV.hire+guards*PCV.guard;if(P.gold<cost)return 'Not enough gold ('+cost+' needed).';
   const load={};for(const g in cargo){const n=Math.min(cargo[g],t.stock[g]||0);if(n>0)load[g]=n}if(!Object.keys(load).length)return 'Nothing to carry: '+t.name+' has none of that in stock.';

@@ -34,7 +34,7 @@ class Dispatches{
   // ---- the way: lofts, courts, hours
   static loft(t){return !!t&&!t.gone&&(HOLDING_TYPES[t.kind]?.tier||0)>=DISPATCH.bird.loft}
   // (the loft you may send a bird from: a holding's near you, not hostile to you)
-  static loftNear(){const t=Spatial.nearestHolding(P.x,P.y,t=>this.loft(t)&&!hostileTo(t.owner));return t&&Math.hypot(t.x-P.x,t.y-P.y)<=DISPATCH.bird.reach*TILE?t:null}
+  static loftNear(){const t=Spatial.nearestHolding(P.x,P.y,t=>this.loft(t)&&!foeAt(t));return t&&Math.hypot(t.x-P.x,t.y-P.y)<=DISPATCH.bird.reach*TILE?t:null}
   // (a realm's court: its ruler's house seat, else its greatest holding with a loft)
   static court(g){const r=Crown.ruler(g),h=r&&r.house&&Houses.byId(r.house),s=h&&townBy(h.seat);if(s&&s.owner===g&&this.loft(s))return s;
     return fiefsOf(g).filter(t=>this.loft(t)).sort((a,b)=>b.T.tier-a.T.tier||(b.pop||0)-(a.pop||0)||a.name.localeCompare(b.name))[0]||null}
@@ -69,7 +69,7 @@ class Dispatches{
   // ---- what holds: war, peace, an alliance (mine: yours to them; else theirs to you); told at once (worldlog.js worldPart)
   static war(g,mine){const D=DISPATCH.war;
     if(this.role()==='ruler')return worldPart(()=>mine?Crown.declare(g):(setRel(g,Crown.rules,'war'),true));
-    Timed.of(P,'hostile').extend(g,D.days);if(mine)addHonor(g,-D.honor,true);return true}
+    realmOf(g).wrath({days:D.days,honor:mine?D.honor:0});return true}
   static peace(g){if(this.role()==='ruler')worldPart(()=>setRel(Crown.rules,g,'peace'));else Timed.of(P,'hostile').clear(g)}
   static ally(g){worldPart(()=>setRel(Crown.rules,g,'ally'))}
   // (their odds of taking your peace)

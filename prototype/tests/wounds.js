@@ -38,6 +38,8 @@ Kit.suite(({ok,info})=>{
   band.cool=0;if(fight(band)){const L3=theirs();slay(L3[0]);L3[1].hp=L3[1].max*.5;const k3=L3[1].type;t.bandits.length=0;end(true);const r=t.bandits.filter(b=>!b.gone);
    ok(r.length===1&&r[0]!==band&&r[0].troops.length===2&&r[0].hurt?.length===1&&r[0].hurt[0][0]===k3&&r[0].hurt[0][1]===50,'beaten, one more slain: the two who got away a band still, the wounded one wounded: '+JSON.stringify(r[0]?.hurt))}
  }else info('no fight on the map with a band');
+ // ---- a pack's blows in the fights of others are not its wounded (the two once shared a field, and its figures could not be made)
+ {const m=t.asMonster({id:'wolf',x:P.x+90,y:P.y,n:4});m.takeLoss(m.fightPower()/8);ok(m.n===4&&WD.list(m)===null,'a pack half a wolf down: four wolves still, none on its wounded list');m.takeLoss(m.fightPower()/8+1e-6);ok(m.n===3,'the other half: one down')}
  // ---- a holding's guards: each his own wounds, on his post
  {const z=open.find(z=>{calm(z);Kit.goTo(z.x+12,z.y+30);G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2};TW.of.clear();WW.of.clear();for(let i=0;i<4;i++){TW.step(.1);WW.step(.1)}return GF.all().some(f=>f.t===z&&!f.up()&&!f.m.post0?.est&&!TW.household(f.m))});
   const at=()=>{Kit.goTo(z.x+12,z.y+30);G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2};TW.of.clear();WW.of.clear();for(let i=0;i<4;i++){TW.step(.1);WW.step(.1)}return GF.all().find(f=>f.t===z&&!f.up()&&!f.m.post0?.est&&!TW.household(f.m))};

@@ -23,7 +23,7 @@ class Wounds{
   static out(u){return u.max>0?clamp((u.left?u.hpLeft??u.hp:u.hp)/u.max,0,1):1}
   // ---- a band's men
   // (band o's wounded as they are now, healed since they were written; null: none)
-  static list(o){const L=o.hurt;if(!L)return null;const t=this.now(),k=100*WOUNDS.heal*Math.max(0,t-(o.hurtAt??t)),M=L.map(([y,f])=>[y,f+k]).filter(w=>w[1]<100);
+  static list(o){const L=o.hurt;if(!Array.isArray(L))return null;const t=this.now(),k=100*WOUNDS.heal*Math.max(0,t-(o.hurtAt??t)),M=L.map(([y,f])=>[y,f+k]).filter(w=>w[1]<100);
     if(M.length){o.hurt=M;o.hurtAt=t}else{delete o.hurt;delete o.hurtAt}return o.hurt||null}
   // (army a's figures' wounds written on its band: after a fight, and each hour as they heal)
   static note(a){const o=a.owner,L=[];for(const u of a.units)if(!u.dead&&!u.character&&u.hp!=null&&u.hp<u.max*.995)L.push([u.type,Math.round(100*u.hp/u.max)]);

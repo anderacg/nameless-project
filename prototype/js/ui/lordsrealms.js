@@ -6,10 +6,16 @@
 const journalLords=()=>W.lords.filter(l=>!l.gone&&KNOWLEDGE.knowsLord(l));
 const journalRealms=()=>FIDS.filter(f=>KNOWLEDGE.knowsRealm(f));
 const journalReport=l=>{const r=KNOWLEDGE.lords[l.id];return r?'Last known, day '+r.at+(r.day>r.at?' (heard day '+r.day+')':'')+': '+htmlText(r.text):'Last known: whereabouts unknown'};
+/* (who is hostile to you and till when (the owner, 2026-12-30), whoever you serve: a realm for your own deeds, or as your employer's foe; the
+   free folk of a holding) */
+const hostileRows=()=>{const row=(n,s)=>'<div class="row"><div class="info"><strong>'+n+'</strong><small class="bad">'+s+'</small></div></div>',H=Timed.of(P,'hostile'),left=n=>n+' day'+(n>1?'s':''),
+  L=FIDS.filter(f=>!W.dead[f]&&hostileTo(f)).map(f=>row('<span style="color:'+FACS[f].col+'">'+FACS[f].n+'</span>',[H.has(f)?'Hostile to you until day '+H.end(f)+' ('+left(H.daysLeft(f))+' left)':'',P.fac&&atWar(P.fac,f)?'at war with the '+FACS[P.fac].n+', whom you serve':''].filter(Boolean).join('; ')));
+  for(const t of TOWNS)if(!t.owner&&!t.gone&&foeAt(t))L.push(row('The free folk of '+htmlText(t.name),'Hostile to you until day '+t.angry+' ('+left(t.angry-G.day)+' left)'));
+  return L.length?'<div class="lab" style="margin-top:6px">Hostile to you</div>'+L.join(''):''};
 function realmsPage(){
   const fs=journalRealms(),known=TOWNS.filter(t=>Object.hasOwn(KNOWLEDGE.holdings,t.name)),sw=f=>'<span style="color:'+FACS[f].col+'">'+FACS[f].n+'</span>';
   return '<div class="lab">Your standing</div>'+(P.crown?'<p class="gold">'+fbIcon('crown',18)+' Proclaimed ruler at '+htmlText(P.crown.seat)+' on Day '+P.crown.day+'.</p>':'')+'<p>'+(Crown.rules?'You rule the '+sw(Crown.rules)+' as its '+Crown.yourTitle()+' (the Journal\'s Crown).':P.fac?'You serve the '+sw(P.fac)+' as a mercenary, for '+troopCount()+' gold a day.':P.crown?'You rule under your own banner.':'You are independent. Sign a mercenary contract in a town tavern.')+
-    fs.filter(f=>!P.fac&&Timed.of(P,'hostile').has(f)).map(f=>' The '+sw(f)+' is hostile to you until day '+Timed.of(P,'hostile').end(f)+'.').join('')+'</p>'+
+    '</p>'+hostileRows()+
     (playerFiefs().length?'<div class="lab" style="margin-top:6px">Your fiefs</div>'+playerFiefs().map(t=>'<div class="row"><div class="info"><strong>'+t.name+'</strong><small>'+t.label+', garrison '+t.gar+', '+fiefIncome(t)+' gold a day'+(besieged(t)?', <span class="bad">under siege</span>':'')+'</small></div></div>').join(''):'')+
     (P.siege?'<p class="gold">You are besieging '+P.siege.town+' (day '+P.siege.days+').</p>':'')+
     '<div class="lab" style="margin-top:6px">Your reputation</div><p class="muted" style="font-size:13px">Standing at a holding = local reputation + half your honor with its owner + '+RACE_TRUST+' where your race lives. Tier 1 recruits need '+REP_NEED[1]+', tier 2 need '+REP_NEED[2]+'.</p>'+

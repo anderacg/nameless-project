@@ -650,7 +650,7 @@ class SiegeCamp extends Place{
     if(foeAt(t))return cap1(holderN(t))+(f?' is':' are')+' already your enemy.';
     // (a war declared first costs less: world/dispatches.js, the Journal's Letters)
     const w=Dispatches.why('war',t.owner)==='';
-    return f?'Attacking makes the '+f.n+' hostile to you for 60 days and costs 20 honor with them.'+(w?' Declared by letter first, war costs '+(Dispatches.role()==='ruler'?Crown.warCost(t.owner):DISPATCH.war.honor)+' honor.':''):'The free folk of '+t.name+' are no one’s subjects: attacking them costs '+FREE_FOE.honor+' honor with every realm.';
+    return f?'Attacking makes the '+f.n+' hostile to you for '+HOSTILITY.siege.days+' days and costs '+HOSTILITY.siege.honor+' honor with them.'+(w?' Declared by letter first, war costs '+(Dispatches.role()==='ruler'?Crown.warCost(t.owner):DISPATCH.war.honor)+' honor.':''):'The free folk of '+t.name+' are no one’s subjects: attacking them costs '+FREE_FOE.honor+' honor with every realm.';
   }
   // it cannot be undone: a confirm first (window.js railConfirm); Confirm plans it
   ask(arg,t){

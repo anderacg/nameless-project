@@ -115,7 +115,7 @@ class Watches{
     G.mode='dialog';
     // (its captain speaks in the dialogue box: story/conversation.js PieceSpeaker)
     const w={role:'guard',t,key:'watch:'+p.home,name:cap,sub:'The '+X.n.toLowerCase()+' of '+p.home,fig:()=>{const u=MarchArmy.of(p).carrier;return u&&marchSprite(u,p,0)}};// (fig: its leader as he marches, his portrait's)
-    if(c&&p.fac!=='player')return new Conversation(new PieceSpeaker({...w,facts:'<p class="muted">'+p.troops.length+' guards of the <span style="color:'+f.col+'">'+f.n+'</span> (power '+p.power()+' vs your '+partyPower()+'). Refusing makes the '+f.n+' hostile for 20 days.</p>',
+    if(c&&p.fac!=='player')return new Conversation(new PieceSpeaker({...w,facts:'<p class="muted">'+p.troops.length+' guards of the <span style="color:'+f.col+'">'+f.n+'</span> (power '+p.power()+' vs your '+partyPower()+'). Refusing makes the '+f.n+' hostile for '+HOSTILITY.fine.days+' days.</p>',
       replies:[{act:'pt-pay',label:'Pay '+c.fine+' gold',why:P.gold<c.fine?'Not enough gold':'',primary:true},{act:'pt-fight',label:'Refuse and fight'}]}))
       .say('You have wronged the people of '+p.home+'. Pay '+c.fine+' gold to set it right, or answer for it.').show({close:['pt-run',null,'Run for it']});
     const S=X.say,line=p.fac==='player'?prFill(S.mine,null):bandits.some(b=>patrolLand(p,b.x,b.y))?S.band:S.quiet[G.day%S.quiet.length],rum=t?rumourSay(rumourSource('watch',p.home,t,{from:'the watch of '+p.home})):'';// (news on its land: news.js)
@@ -127,7 +127,7 @@ class Watches{
     const p=G.pt;if(!p){closeDialog();return}const t=townBy(p.home),c=crimeAt(t);
     if(a==='pt-pay'&&c&&P.gold>=c.fine){P.gold-=c.fine;t.crime=null;addRep(t.name,2,true);G.pt=null;return notice('Fine paid','The guards take '+c.fine+' gold and let you pass. The matter is closed.','good')}
     if(a==='pt-run'){const l=Math.hypot(P.x-p.x,P.y-p.y)||1;walk(P,(P.x-p.x)/l,(P.y-p.y)/l,WORLD_SCALE.ai.slipAway);p.cool=8;G.pt=null;freeGrace(4);closeDialog();log('You slip away from the guards of '+p.home+'. They will be looking for you.','bad');return}
-    if(a==='pt-fight'||a==='pt-attack'){realmOf(p.fac).provoke(20,a==='pt-fight'?5:10);G.pt=null;
+    if(a==='pt-fight'||a==='pt-attack'){realmOf(p.fac).provoke(a==='pt-fight'?'fine':'watch');G.pt=null;
       return startEncounter({kind:'patrol',ref:p,list:p.troops.slice(),title:watchName(p),mine:a==='pt-attack'})}
   }
   // beaten: the patrol is gone, those still standing make their way home, and that watch (only) keeps in for a while, short of
@@ -135,10 +135,12 @@ class Watches{
   static beaten(p){
     const t=townBy(p.home);W.patrols=W.patrols.filter(x=>x!==p);if(t)Watches.of(t).beatenOff(p);p.gone=true;return t;
   }
+  // (those of it you slew, won or not: its realm hostile the longer)
+  static lost(e,slain){return e.ref.fac==='player'?'':realmOf(e.ref.fac).avenge((slain||[]).length)}
   // (those you slew are its fallen, whether or not the battle took them off it already)
   static won(e,slain){
     const p=e.ref;p.troops=p.troops.slice(0,Math.max(0,e.list.length-(slain||[]).length));const t=Watches.beaten(p);if(t){addRep(t.name,-5,true);t.crime=null}
-    return ' The '+WATCH[watchOf(p)].n.toLowerCase()+' of '+p.home+' is scattered: it keeps in until tomorrow, short of its fallen, but the '+(watchOf(p)==='night'?'day':'night')+' watch still goes out.';
+    return ' The '+WATCH[watchOf(p)].n.toLowerCase()+' of '+p.home+' is scattered: it keeps in until tomorrow, short of its fallen, but the '+(watchOf(p)==='night'?'day':'night')+' watch still goes out.'+this.lost(e,e.felled||slain);
   }
 }
 // (the half-second timer for the change of the watch: from 0 again in a new game or a load, so a game never runs on from the last

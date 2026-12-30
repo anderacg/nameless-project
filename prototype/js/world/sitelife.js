@@ -30,6 +30,7 @@ class ResidentFigure extends Person{
   constructor(site,person){super();this.site=site;this.person=person}
   get x(){return this.person.x} get y(){return this.person.y}
   get mapKind(){return 'resident'}
+  get fac(){return this.site.realm||null}
   get meetsAnyTime(){return true}
   here(){return W.sites.includes(this.site)&&!!this.site.residents?.people.includes(this.person)&&!this.site.cleared&&this.person.hp>0&&!this.person.away&&!SiteLife.inBattle(this.site)}
   inView(V){return this.here()&&this.person.mode!=='sleep'&&yourSight(V).sees(this.x,this.y,1.2)}

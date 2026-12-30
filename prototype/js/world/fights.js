@@ -118,7 +118,7 @@ function fightMeet(f){
   const p0=sidePower(f,0),p1=sidePower(f,1),share=Math.round(p0/Math.max(1,p0+p1)*100);
   showPanel('<h2>Battle near '+where+'</h2><p class="muted">The fight has gone on a while ('+Math.round(f.t/Math.max(.1,f.dur)*100)+'% of its likely length). Your power: '+partyPower()+'.</p>'+side(0)+
     '<div style="height:8px;background:#7e2a26;border:1px solid var(--line)"><div style="height:100%;width:'+share+'%;background:#3d74d6"></div></div>'+side(1)+
-    '<p class="muted">Joining a side means fighting its enemies, beside everyone on your side; realms you fight against turn hostile for 20 days.</p>'+nav(null,Host.asideAct(f)||['dlg-close',null,'Watch from afar']));
+    '<p class="muted">Joining a side means fighting its enemies, beside everyone on your side; realms you fight against turn hostile for '+HOSTILITY.join.days+' days.</p>'+nav(null,Host.asideAct(f)||['dlg-close',null,'Watch from afar']));
 }
 // why you can't join a side: your employer fights on the other one, it is a side of bandits (unless they fight a beast), or
 // it is a beast's (it fights for no one)
@@ -139,7 +139,7 @@ function routForce(f,mine){if(!f.src){if(mine)worldEmit('lord:beaten',{lord:f});
 function fightAct(a,arg){
   const f=G.fg;if(!f||!W.fights.includes(f)){closeDialog();return}
   if(a==='fg-join'){const s=+arg;if(joinWhy(f,s))return;
-    for(const o of fightOpponents(f,s)){const fc=o.faction;if(fc&&fc!=='player'&&realmOf(fc).provoke(20,10))log('The '+FACS[fc].n+' turns hostile to you.','bad','war')}
+    for(const o of fightOpponents(f,s)){const fc=o.faction;if(fc&&fc!=='player'&&realmOf(fc).provoke('join'))log('The '+FACS[fc].n+' turns hostile to you.','bad','war')}
     // (against a beast: your battle with it, as when you meet it (monsters.js startMonster), the side you joined beside you)
     G.fg=null;const opponents=fightOpponents(f,s),others=f.sides.flatMap((_,i)=>i===s?[]:sideParties(f,i)),neutralForces=others.filter(o=>!opponents.includes(o));const m=opponents.find(o=>o.mapKind==='monster');
     if(m)return startEncounter({kind:'monster',ref:m,fight:f,neutralForces,lv:m.lv,list:m.troops.slice(),mine:true,allies:sideParties(f,s).map(forceOf),foes:others.filter(o=>o!==m).map(forceOf)});
