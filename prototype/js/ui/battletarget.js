@@ -70,7 +70,7 @@ class BattleTargetFeedback{
   //  head (it sat at the knees of men three times the size), stood that high over the foot in the 3D view, sprites3d.js layUp)
   drawTarget(){
     const v=this.view();if(!v)return;const t=v.target,fy=t.y-fieldLift(t.x,t.y),p=fromField({x:t.x,y:fy}),x=p.x,k=unitIconScale()/UICON.k;if(!B.world)this.ring(v,x,p.y,k);
-    const y=B.world?fromField({x:t.x,y:fy-(IndividualHealth.top(actorSprite(t,0,true))+(t.z||0))*fightSpace()}).y-BATTLE_TARGET.over*k:p.y-16*k;
+    const y=B.world?fromField({x:t.x,y:fy-(IndividualHealth.head(t,actorSprite(t,0,true))+(t.z||0))*fightSpace()}).y-BATTLE_TARGET.over*k:p.y-16*k;
     layUp(p.y-y,()=>{ctx.save();ctx.fillStyle=BATTLE_TARGET[v.kind];ctx.beginPath();ctx.moveTo(x,y-3*k);ctx.lineTo(x+2.5*k,y);ctx.lineTo(x,y+3*k);ctx.lineTo(x-2.5*k,y);ctx.closePath();ctx.fill();ctx.restore()},x,y);
   }
 }

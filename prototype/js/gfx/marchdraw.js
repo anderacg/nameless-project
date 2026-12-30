@@ -151,7 +151,7 @@ function drawMarcherAt(u,o,cam){
   // (K: in the 2D view, his picture taken of his model (gfx/spritebake.js): his weapon, his stride and the way he faces its own; none
   // (not made yet, too small on the screen, not his): his sprite. With one his sprite is only his standing one, what is measured by it)
   const K=ctx.__tape?null:SpriteBake.marcher(u,o,G,pose,fl);if(K)G.sx=K.sx*k;
-  let s=marchSprite(u,o,solid||K?0:fl.pose??I?.pose??pose,true);IndividualHealth.anchor(u,x,y-IndividualHealth.top(s)*k,IndividualHealth.top(s)*k+act.dy+fl.up);// (his health squares over his head as drawn, that far over his feet)
+  let s=marchSprite(u,o,solid||K?0:fl.pose??I?.pose??pose,true);IndividualHealth.anchor(u,x,y-IndividualHealth.head(u,s)*k,IndividualHealth.head(u,s)*k+act.dy+fl.up);// (his health squares over his head as drawn, that far over his feet)
   const bx=-Math.floor(s.width/2)+(I?.dx||0),by=-s.height+2,H0=S.beast||K?null:mapHeld(marchLook(u,o),s,marchWalks(u),marcherStep(u)),H=u.drill||G.bare&&!H0?.sheathed?null:H0;
   // (in water, the world lab's way: under it from his feet up as deep as it is where he stands (WATER.cut figure px, eased between its bands: wadeCut; worldterrain.js
   //  drawnDepth: his tile's depth eased in from the drawn bank, none on the drawn bank); his body under it faint and wavering, the water's line about him
