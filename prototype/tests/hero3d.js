@@ -115,6 +115,33 @@ window.RUN=()=>{
         r.ok(rig(brand).flame&&!rig(easeLook(brand)).flame&&rigKey(brand)!==rigKey(equipped('g_sword_1')),'equipped torches appear in hand and are set aside at rest');
         r.ok(torch.flame&&!torch.tome&&!easeLook(magic).tome&&!sidearmLook({look:magic}).wand,'torch, rest and sidearm poses clear displaced gear')
       }
+      {
+        const outfit=(cape,body)=>lookOf('hero',0,true,0,null,null,{...emptyGear(),cape,body});
+        const named=['dragoncloak','griffcharm','widowcloak','motherpelt','deathshroud'];
+        const fits=[...named.map(id=>outfit(id)),outfit(null,'bearcoat'),outfit('g_cloak_1')];
+        const panel=(L,detail)=>{
+          const a=new Rig3D(L,{bare:true,own:!detail,detail}),points=[],paint=[];
+          for(let i=0;i<a.points.length;i+=3){
+            const j=a.joints[i/3*4];
+            if(j!==a.cloak.userData.i&&j!==a.hem.userData.i)continue;
+            points.push(...a.points.slice(i,i+3));paint.push(...a.colors.slice(i,i+3))
+          }
+          return {shape:points.join(),paint:paint.join(),faces:points.length/9,stance:a.stanceKey}
+        };
+        for(const d of [0,1,2]){
+          const cuts=fits.map(L=>panel(L,d));
+          r.ok(new Set(cuts.map(a=>a.shape)).size===fits.length&&cuts.every(a=>a.faces>0&&a.faces<=(d===2?32:204)),'distinct cape panels within budget at detail '+d)
+        }
+        const tiers=MATERIALS.map((_,i)=>panel(outfit(gearId('cloak',i)),0));
+        r.ok(new Set(tiers.map(a=>a.paint)).size===7&&rigKey(outfit('g_cloak_2'))===rigKey(outfit('gd_cloak_2')),'all seven cloak finishes, with damage retaining the material');
+        const both=outfit('dragoncloak','bearcoat'),wolf=outfit('motherpelt');
+        r.ok(both.cloth.cut==='dragoncloak'&&both.cape===ITEMS.bearcoat.col&&wolf.cloth.fur,'a cloak over the coat keeps the bear collar, the wolf pelt has its own fur');
+        const rider={...wolf,mount:'horse'},foot=footLook(rider);
+        r.ok(rigKey(rider)!==rigKey(foot)&&panel(rider,1).shape!==panel(foot,1).shape&&rigKey(foot)===rigKey(wolf),'dismounting restores the hanging pelt after the saddle drape');
+        show({},both);const mesh=model.mesh,hem=tip(model.rig.hem);
+        show({move:1,phase:Math.PI/2},both);
+        r.ok(model.mesh===mesh&&tip(model.rig.hem).distanceTo(hem)>.3&&panel(both,1).stance===panel(wolf,1).stance,'cloak moves on the existing mesh and keeps the shared stance')
+      }
       // his shadow is every soldier's (the owner, 2026-12-27: "Why player have different shadow?"): a figure of his look put among the
       // men, as they are, seen by the shadows alone; in the soldier's stance nearest his own; none of it with the shadows off
       {const AT=UNIT_AT,was=ctx,s0=prefGet('shadows3d'),m0=prefGet('men3d'),V={scene:new THREE.Scene(),cam:new THREE.OrthographicCamera(-40,40,48,0,-200,200),r:{capabilities:{vertexTextures:true}},cv:{height:960},rise:.8,flip:{value:1},veiled:m=>m},M=new Units3D(V,V.scene,null,()=>3,V.cam);

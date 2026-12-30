@@ -43,6 +43,22 @@ function run(r){
     r.ok(!off.length,'the dead lie down on the ground, each way: '+(off.join()||'all'))}
 
   // ---- riders
+  {
+    const kit=(mount,gear={})=>mountLook(lookOf('hero',0,true,0,null,null,{...emptyGear(),mount:'m_'+mount,...gear}));
+    const gear={mhead:'g_chanfron_4',marmor:'g_barding_2',macc:'g_saddlebags_5'},pack=kit('horse',gear),seat=kit('horse',{...gear,macc:'g_saddle_3'});
+    r.ok(pack.bags&&!pack.saddle&&seat.saddle&&!seat.bags&&pack.chanfron===heroBard(4)&&pack.bard===heroBard(2),'a separate faceplate, body armour and choice of saddle or packs');
+    r.ok(kit('mule').bags&&kit('destrier').barded&&!kit('horse').barded,'the pack mule and destrier keep their own kit');
+    for(const [base,slot] of [['saddle','macc'],['saddlebags','macc'],['chanfron','mhead'],['barding','marmor']]){
+      const keys=MATERIALS.map((_,i)=>beastKey(kit('horse',{[slot]:gearId(base,i)})));
+      r.ok(new Set(keys).size===MATERIALS.length&&!keys.includes(beastKey(kit('horse'))),base+' changes the cached model at every tier')
+    }
+    const bad=[];
+    for(const name of Object.keys(MOUNTS)){
+      const L=kit(name,gear),near=unitRig(L,{bare:true,detail:1}),far=unitRig(L,{bare:true,detail:2});
+      if(near.points.length/3>Q.corners||far.points.length>=near.points.length||!skin(near,'run',.62).every(v=>v.every(Number.isFinite)))bad.push(name)
+    }
+    r.ok(!bad.length,'equipped mounts run within the mesh budget with a simpler distant model '+bad.join(', '))
+  }
   const ride=Object.keys(ST).filter(k=>ST[k].mounted),rl=ride.map(k=>[k,{...unitSprite(k,0,false,0,0,false,true,'#3a6ac0')?.who}]),mine=rl.filter(([,L])=>BEASTS3D[mountKind(L)]);
   r.info('riders '+rl.map(([k,L])=>k+' on '+L.mount).join(', '));
   r.ok(mine.length===rl.length&&mine.every(([,L])=>mountLooks(L)&&unitLooks(L)),'a rider on a mount with a body stands with it');

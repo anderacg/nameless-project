@@ -7,7 +7,13 @@
 const mountKind=L=>L.mount==='wolf'?'mount_wolf':L.mount,mountLooks=L=>WORLD3D.units.mounts&&!!BEASTS3D[mountKind(L)];
 // (his mount's own look: its kind and coat as people.js drawMount's, his side's colour, its barding or its saddle), kept with his
 const MOUNT_LOOKS=new WeakMap();
-function mountLook(L){let m=MOUNT_LOOKS.get(L);if(!m)MOUNT_LOOKS.set(L,m={beast:mountKind(L),coat:L.coat||(L.mount==='horse'?L.mountC||'horse':BEASTS3D[mountKind(L)].coat),team:L.team,saddled:!L.loose,barded:!!L.barded,bard:L.barded?L.bard||BARD_DEFAULT:null});return m}
+function mountLook(L){
+  let m=MOUNT_LOOKS.get(L);if(m)return m;
+  const beast=mountKind(L);
+  m={beast,coat:L.coat||L.mountC||BEASTS3D[beast].coat,team:L.team,saddled:!L.loose,
+    barded:!!L.barded,bard:L.barded?L.bard||BARD_DEFAULT:null,chanfron:L.chanfron,saddle:L.saddle,bags:L.bags};
+  MOUNT_LOOKS.set(L,m);return m
+}
 /* a beast's or a monster's look, by its kind (a breed's body its kind's: data/monsters.js MONSTER_BREEDS), its variant's coat (engine/
    beasts.js) and whether it is one of yours: a band of blue. A troll goes on two legs: a person's body, his size (TROLL). null: a picture's */
 const BEAST_LOOKS=new Map(),TROLL={race:'troll',size:1.65,weapon:'club',outer:'#6a4e36',hair:'dark'};

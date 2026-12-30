@@ -64,7 +64,7 @@ function rigTone(m,t){const R=pal(m),i=Math.max(0,Math.min(3,Math.floor(t))),f=t
 
 // (what of a look his body is built from, as one string; armorStyle, helmStyle: a named piece's own, RIG_SUIT, RIG_HELM)
 const RIG_KEYS=['race','skin','hair','hairStyle','shortHair','beard','beardStyle','helm','helmStyle','helmC','hood','outer','inner','team','armor','armorStyle','harness','robe','surcoat','tabard','outlaw','sleeves','cape','band','legs','legsC','feetC','handsC','beltC','bareTop','weapon','weaponStyle','wand','temper','tome','offTorch','offShield','offWeapon','offStyle','shield','quiver','slung','load'];
-const rigKey=L=>{let s='';for(const k of RIG_KEYS){const v=L[k];s+=(v==null||v===false?'':typeof v==='object'?JSON.stringify(v):v)+'|'}return s+(L.cloth?JSON.stringify(L.cloth):'')+(L.sig?JSON.stringify(L.sig):'')};
+const rigKey=L=>{let s='';for(const k of RIG_KEYS){const v=L[k];s+=(v==null||v===false?'':typeof v==='object'?JSON.stringify(v):v)+'|'}return s+(L.cloth?JSON.stringify(L.cloth):'')+(L.sig?JSON.stringify(L.sig):'')+(L.mount&&L.cloth?.cut?'|rider':'')};
 
 /* what each of the doll's parts on his body does here: to w, what covers him by region (trunk, hips, thigh, shin, foot, upper and
    fore arm, hand: a material each) and how it is made (weave: the trunk's; pauldron, cuff, long), or a piece of its own (later: laid
@@ -384,6 +384,17 @@ class RigParts{
   }
 }
 
+// Each half of the hem, from the centre to the outside edge. Lift is a fraction of the lower panel.
+const RIG_CAPES={
+  dragoncloak:{width:3.48,low:2.35,lift:[0,.33,.18,.55,.39],trim:'#e89446'},
+  griffcharm:{width:3.15,low:3.52,lift:[.28,0,.34,.19,.8],trim:'#fde7b9'},
+  widowcloak:{width:3.42,low:2.29,lift:[0,.12,.3,.25,.48],trim:'#cd93a2'},
+  deathshroud:{width:2.79,low:2.6,lift:[.34,.04,.45,0,.28],trim:'#b2c6be'},
+  motherpelt:{width:2.93,low:3.94,lift:[0,.16,.04,.48,.4],trim:'#778b9c'},
+  bearcoat:{width:3.28,low:4.82,lift:[.07,0,.23,.16,.44],trim:'#c58d53'},
+  cloak:{width:3.05,low:2.69,lift:[0,.02,.04,.09,.18]}
+};
+
 class Rig3D extends RigParts{
   /* L his look; o: torch, one burning in his off hand; detail 0 (your hero), 1 (a soldier near), 2 (far off, or his shadow); own:
      your hero's own cut (his people's: rigOwn; his coat, collar and strap as they are drawn for him, in no armour that has a
@@ -477,9 +488,88 @@ class Rig3D extends RigParts{
     this.load(L)
   }
   sling(c){this.box(this.strap,c,0,10.91,1.23,.45,4.64,.19);this.near(()=>this.box(this.strap,RIG_GOLD,0,11.24,1.36,.58,.32,.13))}
+  // Shared vertices along the waist keep the two moving panels sewn together.
+  mantle({cut,cloth},pattern){
+    const {width,low,lift}=pattern,C=pal(cloth),trim=pattern.trim||C[0],D=this.detail;
+    const down=Math.max(low,8.2+(RIG3D.hemClear-.74-7.46*this.build.leg[1])/this.build.body[1]);
+    const fur=cut==='motherpelt'||cut==='bearcoat',wide=fur||cut==='griffcharm'||cut==='dragoncloak';
+    const b=this.body,u=this.cloak,h=this.hem,step=D===2?2:1;
+    this.form(b,C[1],[[12.02,wide?5.36:3.9,3.06],[12.89,wide?4.75:3.61,2.93],[13.52,2.04,2.18]]);
+    if(!D)for(const s of [-1,1])this.box(b,trim,s*1.14,12.65,1.47,.42,.48,.22);
+    const riding=!!this.L.mount;
+    const edge=i=>{
+      const a=Math.abs(i),x=i/4,z=a%2?-.18:.03,dy=lift[a];
+      const y=down+(7.4-down)*dy,top=[2.02*x,12.98,-1.39+.2*x*x];
+      if(riding)return {top,mid:[width*.85*x,8.17-.69*x*x,-2.16+z],tip:[width*x,7.48-1.32*x*x-z,-2.68-(7.4-y)*.93]};
+      return {top,mid:[width*.85*x,7.4,-2.1+z+.22*x*x],tip:[width*x,y,-2.69+z+.26*x*x]}
+    };
+    const band=!D&&!fur&&cut!=='deathshroud',border=p=>p.tip.map((v,k)=>v+(p.mid[k]-v)*.085);
+    let a=edge(-4);
+    for(let i=-4;i<4;i+=step){
+      const q=edge(i+step),c=C[i/step%2?2:1];
+      const l=band?border(a):a.tip,r=band?border(q):q.tip;
+      this.skin(u,c,C[3],[a.top,q.top,q.mid,a.mid]);
+      this.skin([u,u,h,h],c,C[3],[a.mid,q.mid,r,l]);
+      if(band)this.skin(h,trim,C[2],[l,r,q.tip,a.tip]);
+      a=q
+    }
+    if(D===2)return;
+    const hide=this.L.cape&&cut!=='bearcoat';
+    if(hide&&!fur)this.ruff(pal(this.L.cape),true);
+    if(fur)this.ruff(C,false);
+    else if(cut==='widowcloak')this.web(trim,riding);
+    else if(cut==='deathshroud'){
+      this.skin(u,trim,trim,[[-.15,11.7,-1.86],[.15,11.7,-1.86],[.15,8.34,-2.58],[-.15,8.34,-2.58]]);
+      for(const y of [10.6,11.36])this.box(u,trim,0,y,-1.95-(11.7-y)*.14,y<11?1.94:1.18,.21,.12)
+    }else if(wide)this.plumes(cut==='dragoncloak',C,trim)
+  }
+  ruff(C,collar){
+    for(const s of [-1,1]){
+      if(!collar)this.form(this.body,C[1],[[11.68,1.6,2.39,s*2.14],[12.65,2.37,3.16,s*1.78],[13.38,1.38,2.03,s*1.21]]);
+      for(let i=0;i<3;i++){
+        const x=s*(.78+.76*i),y=12.86-.16*i;
+        const z=collar?1.76:1.64,w=i%2?.61:.54,tip=[x+s*.3,y-1.42-i%2*.51,z+.24];
+        this.skin(this.body,C[i%2?1:0],C[2],[[x-w,y,z],tip,[x+w,y,z]]);
+        if(collar)continue;
+        this.skin(this.cloak,C[i%2?0:1],C[2],[[x-.87,y,-1.74],[x+.85,y,-1.74],[x+s*.27,9.1+.76*i,-2.33]])
+      }
+    }
+  }
+  plumes(scale,C,trim){
+    const b=this.cloak,n=scale?3:2;
+    for(const s of [-1,1]){
+      this.form(this.body,C[2],[[11.92,1.77,2.41,s*2.23],[12.68,2.11,2.66,s*1.83],[13.38,1.22,2.05,s*1.37]]);
+      for(let j=0;j<n;j++)for(let i=0;i<3;i++){
+        const x=s*(.44+i*.85),y=12.78-j*1.49-i*.22,z=-2.13+.08*j+.1*i;
+        const tip=[x+s*(scale?.12:.77),y-(scale?1.96:3.54)+i*.29,z-.84],k=[x,y-.71,z-.37];
+        const c=scale?['#c6492a','#a53523'][j%2]:i===2?trim:C[0];
+        const left=[x-.55,y,z],right=[x+.55,y,z];
+        this.skin(b,c,C[2],[left,right,k]);
+        this.skin(b,C[1],C[2],[left,k,tip]);
+        this.skin(b,c,C[2],[k,right,tip])
+      }
+    }
+  }
+  web(trim,riding){
+    const point=(x,y)=>riding?[x,10.6+(y-10.28)*.83,-1.74-(13-y)*.14+.026*x*x]:[x,y,-1.71-(13-y)*.13+.026*x*x];
+    const thread=(x,y,X,Y)=>{
+      const t=.065/Math.hypot(Y-y,X-x),a=(Y-y)*t,b=(x-X)*t;
+      this.skin(this.cloak,trim,trim,[point(x+a,y+b),point(X+a,Y+b),point(X-a,Y-b),point(x-a,y-b)])
+    };
+    const spoke=(i,k)=>[Math.sin(i*Math.PI/4)*k,10.28+Math.cos(i*Math.PI/4)*k];
+    for(let i=0;i<8;i++){
+      thread(0,10.28,...spoke(i,2.41));
+      for(const k of [1,1.98])thread(...spoke(i,k),...spoke(i+1,k))
+    }
+    const gem=[point(0,10.88),point(.44,10.28),point(0,9.68),point(-.44,10.28)];
+    for(const p of gem)p[2]-=.14;
+    this.skin(this.cloak,'#ea344f','#ea344f',gem)
+  }
   // (a cape of cloth, its collar and its clasps; short, to his hips; a pelt without its hem; a long one ends RIG3D.hemClear over
   //  the ground on a short people, a dwarf's)
-  cape({cloth,hem,len,fur}){
+  cape(spec){
+    if(RIG_CAPES[spec.cut])return this.mantle(spec,RIG_CAPES[spec.cut]);
+    const {cloth,hem,len,fur}=spec;
     const b=this.body,B=this.build,C=pal(cloth),g=RIG_GOLD,low=len==='short'?5.6:Math.max(2.29,8.2+(RIG3D.hemClear-.74-7.46*B.leg[1])/B.body[1]),D=this.detail,cols=D?D>1?[0]:[-1,0,1]:[-2,-1,0,1,2],w=D?D>1?5:1.68:1;
     this.form(b,C[1],[[12.29,2.98,2.48],[12.95,3.73,2.61],[13.51,1.89,1.91]]);
     this.near(()=>this.form(b,C[0],[[13.01,3.35,2.56],[13.28,2.73,2.31]]));

@@ -4,10 +4,12 @@
 // off, drawn apart: a flag's spear, gfx/marchgear.js).
 // (his look, as his sprite's: sprites.js spriteLook, kept on him)
 function marchLook(u,o){const type=u.character?u.type.replace(/^comp_/,''):u.type,hero=type==='hero',col=o.look().col;
-  const gear=hero?P.gear:u.character?P.comps?.[type]?.gear:null,main=gear?.weapon,off=gear?.offhand;
-  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);
-  if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||u.mMain!==main||u.mOff!==off||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){
-    u.mLookM=mt;u.mMain=main;u.mOff=off;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;
+  const gear=hero?P.gear:u.character?P.comps?.[type]?.gear:null,main=gear?.weapon,off=gear?.offhand,cape=gear?.cape,body=gear?.body;
+  const cl=dressClimAt(o.x,o.y),mt=hero?gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);
+  const mountChanged=hero&&(u.mHeadGear!==gear.mhead||u.mBard!==gear.marmor||u.mAcc!==gear.macc);
+  if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||mountChanged||u.mMain!==main||u.mOff!==off||u.mCape!==cape||u.mBody!==body||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){
+    if(hero){u.mHeadGear=gear.mhead;u.mBard=gear.marmor;u.mAcc=gear.macc}
+    u.mLookM=mt;u.mMain=main;u.mOff=off;u.mCape=cape;u.mBody=body;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;
     const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));
     u.mLook=o.unarmed?{...L,weapon:null,weaponStyle:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl
   }

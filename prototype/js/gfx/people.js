@@ -202,11 +202,9 @@ class LordLook{
 }
 // (your army's flag's colour, a hero's cape's 'banner')
 const bannerCol=()=>typeof armyFlag==='function'?armyFlag().col:FACS.player?FACS.player.col:'#f0d060';
-// a named one's look signed (SIGNATURE S): no tabard, a band on the arm in the side's colour, a cape of cloth (worn's cloak or pelt its own;
-// a pelt worn still its o.cape, as every wearer's: the doll's own cloak left off for the cloth, dollfigs.js dollParts)
-function signed(o,S,worn){const C=S.cape,ci=worn&&ITEMS[worn.cape],fc=worn&&['body','cape'].map(s=>ITEMS[worn[s]]).find(it=>it?.fur?.cape);
+function signed(o,S){const C=S.cape;
   o.tabard=false;o.band=true;o.sig=S;
-  if(C||ci||fc){o.cloth={...C,cloth:fc?fc.col||'fur':ci&&ci.col?ci.col:C.cloth==='banner'?bannerCol():C.cloth,fur:!!(fc||C&&C.fur&&!ci)};o.cape=fc?fc.col||'fur':false}
+  if(C){o.cloth={...C,cloth:C.cloth==='banner'?bannerCol():C.cloth,fur:!!C.fur};o.cape=false}
   if(S.hood&&o.helm==='bare'){o.helm='hood';o.hood=S.hood}
   if(S.beard&&o.beard)o.beardStyle=S.beard;
   if(S.own)Object.assign(o,S.own);// (a lord's own: LORD_LOOK)
@@ -292,9 +290,18 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
   if(o.mount==='horse')o.mountC=L.barded?'horseW':['horse','chestnut','horseB','horse','horseG','chestnut'][v];
   // (your mount under you (the owner, 2026-11-28: "make sure mount system work and horse sprite actually fit with hero when
   // mounting"): its figure's kind, its coat its own colour, a destrier barded: data/gear.js MOUNTS fig)
-  if(hero&&HERO_RIDES.on){const M=mountDef(),F=M&&M.fig;if(F){o.mount=F[0];o.mountC=M.col;o.barded=!!F[1]}
-    // (the barding you put on it (the owner, 2026-11-30: "Make horse armor, mount armor more cool"): drawn by its material, heroBard)
-    const I=heroGear.marmor&&ITEMS[heroGear.marmor];if(o.mount&&I&&I.base==='barding'){o.barded=true;o.bard=heroBard(I.tier)}}
+  if(hero&&HERO_RIDES.on){
+    const M=ITEMS[heroGear.mount],F=M?.fig;
+    if(F){
+      const head=ITEMS[heroGear.mhead],body=ITEMS[heroGear.marmor],acc=ITEMS[heroGear.macc];
+      o.mount=F[0];o.mountC=M.col;o.barded=!!F[1];
+      if(body?.base==='barding'){o.barded=true;o.bard=heroBard(body.tier)}
+      if(head?.base==='chanfron')o.chanfron=heroBard(head.tier);
+      if(acc?.base==='saddle')o.saddle=acc.col;
+      if(acc?.base==='saddlebags')o.bags=acc.col;
+      else if(heroGear.mount==='m_mule')o.bags='leather'
+    }
+  }
   // your hero: your race, your weapon, your armour and helm as you wear them
   if(hero||cg){
     const gear=hero?heroGear:cg,hw=ITEMS[gear.weapon],oi=ITEMS[gear.offhand];
@@ -328,11 +335,19 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
   if(hero){o.cape=false;o.beard=null;o.hair=R.hair[0];o.tabard=false;o.sleeves=true;o.hairStyle='crop';const H=HERO_LOOK.bare;o.legs=o.legs||H.legs;if(!o.feetC&&H.feet)o.feetC=H.feet;if(!o.handsC&&H.hands)o.handsC=H.hands;if(!o.beltC&&H.belt)o.beltC=H.belt}// (his trousers plain dark, not leather's orange: greaves over them when worn)// (no eye: as every soldier, the owner, 2026-11-07: "I don't want eyes")
   // (your hero's and a companion's hair, beard and face as their portraits (ui/faces.js Faces.look))
   const face=typeof Faces!=='undefined'&&Faces.ok()?hero?Faces.you():COMPS[cid]?Faces.companion(cid):null:null;if(face)Object.assign(o,Faces.look(face));
-  // Body and cape fur never grant an animal hood; each equipped slot supplies only its own visible part.
-  const worn=hero?heroGear:cg;if(worn){for(const slot of ['body','cape']){const it=ITEMS[worn[slot]];if(it?.fur?.cape)o.cape=it.col||'fur'}
-    const it=ITEMS[worn.head];if(it?.fur?.helm){o.helm=it.fur.helm;o.helmC=it.col||undefined}}
-  // (their signature outfits: SIGNATURE)
-  const sg=SIGNATURE.on&&(hero?SIGNATURE.hero:cid?SIGNATURE[cid]:L.sig);if(sg)signed(o,sg,worn);if(L.temper)o.temper=L.temper;// (a special's own pieces, its weapon's rune: PEOPLE_LOOK sig, temper)
+  const sg=SIGNATURE.on&&(hero?SIGNATURE.hero:cid?SIGNATURE[cid]:L.sig);
+  if(sg)signed(o,sg);
+  if(L.temper)o.temper=L.temper;
+  // A fur coat supplies the collar. The cape slot decides what hangs from it.
+  const worn=hero?heroGear:cg;
+  if(worn){
+    const item=ITEMS[worn.cape],body=ITEMS[worn.body],head=ITEMS[worn.head];
+    const hide=item?.fur?.cape?item:body?.fur?.cape?body:null;
+    if(hide)o.cape=hide.col||'fur';
+    if(item?.slot==='cape')o.cloth={...o.cloth,cut:item.base||worn.cape,cloth:item.col||'fur',fur:!!item.fur?.cape||worn.cape==='motherpelt'};
+    else if(hide)o.cloth={...o.cloth,cut:'bearcoat',cloth:o.cape,fur:true};
+    if(head?.fur?.helm){o.helm=head.fur.helm;o.helmC=head.col||undefined}
+  }
   return o;
 }
 // the letters' colours for a look
@@ -653,7 +668,7 @@ const horseCols=(C,Mn)=>({H:C[1],h:C[0],d:C[2],y:C[2],m:Mn[2],k:'#27272c'});
    cloth 'team' or a colour, trim its edges and rivets, ridge spikes of trim along its mane */
 // (your mount's barding by its material (data/gear.js MATERIALS: wood, bronze, iron, silver, gold, mithril, adamant): wood leather,
 // iron mail, the rest plate in its metal's colour; silver and mithril spiked, gold plumed, adamant horned and spined)
-const HERO_BARD=[{kind:'leather',metal:'#8a5a34',trim:'#c8a060'},{kind:'plate',metal:'#c08040',trim:'#f0c080'},{kind:'mail',metal:'#9aa0aa',trim:'#6e7684'},
+const HERO_BARD=[{kind:'leather',metal:'#8a5a34',trim:'#c8a060'},{kind:'plate',scales:true,metal:'#c08040',trim:'#f0c080'},{kind:'mail',metal:'#9aa0aa',trim:'#6e7684'},
   {kind:'plate',metal:'#d0d6de',trim:'#ffffff',crest:'spike'},{kind:'plate',metal:'#d8b45a',trim:'#fff0a0',crest:'plume'},{kind:'plate',metal:'#7fc8d8',trim:'#e8ffff',crest:'spike'},
   {kind:'plate',metal:'#6a4a9a',trim:'#d8a4ff',crest:'horns',ridge:true}];
 const heroBard=t=>HERO_BARD[Math.max(0,Math.min(HERO_BARD.length-1,t|0))];
