@@ -10,11 +10,11 @@ const captives=()=>P.captives=P.captives||[];
 const lordUnit=l=>{const rs=facRaces(l.fac),r=RACES[rs[0]]||RACES.human;return r.horse||r.melee};
 // the leaders fighting in this encounter, each with the side it fights on (team 1: against you)
 function battleLeaders(e){
-  const a=[],lord=(l,team)=>{if(l&&W.lords.includes(l)&&!l.dead)a.push({type:lordUnit(l),team,lv:lordStats(l).lv,name:l.name,ref:l})};
+  const a=[],lord=(l,team,force)=>{if(l&&W.lords.includes(l)&&!l.dead)a.push({type:lordUnit(l),team,lv:lordStats(l).lv,name:l.name,ref:l,force})};
   if(e.kind==='lord')lord(e.ref,1);
   if(e.kind==='keep')(e.lords||[]).forEach(l=>lord(l,1));// (the lords who hold a keep's hall: world/keepfight.js)
   if((e.kind==='party'||e.kind==='camp')&&e.ref&&e.ref.ld)a.push({type:'chief',team:1,lv:e.ref.ld.lv,name:e.ref.ld.name,ref:e.ref.ld});
-  const reinforcement=(l,team)=>{lord(l,team);if(l.kind==='cparty'&&l.src&&P.comps[l.src.cid])a.push({type:l.src.cid,comp:l.src.cid,team,lv:compInit(l.src.cid).lv,name:COMPS[l.src.cid].n,ref:l})};
+  const reinforcement=(l,team)=>{lord(l,team);if(l.kind==='household')lord(l.src,team,l);/* (a lord in the hall with his few, force: whose group he leads, world/keepstand.js) */if(l.kind==='cparty'&&l.src&&P.comps[l.src.cid])a.push({type:l.src.cid,comp:l.src.cid,team,lv:compInit(l.src.cid).lv,name:COMPS[l.src.cid].n,ref:l})};
   (e.allies||[]).forEach(l=>reinforcement(l,0));(e.foes||[]).forEach(l=>reinforcement(l,1));
   return a;
 }

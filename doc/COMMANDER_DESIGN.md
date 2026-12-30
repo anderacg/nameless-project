@@ -208,9 +208,16 @@ Tests: `tests/keepfight.js`.
 
 The mirror of the fight inside the keep. You defend a walled holding from inside ("Defend the walls") and lose the walls: it no longer falls with them.
 
-- **You fall back.** You, what is left of your band and the best of the garrison still standing (`most`, 10 at most) shut yourselves in the keep. No defeat's cost is paid yet: no one is taken, your prisoners stay, the holding is not his. Your band's morale drops a little (`mood`).
+- **You fall back.** You, what is left of your band and the best of the garrison still standing (`most`, 10 at most) shut yourselves in the keep. They are the holding's garrison from now. No defeat's cost is paid yet: no one is taken, your prisoners stay, the holding is not his. Your band's morale drops a little (`mood`).
   - Fewer than `least` (3) to hold it, or a holding with no walls: it falls with its walls, as before.
-- **He storms the hall at once.** The keep's page (`show`):
+- **He storms, or he waits** (the owner, 2026-12-30: "Fix"). He comes for the hall at once when his best are a match for it: their strength at least `dare` (0.8) of yours. Otherwise he sits down to starve you.
+  - **Shut in.** The keep has food for `food` (3) days. After that, each day one of the garrison slips away and your band's morale drops (`hungry`, 8).
+  - He comes as soon as he dares, and on day `days` (6) whatever the odds.
+  - The page while he waits: **Sally out** (your stay ends and you meet his whole army before the gate, with no calling it off), **Abandon the keep**, and **Wait in the keep** on the bottom bar. Your stay goes on while you wait; no lodging is paid.
+  - Whoever beats him at the walls frees you: the siege is broken and you come out. If another lord of his side still besieges the holding, the stand goes on against that one.
+- **The lords inside stand with you.** Each lord of the holding's side who is inside it fights in the hall in person, with `house` (3) of his best. Only those of them who fall come off his army; the rest of his men were not in the fight.
+- **Saved.** The stand is kept in a save. A game loaded there opens the keep's page again at your stay's next moment.
+- **When he storms.** The keep's page (`show`):
   - **Hold the hall:** you and up to `INTERIOR.men` (8) of your band, chosen as for a cave, with the garrison's kept men beside you.
   - **Hold (auto):** the same by the dice.
   - **Abandon the keep** (bottom bar, not on Esc): the walls' defeat as it was. The holding falls, and you are taken or get away in the rout.
@@ -221,10 +228,27 @@ The mirror of the fight inside the keep. You defend a walled holding from inside
   - There is no way out.
 - **Its ends.** Won: he is beaten as a lord beaten anywhere, the siege is broken and you are back in your lodgings. Lost: the holding falls, and what becomes of you is any defeat's.
 - None is made up: his stormers are his own soldiers and those slain stay slain; the garrison's fallen are its own.
-- **Not built:** he does not starve your keep out over days, he storms it the same day. Friendly lords inside do not join the hall. A game loaded on the keep's page finds him still at the walls.
 - Off with `KEEP_STAND.on` false.
 
 Tests: `tests/keepstand.js`.
+
+### The keep holds, by the dice (2026-12-30; `world/keephold.js` `KeepHold`, numbers `KEEP_HOLD`)
+
+The owner, 2026-12-30: "Fix", to "When an army or a lord storms an enemy holding without you, it still takes it whole". A walled holding stormed without you no longer falls with its walls.
+
+- **Who.** A lord who storms by the dice (`world/realms.js` `resolveSiege`), and your own armies' storm (`world/armysiege.js` `storm`).
+- **The door shuts.** A share of those who held the walls (`KEEP_FIGHT.share`, 12 at most) shut themselves in the keep and are the garrison from now. The lords and armies inside keep `held` (0.6) of their men. Fewer than 3 and no lord inside: the holding falls whole, as before.
+- **Each day after,** the besiegers' best go up the stair (as many as would storm your own keep) against the holders, each holder worth `mul` (3) in the hall.
+  - Won: the holding falls, as it always did.
+  - Thrown back: the holders are worn (`worn`, 0.7 of them left).
+  - Either way the stair costs the besiegers `cost` (0.1) of their men.
+  - On day `days` (4) the keep yields, its stores gone.
+- **So a stormed holding can still be relieved.** Beat the besieger, or make him leave, and it is saved with the keep's few as its garrison. A fief of yours tells you so: "Your fief can hold 4 days more: relieve it." The rumour of the siege says how long the keep can hold.
+- **Yours to take a hand in.** Make camp before a keep your army holds the walls of, and your siege's page is the keep's: storm it yourself, call on it to yield, or wait.
+- **Not here:** a holding you stay inside whose walls you left to the garrison falls whole, as before. A holding with no walls has no keep.
+- Kept in a save. Off with `KEEP_HOLD.on` false.
+
+Tests: `tests/keephold.js`, `tests/armysiege.js`.
 
 ### Next
 

@@ -168,7 +168,7 @@ function reinfHtml(e){const why=l=>{const w=helpWhy(e,l);return w?', '+w:''};
 function reinfAfter(e,win){
   syncForces(e.foes);syncForces(e.allies);
   for(const l of e.foes||[]){if(l.dead||l.kind==='garrison')continue;if(win){if(!l.src)rippleRel(l,RELATION.beatThem,'you beat them in battle');const t=routForce(l,true);if(t)e.spoils=(e.spoils||'')+t;log(l.name+' is routed with the rest.','good')}else (l.src||l).cool=4}
-  for(const l of e.allies||[]){if(l.dead||l.kind==='garrison'||l.kind==='guards')continue;if(l.troops.length<(l.src?1:3)){routForce(l,false);log(l.name+' has too few soldiers left and goes home.','bad','war')}else{(l.src||l).cool=4;if(win&&l.fac&&l.fac!=='player')addHonor(l.fac,REINF.honor.beside,true)}}
+  for(const l of e.allies||[]){if(l.dead||l.kind==='garrison'||l.kind==='guards'||l.sent)continue;if(l.troops.length<(l.src?1:3)){routForce(l,false);log(l.name+' has too few soldiers left and goes home.','bad','war')}else{(l.src||l).cool=4;if(win&&l.fac&&l.fac!=='player')addHonor(l.fac,REINF.honor.beside,true)}}
   if(win){const ls=(e.allies||[]).filter(l=>!l.src&&!l.kind&&!l.dead);ls.forEach(l=>changeRel(l,RELATION.fightBeside,'you fought beside them'));ls.forEach((a,i)=>ls.slice(i+1).forEach(b=>changeLordRel(a,b,RELATION.together)));
     const h=commonFoe(e)&&landHold(P.x,P.y),lf=h&&h.owner;if(lf&&lf!=='player'&&realmHelpers(e).some(x=>x.l.fac===lf))addHonor(lf,REINF.honor.land,true)}
   const facs=[...new Set((e.allies||[]).filter(l=>l.fac&&l.fac!=='player').map(l=>FACS[l.fac].n))];

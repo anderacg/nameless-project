@@ -85,7 +85,7 @@ const INTEL_KINDS={
   siege:{of:()=>TOWNS.filter(t=>!t.gone&&siegeLordsAt(t).length&&!(P.siege&&P.siege.town===t.name)),key:t=>TOWNS.indexOf(t),name:t=>'The siege of '+t.name,sub:()=>'Its true state',
     say:t=>{const ls=siegeLordsAt(t),lead=ls.slice().sort((a,b)=>(b.sd||0)-(a.sd||0))[0],men=ls.reduce((a,l)=>a+l.troops.length,0),inn=lordsInside(t),food=t.stock?Math.floor(foodDays(t)):null,days=Math.max(1,2+wallOf(t)-(lead.sd||0));
       return 'The siege of '+t.name+': '+ls.map(intelLord).join(' and ')+', '+intelMen(men)+' outside; inside, a garrison of '+t.gar+(inn.length?' and '+inn.map(l=>l.name+'’s '+intelMen(l.troops.length)).join(' and '):'')+
-        (food==null?'':food<1?', and no food left':', and food for '+food+(food===1?' day':' days'))+'. The assault comes in '+days+(days===1?' day':' days')+'.'}},
+        (food==null?'':food<1?', and no food left':', and food for '+food+(food===1?' day':' days'))+'. '+(KeepHold.on(t)?'Its walls are lost and its '+KeepFight.name(t)+' holds, '+KeepHold.left(t)+(KeepHold.left(t)===1?' day':' days')+' more at most.':'The assault comes in '+days+(days===1?' day':' days')+'.')}},
   hideout:{of:()=>W.sites.filter(s=>s.type==='hideout'&&!s.cleared&&!s.seen),key:s=>s.i,name:s=>'A '+s.name.toLowerCase(),sub:()=>'Its place, on your map',
     say:s=>'A '+s.name.toLowerCase()+' lies '+intelSpot(s)+(s.ld&&s.ld.name?', '+s.ld.name+' its chieftain':'')+'. It is on your map now.',learn:s=>{s.seen=true}},
   march:{of:()=>W.lords.filter(l=>!l.dead&&!l.gone&&!l.inside&&(l.state==='march'||l.state==='relieve')&&townBy(l.tgt)),key:l=>l.id,name:()=>'An army on the march',sub:l=>lordName(l)+' of the '+facN(l.fac),

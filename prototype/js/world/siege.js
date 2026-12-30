@@ -122,7 +122,7 @@ function siegeAct(a,arg){
   if(a==='sg-declare'&&!t.owner){provokeFolk(t);showSiege();return true}
   if(a==='sg-declare'&&P.fac!==t.owner){Timed.of(P,'hostile').extend(t.owner,60);addHonor(t.owner,-20);log('You turn your band against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war');showSiege();return true}
   if(!foeAt(t))return true;
-  if(a==='sg-camp'&&walled(t)&&troopCount()>=5){P.siege={town:t.name,days:ArmySiege.at(t)[0]?.aim.sd||0};log('You make camp outside '+t.name+'. '+(P.siege.days?'Your army’s siege is yours to lead.':'The siege begins.'),'gold','war');
+  if(a==='sg-camp'&&walled(t)&&troopCount()>=5){P.siege={town:t.name,days:ArmySiege.at(t)[0]?.aim.sd||0};log('You make camp outside '+t.name+'. '+(KeepHold.yours(t)?'Your army has its walls: its '+KeepFight.name(t)+' is yours to take.':P.siege.days?'Your army’s siege is yours to lead.':'The siege begins.'),'gold','war');
     W.lords.forEach(l=>{if(!l.dead&&l.fac===t.owner&&l.state!=='siege')lordThink(l)});showSiege();return true}
   if(a==='sg-lift'){P.siege=null;log('You lift the siege of '+t.name+'.',undefined,'war');G.mode='world';hidePanel();return true}
   if((a==='sg-assault'||a==='sg-auto')&&(!walled(t)?troopCount()>=3:(mySiege(t)||{days:0}).days>=LADDER_DAYS)){startAssault(t,'siege',a==='sg-auto');return true}

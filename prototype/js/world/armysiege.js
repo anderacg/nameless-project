@@ -52,12 +52,14 @@ class ArmySiege{
     const sal=lordsInside(t).filter(o=>!o.fight);if(sal.length&&power(sal.flatMap(o=>o.troops))>=.9*this.might(L)){sallyOut(t,sal,L);return}
     siegeHunger(t);const lead=L[0],n=this.days(t);
     if(t.gar<=1&&!sal.length){ArmyOrders.news(lead,'takes '+t.name+': it surrenders!','good');if(plunderLeft(t))P.renown+=5;return this.taken(t,L)}
+    if(KeepHold.on(t))return void KeepHold.armyDay(t,L);// (the walls theirs, its keep holding: the stair, world/keephold.js)
     if(lead.aim.sd<n)return;const o=this.odds(t,L);if(o>=ARMY_SIEGE.dare||L.some(p=>p.aim.storm))return this.storm(t);
     if(lead.aim.sd===n)ArmyOrders.news(lead,'is ready before '+t.name+' but '+(o<ARMY_SIEGE.poor?'too weak to storm it':'not sure to win a storm')+'. It waits for hunger: food inside for about '+Math.floor(foodDays(t))+' days.')}
   // the storm, by the dice a lord's is thrown with
   static storm(t){const L=this.at(t).filter(p=>!inFight(p));if(!L.length||G.capture||mySiege(t))return false;const lead=L[0],from={x:lead.x,y:lead.y},arms=enginesBy(lead.aim.sd,SIEGE_ENGINE.lord),foes=siegeDefenders(t).list.length,n0=this.men(L),
       pa=this.might(L)*(.8+Math.random()*.4),pd=siegeHold(t)*(.8+Math.random()*.4),won=pa>pd;
     for(const p of L){p.cull(won?clamp(.1+.5*(pd/pa)**2,.05,.6):.55);compXp(p.cid,won?12+2*foes:6);compTrain(p.cid,'lead',3)}Scars.storm(t,from,arms,won);const lost=n0-this.men(L),fell=lost?lost+(lost===1?' soldier':' soldiers')+' lost':'without a loss';
+    if(won&&KeepHold.shut(t)){ArmyOrders.news(lead,'storms the walls of '+t.name+', '+fell+'. Its defenders hold the '+KeepFight.name(t)+': '+KEEP_HOLD.days+' days at most.','good');return true}// (world/keephold.js)
     if(won){ArmyOrders.news(lead,'storms '+t.name+' and takes it, '+fell+'.','good');siegeWon({kind:'siege',ref:t,lords:lordsInside(t)});this.taken(t,L);return true}
     garWorn(t);L.forEach((p,i)=>ArmyOrders.stop(p,i?'':'storms '+t.name+' and is thrown back, '+fell+'. It holds before the walls.','bad'));return true}
   static men(L){return L.reduce((a,p)=>a+p.troops.length,0)}
