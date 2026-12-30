@@ -21,7 +21,7 @@
    painted in a chamber [least, most]; look: the floor's [dark, mid, light] and the rock's five shades (RGB, dark first) */
 // (hear: the din of a fight wakes those who hear it, a blow landing within r[its kind] px of one of their men, these keep s back; a
 //  cave's beasts and a siege's defenders hear none: the owner, 2026-11-13, "Make the hideout bandits come out when they hear fighting")
-const INTERIOR={on:true,men:8,sight:.5,dark:.9,notice:180,alarm:150,hear:{keep:2,r:{hideout:1200,den:1200,camp:900,hall:1200}},holdCamp:true,files:2,zoom:2.4,squad:3,face:10,margin:[96,64],
+const INTERIOR={on:true,men:8,sight:.5,dark:.9,notice:180,alarm:150,hear:{keep:2,r:{hideout:1200,den:1200,camp:900,hall:1200}},holdCamp:true,files:2,zoom:2.4,squad:3,face:10,margin:[96,64],storm:[4,30],
   cave:{rooms:[4,6],r:[76,108],mouthR:80,deep:128,pass:[40,52],mouth:68,loop:.5,jag:.22,edge:26,bones:[2,5],props:[2,4],
     look:{floor:[[44,40,36],[60,55,48],[78,72,62]],rock:[[18,17,16],[30,28,26],[48,45,41],[74,69,62],[102,95,84]]}},
   cellar:{rooms:[4,5],r:[68,92],mouthR:72,deep:104,pass:[32,40],mouth:64,loop:.35,jag:0,box:true,edge:26,bones:[0,2],props:[2,4],
@@ -225,14 +225,16 @@ class Interior{
   static din(t){const D=B.din||(B.din=[]);D.push({x:t.x,y:t.y,t:B.t});while(D.length>24||D.length&&B.t-D[0].t>INTERIOR.hear.keep)D.shift()}
   static heardIn(){return B.inside||(B.holds&&G.enc&&G.enc.kind==='camp'?'camp':null)}
   // (one with a door, its own coming out at you (your scouts seen, its guardians woken as you search): fought on the map, worldbattle.js DoorOut)
-  static on(e){return INTERIOR.on&&!!e&&!e.door&&(e.kind==='cave'||e.kind==='keep'||e.kind==='camp'&&e.ref instanceof Hideout&&(e.ref.tunnel||!!e.ref.within))}// (a hideout's camp of tents is fought on the map; a bandit lair, or a den in ruins, inside)
-  static styleOf(e){if(e&&e.kind==='keep')return 'hall';const r=e&&e.ref,cel=r instanceof Ruins||r instanceof Tomb||r&&r.within;return r instanceof Hideout?cel?'den':'hideout':cel?'cellar':'cave'}
+  static on(e){return INTERIOR.on&&!!e&&!e.door&&(e.kind==='cave'||e.kind==='keep'||!!e.hall||e.kind==='camp'&&e.ref instanceof Hideout&&(e.ref.tunnel||!!e.ref.within))}// (a hideout's camp of tents is fought on the map; a bandit lair, or a den in ruins, inside)
+  // (the holding whose hall it is: a keep you storm (e.ref), or one you hold against a lord's storm (e.hall: world/keepstand.js))
+  static holdOf(e){return e?e.hall||(e.kind==='keep'?e.ref:null):null}
+  static styleOf(e){if(Interior.holdOf(e))return 'hall';const r=e&&e.ref,cel=r instanceof Ruins||r instanceof Tomb||r&&r.within;return r instanceof Hideout?cel?'den':'hideout':cel?'cellar':'cave'}
   // (its size: by what lairs in it (INTERIOR.sizes), now and then one larger by its place; the same every visit; a camp's, a cave)
   static sizeOf(o){const s=o&&o.ref!==undefined&&o.kind?o.ref:o,Z=INTERIOR.sizes,O=Z.order;if(!s||s instanceof Hideout)return 'cave';const M=MONSTERS[s.id];if(!M)return 'cave';
     const U=ST[M.unit],n=s instanceof Cave?s.lairN:((M.count||[1,1])[1]||1)+1;let i=O.indexOf(M.mythic||U&&U.big?'great':n<=2?'hollow':n<=4?'small':'cave');
     if(i<O.length-1&&hash(Math.floor(s.x||0),Math.floor(s.y||0),913)<Z.grow)i++;return O[i]}
   static menOf(o){return (INTERIOR.sizes[Interior.sizeOf(o)]||{}).men||INTERIOR.men}
-  static seedOf(e){const r=e&&e.ref||{};return Math.floor(hash(Math.floor(r.x||0),Math.floor(r.y||0),911+(r.cyc||0))*4294967296)>>>0}
+  static seedOf(e){const r=Interior.holdOf(e)||e&&e.ref||{};return Math.floor(hash(Math.floor(r.x||0),Math.floor(r.y||0),911+(r.cyc||0))*4294967296)>>>0}
   // (your troop groups by who should go first: foot before riders and shooters, the better tier first)
   static order(){return partyRoster(P).groups.filter(g=>g.count>0).map(g=>({g,u:ST[g.type]})).filter(x=>x.u).sort((a,b)=>(!!a.u.range-!!b.u.range)||(!!a.u.mounted-!!b.u.mounted)||(b.u.tier-a.u.tier)).map(x=>x.g)}
   // (ok(g): a group that may be chosen (none: all; a gate's retinue, world/retinue.js: those on foot))
@@ -274,23 +276,26 @@ onAct('in-',(a,arg)=>{const I=G.inside;if(!I)return false;const k=I.k;
 /* ---------- the battle inside (startBattle: the encounter Interior.on): BattleSetup's steps on its own ground ---------- */
 class InteriorSetup extends BattleSetup{
   constructor(opts){super({...opts,deploy:false});const e=G.enc;this.style=Interior.styleOf(e);this.size=Interior.sizeOf(e);this.pick=e.inside||Interior.pick(Interior.menOf(e));this.seed=Interior.seedOf(e);
-    this.look=this.style==='hall'?INTERIOR.hall.looks[cultureOf(e.ref)]||null:null}// (a keep's hall in its builders' stone)
+    this.look=this.style==='hall'?INTERIOR.hall.looks[cultureOf(Interior.holdOf(e))]||null:null}// (a keep's hall in its builders' stone)
   fieldSize(){return (INTERIOR.sizes[this.size]||{}).field||'cave'}
   // (its ground (the layout is made once the field's rows are measured: terrain); in the dark, on stone: no climate's rule, no weather)
   groundSpec(){const E=this.env,w=this.style==='cellar'?'cellars':'cave';E.c='grass';E.t=T_OPEN;delete E.w;E.name=this.style==='cellar'?'Cellars':'Cave';
     E.name=this.style==='hideout'||this.style==='den'?'Hideout':E.name;
-    if(this.style==='hall'){E.name='Keep';E.text='The keep’s hall: a barricade of tables bars the way in but for its gap, and its hearths show whoever stands by them. You see only a short way, the stone stops arrows, and the only way out is the way you came in.';return{interior:this.style,seed:this.seed,w:'cellars'}}
+    if(this.style==='hall'){E.name='Keep';E.text=G.enc.hall?'The keep’s hall: you hold it behind a barricade of tables, open only at its gap, and its hearths show whoever stands by them. They come in by the door. You see only a short way, the stone stops arrows, and there is no way out.':'The keep’s hall: a barricade of tables bars the way in but for its gap, and its hearths show whoever stands by them. You see only a short way, the stone stops arrows, and the only way out is the way you came in.';return{interior:this.style,seed:this.seed,w:'cellars'}}
     E.text=(this.style==='hideout'||this.style==='den'?'Their hideout: a palisade bars the way in but for its gap; their fires show whoever stands by them. ':this.style==='cellar'?'Dark cellars: ':'A dark cave: ')+'you see only a short way, the rock stops arrows, and the only way out is the way you came in.';return{interior:this.style,seed:this.seed,w}}
-  // (only those who went in: you, the companions and the men chosen)
-  createUnits(){super.createUnits();const k=this.pick,left=new Map(Object.entries(k.g||{}).map(([id,n])=>[String(id),n]));
-    this.units=this.units.filter(u=>{if(u.team!==0||u.hero||u.lord||u.leader)return true;if(u.comp)return (k.comps||[]).some(id=>u.grp==='comp_'+id);
+  // (only those who went in: you, the companions and the men chosen; a hall you hold (e.hall): of the lord's army only those he
+  // sends in, e.list by kind, a special's beasts with their master)
+  createUnits(){super.createUnits();const k=this.pick,left=new Map(Object.entries(k.g||{}).map(([id,n])=>[String(id),n])),storm=G.enc.hall?countsOf(G.enc.list):null,went=new Set();
+    const sent=u=>{if(u.leader||u.lord)return true;if(u.bound)return went.has(u.bound);if(!(storm[u.type]>0))return false;storm[u.type]--;went.add(u);return true};
+    this.units=this.units.filter(u=>{if(u.team!==0)return !storm||sent(u);if(u.hero||u.lord||u.leader)return true;if(u.comp)return (k.comps||[]).some(id=>u.grp==='comp_'+id);
       const id=String(u.sourceGroupId),n=left.get(id)||0;if(n<=0)return false;left.set(id,n-1);return true})}
-  terrain(){const FI=this.field;this.lay=InteriorLayout.make(this.style,this.seed,BW,FI.top,FI.bot,TERRAIN.cs,this.size,this.look);if(this.style==='hall')this.lay.col=FACS[G.enc.ref.owner]?.col||this.lay.col;return this.TR=buildTerrain({...this.ground,W:BW,top:FI.top,bot:FI.bot,interior:this.lay})}
+  terrain(){const FI=this.field;this.lay=InteriorLayout.make(this.style,this.seed,BW,FI.top,FI.bot,TERRAIN.cs,this.size,this.look);if(this.style==='hall')this.lay.col=FACS[Interior.holdOf(G.enc).owner]?.col||this.lay.col;return this.TR=buildTerrain({...this.ground,W:BW,top:FI.top,bot:FI.bot,interior:this.lay})}
   *paint(){const e=G.enc,chest=this.style==='cave'&&!(e&&e.ref&&e.ref.within)||this.style==='hideout'||this.style==='den';this.painted=yield* new InteriorArt(this.lay,chest).paintSteps()}
   fogOn(){return true}
   muster(){super.muster();B.inside=this.style;B.interior=this.lay;B.dark=INTERIOR.dark;B.sightK=INTERIOR.sight;if(this.lay.fires)B.lights=this.lay.fires.map(f=>({x:f.x,y:f.y,r:this.lay.X.light}));
     if(this.lay.furn)B.obs=this.lay.obs();// (a hall's things, in the depth order)
     Dismount.outside(B.units);// (no one rides inside)
+    if(G.enc.hall)B.stormer=1;// (a hall you hold: it is they who come in, insideHolds)
     if(EXITS.on)B.exits=[this.mouth()];this.place();Interior.look()}
   // (the one way out: the mouth's open stretch of the west edge, however narrow (morale.js exitSpans leaves out one under EXITS.min:
   // a narrow mouth was no way out at all, and those withdrawing walked into the rock at their own row; the owner, 2026-12-04: "make
@@ -301,15 +306,22 @@ class InteriorSetup extends BattleSetup{
   squads(){const n=INTERIOR.squad;for(const id of Object.keys(B.groups)){const g=B.groups[id],m=grpUnits(id);if(g.team===0||g.role==='hero'||m.length<=n)continue;
     const k=Math.ceil(m.length/n),name=g.name.replace(/ \d+$/,'');for(let i=1;i<k;i++){const q=B.groups[id+'~'+(i+1)]=new BattleControl(id+'~'+(i+1),g.team,{player:false,ally:g.ally,foe:g.foe,role:g.role,type:g.type,sourceGroupId:g.sourceGroupId,name:name+' '+(i+1),face:g.face});
       for(const u of m.slice(i*n,(i+1)*n))u.grp=q.id}}}
-  /* (yours in the first chamber, facing in, in blocks of four files; theirs in theirs, the strongest in the deepest, the rest from
-     the next deepest back; a chamber holding two, side by side) */
-  place(){const L=this.lay,R=L.rooms;if(L.X.camp)this.squads();const gs=Object.values(B.groups).filter(g=>grpUnits(g.id).length),mine=gs.filter(g=>g.team===0),foes=gs.filter(g=>g.team!==0);
+  /* (those who come in (yours; a hall you hold, B.stormer: theirs) in the first chamber, facing in, in blocks of four files; its
+     holders in theirs, the strongest in the deepest, the rest from the next deepest back; a chamber holding two, side by side,
+     more before and behind them. In a hall you hold: you and yours in the chamber behind its barricade, the garrison's men in
+     the chambers behind that, the reserve) */
+  place(){const L=this.lay,R=L.rooms,at=B.stormer|0;if(L.X.camp)this.squads();const gs=Object.values(B.groups).filter(g=>grpUnits(g.id).length),mine=gs.filter(g=>g.team===at),foes=gs.filter(g=>g.team!==at);
     const put=(g,x,y,face)=>{const m=grpUnits(g.id);if(g.role!=='hero'&&g.form!=='pack'){g.form='line';g.files=Math.max(1,Math.min(INTERIOR.files,m.length))}g.face=g.currentFacing=face;g.ax=x;g.ay=y;g.tgt=null;g.queue=[];
       const S=formSlots(g.form,m.length,face,g.files);m.forEach((u,i)=>{u.sx=S[i][0];u.sy=S[i][1];u.x=x+u.sx;u.y=y+u.sy;u.dir=face;u.face=Math.cos(face)>=0?1:-1})};
-    const a=R[0],one=R.length===1;mine.forEach((g,i)=>{const k=i-(mine.length-1)/2;put(g,a.x-a.rx*(one?.55:.25)+(Math.abs(k)>1.6?-24:0),a.y+k*Math.min(26,a.ry*1.4/Math.max(1,mine.length)),0)});
+    const a=R[0],one=R.length===1,[rows,back]=INTERIOR.storm;
+    // (a lord's squads into a hall you hold: columns of INTERIOR.storm[0] abreast, each [1] px behind the last, the hindmost in the doorway)
+    if(at)mine.forEach((g,i)=>{const c=Math.floor(i/rows),k=i%rows-(Math.min(rows,mine.length-c*rows)-1)/2;put(g,a.x-a.rx*.25-c*back,a.y+k*Math.min(26,a.ry*1.4/rows),0)});
+    else mine.forEach((g,i)=>{const k=i-(mine.length-1)/2;put(g,a.x-a.rx*(one?.55:.25)+(Math.abs(k)>1.6?-24:0),a.y+k*Math.min(26,a.ry*1.4/Math.max(1,mine.length)),0)});
     // (their chieftain, if any, in the deepest (L.deep: a great cave's side chambers come after it); a hollow's, its one chamber's far side)
-    const w=g=>grpUnits(g.id).reduce((s,u)=>s+u.max,0)+(grpUnits(g.id).some(u=>u.leader)?1e6:0),order=one?[0]:[L.deep];for(let i=R.length-1;i>=1;i--)if(i!==L.deep)order.push(i);
-    foes.sort((x,y)=>w(y)-w(x)).forEach((g,i)=>{const m=R[order[i%order.length]],same=Math.floor(i/order.length),far=one?m.rx*.45:m.rx*.1;put(g,m.x+(same?far-m.rx*.45:far),m.y+(same?m.ry*.3*(same%2?1:-1):0),Math.PI)});
+    const w=g=>grpUnits(g.id).reduce((s,u)=>s+u.max,0)+(grpUnits(g.id).some(u=>u.leader||u.hero)?1e6:0),order=one?[0]:[L.deep];for(let i=R.length-1;i>=1;i--)if(i!==L.deep)order.push(i);
+    const seat=(list,rooms)=>list.sort((x,y)=>w(y)-w(x)).forEach((g,i)=>{const m=R[rooms[i%rooms.length]],same=Math.floor(i/rooms.length),c=(same-1)>>1,far=one?m.rx*.45:m.rx*.1;
+      put(g,m.x+(same?far+(c%2?1:-1)*m.rx*(.45+.35*(c>>1)):far),m.y+(same?m.ry*.3*(same%2?1:-1):0),Math.PI)});
+    if(at&&R.length>2){seat(foes.filter(g=>!g.ally),[1]);seat(foes.filter(g=>g.ally),order.filter(i=>i!==1))}else seat(foes,order);
     if(L.furn)this.clear()}
   // (none set down in a table or the barricade: each such to the nearest open cell)
   clear(){const g=B.terrain&&B.terrain.route&&B.terrain.route.foot,cs=TERRAIN.cs;if(!g)return;const open=(x,y)=>g.cost[routeIx(g,x,y)]>0;
@@ -317,7 +329,7 @@ class InteriorSetup extends BattleSetup{
       if(b){u.x=b[0];u.y=b[1]}}}
 }
 // (inside, the foes wait in their chambers until they see you: Commander#typeHolds, PackMind.think)
-const insideHolds=team=>!!B&&(!!B.inside||!!B.holds)&&team!==0&&!B.works?.atk;// (B.holds: a siege's defenders at their posts, battle/ringworks.js; none of the lord's who storms a holding you defend, RingWorks atk)
+const insideHolds=team=>!!B&&(!!B.inside||!!B.holds)&&team!==(B.stormer|0)&&!B.works?.atk;// (B.holds: a siege's defenders at their posts, battle/ringworks.js; none of the lord's who storms a holding you defend, RingWorks atk; B.stormer: the side that came in, 1 in a hall you hold)
 // (a group roused, and roused it stays: one of its own hurt, or a foe it sees within INTERIOR.notice px of one of its own; then its
 // captain orders it as anywhere)
 // (the owner, 2026-11-08: "the player party may be the one who will search while those goblins, bandits or monsters may stay at

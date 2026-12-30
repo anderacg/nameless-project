@@ -118,9 +118,13 @@ class BattleResolution{
     return Dice.wait(settled,()=>{armies?.present();Carcass.lay(fell);WorldCombat.complete(b)});
   }
   conclude(...args){return Dice.sequence(this.concludeSteps(...args))}
+  // (beaten: by the dice you come out of it hurt; only the experience earned, sides.js BATTLE_SPOILS)
+  beaten(auto,kills){if(auto){vitals();P.hp=Math.max(1,Math.round(P.hp*.5))}if(kills)gainXp(WorldCombat.remaining(this.battle,kills*BATTLE_SPOILS.lostXp))}
+  // (what beating you cost lord l: by the dice a share of his men; fought, those of his slain not yet off his roll)
+  lordLosses(l,auto,slain){if(auto)cull(l,.3);else if(!this.primaryLossesApplied)for(const k of slain)l.remove(k,1)}
   *concludeSteps(win,lost,kills,auto,slain,retreat,groupLosses){
     if(auto)BATTLE_MOOD=null;
-    lootStart();const e=G.enc;if(e)reinfAfter(e,win);let html,escaped=false;const saved=heal(lost,groupLosses);
+    lootStart();const e=G.enc;if(e)reinfAfter(e,win);let html,escaped=false,back=false;const saved=heal(lost,groupLosses);
     if(groupLosses){for(const g of groupLosses)if(g.count)partyRoster(P).remove(g.type,g.count,g.id)}else applyLosses(lost);
     if(win){
       const O=ON_WIN[e.kind]||ON_WIN.party,big=!!O.big,res={gold:0,fame:O.fame};let bounty='';slain=slain||[];
@@ -162,17 +166,20 @@ class BattleResolution{
         '<p class="'+(away?'good':'bad')+'">'+(od.leave?'They let you go.':away?'You get away ('+Math.round(od.ch*100)+'% chance): they lose your trail.':(od.ch<=0?od.why+': ':'')+'They run you down'+(rn?': your rearguard loses '+lossText(rear):'')+'. You must face them again.')+' You ride on with '+n+' soldier'+(n===1?'':'s')+'.</p>'+
         '<div class="lab">The battle</div><div class="loot-stats">'+[['Enemies slain',kills,'good'],['Your fallen',retreat.fallen||0,retreat.fallen?'bad':''],['Got away',retreat.got||0,''],['Enemies still standing',retreat.standing||0,'']].map(([k,v,c])=>'<span><b>'+k+'</b><span class="'+c+'">'+v+'</span></span>').join('')+'</div>'+moodLine+'<p class="bad">Renown −'+MOOD.renown+' for the retreat.</p>';
       if(retreat.blocked)html='<h2>Disengaged</h2><p>Impassable ground blocks every route through the battle area. Both armies break contact; neither side claims victory.</p>'+moodLine;
+    }else if(KeepStand.takes(e)){// (the walls you defended lost, its keep holds yet: no defeat's cost till its hall falls, world/keepstand.js)
+      back=true;this.beaten(auto,kills);this.lordLosses(e.ref,auto,slain);html=KeepStand.back(e)+battleMood(KEEP_STAND.mood,'the walls lost');
     }else{
-      const moodLine=battleMood(-15,'defeat');if(auto){vitals();P.hp=Math.max(1,Math.round(P.hp*.5))}if(kills)gainXp(WorldCombat.remaining(this.battle,kills*BATTLE_SPOILS.lostXp));// (beaten: only the experience earned, sides.js BATTLE_SPOILS)
+      const moodLine=battleMood(-15,'defeat');this.beaten(auto,kills);
       if(e.kind!=='keep'){if(prisonerCount()){P.prisoners={};log('Your prisoners escape in the chaos.','bad','war')}
         captivesEscape()}// (beaten inside a keep, your camp holds them still: world/keepfight.js)
       if(e.kind==='siege'||e.kind==='raid'){if(auto)Scars.storm(e.ref,P,siegeEngines(e.ref),false);P.siege=null;G.capWith=null;siegeFallen(e.ref,auto?Math.round((e.list||[]).length*(e.fell??.25)):this.wallsFell??0)}// (those slain: siege.js)
       if(e.walls)WallStand.lost(e);// (beaten on the walls of a holding you defended: it falls, world/wallstand.js)
+      if(e.hall)KeepStand.over(e,false);// (or in the hall of its keep, your last stand: world/keepstand.js)
       if(e.kind==='patrol'){const h=townBy(e.ref.home);if(h)h.crime=null}
       if(e.kind==='party'||e.kind==='camp')chiefWins(e.ref,partySize()+1);// the chieftain who beat you grows
       // (taken captive, or away in the rout, or left for dead by beasts: world/captivity.js)
       const fate=yield Captivity.defeat(e,this.battle);escaped=fate.how==='escaped';if(e.kind!=='camp'&&e.ref)e.ref.cool=escaped?ESCAPE_GRACE.foe:8;
-      if(e.kind==='lord'){const l=e.ref;if(auto)cull(l,.3);else if(!this.primaryLossesApplied)for(const k of slain)l.remove(k,1);lordWins(l,partySize())}
+      if(e.kind==='lord'){this.lordLosses(e.ref,auto,slain);lordWins(e.ref,partySize())}
       html='<h2>Defeat</h2><p>Your band was routed. '+fate.text+'</p>'+moodLine;
       log('Defeat. '+fate.text,'bad','war');
     }
@@ -185,7 +192,7 @@ class BattleResolution{
     if(!win)encLost(e,slain);// (withdrawn or beaten: what that costs or leaves behind, engage.js ON_WIN lost)
     // (how it went, on the world's bus: an encounter fought on the road ends with it, passengers are lost with a defeat; run down,
     // it is to be faced again: story/encounter.js, world/escort.js)
-    worldEmit('battle:ended',{enc:e,how:win?'won':!retreat?'lost':G.encAgain===e?'rundown':'withdrawn'});
+    worldEmit('battle:ended',{enc:e,how:win?'won':back?'fellback':!retreat?'lost':G.encAgain===e?'rundown':'withdrawn'});// (fellback: the walls lost, the keep yet to fight for)
     G.encCool=retreat||escaped?ESCAPE_GRACE.world:3;G.enc=null;G.mode='dialog';
     const report=groupLosses?{groups:groupLosses.slice().sort((a,b)=>a.slot-b.slot).map(row=>({id:row.id,type:row.type,name:row.name,start:row.start,
       fit:row.start-row.count-row.rearguard,wounded:row.wounded,killed:row.count-row.wounded+row.rearguard,saved:row.saved,rearguard:row.rearguard})),characters:this.characterReport||[],...(this.unitOfBattle?{best:this.unitOfBattle}:{}),...(this.ambush?{ambush:this.ambush}:{})}:null;

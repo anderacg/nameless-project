@@ -260,6 +260,7 @@ js/world/             the campaign map and everything on it
   armysiege.js          two more of them, besiege and defend: the camp by the gate, its days, hunger, the storm, the lords who come to break it; a holding of yours held from inside
   lordorders.js         orders to the lords of the realm you rule, by letter: besiege, defend, join you, release; his answer, why he refuses, when it ends
   keepfight.js          the fight inside the keep (KeepFight, KEEP_FIGHT): the walls of a holding you besiege won, its best shut themselves in; the keep stormed in its hall, called on to yield, or starved
+  keepstand.js          your stand in the keep (KeepStand, KEEP_STAND): the walls you defend lost, you fall back to the keep; the lord storms its hall, you behind the barricade
   supplylines.js        supply lines for siege camps (yours, your armies', the lords'): the base, the line by the road, food a day, a foe on the line cuts it, hunger, the siege lifted; drawn from above by ui/supplyview.js
   sightings.js          where a foe's hosts were last seen (Sightings): seen by you, an army's scouts or a holding's watch; kept, aged, forgotten; saved (the region view, ui/regionview.js)
   companions.js         the Companion role: companions who grow as you do (level, gear, proficiencies, perks) and lead
@@ -2459,6 +2460,14 @@ Not changed (left to the owner): gear's value doubles a tier while its stats gro
 - **Won:** the siege broken, you back in your lodgings. **Lost:** the holding falls and the defeat is any defeat's.
 - **Not yours:** your employer's lord, a holding with no ring on the map, `WALL_STAND.on` false.
 - **Tests:** `tests/wallstand.js`.
+
+**The stand in your keep** (2026-12-30; the owner: "Go", to "Defend your own keep ... walls, inner ward, then the keep"; `world/keepstand.js` `KeepStand`, `KEEP_STAND`; design, `doc/COMMANDER_DESIGN.md` "The stand in your keep"). The walls you defend lost, the holding does not fall with them: you fall back to its keep.
+- **Who holds it:** you, your band and the best of the garrison still standing (10 at most, `most`). Fewer than 3 in all (`least`): it falls with its walls, as before.
+- **The keep's page:** Hold the hall (you and up to 8 of your band, chosen as for a cave), Hold (auto), or Abandon the keep on the bottom bar (the walls' defeat as it was).
+- **The fight** is the keep's hall with the sides turned (`battle/interior.js`: the encounter's `hall`, the battle's `stormer`): you and yours behind the barricade, the garrison's men the reserve in the rooms behind, he in at the door with his best (1.25 for each of you, 6 to 22, `odds`, `storm`) and himself at their head. No way out.
+- **Won:** he is beaten, the siege broken, you back in your lodgings. **Lost or abandoned:** the holding falls and the defeat is any defeat's.
+- **Not built:** he storms the keep the same day, he does not starve it; friendly lords inside do not join; not kept in a save.
+- **Tests:** `tests/keepstand.js`.
 
 **A wide deck and slanted corners** (2026-12-06; the owner, with two pictures: "the wall with battlement should be bigger the wall should also have diagonal variant"; `world/mapplan.js` `MapPlan#widen`, `fore`, `host`, `block`, `zone`, `diags`, `MapPlan.southAt`; `world/townwalls.js` `TOWN_WALL.deck`, `diag`; `gfx/scenedraw.js` `DefenceArt.aslant`, `strips`; `data/defences.js` `rail`, `slit`; `data/scenes.js` `SETTLE_ART.strip`; `battle/ringworks.js`; `engine/model.js` `prism`; design, `doc/HOLDING_VARIANTS_DESIGN.md` §6 "A wide deck and slanted corners"):
 - **A wall is a whole tile of the map deep** (it was half): its line where it was, its outer half (`fore`) added on the tiles the line shuts already, so routes, roads and gates are unchanged. Two men stand abreast on it.

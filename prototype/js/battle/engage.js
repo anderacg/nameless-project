@@ -322,7 +322,7 @@ const ON_WIN={
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
   outpost:{fame:4,place:true,tell:true,won:e=>e.ref.beaten(e),lost:(e,slain)=>e.ref.held(slain)},
   cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon()},lost:e=>e.ref.lairLost(e)},
-  lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);return lordWon(e.ref,res,!res.down)}},
+  lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);if(e.hall)KeepStand.over(e,true);return lordWon(e.ref,res,!res.down)}},// (hall: his storm of the keep you held thrown back, world/keepstand.js)
   caravan:{fame:0,tell:true,won:e=>e.seize?e.ref.seize():e.ref.loot()},
   estate:{fame:0,place:true,tell:true,won:e=>estateWon(e),lost:(e,slain)=>estateHeld(e,slain)},
   patrol:{fame:0,tell:true,won:(e,slain)=>patrolWon(e,slain)},
