@@ -25,6 +25,8 @@ const playerFiefs=()=>TOWNS.filter(t=>t.owner==='player');
 const FREE_FOE={days:60,honor:3,rep:40};
 // (you turn on a free folk's holding: hostile a while, every realm thinking less of you)
 function provokeFolk(t){t.angry=G.day+FREE_FOE.days;FIDS.forEach(g=>addHonor(g,-FREE_FOE.honor,true));log('You turn your band against the free folk of '+t.name+'. Every realm thinks less of you.','bad','war')}
+// (n of holding t's guards slain by you: its realm, or its free folk, hostile the longer (realms.js Realm.avenge); in words)
+function avengeGuards(t,n){if(t.owner)return realmOf(t.owner).avenge(n);if(!n||!foeAt(t))return '';t.angry=hostileLonger(t.angry,n);return ' The free folk of '+t.name+' will be hostile to you until day '+t.angry+'.'}
 const foeAt=t=>t.owner?hostileTo(t.owner):(t.angry||0)>G.day;
 const holderN=t=>t.owner&&FACS[t.owner]?'the '+FACS[t.owner].n:'the free folk of '+t.name;
 const fiefCap=t=>t.garCap();
@@ -56,7 +58,7 @@ function showBlockade(t){
 // the owner turns hostile, and if you win, the realm that led the siege may have it
 const joinFacs=t=>[...new Set(siegeLordsAt(t).filter(l=>!hostileTo(l.fac)).map(l=>l.fac))].filter(f=>f!==t.owner&&P.fac!==t.owner);
 function joinHtml(t){const fs=joinFacs(t);if(!fs.length)return '';const no=troopCount()<3?'Need 3 troops':'';
-  return '<div class="lab" style="margin-top:6px">Join the siege</div><p class="muted" style="font-size:13px">Storm the walls of '+t.name+' beside the besiegers.'+(hostileTo(t.owner)?'':' The '+FACS[t.owner].n+' turns hostile for 60 days (−20 honor).')+' Win, and the realm that led the siege will pay you to hand it over.</p><div class="btns">'+
+  return '<div class="lab" style="margin-top:6px">Join the siege</div><p class="muted" style="font-size:13px">Storm the walls of '+t.name+' beside the besiegers.'+(hostileTo(t.owner)?'':' The '+FACS[t.owner].n+' turns hostile for '+HOSTILITY.siege.days+' days (−'+HOSTILITY.siege.honor+' honor).')+' Win, and the realm that led the siege will pay you to hand it over.</p><div class="btns">'+
     fs.map(f=>'<button class="btn" type="button" data-act="sg-join" data-arg="'+f+'"'+(no?' disabled title="'+no+'"':'')+'>Storm it with the '+FACS[f].n+'</button><button class="btn" type="button" data-act="sg-join-auto" data-arg="'+f+'"'+(no?' disabled':'')+'>(auto)</button>').join('')+'</div>'}
 // your raid in progress
 function showRaid(t){
@@ -79,7 +81,7 @@ function showSiege(msg){
     body+='<p>The free folk of '+t.name+' are no one’s subjects. Attacking them costs '+FREE_FOE.honor+' honor with every realm, and they will not forget it.</p>';
     btns=btn('sg-declare','Attack '+t.name,'');
   }else if(!foeAt(t)){
-    body+='<p>The '+f.n+' is not your enemy. Attacking '+t.name+' makes them hostile for 60 days and costs 20 honor with them.</p>'+(P.fac===t.owner?'<p class="bad">You serve the '+f.n+'. You cannot attack your employer\'s holdings.</p>':'');
+    body+='<p>The '+f.n+' is not your enemy. Attacking '+t.name+' makes them hostile for '+HOSTILITY.siege.days+' days and costs '+HOSTILITY.siege.honor+' honor with them.</p>'+(P.fac===t.owner?'<p class="bad">You serve the '+f.n+'. You cannot attack your employer\'s holdings.</p>':'');
     btns=btn('sg-declare','Attack '+t.name,P.fac===t.owner?'Your employer':'');
   }else if(village){
     body+='<p>'+t.name+' has no walls. You can raid it for food and coin, or seize it outright. Either way, its people will hate you.</p>';
@@ -114,13 +116,13 @@ function siegeAct(a,arg){
   if(a==='sg-leave'||a==='sg-wait'){G.mode='world';hidePanel();return true}
   if(a==='sg-prison'){Prisons.outside(t);return true}
   if(a==='sg-back'){showSiege();return true}
-  if(a==='sg-relieve'){const l=siegeLordsAt(t)[+arg];if(l){if(!hostileTo(l.fac)){Timed.of(P,'hostile').extend(l.fac,20);addHonor(l.fac,-15,true)}startEncounter({kind:'lord',ref:l,list:l.troops.slice()})}return true}
+  if(a==='sg-relieve'){const l=siegeLordsAt(t)[+arg];if(l){realmOf(l.fac).provoke('relieve');startEncounter({kind:'lord',ref:l,list:l.troops.slice()})}return true}
   if(a==='sg-stopraid'&&myRaid(t)){finishRaid(t,myRaid(t).t/RAID_TIME);G.mode='world';hidePanel();return true}
   if((a==='sg-join'||a==='sg-join-auto')&&joinFacs(t).includes(arg)&&troopCount()>=3){
-    if(!hostileTo(t.owner)){Timed.of(P,'hostile').extend(t.owner,60);addHonor(t.owner,-20,true);log('You join the '+FACS[arg].n+' against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war')}
+    if(realmOf(t.owner).provoke('siege'))log('You join the '+FACS[arg].n+' against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war');
     startAssault(t,'siege',a==='sg-join-auto',arg);return true}
   if(a==='sg-declare'&&!t.owner){provokeFolk(t);showSiege();return true}
-  if(a==='sg-declare'&&P.fac!==t.owner){Timed.of(P,'hostile').extend(t.owner,60);addHonor(t.owner,-20);log('You turn your band against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war');showSiege();return true}
+  if(a==='sg-declare'&&P.fac!==t.owner){realmOf(t.owner).wrath('siege',true);log('You turn your band against '+t.name+'. The '+FACS[t.owner].n+' is now hostile.','bad','war');showSiege();return true}
   if(!foeAt(t))return true;
   if(a==='sg-camp'&&walled(t)&&troopCount()>=5){P.siege={town:t.name,days:ArmySiege.at(t)[0]?.aim.sd||0};log('You make camp outside '+t.name+'. '+(KeepHold.yours(t)?'Your army has its walls: its '+KeepFight.name(t)+' is yours to take.':P.siege.days?'Your army’s siege is yours to lead.':'The siege begins.'),'gold','war');
     W.lords.forEach(l=>{if(!l.dead&&l.fac===t.owner&&l.state!=='siege')lordThink(l)});showSiege();return true}
@@ -135,7 +137,7 @@ function siegeHunger(t){if(foodStock(t)<=0&&t.gar>1){t.gar--;worldEvent({text:'T
 function siegeDay(){
   const s=P.siege;if(!s)return;const t=townBy(s.town);
   if(Captivity.held||!troopCount()){P.siege=null;log('The siege'+(t?' of '+t.name:'')+' is over: no one is left to keep it.','bad','war');return}// (taken, or alone: it built on and could surrender to its own prisoner)
-  if(!t||!hostileTo(t.owner)){P.siege=null;log('The siege ends: '+(t?t.name+' is no longer held by your enemies.':''),undefined,'war');return}
+  if(!t||!foeAt(t)){P.siege=null;log('The siege ends: '+(t?t.name+' is no longer held by your enemies.':''),undefined,'war');return}
   const fed=SupplyLines.yourDay(s,t);// (your camp's food: a hungry band builds nothing that day, world/supplylines.js)
   if(fed){s.days++;train('eng',4);if(Math.random()<.1*skill('eng')){s.days++;log('Your engineers work fast at '+t.name+'.','good','war')}}
   if(fed&&s.days===LADDER_DAYS)log('Ladders are ready at '+t.name+'. You can assault the walls.','gold','war');
@@ -194,7 +196,7 @@ function captureAct(a){
   const t=G.capture;if(G.mode!=='capture'||!t)return true;
   const prev=t.owner,sack=a==='cap-sack'||a==='cap-leave',lines=[];
   const fresh=plunderLeft(t);G.capture=null;if(P.siege?.town===t.name)P.siege=null;breach(t);if(fresh)P.renown+=t.T.renown;
-  if(prev&&prev!=='player'){Timed.of(P,'hostile').extend(prev,60);addHonor(prev,-15,true)}
+  if(prev&&prev!=='player')realmOf(prev).wrath('capture');
   if(sack){const loot=sackGold(t);P.gold+=loot;if(fresh)P.morale=clamp(P.morale+12,0,100);
     let got=sackStock(t,.5,.3,true);
     addRep(t.name,-40,true);TOWNS.forEach(o=>{if(o!==t&&Math.hypot(o.x-t.x,o.y-t.y)<WORLD_SCALE.law.siegeOutrage*TILE)addRep(o.name,-10,true)});FIDS.forEach(g=>addHonor(g,-6,true));
@@ -204,7 +206,7 @@ function captureAct(a){
   else{
     const lead=P.fac||G.capWith;let to=lead&&a!=='cap-keep'?lead:'player';
     if(a==='cap-keep'&&!P.fac&&G.capWith){addHonor(G.capWith,-15,true);lines.push('You keep it for yourself. The '+FACS[G.capWith].n+', who led the siege, will not forget it.')}
-    if(a==='cap-keep'&&P.fac&&P.fac!==Crown.rules){const e=P.fac;addHonor(e,-30,true);P.fac=null;Timed.of(P,'hostile').set(e,30);lines.push('You keep it for yourself. The '+FACS[e].n+' calls you a traitor.')}
+    if(a==='cap-keep'&&P.fac&&P.fac!==Crown.rules){const e=P.fac;P.fac=null;realmOf(e).wrath('traitor');lines.push('You keep it for yourself. The '+FACS[e].n+' calls you a traitor.')}
     if(to!=='player'&&to===Crown.rules)lines.push(t.name+' is your realm\'s now.');else if(to!=='player'){const pay=t.T.handover;P.gold+=pay;addHonor(to,15,true);lines.push('The '+FACS[to].n+' takes '+t.name+' and pays you '+pay+' gold.')}
     else lines.push(t.name+' is your fief now. Garrison it from the Fief tab when you enter.');
     t.owner=to;t.gar=to==='player'?2:4;Timed.of(t).set('turmoil',10);

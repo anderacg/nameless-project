@@ -240,7 +240,7 @@ class JobQuest extends Quest{
   gone(){
     if(this.lord)return !!W.dead[this.fac]||hostileTo(this.fac);
     const h=townBy(this.home);
-    return !h||!!h.gone||!!h.owner&&hostileTo(h.owner);
+    return !h||!!h.gone||foeAt(h);
   }
   goneWhy(){
     const h=!this.lord&&townBy(this.home);
@@ -672,7 +672,7 @@ class CourierQuest extends JobQuest{
   }
   setup(t){
     // (never to the sender's enemies, nor into a siege)
-    const dest=TOWNS.filter(o=>o!==t&&!o.gone&&!hostileTo(o.owner)&&!(o.owner&&t.owner&&atWar(o.owner,t.owner))&&!besieged(o)&&qTiles(o,t)>18&&qTiles(o,t)<60);
+    const dest=TOWNS.filter(o=>o!==t&&!o.gone&&!foeAt(o)&&!(o.owner&&t.owner&&atWar(o.owner,t.owner))&&!besieged(o)&&qTiles(o,t)>18&&qTiles(o,t)<60);
     if(!dest.length)return false;
     const d=questRng().pick(dest);
     this.to=d.name;
@@ -756,7 +756,7 @@ class CourierQuest extends JobQuest{
   // (over: its holding gone, or held by your enemies, the letter never to be given there)
   gone(){
     const d=townBy(this.to);
-    return super.gone()||!d||!!d.gone||!!d.owner&&hostileTo(d.owner);
+    return super.gone()||!d||!!d.gone||foeAt(d);
   }
   goneWhy(){
     const d=townBy(this.to);
@@ -859,7 +859,7 @@ class MessageQuest extends JobQuest{
   gone(){
     if(super.gone()||this.said)return super.gone();
     const l=this.toLord(),t=this.to&&townBy(this.to);
-    return this.toKey.startsWith('lord:')?!l||l.dead||l.gone||hostileTo(l.fac):!t||!!t.gone||!!t.owner&&hostileTo(t.owner);
+    return this.toKey.startsWith('lord:')?!l||l.dead||l.gone||hostileTo(l.fac):!t||!!t.gone||foeAt(t);
   }
   goneWhy(){
     if(super.gone()||this.said)return super.goneWhy();
@@ -1110,7 +1110,7 @@ class ConvoyQuest extends JobQuest{
   setup(t){
     const it=Troubles.news(t,['caravan'])[0];
     if(!it||!t.owner)return false;
-    const ds=TOWNS.filter(o=>o!==t&&!o.gone&&!hostileTo(o.owner)&&!(o.owner&&atWar(o.owner,t.owner))&&!besieged(o)&&qTiles(o,t)>=CONVOY_JOB.min&&qTiles(o,t)<=CONVOY_JOB.max);
+    const ds=TOWNS.filter(o=>o!==t&&!o.gone&&!foeAt(o)&&!(o.owner&&atWar(o.owner,t.owner))&&!besieged(o)&&qTiles(o,t)>=CONVOY_JOB.min&&qTiles(o,t)<=CONVOY_JOB.max);
     if(!ds.length)return false;
     const d=questRng().pick(ds),n=Math.round(qTiles(d,t));
     this.to=d.name;
@@ -1624,7 +1624,7 @@ function questAct(a,arg,t){
 }
 // where a lord's report is paid (the reputation's holding): his realm's holding nearest him; his realm holding none, the nearest
 // holding not hostile to you; none at all: null, paid by the lord himself (no holding's reputation, the rest of the reward as ever)
-const lordPayAt=l=>Spatial.nearest(fiefsOf(l.fac),l.x,l.y)||Spatial.nearestHolding(l.x,l.y,t=>!hostileTo(t.owner));
+const lordPayAt=l=>Spatial.nearest(fiefsOf(l.fac),l.x,l.y)||Spatial.nearestHolding(l.x,l.y,t=>!foeAt(t));
 // the lord dialog's job section: your report; the one you work on for him; else his offer (locked: greyed, with what it requires,
 // his regard and your honour among them, JOB_NEEDS; none for you a while after you gave up one of his: QuestShut)
 function lordJobHtml(l){

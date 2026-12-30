@@ -15,6 +15,7 @@ const HUNTER_AT=[[0,0],[-5,-2],[-3,3]];
 // a band on the map: a world object, seen and hovered while out of doors
 class HunterBand extends Living{
   get mapKind(){return 'hunter'}
+  get ofHolding(){return townBy(this.home)}
   here(){return Hunters.list.includes(this)&&this.st!=='in'}
   get meetsAnyTime(){return true}
   get inside(){return this.st==='in'}

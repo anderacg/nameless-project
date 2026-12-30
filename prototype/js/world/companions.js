@@ -131,7 +131,7 @@ const cpStayCost=p=>STAY_BASE+Math.ceil(p.troops.length/2);
 // (at: where a patrol's land is asked for, you if none; the orders given on the map (armyorders.js ArmyOrders): their aim)
 function cpOrder(id,o,at){const p=compInit(id).party;if(!p)return;if(p.inside&&!(o==='defend'&&at?.town===p.inside))p.leave();p.campOut=null;p.packed=false;p.order=o;p.wx=null;p.next=null;ArmyOrders.setOut(p,o,at);if(ARMY_ORDERS[o].own)return;
   if(o==='stay'){const h=Spatial.nearestHolding(p.x,p.y,cpStayOk);if(!h){p.order='follow';toast(COMPS[id].short+' finds no holding that will take them in.','bad');return}p.base=h.name;toast(COMPS[id].short+' will shelter in '+h.name+(stayFree(h)?'':' ('+cpStayCost(p)+'g a day from your purse)')+' and hire there.');return}
-  if(o==='patrol'){const c=at||P,h=Spatial.nearestHolding(c.x,c.y,t=>!hostileTo(t.owner))||Spatial.nearestHolding(c.x,c.y);p.base=h.name;toast(COMPS[id].short+' will patrol the land of '+h.name+'.')}
+  if(o==='patrol'){const c=at||P,h=Spatial.nearestHolding(c.x,c.y,t=>!foeAt(t))||Spatial.nearestHolding(c.x,c.y);p.base=h.name;toast(COMPS[id].short+' will patrol the land of '+h.name+'.')}
   else if(o==='follow'){p.fseq=Math.max(0,...cparties().map(x=>x.fseq||0))+1;toast(COMPS[id].short+' will follow you.')}else toast(COMPS[id].short+' is coming back to your band.')}
 // each moment on the map: keep clear of what it cannot beat, run down bandits and weak enemies near it, otherwise follow
 // you, patrol its holding's land, or come back to you
@@ -141,7 +141,7 @@ function compDay(){
   for(const id in P.comps){const c=compInit(id);
     if(c.party&&c.party.inside){const p=c.party,h=townBy(p.base);if(h&&p.order!=='defend'&&!stayFree(h)){const k=cpStayCost(p);if(P.gold>=k)P.gold-=k;else{p.leave();p.order='follow';log('You cannot pay for '+COMPS[id].short+'’s lodgings. The party leaves '+h.name+' to rejoin you.','bad')}}}
     if(c.party){compTrain(id,'lead',2);const p=c.party,t=(p.order==='patrol'||p.inside)&&townBy(p.base);
-      if(t&&!hostileTo(t.owner)&&Math.hypot(t.x-p.x,t.y-p.y)<WORLD_SCALE.ai.compDraft)for(let k=0;k<2&&p.troops.length<cpartyCap(id)&&canDraft(t);k++){const r=RACES[t.races[rint(0,t.races.length-1)]],type=Math.random()<.6?r.melee:r.ranged,cost=HIRE[type]||22;
+      if(t&&!foeAt(t)&&Math.hypot(t.x-p.x,t.y-p.y)<WORLD_SCALE.ai.compDraft)for(let k=0;k<2&&p.troops.length<cpartyCap(id)&&canDraft(t);k++){const r=RACES[t.races[rint(0,t.races.length-1)]],type=Math.random()<.6?r.melee:r.ranged,cost=HIRE[type]||22;
         if(P.gold<cost||!partyRoster(p).canAdd(type))break;P.gold-=cost;draftLocals(t,1);p.add(type);log(COMPS[id].short+' hires '+an(ST[type].n.toLowerCase())+' in '+t.name+' ('+cost+'g).')}}
     if(c.role==='scout'&&compInBand(id))compTrain(id,'scout',3);if(c.role==='surgeon'&&compInBand(id))compTrain(id,'med',2)}
 }

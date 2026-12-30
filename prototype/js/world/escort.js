@@ -131,7 +131,7 @@ const Escort={
     return best},
   // a traveller of t asks to be seen to a holding not hostile to you, offer.min–max tiles off (the jobs' stream: the offer's draw)
   offer(t){
-    const O=ESCORT.offer,ps=TOWNS.filter(o=>o!==t&&!hostileTo(o.owner)&&qTiles(o,t)>=O.min&&qTiles(o,t)<=O.max);
+    const O=ESCORT.offer,ps=TOWNS.filter(o=>o!==t&&!foeAt(o)&&qTiles(o,t)>=O.min&&qTiles(o,t)<=O.max);
     if(!ps.length)return null;
     const d=questRng().pick(ps);
     return {who:'traveller',to:{town:d.name},prize:{gold:Math.round((O.gold+O.per*qTiles(d,t))*qScale()*.7),rep:[t.name,O.rep]},forfeit:{rep:[t.name,-ESCORT.forfeit]},at:{x:t.x,y:t.y}};

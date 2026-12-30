@@ -59,7 +59,7 @@ const stayTown=()=>P.stay&&townBy(P.stay.town);
 // (the rules for you and your companions' parties; every party has its own: parties.js shelterWhy)
 function yourShelterWhy(t,cost){
   if(typeof outsideWalls==='function'&&outsideWalls(t))return 'You are outside its walls';// (at the market outside a gate that will not have you: world/gates.js)
-  if(hostileTo(t.owner))return 'Its realm is hostile to you';
+  if(foeAt(t))return 'Its realm is hostile to you';
   if(besieged(t))return 'The gates are barred for the siege';
   if(ruined(t))return 'It lies in ruins';
   if(standingAt(t)<0)return 'They will not have you';
@@ -94,7 +94,7 @@ function leaveStay(why,cls){
 // each moment inside: stay at the gate (unseen), recover, and watch for trouble; true if it opened a window
 function stayTick(d){
   const t=stayTown();if(!t){P.stay=null;return false}
-  if(hostileTo(t.owner)){leaveStay('The gates of '+t.name+' are no longer open to you. You are put out on the road.','bad');return false}
+  if(foeAt(t)){leaveStay('The gates of '+t.name+' are no longer open to you. You are put out on the road.','bad');return false}
   P.x=t.x;P.y=t.y;P.tx=null;G.chase=null;G.encCool=Math.max(G.encCool,.5);G.lastTown=t;
   regenVitals(d/DAY);P.morale=Math.min(100,P.morale+15*d/DAY);// on top of the road's rate: 4x in all
   StaySplit.step(t);
@@ -139,7 +139,7 @@ function stayAct(a,arg){
   const t=stayTown();if(!t){closeDialog();return}
   if(a==='sy-wait'){G.mode='world';hidePanel();log('Your band waits inside the walls of '+t.name+'.');return}
   if(a==='sy-defend'){const l=siegeLordsAt(t)[+arg];if(!l||P.fac&&P.fac===l.fac)return;
-    realmOf(l.fac).provoke(20,15);
+    realmOf(l.fac).provoke('sally');
     leaveStay('You lead your band out of the gate of '+t.name+' against '+l.name+'.');G.encCool=0;startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:true,sally:true});return}
   if(a==='sy-slip'){const ls=siegeLordsAt(t),l=ls.slice().sort((a,b)=>lordSpeed(b)-lordSpeed(a))[0];if(!l)return;
     const e={kind:'lord',ref:l,list:l.troops.slice(),foes:ls.filter(o=>o!==l&&Math.hypot(o.x-l.x,o.y-l.y)>40),mine:false};if(fleeOdds(e).ch<=0)return;

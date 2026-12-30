@@ -231,7 +231,7 @@ class Captivity{
   // tiles); let go by a realm at war with yours, far from its gate (far tiles: clear of its watch and its caravans); any other way,
   // at their gate; their place gone, at the nearest holding not hostile to you (the rest of the way)
   static release(c,how,realm){const home=realm&&P.fac&&Spatial.nearest(fiefsOf(P.fac),P.x,P.y),s=!home&&c.at&&this.spot(c.at);
-    const X=CAPTIVITY.release,war=!!P.fac&&!!c.fac&&atWar(P.fac,c.fac);if(home)heroAtGate(home);else if(s)this.put(s,war?X.far:how==='broke'||how==='rescued'?X.out:0);else{const safe=TOWNS.filter(t=>!hostileTo(t.owner));heroAtGate(Spatial.nearest(safe.length?safe:TOWNS,P.x,P.y))}
+    const X=CAPTIVITY.release,war=!!P.fac&&!!c.fac&&atWar(P.fac,c.fac);if(home)heroAtGate(home);else if(s)this.put(s,war?X.far:how==='broke'||how==='rescued'?X.out:0);else{const safe=TOWNS.filter(t=>!foeAt(t));heroAtGate(Spatial.nearest(safe.length?safe:TOWNS,P.x,P.y))}
     this.loosen();if(s&&s.site)this.offFooting(s.site);this.unbind();G.lastTown=Spatial.nearestHolding(P.x,P.y);G.encCool=4;return home||s||G.lastTown}
   // (can one walk off (x, y): the tiles one could step onto from it by findPath's own rules (world/router.js: a ledge, a bridge's
   //  sides, a holding's walls, deep water for one who cannot swim), at least loose.tiles of them. A tile passable in itself (unstick)
@@ -246,7 +246,7 @@ class Captivity{
   static loosen(){if(this.loose(P.x,P.y))return true;const X=CAPTIVITY.release.loose,tx=Math.floor(P.x/TILE),ty=Math.floor(P.y/TILE);
     for(let r=1;r<=X.near;r++){let best=null,bd=Infinity;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
       const x=(tx+dx+.5)*TILE,y=(ty+dy+.5)*TILE,d=dx*dx+dy*dy;if(d<bd&&this.loose(x,y)){bd=d;best={x,y}}}if(best){P.x=best.x;P.y=best.y;return false}}
-    const safe=TOWNS.filter(t=>!hostileTo(t.owner));heroAtGate(Spatial.nearest(safe.length?safe:TOWNS,P.x,P.y));return false}
+    const safe=TOWNS.filter(t=>!foeAt(t));heroAtGate(Spatial.nearest(safe.length?safe:TOWNS,P.x,P.y));return false}
   /* (clear of what is drawn of the place they held you at (the owner, 2026-11-30: "I tapped and it seems my unit cannot move to that
      location", captured and released at a hideout): set down at its front, within a few px of its picture's footing (march.js
      siteFooting: walls to your marching men, never to your hero's way), your men stood against it and your band could not march

@@ -37,7 +37,9 @@ class Outpost extends Site{
   guardDraw(){const f=this.realm,b=this.band,t=this.supplier();if(this.guards<=0)return [];if(b)return b==='goblins'?goblinList(this.guards,true):makeEnemies(this.guards,true,b);
     return f==='player'?(t?garList({...t,gar:this.guards}):[]):f?armyOf(f,this.guards):[]}
   // (beaten off or withdrawn from: those of its guards you slew stay dead: engage.js ON_WIN.outpost lost)
-  held(slain){const n=(slain||[]).filter(k=>ST[k]&&!ST[k].beast&&k!=='chief').length;this.guards=Math.max(0,this.guards-n)}
+  held(slain){const anger=this.avenge(slain);if(anger)log(anger.trim(),'bad','war');const n=(slain||[]).filter(k=>ST[k]&&!ST[k].beast&&k!=='chief').length;this.guards=Math.max(0,this.guards-n)}
+  // (of its realm's men so many slain by you: hostile the longer (realms.js); a band's: no one's)
+  avenge(slain){const f=this.realm;return this.band||!f||f==='player'?'':realmOf(f).avenge((slain||[]).length)}
   whyText(){return this.why==='deposit'||this.why==='fish'?'by the '+(GOODS[this.g]?GOODS[this.g].n.toLowerCase():'')+' '+(this.why==='fish'?'waters':'deposit'):'at the '+OUTPOST_WHY[this.why]}
   // the day: its realm fallen, it is no one's; else its realm sends a guard back while it holds it in peace
   day(){const f=this.realm;if(f&&f!=='player'&&W.dead[f]){this.owner=null;this.guards=0;return}
@@ -158,7 +160,7 @@ class Outpost extends Site{
     return{body:body+lair+(fight?s.strength():''),acts:[...mend,{icon:'sword',label:fight?(s.band?'Drive them out':'Attack the outpost'):'Raise your banner',act:'site-attack',facts:[fight?roughly(s.guards)+' soldiers':'no garrison',war?'an act of war on the '+FACS[s.realm].n:'',OUTPOST.hold+' hours by it'].filter(Boolean)}]}}
   act(a,arg,done){
     if(a==='site-attack'&&!this.ours&&!this.taking&&!this.choose){const f=this.realm;this.was=f;
-      if(f&&f!=='player'&&!hostileTo(f)){const X=OUTPOST.hostile;Timed.of(P,'hostile').extend(f,X.days);addHonor(f,X.honor,true)}
+      if(f&&f!=='player')realmOf(f).provoke('outpost');
       if(this.guards>0){G.site=null;const b=this.band;startEncounter({kind:'outpost',ref:this,list:this.guardList(),title:b?LAIR_SAY[b]+' at the '+this.name:'Garrison of the '+this.name,word:b?'raiders':'guards',band:b||undefined,mine:true});return true}
       this.taking={h:0};done(this.us('plant')+' your banner by the '+this.name+'. Stay by it '+OUTPOST.hold+' hours.');return true}
     if(a==='site-hand'&&this.choose){done(this.give(arg==='none'?null:arg));return true}
@@ -168,8 +170,8 @@ class Outpost extends Site{
     return false}
   // its guards beaten (engage.js ON_WIN.outpost): your banner goes up while you stay by it
   // (those of its realm's who live run for its nearest holding: world/guardrun.js; a band's are a band on the map again: engage.js bandAway)
-  beaten(e){const b=this.band;if(!b)GuardRun.outpost(this);this.guards=0;this.taking={h:0};if(b){this.owner=null;this.ld=null;worldEmit('site:cleared',{site:this})}
-    return (b?' The '+LAIR_SAY[b].toLowerCase()+' are driven out of it.'+bandAway(e,b):' Its garrison is beaten.')+' Stay by the '+this.name+' '+OUTPOST.hold+' hours to raise your banner.'}
+  beaten(e,slain){const b=this.band,anger=this.avenge(slain);if(!b)GuardRun.outpost(this);this.guards=0;this.taking={h:0};if(b){this.owner=null;this.ld=null;worldEmit('site:cleared',{site:this})}
+    return (b?' The '+LAIR_SAY[b].toLowerCase()+' are driven out of it.'+bandAway(e,b):' Its garrison is beaten.'+anger)+' Stay by the '+this.name+' '+OUTPOST.hold+' hours to raise your banner.'}
   // an hour by it: your banner goes up; gone well off, it is broken off
   hour(){const t=this.taking;if(!t)return;const d=Math.hypot(P.x-this.x,P.y-this.y);
     if(d<=OUTPOST.r){if(++t.h>=OUTPOST.hold)this.raised()}else if(d>OUTPOST.r*3){this.taking=null;log('You leave the '+this.name+': your banner never went up.','bad')}}

@@ -110,6 +110,7 @@ class PatrolParty extends Party{
 // it holds (world/captives.js carryOff: [{cap, n}]), told on its tip
 class BandParty extends Party{
   get mapKind(){return 'band'}
+  get isFoe(){return true}
   here(){return bandits.includes(this)}
   meet(){meetBand(this)}
   mapDot(V){return yourSight(V).sees(this.x,this.y)?['#ff6a60',1]:null}
@@ -139,6 +140,7 @@ class GarrisonParty extends Party{
   get mapKind(){return 'garrison'}
   get town(){return townBy(this.gar)}
   get faction(){return this.town?.owner||null}
+  get ofHolding(){return this.town}
   here(){return false}
   label(){return (this.town?.name||'The')+' garrison'}
   banner(){const t=this.town;return t?holdingFlag(t,facCol(t)):null}
@@ -276,6 +278,10 @@ function forceKindOf(C){let F=FORCE_KINDS.get(C);if(F)return F;
   F=class extends C{
     // (the holding they are of: their source itself, or the one it names: guards attacked at their post, guardtalk.js)
     get hold(){const s=this.src;return TOWNS.includes(s)?s:townBy(s?.town||this.town)}
+    // (its realm and whether it is your foe by that holding, as each of its men's: living.js)
+    get ofHolding(){return this.hold||super.ofHolding}
+    get faction(){const t=this.hold;return t?t.owner||null:super.faction}
+    get isFoe(){const t=this.hold;return t?foeAt(t):super.isFoe}
     banner(){const s=this.src,t=this.hold;return typeof s?.banner==='function'?s.banner():t?holdingFlag(t,facCol(t)):super.banner()}
     look(){const t=this.hold;return t?{col:facCol(t),dir:-1,moving:false,seed:0,label:String(this.size)}:super.look()}};
   FORCE_KINDS.set(C,F);return F}

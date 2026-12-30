@@ -201,6 +201,8 @@ class WatchMan extends Person{
   get afoot(){return !(this.z>0)}
   // (the army he is of: his watch's own, or a lord's at rest there: guestwatch.js)
   get army(){return this.src||this.w.o}
+  // (his realm: his holding's, or his lord's who rests there)
+  get fac(){return this.src?this.src.faction:super.fac} get ofHolding(){return this.src?null:this.w?.t||null}
   /* (off his post: F (GuardTalk.chase) after you while he sees you, he dares and his post is within reach, and on you where he meets
      you (GuardTalk.fallOn); then back to it, on his feet all the way; a foe he does not dare, he stands and faces, but falls on one
      come close to him, or to the gate he guards (door); a band or a beast near him he faces too (GuardTalk.menace). true: his

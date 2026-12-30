@@ -37,7 +37,7 @@ const WUI={fx:[],dest:null,tgt:null,way:null,s:0,dots:[],feet:[],hov:null,hp:{t:
 const wuiUnit=o=>WUI_K.units.includes(objKind(o));
 function wuiKind(o){const k=objKind(o);if(!k)return 'ground';
   if(k==='band'||k==='monster'||k==='fight')return 'foe';if(k==='cparty')return 'comp';if(k==='town'||k==='estate')return 'hold';
-  if(k==='lord'||k==='patrol'||k==='guard'){const f=o.faction;return hostileTo(f)?'foe':f==='player'||f===P.fac?'friend':'neutral'}
+  if(k==='lord'||k==='patrol'||k==='guard'){const f=o.faction;return o.isFoe?'foe':f&&(f==='player'||f===P.fac)?'friend':'neutral'}
   if(k==='site')return o instanceof Lair&&!o.cleared?'foe':'neutral';
   if(k==='road')return o.D.foe?'foe':'neutral';
   return 'neutral'}

@@ -118,7 +118,7 @@ const autoReinforceOn=id=>!!P.army?.autoReinforce?.[id];
 function autoReinforceStep(d,dt){
   if(G.mode!=='world'||G.paused||G.dead||G.modal||B||!(dt>0))return;
   const r=partyRoster(P),groups=r.groups.filter(g=>autoReinforceOn(g.id)&&r.groupRoom(g.type,g.id)>0);if(!groups.length)return;
-  const towns=TOWNS.filter(t=>Math.hypot(t.x-P.x,t.y-P.y)<=worldBattleReach(t)&&!hostileTo(t.owner)&&!closedNow(t)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y));if(!towns.length){recruitment.autoWait=0;return}
+  const towns=TOWNS.filter(t=>Math.hypot(t.x-P.x,t.y-P.y)<=worldBattleReach(t)&&!foeAt(t)&&!closedNow(t)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y));if(!towns.length){recruitment.autoWait=0;return}
   recruitment.autoWait=Math.max(0,(recruitment.autoWait||0)-dt);if(recruitment.autoWait)return;recruitment.autoWait=.5;let hired=0;
   for(const g of groups)for(const t of towns){const q=recruitment.reinforce(t,g.id);if(q?.ok){hired+=q.count;log(q.count+' '+ST[g.type].n+' join '+armyGroupLabel(g.id,r)+' at '+t.name+' for '+q.cost+'g.','good','band')}if(!r.groupRoom(g.type,g.id))break}
   if(hired)updateHUD(true);

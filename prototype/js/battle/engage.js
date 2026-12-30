@@ -243,7 +243,7 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   for(const l of [e.kind==='lord'&&e.ref,...e.allies,...e.foes])if(l&&W.lords.includes(l))KNOWLEDGE.sight(l);
   if(e.men==null)e.men=playerList().length;// (your men at the start: the helpers' share of the spoils, reinfCut)
   // the garrison sallies: beside you when you fight a holding's besiegers (on its walls, your own fief's too, when you defend it from inside: e.walls, world/wallstand.js), against you when an army comes to relieve your siege
-  if(!given&&e.kind==='lord'){const t=townBy(e.ref.tgt);if(t&&t.gar>0){if(e.ref.state==='siege'&&!hostileTo(t.owner)&&(t.owner!=='player'||e.walls===t))e.allies.push(garrisonForce(t));else if(e.ref.state==='relieve'&&mySiege(t))e.foes.push(garrisonForce(t))}}
+  if(!given&&e.kind==='lord'){const t=townBy(e.ref.tgt);if(t&&t.gar>0){if(e.ref.state==='siege'&&!foeAt(t)&&(t.owner!=='player'||e.walls===t))e.allies.push(garrisonForce(t));else if(e.ref.state==='relieve'&&mySiege(t))e.foes.push(garrisonForce(t))}}
   alignReinforcements(e);
   if(seamless(e)){hidePanel();return startBattle({enemies:e.list,tournament:false,lv:e.lv||1,deploy:false})}Talk.clear();// (begun at once, no window: SEAMLESS; held and chosen Talk: its window, Talk)
   const inside=Interior.on(e)&&e.inside,mine=inside?Interior.list(inside):playerList();// (inside a cave: only those who went in, battle/interior.js)
@@ -320,12 +320,12 @@ const ON_WIN={
   party:{tell:true,drop:()=>Math.random()<.3?randomGear(0,gearTop()):null,won:e=>{worldEmit('band:beaten',{band:e.ref});bandits=bandits.filter(x=>x!==e.ref);return roadAway(e)}},
   camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return bandAway(e,e.band||e.ref.bandKind)+e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
-  outpost:{fame:4,place:true,tell:true,won:e=>e.ref.beaten(e),lost:(e,slain)=>e.ref.held(slain)},
+  outpost:{fame:4,place:true,tell:true,won:(e,slain)=>e.ref.beaten(e,e.felled||slain),lost:(e,slain)=>e.ref.held(slain)},
   cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon()},lost:e=>e.ref.lairLost(e)},
   lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);if(e.hall)KeepStand.over(e,true);return lordWon(e.ref,res,!res.down)}},// (hall: his storm of the keep you held thrown back, world/keepstand.js)
   caravan:{fame:0,tell:true,won:e=>e.seize?e.ref.seize():e.ref.loot()},
   estate:{fame:0,place:true,tell:true,won:e=>estateWon(e),lost:(e,slain)=>estateHeld(e,slain)},
-  patrol:{fame:0,tell:true,won:(e,slain)=>patrolWon(e,slain)},
+  patrol:{fame:0,tell:true,won:(e,slain)=>patrolWon(e,slain),lost:(e,slain)=>{const s=Watches.lost(e,slain);if(s)log(s.trim(),'bad','war')}},
   guards:{fame:0,place:true,tell:true,won:(e,slain)=>GuardTalk.won(e,e.felled||slain),lost:(e,slain)=>GuardTalk.lost(e,slain)},// (a holding's guards you attacked where they stand: world/guardtalk.js)
   field:{won:e=>fieldWon(e)+(e.spoils||'')},
   siege:{big:true,fame:0,won:(e,slain)=>siegeWon(e,slain)},

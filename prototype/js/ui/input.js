@@ -31,7 +31,7 @@ function act(a,arg){
   if(a==='back-town'){lootEnd();G.mode='town';renderTown();return}
   if(a==='lord-leave'&&G.mode==='dialog'&&G.town&&G.enc&&G.enc.ref&&G.enc.ref.inside===G.town.ref.name){G.enc=null;G.mode='town';renderTown();return}// (a court audience: back to the hall)
   if(a==='lord-leave'){const l=G.enc&&G.enc.ref;if(l)l.cool=3;G.enc=null;freeGrace(2);G.mode='world';hidePanel();return}
-  if(a==='lord-attack'){const l=G.enc.ref;Timed.of(P,'hostile').set(l.fac,20);addHonor(l.fac,-15,true);log('You attack '+l.name+'. The '+FACS[l.fac].n+' is now hostile to you.','bad');return startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:true})}
+  if(a==='lord-attack'){const l=G.enc.ref;realmOf(l.fac).wrath('lord');log('You attack '+l.name+'. The '+FACS[l.fac].n+' is now hostile to you.','bad');return startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:true})}
   if(a.startsWith('q-')){const tq=G.town&&G.town.ref;questAct(a,arg,G.mode==='town'?tq:null);if(a.startsWith('q-lord'))return;updateHUD(true);if(G.mode==='char')return renderChar();if(G.mode==='quests')return renderQuests();if(G.mode==='town')renderTown();return}
   if(charAct(a,arg))return;
   if(G.est&&G.mode==='dialog'&&estateFief(a,arg))return;// (your own estate's window on the map: its building buttons, estates.js)

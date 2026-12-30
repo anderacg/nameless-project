@@ -10,6 +10,7 @@
 // a worker (made an EstateWorker in place: asWorker): a world object (parties.js), seen and met only out of doors
 class EstateWorker extends Person{
   get mapKind(){return 'worker'}
+  get ofHolding(){return townBy(this.home)}
   here(){return W.folk.includes(this)}
   get meetsAnyTime(){return true}
   meet(){workerMeet(this)}

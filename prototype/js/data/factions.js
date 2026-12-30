@@ -99,3 +99,14 @@ const RELATION={
   friend:20,rival:-30, // between lords: friends ride to each other's help, rivals won't
   together:4,beaten:-8 // lords who win a fight side by side; a lord beaten by another
 };
+/* what each deed against a realm costs you with it (world/realms.js Realm.provoke, wrath: the one door to it; the owner, 2026-12-30:
+   "make sure that each unit in cluding guards use the same class and link to the same faction logics"): hostile for days, and
+   honour lost. Fighting its men: guards (a holding's, where they stand), watch (its patrol; fine: you refused its fine), caravan,
+   lord, outpost, join (you took the other side in a fight of others), sally (out at the lord besieging the holding you are in),
+   relieve (at the besiegers from outside). Its land: siege (you turn on a holding of its, or storm one with another), capture
+   (you took it), traitor (kept from the realm you took it for). A deed with numbers of its own table goes by those (a break-out:
+   PRISON.brk; war by letter: DISPATCH.war; wronging its people: CONDUCT). slain: days more for each of its guards, its watch or an
+   outpost's men you slay, most: never past so many days from today by that */
+const HOSTILITY={slain:2,most:60,
+  guards:{days:20,honor:10},watch:{days:20,honor:10},fine:{days:20,honor:5},caravan:{days:20,honor:10},lord:{days:20,honor:15},outpost:{days:20,honor:10},
+  join:{days:20,honor:10},sally:{days:20,honor:15},relieve:{days:20,honor:15},siege:{days:60,honor:20},capture:{days:60,honor:15},traitor:{days:30,honor:30}};

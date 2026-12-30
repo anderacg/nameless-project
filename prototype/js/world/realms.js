@@ -89,13 +89,25 @@ class Realm{
     if(!this.id||this.id==='player')return false;
     return (!!P.fac&&atWar(P.fac,this.id))||this.hostility.has(this.id);
   }
-  // you turned on it (its caravan, its watch, its lord): hostile for days, and honour lost quietly; nothing when it already is.
-  // True when it turned
-  provoke(days,honor){
+  // you turned on it by deed k (a HOSTILITY entry's name, or {days, honor}: its caravan, its watch, its lord): nothing when it is
+  // your foe already. True when it turned
+  provoke(k,loud){
     if(this.hostile())return false;
-    this.hostility.extend(this.id,days);
-    this.addHonor(-honor,true);
+    this.wrath(k,loud);
     return true;
+  }
+  // deed k, your foe already or not: hostile for its days (never fewer than it was), and honour lost (quietly, unless loud)
+  wrath(k,loud){
+    const d=typeof k==='string'?HOSTILITY[k]:k;
+    this.hostility.extend(this.id,d.days);
+    this.addHonor(-d.honor,!loud);
+  }
+  // n of its soldiers slain by you while it is hostile for a deed of yours: so much the longer (HOSTILITY.slain, most); in words
+  avenge(n){
+    const h=this.hostility;
+    if(!n||!h.has(this.id))return '';
+    h.extend(this.id,hostileLonger(h.end(this.id),n)-G.day);
+    return ' The '+this.name+' will be hostile to you until day '+h.end(this.id)+'.';
   }
   // a deed against its people (conduct.js wrong, c: a CONDUCT entry): honour lost with it (added to cost, the deed's price),
   // its lords think a little less of you, and hostility for c.hostile days
@@ -132,8 +144,14 @@ class Realm{
     }
     return a;
   }
+  // (whose anger at you runs out today, told: a realm's, unless it is at war with your employer still, and a free folk's)
+  static forgive(){
+    for(const f of Timed.of(P,'hostile').ending())if(FACS[f]&&!W.dead[f]&&!hostileTo(f))log('The '+FACS[f].n+' is no longer hostile to you.','good','war');
+    for(const t of TOWNS)if(!t.owner&&!t.gone&&t.angry===G.day)log('The free folk of '+t.name+' are no longer hostile to you.','good','war');
+  }
   // the day's diplomacy: each pair of standing realms, in FIDS order
   static day(){
+    this.forgive();
     for(let i=0;i<FIDS.length;i++)for(let j=i+1;j<FIDS.length;j++){
       const a=FIDS[i],b=FIDS[j];
       if(W.dead[a]||W.dead[b])continue;
@@ -146,6 +164,8 @@ class PlayerRealm extends Realm{
   atWar(g){return !!g&&g!=='player'&&realmOf(g).hostile()}
   hostile(){return false}
 }
+// (hostile till day end, n more of its men slain: till when; never sooner, and by that no later than HOSTILITY.most days from today)
+const hostileLonger=(end,n)=>Math.max(end,Math.min(G.day+HOSTILITY.most,end+HOSTILITY.slain*n));
 const REALMS=new Map();
 function realmOf(f){
   let r=REALMS.get(f);
@@ -247,7 +267,7 @@ function lordThink(l,avoid){
 function lordWon(l,res,take=true){
   let txt='';worldEmit('lord:routed',{lord:l});if(l.state==='siege'&&townBy(l.tgt))worldEmit('siege:broken',{town:townBy(l.tgt),lord:l});// (the bus: news.js)
   if(P.fac&&atWar(P.fac,l.fac)){res.gold+=40;P.renown+=5;txt+=' Your employer adds a 40 gold bounty.'}
-  if(l.state==='siege'){const st=townBy(l.tgt);if(st&&!hostileTo(st.owner)){addRep(st.name,10,true);if(st.owner!=='player')addHonor(st.owner,8,true);lordsInside(st).forEach(o=>changeRel(o,RELATION.breakSiege,'you broke the siege of '+st.name));txt+=' You break the siege of '+st.name+'. Its people cheer you in.'}}
+  if(l.state==='siege'){const st=townBy(l.tgt);if(st&&!foeAt(st)){addRep(st.name,10,true);if(st.owner!=='player')addHonor(st.owner,8,true);lordsInside(st).forEach(o=>changeRel(o,RELATION.breakSiege,'you broke the siege of '+st.name));txt+=' You break the siege of '+st.name+'. Its people cheer you in.'}}
   rippleRel(l,RELATION.beatThem,'you beat them in battle');worldEmit('lord:beaten',{lord:l});
   // (now and then he dies in the fighting: gone for good, his house buries him and holds it against you, world/lineage.js)
   // (slain: neither taken nor away. He was also told to get away, and beaten a second time)

@@ -169,7 +169,7 @@ class Prisons{
   static freedByYou(r,key,rel=PRISON.pay.rel){if(r.k==='lord'){const l=this.lordOf(r);if(l)changeRel(l,rel,'you freed them from prison');if(r.fac===P.fac)addHonor(P.fac,PRISON.pay.honor,true);
     else if(P.fac&&FACS[P.fac]&&atWar(P.fac,r.fac)){addHonor(P.fac,-PRISON.pay.enemy,true);log('The '+FACS[P.fac].n+' will not thank you for freeing one of their enemies.','bad','war')}}this.out(r,key,'freed')}
   // (a break-out: a crime against the holding's realm, hostile for days, your honour with it lower; caught: its fine, and hurt)
-  static crimeOut(t){const X=PRISON.brk;if(FACS[t.owner]&&t.owner!==P.fac)realmOf(t.owner).provoke(X.hostile,X.honor)}
+  static crimeOut(t){const X=PRISON.brk;if(FACS[t.owner]&&t.owner!==P.fac)realmOf(t.owner).provoke({days:X.hostile,honor:X.honor})}
   static caught(t){const X=PRISON.brk;this.crime(t,X.fine);this.alarm(t);P.hp=Math.max(1,Math.round(P.hp-vitals()[0]*X.hurt));log('The guards catch you at the cells and beat you off. The watch wants '+(crimeAt(t)?.fine||X.fine)+' gold of you.','bad','war')}
   // a hostile holding's prison, from outside its walls (siege.js showSiege: The prison): the same page, Back to the walls
   static outside(t){G.mode='besiege';G.bes=t;showPanel('<div class="top"><h2>'+cap1(this.title(t.name))+'</h2><span class="muted">'+t.name+', '+P.gold+' gold</span></div><p class="muted">From outside its walls: coin for its keepers, or a night over the wall.</p>'+

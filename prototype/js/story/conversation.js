@@ -311,7 +311,7 @@ class CompanionSpeaker extends Speaker{
   // (their quest: its place by its kind (a hideout near their home, the hungriest holding near you, the farthest one), its spec)
   wishQuest(){const W0=this.D.wish,home=townBy(COMPS[this.o].town)||Spatial.nearestHolding(P.x,P.y),s={...W0.spec};
     if(W0.kind==='lair')s.near=home;
-    if(W0.kind==='deliver'){const t=TOWNS.filter(t=>!hostileTo(t.owner)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,5).sort((a,b)=>a.pros-b.pros)[0];if(!t)return null;s.to={town:t.name};s.text='Bring grain and cloth to the hungry of '+t.name+', with Elske.'}
+    if(W0.kind==='deliver'){const t=TOWNS.filter(t=>!foeAt(t)).sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y)).slice(0,5).sort((a,b)=>a.pros-b.pros)[0];if(!t)return null;s.to={town:t.name};s.text='Bring grain and cloth to the hungry of '+t.name+', with Elske.'}
     if(W0.kind==='visit'){const t=TOWNS.slice().sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y))[0];if(!t)return null;s.to={town:t.name};s.text='Take '+COMPS[this.o].short+' to '+t.name+', the farthest holding there is.'}
     const q=Quest.make(W0.kind,home,null,s);if(!q)return null;q.wish=this.o;return q.accept()?q:null}
   show(cv){cv.show({close:['talk-back',null,'Back to the army']})}

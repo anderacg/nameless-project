@@ -33,7 +33,7 @@ class WallStand{
       nav(null,['wall-leave',null,'Leave it to the garrison',null,true]))}
   static act(a){const w=G.wallStand;G.wallStand=null;if(!w){closeDialog();return}const {l,t}=w;
     if(a==='wall-leave'){G.mode='world';hidePanel();log('Your band keeps to its lodgings while '+l.name+' storms the walls of '+t.name+'.');resolveSiege(l,t);return}
-    if(a==='wall-defend'){realmOf(l.fac).provoke(20,15);log('You lead your band to the walls of '+t.name+' against '+l.name+'.','','war');startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:false,walls:t,btype:false,sealed:WALL_STAND.sealed})}}
+    if(a==='wall-defend'){realmOf(l.fac).provoke('sally');log('You lead your band to the walls of '+t.name+' against '+l.name+'.','','war');startEncounter({kind:'lord',ref:l,list:l.troops.slice(),mine:false,walls:t,btype:false,sealed:WALL_STAND.sealed})}}
   // (his assault beaten off: you back in your lodgings, not where the fight left you in its court)
   static won(e){const t=e.walls;if(e.auto)Scars.storm(t,e.ref,WallStand.arms(e.ref).engines,false);if(P.stay&&P.stay.town===t.name){P.x=t.x;P.y=t.y;P.tx=null}}
   // (beaten on the walls: the holding falls to him and your stay is over, you at its gate for what a defeat does with you)
