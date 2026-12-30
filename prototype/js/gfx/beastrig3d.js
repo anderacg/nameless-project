@@ -156,6 +156,7 @@ const beastEase=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u
 class BeastRig3D extends BeastBody{
   build(K,L){
     this.feet=[0,1,2,3].map(()=>({y:0,z:0,toe:0}));
+    this.armouredHorse=K===BEASTS3D.horse&&L.barded&&L.bard?.kind!=='cloth'&&this.detail>0;
     this.skeleton(K);this.flesh(K);
     if(L.barded)this.bard(K,L.bard||BARD_DEFAULT);else if(L.saddled)this.saddle(K);
     if(L.band)this.collar(K)
@@ -172,8 +173,11 @@ class BeastRig3D extends BeastBody{
   // (a leg's two bones: how long, how each stands in its body at rest (rad from straight down, + forward), the way its middle joint bends)
   static bones(P){const v=(a,b)=>[Math.hypot(b[0]-a[0],b[1]-a[1]),Math.atan2(b[1]-a[1],a[0]-b[0])],[l1,a1]=v(P.up,P.mid),[l2,a2]=v(P.mid,P.low);return{l1,a1,l2,a2,knee:Math.sign(a1-Math.atan2(P.low[1]-P.up[1],P.up[0]-P.low[0]))||1}}
   flesh(K){
-    this.tube(this.hip,this.inks(K.hide,[.7,1.1,1.9]),K.trunk,0,[8,8,6]);
-    this.tube(this.neck,this.inks(K.neck.ink,[1,1.1,1.5]),this.throat?K.neck.rows.map((r,i)=>i<K.neck.throat?r:[...r,0,this.throat]):K.neck.rows);
+    // A warhorse wears a solid neck defence. Keep its belly and rump beneath the cloth.
+    const covered=this.armouredHorse;
+    const trunk=covered?K.trunk.filter((r,i)=>i!==2&&i!==4):K.trunk;
+    this.tube(this.hip,this.inks(K.hide,[.7,1.1,1.9]),trunk,0,covered?[8,6,4]:[8,8,6]);
+    if(!covered)this.tube(this.neck,this.inks(K.neck.ink,[1,1.1,1.5]),this.throat?K.neck.rows.map((r,i)=>i<K.neck.throat?r:[...r,0,this.throat]):K.neck.rows);
     const H=K.head,n=H.nose,c=this.inks(H.ink,[.8,1.2,1.8]);this.tube(this.head,c,n?H.rows.slice(0,n+1):H.rows);
     if(n)this.tube(this.head,K.noseC||H.noseC,H.rows.slice(n),0,[6,6,4]);
     if(K.jaw)this.tube(this.jaw,this.inks(K.jaw.ink,H.noseC||1.8),K.jaw.rows,0,[6,4,4]);
@@ -199,8 +203,8 @@ class BeastRig3D extends BeastBody{
     const T=t=>this.tone(t),D=pal(K.maneC||'dark');
     if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.head,c,K.earLong?[[y-.4,w*.6,.5,s*x,z],[y+h*.4,w,.55,s*(x+.15),z-h*.4*(K.earBack||0)*.8],[y+h*.8,w*.9,.5,s*(x+.3),z-h*.8*(K.earBack||0)*.8],[y+h,w*.35,.3,s*(x+.35),z-h*(K.earBack||0)*.8]]:[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
     if(K.beard){const [y,z,,d]=K.head.rows[2];this.near(()=>this.rope(this.head,T(1.8),[[y-d*.4,z,0],[y-d*.4-K.beard,z-.3,0]],.8,.15))}
-    if(K.eye)this.near(()=>{const [y,z,x]=K.eye,e=Math.max(1,x/1.7);for(const s of [-1,1])this.box(this.head,K.eyeC||'#1a1a20',s*x,y,z,.3*e,.55*e,.6*e)});
-    if(K.mane){
+    if(K.eye&&!this.armouredHorse)this.near(()=>{const [y,z,x]=K.eye,e=Math.max(1,x/1.7);for(const s of [-1,1])this.box(this.head,K.eyeC||'#1a1a20',s*x,y,z,.3*e,.55*e,.6*e)});
+    if(K.mane&&!this.armouredHorse){
       const N=K.neck.rows,back=N.map(([y,z,w,d],i)=>{const a=N[Math.max(0,i-1)],b=N[Math.min(N.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[y+(b[1]-a[1])/l*d/2,z-(b[0]-a[0])/l*d/2]});
       this.slab(this.neck,rigTone(D,1.6),[...back.map(([y,z])=>[y+.55,z-.75]),[K.ears[0]+.5,K.ears[1]-.2],[K.ears[0]-.6,K.ears[1]],...back.slice().reverse().map(([y,z])=>[y-1.2,z+1])],-.55,.55,0,0,true);
       this.slab(this.head,rigTone(D,1.4),[[K.ears[0]+.4,K.ears[1]-.3],[K.ears[0]+.1,K.ears[1]+1],[K.ears[0]-1.6,K.ears[1]+2.3],[K.ears[0]-1.2,K.ears[1]+.6]],-.5,.5,0,0,true)
@@ -285,7 +289,12 @@ class BeastRig3D extends BeastBody{
     const M=bardRamp(S.metal||'#c4cad3'),Cl=S.cloth&&S.cloth!=='team'?bardRamp(S.cloth):pal(this.L.team),tr=S.trim||PPAL.gold[1],b=this.hip,R=K.trunk,m=R.length,hem=Math.min(...R.slice(1,-1).map(r=>r[0]-r[3]/2))-2.1,mail=S.kind==='mail',
       over=(r,g,h)=>[r[1],r[0]+r[3]/2+g,h,r[2]+.8+g*2],cap=R.slice(1,-1).map(r=>over(r,.2,hem));
     cap[0][0]-=.7;cap[cap.length-1][0]+=.9;
-    this.drape(b,cap,rigTone(Cl,.9),rigTone(Cl,1.2),rigTone(Cl,2.4),S.kind==='cloth'?tr:null,1.1);
+    if(this.armouredHorse){
+      // Lift the ends clear of the legs, with a lower point at each flank.
+      for(const [i,lift] of [2.25,.15,1.45,0,2.1].entries())cap[i][2]+=lift;
+      cap[0][3]-=.85;cap[4][3]-=.68
+    }
+    this.drape(b,cap,rigTone(Cl,.9),rigTone(Cl,1.2),this.armouredHorse?tr:rigTone(Cl,2.4),S.kind==='cloth'?tr:null,this.armouredHorse ? .62 : 1.1);
     // (its trim along the hem, a stud to each dag of it)
     this.fine(()=>{for(const r of cap)for(const s of [-1,1])this.box(b,tr,s*r[3]/2,r[2]+.5,r[0]*.94,.3,.9,.8)});
     const L=PPAL.leather,[y,z]=K.seat;this.form(b,L[1],[[y-1.2,3.2,4.4,0,z],[y-.5,2.7,4,0,z]],.3);this.box(b,S.kind==='cloth'?L[0]:tr,0,y-.1,z-2.1,2.6,1.3,.5);
@@ -295,7 +304,21 @@ class BeastRig3D extends BeastBody{
     this.drape(b,[[g[1]-.4,c[0]+c[3]/2-.4,c[0]-1.4,g[2]+2],[c[1],c[0]+c[3]/2+.5,c[0]-1.7,c[2]+1.4],[d[1]+1.6,d[0]+d[3]/2+.45,d[0]-1.2,d[2]+1.4]],top,side,foot,null,.55);
     this.drape(b,[[e[1]+.2,e[0]+e[3]/2+.4,e[0]-1.9,e[2]+1.4],[f[1],f[0]+f[3]/2+.4,f[0]-2.4,f[2]+1.6],[h[1]+.7,h[0]+h[3]/2-.3,h[0]-2.2,h[2]+1.3]],top,side,foot,null,.55);
     // (the crinet's lames, one over the next)
-    const N=K.neck.rows;for(let i=0;i<N.length-1;i++){const a=N[i],q=N[i+1];this.tube(this.neck,mail?[side,side,M[2]]:i&1?[M[1],M[1],M[2]]:[M[0],PX.mix(M[0],M[1],.5),M[2]],[[a[0],a[1],a[2]+.7,a[3]+.6],[q[0]+.2,q[1]+.1,q[2]+.45,q[3]+.35]])}
+    const N=K.neck.rows;
+    if(this.armouredHorse){
+      this.tube(this.neck,[top,side,M[2]],N.map(([y,z,w,d])=>[y,z,w+.68,d+.6]));
+      this.near(()=>{
+        for(const s of [-1,1]){
+          const p=(x,y,z)=>[x*s,y,z];
+          this.skin([this.head,this.head,this.hip,this.hip],PPAL.leather[2],PPAL.leather[2],
+            [p(1.35,15.45,13.11),p(1.35,15.13,13.11),p(2.25,14.53,1.4),p(2.25,14.87,1.4)])
+        }
+        for(const i of [1,2]){
+          const [y,z,w,d]=N[i];
+          this.tube(this.neck,[tr,M[2],M[2]],[[y-.16,z-.09,w+.94,d+.81],[y+.16,z+.09,w+.9,d+.78]],0,[6,6,4])
+        }
+      })
+    }else for(let i=0;i<N.length-1;i++){const a=N[i],q=N[i+1];this.tube(this.neck,mail?[side,side,M[2]]:i&1?[M[1],M[1],M[2]]:[M[0],PX.mix(M[0],M[1],.5),M[2]],[[a[0],a[1],a[2]+.7,a[3]+.6],[q[0]+.2,q[1]+.1,q[2]+.45,q[3]+.35]])}
     const H=K.head.rows,E=K.ears,F=H.slice(0,4).map(r=>[r[0]+.16,r[1]+.12,r[2]+.35,r[3]+.3]);
     this.tube(this.head,[M[0],M[1],M[2]],F);this.near(()=>{for(const s of [-1,1])this.box(this.head,'#1a1c26',s*(H[1][2]/2+.2),K.eye[0],K.eye[1],.3,.6,.9)});
     const T=pal(this.L.team),x=E[1]+1.2,yy=E[0]-.2;

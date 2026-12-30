@@ -75,6 +75,17 @@ function run(r){
     M.begin(1);const o={look:()=>({col:'#3a6ac0'})},m={id:3,z:9,dir:0,walk:0,walking:false,torch:false,type:'hum_guard',row:'g1',army:o,w:{o,torches:1}};const g=M.watch(m),up=M.data[1],i=M.watch({...m,inside:true});
     r.ok(g&&up>9&&!i,'a wall\'s guard stands up on it, one at a slit stays a shape in it')}
 
+  // Each instance in the draw pays for the largest body, including the horse.
+  {
+    const squad=['hum_foot','hum_guard','hum_bow','hum_knight'].map(k=>unitSprite(k,0,false,0,0,false,false,'#366cca').who);
+    squad.push(mountLook(squad[3]));
+    const bodies=squad.map(L=>S.body(L,0));
+    const peak=k=>Math.max(...bodies.map(b=>b[k]/3)),space=bodies.reduce((n,b)=>n+b.rows,0);
+    r.ok(bodies.every(b=>b.near>b.far&&b.far>0)&&peak('near')<=880&&peak('far')<=570,
+      'four soldiers and their horse fit both draws: '+peak('near')+' faces near, '+peak('far')+' far');
+    r.ok(space<=18,'the five bodies together take '+space+' rows')
+  }
+
   // ---- room given up
   const held=S.bodies.size,rows=()=>S.rows.filter(v=>v>=0).length,full=rows();S.clock+=Q.keep+1;M.begin(1);put(L0);let made=0;
   while(rows()<S.rows.length-6&&made<600){S.body(look('hum_guard',{skin:'#'+(made+4096).toString(16).padStart(6,'0')}),0);made++}
