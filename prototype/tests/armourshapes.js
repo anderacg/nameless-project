@@ -86,4 +86,24 @@ Kit.suite(({ok,info})=>{
    ok(coat.plain&&!jack.plain&&jack.suit==='padded-jack'&&shape(jack)!==shape(gamb),'your hero\'s own coat in no armour; a named armour in its own shape');
    let L=null;try{L=t.lookOf('hero',0,true,0,undefined,undefined,{body:'a_gambeson',head:'a_sallet'})}catch(e){}
    info('a look names its armour and its helm (gfx/people.js lookOf): '+(L&&L.armorStyle==='gambeson'&&L.helmStyle==='sallet'?'yes':'not yet: armorStyle '+(L&&L.armorStyle)+', helmStyle '+(L&&L.helmStyle)))}
+  // (the marks over a man's head follow his model's height in the 3D view (2026-12-30, the owner: "Fix leftovers", the squares sat
+  //  high over a dwarf; ui/individualhealth.js IndividualHealth.head): a dwarf's lower than his picture's top by what his model is
+  //  short of it, as the view's tilt shows a height; a man's, a rider's and the 2D view's where they were)
+  {const IH=t.IndividualHealth,W3=t.World3D,M=t.UNIT_HEALTH.model,P=t.P,live=W3.live,V=W3.V,race=P.race,gear=P.gear,spr=ty=>t.unitSprite(ty,0,false,0,0,false,true,'#3a6ac0'),top=ty=>IH.top(spr(ty)),head=(u,ty)=>IH.head(u,spr(ty));
+   const K=t.RIG3D.stands.dwarf,drop=rise=>rise*M.man*(1-K)-M.row;
+   try{P.gear={...gear,mount:null};W3.live=()=>false;
+     ok(head({type:'dw_shield'},'dw_shield')===top('dw_shield')&&head({type:'hum_foot'},'hum_foot')===top('hum_foot'),'in the 2D view a man\'s marks stand at his picture\'s top, a dwarf\'s too');
+     W3.live=()=>true;const seen=[];
+     for(const rise of [1,.707]){W3.V={rise};const dw=top('dw_shield')-head({type:'dw_shield'},'dw_shield'),fight=top('dw_thane')-head({s:{mounted:false},type:'dw_thane'},'dw_thane');seen.push(dw.toFixed(2));
+       ok(Math.abs(dw-drop(rise))<1e-6&&Math.abs(fight-drop(rise))<1e-6&&dw>0,'in the 3D view a dwarf\'s marks stand lower by what his model is short, at a tilt showing '+rise+' of a height ('+dw.toFixed(2)+' px)');
+       ok(head({type:'hum_foot'},'hum_foot')===top('hum_foot')&&head({type:'elf_blade'},'elf_blade')===top('elf_blade')&&head({type:'orc_grunt'},'orc_grunt')===top('orc_grunt'),'a man\'s, an elf\'s and an orc\'s where they were');
+       ok(head({type:'dw_ram'},'dw_ram')===top('dw_ram')&&head({s:{mounted:true},type:'dw_thane'},'dw_thane')===top('dw_thane')&&head({type:'dw_ram',afoot:true},'dw_shield')<top('dw_shield'),'a dwarf who rides keeps his; one who walks his mount does not')}
+     // (his model's top against the marks: within a px and a half of a man's gap, where it was a row and more further)
+     W3.V={rise:1};const rigTop=ty=>tall(new t.Rig3D({...spr(ty).who},{bare:true})),gap=ty=>head({type:ty},ty)-rigTop(ty);
+     info('marks over the model\'s top, upright: a man '+gap('hum_foot').toFixed(2)+' px, dwarves '+['dw_shield','dw_hammer','dw_berserk','dw_thane'].map(x=>gap(x).toFixed(2)).join(', ')+' (their marks lower by '+seen.join(' and ')+' px)');
+     ok(['dw_shield','dw_hammer','dw_berserk','dw_thane'].every(x=>gap(x)>-3&&gap(x)<1.5),'the marks clear a dwarf\'s head and sit no higher over it than over a man\'s');
+     // (your hero by his people and his mount)
+     P.race='dwarf';const h=spr('dw_shield');ok(IH.head({type:'hero',hero:true},h)<IH.top(h),'a dwarf hero on foot: his marks lower too');
+     P.race='human';ok(IH.head({type:'hero',hero:true},h)===IH.top(h),'a man hero: where they were')}
+   finally{W3.live=live;W3.V=V;P.race=race;P.gear=gear}}
 });
