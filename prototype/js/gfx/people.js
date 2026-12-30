@@ -309,8 +309,9 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     // item's colour; a helm worn a helm in its colour; nothing worn, a leather jerkin, his head bare (the owner: "no need the crown"))
     // (armour the game counts as plate (its heavier tiers: core/items.js itemArmor) drawn as plate, polished with pauldrons, not as
     //  mail's rings: the owner, 2026-11-30, "show me when heroes fully equip armor")
-    if(body&&ITEMS[body]&&ITEMS[body].col){const bi=ITEMS[body];o.outer=bi.col;o.armor=bi.base==='mail'||bi.icon==='plate'?itemArmor(body)==='plate'?'plate':'mail':'leather';if(bi.look){o.armor=bi.look.armor;o.harness=!!bi.look.harness;if(bi.look.belt)o.beltC=bi.look.belt}}
-    if(head&&ITEMS[head]&&ITEMS[head].col){o.helm=ITEMS[head].look?.helm||'kettle';o.helmC=ITEMS[head].col}
+    if(body&&ITEMS[body]&&ITEMS[body].col){const bi=ITEMS[body];o.outer=bi.col;o.armor=bi.base==='mail'||bi.icon==='plate'?itemArmor(body)==='plate'?'plate':'mail':'leather';if(bi.look){o.armor=bi.look.armor;o.harness=!!bi.look.harness;if(bi.look.belt)o.beltC=bi.look.belt}o.armorStyle=bi.portrait?.clothing||body}
+    if(head&&ITEMS[head]&&ITEMS[head].col){o.helm=ITEMS[head].look?.helm||'kettle';o.helmC=ITEMS[head].col;o.helmStyle=ITEMS[head].portrait?.headwear||head}
+    // (which piece it is, for his 3D body's own shape of it: armorStyle, helmStyle, rig3d.js RIG_SUIT, RIG_HELM)
     // (a shield in the off hand shows, slung on his arm: drawn only, offShield (his kind's o.shield is what CharacterMind reads))
     // (a second weapon there, in his left hand: his 3D body's alone, rig3d.js equip)
     const off=hero?heroGear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood';else if(oi&&oi.slot==='weapon'&&o.weapon)o.offWeapon=itemWeapon(oi)}
