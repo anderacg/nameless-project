@@ -42,7 +42,7 @@ Kit.suite(({ok,info})=>{
  t.act('char-tab','quests');ok(G.char==='roster','no Quests tab to turn to');Kit.world();
  // ---- the Journal: J on its last section; Chronicle, Lords, Realms, Crown (ui/crown.js), Trainers (ui/trainerlist.js), Family, Houses (ui/family.js); L on the Chronicle
  key('KeyJ','j');
- ok(G.mode==='journal'&&tabs().join('|')==='Chronicle|Lords|Realms|Crown|Trainers|Family|Houses','J: the Journal, its sections: '+tabs().join(', '));
+ ok(G.mode==='journal'&&tabs().join('|')==='Chronicle|Lords|Realms|Crown|Letters|Trainers|Family|Houses','J: the Journal, its sections: '+tabs().join(', '));
  t.act('jn-sec','lords');ok(G.jsec==='lords'&&/How each lord feels about you/.test(Kit.text())&&W.lords.filter(l=>!l.gone).every(l=>Kit.text().includes(l.name)===t.KNOWLEDGE.knowsLord(l)),'Lords: only the lords you know');
  t.act('jn-sec','realms');ok(G.jsec==='realms'&&/Your standing/.test(Kit.text())&&/Relations/.test(Kit.text()),'Realms, moved too: your standing, the realms, their relations');
  key('KeyJ','j');ok(G.mode==='world','J again: closed');
@@ -51,7 +51,7 @@ Kit.suite(({ok,info})=>{
  t.openJournal('lords');Kit.world();key('KeyL','l');ok(G.jsec==='chronicle','L always opens the Chronicle');esc();ok(G.mode==='esc'&&G.esc.html==null,'Esc on the Journal: its Back, the Game Menu');esc();ok(G.mode==='world','and resumes');
  // ---- the Journal's registry: a section is one definition
  {const S=t.JOURNAL_SECTIONS;t.defineJournalSection('zz_test',{label:'Test pages',icon:'book',render:()=>'<div class="fb-scroll"><p id="zz">A test section.</p></div>',sub:()=>'for the test',back:()=>['jn-sec','chronicle','Back']});
-  try{t.chronicleKey();const tb=q('[data-act="jn-sec"][data-arg="zz_test"]');ok(tb&&/Test pages/.test(tb.textContent)&&tabs().length===8,'a section defined: its tab in the Journal ('+tabs().join(', ')+')');
+  try{t.chronicleKey();const tb=q('[data-act="jn-sec"][data-arg="zz_test"]');ok(tb&&/Test pages/.test(tb.textContent)&&tabs().length===9,'a section defined: its tab in the Journal ('+tabs().join(', ')+')');
    tb.click();ok(G.jsec==='zz_test'&&q('#zz')&&/for the test/.test(q('.fb-head').textContent)&&back().textContent==='Back','turned to it: its content, its line, its Back');
    esc();ok(G.mode==='journal'&&G.jsec==='chronicle','Esc presses its Back');
    t.act('jn-sec','zz_test');t.act('journal-close');t.openJournal();ok(G.jsec==='zz_test','the last section opened is opened again');t.act('journal-close')}
@@ -68,6 +68,9 @@ Kit.suite(({ok,info})=>{
     'at '+w+' x '+h+': the tiles in a grid ('+rows(tiles())+' rows), the game’s buttons '+(w>h?'in a row':'full width, one under another')+' ('+rows(sys())+' rows)');
    tile('journal').click();q('#panel').style.animation='none';const jt=qa('[data-act="jn-sec"]');
    ok(inside(q('#panel'))&&jt.every(inside)&&jt.every(b=>b.getBoundingClientRect().height>=43.5)&&inside(close()),'at '+w+' x '+h+': the Journal’s sections and its bar on the screen');
+   {const cut=jt.filter(b=>{const r=b.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(b);const c=g.getBoundingClientRect(),i=b.querySelector('.gico')?.getBoundingClientRect(),w=[...b.childNodes].filter(n=>n.nodeType===3&&n.data.trim()).map(n=>{g.selectNodeContents(n);return g.getBoundingClientRect()})[0];
+     return c.left<r.left-.5||c.right>r.right+.5||c.top<r.top-.5||c.bottom>r.bottom+.5||i&&w&&i.right>w.left+.5&&i.left<w.right-.5&&i.bottom>w.top+.5&&i.top<w.bottom-.5});
+    ok(jt.length>7&&!cut.length&&rows(jt)===(w>h?1:Math.ceil(jt.length/4)),'at '+w+' x '+h+': each section’s icon and word inside its tab, neither over the other ('+rows(jt)+' rows'+(cut.length?'; cut: '+cut.map(b=>b.textContent.trim()).join(', '):'')+')')}
    Kit.world();t.openQuests();q('#panel').style.animation='none';ok(inside(q('#panel'))&&qa('.qw-tabs .btn').every(inside)&&inside(close()),'at '+w+' x '+h+': the Quests window, its tabs and its bar on the screen');
    Kit.world();t.updateHUD(true);const dock=qa('.dock .dbtn').filter(b=>b.getBoundingClientRect().width>0);ok(dock.every(inside),'at '+w+' x '+h+': every button of the bar on the screen ('+dock.length+')')}}
  finally{scr.style.cssText=css0;Kit.world()}
