@@ -2,9 +2,15 @@
 /* ---------- a person's body in 3D (Rig3D): his joints, his body, clothes and gear as low-poly pieces in flat colours, each piece
    on one joint, and how he stands, walks and strikes (pose). Dressed from the look his sprite is dressed from: his clothes and
    his helm are the paper doll's parts (dollfigs.js dollParts), each with a shape here (RIG_WEAR, RIG_HEAD), so what the sprite
-   wears the model wears. Your hero's own (hero3d.js) and everyone else's (unit3d.js, fewer faces). The bind pose faces +Z ---------- */
+   wears the model wears; his body armour and his helm each in a shape of its own besides (RIG_SUIT, RIG_HELM: a kind's, a named
+   piece's). Your hero's own (hero3d.js) and everyone else's (unit3d.js, fewer faces). The bind pose faces +Z ---------- */
 /* builds: a body beside your hero's, by part [across, up, deep]: hips and legs, trunk, head, arms; gear: what he holds. man: a
-   soldier's (his sprite is broader than your hero's); your hero's own is all ones. stoop: how far bent forward he goes (rad)
+   soldier's (his sprite is broader than your hero's); your hero's own is all ones, an elf's drawn out as an elf's build is beside
+   a man's, a stouter people's its soldiers' (rigOwn). A dwarf stands .78 of a man (2026-12-30: the dwarves' height shows): his
+   legs and his trunk short, as broad as he was, his head a man's, his arms long (both hands must reach a haft in every blow,
+   tests/blows3d.js). stoop: how far bent forward he goes (rad)
+   stands: how tall a people stands beside a man, bare-headed: what its build's numbers up come to (tests/armourshapes.js holds
+   them to it); hemClear: how far over the ground a long cape ends at the lowest (a dwarf's would drag)
    rest: how his weapon leans in his hand, by its kind of hold (weapons.js holdKind; 0 upright, a quarter turn level before him)
    long: a pole's reach over his hand and under it (the owner, 2026-12-23: "The spear should be longer": a man and a half long, a
    pike near two men); blade: a blade's, an axe's or a hammer's
@@ -13,7 +19,7 @@ const RIG3D={
   builds:{
     human:{leg:[1.26,.97,1.16],body:[1.3,.98,1.18],head:[1.32,1.16,1.24],arm:[1.26,.98,1.16]},
     elf:{leg:[1.1,1.05,1.06],body:[1.14,1,1.08],head:[1.22,1.1,1.16],arm:[1.1,1.02,1.06]},
-    dwarf:{leg:[1.42,.78,1.28],body:[1.5,.97,1.36],head:[1.42,1.14,1.32],arm:[1.4,.94,1.26]},
+    dwarf:{leg:[1.46,.6,1.32],body:[1.5,.84,1.4],head:[1.42,1.1,1.32],arm:[1.42,.96,1.28]},
     orc:{leg:[1.36,.95,1.24],body:[1.48,1.02,1.34],head:[1.36,1.08,1.28],arm:[1.48,1.06,1.34],stoop:.1},
     goblin:{leg:[1,.68,.96],body:[1.04,.76,.98],head:[1.38,1.06,1.26],arm:[.98,.84,.94],gear:.82,stoop:.12},
     hobgoblin:{leg:[1.24,.96,1.14],body:[1.34,.98,1.22],head:[1.34,1.1,1.24],arm:[1.3,1.02,1.12],stoop:.06},
@@ -26,6 +32,7 @@ const RIG3D={
   rest:{blade:2.3,hafted:.42,heavy:.3,pole:.16,lance:.2,club:1.72},
   long:{spear:[14.8,6],pike:[21.5,7],javelin:[9,4.2],lance:[16.4,4.6],staff:[8.6,5.4],hoe:[8,4.6],pick:[6,4.6],crook:[9.6,5],rod:[10.6,4.6]},
   blade:{dagger:2.98,sword:6.52,great:9.6,cleaver:4.6,club:7,axe:6.2,bigaxe:7.8,hammer:6.2},
+  stands:{dwarf:.78},hemClear:1.3,
   detail:[[8,8,9],[6,4,9],[4,4,3]],legs:7,joints:24
 };
 /* a step's numbers, walking and running (Rig3D stride; the owner, 2026-12-22: "Can you design movement animations to be more
@@ -45,15 +52,18 @@ const GAIT={
   // (setting off and pulling up: his step grown to its full and back in t s, in n shares (a soldier's: a stance each, 'walk:1'))
   ease:{t:.16,n:2}
 };
-const RIG_GOLD='#e9b950',RIG_WHOLE={leg:[1,1,1],body:[1,1,1],head:[1,1,1],arm:[1,1,1]};
+const RIG_GOLD='#e9b950',RIG_SLIT='#161a27',RIG_BONE='#ece4cc',RIG_RUNE='#8cf1eb',RIG_WHOLE={leg:[1,1,1],body:[1,1,1],head:[1,1,1],arm:[1,1,1]};
 // (a build made stouter, by part: b, a table's (gfx/spritebake.js SPRITE_BAKE.bold))
 const rigBold=(B,b)=>{const q={...B};for(const k of ['leg','body','head','arm'])q[k]=B[k].map((v,i)=>v*b[k][i]);return q};
+/* (your hero's own build, of his people: a man's his own slender cut, all ones; an elf's that cut drawn out as an elf's build is
+   beside a man's, slighter and taller; a dwarf's, an orc's and any other's as its soldiers', stout as they are) */
+const rigOwn=race=>{const B=RIG3D.builds,H=B.human,E=B[race];if(race&&race!=='human'&&race!=='elf')return E||H;const q={...(E||H)};for(const k of ['leg','body','head','arm'])q[k]=(E||H)[k].map((v,i)=>v/H[k][i]);return q};
 // (a material's colour between its ramp's tones, light to dark: t 0 to 3)
 function rigTone(m,t){const R=pal(m),i=Math.max(0,Math.min(3,Math.floor(t))),f=t-i;if(f<=0||i>2||R[i][0]!=='#'||R[i+1][0]!=='#')return R[i];
   const v=(c,k)=>parseInt(c.slice(1+k*2,3+k*2),16);return'#'+[0,1,2].map(k=>Math.round(v(R[i],k)*(1-f)+v(R[i+1],k)*f).toString(16).padStart(2,'0')).join('')}
 
-// (what of a look his body is built from, as one string)
-const RIG_KEYS=['race','skin','hair','hairStyle','shortHair','beard','beardStyle','helm','helmC','hood','outer','inner','team','armor','harness','robe','surcoat','tabard','outlaw','sleeves','cape','band','legs','legsC','feetC','handsC','beltC','bareTop','weapon','temper','offShield','offWeapon','shield','quiver','slung','load'];
+// (what of a look his body is built from, as one string; armorStyle, helmStyle: a named piece's own, RIG_SUIT, RIG_HELM)
+const RIG_KEYS=['race','skin','hair','hairStyle','shortHair','beard','beardStyle','helm','helmStyle','helmC','hood','outer','inner','team','armor','armorStyle','harness','robe','surcoat','tabard','outlaw','sleeves','cape','band','legs','legsC','feetC','handsC','beltC','bareTop','weapon','temper','offShield','offWeapon','shield','quiver','slung','load'];
 const rigKey=L=>{let s='';for(const k of RIG_KEYS){const v=L[k];s+=(v==null||v===false?'':typeof v==='object'?JSON.stringify(v):v)+'|'}return s+(L.cloth?JSON.stringify(L.cloth):'')+(L.sig?JSON.stringify(L.sig):'')};
 
 /* what each of the doll's parts on his body does here: to w, what covers him by region (trunk, hips, thigh, shin, foot, upper and
@@ -85,8 +95,8 @@ const RIG_WEAR={
 /* what is on his head: each of the doll's parts as pieces on his head's joint (r the rig, M its material, L his look). HIDES: which
    cover his hair, and which his face */
 const RIG_HEAD={
-  // (a cap of steel or cloth: a low bowl and its band; straw, as dull as his picture's)
-  cap(r,M){const b=r.head,d=r.L.helm==='straw'?1.3:0;r.round(b,M,.6+d,[[14.95,2.35,2.44],[15.72,2.27,2.4],[16.3,1.4,1.66],[16.5,.5,.7]]);r.round(b,M,1.5+d,[[14.8,2.42,2.52],[15.12,2.44,2.54]])},
+  // (a cap of steel or cloth: a low bowl and its band)
+  cap(r,M){const b=r.head;r.round(b,M,.6,[[14.95,2.35,2.44],[15.72,2.27,2.4],[16.3,1.4,1.66],[16.5,.5,.7]]);r.round(b,M,1.5,[[14.8,2.42,2.52],[15.12,2.44,2.54]])},
   // (a kettle hat: its bowl on a broad brim)
   kettle(r,M){const b=r.head;r.round(b,M,.5,[[15.1,2.3,2.4],[15.85,2.15,2.3],[16.5,1.1,1.3],[16.62,.3,.4]]);r.round(b,M,1.3,[[14.86,3.5,3.6],[15.2,2.4,2.5]]);r.round(b,M,2.3,[[13.6,2.05,1.5,0,-.4],[15,2.2,1.8,0,-.3]])},
   // (a great helm: his whole head in it, its slit, its breaths and the cross piece before it)
@@ -105,10 +115,11 @@ const RIG_HEAD={
   hat(r,M){const b=r.head;r.round(b,M,1.6,[[15.2,3.5,3.7],[15.42,2.5,2.6]]);r.round(b,M,.8,[[15.4,2.3,2.4],[16.6,2,2.1]])},
   // (a shaman's skull of a beast over his brow)
   skull(r,M){const b=r.head;r.round(b,M,.5,[[14.9,2.2,2.3,0,.15],[15.7,2.4,2.6,0,.1],[16.4,1.6,1.9]]);r.form(b,rigTone(M,1),[[14.55,.9,1,0,1.4],[15.3,1.4,1.1,0,1.1]]);for(const s of [-1,1])r.box(b,'#1a1c26',s*.55,15.35,1.36,.42,.42,.16)},
-  // (a pelt with the beast's own head over his: its ears, its muzzle over his brow)
-  peltWolf(r,M){RIG_HEAD.pelt(r,M,.9)},peltBear(r,M){RIG_HEAD.pelt(r,M,.5)},
-  pelt(r,M,ear){const b=r.head;r.round(b,M,1.3,[[12.8,3.1,2.4,0,-.4],[14,2.5,2,0,-.5],[15.3,2.5,2.4,0,-.15],[16.5,2,2.1,0,.05]]);r.form(b,rigTone(M,.7),[[15.4,1.3,1.2,0,1.3],[16.1,1,1,0,1.2]]);r.box(b,'#1a1c26',0,15.9,1.9,.4,.3,.2);
-    for(const s of [-1,1])r.form(b,rigTone(M,.4),[[16.2,.62,.4,s*.8,-.1],[16.4+ear,.16,.16,s*.95,-.1]],0)},
+  /* (a pelt with the beast's own head over his: a wolf's long muzzle and pricked ears, a bear's broad head, short muzzle and round
+     ears. ear: how tall, ew: how broad; mw, md: its muzzle across and forward; g: its head broader) */
+  peltWolf(r,M){RIG_HEAD.pelt(r,M,.9,.62,1.1,1.7,0)},peltBear(r,M){RIG_HEAD.pelt(r,M,.42,.95,1.7,1,.35)},
+  pelt(r,M,ear,ew,mw,md,g){const b=r.head;r.round(b,M,1.3,[[12.8,3.1,2.4,0,-.4],[14,2.5,2,0,-.5],[15.3,2.5+g,2.4+g,0,-.15],[16.5,2+g,2.1+g,0,.05]]);r.form(b,rigTone(M,.7),[[15.4,mw+.2,md,0,.7+md/2],[16.1,mw-.1,md-.2,0,.7+md/2]]);r.box(b,'#1a1c26',0,15.9,.76+md,.4,.3,.2);
+    for(const s of [-1,1])r.form(b,rigTone(M,.4),[[16.2,ew,.4,s*(.8+g/2),-.1],[16.4+ear,ew*.26,.16,s*(.95+g/2),-.1]],0)},
   // (a crest over a helm: the side's colour, front to back)
   crest(r,M){r.form(r.head,rigTone(M,1),[[16.1,.46,2.3,0,-.2],[17.1,.4,2.7,0,-.35],[17.7,.24,1.7,0,-.6]],0);r.fine(()=>r.form(r.head,rigTone(M,2),[[14.4,.34,.5,0,-1.7],[16.9,.4,.8,0,-1.5]],0))},
   horns(r,M){for(const s of [-1,1]){r.form(r.head,rigTone(M,1.4),[[15.35,.42,.62,s*1.15],[15.85,.5,.5,s*1.75]],0);r.form(r.head,rigTone(M,.5),[[15.65,.5,.5,s*1.72],[16.5,.36,.36,s*2],[17.25,.1,.1,s*1.86]],0)}},
@@ -117,6 +128,163 @@ const RIG_HEAD={
   braid(r,M){const c=M==='hair'?r.L.hair:M;r.form(r.head,rigTone(c,1.6),[[11.2,.34,.34,0,-1.5],[12.4,.6,.55,0,-1.45],[15,.8,.6,0,-1.1]],0)},
   jaw(r,M){r.form(r.head,rigTone(M,1),[[13.5,1.5,1.2,0,.55],[14.35,2.05,1.5,0,.45]])}
 },HIDES={hair:/^(cap|kettle|great|coif|hood|bandana|skull|peltWolf|peltBear|wizard|hat)$/,back:/^(great|coif|hood|peltWolf|peltBear)$/,face:/^great$/};
+
+/* a helm in a shape of its own, by its key: a look's kind of helm (L.helm) where two kinds were one shape of the doll's parts (a
+   plumed helm, a dragon's and a griffin's were a great helm crested or horned; a horned one a kettle hat; a straw hat a cap; an
+   antlered hood a hood), and each named helm (L.helmStyle: data/gear.js ARMOR_STYLES head, a beast's piece). M its material, C its
+   second part's (a crest's cloth, its horns). A key not here is its doll's parts (RIG_HEAD): a cap, a kettle hat, a great helm,
+   a coif. A helm is still told by the doll's part it stands for (HIDES): one that is a great helm there shows no face here.
+   rigBascinet: a closed bascinet's pointed skull and the mail hung from it, under a visor */
+const rigBascinet=(r,M)=>{const b=r.head;r.round(b,M,.6,[[14.9,2.4,2.5],[15.9,2.25,2.4,0,-.05],[16.7,1.4,1.6,0,-.2],[17.3,.3,.3,0,-.4]]);r.round(b,M,1.9,[[12.9,3.1,2.7,0,-.25],[14,2.5,2.3,0,-.3],[15,2.44,2.44,0,-.1]])};
+const RIG_HELM={
+  // (a padded arming cap: a roll at his brow, flaps over his ears, tied under his chin)
+  'arming-cap'(r,M){const b=r.head;r.round(b,M,[1,1,1.6],[[14.9,2.36,2.46],[15.7,2.3,2.42],[16.25,1.5,1.7],[16.42,.6,.8]]);r.round(b,M,2.1,[[14.8,2.5,2.6],[15.16,2.5,2.6]]);for(const s of [-1,1])r.box(b,rigTone(M,1.7),s*1.06,14.3,.1,.36,1.3,1.2);r.near(()=>r.box(b,rigTone(M,2.5),0,13.62,.75,1.5,.2,.5))},
+  // (a nasal helm: a pointed skull, a bar down his nose)
+  nasal(r,M){const b=r.head;r.round(b,M,.6,[[15,2.36,2.46],[15.75,2.2,2.3],[16.6,1.2,1.3],[17.25,.24,.24]]);r.round(b,M,1.6,[[14.82,2.44,2.54],[15.14,2.46,2.56]]);r.box(b,rigTone(M,.3),0,14.5,1.24,.36,1.3,.2)},
+  // (a sallet: a round skull drawn out to a tail over his neck, its keel)
+  sallet(r,M){const b=r.head;r.round(b,M,.6,[[15,2.6,3,0,-.2],[15.5,2.46,2.7,0,-.1],[16.1,2,2.2],[16.45,.9,1.1]]);r.round(b,M,1.2,[[14.1,1.9,1.2,0,-2],[15.05,2.5,1.6,0,-1.35]]);r.near(()=>r.round(b,M,1.6,[[14.9,2.68,3.08,0,-.2],[15.16,2.64,3.04,0,-.2]]));r.fine(()=>r.form(b,rigTone(M,.1),[[16,.24,2,0,-.1],[16.6,.16,1.4,0,-.1]],0))},
+  // (an open bascinet: a tall pointed skull, mail hung from it to his shoulders, his face out of it)
+  'open-bascinet'(r,M){const b=r.head;r.round(b,M,.6,[[15,2.4,2.5],[15.9,2.25,2.4,0,-.05],[16.7,1.4,1.6,0,-.2],[17.3,.3,.3,0,-.4]]);r.round(b,M,1.9,[[12.9,3.1,2.7,0,-.25],[14,2.5,2.3,0,-.38],[15.05,2.44,2.4,0,-.3]])},
+  // (a dwarf's forge helm: a flat pot, its rim, plates down his cheeks, a comb)
+  'forge-helm'(r,M){const b=r.head;r.round(b,M,.8,[[14.95,2.5,2.6],[16.05,2.5,2.6],[16.35,1.9,2]],.22);r.round(b,M,1.8,[[14.8,2.6,2.7],[15.2,2.6,2.7]],.22);for(const s of [-1,1])r.box(b,rigTone(M,1.2),s*1.1,14.2,.35,.34,1.5,1.3);r.form(b,rigTone(M,.2),[[16.2,.4,2.5],[16.75,.3,2]],0)},
+  // (a knight's closed helm: a round skull, its visor a snout under the sight, a rim at his throat)
+  'closed-knight-helm'(r,M){const b=r.head;r.round(b,M,.7,[[13.35,2.1,2.2,0,.1],[14.2,2.45,2.6,0,.08],[15.5,2.45,2.6],[16.2,1.8,2],[16.5,.7,.9]]);r.round(b,M,.3,[[14.15,1.6,1,0,1.15],[14.7,1.7,1.7,0,1.15],[15.3,1.6,1,0,1.02]]);r.box(b,RIG_SLIT,0,15.47,1.27,1.6,.22,.16);r.near(()=>r.round(b,M,1.6,[[13.3,2.5,2.5,0,.1],[13.7,2.3,2.4,0,.1]]))},
+  'great-helm'(r,M){RIG_HEAD.great(r,M)},
+  // (a barrel helm: a tall drum, flat and wide at its top, its cross piece and its breaths)
+  'barrel-great-helm'(r,M){const b=r.head;r.round(b,M,.8,[[13.2,2.3,2.45,0,.06],[14.6,2.55,2.7,0,.04],[16.35,2.66,2.8],[16.5,2.1,2.25]],.3);r.box(b,RIG_SLIT,0,15,1.3,1.9,.3,.3);r.box(b,rigTone(M,.1),0,14.6,1.4,.28,2.6,.16);r.near(()=>{r.round(b,M,1.7,[[16.1,2.72,2.86],[16.4,2.72,2.86]],.3);for(const s of [-1,1])for(const y of [13.9,14.3])r.box(b,RIG_SLIT,s*.6,y,1.34,.2,.2,.16)})},
+  // (a banded helm: a sugarloaf, a bright band riveted round it at his brow and his chin, another over its crown)
+  'rivet-banded-helm'(r,M){const b=r.head;r.round(b,M,1.1,[[13.3,2,2.2,0,.1],[14.4,2.45,2.62,0,.05],[15.6,2.4,2.56],[16.45,1.5,1.7],[16.95,.4,.5]]);r.box(b,RIG_SLIT,0,14.98,1.2,1.8,.26,.3);for(const y of [14.35,15.45])r.round(b,M,.1,[[y,2.58,2.74,0,.04],[y+.26,2.56,2.72,0,.04]]);r.near(()=>r.form(b,rigTone(M,.1),[[15.6,.3,2.7],[16.9,.24,.8]],0))},
+  // (a fluted helm: three ridges fanned over its skull, its visor in two folds)
+  'fluted-knight-helm'(r,M){const b=r.head;r.round(b,M,[.3,.8,1],[[13.35,2.1,2.2,0,.1],[14.2,2.45,2.6,0,.08],[15.5,2.45,2.6],[16.2,1.8,2],[16.5,.7,.9]]);for(const y of [14.05,14.6])r.round(b,M,.2,[[y,1.5,.8,0,1.2],[y+.27,1.7,1.5,0,1.2],[y+.54,1.5,.8,0,1.2]]);r.box(b,RIG_SLIT,0,15.47,1.27,1.6,.2,.16);
+    for(const x of [-.7,0,.7])r.form(b,rigTone(M,.1),[[15.9-Math.abs(x)*.3,.2,2.2,x,-.1],[16.75-Math.abs(x)*.5,.14,1.3,x,-.1]],0)},
+  // (an elf's leaf helm: tall and leaning back to a point, its visor a leaf over his face, a gold vein up it)
+  'leaf-visor-helm'(r,M){const b=r.head;r.round(b,M,.5,[[13.5,1.9,2.1,0,.1],[14.5,2.34,2.45,0,.05],[15.8,2.2,2.4,0,-.1],[16.9,1.2,1.6,0,-.45],[17.7,.3,.5,0,-1]]);r.form(b,rigTone(M,0),[[13.8,.4,.4,0,1.25],[14.75,1.7,.7,0,1.25],[15.7,.5,.4,0,1.1]],0);r.box(b,RIG_SLIT,0,14.95,1.5,1.3,.18,.3);r.near(()=>r.form(b,RIG_GOLD,[[15.7,.2,.3,0,1.2],[17,.16,1.6,0,-.3],[17.9,.1,.6,0,-1.1]],0))},
+  // (an orc's tusked helm: squat, its jaw thrust out, a brow over its sight, two tusks up from the jaw)
+  'tusked-closed-helm'(r,M){const b=r.head;r.round(b,M,1.1,[[13.3,2.4,2.6,0,.4],[14.1,2.6,3,0,.32],[15.3,2.5,2.62],[16.15,1.9,2.1],[16.4,1,1.2]],.3);r.box(b,RIG_SLIT,0,15,1.22,1.9,.26,.3);r.round(b,M,.4,[[15.25,2.6,2.8,0,.1],[15.6,2.56,2.7,0,.05]],.3);
+    for(const s of [-1,1])r.form(b,'#ffe3ad',[[13.7,.44,.44,s*.85,1.7],[14.5,.3,.3,s*1.05,1.95],[15.3,.08,.08,s*1.15,1.9]],0)},
+  // (a visored bascinet: the pointed skull and its mail, a round visor before his face, its sight and its breaths)
+  'visored-bascinet'(r,M){const b=r.head;rigBascinet(r,M);r.round(b,M,.2,[[13.7,1.7,1.2,0,.75],[14.5,1.7,1.9,0,.8],[15.3,1.7,1.2,0,.7]]);r.box(b,RIG_SLIT,0,14.9,1.66,1.3,.2,.2);r.near(()=>{for(const s of [-1,1])r.box(b,RIG_SLIT,s*.4,14.2,1.62,.18,.18,.2)})},
+  // (a closed sallet: the sallet and its tail over a bevor round his chin, the dark of its sight between them)
+  'closed-sallet'(r,M){const b=r.head;r.round(b,M,1,[[13.2,2.3,2.3,0,.15],[14.2,2.6,2.6,0,.2],[14.55,2.4,2.4,0,.15]]);r.box(b,RIG_SLIT,0,14.7,.05,2,.5,2.1);r.round(b,M,.6,[[14.85,2.7,3,0,-.15],[15.4,2.5,2.75,0,-.1],[16.1,2,2.2],[16.45,.9,1.1]]);r.round(b,M,1.2,[[14.1,1.9,1.2,0,-2],[14.95,2.5,1.6,0,-1.35]])},
+  // (a beaked bascinet: its visor drawn out to a long snout)
+  'beaked-bascinet'(r,M){const b=r.head;rigBascinet(r,M);r.form(b,rigTone(M,.2),[[13.8,1.7,.9,0,.85],[14.55,.7,2.5,0,1.55],[15.3,1.7,.9,0,.8]]);r.box(b,RIG_SLIT,0,15.05,1.3,1.3,.18,.2)},
+  // (an orc's war mask: a flat plate before his face, slit for his eyes and his breath, on a cap spiked along its ridge)
+  'slit-mask-helm'(r,M){const b=r.head;r.round(b,M,1.2,[[13.6,2.2,2.3,0,.05],[14.6,2.5,2.6],[15.8,2.4,2.5],[16.4,1.4,1.6]]);r.form(b,rigTone(M,.4),[[13.4,1.5,.3,0,1.3],[14.3,2.2,.34,0,1.36],[15.7,2.3,.34,0,1.3]],.2);for(const y of [14.2,14.6,15])r.box(b,RIG_SLIT,0,y,1.5,y>14.8?1.7:.9,.16,.12);
+    r.near(()=>{for(const z of [.6,-.2,-1])r.form(b,rigTone(M,.2),[[16.2,.3,.5,0,z],[17,.06,.1,0,z-.2]],0)})},
+  // (a dwarf's horned helm: a round cap, its rim, a bar down his nose, plates down his cheeks, his horns)
+  'dwarf-horned-helm'(r,M,C='linen'){const b=r.head;r.round(b,M,.7,[[14.95,2.4,2.5],[15.8,2.3,2.4],[16.35,1.5,1.7],[16.5,.6,.8]]);r.round(b,M,1.6,[[14.8,2.5,2.6],[15.15,2.5,2.6]]);r.near(()=>{r.box(b,rigTone(M,.3),0,14.45,1.24,.36,1.2,.2);for(const s of [-1,1])r.box(b,rigTone(M,1.2),s*1.08,14.25,.4,.3,1.3,1.1)});RIG_HEAD.horns(r,C)},
+  // (a horned helm: a dwarf's and a man's as the dwarves'; an orc's a low iron cap, spiked along its ridge, its horns out and forward)
+  horned(r,M,C='linen'){const b=r.head;if(r.L.race!=='orc')return RIG_HELM['dwarf-horned-helm'](r,M,C);r.round(b,M,1,[[14.95,2.4,2.5],[15.7,2.3,2.4],[16.2,1.4,1.6]]);r.round(b,M,2,[[14.8,2.48,2.58],[15.1,2.48,2.58]]);
+    for(const s of [-1,1])r.form(b,rigTone(C,.8),[[15.2,.6,.6,s*1.2,.2],[15.6,.44,.44,s*1.9,.7],[16.3,.1,.1,s*2.1,1.5]],0);r.near(()=>{for(const z of [.5,-.5])r.form(b,rigTone(M,.3),[[16,.3,.5,0,z],[16.8,.06,.1,0,z]],0)})},
+  // (a dwarf's rune helm: square and closed, a gold band of runes round its brow, a sight and a breath cut in a T, a comb)
+  'dwarf-rune-helm'(r,M){const b=r.head,q=.2;r.round(b,M,.9,[[13.9,2.4,2.5,0,.06],[15,2.6,2.76,0,.04],[16,2.5,2.6],[16.35,1.7,1.9]],q);r.round(b,RIG_GOLD,.5,[[15.4,2.68,2.84,0,.03],[15.7,2.66,2.8,0,.02]],q);r.box(b,RIG_SLIT,0,14.95,1.32,1.7,.24,.2);r.box(b,RIG_SLIT,0,14.4,1.3,.24,.9,.2);r.form(b,rigTone(M,.2),[[16.2,.5,2.4],[16.8,.4,1.8]],0);r.studs(b,RIG_RUNE,[[0,15.55,1.46]],.24)},
+  // (an elf's winged helm: a tall cone, a wing swept up and back from each side)
+  'elf-winged-helm'(r,M){const b=r.head;r.round(b,M,.4,[[13.5,1.9,2.1,0,.1],[14.5,2.34,2.45,0,.05],[15.8,2.2,2.35],[16.7,1.3,1.4],[17.4,.3,.3]]);r.box(b,RIG_SLIT,0,14.95,1.2,1.5,.2,.16);r.box(b,RIG_SLIT,0,14.35,1.2,.2,1,.16);for(const s of [-1,1])r.form(b,rigTone(M,0),[[15.2,.2,.9,s*1.2,-.2],[16.7,.16,1.4,s*1.5,-.7],[18,.06,.3,s*1.75,-1.4]],0)},
+  // (a closed helm under horns: round, a bar down before its sight)
+  closedHorned(r,M,C='linen'){const b=r.head;r.round(b,M,.9,[[13.6,2.3,2.4,0,.08],[14.6,2.55,2.7,0,.05],[15.8,2.45,2.56],[16.3,1.6,1.8],[16.45,.7,.9]],.3);r.box(b,RIG_SLIT,0,14.95,1.3,1.8,.26,.2);r.form(b,rigTone(M,.3),[[13.6,.5,.3,0,1.3],[14.8,.4,.3,0,1.42]],0);RIG_HEAD.horns(r,C)},
+  'horned-closed-helm'(r,M,C){RIG_HELM.closedHorned(r,M,C)},
+  // (a plumed helm: the knight's closed helm, a plume of his side's colour up from its crown and down his back)
+  plume(r,M,C='red'){RIG_HELM['closed-knight-helm'](r,M);r.form(r.head,rigTone(C,1),[[16.3,.5,.6,0,-.3],[17.3,.8,1.5,0,-.9],[18,.5,1.3,0,-1.7],[18.25,.16,.4,0,-2.2]],0);r.fine(()=>r.form(r.head,rigTone(C,2),[[15,.4,.6,0,-2.2],[17.6,.5,1,0,-1.9]],0))},
+  // (a dragon helm: a muzzle before his face, horns swept back, spines along its crown)
+  dragon(r,M,C='bone'){const b=r.head;r.round(b,M,.8,[[13.35,2.1,2.2,0,.1],[14.2,2.45,2.6,0,.08],[15.5,2.45,2.6],[16.2,1.8,2],[16.5,.7,.9]]);r.round(b,M,.4,[[14,1.6,1,0,1.2],[14.5,1.2,2.1,0,1.5],[15.2,1.7,1,0,1.05]]);r.box(b,RIG_SLIT,0,15.4,1.27,1.5,.2,.16);
+    for(const s of [-1,1])r.form(b,rigTone(C,.5),[[15.8,.56,.56,s,-.2],[16.7,.4,.44,s*1.55,-1],[17.5,.1,.1,s*1.7,-2.1]],0);r.near(()=>{for(const z of [.3,-.5,-1.3])r.form(b,rigTone(M,.2),[[16.3,.26,.6,0,z],[17,.06,.1,0,z-.3]],0)})},
+  // (a griffin helm: a gold beak hooked down before his face, a crest and a feather swept back from each side)
+  griffin(r,M,C='blue'){const b=r.head;r.round(b,M,.7,[[13.35,2.1,2.2,0,.1],[14.2,2.45,2.6,0,.08],[15.5,2.45,2.6],[16.2,1.8,2],[16.5,.7,.9]]);r.form(b,RIG_GOLD,[[13.7,.3,.5,0,1.75],[14.4,1.1,1.7,0,1.5],[15.1,1.7,1,0,1.05]]);r.box(b,RIG_SLIT,0,15.4,1.27,1.5,.2,.16);RIG_HEAD.crest(r,C);
+    for(const s of [-1,1])r.form(b,rigTone(C,.6),[[15.4,.16,.8,s*1.25,-.3],[16.6,.12,1,s*1.5,-1],[17.4,.05,.3,s*1.6,-1.6]],0)},
+  // (a straw hat: a broad shallow cone, its band)
+  straw(r,M){const b=r.head;r.round(b,M,[1.9,1.9,2.4],[[15,4.3,4.4],[15.5,2.3,2.4],[16.2,1.3,1.4],[16.4,.4,.5]]);r.near(()=>r.round(b,M,3,[[15.45,2.36,2.46],[15.7,2.1,2.2]]))},
+  // (an antlered hood: a stag's beams up from it, a tine forward and one out from each)
+  antlered(r,M,C='#9a6a3a'){RIG_HEAD.hood(r,M);for(const s of [-1,1]){r.form(r.head,rigTone(C,1.2),[[15.5,.44,.44,s*.9,-.1],[16.9,.34,.34,s*1.7,-.3],[18.3,.1,.1,s*2,-.6]],0);r.form(r.head,rigTone(C,.6),[[16.8,.26,.26,s*1.6,-.2],[17.7,.08,.08,s*1.3,.6]],0);r.near(()=>r.form(r.head,rigTone(C,.6),[[17.4,.22,.22,s*1.85,-.45],[18.2,.08,.08,s*2.5,-.2]],0))}}
+};
+// (how many of a look's doll parts are its helm's, the last of them: dollfigs.js dollParts)
+const rigHelmN=L=>{const h=L.helm==='hood'?1:DOLL_HELM[L.helm];return !h?0:Array.isArray(h[0])?h.length:1};
+
+/* a body armour in a shape of its own, by its key: his armour's kind (rigSuit: cloth, leather, mail, scale, plate, a robe), and
+   each named armour (L.armorStyle: data/gear.js ARMOR_STYLES body, a beast's or a boss's piece), which were its kind's shape in
+   the item's colour. r the rig, w what he wears (RIG_WEAR: a suit may change his sleeves), m his trunk's material. Each lays his
+   trunk and what hangs from his belt (Rig3D torso, bands, hang), its collar and its shoulders (collar, shoulders: its own, for
+   the pauldrons limbs lays), and its own pieces: the small ones for a near man only (near, studs) */
+const RIG_TRUNK=[[8.46,2.91,2.07],[9.46,2.78,2.04],[11.88,3.87,2.63],[12.83,3.75,2.24],[13.29,1.81,1.8]];
+const RIG_SUIT={
+  // (cloth: a shirt, a vest, rags)
+  cloth(r,w,m){r.torso(m,.5)},
+  // (a robe: its cowl, a dark band at its foot)
+  robe(r,w,m){r.torso(m,.8);r.near(()=>{r.collar(m,1.8,3.1,13.5,12.4);r.round(r.hip,m,2.1,[[.5,4.76,4.06],[1.2,4.56,3.88]])})},
+  // (a leather jerkin: its skirt, a darker yoke over his shoulders)
+  leather(r,w,m){r.torso(m,.5);r.hang(m,1.1);r.near(()=>r.round(r.body,m,1.6,[[11.95,3.97,2.72],[12.86,3.85,2.33]]))},
+  // (a hauberk: its rings in bands, a long skirt split before him, a collar of mail)
+  mail(r,w,m){r.bands(m,5,[.85,1.75]);r.hang(m,1.7,5.9,3.95,3.05);r.near(()=>{r.collar(m,2.1,2.9);r.form(r.hip,rigTone(m,2.9),[[5.95,.36,.2,0,1.5],[7.7,.2,.2,0,1.3]],0)})},
+  // (scales: rows that flare over the next, two more below his belt)
+  scale(r,w,m){r.bands(m,4,[.6,1.1],.42);r.hang(m,1.7,6.4,3.9,3.05);r.near(()=>r.round(r.hip,m,.8,[[7.5,3.8,2.95],[8.9,3.05,2.24]]))},
+  // (plate: a breastplate bright before him, its keel, a gorget, a band at his waist, a fauld and tassets under it)
+  plate(r,w,m){r.round(r.body,m,[.5,.9,1.1],[[8.5,3,2.2],[9.5,2.95,2.3],[11.2,4,3.1,0,.1],[12.5,4.05,2.75],[13.3,2.1,2]]);
+    r.near(()=>{r.hang(m,1.3,7.3,3.75,2.95);r.collar(m,.4,2.7,13.55,12.86);r.box(r.body,rigTone(m,.2),0,11,1.62,.3,2.6,.22);r.round(r.body,m,1.7,[[9.1,3.05,2.4],[9.4,3.02,2.4]]);r.tassets(m,1)})},
+  // (a padded jack: three fat rolls of quilting, a roll at his hips and on each shoulder, a thick collar)
+  'padded-jack'(r,w,m){w.upper=m;r.bands(m,3,[.6,1.5],0,.3,.3);r.hang(m,1.6,7.2,3.9,3);r.collar(m,1.4,2.7,13.75);r.shoulders(m,.9,[[11.7,1.6,2,.1],[12.5,1.7,2.2,.1],[13.1,1.2,1.5,-.2]])},
+  // (a gambeson: a long quilted coat, four rolls to his belt and a skirt to his knees, its sleeves padded to his wrists)
+  gambeson(r,w,m){w.upper=w.fore=m;r.bands(m,4,[.7,1.5],0,.22,.18);r.hang(m,[.9,1.2,1.6],5.2,4.3,3.4);r.collar(m,1.5,2.5,13.9);r.near(()=>r.round(r.hip,m,2,[[5.2,4.36,3.46],[5.6,4.24,3.36]]))},
+  // (a laced vest: open before him over his shirt, laced across, no skirt)
+  'orc-leather-vest'(r,w,m){const c=rigTone(m,1);r.form(r.body,[rigTone(w.upper,.6),c,c],RIG_TRUNK.map(([y,a,d])=>[y,a+.12,d+.12]));r.near(()=>{for(const y of [9.6,10.5,11.4,12.2])r.box(r.body,rigTone(m,2.5),0,y,1.2+(y-9.6)*.07,1.5,.16,.12)})},
+  // (studded leather: dark, iron studs in rows on his chest and round its skirt, a cap on each shoulder)
+  'orc-studded-leather'(r,w,m){w.upper=m;r.torso(m,1.4,.1);r.hang(m,1.9,6.3,3.8,3);r.shoulders(m,1,[[11.9,1.6,1.9,.05],[12.7,1.7,2.05,.05],[13.1,1,1.4,-.2]]);
+    r.studs(r.body,rigTone('iron',0),[-.8,0,.8].flatMap(x=>[[x,10.2,1.26],[x,11.6,1.44]]));r.near(()=>r.round(r.hip,'iron',.4,[[6.5,3.84,3.02],[6.76,3.78,2.98]]))},
+  // (layered hide: three ragged tiers, each over the next, a great flap of it on his left shoulder)
+  'orc-layered-hide'(r,w,m){r.bands(m,3,[1,1.9],.6);r.hang(m,2.1,6.1,4.1,3.3);r.shoulders(m,.6,[[11.2,1.7,2.4,.25],[12.6,1.7,2.6,.3],[13.35,1.1,1.6,-.1]],1)},
+  // (a leather shoulder guard: a jerkin, two great lames of leather on his weapon arm's shoulder, a boss on them)
+  'orc-leather-guard'(r,w,m){w.upper=m;r.torso(m,.7);r.hang(m,1.4,6.6);r.shoulders(m,1.6,[[10.8,1.7,2.2,.15],[11.9,1.7,2.4,.2]],-1);r.shoulders(m,.6,[[11.7,1.7,2.5,.2],[12.8,1.7,2.6,.2],[13.5,1,1.6,-.15]],-1);r.near(()=>r.shoulders('iron',.2,[[12.2,.5,.5,.95],[12.7,.5,.5,.95]],-1))},
+  // (a fur mantle coat: a long coat, a mantle of fur over his shoulders, fur at its foot)
+  fur(r,w,m){w.upper=w.fore=m;r.torso(m,1.2,.25);r.hang(m,1.5,5,4.3,3.4);r.round(r.body,'fur',.4,[[11.9,5,3.4],[12.7,4.7,3.1],[13.5,2.3,2.2]]);r.near(()=>r.round(r.hip,'fur',.7,[[4.9,4.4,3.5],[5.5,4.25,3.38]]))},
+  // (a cross harness: two straps crossed over his shirt, before and behind, a broad band at his waist, a gold ring where they cross)
+  'orc-cross-harness'(r,w,m){const c=rigTone(m,1.2);r.torso(w.upper,.6);for(const s of [-1,1])r.form(r.body,c,[[9.1,.5,2.5,-1.5*s],[12.7,.5,2.95,1.5*s]],0);r.round(r.body,m,1.7,[[8.5,3.05,2.2],[9.7,2.95,2.2]]);r.near(()=>r.form(r.body,RIG_GOLD,[[10.6,.7,3.1],[11.2,.7,3.1]],.3))},
+  // (a ring harness: an iron ring on his chest, a strap from it over each shoulder and one down to his belt, a pad on each shoulder)
+  'orc-ring-harness'(r,w,m){const c=rigTone(m,1.2);r.torso(w.upper,.6);for(const s of [-1,1])r.form(r.body,c,[[11,.5,2.9],[12.9,.5,2.7,1.5*s]],0);r.near(()=>r.form(r.body,c,[[8.6,.5,2.5],[11,.5,2.9]],0));
+    r.round(r.body,'iron',.3,[[10.5,1.2,3.1],[11.5,1.2,3.1]],.3);r.shoulders(m,1,[[12,1.6,1.9,.05],[12.8,1.7,2,.05],[13.2,1,1.4,-.2]])},
+  // (a brigandine: panels of cloth over plates, their seams up and down him, rivets in rows, a short skirt, a cap on each shoulder)
+  brigandine(r,w,m){r.round(r.body,m,[1.6,1.6,.8],RIG_TRUNK.map(([y,a,d])=>[y,a+.15,d+.15]));r.hang(m,[1.7,1.7,.9],6.7,3.8,3);r.shoulders(m,1.2,[[12,1.6,1.9,.05],[12.9,1.7,2.05,.05],[13.2,1,1.4,-.2]]);
+    r.studs(r.body,rigTone(m,0),[-.7,.7].flatMap(x=>[9.6,10.7,11.8].map(y=>[x,y,1.2+(y-9.6)*.1])),.24)},
+  // (a coat of plates: three rows of broad square plates, each over the next, a long skirt of them, a seam down his front)
+  'coat-of-plates'(r,w,m){r.bands(m,3,[.5,1.4],.2,0,.22,.2);r.hang(m,1.7,5.6,4.1,3.2);r.near(()=>{r.round(r.hip,m,.8,[[6.9,3.95,3.1],[8.9,3.2,2.4]],.2);r.box(r.body,rigTone(m,2.7),0,10.6,1.38,.2,4.2,.3)})},
+  // (elven silver scale: six fine rows, slender, a leaf's point before and behind him, a high collar, a point up from each shoulder)
+  'elf-silver-scale'(r,w,m){r.bands(m,6,[.4,1],.2,0,-.06);r.hang(m,1.2,6.8,3.5,2.7);r.collar(m,.5,2.3,13.95);r.shoulders(m,.3,[[12,1.5,1.8,.05],[12.8,1.6,1.9,.1],[13.8,.3,.5,.55]]);
+    r.near(()=>{for(const s of [1,-1])r.form(r.hip,rigTone(m,.5),[[5.1,.3,.3,0,s*1.5],[6.9,1.7,.4,0,s*1.42],[8.7,2.3,.4,0,s*1.16]],0)})},
+  // (leaf mail: mail in bands, four leaves hung from his belt, a leaf on each shoulder, its point down his arm)
+  'elf-leaf-mail'(r,w,m){r.bands(m,5,[.85,1.75]);r.collar(m,.9,2.6,13.6);for(const [x,z] of [[0,1],[0,-1],[1,0],[-1,0]])if(!x||r.detail<2)r.form(r.hip,rigTone(m,x?1.2:.6),[[5.5,.3,.3,x*1.9,z*1.6],[6.9,x?.4:1.8,x?1.6:.4,x*1.8,z*1.5],[8.8,x?.4:2.3,x?1.7:.4,x*1.5,z*1.15]],0);
+    r.shoulders(m,.4,[[11.2,.4,.5,.1],[12.2,1.6,2,.1],[13.2,1.1,1.5,-.15]])},
+  // (a knight's cuirass: a round breastplate and its keel, a gorget, two faulds and tassets, great pauldrons, a guard up by his neck on each)
+  'steel-cuirass'(r,w,m){r.round(r.body,m,[.4,.9,1.1],[[8.5,2.9,2.15],[9.4,2.85,2.3],[10.9,4.05,3.3,0,.14],[12.4,4.1,2.8],[13.3,2.1,2]]);r.hang(m,1.4,6.9,3.9,3.05);r.collar(m,.4,2.7,13.6,12.86);
+    r.shoulders(m,.6,[[11.3,1.7,2.3,.1],[12.64,1.7,2.5,.12],[13.3,1.1,1.6,-.2]]);r.near(()=>{r.round(r.hip,m,.8,[[7.7,3.6,2.8],[8.9,3.1,2.3]]);r.shoulders(m,.2,[[13.1,.3,1.9,-.35],[13.9,.24,1.5,-.4]],0,0);r.box(r.body,rigTone(m,.1),0,10.9,1.74,.3,2.7,.22);r.round(r.body,m,1.8,[[9,3,2.4],[9.35,2.98,2.4]]);r.tassets(m,.9)})},
+  // (runic plate: square and heavy, a gold band of runes across his chest, a broad gorget, flat pauldrons, a long fauld in two)
+  'dwarf-runic-plate'(r,w,m){const q=.2;r.round(r.body,m,[.7,1,1.2],[[8.4,3.3,2.5],[9.6,3.3,2.6],[11.4,4.1,3.15,0,.05],[12.7,4.1,2.8],[13.3,2.4,2.2]],q);r.round(r.body,RIG_GOLD,.6,[[11.2,4.14,3.2,0,.05],[11.7,4.16,3.18,0,.05]],q);
+    r.hang(m,1.5,6.2,4.2,3.3);r.near(()=>r.round(r.hip,m,.9,[[7.4,3.9,3.05],[8.9,3.35,2.55]],q));r.collar(m,.5,3.1,13.7,12.8);r.shoulders(m,.8,[[11.9,1.7,2.5,.2],[12.9,1.7,2.6,.2],[13.2,1.5,2.2]],0,q);
+    r.studs(r.body,RIG_RUNE,[[-.9,11.45,1.68],[0,11.45,1.7],[.9,11.45,1.68]],.26)},
+  // (forge plate: thicker yet, a dark belly plate under its breast, a bevor up to his chin, great domed pauldrons spiked in gold, bosses)
+  'dwarf-forge-plate'(r,w,m){const q=.25;r.round(r.body,m,[.6,1,1.2],[[8.4,3.3,2.5],[9.9,3.6,2.9,0,.05],[11.5,4.3,3.3,0,.1],[12.7,4.2,2.9],[13.2,2.6,2.3]],q);r.round(r.body,m,1,[[12.9,2.9,2.7,0,.1],[14.2,2.5,2.4,0,.15]],q);
+    r.hang(m,2,6.8,4.1,3.2);r.near(()=>{r.round(r.body,m,1.9,[[8.4,3.44,2.66],[10,3.7,3]],q);r.round(r.hip,m,1.1,[[7.7,3.9,3],[8.9,3.4,2.6]],q)});r.shoulders(m,.7,[[11.6,1.7,2.6,.25],[12.7,1.7,2.9,.3],[13.6,1.2,1.9,.1]]);
+    r.studs(r.body,rigTone(m,0),[[-1.1,11.9,1.74],[1.1,11.9,1.74],[-1.1,10.7,1.64],[1.1,10.7,1.64]]);r.near(()=>r.shoulders(RIG_GOLD,1,[[13.3,.6,.6,.15],[13.95,.14,.14,.15]],0,0))},
+  // (a leaf cuirass: slender, a leaf's point below his belt before and behind, a leaf at each hip, its pauldrons swept up to a point, a gold vein)
+  'elf-leaf-cuirass'(r,w,m){r.round(r.body,m,[.3,.8,1],[[8.5,2.7,2],[9.5,2.6,2.05],[11.4,3.8,2.8,0,.08],[12.6,3.8,2.5],[13.3,2,1.9]]);r.collar(m,.3,2.3,13.9);
+    for(const s of [1,-1])r.form(r.hip,rigTone(m,.5),[[6,.3,.3,0,s*1.4],[7.6,1.5,.4,0,s*1.32],[9,2.4,.4,0,s*1.1]],0);r.near(()=>{for(const s of [-1,1])r.form(r.hip,rigTone(m,1),[[6.4,.3,.5,s*1.7],[7.7,.4,1.5,s*1.72],[8.9,.4,1.8,s*1.5]],0)});
+    r.shoulders(m,.2,[[12,1.4,1.8,.1],[12.9,1.6,2,.2,-.1],[14.2,.2,.5,.8,-.6]]);r.near(()=>r.box(r.body,RIG_GOLD,0,10.9,1.5,.22,3,.2))},
+  // (a bear's hide: shaggy tiers, long and ragged, its ruff thick about his neck)
+  bearcoat(r,w,m){w.upper=m;r.bands(m,3,[1.1,1.8],.5,0,.3);r.hang(m,2.1,5.4,4.4,3.5);r.round(r.body,m,.4,[[12.2,4.6,3.2],[13,4,2.9],[13.7,2.4,2.3]])},
+  // (a spider silk vest: close and pale, bright before him, the web's strands across it, a high neck)
+  silkvest(r,w,m){r.round(r.body,m,[.1,.5,1.1],RIG_TRUNK.map(([y,a,d])=>[y,a+.05,d+.05]));r.collar(m,.3,2.2,13.7);r.near(()=>{const c=rigTone(m,2.3);for(const [x,k] of [[0,0],[.8,.5],[-.8,-.5]])r.form(r.body,c,[[9.2,.12,.12,x+k,1.14],[12.6,.12,.12,x-k*.4,1.38]],0)})},
+  // (scorpion plate: five lames like its tail's, its pauldrons a claw's point up from each shoulder)
+  scorpplate(r,w,m){r.bands(m,5,[.5,1.4],.3,0,.1);r.hang(m,1.5,6.6,3.6,2.9);r.shoulders(m,.4,[[11.8,1.6,2,.1],[12.8,1.7,2.2,.15],[14.3,.2,.3,.7]])},
+  // (a troll's hide: thick and dark at its sides, patched, its skirt ragged, a bone spike on his weapon arm's shoulder)
+  trollhide(r,w,m){r.torso(m,[.9,1.2,1.7],.32,.3);r.hang(m,2,6.3,4.1,3.3);r.shoulders(m,.7,[[11.6,1.7,2.3,.2],[12.8,1.7,2.5,.25],[13.3,1.2,1.7]],-1);r.shoulders(RIG_BONE,.5,[[13.2,.5,.5,.3],[14.4,.12,.12,.6]],-1,0);
+    r.studs(r.body,rigTone(m,2.6),[[-.9,11.6,1.52],[.6,10.4,1.44],[-.3,9.4,1.32]],.6)},
+  // (a troll chieftain's hide: longer, a spike on both shoulders, its tusks hung in a row on his chest)
+  chiefhide(r,w,m){r.torso(m,[.9,1.2,1.7],.36,.3);r.hang(m,2,5.6,4.3,3.5);r.shoulders(m,.7,[[11.5,1.7,2.4,.25],[12.8,1.7,2.6,.3],[13.4,1.2,1.7]]);r.shoulders(RIG_BONE,.5,[[13.3,.5,.5,.35],[14.6,.12,.12,.7]],0,0);
+    r.near(()=>{for(const x of [-1.2,-.4,.4,1.2])r.form(r.body,RIG_BONE,[[11.5,.1,.1,x*.9,1.66],[12.5,.34,.3,x,1.54]],0)})},
+  // (dragon scale: three rows of great scales, a skirt of them, a horn swept back from each pauldron, spines down his back)
+  dragonscale(r,w,m){r.bands(m,3,[.5,1.4],.6,0,.1);r.hang(m,1.6,6,4.1,3.2);r.shoulders(m,.4,[[11.7,1.7,2.3,.15],[12.8,1.7,2.5,.2],[13.3,1.1,1.6,-.1]]);r.shoulders('#e8dcc0',.6,[[13.1,.5,.5,.3,-.3],[14.5,.1,.1,.8,-.9]],0,0);
+    r.near(()=>{r.round(r.hip,m,.7,[[7.3,3.9,3.05],[8.9,3.1,2.3]]);for(const y of [10,11.2,12.4])r.form(r.body,rigTone(m,2),[[y,.3,.6,0,-1.5],[y+.9,.08,.1,0,-1.95]],0)})},
+  // (wyrm scale: five fine rows, a long skirt in two, a fin swept back from each shoulder)
+  wyrmscale(r,w,m){r.bands(m,5,[.4,1.2],.3);r.hang(m,1.5,5.4,4.1,3.2);r.near(()=>r.round(r.hip,m,.6,[[6.6,3.95,3.1],[7.9,3.5,2.7]]));r.shoulders(m,.3,[[12,1.6,2,.1],[12.8,1.7,2.1,.15],[13.2,1,1.4,-.2]]);r.shoulders(m,1.3,[[12.4,.24,1.2,.5,-.9],[13.6,.16,.5,.7,-1.7]],0,0)}
+};
+// (a look's suit: in a robe, a robe; a named armour's own; else his armour's kind, by what the doll's parts made of him, w)
+const rigSuit=(L,w)=>w.robe?'robe':RIG_SUIT[L.armorStyle]?L.armorStyle:w.weave||(w.hem?'leather':'cloth');
 
 // A body of joints and flat-coloured pieces, each piece on one joint: a person's (Rig3D), a beast's (beastrig3d.js).
 class RigParts{
@@ -136,26 +304,28 @@ class RigParts{
     if(n)this.soft.set(this.points.length/9,n);this.points.push(...a,...d,...e);
     for(let i=0;i<3;i++){if(C)p=this.tint.set(C[i]);this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,0,0,0)}
   }
-  // Horizontal rings from bottom to top, with clipped corners for cloth and metal.
+  /* Horizontal rings from bottom to top, with clipped corners for cloth and metal. c: its colour, or three: its front's, its back's
+     and its sides' (a breastplate bright before him: no more faces for it) */
   form(b,c,rows,cut=.43){
     const D=RIG3D.detail[this.detail];
     if(rows.length>D[2])rows=[rows[0],rows.reduce((a,r)=>r[1]>a[1]?r:a),rows.at(-1)].filter((r,i,q)=>q.indexOf(r)===i);
-    let last,n=0;const top=rows.length-1,wide=rows.reduce((a,r)=>Math.max(a,r[1]),0),side=cut?wide>1.7?D[0]:D[1]:4;
+    let last,n=0;const top=rows.length-1,wide=rows.reduce((a,r)=>Math.max(a,r[1]),0),side=cut?wide>1.7?D[0]:D[1]:4,t=1-cut,C=Array.isArray(c)?c:null,e=C?C[2]:c;
+    const ring=side===8?[[t,1],[1,t],[1,-t],[t,-1],[-t,-1],[-1,-t],[-1,t],[-t,1]]:side===6?[[.52,1],[1,0],[.52,-1],[-.52,-1],[-1,0],[-.52,1]]:[[1,1],[1,-1],[-1,-1],[-1,1]];
+    const face=C&&ring.map(([,v],i)=>{const f=v+ring[(i+1)%side][1];return C[f>1.2?0:f<-1.2?1:2]});
     for(const [y,w,d,x=0,z=0] of rows){
-      const a=w/2,h=d/2,t=1-cut;
-      const r=(side===8?[[t,1],[1,t],[1,-t],[t,-1],[-t,-1],[-1,-t],[-1,t],[-t,1]]:side===6?[[.52,1],[1,0],[.52,-1],[-.52,-1],[-1,0],[-.52,1]]:[[1,1],[1,-1],[-1,-1],[-1,1]]).map(([u,v])=>[x+a*u,y,z+h*v]);
-      if(last)for(let i=0;i<r.length;i++){
-        const j=(i+1)%r.length;
-        this.tri(b,c,last[i],last[j],r[i]);this.tri(b,c,last[j],r[j],r[i])
+      const a=w/2,h=d/2,r=ring.map(([u,v])=>[x+a*u,y,z+h*v]);
+      if(last)for(let i=0;i<side;i++){
+        const j=(i+1)%side,g=C?face[i]:c;
+        this.tri(b,g,last[i],last[j],r[i]);this.tri(b,g,last[j],r[j],r[i])
       }
       // (its ends closed; a soldier's lower ends, seen by nobody, left open)
-      if(!last&&!this.detail||n===top)for(let i=2;i<r.length;i++)this.tri(b,c,r[0],r[last?i-1:i],r[last?i:i-1]);
+      if(!last&&!this.detail||n===top)for(let i=2;i<side;i++)this.tri(b,e,r[0],r[last?i-1:i],r[last?i:i-1]);
       last=r;n++
     }
   }
   box(b,c,x,y,z,w,h,d){this.form(b,c,[[y-h/2,w,d,x,z],[y+h/2,w,d,x,z]],0)}
-  // (a form in a material, its tone t)
-  round(b,m,t,rows,cut){this.form(b,rigTone(m,t),rows,cut)}
+  // (a form in a material, its tone t; three tones: its front's, its back's and its sides')
+  round(b,m,t,rows,cut){this.form(b,Array.isArray(t)?t.map(v=>rigTone(m,v)):rigTone(m,t),rows,cut)}
   // (a flat shape, its corners [across, up] about (x, y), z0 to z1 thick; side: cut from the side, its corners [up, forward] and its thickness across)
   slab(b,c,pts,z0,z1,x=0,y=0,side=false){
     const n=pts.length,A=pts.reduce((s,p,i)=>{const q=pts[(i+1)%n];return s+p[0]*q[1]-q[0]*p[1]},0),P=A<0?pts.slice().reverse():pts,at=side?([u,v],w)=>[x+w,y+u,v]:([u,v],w)=>[x+u,y+v,w];
@@ -216,15 +386,17 @@ class RigParts{
 
 class Rig3D extends RigParts{
   /* L his look; o: torch, one burning in his off hand; detail 0 (your hero), 1 (a soldier near), 2 (far off, or his shadow); own:
-     your hero's own cut (slender, his coat, collar and strap as they are drawn for him) */
+     your hero's own cut (his people's: rigOwn; his coat, collar and strap as they are drawn for him, in no armour that has a
+     shape of its own: plain) */
   constructor(L,o={}){
     super(L,o);this.own=!!o.own;
-    this.build=this.own&&(!L.race||L.race==='human'||L.race==='elf')?RIG_WHOLE:RIG3D.builds[L.race]||RIG3D.builds.human;
+    this.build=this.own?rigOwn(L.race):RIG3D.builds[L.race]||RIG3D.builds.human;
     // (a troll is broad as he is)
     if(this.bold=L.race==='troll'?null:o.bold)this.build=rigBold(this.build,this.bold);
     this.skeleton();
     const w=this.worn(L);
-    if(this.own&&!w.weave&&!w.robe&&!L.harness)this.coat(L);else this.dress(L,w);
+    this.plain=this.own&&!w.weave&&!w.robe&&!L.harness&&!RIG_SUIT[L.armorStyle];
+    if(this.plain)this.coat(L);else this.dress(L,w);
     this.face(L);
     for(const s of [-1,1])this.limbs(L,s,w);
     this.weapon=L.weapon;
@@ -256,16 +428,39 @@ class Rig3D extends RigParts{
   get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.off?1:0,this.weapon||'',this.L.mount?1:0].join()}
   get clips(){return RIG_CLIPS}
   marks(S,k){for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}}
-  // What covers him, by region, from the doll's parts; what is on his head apart.
+  /* What covers him, by region, from the doll's parts; what is on his head apart (crown: [the doll's part, its material], and for a
+     helm with a shape of its own, RIG_HELM, that shape and its second part's material in the place of its parts, the doll's last) */
   worn(L){
-    const S=L.skin||'skin',w={trunk:S,hips:S,thigh:S,shin:S,foot:S,upper:S,fore:S,hand:S};this.crown=[];
-    for(const [p,m,x] of L.race==='troll'?[['loin',L.outer],['belt',L.outer],...(L.band?[['armband',L.band]]:[])]:dollParts(L)){
-      const M=m==='team'?L.team||'blue':m;
-      if(RIG_WEAR[p])RIG_WEAR[p](w,M,x);else if(RIG_HEAD[p])this.crown.push([p,M])
-    }
+    const S=L.skin||'skin',w={trunk:S,hips:S,thigh:S,shin:S,foot:S,upper:S,fore:S,hand:S},mat=m=>m==='team'?L.team||'blue':m;this.crown=[];
+    const P=L.race==='troll'?[['loin',L.outer],['belt',L.outer],...(L.band?[['armband',L.band]]:[])]:dollParts(L),H=RIG_HELM[L.helmStyle]||RIG_HELM[L.helm],n=H?rigHelmN(L):0,at=P.length-n;
+    P.forEach(([p,m,x],i)=>{
+      const M=mat(m);
+      if(RIG_WEAR[p])RIG_WEAR[p](w,M,x);
+      else if(RIG_HEAD[p]&&(!n||i<=at))this.crown.push(n&&i===at?[p,M,H,P[i+1]&&mat(P[i+1][1])]:[p,M])
+    });
     if(L.handsC)w.hand=w.gaunt=L.handsC;
     return w
   }
+  /* ---- a suit's pieces (RIG_SUIT). m a material; t its tone, or three: its front's, its back's and its sides' ----
+     torso: his trunk whole (g: thicker by that). bands: n bands up it, light and dark by turns (tones), each flared over the next
+     (flare) or swollen at its middle (puff: quilting); far off, his trunk whole. hang: what hangs from his belt, down to low, wide
+     and deep there. collar: a ring at his neck. shoulders: a piece on each upper arm, rows [up, across, deep, out, forward] (only:
+     -1 his weapon arm's, 1 the other's), in the place of the pauldrons limbs lays. tassets: a plate before each thigh. studs: small
+     square ones at [across, up, forward]. A collar and studs are a near man's only */
+  torso(m,t,g=0,cut){this.round(this.body,m,t,g?RIG_TRUNK.map(([y,a,d])=>[y,a+g,d+g]):RIG_TRUNK,cut)}
+  bands(m,n,[lit,dark],flare=0,puff=0,g=0,cut){
+    const wide=y=>g+(y<9.46?2.85:y<11.88?2.85+1.07*(y-9.46)/2.42:3.92-.2*(y-11.88)),deep=y=>g+(y<9.46?2.1:y<11.88?2.1+.6*(y-9.46)/2.42:2.7-.4*(y-11.88));
+    if(this.detail>1)return this.torso(m,(lit+dark)/2-.1,g,cut);
+    for(let i=0;i<n;i++){
+      const y=8.3+i*4.55/n,z=y+4.55/n,h=(y+z)/2;
+      this.round(this.body,m,i%2?dark:lit,[[y,wide(y)+flare,deep(y)+flare],...(puff?[[h,wide(h)+puff,deep(h)+puff]]:[]),[z,wide(z),deep(z)],...(i===n-1?[[13.36,1.9+g,1.86+g]]:[])],cut)
+    }
+  }
+  hang(m,t,low=6.5,wide=3.72,deep=2.9,cut){this.round(this.hip,m,t,[[low,wide,deep],[8.9,3.05,2.24]],cut)}
+  collar(m,t,wide=2.7,top=13.55,low=12.86){this.near(()=>this.round(this.body,m,t,[[low,wide,wide-.3],[top,wide-.6,wide-.65]]))}
+  shoulders(m,t,rows,only=0,cut){this.pads=true;for(const {s,upper} of this.arms)if(!only||only===s)this.round(upper,m,t,rows.map(([y,a,d,x=0,z=0])=>[y,a,d,s*(2.08+x),z]),cut)}
+  tassets(m,t){for(const s of [-1,1])this.form(this.hip,rigTone(m,t),[[6.3,1.5,.5,s*1.25,1.35],[8.7,1.2,.5,s*.8,1.15]],0)}
+  studs(b,c,pts,size=.3){this.near(()=>{for(const [x,y,z] of pts)this.box(b,c,x,y,z,size,size,.16)})}
   // Your hero's own coat, collar, strap and long cape.
   coat(L){
     const b=this.body,A=pal(L.outer),g=RIG_GOLD;
@@ -280,9 +475,10 @@ class Rig3D extends RigParts{
     this.load(L)
   }
   sling(c){this.box(this.strap,c,0,10.91,1.23,.45,4.64,.19);this.near(()=>this.box(this.strap,RIG_GOLD,0,11.24,1.36,.58,.32,.13))}
-  // (a cape of cloth, its collar and its clasps; short, to his hips; a pelt without its hem)
+  // (a cape of cloth, its collar and its clasps; short, to his hips; a pelt without its hem; a long one ends RIG3D.hemClear over
+  //  the ground on a short people, a dwarf's)
   cape({cloth,hem,len,fur}){
-    const b=this.body,C=pal(cloth),g=RIG_GOLD,low=len==='short'?5.6:2.29,D=this.detail,cols=D?D>1?[0]:[-1,0,1]:[-2,-1,0,1,2],w=D?D>1?5:1.68:1;
+    const b=this.body,B=this.build,C=pal(cloth),g=RIG_GOLD,low=len==='short'?5.6:Math.max(2.29,8.2+(RIG3D.hemClear-.74-7.46*B.leg[1])/B.body[1]),D=this.detail,cols=D?D>1?[0]:[-1,0,1]:[-2,-1,0,1,2],w=D?D>1?5:1.68:1;
     this.form(b,C[1],[[12.29,2.98,2.48],[12.95,3.73,2.61],[13.51,1.89,1.91]]);
     this.near(()=>this.form(b,C[0],[[13.01,3.35,2.56],[13.28,2.73,2.31]]));
     if(!fur)this.near(()=>{for(const s of [-1,1])this.box(b,g,s*1.14,12.68,1.21,.42,.43,.26)});
@@ -294,33 +490,21 @@ class Rig3D extends RigParts{
       if(!fur&&hem)this.near(()=>this.box(this.hem,hem,x*1.22,y+.27,-2.29+z,W*1.155,.24,.42))
     }
   }
-  /* everyone else's body: his trunk in what covers it, as it is made (mail in bands of its rings' lights and darks; scales in rows
-     that flare over the next; a breastplate over his belly), its hem or his skirt, his belt, his cloak and what hangs on him */
+  /* everyone else's body: his trunk in his suit, a shape of its own for each (RIG_SUIT: his armour's kind, a named armour), his
+     skirt, his belt, his cloak and what hangs on him */
   dress(L,w){
-    const b=this.body,h=this.hip,bone=L.race==='skeleton'||L.race==='ghoul',m=w.trunk,T=[[8.46,2.91,2.07],[9.46,2.78,2.04],[11.88,3.87,2.63],[12.83,3.75,2.24],[13.29,1.81,1.8]];
+    const b=this.body,h=this.hip,bone=L.race==='skeleton'||L.race==='ghoul',m=w.trunk;
     if(w.robe)this.round(h,w.robe,1.1,[[.5,4.7,4],[3.4,3.9,3.3],[8.2,3.1,2.3],[9.06,2.8,2]]);
     else this.round(h,w.hips,1.8,[[6.67,3.3,2.4],[8.19,3.03,2.19],[9.06,2.78,1.97]]);
-    if(w.weave==='mail'||w.weave==='scale'){
-      const n=this.detail>1?1:w.weave==='mail'?5:4,wide=y=>y<9.46?2.85:y<11.88?2.85+1.07*(y-9.46)/2.42:3.92-.2*(y-11.88),deep=y=>y<9.46?2.1:y<11.88?2.1+.6*(y-9.46)/2.42:2.7-.4*(y-11.88);
-      if(n<2)this.round(b,m,1.2,T);
-      else for(let i=0;i<n;i++){
-        const y=8.3+i*4.55/n,z=y+4.55/n,k=w.weave==='scale'?.42:0;
-        this.round(b,m,w.weave==='mail'?i%2?1.75:.85:i%2?1.1:.6,[[y,wide(y)+k,deep(y)+k],[z,wide(z),deep(z)],...(i===n-1?[[13.36,1.9,1.86]]:[])])
-      }
-    }else if(w.weave==='plate'){
-      this.round(b,m,.9,[[8.5,3,2.2],[9.5,2.95,2.3],[11.2,4,3.1,0,.1],[12.5,4.05,2.75],[13.3,2.1,2]]);
-      this.near(()=>{this.round(b,m,.4,[[12.86,2.7,2.4],[13.55,2.1,2.05]]);this.box(b,rigTone(m,.2),0,11,1.62,.3,2.6,.22);this.round(b,m,1.7,[[9.1,3.05,2.4],[9.4,3.02,2.4]])})
-    }else if(bone&&m===L.skin&&this.detail<2){
+    if(bone&&!w.weave&&m===L.skin&&this.detail<2){
       // (bones and hide: his ribs, light and dark)
       this.round(b,L.race==='skeleton'?'#241f22':m,L.race==='skeleton'?0:2,[[8.46,1.9,1.4],[12.8,2.8,1.8]]);
       for(let i=0;i<3;i++)this.round(b,m,.7,[[9.9+i,2.5+i*.4,1.9+i*.2],[10.5+i,2.8+i*.4,2.1+i*.15]]);
       this.round(b,m,.9,[[12.7,3.7,1.6],[13.2,2.2,1.3]])
-    }else this.round(b,m,w.robe?.8:.5,T);
+    }else RIG_SUIT[this.suit=rigSuit(L,w)](this,w,m);
     if(w.vest&&!bone&&w.weave==null)this.near(()=>this.box(b,rigTone(w.upper,1),0,12.3,1.18,.9,1.5,.3));
     this.form(b,pal(L.skin)[2],[[12.98,1.36,1.37],[14.13,1.11,1.29,0,.12]]);
-    if(w.hem)this.round(h,w.hem,w.weave?1.7:1.1,[[6.5,3.72,2.9],[8.9,3.05,2.24]]);
     if(w.skirt)this.round(h,w.skirt,.9,[[4.9,4.1,3.2],[w.hem?6.6:8.9,3.4,2.6]]);
-    if(w.weave==='plate')this.near(()=>{for(const s of [-1,1])this.form(h,rigTone(m,1),[[6.3,1.5,.5,s*1.25,1.35],[8.7,1.2,.5,s*.8,1.15]],0)});
     if(w.panel){
       const [c,long]=w.panel;
       for(const s of [1,-1]){this.form(b,rigTone(c,.6),[[8.6,2.5,.24,0,s*1.2],[11.9,2.7,.24,0,s*1.46],[13,2.1,.24,0,s*1.2]],0);if(long)this.form(h,rigTone(c,.7),[[4.6,2.9,.26,0,s*1.72],[8.9,2.5,.24,0,s*1.2]],0)}
@@ -359,8 +543,8 @@ class Rig3D extends RigParts{
       else if(this.bold)this.near(()=>{const [y,w,h,x]=this.bold.eyes;for(const s of [-1,1])this.box(b,'#1c1618',s*x,y,1.08,w,h,.1)})
       else if(this.detail===1)this.box(b,'#2a2226',0,14.98,1.04,1.24,.24,.12);
       for(const s of [-1,1]){
-        if(this.detail<1||L.ears||L.race==='goblin'||L.race==='hobgoblin'){const far=L.race==='goblin'||L.race==='hobgoblin';this.near(()=>this.form(b,S[2],[[14.38,.26,.32,s*.94],[14.81,.37,.42,s*.96],[far?15.7:L.ears?15.39:14.99,.14,.23,s*(far?2.3:L.ears?1.48:1.02),far?-.4:-.09]],0))}
-        if(L.tusk&&L.race!=='troll')this.near(()=>this.form(b,'#ffe3ad',[[14.02,.25,.22,s*.41,1.08],[14.46,.06,.08,s*.48,1.21]],0))
+        if(this.detail<1||L.ears||L.race==='goblin'||L.race==='hobgoblin'){const far=L.race==='goblin'||L.race==='hobgoblin';this.near(()=>this.form(b,S[2],[[14.38,.26,.32,s*.94],L.ears&&!far?[14.9,.5,.46,s*1.14,-.05]:[14.81,.37,.42,s*.96],[far?15.7:L.ears?15.85:14.99,.14,.23,s*(far?2.3:L.ears?1.84:1.02),far?-.4:L.ears?-.42:-.09]],0))}
+        if(L.tusk&&L.race!=='troll')this.near(()=>this.form(b,'#ffe3ad',[[13.95,.32,.28,s*.45,1.1],[14.64,.08,.1,s*.56,1.27]],0))
       }
     }
     if(L.race==='troll'){
@@ -377,7 +561,7 @@ class Rig3D extends RigParts{
     if(!closed&&!this.detail&&!has(HIDES.back))this.form(b,S[1],[[14.39,.34,.33,0,1.12],[14.87,.21,.18,0,1.02]],0);
     if(!has(HIDES.hair))this.hair(L,b,S,H);
     else if(!has(HIDES.back)&&L.hairStyle!=='bald'&&/Long|Mid|long/.test(L.hairStyle||(L.shortHair===false?'long':'')))this.tail(b,H,/Mid/.test(L.hairStyle)?13.61:12.28);
-    for(const [p,M] of on)RIG_HEAD[p](this,M)
+    for(const [p,M,f,C] of on)f?f(this,M,C):RIG_HEAD[p](this,M)
   }
   tail(b,H,h){this.form(b,H[2],[[h,1.75,.73,0,-1.18],[15.02,2.05,.99,0,-.84]]);this.fine(()=>this.box(b,H[1],-.24,(15+h)/2,-1.47,.53,15-h,.26))}
   hair(L,b,S,H){
@@ -398,7 +582,7 @@ class Rig3D extends RigParts{
   }
   // (a leg and an arm, s his side: -1 his weapon's; w what covers them. Your hero's own: his coat's sleeves under iron pauldrons)
   limbs(L,s,w){
-    const {thigh,shin,foot}=this.legs[s<0?0:1],{upper,elbow,hand}=this.arms[s<0?0:1],x=s*.85,a=s*2.08,own=this.own&&!w.weave&&!w.robe&&!L.harness;
+    const {thigh,shin,foot}=this.legs[s<0?0:1],{upper,elbow,hand}=this.arms[s<0?0:1],x=s*.85,a=s*2.08,own=this.plain;
     if(own)Object.assign(w,{thigh:L.legsC||L.legs||w.thigh,boot:L.feetC||'leather',shin:L.feetC||'leather',foot:L.feetC||'leather',hand:L.handsC||'leather',gaunt:0});
     const long=w.robe&&this.detail;
     if(!long)this.form(thigh,pal(w.thigh)[1],[[3.92,1.09,1.22,x],[6.21,1.46,1.74,x],[8.39,1.56,1.93,x]]);
@@ -409,7 +593,7 @@ class Rig3D extends RigParts{
     this.form(foot,own?pal(w.foot)[2]:rigTone(w.foot,2.6),[[0,1.19,2.24,x,.46],[.45,1.21,2.26,x,.46],[.91,.99,1.16,x]]);
     const A=pal(own?L.outer:w.upper),M=pal('iron');
     this.form(upper,own?A[2]:rigTone(w.upper,w.weave?1.2:1.1),w.robe?[[9.29,1.2,1.3,a],[12.82,1.4,1.7,a]]:[[9.29,1,1.12,a],[11.67,1.24,1.42,a],[12.82,1.34,1.61,a]]);
-    if(own||w.pauldron){
+    if(own||w.pauldron&&!this.pads){
       const c=own?M:pal(w.pauldron),k=own?0:.32;
       this.form(upper,own?c[1]:rigTone(w.pauldron,.7),[[11.54,1.57+k,1.99+k,a],[12.64,1.62+k,2.11+k,a],[13.26,.94+k,1.49,a-s*.25]]);
       this.near(()=>this.form(upper,own?c[0]:rigTone(w.pauldron,1.5),[[11.52,1.64+k,2.07+k,a],[11.81,1.66+k,2.09+k,a]]))
@@ -706,10 +890,11 @@ class Rig3D extends RigParts{
     }
   }
   /* crouches: kneeling at his work, one knee down, his hands busy on the ground before him ('pray': still, his hands together and
-     his head bowed; 'search': rummaging, bent low over it, a look over his shoulder now and then) */
+     his head bowed; 'search': rummaging, bent low over it, a look over his shoulder now and then). Down by his own legs' length:
+     a dwarf's feet stay on the ground */
   crouches(how,turn){
     const [R,L]=this.arms,[r,l]=this.legs,B=this.body.rotation,pray=how==='pray',search=how==='search',beat=Math.sin(turn*(pray?1:search?4:2)),breath=Math.sin(turn*2),look=search?Math.max(0,Math.sin(turn))**8:0;
-    this.hip.position.y-=3.2;r.thigh.rotation.x=.25;r.shin.rotation.x=1.45;r.foot.rotation.x=.6;l.thigh.rotation.x=-1.45;l.shin.rotation.x=1.5;l.foot.rotation.x=0;
+    this.hip.position.y-=3.2*(this.hip.userData.y-r.foot.userData.y)/7.46;r.thigh.rotation.x=.25;r.shin.rotation.x=1.45;r.foot.rotation.x=.6;l.thigh.rotation.x=-1.45;l.shin.rotation.x=1.5;l.foot.rotation.x=0;
     const free=!this.weapon,left=!this.shield&&!this.flame;
     if(pray){B.x+=.2+.02*breath;this.head.rotation.x=.42+.04*breath;if(free)this.reach(R,.95,-.45,1.55);if(left)this.reach(L,.95,-.45,1.55);return}
     B.x+=(search?.62:.42)+.08*beat-.3*look;B.y=.08*beat;this.head.rotation.set(.3-.4*look,.9*look,0);
@@ -824,7 +1009,7 @@ class Rig3D extends RigParts{
       B.x+=.06;if(pole)arm(.55,.5,1.45,-.12);if(!this.shield&&!this.flame)this.reach(L,.78+.05*Math.sin(turn*2),-.12,.62);
       if(k==='none')this.reach(R,.78+.05*Math.sin(turn*2),-.12,.62)
     }else if(what==='kneel'||what==='sit'){
-      const u=E(0,1),[r,l]=this.legs,sit=what==='sit';this.hip.position.y+=(sit?1.3-this.hip.userData.y:-3.2)*u;
+      const u=E(0,1),[r,l]=this.legs,sit=what==='sit';this.hip.position.y+=(sit?1.3-this.hip.userData.y:-3.2*(this.hip.userData.y-r.foot.userData.y)/7.46)*u;
       if(sit)for(const q of this.legs){q.thigh.rotation.x=-1.5*u;q.shin.rotation.x=.25*u;q.foot.rotation.x=0}
       else{r.thigh.rotation.x=.25*u;r.shin.rotation.x=1.45*u;r.foot.rotation.x=.6*u;l.thigh.rotation.x=-1.45*u;l.shin.rotation.x=1.5*u;l.foot.rotation.x=0}
       B.x+=.18*u;this.head.rotation.x=.25*u

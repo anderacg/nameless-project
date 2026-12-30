@@ -16,6 +16,14 @@ The hero rides as a model too (`Hero3D.mounted`, "Mounts and beasts" below). The
 
 **His gear.** Helms, armour, robes, tabards, capes, pauldrons, both shields and the weapons come from the doll's own parts (`dollParts`): `RIG_HEAD` and `RIG_WEAR` in `rig3d.js` say what each one is as a shape. Something new in the look data needs a line there.
 
+**Each armour and helm its own shape** (2026-12-30; `tests/armourshapes.js`). Built; one line in `gfx/people.js` still needed for the named pieces (below).
+- `RIG_SUIT` (`rig3d.js`) is one table from an armour's key to the function that makes its trunk: the six kinds (`cloth`, `robe`, `leather`, `mail`, `scale`, `plate`) and every named body piece (`ARMOR_STYLES.body`, and the beasts' pieces in `data/monsters.js`). `rigSuit(L,w)` picks the named one when the look has it (`L.armorStyle`), else the kind's. The shapes are made of a few shared pieces: `torso`, `bands`, `hang` (a skirt), `collar`, `shoulders`, `tassets`, `studs`; the trunk's outlines are in `RIG_TRUNK`.
+- `RIG_HELM` is the same for helms: a helm kind's shape (`L.helm`) or a named helm's (`L.helmStyle`). A helm is still told by its doll part (`HIDES`), so a closed one hides the face.
+- Each part has two tones or more, and metal keeps the metal ramps. Collars, tassets, studs, cheek plates and side leaves are made near only (`near`), so a far body costs what it did.
+- **Still needed:** `lookOf` (`gfx/people.js`) does not put the worn item's name in the look. With `o.armorStyle=bi.portrait?.clothing||body` where it reads the body piece and `o.helmStyle=ITEMS[head].portrait?.headwear||head` where it reads the helm, the named shapes show on heroes and companions. Until then they wear their kind's shape.
+
+**Builds** (2026-12-30). `RIG3D.builds` has each people's body beside your hero's. A dwarf stands .78 of a man (`RIG3D.stands`, held by the test): legs and trunk short, as broad as before, arms long enough that both hands reach a haft in every blow (`tests/blows3d.js`). Your hero's own body is all ones as a man; as an elf it is drawn out as an elf's build is beside a man's; as a dwarf, an orc or another stout people it is that people's soldiers' build (`rigOwn`). His beard is his portrait's (`Faces.look`), so a dwarf hero has one only if his face does. Drawing only: nothing in the fights or the saves reads a build.
+
 ## People on foot
 
 Everyone on foot but the hero is a model too (2026-12-22, the owner: "Also please work on 3d unit models"): marching armies and bands, both sides of a fight on the map or on a field of its own, those knocked down and the fallen, townsfolk, children, workers, and the watch on the walls. `prototype/js/gfx/unit3d.js`; the numbers are in `WORLD3D.units`; the check is `tests/unit3d.js`.
