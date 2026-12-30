@@ -70,6 +70,10 @@ const Systems={
     }
     return false;
   },
+  // (the frame's step of the systems named alone: battle/worldbattle.js OPEN_FIGHT.smooth)
+  only(names,d,dt){
+    for(const s of this.of('frame'))if(names.includes(s.name))this.run(s,'frame',()=>s.frame(d,dt));
+  },
   // held: the names whose hours and days wait (a fight on the map: battle/worldbattle.js OPEN_FIGHT.held), waiting: those that do,
   // run in their order by release (the fight over: main.js)
   hold:null,

@@ -76,7 +76,11 @@ const HIGH_POST={on:true,cover:.5,range:1.3,stones:{r:20,every:[3,5],first:[1.5,
    be interact to attack or help defense somethings"). on; call: px from a man up on a wall or a tower he answers you at, from its
    foot; near: px round him the guards at his post stand who fight beside him; most: the most of them; down: px beside his lord's
    house you call up to a man on it from (HIGH_POST off: before you a man up high comes down to, attacked); threat: tiles from the
-   holding a battle (fight) or a band or a beast (foe) is its threat; rep: what attacking them costs you there (conduct.js wrong,
+   holding a battle (fight) or a band or a beast (foe) is its threat; hear (the owner, 2026-12-30: "they should walk and join from their
+   position"; world/watchcall.js): px from guards attacked the others on the ground hear it, most of them, first: s till the nearest sets
+   off, pace: px further away a s later; city (the owner, 2026-12-30: "The city should have some consequence"): what a fight with them
+   costs the holding: fear, days its people keep indoors and its fields and workshops give half, slain, each guard slain adds, most; pros,
+   the prosperity lost to it, slain, to each guard slain, most; rep: what attacking them costs you there (conduct.js wrong,
    with its fine: PATROL); slain: what each of them you slew costs you more; again: turned on when already your foe, honour with
    its realm and its days of hostility anew; empty: days the post of a man you slew stands empty, each one more slain a day longer
    (one place filled a day), fled: of one beaten who ran; run (the owner, 2026-12-28: "he's
@@ -89,7 +93,8 @@ const HIGH_POST={on:true,cover:.5,range:1.3,stones:{r:20,every:[3,5],first:[1.5,
    hall px of it (they fight with its militia there); gait; look: s between looks; shout: s between shouts;
    face: px from him a band or a beast he turns to;
    say: their words, {t} the holding, {n} the threat, {f} its realm */
-const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},rep:8,slain:{rep:2,honor:1},again:{honor:5,days:20},empty:5,fled:2,
+const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},hear:{on:true,px:150,most:6,first:.6,pace:75},
+  city:{fear:{base:1,slain:.5,most:4},pros:{base:1,slain:1,most:8}},rep:8,slain:{rep:2,honor:1},again:{honor:5,days:20},empty:5,fled:2,
   run:{gait:['run',.7],wind:3,at:3,shy:40,look:.4,stall:1.2,far:720,fade:.4,alarm:3},
   chase:{on:true,see:110,cover:.55,leash:170,close:26,hall:11,gait:'run',look:.3,shout:12,face:130},
   say:{quiet:['All quiet. Move along, traveller.','Keep your blade sheathed within the bounds of {t}.','Nothing to report. Long watch, short pay.','We keep the peace of {t}. Mind you keep it too.'],

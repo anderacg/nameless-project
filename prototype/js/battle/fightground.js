@@ -113,7 +113,7 @@ class FightReach{
   /* the sides parted: no foe standing within part px of any of yours for loose s, and no one in the fight within reach of a foe; away px
      while your allies fight on, or the foe holds a place (a siege's walls, a camp, an outpost): they stay in it, you have left. Your
      withdrawal, at a withdrawal's cost. Not before the two have met (or start s), nor while anyone rides in or waits at a door */
-  part(){const b=B,a=this.a,X=EDGELESS;if(b.over||b.hunt||a.pending.length||a.arrivals.length||b.doorOut?.waiting||b.gateOut?.waiting||!this.met&&b.t<X.start||barredNow()||!b.units.some(u=>yourOwn(u)&&FightReach.here(u)&&!u.rout)||this.gap===Infinity){this.quiet=b.t;return}
+  part(){const b=B,a=this.a,X=EDGELESS;if(b.over||b.hunt||a.pending.length||a.arrivals.length||b.doorOut?.waiting||b.gateOut?.waiting||b.watchCall?.waiting||!this.met&&b.t<X.start||barredNow()||!b.units.some(u=>yourOwn(u)&&FightReach.here(u)&&!u.rout)||this.gap===Infinity){this.quiet=b.t;return}
     // (a siege: how far your own stand from its ring, not from a man of its garrison deep in it)
     let gap=this.gap;const K=a.keep;if(K){let d=Infinity;for(const u of b.units)if(yourOwn(u)&&FightReach.here(u)&&!u.rout)d=Math.min(d,Math.hypot(Math.max(K[0]-u.x,0,u.x-K[2]),Math.max(K[1]-u.y,0,u.y-K[3])));gap=Math.min(gap,d)}
     if(gap<=(this.contact||a.placed()?X.away:X.part)*a.scale){this.quiet=b.t;return}if(b.t-this.quiet<X.loose)return;

@@ -64,6 +64,25 @@ After: all 852 cells solid, no man in a wall or a building. A fight with a wall 
 - Measured (seed 1, a fight in the densest wood): soldier-frames inside a trunk 9.0% → 0.
 - **Boulders and fallen logs the same** (2026-12-22, the owner: "Make boulders and logs have collision. Some small items may be able to cross-over"; `world/ground.js` `solidDiscs`; `tests/solidprops.js`). **Built.** Each is discs of a trunk's room, so this rule holds them unchanged: a boulder a round room of 0.4 of its width, a log a row along it, where the view draws them. Stones, stumps, bushes and the other small things are stepped over.
 
+## A fight in a holding
+
+Status: built 2026-12-30 (`world/watchcall.js` `WatchCall`; `world/townfolk.js` `TownFolk.brawl`; `world/guardtalk.js` `GuardTalk.city`; numbers `GUARD_TALK.hear`, `GUARD_TALK.city` in `data/wallwatch.js`, `TOWNFOLK.alarm` in `data/townfolk.js`; `tests/watchcall.js`). The owner: "Why townfolks dont react to the figthing? The city should have some consequence. The guards near by should not teleport to the location directly, they should walk and join fromtheir position."
+
+**The watch.** It goes on through a fight on the map. A man is in the fight or at his post, never both and never gone (`WatchCall.out`). Those attacked start where they stood (`postPoint`).
+
+**The call.** Men on the ground within 150 px with a way there, 6 at most, hear it. The nearest sets off after 0.6 s, each 75 px further a second later. Each becomes a man of the fight at his own feet and runs from there. If none of theirs is left standing, the next comes at once. After it each fares as any guard: slain, his post stands empty; alive, he goes back to it from where he is. For a lone man on a wall no one is called.
+
+**The people.** Word of the fight reaches 70 px at once and 55 px a second more. Who hears it runs for a door that is not past the fight, and up to 4 cry out. They stay in 8 s after it, and while the fear lasts.
+
+**What it costs the holding**, however it ends:
+
+| | None slain | Each guard slain | At most |
+| --- | --- | --- | --- |
+| Fear (people indoors, fields and workshops at half) | 1 day | half a day more | 4 days |
+| Prosperity | 1 | 1 more | 8 |
+
+This is beside what a fight with guards cost before: standing, a fine, honour, the realm's hostility, the garrison and its empty posts.
+
 ## A man up on a tower
 
 Status: built 2026-12-27 (`battle/highpost.js` `HighPost`, `Perch`; numbers `HIGH_POST`, `data/wallwatch.js`; `tests/highpost.js`). The owner: "how the battle play out if the tower can stand only 1 unit? How can ground unit kill him? Should there be any mechanic for that?" and "The unit's battle AI will prioritize the fighting first."

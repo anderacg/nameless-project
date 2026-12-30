@@ -295,7 +295,8 @@ function worldMiniRect(){const zk=MAPZOOM.k();let s=112*zk/MW,mx=Math.round(6*zk
   const w=Math.round(MW*s),h=Math.round(MH*s);return{x:VW-w-mx,y:my,w,h,s}}
 /* the minimap a piece of the full map, zoomed in (the owner, 2026-11-08: "the map show on the worldmap should be a zoomed in version
    of new map"): the parchment of ui/map.js (fullMapPic: the ink wash, realms, coasts, the bare paper where you never were, its
-   grain) cut round the screen's middle, tiles across (at least, else over x what the screen shows, never more than the map), the
+   grain) cut round you, wherever the camera looks and to the map's very edge, bare paper past it (the owner, 2026-12-30: "Minimap should always
+   center at player"; was round the screen's middle and held inside the map), tiles across (at least, else over x what the screen shows, never more than the map), the
    holdings and places as shared glyphs (icon times the full map's sizes, with a minimum landmark size, the
    owner 2026-11-17 "The mini map icon seems too big", was .42; the marks by the minimap's width, 112 px one), the screen's own view inked on it (view), you as on
    the full map. Its picture: a box x as wide round the view, made again when the view leaves it, the realms change (landVer) or,
@@ -307,19 +308,20 @@ function miniMapGlyph(g,kind,col,x,y,w){
   const c=wuiArrow(kind,col),h=w*c.height/c.width;
   g.save();g.imageSmoothingEnabled=true;g.drawImage(c,x-w/2,y-h/2,w,h);g.restore();
 }
-// what the minimap shows (its rectangle, worldMiniRect, and s its px a tile; ox, oy its top left tile, tw x th tiles of it),
-// round the screen's middle (cam: G.cam)
-function worldMiniView(cam=G.cam){const r=worldMiniRect();
+// (where you are: in a fight on the map your hero, fallen or not; else your army's middle)
+const miniMiddle=()=>{const h=B?.world&&B.hero;return h?B.world.world(h):P};
+// what the minimap shows (its rectangle, worldMiniRect, and s its px a tile; ox, oy its top left tile, tw x th tiles of it: past the
+// map's edge too), round you (at: a world point)
+function worldMiniView(at=miniMiddle()){const r=worldMiniRect();
   const M=MINIMAP,tw=Math.min(MW,Math.max(M.tiles,VW/TILE*M.over)),s=r.w/tw,th=Math.min(MH,r.h/s),R=v=>Math.round(v*s)/s;
-  return{...r,s,tw,th,ox:R(clamp((cam.x+VW/2)/TILE-tw/2,0,MW-tw)),oy:R(clamp((cam.y+VH/2)/TILE-th/2,0,MH-th))}}
+  return{...r,s,tw,th,ox:R(at.x/TILE-tw/2),oy:R(at.y/TILE-th/2)}}
 // (its picture: v's box, kept while v stays in it)
 let MINI_PIC=null;
 function miniPic(v){const M=MINIMAP,c=MINI_PIC,S=seenArr(),now=performance.now(),bw=Math.min(MW,Math.ceil(v.tw*M.box)),bh=Math.min(MH,Math.ceil(v.th*M.box));landFresh();
   const seenIn=b=>{let n=0;for(let y=b.y;y<b.y+b.h;y++){const o=y*MW;for(let x=b.x;x<b.x+b.w;x++)n+=S[o+x]}return n};
-  // (kept while the view stays in its box, or while the box made now would be its own: at the map's edge the view, rounded to the
-  //  minimap's px, may reach a fraction past the map and so past any box, and was made again each frame)
+  // (kept while what the view shows of the map stays in its box, or while the box made now would be its own)
   const b={x:clamp(Math.floor(v.ox+v.tw/2-bw/2),0,MW-bw),y:clamp(Math.floor(v.oy+v.th/2-bh/2),0,MH-bh),w:bw,h:bh};
-  if(c&&c.m===WM&&c.S===S&&c.ver===landVer&&c.w===bw&&c.h===bh&&(v.ox>=c.x&&v.oy>=c.y&&v.ox+v.tw<=c.x+bw&&v.oy+v.th<=c.y+bh||c.x===b.x&&c.y===b.y)){if(now-c.t<M.refresh)return c;c.t=now;const n=seenIn(c);if(n===c.n)return c}
+  if(c&&c.m===WM&&c.S===S&&c.ver===landVer&&c.w===bw&&c.h===bh&&(Math.max(0,v.ox)>=c.x&&Math.max(0,v.oy)>=c.y&&Math.min(MW,v.ox+v.tw)<=c.x+bw&&Math.min(MH,v.oy+v.th)<=c.y+bh||c.x===b.x&&c.y===b.y)){if(now-c.t<M.refresh)return c;c.t=now;const n=seenIn(c);if(n===c.n)return c}
   return MINI_PIC={...b,m:WM,S,ver:landVer,t:now,n:seenIn(b),cv:fullMapPic(WM,1,S,LAND,TOWNS,b)}}
 // (its paper's darkened edge at w x h, kept by its size)
 let MINI_EDGE=null;
@@ -615,7 +617,7 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
   if(!MINI_FACE||MINI_FACE.width!==fw||MINI_FACE.height!==fh)MINI_FACE=mkc(fw,fh,()=>{});const pic=miniPic(v),g=MINI_FACE.getContext('2d'),X=x=>mx+(x/TILE-v.ox)*MS,Y=y=>my+(y/TILE-v.oy)*MS,
     dot=(x,y,col,s)=>{s=Math.max(1,Math.round(s*zk));rect(g,col,Math.floor(X(x))-(s>>1),Math.floor(Y(y))-(s>>1),s,s)};
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,fw,fh);g.setTransform(fw/mw,0,0,fh/mh,-mx*fw/mw,-my*fh/mh);g.imageSmoothingEnabled=false;
-  g.drawImage(pic.cv,v.ox-pic.x,v.oy-pic.y,v.tw,v.th,mx,my,mw,mh);
+  g.fillStyle=FULLMAP.paper;g.fillRect(mx,my,mw,mh);g.drawImage(pic.cv,mx+(pic.x-v.ox)*MS,my+(pic.y-v.oy)*MS,pic.w*MS,pic.h*MS);// (bare paper past the map's edge)
   // (the paper's grain, fixed to the land as it scrolls, and its darkened edge)
   const pat=g.createPattern(fmGrain(),'repeat');pat.setTransform(new DOMMatrix([zk,0,0,zk,mx-v.ox*MS,my-v.oy*MS]));g.fillStyle=pat;g.fillRect(mx,my,mw,mh);g.drawImage(miniEdge(mw,mh),mx,my);
   g.save();g.globalCompositeOperation='destination-in';g.globalAlpha=M.inkOpacity;// (the round minimap: paper, the world faint under it; ui/inkhud.js)

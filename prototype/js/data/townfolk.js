@@ -6,7 +6,10 @@
    least to most (a hamlet's few, a city's crowd); child: the share of them children, folk: of the rest, those with no trade (at
    home and on errands). gait / haste: their pace about the day and home from danger (data/world.js ON_FOOT.gait: everyone's on foot); kid: a child's, times. pad:
    the tiles round the town they walk in; square: the tiles either side of the gate and out from it (the market square before the
-   centre); danger: a band or a beast this near (px) sends them in; searches: the most ways they look for in a frame.
+   centre); danger: a band or a beast this near (px) sends them in; alarm (the owner, 2026-12-30: "Why townfolks dont react to the figthing?"): a fight on the map within near px
+   of one of its buildings: word of it goes out from the fight, px reach at once and pace px a s more, and who hears it runs (gait) for
+   his own door, or, where the way there goes within shy px of the fight, for the nearest that does not; cry: the share who cry out as
+   they start, most a fight, by what they are; calm: s after it before they dare come out; searches: the most ways they look for in a frame.
    day (shares of the day, Clock.frac: 0 dawn, .5 dusk): each wakes between wake's two, comes out to his door, is at work from his
    hour in work, at the square, the market or the well between noon's (noon: the share who go), back to work, in the evening
    (from eve's) at the tavern if there is one (tavern: the share who go) or chatting outside, home between home's two (inside,
@@ -25,7 +28,7 @@
    house's page tells it (ui/house.js). knows: the shares of grown folk, not busy, who have something for you a day (work, the
    holding's jobs: there are some; news), the rest a word over their heads (world/townfolk.js TownDweller#knows; the owner,
    2026-12-05: "the box callout above town folks will happen only when that person dont have much things to interact") */
-const TOWNFOLK={on:true,knows:{work:.25,news:.3},near:520,forget:120,per:8,least:3,most:28,child:.15,folk:.3,gait:'stroll',haste:'hurry',kid:1.25,pad:3,square:{w:2,d:3},danger:110,searches:12,
+const TOWNFOLK={on:true,knows:{work:.25,news:.3},near:520,forget:120,per:8,least:3,most:28,child:.15,folk:.3,gait:'stroll',haste:'hurry',kid:1.25,pad:3,square:{w:2,d:3},danger:110,alarm:{on:true,near:60,reach:70,pace:55,gait:'run',shy:34,cry:.4,most:4,calm:8},searches:12,
   day:{wake:[.004,.04],work:[.05,.09],noon:[.19,.23],back:[.28,.32],eve:[.39,.44],home:[.47,.53],late:.6},noon:.55,tavern:.6,
   idle:{wait:[1.5,5],shift:.35,turn:.4,chat:16},cost:{road:1,open:1.3,hill:1.8,forest:2.4,other:1.6,foot:8,off:2.5,slack:.25},
   work:{smithy:{role:'smith',n:2,look:'smith',at:['anvil','forge']},market:{role:'trader',n:3,look:'merchant'},workshop:{role:'artisan',n:2,look:'folk'},
@@ -36,4 +39,5 @@ const TOWNFOLK={on:true,knows:{work:.25,news:.3},near:520,forget:120,per:8,least
   greet:{anvil:['Mind the sparks!','Strike while the iron\'s hot, they say.','Need a blade? Ask inside.'],forge:['Hot work, this.','Stand back from the fire, friend.','Iron won\'t heat itself.'],work:['Busy day. Mind the cart.','Can\'t stop, there\'s work to do.','Good day to you.'],noon:['Fine weather for the market.','Heard the roads are bad of late.','Good day, traveller.'],
     tavern:['The ale here is the best for leagues.','Buy a round, will you?','Evening, stranger.'],chat:['Evening.','Mind how you go.','A quiet day, thank the gods.'],
     door:['Morning.','Up early, are we?','Good morning.'],play:['Are you a knight?','Can I see your sword?','Catch me if you can!'],home:['Off home, it\'s late.','Stay safe out there.']},
+  cries:{folk:['Guards! Guards!','Murder in the streets!','Inside, quick!','Bar the door!','Run!'],child:['Mother!','They\'re fighting!']},
   where:{anvil:'at the anvil',forge:'at the forge',home:'at home',door:'at the door',work:'at work',errand:'on errands',noon:'out at midday',tavern:'at the tavern',chat:'outside, talking',play:'at play in the square'}};

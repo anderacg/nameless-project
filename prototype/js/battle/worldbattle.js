@@ -31,9 +31,10 @@ const WORLD_BATTLE={on:true,melee:true,scale:6,inner:8,outer:14,interaction:6,ap
    armies' sight (it has no edge: EDGELESS); lost: s a hunted beast none of yours sees may stay unseen before it has got away; world: the
    world runs on through it (openFightWorld): its clock and every other party, each frame's systems but still's (yours: your march,
    a holding or the road reached, your camp's), the days and hours of held's (your band's: its wages, its wounded, its food) kept
-   till the fight is over, then run (Systems.hold); every: frames of the fight to one of the world's (their time run at once). on
+   till the fight is over, then run (Systems.hold); every: frames of the fight to one of the world's (their time run at once); smooth: those stepped each frame all the same, the people
+   about you, who would run in jerks. on
    false: the world still */
-const OPEN_FIGHT={on:true,reach:2.2,lost:20,world:true,every:3,still:['march','arrival','road','stay','capture','march guides','supply','raids','auto reinforce','travel awareness'],held:['band','wounded','companions','supply']};
+const OPEN_FIGHT={on:true,reach:2.2,lost:20,world:true,every:3,still:['march','arrival','road','stay','capture','march guides','supply','raids','auto reinforce','travel awareness'],held:['band','wounded','companions','supply'],smooth:['town folk','wall watch','town watch']};
 /* no edge (doc/OPEN_WORLD_FIGHTS_DESIGN.md; the owner, 2026-12-28: "can we just remove the battle rings concept then, make it like rts
    game?"; battle/fightground.js). Px are the map's, s the fight's own.
    foe: a foe this near is within reach (or as near as his shot or yours carries; twice it while one goes for the other); press: one at
@@ -59,10 +60,10 @@ const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 // band's days and hours held; nothing while the fight is paused, forming up or over, nor round a sealed one: the battle lab's, lab.js)
 // (every OPEN_FIGHT.every frames, the time since run at once: the world's systems each frame of a fight cost it some 4 ms a frame;
 //  the owner, 2026-11-15: "fix the battle performance")
-let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;
+let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;const OPEN_FIGHT_STILL=[...OPEN_FIGHT.still,...OPEN_FIGHT.smooth];
 function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.world.sealed||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
-  Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
-  Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,O.still,true)}
+  Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;Systems.only(O.smooth,rt*G.speed*WORLD_PACE,rt);if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
+  Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,OPEN_FIGHT_STILL,true)}
 // (the fight over, B gone: your band's days and hours held through it run now; never while its Esc menu is up over it)
 function openFightOver(){if(Systems.hold&&!B)Systems.release()}
 // a fight on the map begun at once (the owner, 2026-11-12: "make battle seamless without preparations, no talking"): an encounter of
@@ -219,11 +220,15 @@ class WorldBattleArea{
     const wet=q=>{const k=T.kind[tIx(T,q.x,q.y)];return k===TKIND.ford||k===TKIND.deep},a=this.constrain(p,12),ok=q=>!T||!T.solid[tIx(T,q.x,q.y)]&&!(dry&&[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>wet({x:q.x+i*dry,y:q.y+j*dry})));if(ok(a))return a;
     for(let r=16;r<this.radius*2;r+=16)for(let k=0;k<16;k++){const q={x:a.x+Math.cos(k*Math.PI/8)*r,y:a.y+Math.sin(k*Math.PI/8)*r};if(this.inside(q,12)&&ok(q))return q}return a;
   }
+  // (where a man at a post of his own, at p, starts: there, or the nearest open ground a step or two off; the owner, 2026-12-30: "teleport happen when i
+  // start attacking other guards": held to the ground round the men set down so far (constrain), he was pulled to your hero's side)
+  postPoint(p){const T=B.terrain,a={x:clamp(p.x,12,BW-12),y:clamp(p.y,12,BH-12)},ok=q=>!T.solid[tIx(T,q.x,q.y)];if(!T||!this.inside(a,12))return this.openPoint(p);if(ok(a))return a;
+    for(let r=2;r<=16;r+=2)for(let k=0;k<16;k++){const q={x:a.x+Math.cos(k*Math.PI/8)*r,y:a.y+Math.sin(k*Math.PI/8)*r};if(this.inside(q,12)&&ok(q))return q}return this.openPoint(p)}
   place(g,units,anchor,offset,owner=anchor,initial=false){
     const face=anchor.facing??(initial&&owner instanceof Party?marchFacing(owner):Math.atan2(this.y-anchor.y,this.x-anchor.x)),co=Math.cos(face),si=Math.sin(face),dir=co>=0?1:-1,p=this.openPoint(this.field({x:anchor.x+offset.x*co-offset.y*si,y:anchor.y+offset.x*si+offset.y*co}));
     g.ax=p.x;g.ay=p.y;g.face=g.currentFacing=face+(offset.face||0);g.order='hold';if(initial&&offset.id&&g.form!=='pack'){g.form=offset.form;g.files=offset.files}const slots=formSlots(g.form,units.length,g.face,g.files,WORLD_BATTLE.sprite);
     const army=MARCH_ARMIES.get(owner),march=army?.forGroup(marchRowOf(g,units[0])).filter(m=>!B.units.some(u=>!units.includes(u)&&u.marchUnit===m))||[];
-    units.forEach((u,i)=>{u.sx=slots[i][0];u.sy=slots[i][1];const mini=march[i],worker=owner.ws?.find(f=>!f.gone&&workerAppearance(f).type===u.type&&!B.units.some(v=>v.worker===f)),post=owner.postsAt?.find(f=>f.type===u.type&&!B.units.some(v=>v.post===f));let q=worker?this.field(worker):post?post.up?this.field(u.post=post):this.openPoint(this.field(u.post=post)):mini?this.field(mini):initial&&Number.isFinite(owner.x)&&!this.madeBy(owner)?this.field(owner):this.openPoint({x:p.x+u.sx,y:p.y+u.sy});{const T=B.terrain,c=T&&this.inside(q,6)?tIx(T,q.x,q.y):-1;if(!u.post?.up&&c>=0&&T.solid[c]&&(!initial&&mini||T.kind[c]===TKIND.rock))q=this.openPoint(q)}/* (none on the rock: one who climbed or flew there steps off it, map.js rockOk) */u.x=q.x;u.y=q.y;u.dir=worker?(worker.dir<0?Math.PI:0):mini?.dir??face;u.face=Math.cos(u.dir)>=0?1:-1;
+    units.forEach((u,i)=>{u.sx=slots[i][0];u.sy=slots[i][1];const mini=march[i],worker=owner.ws?.find(f=>!f.gone&&workerAppearance(f).type===u.type&&!B.units.some(v=>v.worker===f)),post=owner.postsAt?.find(f=>f.type===u.type&&!B.units.some(v=>v.post===f));let q=worker?this.field(worker):post?post.up?this.field(u.post=post):this.postPoint(this.field(u.post=post)):mini?this.field(mini):initial&&Number.isFinite(owner.x)&&!this.madeBy(owner)?this.field(owner):this.openPoint({x:p.x+u.sx,y:p.y+u.sy});{const T=B.terrain,c=T&&this.inside(q,6)?tIx(T,q.x,q.y):-1;if(!u.post?.up&&c>=0&&T.solid[c]&&(!initial&&mini||T.kind[c]===TKIND.rock))q=this.openPoint(q)}/* (none on the rock: one who climbed or flew there steps off it, map.js rockOk) */u.x=q.x;u.y=q.y;u.dir=worker?(worker.dir<0?Math.PI:0):mini?.dir??face;u.face=Math.cos(u.dir)>=0?1:-1;
       u.v=u.hero||u.leader?0:mini?mini.id%6:u.v;u.worldTint=owner!==P&&FACS[forceRealm(owner)]?.col||(owner?.look?owner:u.sourceArmy)?.look?.().col;u.worldSide=owner.mapKind==='monster'?1:0;delete u.look;delete u.side;// (your band keeps its map colour, P.look; any other force wears its realm's; a bare record, as guards at their posts, its army's)
       if(owner.ws)u.worldTint=FACS[owner.fac]?.col||'#bda882';if(worker){u.worker=worker;const L=workerAppearance(worker);u.v=L.v;u.worldTint=L.tint}
       if(mini){u.marchUnit=mini;if(!mini.character)Wounds.into(u,Wounds.share(mini));/* (with the health his last fight left him: world/wounds.js) */if(!this.inside(q,6)){u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true;this.arrivals.push({u,mini,army})}}
@@ -333,7 +338,7 @@ class WorldBattleArea{
     B.high?.keep()}// (those up high where they are: battle/highpost.js)
   step(dt){
     this.near.step();if(B.over)return;this.ground.step();
-    B.surprise?.step();B.campWake?.step();B.doorOut?.step();B.gateOut?.step();this.enterMarchers(dt);OutpostTower.step(B);B.high?.step(dt);// (an outpost tower's archers falling back from its ladder)
+    B.surprise?.step();B.campWake?.step();B.doorOut?.step();B.gateOut?.step();B.watchCall?.step();this.enterMarchers(dt);OutpostTower.step(B);B.high?.step(dt);// (an outpost tower's archers falling back from its ladder)
     // (who rides in looked for every WORLD_BATTLE.scan s of the fight, not every frame; none, and no one stepping aside, round a sealed one)
     if(this.sealed)return this.watchBlocked();const look=(this.scanT=(this.scanT||0)-dt)<=0;if(look)this.scanT=WORLD_BATTLE.scan;this.reinforce(dt,look);(this.bystanders||(this.bystanders=new BattleBystanders(this))).step(dt);this.watchBlocked();
   }
@@ -396,7 +401,7 @@ class WorldBattleArea{
     if(e)for(const key of ['allies','foes'])e[key]=(e[key]||[]).filter(f=>!waiting.has(f.src||f));
     BVH=FIELD_H;BVW=Math.round(FIELD_H*MAPZOOM.vw/MAPZOOM.vh);if(b.hero&&(b.hero.hp>0||b.hero.left)){const a=MARCH_ARMIES.get(P),p=a?a.middleOf('hero',this.world(b.hero)):this.world(b.hero);P.x=p.x;P.y=p.y;P.tx=null;if(a){a.x=P.x;a.y=P.y}}// (your army's middle where your hero's place puts it)
   }
-  ended(ap,ae){return !ap||!ae&&!B.doorOut?.waiting}// (a place's own still at its door: not over, DoorOut)
+  ended(ap,ae){return !ap||!ae&&!B.doorOut?.waiting&&!B.watchCall?.waiting}// (a place's own still at its door, or its watch on the way: not over, DoorOut, WatchCall)
 }
 // Preparation has its own real-time movement clock. No combat systems or late arrivals run here. Each army forms up from where it
 // stands; men made for the fight (a place's, no army on the map) from their side's start (WorldBattleArea.clearOf). max: s of its own
@@ -480,7 +485,7 @@ class WorldBattleSetup extends BattleSetup{
       if(!g.player&&source&&!source.door&&Number.isFinite(anchor?.x)&&Number.isFinite(anchor?.y)){a.participants.add(anchor);if(source!==primary&&source!==e.ref&&!a.initial.has(anchor)&&!a.within(a.field(anchor),6)){const team=g.team;let p=a.pending.find(p=>p.o===anchor);if(!p){p={o:anchor,team,existing:[]};a.pending.push(p)}p.existing.push(id);m.forEach(u=>{u.hpLeft=u.hp;u.hp=0;u.left=true;u.waiting=true});continue}}
       const key=marchRowOf(g,first),formation=g.player?rows:source instanceof Party?marchRows(source):[],offset=formation.find(r=>r.id===key)||{x:0,y:first?.leader?0:(Object.keys(B.groups).indexOf(id)%5-2)*7};a.place(g,m,g.player?a.starts[0]:this.area.joinedFight&&Number.isFinite(anchor?.x)?anchor:a.starts[1],offset,g.player?P:source?.src||source||e.ref,true);// (men of no army of their own, a camp's after a load: they stand for the place, e.ref)
     }
-    OutpostTower.post(B,a);HighPost.begin(B,a);a.works?.muster();SiegeFronts.begin(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
+    OutpostTower.post(B,a);HighPost.begin(B,a);a.works?.muster();SiegeFronts.begin(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);WatchCall.begin(B,a);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
     if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;B.exit={x:a.cx,w:0,y:a.cy};a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
   present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);SiegeFronts.stand();if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}

@@ -101,6 +101,8 @@ class TownDweller extends Person{
 /* ---------- a holding's people (C: its ground, walk; its spots: homes, places of work, the square (before the centre's gate), the
    wells, the market, the tavern; ppl) ----------
    a spot: where people stand ({id, area: the free tiles round it they stand on, its own first, face: the x they look to there}) */
+// (px from point p to the square of side n px at (x, y))
+const boxGap=(p,x,y,n)=>Math.hypot(Math.max(x-p.x,0,p.x-x-n),Math.max(y-p.y,0,p.y-y-n));
 class TownFolk{
   static of=new Map();
   // (what changes them: its lots, built or not, where they stand)
@@ -135,7 +137,7 @@ class TownFolk{
   /* who lives there (count): homes by the room each gives (its households, its centre's; lots.js HOUSING), the places of work
      filled first one a place, then the second of each, children and those of no trade the rest; each his home, name, look and
      stream */
-  static make(t){const F=TOWNFOLK,walk=new TownWalk(t,true),C={t,walk,ppl:[],key:this.key(t),f:Clock.frac,danger:this.danger(t)};this.of.set(t,C);
+  static make(t){const F=TOWNFOLK,walk=new TownWalk(t,true),C={t,walk,ppl:[],homes:[],fight:null,key:this.key(t),f:Clock.frac,danger:this.danger(t)};this.of.set(t,C);
     // (the square: the tiles before the centre's gate, F.square.w either side and d out; its reach from the gate, or the nearest free tile)
     const g=[[t.tx,t.ty+1],...TF_STEPS.map(([a,b])=>[t.tx+a,t.ty+1+b])].map(([x,y])=>walk.at(x,y)).find(k=>k>=0&&walk.free[k]);if(g==null)return C;
     C.reach=walk.field(g);const sq=[];for(let y=t.ty+1;y<=t.ty+F.square.d;y++)for(let x=t.tx-F.square.w;x<=t.tx+F.square.w;x++){const k=walk.at(x,y);if(k>=0&&walk.free[k]&&C.reach[k]<Infinity)sq.push(k)}
@@ -145,7 +147,7 @@ class TownFolk{
       if(l.k==='house'||l.k==='centre'){const s=this.door(C,l),room=l.k==='house'?lotHouseholds(t,l)*HOUSING.household:HOUSING.centre[l.type]||0;if(s&&room>0)homes.push([s,room])}
       if(!J)continue;const s=this.door(C,l,k==='brewery'||k==='market'?2:1);if(!s)continue;
       if(k==='well')well.push(s);if(k==='market')C.market=s;if(k==='brewery')C.tavern=s;for(let n=0;n<J.n;n++)jobs.push({n,k,s,J,post:J.at?this.post(C,t,l,s,J.at[n%J.at.length],jobs):null})}
-    if(!homes.length)homes.push([C.square,1]);jobs.sort((a,b)=>a.n-b.n);
+    if(!homes.length)homes.push([C.square,1]);C.homes=homes.map(h=>h[0]);jobs.sort((a,b)=>a.n-b.n);
     C.noon=[C.square,C.market,...well].filter(Boolean);C.errands=[C.square,...well];
     const N=this.count(t),kids=Math.round(N*F.child),work=Math.min(jobs.length,N-kids-Math.round((N-kids)*F.folk)),room=homes.reduce((a,h)=>a+h[1],0),D=F.day,span=a=>a[0]+R()*(a[1]-a[0]);
     // (each home as many as its share of the room; one with a trade in the home nearest his work with a place left, the rest by chance)
@@ -162,7 +164,7 @@ class TownFolk{
   static place(C){const f=Clock.frac;C.f=f;for(const p of C.ppl){const m=this.mode(C,p,f);this.aim(C,p,m);p.pend=false;p.wp=[];const at=this.working(p)?p.post:p.stand;p.x=at.x;p.y=at.y;p.hid=m==='home';p.moving=false;p.wait=p.R()*3;if(!p.hid)this.face(C,p)}}
   // (what he does now, by the hour: home (asleep: inside), at his door (dawn, and a child's midday and evening), at work (a child
   // at play), at the square, the market or the well at midday, at the tavern or chatting at his door in the evening)
-  static mode(C,p,f){if(C.danger||f<p.wake||f>=p.bed)return 'home';if(f<p.work)return 'door';
+  static mode(C,p,f){if(this.scared(C,p)||f<p.wake||f>=p.bed)return 'home';if(f<p.work)return 'door';
     if(p.child)return f>=p.noon&&f<p.back||f>=p.eve?'door':'play';
     if(f>=p.noon&&f<p.back&&this.goes(p,'n',TOWNFOLK.noon))return 'noon';
     if(f>=p.eve)return p.job&&p.job===C.tavern?'work':C.tavern&&this.goes(p,'e',TOWNFOLK.tavern)?'tavern':'chat';
@@ -171,13 +173,13 @@ class TownFolk{
   // (the spot for it: his home; his work, or for one of no trade the day's errand (the square, a well, his door); the children's
   // square; the day's stop at midday; the tavern)
   static spotFor(C,p,m){const pick=(a,k)=>a[folkHash(p.id+'|'+G.day+'|'+k)%a.length];
-    if(m==='work')return p.job||pick([...C.errands,p.home],'w');if(m==='play')return C.square;if(m==='noon')return pick(C.noon,'m');if(m==='tavern')return C.tavern;return p.home}
+    if(m==='work')return p.job||pick([...C.errands,p.home],'w');if(m==='play')return C.square;if(m==='noon')return pick(C.noon,'m');if(m==='tavern')return C.tavern;return C.fight&&m==='home'&&!p.hid?this.refuge(C,p):p.home}
   // (where he stands at spot s: one of its tiles, by him and how often he has moved there, a few px off its middle)
   // (never in a thing standing there, a cart or a stall: beside it, FootGrid.off)
   static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]),x=q.x+p.R()*8-4,y=q.y+p.R()*6-2;return FootGrid.off(x,y)}
   // he turns to a new thing to do: his spot and the point he stands at there, the way to it looked for (route); out of his house,
   // he steps out of his door
-  static aim(C,p,m){p.mode=m;if(p.post&&m==='work')this.clear(p.post);p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&C.danger;p.wait=0;
+  static aim(C,p,m){p.mode=m;if(p.post&&m==='work')this.clear(p.post);p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&this.scared(C,p);p.wait=0;
     if(p.hid&&m!=='home'){p.hid=false;const d=this.stand(C,p,p.home);p.x=d.x;p.y=d.y}p.pend=!p.hid;p.wp=[]}
   // (the way to his stand, at most TOWNFOLK.searches a frame; none found: he stands where he is)
   static route(C,p){if(this.budget<=0)return false;this.budget--;p.pend=false;let w=C.walk.way(p.x,p.y,p.stand);
@@ -191,12 +193,25 @@ class TownFolk{
     const fx=o?o.x:p.mode==='work'&&p.spot&&p.spot.face!=null?p.spot.face:null;if(fx!=null&&Math.abs(fx-p.x)>1)p.dir=fx>p.x?1:-1}
   // (a band or a beast near, the holding afraid, besieged or sacked: everyone in)
   static danger(t){return besieged(t)||ruined(t)||Timed.of(t).has('fear')||folkThreat(t.x,t.y,TOWNFOLK.danger)}
+  /* (a fight on the map in or by the holding (TOWNFOLK.alarm): {x, y its middle, r how far word of it has gone, n who have cried out, end:
+     when it was over}; it holds calm s on; null: none) */
+  static brawl(t,was){const A=TOWNFOLK.alarm,now=performance.now()/1000,a=A.on&&B&&WorldCombat.live()&&!B.over?B.world:null;
+    if(!a||!was&&!t.lots.some(l=>boxGap(a,l.x*TILE,l.y*TILE,l.n*TILE)<A.near))return was&&now-was.seen<A.calm?was:null;
+    const F=was||{n:0};F.x=a.x;F.y=a.y;F.r=A.reach+A.pace*B.t;F.seen=now;return F}
+  // (whether p is afraid now: word of the fight has come to him, or the whole holding is)
+  static scared(C,p){const F=C.fight;return F?p.heard===F||Math.hypot(p.x-F.x,p.y-F.y)<F.r:C.danger}
+  // (where he runs from the fight: his own door, or the nearest one the way to which keeps off it; none, his own)
+  static refuge(C,p){const F=C.fight,A=TOWNFOLK.alarm,d0=Math.hypot(p.x-F.x,p.y-F.y),keep=Math.min(A.shy,d0*.8),way=s=>{const q=C.walk.mid(s.area[0]),dx=q.x-p.x,dy=q.y-p.y,u=clamp(((F.x-p.x)*dx+(F.y-p.y)*dy)/(dx*dx+dy*dy||1),0,1);
+      return{l:Math.hypot(dx,dy),off:Math.hypot(p.x+dx*u-F.x,p.y+dy*u-F.y)}};if(way(p.home).off>=keep)return p.home;
+    let b=null,bl=Infinity;for(const s of C.homes){const w=way(s);if(w.off>=keep&&w.l<bl){bl=w.l;b=s}}return b||p.home}
+  // (word of the fight comes to him: some cry out)
+  static hear(C,p){const F=C.fight,A=TOWNFOLK.alarm;p.heard=F;if(F.n>=A.most||p.R()>=A.cry)return;const L=TOWNFOLK.cries[p.child?'child':'folk'];if(Speech.say(p,L[Math.floor(p.R()*L.length)]))F.n++}
   // his moment: a new thing to do as the hour turns; on his way, a step; at his post, at his work; there, a while, then maybe another spot of it (shift),
   // a turn, or a look at whoever is by him. Still out late (TOWNFOLK.day.late), in at once
-  static live(C,p,d){const F=TOWNFOLK,f=Clock.frac,m=this.mode(C,p,f);if(m!==p.mode)this.aim(C,p,m);if(p.hid)return;
-    if(m==='home'&&(f>=F.day.late||f<p.wake)&&!C.danger){p.hid=true;p.moving=false;p.wp=[];return}
+  static live(C,p,d){const F=TOWNFOLK,f=Clock.frac;if(C.fight&&!p.hid&&p.heard!==C.fight&&this.scared(C,p))this.hear(C,p);const m=this.mode(C,p,f);if(m!==p.mode)this.aim(C,p,m);if(p.hid)return;
+    if(m==='home'&&(f>=F.day.late||f<p.wake)&&!this.scared(C,p)){p.hid=true;p.moving=false;p.wp=[];return}
     if(p.pend){if(!this.route(C,p))p.moving=false;return}
-    if(p.wp.length){const q=p.wp[0],dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),st=footStep(p.hurry?F.haste:F.gait,d)*(p.child?F.kid:1);
+    if(p.wp.length){const q=p.wp[0],dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),st=footStep(p.hurry?C.fight?F.alarm.gait:F.haste:F.gait,d)*(p.child?F.kid:1);
       if(Math.abs(dx)>.2)p.dir=dx>0?1:-1;p.moving=true;
       if(dd<=st){p.x=q.x;p.y=q.y;p.walked+=dd;p.wp.shift();if(!p.wp.length)this.arrive(C,p)}else{p.x+=dx/dd*st;p.y+=dy/dd*st;p.walked+=st}return}
     p.moving=false;if(this.atPost(p))return;if((p.wait-=d)>0)return;const I=F.idle,r=p.R();
@@ -208,7 +223,7 @@ class TownFolk{
   static step(d){const F=TOWNFOLK;if(!F.on){this.of.clear();return}
     for(const [t,C] of this.of)if(!TOWNS.includes(t)||!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>F.near+F.forget||C.key!==this.key(t))this.of.delete(t);
     this.budget=F.searches;const f=Clock.frac;
-    for(const t of TOWNS){if(!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>F.near)continue;const C=this.of.get(t)||this.make(t);C.danger=this.danger(t);
+    for(const t of TOWNS){if(!t.lots||Math.hypot(t.x-P.x,t.y-P.y)>F.near)continue;const C=this.of.get(t)||this.make(t);C.danger=this.danger(t);C.fight=this.brawl(t,C.fight);
       if(((f-C.f)%1+1)%1>.03)this.place(C);C.f=f;for(const p of C.ppl)this.live(C,p,d)}}
   // (those living in lot l of t (a house, or its centre), made if you are not near (ui/house.js: a house's page lists them))
   static residents(t,l){if(!TOWNFOLK.on||!t?.lots||!l)return [];const C=this.of.get(t)||this.make(t);return C.ppl.filter(p=>p.home?.lot===l)}

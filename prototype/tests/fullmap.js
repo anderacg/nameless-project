@@ -11,18 +11,20 @@ Kit.suite(({ok,info})=>{
   const press=(o)=>window.dispatchEvent(new KeyboardEvent('keydown',Object.assign({code:'KeyM',key:'m',bubbles:true},o)));
   const world=()=>{Kit.world();t.frame()};
   Kit.begin('soldier',4100);Kit.clear();world();const WM=t.WM,MW=WM.w,MH=WM.h;
-  // ---- the minimap a zoomed-in piece of the full map (render.js MINIMAP, drawMiniMap): round the screen's middle, at least its
-  // tiles across (or over x the screen's), never past the map; its picture the full map's parchment for a box round it, made again
+  // ---- the minimap a zoomed-in piece of the full map (render.js MINIMAP, drawMiniMap): round you, at least its
+  // tiles across (or over x the screen's), bare paper past the map's edge; its picture the full map's parchment for a box round it, made again
   // once the view leaves the box
-  {const M=t.MINIMAP,v=t.worldMiniView(),cx=(G.cam.x+t.VW/2)/t.TILE,cy=(G.cam.y+t.VH/2)/t.TILE,tw=Math.min(MW,Math.max(M.tiles,t.VW/t.TILE*M.over));
-   ok(Math.abs(v.tw-tw)<1e-9&&v.tw<MW&&v.ox>=0&&v.oy>=0&&v.ox+v.tw<=MW+1e-9&&v.oy+v.th<=MH+1e-9&&Math.abs(v.w/v.tw-v.s)<1e-9,'the minimap shows '+Math.round(v.tw)+' of the map\'s '+MW+' tiles across, zoomed in, inside the map');
-   ok(v.ox<=0||v.ox+v.tw>=MW-.01||Math.abs(v.ox+v.tw/2-cx)<1/v.s+1e-9,'round the screen\'s middle ('+(v.ox+v.tw/2).toFixed(1)+' for '+cx.toFixed(1)+')');
+  {const M=t.MINIMAP,v=t.worldMiniView(),cx=P.x/t.TILE,cy=P.y/t.TILE,tw=Math.min(MW,Math.max(M.tiles,t.VW/t.TILE*M.over));
+   ok(Math.abs(v.tw-tw)<1e-9&&v.tw<MW&&Math.abs(v.w/v.tw-v.s)<1e-9,'the minimap shows '+Math.round(v.tw)+' of the map\'s '+MW+' tiles across, zoomed in');
+   ok(Math.abs(v.ox+v.tw/2-cx)<1/v.s+1e-9&&Math.abs(v.oy+v.th/2-cy)<1/v.s+1e-9,'round you ('+(v.ox+v.tw/2).toFixed(1)+' for '+cx.toFixed(1)+')');
    const p0=t.MINI_PIC;ok(p0&&p0.cv.width===p0.w&&p0.w<=Math.ceil(v.tw*M.box)&&v.ox>=p0.x&&v.ox+v.tw<=p0.x+p0.w,'its picture a box of '+(p0&&p0.w+' x '+p0.h)+' tiles round the view (the full map\'s parchment: fullMapPic box)');
    t.frame();ok(t.MINI_PIC===p0,'kept while the view stays in it');
-   const c0={x:G.cam.x,y:G.cam.y};G.cam.x=Math.min(MW*t.TILE-t.VW,Math.max(0,G.cam.x+p0.w*t.TILE));const v2=t.worldMiniView();t.miniPic(v2);ok(t.MINI_PIC!==p0&&v2.ox>=t.MINI_PIC.x&&v2.ox+v2.tw<=t.MINI_PIC.x+t.MINI_PIC.w+1e-9,'made again once the view leaves it');G.cam.x=c0.x;G.cam.y=c0.y;
-   // (at the map's far corner the view, rounded to the minimap's px, may reach a fraction past the map: the picture kept all the same,
+   const c0={x:G.cam.x,y:G.cam.y};G.cam.x+=40*t.TILE;const v1=t.worldMiniView();ok(v1.ox===v.ox&&v1.oy===v.oy,'the camera dragged away: still round you (the owner, 2026-12-30: "Minimap should always center at player")');G.cam.x=c0.x;G.cam.y=c0.y;
+   const x2=Math.min(MW-v.tw,cx+p0.w)*t.TILE,far=x2>P.x+v.tw*t.TILE/2?x2:P.x-p0.w*t.TILE,v2=t.worldMiniView({x:far,y:P.y});t.miniPic(v2);ok(t.MINI_PIC!==p0&&Math.max(0,v2.ox)>=t.MINI_PIC.x&&Math.min(MW,v2.ox+v2.tw)<=t.MINI_PIC.x+t.MINI_PIC.w+1e-9,'made again once the view leaves it');
+   for(const [x,y] of [[3,3],[MW-3,MH-3]]){const e=t.worldMiniView({x:x*t.TILE,y:y*t.TILE});ok(Math.abs(e.ox+e.tw/2-x)<1/e.s+1e-9&&Math.abs(e.oy+e.th/2-y)<1/e.s+1e-9,'by the map\'s edge too, at tile '+x+', '+y+' in its middle')}
+   // (at the map's far corner the view reaches past the map: the picture kept all the same,
    //  not made again each frame (2026-11-19: there it was 4.6 ms of a 10 ms frame on the throttled phone profile))
-   {const cam={x:MW*t.TILE-t.VW,y:MH*t.TILE-t.VH},v3=t.worldMiniView(cam);t.miniPic(v3);const p1=t.MINI_PIC;t.miniPic(t.worldMiniView(cam));
+   {const at={x:MW*t.TILE-9,y:MH*t.TILE-9},v3=t.worldMiniView(at);t.miniPic(v3);const p1=t.MINI_PIC;t.miniPic(t.worldMiniView(at));
     ok(t.MINI_PIC===p1,'at the map\'s far corner kept too (the view to '+(v3.ox+v3.tw).toFixed(2)+', '+(v3.oy+v3.th).toFixed(2)+' of '+MW+' x '+MH+' tiles)')}
    const S=t.seenArr(),b={x:10,y:12,w:30,h:20},img=t.fullMapPic(WM,1,S,t.LAND,t.TOWNS,b),all=t.fullMapPic(WM,1,S,t.LAND,t.TOWNS),pa=img.getContext('2d').getImageData(5,6,1,1).data.join(),pb=all.getContext('2d').getImageData(15,18,1,1).data.join();
    ok(img.width===30&&img.height===20&&pa===pb,'a box of the picture is that part of the whole one ('+pa+')')}
@@ -128,13 +130,13 @@ Kit.suite(({ok,info})=>{
     ok(ti>=0&&p.join()!==base.join(),'a realm\'s land is tinted ('+base.join(',')+' → '+p.join(',')+')');
     {const wi=[1,2,3].map(w=>WM.river.findIndex(v=>(v&3)===w)),cs=wi.map(i=>i<0?null:at(i).join());ok(wi.every((i,j)=>i<0||cs[j]===t.fmRgb(F.river[j+1]).join()),'rivers coloured by width (brook, river, great river: '+cs.join(' / ')+')')}}
   t.act('map-close');S.set(keep);
-  {const cave=W.sites.find(s=>s.type==='cave'),hold=t.TOWNS[0],cam={...G.cam},saved=S.slice(),was=cave?.seen,draw=window.miniMapGlyph,marks=[];
+  {const cave=W.sites.find(s=>s.type==='cave'),hold=t.TOWNS[0],cam={...G.cam},p0={x:P.x,y:P.y},saved=S.slice(),was=cave?.seen,draw=window.miniMapGlyph,marks=[];
    window.miniMapGlyph=(g,k,c,x,y,w)=>{marks.push(k);return draw(g,k,c,x,y,w)};
-   const capture=o=>{G.cam.x=o.x-t.VW/2;G.cam.y=o.y-t.VH/2;marks.length=0;(0,eval)('MINI_AT=-Infinity');t.drawMiniMap(t.vis());return marks.slice()};
+   const capture=o=>{P.x=o.x;P.y=o.y;G.cam.x=o.x-t.VW/2;G.cam.y=o.y-t.VH/2;marks.length=0;(0,eval)('MINI_AT=-Infinity');t.drawMiniMap(t.vis());return marks.slice()};
    try{if(hold)S[hold.ty*MW+hold.tx]=1;ok(hold&&capture(hold).includes(t.mapObjectGlyph(hold)),'the minimap paints the holding glyph');
     if(cave){cave.seen=false;const hidden=capture(cave).filter(k=>k==='cave').length;cave.seen=true;
       ok(capture(cave).filter(k=>k==='cave').length===hidden+1,'the minimap reveals the cave glyph only after discovery')}}
-   finally{if(cave)cave.seen=was;Object.assign(G.cam,cam);S.set(saved);window.miniMapGlyph=draw}}
+   finally{P.x=p0.x;P.y=p0.y;if(cave)cave.seen=was;Object.assign(G.cam,cam);S.set(saved);window.miniMapGlyph=draw}}
   // ---- a phone on its side: 844 x 390 ----
   {const css0=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';world();press();q('#panel').style.animation='none';
     const s=scr.getBoundingClientRect(),p=q('#panel').getBoundingClientRect(),n=q('#panel > .nav').getBoundingClientRect(),vw=q('.fm-view').getBoundingClientRect(),lg=q('.fm-leg').getBoundingClientRect(),pn=q('#panel');

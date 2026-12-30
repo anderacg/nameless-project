@@ -43,6 +43,6 @@ class GuardRun extends TownMan{
       const q=!this.shut.has(l)&&LotDoors.at(t,l);if(q&&Router.reach(this,q)){this.lot=l;return q}}
     this.lot=null;return{x:t.x,y:t.y+12}}
   tell(){const t=this.t,s=this.site;if(this.word.told)return;this.word.told=true;log('A guard of '+(s?'the '+s.name:t.name)+' got away and raised the alarm'+(s?' in '+t.name:'')+'.','bad','war');LandDefence.alarm(t)}
-  static ents(ents,cam){if(B||!this.out.length)return;WallWatch.cam=cam;const S=yourSight();for(const m of this.out)m.show(ents,cam,S)}
+  static ents(ents,cam){if(!WatchCall.on()||!this.out.length)return;WallWatch.cam=cam;const S=yourSight();for(const m of this.out)m.show(ents,cam,S)}
 }
 onWorld(()=>{GuardRun.out=[]});

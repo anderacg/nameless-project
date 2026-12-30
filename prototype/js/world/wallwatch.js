@@ -11,9 +11,9 @@
    world reads; their own seeded stream (the world's Math.random and the generator's streams untouched) ---------- */
 class WallWatch{
   static of=new Map();static n=0;static q=null;static lit=0;static cam=null;
-  /* (each frame: the rings near you and on the screen watched, each stepped; those past WALL_WATCH.forget forgotten. None in a
-     fight, nor with the map's walls off) */
-  static step(d){const X=WALL_WATCH;if(!X.on||!TOWN_WALL.on||B){if(this.of.size)this.of.clear();return}
+  /* (each frame: the rings near you and on the screen watched, each stepped; those past WALL_WATCH.forget forgotten. On through a
+     fight on the map (watchcall.js), none in any other nor with the map's walls off) */
+  static step(d){const X=WALL_WATCH;if(!X.on||!TOWN_WALL.on||!WatchCall.on()){if(this.of.size)this.of.clear();return}
     for(const t of this.of.keys()){const r=TownWall.of(t);if(!r||WallWatch.far(r)>X.forget)this.of.delete(t)}
     for(const t of TOWNS){if(t.gone||!t.lots||wallOf(t)<=0||Math.hypot(t.x-P.x,t.y-P.y)>X.near+640)continue;const r=TownWall.of(t);if(!r||WallWatch.far(r)>X.near||!WallWatch.seen(r))continue;
       let w=this.of.get(t);if(!w)this.of.set(t,w=new WallWatch(t));w.step(d,r)}}
@@ -41,7 +41,7 @@ class WallWatch{
   /* (a moment: laid out again only when what it shows changed (W14): its pictures, day or night, its garrison, its holder, its
      siege (its camp found then); then each man's step) */
   step(d,r){const p=r.plan,t=this.t;if(!p.art)TownWall.art(t,r);if(!p.art)return;
-    const night=Clock.isNight,gar=(t.gar|0)+GuardTalk.empty(t,true)/64,own=t.owner||null,sg=this.sieger();let re=false;
+    const night=Clock.isNight,gar=(t.gar|0)+GuardTalk.empty(t,true)/64+WatchCall.count(t)/4096,own=t.owner||null,sg=this.sieger();let re=false;
     if(sg!==this.sg){this.sg=sg;this.camp=sg?TownWall.camp(t,sg===P.siege?P:sg)||{x:t.x,y:t.y}:null;re=true}
     if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.lines||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
     if(re||!this.set||night!==this.kn||gar!==this.kg||own!==this.ko){this.set=true;this.kn=night;this.kg=gar;this.ko=own;this.roster(r,night,this.camp)}
@@ -67,7 +67,7 @@ class WallWatch{
     this.torches=this.men.filter(m=>m.torch).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each out of its towers, in your
      sight, through his coming into it and going (SeenFade); up by the height he stands at, by his ground line (W10)) */
-  static ents(t,ents,cam){const w=this.of.get(t);if(!w||B)return;WallWatch.cam=cam;const S=yourSight();
+  static ents(t,ents,cam){const w=this.of.get(t);if(!w||!WatchCall.on())return;WallWatch.cam=cam;const S=yourSight();
     for(const m of w.men){const sx=m.x-cam.x,sy=m.y-cam.y-m.z;if(sx<-24||sx>VW+24||sy<-8||sy>VH+48)continue;if(m.inside&&!(Clock.isNight||m.peek))continue;const a=SeenFade.of(m,(!m.hid||m.inside)&&S.sees(m.x,m.y,1.3));if(a<=0)continue;
       const e=m.ent,g=m.afoot;e.x=m.x;e.lx=m.x;e.y=g?m.y:m.dep;e.ly=g?m.y:m.ly;e.py=m.y;e.dz=m.dz;e.a=a;ents.push(e)}}
   /* (a man drawn (march.js drawMarcherAt's figure): his battle sprite at the map's scale, his weapon in hand; on a top cut at its
@@ -205,7 +205,8 @@ class WatchMan extends Person{
      you (GuardTalk.fallOn); then back to it, on his feet all the way; a foe he does not dare, he stands and faces, but falls on one
      come close to him, or to the gate he guards (door); a band or a beast near him he faces too (GuardTalk.menace). true: his
      moment gone) */
-  after(d,F){if(!this.afoot)return false;const X=GUARD_TALK.chase,dx=P.x-this.x,dy=P.y-this.y,l=Math.hypot(dx,dy),on=!!F&&F.L.includes(this),D=this.door;
+  after(d,F){if(!this.afoot)return false;if(WatchCall.hears(this)){const c=B.world;this.walking=false;this.dir=Math.atan2(c.y-this.y,c.x-this.x);return true}
+    const X=GUARD_TALK.chase,dx=P.x-this.x,dy=P.y-this.y,l=Math.hypot(dx,dy),on=!!F&&F.L.includes(this),D=this.door;
     if(on&&(F.dare||!F.yield&&(l<X.close||!!D&&Math.hypot(P.x-D.x,P.y-D.y)<X.close))){this.off=true;if(l<=WORLD_BATTLE.interaction+marchInteractRadius(P)){GuardTalk.fallOn(this);return true}this.go(P,footStep(X.gait,d));return true}
     if(this.off){const st=footStep(TOWN_WATCH.gait,d)*1.6,g={x:this.px,y:this.py};if(Math.hypot(g.x-this.x,g.y-this.y)>Math.max(2,st)&&this.go(g,st))return true;this.x=g.x;this.y=g.y;this.off=false;if(!this.b)this.dir=this.face;return false}
     if(this.b)return false;const o=on?P:GuardTalk.menace(this.w,this);if(o){this.walking=false;this.dir=Math.atan2(o.y-this.y,o.x-this.x);this.eye=true;return true}
