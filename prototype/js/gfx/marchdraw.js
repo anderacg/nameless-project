@@ -4,7 +4,15 @@
 // off, drawn apart: a flag's spear, gfx/marchgear.js).
 // (his look, as his sprite's: sprites.js spriteLook, kept on him)
 function marchLook(u,o){const type=u.character?u.type.replace(/^comp_/,''):u.type,hero=type==='hero',col=o.look().col;
-  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){u.mLookM=mt;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));u.mLook=o.unarmed?{...L,weapon:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl}return u.stance?easeLook(u.mLook):u.afoot?footLook(u.mLook):u.mLook}// (unarmed (refugees): their tools slung on their backs, nothing in hand)
+  const gear=hero?P.gear:u.character?P.comps?.[type]?.gear:null,main=gear?.weapon,off=gear?.offhand;
+  const cl=dressClimAt(o.x,o.y),mt=hero?P.gear.mount||'':'',ar=marchArmour(type,o),tw=marchTemper(type,o),tb=marchBarding(type,o);
+  if(!u.mLook||u.mLookC!==col||u.mLookW!==cl||u.mLookM!==mt||u.mMain!==main||u.mOff!==off||(u.mLookA|0)!==ar||(u.mLookT|0)!==tw||(u.mLookB|0)!==tb){
+    u.mLookM=mt;u.mMain=main;u.mOff=off;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;
+    const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));
+    u.mLook=o.unarmed?{...L,weapon:null,weaponStyle:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl
+  }
+  return u.stance?easeLook(u.mLook):u.afoot?footLook(u.mLook):u.mLook
+}
 // (his stride's frame on the march, 0-3: by the way he has walked, a step each WALK.foot × WALK.step px, so his feet keep to the ground)
 const marcherStep=u=>footFrame(u.walk,u.id);
 // (drawn walking: stepping, and not yet at his place: there, he stands at once, not on his last stride frozen for the rest of

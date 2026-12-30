@@ -65,6 +65,56 @@ window.RUN=()=>{
       r.ok(ss.size===suits.length&&[...hs,...ss].every(k=>+k.split(':')[1]<6500),'leather, mail, scale, plate, a harness and a robe, each its own: '+ss.size);
       const shields=new Set(['wood','iron'].map(offShield=>made({offShield}))),arms=Object.keys(WPN).filter(k=>k!=='net'&&k!=='whip').concat('bow','longbow','xbow','staff','sling').map(weapon=>made({weapon}));
       r.ok(shields.size===2&&new Set(arms).size===arms.length,'a round shield and a heater; '+arms.length+' weapons, no two the same');
+      // The same pose can carry several different weapons. Count only triangles attached to the grip.
+      {
+        const equipped=(weapon,offhand)=>lookOf('hero',0,true,0,null,null,{...emptyGear(),weapon,offhand});
+        const shape=(L,detail=0)=>{
+          const a=new Rig3D(L,{bare:true,own:!detail,detail}),p=[],c=[];
+          for(let i=0;i<a.points.length/3;i++)if(a.joints[4*i]===a.grip.userData.i){
+            p.push(...a.points.slice(i*3,i*3+3));c.push(...a.colors.slice(i*3,i*3+3))
+          }
+          return {form:p.join(),paint:c.join(),faces:p.length/9,stance:a.stanceKey}
+        };
+        const named={fangdagger:'dagger',clawblade:'sword',kingsblade:'sword',trollclub:'warhammer',wyrmspear:'spear',dragonfang:'greatsword'};
+        for(const d of [0,1,2]){
+          const forms=new Set(),bad=[];
+          for(const [id,base] of Object.entries(named)){
+            const L=equipped(id),a=shape(L,d),plain=shape(equipped(gearId(base,2)),d);
+            if(a.form===plain.form||a.paint===plain.paint||a.stance!==plain.stance||!a.faces||a.faces>(d===2?70:100))bad.push(id);
+            forms.add(a.form)
+          }
+          r.ok(!bad.length&&forms.size===6,'six distinct drops keep their grips and triangle budget at detail '+d+' '+bad.join())
+        }
+        const bases=Object.keys(BASES).filter(b=>BASES[b].slot==='weapon'),miss=[];
+        for(const base of bases){
+          const looks=MATERIALS.map((m,t)=>equipped(gearId(base,t))),a=looks.map(L=>shape(L));
+          if(new Set(a.map(o=>o.form)).size!==1||new Set(a.map(o=>o.paint)).size!==7||new Set(looks.map(rigKey)).size!==7)miss.push(base)
+        }
+        r.ok(!miss.length,'seven colours share one shape per weapon family '+miss.join());
+        const dual=equipped('clawblade','kingsblade'),swap=equipped('kingsblade','clawblade');
+        show({},dual);const kept=model.mesh;show({attack:.4,style:'swing'},dual);
+        r.ok(model.mesh===kept&&model.rig.off&&rigKey(dual)!==rigKey(swap),'paired weapons animate in one cached body and remember each hand');
+        show({},swap);r.ok(model.mesh!==kept&&rigKey(equipped('g_sword_2'))===rigKey(equipped('gd_sword_2')),'swapping blades replaces the model, damage keeps the finish');
+        const side=sidearmLook({look:equipped('g_bow_6')});
+        r.ok(!side.weaponStyle&&side.weapon==='sword'&&!easeLook(dual).offStyle,'a sidearm and a resting figure leave the old finishes behind');
+        const magic=equipped('g_wand_5','g_tome_4'),rig=(L,opts)=>new Rig3D(L,{bare:true,...opts});
+        const caster=rig(magic,{own:true}),far=rig(magic,{detail:2}),torch=rig(magic,{torch:true});
+        const pages=a=>a.joints.filter((j,i)=>!(i%4)&&j===a.hold.userData.i).length/3;
+        r.ok(caster.weapon==='wand'&&caster.tome&&!caster.twice&&Motion3D.tip(caster)<5&&caster.stanceKey!==rig(equipped('g_staff_5')).stanceKey,'a short wand leaves a hand for the tome');
+        r.ok(pages(caster)>pages(far)&&pages(caster)<=88&&pages(far)>0&&pages(far)<=16,'the distant tome drops its small fittings');
+        const aim=(clip,t)=>{
+          caster.act(clip,t);caster.hip.updateMatrixWorld(true);
+          return new THREE.Vector3(0,Motion3D.tip(caster),0).applyMatrix4(caster.grip.matrixWorld)
+        };
+        const ready=aim('aim',1);
+        r.ok(ready.distanceTo(aim('loose',0))<.001&&ready.distanceTo(aim('loose',.5))>1,'casting starts at the aimed tip and extends the wand');
+        const left=rig(equipped(null,'fangdagger')),spear=rig(equipped('g_spear_2','g_tome_2'));
+        r.ok(!left.weapon&&left.off&&rig(equipped('kingsblade','g_wand_3')).off==='wand','the left hand keeps its weapon even with the right hand empty');
+        r.ok(spear.tome&&!spear.twice&&Motion3D.hold(spear)==='pole','a spearman carrying a book uses one hand on the shaft');
+        const brand=equipped('g_sword_1','g_torch_3');
+        r.ok(rig(brand).flame&&!rig(easeLook(brand)).flame&&rigKey(brand)!==rigKey(equipped('g_sword_1')),'equipped torches appear in hand and are set aside at rest');
+        r.ok(torch.flame&&!torch.tome&&!easeLook(magic).tome&&!sidearmLook({look:magic}).wand,'torch, rest and sidearm poses clear displaced gear')
+      }
       // his shadow is every soldier's (the owner, 2026-12-27: "Why player have different shadow?"): a figure of his look put among the
       // men, as they are, seen by the shadows alone; in the soldier's stance nearest his own; none of it with the shadows off
       {const AT=UNIT_AT,was=ctx,s0=prefGet('shadows3d'),m0=prefGet('men3d'),V={scene:new THREE.Scene(),cam:new THREE.OrthographicCamera(-40,40,48,0,-200,200),r:{capabilities:{vertexTextures:true}},cv:{height:960},rise:.8,flip:{value:1},veiled:m=>m},M=new Units3D(V,V.scene,null,()=>3,V.cam);

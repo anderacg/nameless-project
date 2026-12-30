@@ -63,7 +63,7 @@ function rigTone(m,t){const R=pal(m),i=Math.max(0,Math.min(3,Math.floor(t))),f=t
   const v=(c,k)=>parseInt(c.slice(1+k*2,3+k*2),16);return'#'+[0,1,2].map(k=>Math.round(v(R[i],k)*(1-f)+v(R[i+1],k)*f).toString(16).padStart(2,'0')).join('')}
 
 // (what of a look his body is built from, as one string; armorStyle, helmStyle: a named piece's own, RIG_SUIT, RIG_HELM)
-const RIG_KEYS=['race','skin','hair','hairStyle','shortHair','beard','beardStyle','helm','helmStyle','helmC','hood','outer','inner','team','armor','armorStyle','harness','robe','surcoat','tabard','outlaw','sleeves','cape','band','legs','legsC','feetC','handsC','beltC','bareTop','weapon','temper','offShield','offWeapon','shield','quiver','slung','load'];
+const RIG_KEYS=['race','skin','hair','hairStyle','shortHair','beard','beardStyle','helm','helmStyle','helmC','hood','outer','inner','team','armor','armorStyle','harness','robe','surcoat','tabard','outlaw','sleeves','cape','band','legs','legsC','feetC','handsC','beltC','bareTop','weapon','weaponStyle','wand','temper','tome','offTorch','offShield','offWeapon','offStyle','shield','quiver','slung','load'];
 const rigKey=L=>{let s='';for(const k of RIG_KEYS){const v=L[k];s+=(v==null||v===false?'':typeof v==='object'?JSON.stringify(v):v)+'|'}return s+(L.cloth?JSON.stringify(L.cloth):'')+(L.sig?JSON.stringify(L.sig):'')};
 
 /* what each of the doll's parts on his body does here: to w, what covers him by region (trunk, hips, thigh, shin, foot, upper and
@@ -400,8 +400,9 @@ class Rig3D extends RigParts{
     if(this.plain)this.coat(L);else this.dress(L,w);
     this.face(L);
     for(const s of [-1,1])this.limbs(L,s,w);
-    this.weapon=L.weapon;
-    this.equip(L,!!o.torch,!!o.empty);
+    // The sprite and combat rules still use staff for a magic shot.
+    this.weapon=L.wand&&L.weapon==='staff'?'wand':L.weapon;
+    this.equip(L,!!(o.torch||L.offTorch),!!o.empty);
     this.fit();
     if(!o.bare)this.pack()
   }
@@ -426,7 +427,7 @@ class Rig3D extends RigParts{
   }
 
   // (what unit3d.js keeps his stances by, his clips, and his places in each: his weapon's hand, his lamp, his shoulders)
-  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.off?1:0,this.weapon||'',this.L.mount?1:0].join()}
+  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.tome?'book':this.off||'',this.weapon||'',this.L.mount?1:0].join()}
   get clips(){return RIG_CLIPS}
   marks(S,k){for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}}
   /* What covers him, by region, from the doll's parts; what is on his head apart (crown: [the doll's part, its material], and for a
@@ -630,11 +631,46 @@ class Rig3D extends RigParts{
     if(torch){
       const h=this.flame=this.lamp,{x,y}=this.hold.userData,oak='#834526';
       this.box(h,oak,x,y+1.61,0,.34,4.44,.34);
-      this.form(h,'#442028',[[y+3,.54,.54,x],[y+4,.91,.91,x]])
+      this.form(h,L.offTorch?pal(L.offTorch)[1]:'#442028',[[y+3,.54,.54,x],[y+4,.91,.91,x]]);
+      if(L.offTorch)this.box(h,'#37252a',x,y+4,0,.64,.52,.64)
     }
-    if(L.weapon&&!empty)this.arm(L,L.weapon);
-    // (a second weapon in his other hand: a one-handed one, his hand free for it)
-    if(L.offWeapon&&L.weapon&&!empty&&!torch&&!this.shield&&!this.bow&&!this.pole&&!RIG3D.long[L.offWeapon]&&!/bow$/.test(L.offWeapon)){this.off=true;this.arm(L,L.offWeapon,this.hold)}
+    if(empty)return;
+    if(this.weapon)this.arm(L,this.weapon);
+    if(!(L.tome||L.offWeapon)||torch||this.shield||this.bow||this.weapon==='staff'||this.hold3==='heavy')return;
+    if(L.tome){this.tome=true;this.book(L.tome)}
+    else if(L.offWeapon&&!RIG3D.long[L.offWeapon]&&!/bow$/.test(L.offWeapon)){
+      this.off=L.offWeapon==='wand'?'wand':'blade';this.arm(L,L.offWeapon,this.hold)
+    }
+  }
+  // Closed codex, with its spine under the thumb and the page block between the boards.
+  book(col){
+    const b=this.hold,{x,y}=b.userData,c=pal(col),board='#5d3040',u=x+.64,h=y+.56;
+    const face=(tone,w,d,z,diamond=false)=>{
+      const [a,q,e,f]=diamond?[[u,h+d,z],[u-w,h,z],[u,h-d,z],[u+w,h,z]]:[[u-w,h-d,z],[u+w,h-d,z],[u+w,h+d,z],[u-w,h+d,z]];
+      this.tri(b,tone,a,q,e);this.tri(b,tone,a,e,f)
+    };
+    if(this.detail>1){
+      this.box(b,board,u,h,.74,2.58,3.32,.92);
+      face('#edd1a0',1.11,1.46,1.21);
+      face(c[2],.98,1.35,1.23)
+    }else{
+      for(const z of [.36,1.08])this.box(b,board,u,h,z,2.58,3.32,.18);
+      this.box(b,'#edd1a0',u,h,.72,2.36,3.04,.58);
+      this.box(b,c[2],u-1.1,h,.72,.47,3.38,.98);
+      for(const s of [-1,1])this.box(b,c[1],u-1.1,h+s*1.09,.74,.53,.21,1.01);
+      this.box(b,c[1],u+1.13,h,.79,.43,.52,.99)
+    }
+    face(c[0],.64,.94,1.25,true);
+    this.near(()=>face(c[2],.36,.55,1.28,true))
+  }
+  readBook(lift,wave){
+    this.reach(this.arms[1],.31+.31*lift+.06*wave,.25,1.25+.16*lift);
+    this.hold.rotation.set(-.41-.37*lift,.16,-.12)
+  }
+  pointWand(draw,attack,wave){
+    const fire=Math.sin(attack*Math.PI),ready=attack?1-attack:draw;
+    this.reach(this.arms[0],.31+.7*ready+.87*fire+.09*wave,.21+.1*ready,1.03+.28*ready-.89*fire);
+    this.grip.rotation.set(.46-.24*ready+.89*fire,.08,.28*(1-fire))
   }
   // One bevelled shell. The paint meets the rim and the boss shares the centre of the face.
   soldierShield(m,team,x,y){
@@ -687,17 +723,90 @@ class Rig3D extends RigParts{
     this.slab(a,rigTone(rim,1),H(1),.76,1,x,y);this.slab(a,rigTone(face,.6),H(.82),.95,1.12,x,y);
     this.near(()=>{const lum=this.tint.set(rigTone(face,1)),d=lum.r*.3+lum.g*.59+lum.b*.11>.4?3:0;this.box(a,rigTone(face,d),x,y+.2,1.16,.5,2.6,.12);this.box(a,rigTone(face,d),x,y+.7,1.16,1.9,.5,.12)})
   }
+  // A blade's sections are [height, sweep, half width]. The two bevels meet at the ridge.
+  blade(b,rows,spine,edge,depth){
+    const {x,y}=b.userData;
+    let last;
+    for(const [h,z,w] of rows){
+      const t=Math.min(depth,w),ring=[[x,y+h,z+w],[x+t,y+h,z],[x,y+h,z-w],[x-t,y+h,z]];
+      if(!last){this.tri(b,spine,ring[0],ring[2],ring[1]);this.tri(b,spine,ring[0],ring[3],ring[2])}
+      else for(let i=0;i<4;i++){
+        const j=(i+1)%4,c=i===0||i===3?edge:spine;
+        this.tri(b,c,last[i],last[j],ring[i]);this.tri(b,c,ring[i],last[j],ring[j])
+      }
+      last=ring
+    }
+    this.tri(b,edge,last[0],last[1],last[2]);this.tri(b,edge,last[0],last[2],last[3])
+  }
+  namedArm(b,id,bar){
+    const {x,y}=b.userData,bone='#e9c992',ivory='#fff5db',gold='#e9ae39',wrap='#562e24',far=this.detail===2;
+    const band=(c,h,l,w)=>this.box(b,c,x,y+h,0,w,l,w);
+    switch(id){
+      case 'trollclub':
+        bar(wrap,-.4,5.6,.61);
+        this.tube(b,['#a57b53',bone,ivory],[[y+1.7,0,.78,.78],[y+4.8,.2,1.32,1.32],[y+6.35,.08,2.21,2.85],[y+7.1,.13,1.8,2.1]],x,[6,6,4]);
+        this.near(()=>{band('#7a4932',2.3,.52,1.04);this.tube(b,[bone,ivory,bone],[[y+5.16,.58,1.02,1.06],[y+6.48,1.06,1.59,1.72],[y+7.05,1.18,.95,1.04]],x,[4,4,4])});
+        return true;
+      case 'wyrmspear':{
+        const [h,foot]=RIG3D.long.spear;this.pole=true;
+        bar('#394745',(h-foot)/2,h+foot,.48);
+        band(gold,h-.55,.85,.76);
+        this.blade(b,[[h-.3,0,.32],[h+.36,.12,.84],[h+1.56,.21,.44],[h+2.55,-.28,.04]],bone,ivory,.3);
+        this.near(()=>{for(const n of [0,1])this.blade(b,[[h-.4+n*.63,-1.19+n*.22,.04],[h+.18+n*.63,-.42,.27]],'#a96b37',ivory,.14)});
+        return true
+      }
+      case 'fangdagger':
+        bar(wrap,0,2,.44);band('#a3723a',.86,.38,.9);
+        this.blade(b,[[.96,0,.54],[2.15,.16,.45],[3.3,-.01,.26],[4.15,-.58,.035]],bone,ivory,.24);
+        this.near(()=>band(bone,-.94,.39,.56));return true;
+      case 'clawblade':
+        bar('#362331',0,2.2,.46);this.box(b,'#ba6228',x,y+.9,0,.7,.48,1.96);
+        this.blade(b,[[.97,0,.41],[3.6,.47,.65],[5.77,.49,.9],[6.95,-.02,.58],[7.7,-1.17,.04]],'#d77829','#ffe19b',.22);
+        this.near(()=>{for(const h of [-.86,.51])band('#e99537',h,.24,.52)});return true;
+      case 'kingsblade':
+        bar('#41202b',0,2.28,.38);this.box(b,gold,x,y+.8,0,.55,.34,2.16);
+        this.rope(b,gold,[[y+.86,.95,x],[y-.42,1.03,x],[y-1.15,0,x]],.34,.27,3);
+        this.blade(b,[[.92,0,.4],[3.5,0,.36],[5.76,-.35,.42],[6.94,-.92,.37],[7.75,-1.94,.04]],'#90afc6','#fff2c3',.17);
+        this.near(()=>band(gold,-1.07,.48,.57));return true;
+      case 'dragonfang':
+        bar(wrap,-.79,3.52,.47);
+        for(const s of [-1,1]){
+          this.rope(b,'#de8535',[[y+.95,0,x],[y+1.54,s*1.32,x],[y+.74,s*2.27,x]],.96,.21,4);
+          this.near(()=>this.rope(b,'#be4826',[[y+1.39,s*1.28,x],[y+1.83,s*1.96,x]],.67,.09,3))
+        }
+        this.blade(b,[[.83,0,.56],[2.13,0,1.02],[8.36,0,.67],[10.84,0,.045]],'#542b35','#eb873e',.29);
+        if(!far){
+          band(gold,-2.42,.52,.69);
+          for(const s of [-1,1]){
+            const a=[x+s*.30,y+1.3,0],d=[x+s*.30,y+2.31,s*.23],e=[x+s*.30,y+8.48,0],f=[x+s*.30,y+2.31,-s*.23];
+            this.tri(b,'#ffcb51',a,e,d);this.tri(b,'#ffcb51',a,f,e)
+          }
+        }
+        return true
+    }
+    return false
+  }
   /* what he holds, along his grip from its joint: up from his hand, its edge before him. Tempered (L.temper: data/buffs.js), its
      blade, haft, guard and rune their own */
   arm(L,w,b=this.grip){
-    const {x,y}=b.userData,Tp=L.temper&&typeof WEAPON_TIERS!=='undefined'?BUFFS[WEAPON_TIERS[L.temper-1]]?.temper:null,W=Tp?.haft||PPAL.wood,M=Tp?.blade||null;
-    const g=Tp?.guard?.[1]||'#dfaa4e',oak=Tp?.haft?W[1]:'#834526',steel=M?M[1]:'#aec6d7',edge=M?M[0]:'#edfaff',thick=this.bold?.haft||1,bar=(c,h,l,d=.35)=>this.box(b,c,x,y+h,0,d*thick,l,d*thick);
+    const {x,y}=b.userData,style=b===this.grip?L.weaponStyle:L.offStyle;
+    const thick=this.bold?.haft||1,bar=(c,h,l,d=.35)=>this.box(b,c,x,y+h,0,d*thick,l,d*thick);
+    if(style&&style[0]!=='#'&&this.namedArm(b,style,bar))return;
+    const Tp=L.temper&&typeof WEAPON_TIERS!=='undefined'?BUFFS[WEAPON_TIERS[L.temper-1]]?.temper:null;
+    const metal=style?.[0]==='#'?pal(style):null,W=Tp?.haft||PPAL.wood,M=metal||Tp?.blade;
+    const g=metal?metal[1]:Tp?.guard?.[1]||'#dfaa4e',oak=metal?metal[2]:Tp?.haft?W[1]:'#834526',steel=M?M[1]:'#aec6d7',edge=M?M[0]:'#edfaff';
     const S=(c,pts,t=.3)=>this.slab(b,c,pts.map(([u,v])=>[u,v]),-t/2,t/2,x,y,true),rune=h=>Tp?.rune&&this.box(b,Tp.rune,x,y+h,0,.5,.6,.5);
+    if(w==='wand'){
+      this.form(b,'#623928',[[y-.91,.47,.47,x],[y+2.5,.32,.32,x]],0);
+      this.form(b,steel,[[y+2.35,.43,.43,x],[y+2.98,.86,.86,x]],0);
+      this.blade(b,[[2.82,0,.21],[3.52,0,.68],[4.56,0,.04]],steel,edge,.59);
+      this.near(()=>bar(edge,-.8,.35,.57));return
+    }
     if(/bow$/.test(w)){
       this.bow=true;const k=w==='longbow'?1.55:1.3;
       if(w==='xbow'){
-        this.box(b,oak,x,y,.9,.56,.6,5.4);this.box(b,PPAL.iron[1],x,y+.1,3.2,.62,.5,.5);
-        for(const s of [-1,1]){this.slab(b,PPAL.steel[2],[[s*.2,3.5],[s*2.9,2.2],[s*2.9,1.8],[s*.2,3]].map(([u,v])=>[y+u,v]),-.18,.18,x,0,true)}
+        this.box(b,oak,x,y,.9,.56,.6,5.4);this.box(b,metal?.[0]||PPAL.iron[1],x,y+.1,3.2,.62,.5,.5);
+        for(const s of [-1,1]){this.slab(b,metal?.[1]||PPAL.steel[2],[[s*.2,3.5],[s*2.9,2.2],[s*2.9,1.8],[s*.2,3]].map(([u,v])=>[y+u,v]),-.18,.18,x,0,true)}
         this.near(()=>this.box(b,'#cfb599',x,y,1.8,.1,5.6,.1));return
       }
       if(this.troop){
@@ -722,7 +831,7 @@ class Rig3D extends RigParts{
     if(RIG3D.long[w]){
       this.pole=true;const [h,foot]=RIG3D.long[w];
       bar(oak,(h-foot)/2,h+foot,.42);
-      if(w==='staff'){this.near(()=>bar(g,h-.1,.69,.65));this.form(b,Tp?.rune||(L.race==='orc'||L.race==='goblin'?'#8ce07a':L.race==='human'?'#b0a0f0':'#8cf1eb'),[[y+h,.5,.5,x],[y+h+.9,1.45,1.3,x],[y+h+2.2,.2,.2,x]],0)}
+      if(w==='staff'){this.near(()=>bar(g,h-.1,.69,.65));this.form(b,metal?.[0]||Tp?.rune||(L.race==='orc'||L.race==='goblin'?'#8ce07a':L.race==='human'?'#b0a0f0':'#8cf1eb'),[[y+h,.5,.5,x],[y+h+.9,1.45,1.3,x],[y+h+2.2,.2,.2,x]],0)}
       else if(w==='hoe')this.form(b,PPAL.steel[1],[[y+h-.5,.3,1.9,x,.9],[y+h+.1,1.1,2.1,x,.8]],0);
       else if(w==='pick'){S(PPAL.steel[2],[[h-.9,-2.6],[h+.1,-1.2],[h+.4,0],[h+.1,1.2],[h-.9,2.6],[h-.4,0]],.5)}
       else if(w==='crook'){this.box(b,oak,x,y+h+.1,.8,.42,.42,1.9);this.box(b,oak,x,y+h-.7,1.6,.42,1.7,.42)}
@@ -777,7 +886,7 @@ class Rig3D extends RigParts{
   }
   /* how he stands now, p: phase (his step, rad), move and run (0 to 1), time (s, his breath), attack (0 to 1 through a blow) and its
      style, block, hit, draw (a shot's, 0 to 1) */
-  pose(p){
+  pose(p,clip=false){
     const {phase,time,move,run,attack,style,block,hit,draw}=p;
     const wave=Math.sin(phase)*move,breath=Math.sin(time*2.7),st=attack>0?Math.sin(attack*Math.PI):0;
     const thrust=style==='thrust'||this.pole,high=style==='overhead';
@@ -809,7 +918,10 @@ class Rig3D extends RigParts{
     const pitch=this.bow?.12:this.pole?.08+1.47*st:blade;
     this.grip.rotation.set(pitch,.7*cut,this.weapon==='xbow'?0:(this.bow||this.pole?.13:.46)*(1-st));
     this.grip.position.set(0,0,0);
-    if(this.off)this.hold.rotation.set(.36-.12*wave,0,-.46)
+    if(this.off)this.hold.rotation.set(.36-.12*wave,0,-.46);
+    const cast=this.weapon==='wand';
+    if(cast&&!clip)this.pointWand(draw,attack,wave);
+    if(this.tome&&!clip)this.readBook(cast?(attack?1-attack:draw):0,wave)
   }
   /* his hips and legs in his step (GAIT; phase: his left foot lands at a quarter turn, his right half a stride after; move 0 to
      1, how much of a step it is: a man setting off or pulling up; run 0 to 1). Each foot is on the ground for its share of the
@@ -894,7 +1006,7 @@ class Rig3D extends RigParts{
   get tools(){const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion();return this.kit3||(this.kit3={m:new THREE.Matrix4(),h:V(),d:V(),s:V(),q:Q(),e:Q(),up:new THREE.Vector3(0,1,0)})}
   /* a two-handed weapon (the owner, 2026-12-23: "Two handed should have different movement like using both arm"): held in both his
      hands, however he goes (CARRY); a great sword, a big axe, a hammer, and a pole with no shield by it */
-  get twice(){const k=this.hold3;return !this.shield&&!this.flame&&!this.off&&!this.L.mount&&(k==='heavy'?'heavy':/^(spear|pike|lance)$/.test(this.weapon)?'pole':null)}
+  get twice(){const k=this.hold3;return !this.shield&&!this.flame&&!this.off&&!this.tome&&!this.L.mount&&(k==='heavy'?'heavy':/^(spear|pike|lance)$/.test(this.weapon)?'pole':null)}
   // (his left hand put on his weapon, far along it from his right (rig px); short of it, his right brings it to him: both keep it)
   both(far){
     const [R,L]=this.arms,{h,d,s,q}=this.tools,g=this.build.gear||1;
@@ -927,7 +1039,7 @@ class Rig3D extends RigParts{
     for(const {s,thigh,shin,foot} of this.legs){thigh.rotation.set(-.95,0,s*.7);thigh.position.z=0;shin.rotation.set(1.05,0,-s*.5);foot.rotation.set(-.2,0,0)}
   }
   // (how he holds what he holds: 'none', 'bow', 'xbow', 'low' (a whip, a sling, a net), 'pole' or weapons.js holdKind)
-  get hold3(){const w=this.weapon;return !w?'none':/bow$/.test(w)?w==='xbow'?'xbow':'bow':/^(staff|crook|rod|hoe|pick)$/.test(w)?'pole':/^(whip|net|sling|lute)$/.test(w)?'low':holdKind(w)}
+  get hold3(){const w=this.weapon;return !w?'none':w==='wand'?'wand':/bow$/.test(w)?w==='xbow'?'xbow':'bow':/^(staff|crook|rod|hoe|pick)$/.test(w)?'pole':/^(whip|net|sling|lute)$/.test(w)?'low':holdKind(w)}
   /* at his rest or his work on the map, round and round (unit3d.js figure; the owner, 2026-12-24: "I still see some animations like
      sit, etc that still have ani 3d model or animation"; "I see some scavenger or people that still in 2d sprite when playing in
      3d"). rests: seated on the ground, his knees up and his arms on them ('cross', his legs crossed; 'warm', his hands out to the
@@ -991,13 +1103,13 @@ class Rig3D extends RigParts{
   act(clip,t){
     const [R,L]=this.arms,k=this.hold3;
     const turn=2*Math.PI*t,p={phase:0,time:0,move:0,run:0,attack:0,style:'',block:0,hit:0,draw:0},[what,how]=clip.split(':');
-    const pole=k==='pole'||k==='lance',two=k==='heavy'||pole&&!this.shield&&!this.flame,twice=this.twice,E=(a,b,v=t)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
+    const pole=k==='pole'||k==='lance',two=k==='heavy'||pole&&!this.shield&&!this.flame&&!this.tome&&!this.off,twice=this.twice,E=(a,b,v=t)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
     // (on his way: 'walk:1', a share of a step, setting off or pulling up, GAIT.ease)
     if(/^(walk|run|climb|down|march)$/.test(what)){p.phase=turn;p.move=how&&(what==='walk'||what==='run')?+how/GAIT.ease.n:1;p.run=what==='run'?1:0}
     else if(what==='idle'||what==='guard')p.time=turn*(what==='idle'?2:1)/2.7;
     else if(what==='aim')p.draw=t;
     else if(what==='loose')p.draw=1-t;
-    this.pose(p);
+    this.pose(p,true);
     const wave=Math.sin(p.phase)*p.move,g=this.grip.rotation,B=this.body.rotation,rest=RIG3D.rest[this.weapon==='club'?'club':k]??.36,arm=(up,out,bend,pitch,yaw=0,roll=0)=>{this.reach(R,up,out,bend);g.set(pitch,yaw,roll)};
     // (at rest, and on his way)
     // (a free arm on his way: back as its own leg comes forward, bent more as it comes forward itself)
@@ -1006,6 +1118,7 @@ class Rig3D extends RigParts{
     const hold=()=>{
       const w=(.1+.12*p.run)*wave;
       if(k==='none')free(R);
+      else if(k==='wand')this.pointWand(0,0,wave);
       else if(k==='bow')arm(.55+w,.12,.75,.3,.25);
       else if(k==='xbow')arm(.45+w,.02,1.15,.12);
       else if(k==='low')arm(.2+w,.12,.5,.05);
@@ -1015,7 +1128,7 @@ class Rig3D extends RigParts{
       if(k==='heavy'||k==='xbow')this.reach(L,.45+w,-.38,1.15);
       else if(!this.shield&&!this.flame)free(L);
       if(this.flame)this.reach(L,.5,.3,.9);
-      if(this.off)this.hold.rotation.set(rest,0,-.34)
+      if(this.off)this.hold.rotation.set(this.off==='wand'?.48:what==='run'?.6:2.1,0,-.34)
     };
     if(this.guard)this.guard.rotation.set(0,.4,0);
     hold();
@@ -1027,7 +1140,8 @@ class Rig3D extends RigParts{
       else if(k==='heavy'){arm(.7,-.15,.95,.55);this.reach(L,.75,-.42,1)}
       else if(k==='none'){this.reach(R,.75,-.1,1.5);this.reach(L,.95,-.1,1.3)}
       else if(k==='blade'||k==='hafted')arm(.6,.1,.95,.85);
-      if(this.shield)this.reach(L,.7,-.05,.95)
+      if(this.shield)this.reach(L,.7,-.05,.95);
+      else if(this.off){this.reach(L,.46,.17,.96);this.hold.rotation.set(.69,-.28,-.22)}
     };
     // (standing: at ease; a pole stood on the ground by him, his hand on it: a pick is too short to)
     if(what==='idle'){this.ease(t);if(pole&&this.weapon!=='pick'&&!this.L.mount){this.reach(R,.3,.3,1.15);this.plant(t)}else if(twice==='heavy')this.prop()}
@@ -1039,7 +1153,8 @@ class Rig3D extends RigParts{
     else if(what==='atk'){guard();Blow3D.act(this,how,t)
     }else if(what==='aim'||what==='loose'){
       const d=what==='aim'?t:0,snap=what==='loose'?1-E(0,.5):0;
-      if(k==='xbow'){arm(1.05+.06*snap,-.12,.62,1.57-1.57);g.x=-.1*snap;this.reach(L,1.15,-.42,.5);this.head.rotation.x=.12}
+      if(k==='wand')this.pointWand(p.draw,what==='loose'?t:0,0);
+      else if(k==='xbow'){arm(1.05+.06*snap,-.12,.62,1.57-1.57);g.x=-.1*snap;this.reach(L,1.15,-.42,.5);this.head.rotation.x=.12}
       else if(k==='bow'){B.y=.9;this.head.rotation.y=-.8;arm(1.5,.9,.05,0,-.9);this.reach(L,1.45,-.75+.4*d,.3+1.75*d)}
       else if(k==='low'){B.y=.4;arm(2.6-1.4*(what==='loose'?t:0),.3,.5,.2)}
       else Motion3D.play(this,(MOTION3D.shots[this.weapon]||MOTION3D.shots.throw)[what],t)// (a spell cast, a javelin thrown: motion3d.js)
@@ -1088,6 +1203,7 @@ class Rig3D extends RigParts{
       for(const l of this.legs){const b=Math.sin(Math.PI*u)*.9+(l.s>0?.35:.08)*v;l.thigh.rotation.set(-b*.8*(way<0?1:-.2),0,l.s*.14*v);l.shin.rotation.x=b*(way<0?1.1:.4);l.foot.rotation.x=way<0?-.2*v:.9*v}
       this.reach(R,.6*u+(way>0?1.3*v:0),.55*v,.5);this.reach(L,.5*u,.75*v,.4);R.hand.rotation.set(0,0,0);L.hand.rotation.set(0,0,0);g.set(1.2*v+.4,0,.6*v)
     }
+    if(this.tome&&what!=='fall')this.readBook(p.draw,wave)
   }
 }
 /* a man at ease (Rig3D ease): t: s to one round of it, from one leg to the other and back; dwell: how long he stays on each (1, always

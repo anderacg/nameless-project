@@ -318,12 +318,12 @@ function warmBattle(units){
 function warmStep(){const t0=performance.now();while((WARM.q.length||WARM.b.length)&&performance.now()-t0<WARM.budget)(WARM.q.length?WARM.q:WARM.b).shift()()}
 // a soldier's look (what unitSprite draws him from), for the weapon in his hand
 // a shooter's sidearm: a short sword, on the weapon layer
-const sidearmLook=u=>u.side||(u.side={...unitLook(u),weapon:'sword'});
+const sidearmLook=u=>u.side||(u.side={...unitLook(u),weapon:'sword',weaponStyle:null,wand:false});
 // (a rider on foot: his look without his mount, battle/dismount.js)
 const FOOT_LOOK=new WeakMap();
 const footLook=L=>{let f=FOOT_LOOK.get(L);if(!f)FOOT_LOOK.set(L,f={...L,mount:null});return f};// (look L out of the saddle)
 // (and at his rest or at a chore, his arms laid by: REST.ease)
-const EASE_LOOK=new WeakMap(),easeLook=L=>{let f=EASE_LOOK.get(L);if(!f)EASE_LOOK.set(L,f={...footLook(L),weapon:null,offWeapon:null,shield:null,offShield:null});return f};
+const EASE_LOOK=new WeakMap(),easeLook=L=>{let f=EASE_LOOK.get(L);if(!f)EASE_LOOK.set(L,f={...footLook(L),weapon:null,weaponStyle:null,wand:false,tome:null,offTorch:null,offWeapon:null,offStyle:null,shield:null,offShield:null});return f};
 function unitLook(u){const L=riderLook(u);return u.afoot?footLook(L):L}
 // (his look as he is made, a rider in the saddle: kept on him)
 // (the look a chief is drawn in, by his band: a goblin band's or camp's leader a goblin of his own look (people.js gob_chief; the

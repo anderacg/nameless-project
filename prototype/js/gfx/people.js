@@ -296,15 +296,17 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     // (the barding you put on it (the owner, 2026-11-30: "Make horse armor, mount armor more cool"): drawn by its material, heroBard)
     const I=heroGear.marmor&&ITEMS[heroGear.marmor];if(o.mount&&I&&I.base==='barding'){o.barded=true;o.bard=heroBard(I.tier)}}
   // your hero: your race, your weapon, your armour and helm as you wear them
-  if(hero||cg){const hk=hero?heroKind():cg&&cg.weapon?ITEMS[cg.weapon].kind||'melee':null,hw=hero&&heroGear.weapon?ITEMS[heroGear.weapon]:cg&&cg.weapon?ITEMS[cg.weapon]:null;
-    // (a crossbow its own look, and so its own shot: the reload a crossbow's, battle/actors.js shotKind; the owner, 2026-11-01)
-    if(hk==='ranged')o.weapon=hw&&(hw.base==='crossbow'||hw.shot?.flat)?'xbow':'bow';else if(hk==='magic')o.weapon='staff';
-    else if(hero&&unarmed())o.weapon=null;// (bare hands: combat.js FISTS)
-    else if(hw)o.weapon=itemWeapon(hw);
-    const body=hero?heroGear.body:cg&&cg.body,head=hero?heroGear.head:cg&&cg.head,lg=hero?heroGear.legs:cg&&cg.legs,ft=hero?heroGear.feet:cg&&cg.feet;
+  if(hero||cg){
+    const gear=hero?heroGear:cg,hw=ITEMS[gear.weapon],oi=ITEMS[gear.offhand];
+    if(hw){
+      o.weapon=hw.kind==='ranged'?(hw.base==='crossbow'||hw.shot?.flat?'xbow':'bow'):hw.kind==='magic'?'staff':itemWeapon(hw);
+      if(hw.base==='wand')o.wand=true;
+      o.weaponStyle=weaponFinish(gear.weapon,hw)
+    }else if(hero)o.weapon=null;
+    const {body,head,legs:lg,feet:ft,arms:ar}=gear;
     // (what is worn on the legs and the feet: a rider's seated leg shows them, RIDER_LEG)
     if(lg&&ITEMS[lg]&&ITEMS[lg].col)o.legsC=ITEMS[lg].col;if(ft&&ITEMS[ft]&&ITEMS[ft].col)o.feetC=ITEMS[ft].col;
-    {const ar=hero?heroGear.arms:cg&&cg.arms;if(ar&&ITEMS[ar]&&ITEMS[ar].col)o.handsC=ITEMS[ar].col}// (gauntlets on his hands: dollfigs.js)
+    if(ITEMS[ar]?.col)o.handsC=ITEMS[ar].col;// (gauntlets on his hands: dollfigs.js)
     // (the owner, 2026-11-07: "hero sprite looks weird": what he wears as it is: a mail or plate coat mail, a coat or vest a tunic, in the
     // item's colour; a helm worn a helm in its colour; nothing worn, a leather jerkin, his head bare (the owner: "no need the crown"))
     // (armour the game counts as plate (its heavier tiers: core/items.js itemArmor) drawn as plate, polished with pauldrons, not as
@@ -314,7 +316,14 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     // (which piece it is, for his 3D body's own shape of it: armorStyle, helmStyle, rig3d.js RIG_SUIT, RIG_HELM)
     // (a shield in the off hand shows, slung on his arm: drawn only, offShield (his kind's o.shield is what CharacterMind reads))
     // (a second weapon there, in his left hand: his 3D body's alone, rig3d.js equip)
-    const off=hero?heroGear.offhand:cg&&cg.offhand,oi=off&&ITEMS[off];if(oi&&oi.icon==='shield')o.offShield=oi.col||'wood';else if(oi&&oi.slot==='weapon'&&o.weapon)o.offWeapon=itemWeapon(oi)}
+    if(oi?.icon==='shield')o.offShield=oi.col||'wood';
+    else if(oi?.base==='tome')o.tome=oi.col;
+    else if(oi?.base==='torch')o.offTorch=oi.col;
+    else if(oi?.slot==='weapon'){
+      o.offWeapon=oi.base==='wand'?'wand':itemWeapon(oi);
+      o.offStyle=weaponFinish(gear.offhand,oi)
+    }
+  }
   // (no cape (the owner, 2026-11-07: "please remove cape"); his head a crop and an eye: "revise head")
   if(hero){o.cape=false;o.beard=null;o.hair=R.hair[0];o.tabard=false;o.sleeves=true;o.hairStyle='crop';const H=HERO_LOOK.bare;o.legs=o.legs||H.legs;if(!o.feetC&&H.feet)o.feetC=H.feet;if(!o.handsC&&H.hands)o.handsC=H.hands;if(!o.beltC&&H.belt)o.beltC=H.belt}// (his trousers plain dark, not leather's orange: greaves over them when worn)// (no eye: as every soldier, the owner, 2026-11-07: "I don't want eyes")
   // (your hero's and a companion's hair, beard and face as their portraits (ui/faces.js Faces.look))
@@ -402,6 +411,8 @@ function drawFigureBody(g,o,ox,oy,walk,style,atk,cut){
 const FIG_AT={off:[0,8],back:[3,7],free:[4,10]};
 // (a figure's shield: its kind's, or the one in your hero's or a companion's off hand: drawn only, CharacterMind reads o.shield)
 const shieldLook=o=>o.shield||o.offShield||null;
+// Damaged and sound weapons share a finish. Named drops have their own outlines.
+const weaponFinish=(id,I)=>I.base?I.col:id;
 // (an item's weapon as it is drawn)
 const itemWeapon=I=>I.look?.weapon||(I.base==='spear'||I.tag==='spear'?'spear':I.base==='warhammer'||I.icon==='club'?'hammer':I.base==='dagger'||I.icon==='dagger'?'dagger':I.base==='axe'||I.icon==='axe'?'axe':I.base==='great'||I.base==='greatsword'?'great':'sword');
 /* a weapon's blows on the rig (the owner, 2026-10-30: "more alive bodies"; Wave 3): swing, thrust and overhead, three frames each

@@ -30,7 +30,7 @@ const gearShare=(n,s)=>n&&s>0?Math.max(1,Math.round(n*s)):0;
 // weapon if it is one; free, his off hand empty (no shield; a rider's is never drawn); skin, his hand's; null for a beast)
 function marchKit(u){const type=u.character?u.type.replace(/^comp_/,''):u.type,S=ST[type];if(S?.beast||S?.wildlife)return null;
   const hero=type==='hero',cid=COMPS[type]?type:'',L=lookOf(type,0,hero,hero||u.row==='leader'?0:u.id%6,cid,cid&&P.comps?.[type]?.gear||null);
-  return{pole:POLE(L.weapon)?L.weapon:null,free:!shieldLook(L)||!!L.mount,skin:pal(L.skin)[1]}}
+  return{pole:POLE(L.weapon)?L.weapon:null,free:!L.tome&&!L.offWeapon&&(!shieldLook(L)||!!L.mount),skin:pal(L.skin)[1]}}
 /* each man's part in his army (army.units: worked out again only when its men change (MarchArmy sync) or a share does): by group,
    his men ranked by marchHash; the first share of them flag men (no leader: a character's row), then the torches, the men with a
    free hand without a flag first; none in a beast's army. A map of man to {flag, pole, torch, kit} */

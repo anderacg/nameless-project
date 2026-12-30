@@ -100,7 +100,7 @@ class Motion3D{
   static ease={lin:u=>u,in:u=>u*u,out:u=>1-(1-u)*(1-u),io:u=>u*u*(3-2*u)};
   // (how a body holds what is in his hands. One hand for it only (a shield or a torch in his other, or his reins): a pole couched,
   // a heavy weapon swung as a hafted one)
-  static hold(r){const k=r.hold3,one=r.shield||r.flame||!!r.L.mount;return k==='none'?'none':r.off?'dual':k==='pole'||k==='lance'?one?'pole':'pole2':k==='heavy'?one?'hafted':'heavy':k==='hafted'?k:'blade'}
+  static hold(r){const k=r.hold3,one=r.shield||r.flame||r.tome||!!r.L.mount;return k==='none'?'none':r.off?'dual':k==='pole'||k==='lance'?one?'pole':'pole2':k==='heavy'?one?'hafted':'heavy':k==='hafted'?k:'blade'}
   // (how he stands ready: every channel)
   static stand(r){const S=MOTION3D.stand,h=Motion3D.hold(r),key=h+(r.shield?'s':''),M=Motion3D.stands||(Motion3D.stands=new Map());let P=M.get(key);if(!P)M.set(key,P={...S.all,...S[h],...(r.shield?S.shield:null)});return P}
   // (its scratch, made when Three.js is there)
