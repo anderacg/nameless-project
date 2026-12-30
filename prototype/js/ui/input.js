@@ -26,7 +26,7 @@ function act(a,arg){
   if(a==='flee')return flee();
   if(a==='cont'){lootEnd();updateHUD(true);if(G.encAgain){const e=G.encAgain;G.encAgain=null;return startEncounter(e)}// (run down after withdrawing: face them again)
     if(Death.slain){toWorld();return Death.open()}// (slain by beasts: world/death.js)
-    if(G.capture){toWorld();return showCapture()}if(KeepFight.due()){toWorld();return KeepFight.open()}if(Captivity.held){toWorld();return Captivity.open()}return toWorld()}// (taken captive: world/captivity.js)
+    if(G.capture){toWorld();return showCapture()}if(KeepFight.due()){toWorld();return KeepFight.open()}if(KeepStand.due()){toWorld();return KeepStand.open()}if(Captivity.held){toWorld();return Captivity.open()}return toWorld()}// (taken captive: world/captivity.js)
   if(a==='leave'){G.town=null;return toWorld()}
   if(a==='back-town'){lootEnd();G.mode='town';renderTown();return}
   if(a==='lord-leave'&&G.mode==='dialog'&&G.town&&G.enc&&G.enc.ref&&G.enc.ref.inside===G.town.ref.name){G.enc=null;G.mode='town';renderTown();return}// (a court audience: back to the hall)

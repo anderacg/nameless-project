@@ -199,10 +199,32 @@ A walled holding you besiege does not fall with its walls.
   - In the 3D view every piece is a model (`Hall3D`) and every fire a real flame (also in caves and hideouts now).
 - **Its ends.** Won: its lords are beaten and the holding is yours to decide. Beaten inside: your men in the court drag you out, you are no one's captive, your prisoners stay, and the siege goes on against those left. You may walk out freely.
 - None is made up: the holders are the garrison's own, and those slain stay slain.
-- **Not built:** an army's or a lord's storm takes a holding whole, as before. A defence of your own keep.
+- **Not built:** an army's or a lord's storm takes a holding whole, as before.
 - Off with `KEEP_FIGHT.on` false.
 
 Tests: `tests/keepfight.js`.
+
+### The stand in your keep, as built (2026-12-30; `world/keepstand.js` `KeepStand`, numbers `KEEP_STAND`)
+
+The mirror of the fight inside the keep. You defend a walled holding from inside ("Defend the walls") and lose the walls: it no longer falls with them.
+
+- **You fall back.** You, what is left of your band and the best of the garrison still standing (`most`, 10 at most) shut yourselves in the keep. No defeat's cost is paid yet: no one is taken, your prisoners stay, the holding is not his. Your band's morale drops a little (`mood`).
+  - Fewer than `least` (3) to hold it, or a holding with no walls: it falls with its walls, as before.
+- **He storms the hall at once.** The keep's page (`show`):
+  - **Hold the hall:** you and up to `INTERIOR.men` (8) of your band, chosen as for a cave, with the garrison's kept men beside you.
+  - **Hold (auto):** the same by the dice.
+  - **Abandon the keep** (bottom bar, not on Esc): the walls' defeat as it was. The holding falls, and you are taken or get away in the rout.
+- **The fight** is the keep's hall with the sides turned (`battle/interior.js`: the encounter's `hall`, the battle's `stormer`).
+  - You and your band stand in the room behind the barricade, facing the door; the garrison's men are the reserve, in the rooms behind you.
+  - He comes in by the door with his best, `odds` (1.25) for each of you, between 6 and 22 (`storm`), and leads them himself. The rest of his army holds the court and is not in the fight.
+  - The garrison's men come when they see or hear the fight; his captain goes looking, room by room.
+  - There is no way out.
+- **Its ends.** Won: he is beaten as a lord beaten anywhere, the siege is broken and you are back in your lodgings. Lost: the holding falls, and what becomes of you is any defeat's.
+- None is made up: his stormers are his own soldiers and those slain stay slain; the garrison's fallen are its own.
+- **Not built:** he does not starve your keep out over days, he storms it the same day. Friendly lords inside do not join the hall. A game loaded on the keep's page finds him still at the walls.
+- Off with `KEEP_STAND.on` false.
+
+Tests: `tests/keepstand.js`.
 
 ### Next
 

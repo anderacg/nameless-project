@@ -72,7 +72,8 @@ Kit.suite(({ok,info})=>{
    ok(/break the siege of /.test(Kit.text())&&!!P.stay&&P.stay.town===h.name&&P.x===h.x&&P.y===h.y&&h.owner===own&&L.state!=='siege','won: the siege of '+h.name+' is broken, you back in your lodgings, it still '+own+'’s');
    Kit.done({cont:true,world:true})}
   // ---- lost: the banner taken breaks the garrison, not your men; beaten, the holding falls and your stay is over
-  {const own=h.owner,b=defend(L2,host(30,6)),w=b&&b.works;
+  // (the walls' own end, its keep not held: KEEP_STAND off; the stand in the keep is tests/keepstand.js)
+  {t.KEEP_STAND.on=false;const own=h.owner,b=defend(L2,host(30,6)),w=b&&b.works;
    ok(!!b&&!!w&&w.atk===1,'a second assault, by '+L2.name);
    const mine=b.units.filter(u=>live(u)&&b.groups[u.grp].player),gar=b.units.filter(u=>live(u)&&b.groups[u.grp].ally);
    w.takeFlag();ok(w.flag.taken&&gar.length>0&&gar.every(u=>u.rout)&&mine.every(u=>!u.rout),'the banner of '+h.name+' taken: its garrison breaks, your own men fight on');
@@ -80,5 +81,5 @@ Kit.suite(({ok,info})=>{
    ok(h.owner===L2.fac&&h.owner!==own&&!P.stay&&L2.state!=='siege','lost: '+h.name+' falls to the '+L2.fac+', your stay over');
    ok(/Defeat/.test(Kit.text()),'and what becomes of you is any defeat’s');
    info(Kit.text().slice(0,160))}
- }finally{set(keep);t.WALL_STAND.on=true;G.wallStand=null}
+ }finally{set(keep);t.WALL_STAND.on=true;t.KEEP_STAND.on=true;G.wallStand=null}
 });
