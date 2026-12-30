@@ -51,7 +51,8 @@ Kit.suite(({ok})=>{
   calm();const r0=W.rel[t.rk(f,g)];P.fac=g;W.rel[t.rk(f,g)]={s:'war',since:0};P.hostile[f]=G.day;t.Realm.forgive();ok(!said.length,'not while it is at war with the realm you serve');
   // ---- the Journal, whoever you serve
   P.hostile[f]=G.day+7;let p=t.hostileRows();ok(p.includes(t.FACS[f].n)&&p.includes('until day '+(G.day+7)+' (7 days left)')&&/whom you serve/.test(p),'under contract the Journal names it, till when, and the war');
-  P.fac=null;P.hostile={};if(r0)W.rel[t.rk(f,g)]=r0;else delete W.rel[t.rk(f,g)];ok(t.hostileRows()==='','no one hostile: nothing shown');P.hostile[f]=G.day+1;ok(t.realmsPage().includes('(1 day left)'),'on its page')}
+  P.fac=null;P.hostile={};if(r0)W.rel[t.rk(f,g)]=r0;else delete W.rel[t.rk(f,g)];ok(t.hostileRows()==='','no one hostile: nothing shown');P.hostile[f]=G.day+1;ok(t.realmsPage().includes('(1 day left)'),'on its page');
+  {const q=t.TOWNS.find(q=>q!==z&&q.owner),own=q.owner;q.owner=null;t.KNOWLEDGE.holding(q);const p=t.realmsPage();ok(p.includes(q.name)&&p.includes('the free folk, local'),'a holding of the free folk known: the page drawn, and it named so');q.owner=own;t.KNOWLEDGE.holding(q)}}
  calm();
  }finally{window.log=log0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0;TW.of.clear()}
 });

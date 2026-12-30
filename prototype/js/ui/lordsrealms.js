@@ -13,7 +13,7 @@ const hostileRows=()=>{const row=(n,s)=>'<div class="row"><div class="info"><str
   for(const t of TOWNS)if(!t.owner&&!t.gone&&foeAt(t))L.push(row('The free folk of '+htmlText(t.name),'Hostile to you until day '+t.angry+' ('+left(t.angry-G.day)+' left)'));
   return L.length?'<div class="lab" style="margin-top:6px">Hostile to you</div>'+L.join(''):''};
 function realmsPage(){
-  const fs=journalRealms(),known=TOWNS.filter(t=>Object.hasOwn(KNOWLEDGE.holdings,t.name)),sw=f=>'<span style="color:'+FACS[f].col+'">'+FACS[f].n+'</span>';
+  const fs=journalRealms(),known=TOWNS.filter(t=>Object.hasOwn(KNOWLEDGE.holdings,t.name)),sw=f=>!FACS[f]?'the free folk':'<span style="color:'+FACS[f].col+'">'+FACS[f].n+'</span>';
   return '<div class="lab">Your standing</div>'+(P.crown?'<p class="gold">'+fbIcon('crown',18)+' Proclaimed ruler at '+htmlText(P.crown.seat)+' on Day '+P.crown.day+'.</p>':'')+'<p>'+(Crown.rules?'You rule the '+sw(Crown.rules)+' as its '+Crown.yourTitle()+' (the Journal\'s Crown).':P.fac?'You serve the '+sw(P.fac)+' as a mercenary, for '+troopCount()+' gold a day.':P.crown?'You rule under your own banner.':'You are independent. Sign a mercenary contract in a town tavern.')+
     '</p>'+hostileRows()+
     (playerFiefs().length?'<div class="lab" style="margin-top:6px">Your fiefs</div>'+playerFiefs().map(t=>'<div class="row"><div class="info"><strong>'+t.name+'</strong><small>'+t.label+', garrison '+t.gar+', '+fiefIncome(t)+' gold a day'+(besieged(t)?', <span class="bad">under siege</span>':'')+'</small></div></div>').join(''):'')+
