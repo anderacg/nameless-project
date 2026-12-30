@@ -28,7 +28,7 @@ class ArmyOrders{
   // (what order rec, {k, aim, base, in, out: the holding it is in, or camps by}, is, in a few words)
   static says(rec){const a=rec.aim||{},t=rec.base&&townBy(rec.base),h=t?this.holding(t):'',s=a.town&&townBy(a.town);
     return {go:()=>'Going to '+this.spot(a).replace(/^near /,'a place near '),attack:()=>'Attacking '+(a.n||'a foe'),hold:()=>'Holding '+this.place(a.x,a.y),escort:()=>'Escorting '+(a.n||'a friend'),
-      besiege:()=>a.sd==null?'Going to besiege '+this.spot(a):'Besieging '+this.spot(a)+', day '+a.sd+(s&&a.sd<ArmySiege.days(s)?' of '+ArmySiege.days(s):''),
+      besiege:()=>a.sd==null?'Going to besiege '+this.spot(a):'Besieging '+this.spot(a)+', day '+a.sd+(s&&a.sd<ArmySiege.days(s)?' of '+ArmySiege.days(s):'')+SupplyLines.tail(a),
       defend:()=>rec.in===a.town?'Defending '+this.spot(a):rec.out===a.town?'Defending '+this.spot(a)+', camped by its gate':'Going to defend '+this.spot(a),
       patrol:()=>'Patrolling the land of '+h,follow:()=>'Following you',stay:()=>(rec.in?'Staying in ':'Going to stay in ')+h,return:()=>'Coming back to your band'}[rec.k]?.()||''}
   static rec(p){return{k:p.order,aim:p.aim||(p.order==='hold'?{x:p.x,y:p.y}:null),base:p.base,in:p.inside,out:p.campOut}}

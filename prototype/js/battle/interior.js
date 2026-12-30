@@ -21,7 +21,7 @@
    painted in a chamber [least, most]; look: the floor's [dark, mid, light] and the rock's five shades (RGB, dark first) */
 // (hear: the din of a fight wakes those who hear it, a blow landing within r[its kind] px of one of their men, these keep s back; a
 //  cave's beasts and a siege's defenders hear none: the owner, 2026-11-13, "Make the hideout bandits come out when they hear fighting")
-const INTERIOR={on:true,men:8,sight:.5,dark:.9,notice:180,alarm:150,hear:{keep:2,r:{hideout:1200,den:1200,camp:900}},holdCamp:true,files:2,zoom:2.4,squad:3,face:10,margin:[96,64],
+const INTERIOR={on:true,men:8,sight:.5,dark:.9,notice:180,alarm:150,hear:{keep:2,r:{hideout:1200,den:1200,camp:900,hall:1200}},holdCamp:true,files:2,zoom:2.4,squad:3,face:10,margin:[96,64],
   cave:{rooms:[4,6],r:[76,108],mouthR:80,deep:128,pass:[40,52],mouth:68,loop:.5,jag:.22,edge:26,bones:[2,5],props:[2,4],
     look:{floor:[[44,40,36],[60,55,48],[78,72,62]],rock:[[18,17,16],[30,28,26],[48,45,41],[74,69,62],[102,95,84]]}},
   cellar:{rooms:[4,5],r:[68,92],mouthR:72,deep:104,pass:[32,40],mouth:64,loop:.35,jag:0,box:true,edge:26,bones:[0,2],props:[2,4],
@@ -30,6 +30,20 @@ const INTERIOR={on:true,men:8,sight:.5,dark:.9,notice:180,alarm:150,hear:{keep:2
 // light (px), the palisade's gap and thickness (px))
 INTERIOR.hideout={...INTERIOR.cave,rooms:[5,6],r:[80,108],deep:134,pass:[42,54],bones:[0,1],camp:true,tents:[1,3],light:110,gap:40,thick:10};
 INTERIOR.den={...INTERIOR.cellar,rooms:[5,5],deep:110,bones:[0,1],camp:true,tents:[1,2],light:100,gap:40,thick:10};
+/* (a keep's hall (the owner, 2026-12-30: "Go commander mode", the fight inside the keep; world/keepfight.js): a ruin's cellars'
+   square-cut rooms in dressed stone, flagged: the door's chamber, the hall, the lord's chamber the deepest. camp: its barricade
+   across the way in (pal: tables thrown on their sides, a gap to pass) and a hearth's fire a room (fires, their light). hall: its
+   things instead of a camp's (InteriorLayout furnish: the long tables and their benches, the high seat, barrels, a rack of arms,
+   banners on the walls). What stands free blocks its cells (terrain.js TERRAIN_BUILT.fur: no step, no way through), is drawn in the
+   depth order (B.obs, kind 'fur') and is a model in the 3D view (gfx/hall.js); never rock: a table stops no arrow and hides no
+   one. fit: how near a wall a piece may stand (InteriorLayout d). looks: its floor and stone by who built it
+   (worldart.js cultureOf); table, bench, seat: a piece's size [along, across, high] (px; a man stands 16) */
+INTERIOR.hall={...INTERIOR.cellar,rooms:[3,4],r:[92,110],mouthR:78,deep:116,pass:[60,68],mouth:64,loop:0,bones:[0,0],props:[0,0],camp:true,hall:true,tents:[0,0],light:120,gap:28,thick:10,fit:.94,
+  table:[44,10,7.5],bench:[44,3.5,4.5,8.5],seat:[9,7,17],
+  look:{floor:[[66,58,48],[92,82,68],[120,108,90]],rock:[[30,28,28],[52,48,46],[84,78,72],[122,114,104],[156,146,132]]},
+  looks:{karn:{floor:[[40,42,48],[58,60,68],[80,82,90]],rock:[[20,21,24],[34,36,40],[56,58,64],[84,86,94],[112,114,124]]},
+    ashgor:{floor:[[52,40,30],[74,58,42],[96,78,58]],rock:[[26,18,14],[44,32,24],[70,52,38],[98,76,56],[124,100,76]]},
+    sylvan:{floor:[[70,66,50],[98,92,70],[126,120,94]],rock:[[40,36,28],[66,60,46],[100,92,72],[138,128,102],[170,160,132]]}}};
 /* (a cave's size (the owner, 2026-11-13: "Does a cave have variations? Like small cave with 1 room"; "Ok"), by what lairs in it
    (Interior.sizeOf): a hollow, one chamber, for one or two of a lone beast's kind (a tiger, a bear, a griffin); a small cave, two or
    three, for a few (boars); a cave, as the style makes it, for a pack (wolves, spiders, scorpions, slimes); a great cave, seven to
@@ -46,10 +60,10 @@ INTERIOR.sizes={order:['hollow','small','cave','great'],grow:.25,
 /* ---------- the layout: chambers {x, y, rx, ry} (the first the mouth's, the last the deepest), passages (segments, each
    {ax, ay, bx, by, h}: its half width), and d(x, y): under 1 open ground, 1 or more rock ---------- */
 class InteriorLayout{
-  constructor(style,seed,W,top,bot,size='cave'){const Z=INTERIOR.sizes[size]||{};Object.assign(this,{style,seed,W,top,bot,size});
-    this.X={...INTERIOR[style],...(Z.rooms?{rooms:Z.rooms}:{}),...(Z.mouthR?{mouthR:Z.mouthR}:{}),...(Z.side?{side:Z.side}:{})};this.make()}
+  constructor(style,seed,W,top,bot,size='cave',look=null){const Z=INTERIOR.sizes[size]||{};Object.assign(this,{style,seed,W,top,bot,size});
+    this.X={...INTERIOR[style],...(Z.rooms?{rooms:Z.rooms}:{}),...(Z.mouthR?{mouthR:Z.mouthR}:{}),...(Z.side?{side:Z.side}:{}),...(look?{look}:{})};this.make()}
   // (a layout whose every chamber is reached from the mouth on the field's cells, by the seed or the next few)
-  static make(style,seed,W,top,bot,cs=TERRAIN.cs,size='cave'){let L=null;for(let k=0;k<6;k++){L=new InteriorLayout(style,(seed+k*7919)>>>0,W,top,bot,size);if(L.joined(cs))break}return L}
+  static make(style,seed,W,top,bot,cs=TERRAIN.cs,size='cave',look=null){let L=null;for(let k=0;k<6;k++){L=new InteriorLayout(style,(seed+k*7919)>>>0,W,top,bot,size,look);if(L.joined(cs))break}return L}
   make(){const X=this.X,R=seeded(this.seed||1),rf=(a,b)=>a+R()*(b-a),ri=(a,b)=>a+Math.floor(R()*(b-a+1)),{W,top,bot}=this,mid=(top+bot)/2,H=bot-top;
     const n=ri(X.rooms[0],X.rooms[1]),rooms=[],fit=(r,y)=>clamp(y,top+r+X.edge,bot-r-X.edge);
     {const r=X.mouthR;rooms.push({x:X.mouth+r+40,y:fit(r*.85,mid+rf(-.12,.12)*H),rx:r,ry:r*.85})}
@@ -70,7 +84,34 @@ class InteriorLayout{
     if(X.camp){const s=segs[1],dx=s.bx-s.ax,dy=s.by-s.ay,l=Math.hypot(dx,dy)||1;this.pal={x:s.ax+dx*.55,y:s.ay+dy*.55,ux:dx/l,uy:dy/l,h:s.h};
       this.fires=rooms.slice(1).map(m=>{const a=R()*6.283;return{x:Math.round(m.x+Math.cos(a)*m.rx*.2),y:Math.round(m.y+Math.sin(a)*m.ry*.2)}})}
     // (what is painted in each chamber: bones, props, by the stream after the shape)
-    this.bits=rooms.map((m,i)=>({bones:i?ri(X.bones[0],X.bones[1]):0,props:ri(X.props[0],X.props[1]),k:Math.floor(R()*1e6)}))}
+    this.bits=rooms.map((m,i)=>({bones:i?ri(X.bones[0],X.bones[1]):0,props:ri(X.props[0],X.props[1]),k:Math.floor(R()*1e6)}));
+    if(X.hall)this.furnish(R)}
+  /* (a hall's things, by the stream after the shape, each on whole cells of the battle's grid (TERRAIN.cs), so that what is drawn
+     is what blocks. furn: each {k, x, y: its middle, turn, cells: [c, r, w, h], v}: in the door's chamber barrels and a rack of
+     arms; in each room past it a hearth by a wall (fires: its light) and long tables with their benches in the corners the ways
+     in leave free; in the lord's his high seat at the far wall, a table before it. None in a way through (segs), none touching
+     another. hung: a banner either side on each room's north wall (x, y its foot on the floor)) */
+  furnish(R){const X=this.X,cs=TERRAIN.cs,F=this.furn=[],H=this.hung=[],used=new Set(),key=(c,r)=>c*4096+r,p=this.pal;this.bars=[];this.col=this.col||'#8a2630';
+    // (its barricade on the cells: across the way one cell thick, its gap two cells; a piece a cell that it bars)
+    if(p){const mid=v=>(Math.floor(v/cs)+.5)*cs,edge=v=>Math.round(v/cs)*cs;if(p.ux){p.x=mid(p.x);p.y=edge(p.y)}else{p.y=mid(p.y);p.x=edge(p.x)}
+      for(let k=-8;k<8;k++){const v=(k+.5)*cs,x=p.x-p.uy*v,y=p.y+p.ux*v;if(this.palAt(x,y)&&this.d(x,y)<1)this.bars.push({k:'bar',x,y,turn:p.ux?1:0,v:R()})}}
+    const lane=(x,y)=>this.segs.some(s=>{const dx=s.bx-s.ax,dy=s.by-s.ay,l2=dx*dx+dy*dy,t=l2?clamp(((x-s.ax)*dx+(y-s.ay)*dy)/l2,0,1):0;return Math.max(Math.abs(x-s.ax-t*dx),Math.abs(y-s.ay-t*dy))<s.h+2});
+    const put=(k,x,y,w,h,o={})=>{const c0=Math.round(x/cs-w/2),r0=Math.round(y/cs-h/2);
+      for(let c=c0;c<c0+w;c++)for(let r=r0;r<r0+h;r++){const px=(c+.5)*cs,py=(r+.5)*cs;if(this.d(px,py)>=X.fit||this.palAt(px,py)||used.has(key(c,r))||lane(px,py))return null}
+      for(let c=c0-1;c<=c0+w;c++)for(let r=r0-1;r<=r0+h;r++)used.add(key(c,r));
+      const f={k,x:(c0+w/2)*cs,y:(r0+h/2)*cs,turn:0,cells:[c0,r0,w,h],v:R(),...o};F.push(f);return f};
+    this.fires=[];
+    this.rooms.forEach((m,i)=>{for(const s of [-1,1]){const x=Math.round(m.x+s*m.rx*.45);let y=Math.round(m.y-m.ry-10);if(this.d(x,y)<1)continue;while(this.d(x,y)>=1&&y<m.y)y++;H.push({x,y})}
+      if(!i){put('barrel',m.x-m.rx*.7,m.y-m.ry*.7,1,1);put('barrel',m.x-m.rx*.7+cs*2,m.y-m.ry*.7,1,1);put('rack',m.x+m.rx*.6,m.y-m.ry*.75,1,1);return}
+      const h=[[0,-1],[0,1],[-1,0],[1,0]].reduce((h,[a,b])=>h||put('hearth',m.x+a*(m.rx-cs),m.y+b*(m.ry-cs),1,1),null);if(h)this.fires.push({x:h.x,y:h.y});
+      if(i===this.deep){put('seat',m.x+m.rx*.72,m.y,1,1);put('table',m.x+m.rx*.4,m.y,1,3,{turn:1});return}
+      for(const a of [-1,1])for(const b of [-1,1])put('table',m.x+a*m.rx*.58,m.y+b*m.ry*.56,3,2)})}
+  // (its things on the battle's cells: 1 where one stands (terrain.js TERRAIN_BUILT.fur); null when it has none)
+  fixed(C,R){if(!this.furn)return null;const s=new Uint8Array(C*R);for(const f of this.furn){const [c0,r0,w,h]=f.cells;for(let c=Math.max(0,c0);c<Math.min(C,c0+w);c++)for(let r=Math.max(0,r0);r<Math.min(R,r0+h);r++)s[r*C+c]=1}return s}
+  // (what stands free, for the battle's depth order (B.obs, kind 'fur': sprites.js obstacleLook): its cells do the blocking, so no disc)
+  obs(){return [...(this.furn||[]).filter(f=>f.k!=='hearth'),...(this.bars||[])].map(f=>({kind:'fur',x:f.x,y:f.y,r:0,fur:f}))}
+  // (all that stands in it, for the 3D view's models (gfx/hall.js Hall3D): its things, the barricade's pieces, its banners in its colour)
+  stands(){return this.furn?[...this.furn,...this.bars,...this.hung.map(h=>({k:'banner',x:h.x,y:h.y,col:this.col}))]:[]}
   // how far into rock (x, y) lies: under 1 open
   d(x,y){const X=this.X;let d=9;
     if(y<this.top+2||y>this.bot-2)return 9;
@@ -83,7 +124,7 @@ class InteriorLayout{
   // (the rock on the battle's cells: 1 where a cell's middle is rock, or a stake)
   solid(C,R,cs){const s=new Uint8Array(C*R);for(let r=0;r<R;r++)for(let c=0;c<C;c++){const x=(c+.5)*cs,y=(r+.5)*cs;s[r*C+c]=this.d(x,y)<1&&!this.palAt(x,y)?0:1}return s}
   // (every chamber's middle reached from the mouth over open cells)
-  joined(cs){const C=Math.ceil(this.W/cs),R=Math.ceil((this.bot+64)/cs),S=this.solid(C,R,cs),seen=new Uint8Array(C*R),q=[];
+  joined(cs){const C=Math.ceil(this.W/cs),R=Math.ceil((this.bot+64)/cs),S=this.solid(C,R,cs),seen=new Uint8Array(C*R),q=[],F=this.fixed(C,R);if(F)for(let i=0;i<F.length;i++)if(F[i])S[i]=1;
     const at=(x,y)=>clamp(Math.floor(y/cs),0,R-1)*C+clamp(Math.floor(x/cs),0,C-1),s0=at(1,this.rooms[0].y);if(S[s0])return false;seen[s0]=1;q.push(s0);
     while(q.length){const i=q.pop(),c=i%C,r=(i-c)/C;for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const c2=c+dc,r2=r+dr;if(c2<0||r2<0||c2>=C||r2>=R)continue;const j=r2*C+c2;if(!seen[j]&&!S[j]){seen[j]=1;q.push(j)}}}
     return this.rooms.every(m=>seen[at(m.x,m.y)])}
@@ -113,7 +154,7 @@ class InteriorArt{
         else{// (the rock's top: rough and dark, deeper darker, a lit rim where it breaks off)
           const rim=open(i-2,j)||open(i+2,j)||open(i,j-2);let v=.16+.12*(hs(x>>2,y>>2,s+6)-.5)+.06*(hs(x,y,s+7)-.5)-Math.min(.12,(d-1)*.15);if(rim)v+=.2;c=rock(v)}}
       D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
-    g.putImageData(img,0,0);g.save();g.translate(MX,MY);try{this.things(g);if(X.camp)this.camp(g)}finally{g.restore()}
+    g.putImageData(img,0,0);g.save();g.translate(MX,MY);try{this.things(g);if(X.hall)this.hall(g);else if(X.camp)this.camp(g)}finally{g.restore()}
     this.cv=cv;return this}
   // (a shade of the rock's ramp RK at v, 0 its darkest to 1)
   static shade(RK,v){v=clamp(v,0,1)*(RK.length-1);const k=Math.min(RK.length-2,Math.floor(v)),t=v-k,a=RK[k],b=RK[k+1];return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
@@ -155,6 +196,11 @@ class InteriorArt{
     else{rect(g,R[2],x-3,y-2,7,3);rect(g,R[3],x-2,y-3,4,1);rect(g,R[1],x-3,y+1,7,1)}}
   crate(g,x,y,v){if(v<.5){rect(g,'#3a2a1a',x-4,y-8,8,9);rect(g,'#7a5634',x-3,y-7,6,7);rect(g,'#5a3e26',x-3,y-5,6,1);rect(g,'#5a3e26',x-3,y-2,6,1);rect(g,'#9a7448',x-3,y-7,6,1)}
     else{rect(g,'#3a2a1a',x-5,y-6,10,7);rect(g,'#6e4e30',x-4,y-5,8,5);rect(g,'#4a3420',x-4,y-3,8,1);rect(g,'#8a6640',x-4,y-5,8,1)}}
+  // (a hall's: each hearth's stones and ash on its floor, a banner either side on each room's north wall. In the 3D view both are
+  //  models (Hall3D), so the floor under them is kept, with no picture to stand (stood))
+  hall(g){const L=this.L,[mx,my]=INTERIOR.margin,keep=(x0,y0,w,h)=>this.stood.push({x:x0,y:y0,x0,y0,under:mkc(w,h,c=>c.drawImage(g.canvas,mx+x0,my+y0,w,h,0,0,w,h)),pic:null});
+    for(const f of L.fires){keep(f.x-9,f.y-7,18,14);rect(g,'#2a2622',f.x-6,f.y-4,12,8);this.ring(g,f.x,f.y)}
+    for(const h of L.hung){keep(h.x-5,h.y-11,11,12);HallArt.banner(g,h.x,h.y,L.col)}}
   chestAt(g,x,y){
     const [mx,my]=INTERIOR.margin,under=mkc(14,12,c=>c.drawImage(g.canvas,mx+x-7,my+y-9,14,12,0,0,14,12));
     this.chests.push({x,y,under});this.stood.push({x,y,x0:x-7,y0:y-9,under,pic:null});
@@ -168,6 +214,7 @@ class InteriorArt{
     // (a camp's fires, burning: their glow and flames, by the clock, never a die)
     const F=this.L.fires;if(F){const now=performance.now()/1000;for(const f of F){if(f.x<a-60||f.x>c+60||f.y<b-60||f.y>d+60)continue;const k=Math.floor(now*8+f.x)%3,fl=.85+.15*Math.sin(now*9+f.y);
       g.save();const G=g.createRadialGradient(f.x,f.y,2,f.x,f.y,48*fl);G.addColorStop(0,'rgba(255,170,70,.35)');G.addColorStop(1,'rgba(255,120,40,0)');g.fillStyle=G;g.fillRect(f.x-50,f.y-50,100,100);g.restore();
+      if(this.bare)continue;// (the 3D view's ground: the glow alone, its flames burn there, scenes3d.js Field3D)
       rect(g,'#3a2010',f.x-4,f.y,8,2);rect(g,'#ff7a30',f.x-3,f.y-4-k,6,4+k);rect(g,'#ffd24a',f.x-2,f.y-3-k,4,3);rect(g,'#fff2a0',f.x-1,f.y-2,2,1)}}}
 }
 /* ---------- going in: who goes (Interior.pick: {g: {group id: how many}, comps: [companion ids]}; by default your companions,
@@ -178,8 +225,8 @@ class Interior{
   static din(t){const D=B.din||(B.din=[]);D.push({x:t.x,y:t.y,t:B.t});while(D.length>24||D.length&&B.t-D[0].t>INTERIOR.hear.keep)D.shift()}
   static heardIn(){return B.inside||(B.holds&&G.enc&&G.enc.kind==='camp'?'camp':null)}
   // (one with a door, its own coming out at you (your scouts seen, its guardians woken as you search): fought on the map, worldbattle.js DoorOut)
-  static on(e){return INTERIOR.on&&!!e&&!e.door&&(e.kind==='cave'||e.kind==='camp'&&e.ref instanceof Hideout&&(e.ref.tunnel||!!e.ref.within))}// (a hideout's camp of tents is fought on the map; a bandit lair, or a den in ruins, inside)
-  static styleOf(e){const r=e&&e.ref,cel=r instanceof Ruins||r instanceof Tomb||r&&r.within;return r instanceof Hideout?cel?'den':'hideout':cel?'cellar':'cave'}
+  static on(e){return INTERIOR.on&&!!e&&!e.door&&(e.kind==='cave'||e.kind==='keep'||e.kind==='camp'&&e.ref instanceof Hideout&&(e.ref.tunnel||!!e.ref.within))}// (a hideout's camp of tents is fought on the map; a bandit lair, or a den in ruins, inside)
+  static styleOf(e){if(e&&e.kind==='keep')return 'hall';const r=e&&e.ref,cel=r instanceof Ruins||r instanceof Tomb||r&&r.within;return r instanceof Hideout?cel?'den':'hideout':cel?'cellar':'cave'}
   // (its size: by what lairs in it (INTERIOR.sizes), now and then one larger by its place; the same every visit; a camp's, a cave)
   static sizeOf(o){const s=o&&o.ref!==undefined&&o.kind?o.ref:o,Z=INTERIOR.sizes,O=Z.order;if(!s||s instanceof Hideout)return 'cave';const M=MONSTERS[s.id];if(!M)return 'cave';
     const U=ST[M.unit],n=s instanceof Cave?s.lairN:((M.count||[1,1])[1]||1)+1;let i=O.indexOf(M.mythic||U&&U.big?'great':n<=2?'hollow':n<=4?'small':'cave');
@@ -226,20 +273,23 @@ onAct('in-',(a,arg)=>{const I=G.inside;if(!I)return false;const k=I.k;
   Interior.show(I.site,I.lv);return true});
 /* ---------- the battle inside (startBattle: the encounter Interior.on): BattleSetup's steps on its own ground ---------- */
 class InteriorSetup extends BattleSetup{
-  constructor(opts){super({...opts,deploy:false});const e=G.enc;this.style=Interior.styleOf(e);this.size=Interior.sizeOf(e);this.pick=e.inside||Interior.pick(Interior.menOf(e));this.seed=Interior.seedOf(e)}
+  constructor(opts){super({...opts,deploy:false});const e=G.enc;this.style=Interior.styleOf(e);this.size=Interior.sizeOf(e);this.pick=e.inside||Interior.pick(Interior.menOf(e));this.seed=Interior.seedOf(e);
+    this.look=this.style==='hall'?INTERIOR.hall.looks[cultureOf(e.ref)]||null:null}// (a keep's hall in its builders' stone)
   fieldSize(){return (INTERIOR.sizes[this.size]||{}).field||'cave'}
   // (its ground (the layout is made once the field's rows are measured: terrain); in the dark, on stone: no climate's rule, no weather)
   groundSpec(){const E=this.env,w=this.style==='cellar'?'cellars':'cave';E.c='grass';E.t=T_OPEN;delete E.w;E.name=this.style==='cellar'?'Cellars':'Cave';
     E.name=this.style==='hideout'||this.style==='den'?'Hideout':E.name;
+    if(this.style==='hall'){E.name='Keep';E.text='The keep’s hall: a barricade of tables bars the way in but for its gap, and its hearths show whoever stands by them. You see only a short way, the stone stops arrows, and the only way out is the way you came in.';return{interior:this.style,seed:this.seed,w:'cellars'}}
     E.text=(this.style==='hideout'||this.style==='den'?'Their hideout: a palisade bars the way in but for its gap; their fires show whoever stands by them. ':this.style==='cellar'?'Dark cellars: ':'A dark cave: ')+'you see only a short way, the rock stops arrows, and the only way out is the way you came in.';return{interior:this.style,seed:this.seed,w}}
   // (only those who went in: you, the companions and the men chosen)
   createUnits(){super.createUnits();const k=this.pick,left=new Map(Object.entries(k.g||{}).map(([id,n])=>[String(id),n]));
     this.units=this.units.filter(u=>{if(u.team!==0||u.hero||u.lord||u.leader)return true;if(u.comp)return (k.comps||[]).some(id=>u.grp==='comp_'+id);
       const id=String(u.sourceGroupId),n=left.get(id)||0;if(n<=0)return false;left.set(id,n-1);return true})}
-  terrain(){const FI=this.field;this.lay=InteriorLayout.make(this.style,this.seed,BW,FI.top,FI.bot,TERRAIN.cs,this.size);return this.TR=buildTerrain({...this.ground,W:BW,top:FI.top,bot:FI.bot,interior:this.lay})}
+  terrain(){const FI=this.field;this.lay=InteriorLayout.make(this.style,this.seed,BW,FI.top,FI.bot,TERRAIN.cs,this.size,this.look);if(this.style==='hall')this.lay.col=FACS[G.enc.ref.owner]?.col||this.lay.col;return this.TR=buildTerrain({...this.ground,W:BW,top:FI.top,bot:FI.bot,interior:this.lay})}
   *paint(){const e=G.enc,chest=this.style==='cave'&&!(e&&e.ref&&e.ref.within)||this.style==='hideout'||this.style==='den';this.painted=yield* new InteriorArt(this.lay,chest).paintSteps()}
   fogOn(){return true}
   muster(){super.muster();B.inside=this.style;B.interior=this.lay;B.dark=INTERIOR.dark;B.sightK=INTERIOR.sight;if(this.lay.fires)B.lights=this.lay.fires.map(f=>({x:f.x,y:f.y,r:this.lay.X.light}));
+    if(this.lay.furn)B.obs=this.lay.obs();// (a hall's things, in the depth order)
     Dismount.outside(B.units);// (no one rides inside)
     if(EXITS.on)B.exits=[this.mouth()];this.place();Interior.look()}
   // (the one way out: the mouth's open stretch of the west edge, however narrow (morale.js exitSpans leaves out one under EXITS.min:
@@ -259,7 +309,12 @@ class InteriorSetup extends BattleSetup{
     const a=R[0],one=R.length===1;mine.forEach((g,i)=>{const k=i-(mine.length-1)/2;put(g,a.x-a.rx*(one?.55:.25)+(Math.abs(k)>1.6?-24:0),a.y+k*Math.min(26,a.ry*1.4/Math.max(1,mine.length)),0)});
     // (their chieftain, if any, in the deepest (L.deep: a great cave's side chambers come after it); a hollow's, its one chamber's far side)
     const w=g=>grpUnits(g.id).reduce((s,u)=>s+u.max,0)+(grpUnits(g.id).some(u=>u.leader)?1e6:0),order=one?[0]:[L.deep];for(let i=R.length-1;i>=1;i--)if(i!==L.deep)order.push(i);
-    foes.sort((x,y)=>w(y)-w(x)).forEach((g,i)=>{const m=R[order[i%order.length]],same=Math.floor(i/order.length),far=one?m.rx*.45:m.rx*.1;put(g,m.x+(same?far-m.rx*.45:far),m.y+(same?m.ry*.3*(same%2?1:-1):0),Math.PI)})}
+    foes.sort((x,y)=>w(y)-w(x)).forEach((g,i)=>{const m=R[order[i%order.length]],same=Math.floor(i/order.length),far=one?m.rx*.45:m.rx*.1;put(g,m.x+(same?far-m.rx*.45:far),m.y+(same?m.ry*.3*(same%2?1:-1):0),Math.PI)});
+    if(L.furn)this.clear()}
+  // (none set down in a table or the barricade: each such to the nearest open cell)
+  clear(){const g=B.terrain&&B.terrain.route&&B.terrain.route.foot,cs=TERRAIN.cs;if(!g)return;const open=(x,y)=>g.cost[routeIx(g,x,y)]>0;
+    for(const u of B.units){if(open(u.x,u.y))continue;let b=null,bd=Infinity;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const x=u.x+i*cs,y=u.y+j*cs,d=i*i+j*j;if(d<bd&&open(x,y)&&!B.units.some(o=>o!==u&&Math.hypot(o.x-x,o.y-y)<6)){bd=d;b=[x,y]}}
+      if(b){u.x=b[0];u.y=b[1]}}}
 }
 // (inside, the foes wait in their chambers until they see you: Commander#typeHolds, PackMind.think)
 const insideHolds=team=>!!B&&(!!B.inside||!!B.holds)&&team!==0&&!B.works?.atk;// (B.holds: a siege's defenders at their posts, battle/ringworks.js; none of the lord's who storms a holding you defend, RingWorks atk)

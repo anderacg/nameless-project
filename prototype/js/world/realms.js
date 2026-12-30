@@ -326,6 +326,7 @@ function worldDay(){
       // the lords inside sally out when they are a match for the besiegers
       const sal=[...lordsInside(t).filter(o=>!o.fight&&atWar(o.fac,l.fac)),...ArmySiege.sallies(t,l)],them=siegeLordsAt(t).filter(o=>!o.fight);
       if(sal.length&&power(sal.flatMap(o=>o.troops))>=.9*power(them.flatMap(o=>o.troops))){sallyOut(t,sal,them);continue}
+      if(!SupplyLines.feed(l,t,l))continue;// (hungry: his days stand still, or he lifted the siege: world/supplylines.js)
       if(++l.sd>=CastlePlan.siegeDays(t)&&!WallStand.call(l,t))resolveSiege(l,t);continue}// (you inside its walls: yours to fight, world/wallstand.js)
     if(l.state==='rest'&&t&&realmOf(l.fac).holds(t))lordRecruit(l,t);
     if(l.state==='rest'||Math.random()<.35)lordThink(l);

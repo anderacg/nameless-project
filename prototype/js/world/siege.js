@@ -68,7 +68,8 @@ function showRaid(t){
 // its centre, as arriving there is while its places stand on the map, HOLD_SPOTS.on)
 function approachHolding(t,k=HOLD_SPOTS.on?'keep':null){Discovery.meet(t);if(foeAt(t))openSiege(t);else if(closedNow(t))showBlockade(t);else{const g=Gates.admits(t);if(!g.ok)return Gates.showGate(t,g);if(Retinue.asks(t)&&!P.retinue)return Retinue.show(t,k,'gate');enterTown(t,k)}}// (a gate that will not have you yet: world/gates.js)
 function showSiege(msg){
-  const t=G.bes;if(myRaid(t))return showRaid(t);const f=FACS[t.owner],s=mySiege(t),village=!walled(t),def=siegeDefenders(t),lv=siegeLv(t),ep=rating(def.list,lv),pp=partyPower(),r=ep/Math.max(1,pp);
+  const t=G.bes;if(myRaid(t))return showRaid(t);if(KeepFight.of(t))return KeepFight.show(msg);// (its walls yours, its keep held: world/keepfight.js)
+  const f=FACS[t.owner],s=mySiege(t),village=!walled(t),def=siegeDefenders(t),lv=siegeLv(t),ep=rating(def.list,lv),pp=partyPower(),r=ep/Math.max(1,pp);
   const threat=r<.6?'<span class="good">Easy</span>':r<1?'<span class="gold">Even</span>':r<1.5?'<span class="bad">Risky</span>':'<span class="bad">Deadly</span>';
   const btn=(act,label,why,primary)=>'<button class="btn'+(primary?' primary':'')+'" type="button" data-act="'+act+'"'+(why?' disabled title="'+why+'"':'')+'>'+label+(why?', '+why:'')+'</button>';
   const armies=ArmySiege.at(t);
@@ -91,7 +92,7 @@ function showSiege(msg){
   }else{
     body+='<p>Day '+s.days+' of the siege. '+(s.days>=RAM_DAYS?'Ladders and a ram are ready.':s.days>=LADDER_DAYS?'Ladders are ready. The ram needs '+(RAM_DAYS-s.days)+' more days.':'Ladders need '+(LADDER_DAYS-s.days)+' more days.')+
       (siegeEngines(t)?' '+(siegeEngines(t)>1?siegeEngines(t)+' trebuchets stand':'A trebuchet stands')+' ready to batter the walls.':s.days>=RAM_DAYS&&SIEGE_ENGINE.on?' A trebuchet needs '+(SIEGE_ENGINE.days-s.days)+' more days.':'')+
-      (foodStock(t)<=0?' The garrison is starving.':' Food inside for about '+foodDays(t)+' more days.')+' Walking away from the walls lifts the siege.</p>';
+      (foodStock(t)<=0?' The garrison is starving.':' Food inside for about '+foodDays(t)+' more days.')+' Walking away from the walls lifts the siege.</p>'+SupplyLines.page(s,t);
     const no=s.days<LADDER_DAYS?'No ladders yet':'';
     btns=btn('sg-assault','Assault the walls',no,true)+btn('sg-auto','Assault (auto)',no)+btn('sg-wait','Wait in camp')+btn('sg-lift','Lift the siege');
     body+=joinHtml(t);
@@ -103,8 +104,9 @@ function showSiege(msg){
 }
 // with: the realm whose siege you join (its besiegers fight beside you; it may have the holding)
 function startAssault(t,kind,auto,with_){
-  const def=siegeDefenders(t),lv=siegeLv(t);G.capWith=with_||null;G.enc={kind,ref:t,list:def.list,lv,lords:def.lords};G.enc.allies=[...nearAllies(G.enc),...ArmySiege.at(t).filter(p=>!inFight(p)).map(forceOf)];G.enc.foes=nearFoes(G.enc);
-  if(auto)return autoResolve();startBattle({enemies:def.list,tournament:false,lv,deploy:true});
+  // (kept: those of them kept back in its keep, not on its walls today: world/keepfight.js)
+  const def=siegeDefenders(t),lv=siegeLv(t),kept=kind==='siege'?KeepFight.reserve(t,def.list):[],list=kept.length?KeepFight.less(def.list,kept):def.list;G.capWith=with_||null;G.enc={kind,ref:t,list,lv,lords:def.lords};if(kept.length)G.enc.kept=kept;G.enc.allies=[...nearAllies(G.enc),...ArmySiege.at(t).filter(p=>!inFight(p)).map(forceOf)];G.enc.foes=nearFoes(G.enc);
+  if(auto)return autoResolve();startBattle({enemies:list,tournament:false,lv,deploy:true});
 }
 function siegeAct(a,arg){
   if(!a.startsWith('sg-'))return false;
@@ -134,18 +136,22 @@ function siegeDay(){
   const s=P.siege;if(!s)return;const t=townBy(s.town);
   if(Captivity.held||!troopCount()){P.siege=null;log('The siege'+(t?' of '+t.name:'')+' is over: no one is left to keep it.','bad','war');return}// (taken, or alone: it built on and could surrender to its own prisoner)
   if(!t||!hostileTo(t.owner)){P.siege=null;log('The siege ends: '+(t?t.name+' is no longer held by your enemies.':''),undefined,'war');return}
-  s.days++;train('eng',4);if(Math.random()<.1*skill('eng')){s.days++;log('Your engineers work fast at '+t.name+'.','good','war')}
-  if(s.days===LADDER_DAYS)log('Ladders are ready at '+t.name+'. You can assault the walls.','gold','war');
-  if(s.days===RAM_DAYS)log('Your ram is built. The walls of '+t.name+' will not hold as well.','gold','war');
-  {const E=SIEGE_ENGINE;if(E.on&&s.days>=E.days&&(s.days-E.days)%E.more===0&&(s.days-E.days)/E.more<E.most)log((s.days===E.days?'A trebuchet is built':'Another trebuchet is built')+' before '+t.name+'. Its stones will bring the walls down.','gold','war')}
+  const fed=SupplyLines.yourDay(s,t);// (your camp's food: a hungry band builds nothing that day, world/supplylines.js)
+  if(fed){s.days++;train('eng',4);if(Math.random()<.1*skill('eng')){s.days++;log('Your engineers work fast at '+t.name+'.','good','war')}}
+  if(fed&&s.days===LADDER_DAYS)log('Ladders are ready at '+t.name+'. You can assault the walls.','gold','war');
+  if(fed&&s.days===RAM_DAYS)log('Your ram is built. The walls of '+t.name+' will not hold as well.','gold','war');
+  {const E=SIEGE_ENGINE;if(fed&&E.on&&s.days>=E.days&&(s.days-E.days)%E.more===0&&(s.days-E.days)/E.more<E.most)log((s.days===E.days?'A trebuchet is built':'Another trebuchet is built')+' before '+t.name+'. Its stones will bring the walls down.','gold','war')}
   siegeHunger(t);
+  KeepFight.day(t);// (its keep's holders, as hunger left them)
   if(t.gar<=1&&!siegeDefenders(t).lords.length){log(t.name+' surrenders!','good','war');if(plunderLeft(t))P.renown+=5;G.capture=t;t.gar=0}
 }
 // won the assault or raid (from concludeEncounter); returns a line for the victory panel
-function siegeWon(e){
-  const t=e.ref;(e.lords||[]).forEach(l=>{if(!l.dead){defeatLord(l,true);log(lordName(l)+' is beaten inside the walls of '+t.name+'.','good','war')}});
+// (slain: those of them who fell; the walls of a holding you besiege won, those left may shut themselves in its keep: world/keepfight.js)
+function siegeWon(e,slain){
+  const t=e.ref,keep=KeepFight.holders(e,slain);if(!keep)(e.lords||[]).forEach(l=>{if(!l.dead){defeatLord(l,true);log(lordName(l)+' is beaten inside the walls of '+t.name+'.','good','war')}});
   if(e.kind==='raid')return startRaid(t);
   if(e.auto)Scars.storm(t,P,siegeEngines(t),true);
+  if(keep)return KeepFight.shut(e,keep);
   t.gar=0;G.capture=t;return ' The gates of '+t.name+' are open. Decide its fate.';
 }
 // the militia is beaten: the plundering starts, and the village's people and lords know who is doing it

@@ -25,7 +25,7 @@
      indices, or absent (a field of one climate): each cell's ground's climate at a climates' edge; B.terrain.mix {c0, c, t, w, mirror} (the
      field's climate, the other's, the tile's kind, the other's weight at the 9 tiles (the field's: averaged with its mirror when
      mirror, both halves alike: TERRAIN_MIX)). B.terrain.built, a Uint8Array(C*R), or absent: 1 a building (solid, blocks sight), 2
-     crop rows, 3 a fence; recipe.built {houses: [{x, y, w, h, s (its picture's scale), k, type, people, seed}], fields:
+     crop rows, 3 a fence, 4 a hall's furniture (solid, no more: TERRAIN_BUILT.fur, interior.js); recipe.built {houses: [{x, y, w, h, s (its picture's scale), k, type, people, seed}], fields:
      [{x, y, w, h, pen, rows, walls, gap}]}; recipe.ponds [{x, y, r, kind}]: a pond's pool in its marsh. The art reads them.
    B.terrain.route: {foot, mounted, big}, route.js grids of the field (deep water impassable unless TERRAIN.wade; rows wholly off
    the field closed), built with it; blocky: anything on the field blocks a step (rock, a cliff, impassable deep water), else
@@ -230,8 +230,8 @@ const TERRAIN_POND={hollow:[52,70],pool:[60,80],tarn:[52,70],oxbow:[40,50],sprin
    and a building front px off each (a building's width: neither army deploys with one at its front, both fronts open alike) */
 const TERRAIN_BUILT={k:2.5,pad:24,front:64,gap:14,cell:[2,4],scale:2,plot:[176,112],plotMin:48,shrink:.7,most:{house:7,field:3},fields:{farm:'crop',pasture:'pen'},way:60,
   tries:[[0,0],[0,1],[1,0],[0,-1],[-1,0],[0,2],[2,0],[0,-2],[-2,0],[1,1],[-1,-1],[0,3],[0,-3],[3,0],[-3,0],[0,4],[0,-4]],
-  house:{n:'Buildings',solid:true,blocks:true},crop:{n:'Crop rows',spd:{foot:.9,mounted:.8,big:.9},run:.7},fence:{n:'A fence',spd:{foot:.55,mounted:.4,big:.55},run:.3,thin:true}};
-const TBUILT=[null,TERRAIN_BUILT.house,TERRAIN_BUILT.crop,TERRAIN_BUILT.fence];
+  house:{n:'Buildings',solid:true,blocks:true},crop:{n:'Crop rows',spd:{foot:.9,mounted:.8,big:.9},run:.7},fence:{n:'A fence',spd:{foot:.55,mounted:.4,big:.55},run:.3,thin:true},fur:{n:'Furniture',solid:true}};
+const TBUILT=[null,TERRAIN_BUILT.house,TERRAIN_BUILT.crop,TERRAIN_BUILT.fence,TERRAIN_BUILT.fur];
 // a road through a wood (spec.road.lane: BattleSite's lane, a road tile with SITE_NEAR.wood wood neighbours) or a track (spec.road.
 // track: a country track, the estates' and the bridges'): its width and verge (cells, as TERRAIN_DENSE.road): the trees up to it
 // (2 cells: the least an open way through a dense field can be, BattleTerrain#openWay)
@@ -408,7 +408,7 @@ class BattleTerrain{
     const cover=K=>{const r0=clamp(Math.floor(top/T.cs),0,T.R-1),r1=clamp(Math.floor((bot-1)/T.cs),0,T.R-1);let n=0;for(let i=r0*T.C;i<(r1+1)*T.C;i++)if(kind[i]===K)n++;return n/((r1-r0+1)*T.C)};
     T.recipe={kind:plan.recipe,layout:plan.layout,oasis:!!spec.oasis,hills:plan.hills.map(h=>({x:h.x,y:h.y,r:(h.rx+h.ry)/2,rx:h.rx,ry:h.ry,top:h.top,...cl(h),...(h.low?{low:true}:{}),...(h.edge?{edge:h.edge}:{})})),woods:plan.woods.map(p=>({...p})),marsh:plan.marsh.map(p=>({...p})),rocks:(plan.rocks||[]).map(p=>({...p})),river:r0||null,rivers,lane:plan.lane,dropped,tries,
       dense:T.dense?{...T.dense,woodShare:cover(TKIND.wood),marshShare:cover(TKIND.marsh)}:null,ways:T.ways||(plan.road?[{kind:'road',p:[[-16,(plan.road[0]+plan.road[1])>>1],[W>>1,(plan.road[0]+plan.road[1])>>1],[W+16,(plan.road[0]+plan.road[1])>>1]]}]:[]),edges:{...(plan.edges||{})},road:!!T.road&&T.road.includes(1),path:!!T.road&&T.road.includes(2),elven:!!spec.elven&&!!T.dense,frost:!!spec.frost,
-      ...(T.built?{built:{houses:plan.built.houses.filter(h=>!h.out).map(h=>({...h})),fields:plan.built.fields.map(p=>({...p,walls:{...p.walls},gap:{...p.gap}}))}}:{}),...(plan.ponds?{ponds:plan.ponds.map(p=>({...p}))}:{}),...(T.mix?{mix:{...T.mix}}:{})};
+      ...(T.built&&plan.built?{built:{houses:plan.built.houses.filter(h=>!h.out).map(h=>({...h})),fields:plan.built.fields.map(p=>({...p,walls:{...p.walls},gap:{...p.gap}}))}}:{}),...(plan.ponds?{ponds:plan.ponds.map(p=>({...p}))}:{}),...(T.mix?{mix:{...T.mix}}:{})};
     T.recipe.text=BattleTerrain.describe(T.recipe,has);
     // (the AI's reading of the rivers: the contract at the top of this file; a top's cliffs and ramps (radians); the rock)
     const crossings=rivers.filter(v=>v.deep).flatMap(v=>v.crossings.map(c=>({kind:c.kind,x:c.x,y:c.y,w:c.w,y0:c.y0,y1:c.y1,x0:c.x0,x1:c.x1}))).sort((a,b)=>a.y-b.y);
@@ -445,7 +445,9 @@ class BattleTerrain{
         if(a>b)continue;sp0[r]=a*cs;sp1[r]=(b+1)*cs;lo=Math.min(lo,a*cs);hi=Math.max(hi,(b+1)*cs);
         if(xc)for(const c of [a-1,b+1])if(c>=0&&c<C&&(kind[r*C+c]===TKIND.wood||kind[r*C+c]===TKIND.marsh))kind[r*C+c]=0}
       v.sp0=sp0;v.sp1=sp1;v.x0=lo;v.x1=hi;for(const c of v.crossings){const r=clamp(Math.floor(c.y/cs),0,R-1);c.x0=sp0[r];c.x1=sp1[r]}}
-    const built=plan.built?BattleTerrain.rasterBuilt(plan.built,C,R,kind,lvl):null;
+    let built=plan.built?BattleTerrain.rasterBuilt(plan.built,C,R,kind,lvl):null;
+    // (a hall's things (interior.js InteriorLayout fixed): 4, furniture: solid, yet no wall to a look or a shot)
+    {const F=plan.interior&&plan.interior.fixed(C,R);if(F){built=built||new Uint8Array(N);for(let i=0;i<N;i++)if(F[i]&&kind[i]!==TKIND.rock)built[i]=4}}
     const S0=TERRAIN.slope,anySteep=plan.hills.some(h=>h.steep);
     // (a slope cell: one with ground k cells off at least ceil(k/S) levels lower: S cells in from a rim a level down, 2S where it
     // drops two; a steep hill's S is STEEP.band)
@@ -1123,7 +1125,7 @@ class FieldWays{
   // cliffs closed both ways; ns: its noise's seed; a dense plan's stands-to-be (its woods' noise as denseLay lays them) dear as woods)
   static grid(T,P,k,ns,r0,r1){
     const X=TERRAIN_WAY[k],{cs,C,R,kind,lvl,up}=T,N=C*R,g=routeGrid(C,R,cs),D=P.dense,S=D&&D.scale;
-    for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c,K=kind[i];if(r<r0||r>r1||K===TKIND.deep||K===TKIND.rock||T.built&&T.built[i]===1){g.cost[i]=0;continue}
+    for(let r=0;r<R;r++)for(let c=0;c<C;c++){const i=r*C+c,K=kind[i];if(r<r0||r>r1||K===TKIND.deep||K===TKIND.rock||T.built&&TBUILT[T.built[i]]?.solid){g.cost[i]=0;continue}
       const x=(c+.5)*cs,y=(r+.5)*cs,L=lvl[i];let v=X.u*(1+X.soft*clamp((noise(x/X.n,y/X.n,ns+3)*.65+noise(x/(X.n*.4),y/(X.n*.4),ns+4)*.35-.3)*2.5,0,1))+L*X.lvl;
       if(K===TKIND.wood)v+=X.wood;else if(K===TKIND.marsh)v+=X.marsh;else if(K===TKIND.ford)v+=X.ford;
       if(T.built&&T.built[i])v+=TERRAIN_BUILT.way;// (a way goes round a field and its fence)
@@ -1256,7 +1258,7 @@ class TerrainRoutes{
   *buildParts(top,bot){
     const T=this.T;
     if(top==null){top=T.rows?T.rows[0]:FIELD_EDGE.top;bot=T.rows?T.rows[1]:BH-FIELD_EDGE.bot}const cs=T.cs,C=T.C,R=T.R,N=C*R,wade=T.wade??TERRAIN.wade,so=new Uint8Array(N),ps=new Uint8Array(N);
-    for(let i=0;i<N;i++){const k=T.kind[i],Gd=TGROUND[k];if(Gd&&Gd.solid||k===TKIND.deep&&!wade||T.built&&T.built[i]===1)so[i]=1;else ps[i]=1}
+    for(let i=0;i<N;i++){const k=T.kind[i],Gd=TGROUND[k];if(Gd&&Gd.solid||k===TKIND.deep&&!wade||T.built&&TBUILT[T.built[i]]?.solid)so[i]=1;else ps[i]=1}
     T.wade=wade;T.rows=[top,bot];T.solid=so;const wet=T.wet&&T.wet.includes(1)?T.wet:T.wet=null;T.blocky=!!(T.wall&&T.wall.some(v=>v))||so.includes(1)||!!T.steep||!!wet;yield;T.step={cs,C,R,ox:T.ox|0,oy:T.oy|0,cost:ps,wall:T.wall||new Uint8Array(N)};
     const shut=g=>{for(let r=0;r<R;r++)if((r+1)*cs+(T.oy|0)<=top||r*cs+(T.oy|0)>=bot)g.cost.fill(0,r*C,r*C+C);return g};
     const G={};for(const who of ['foot','mounted','big']){G[who]=shut(routeGridOf(T,{deep:!wade,who}));yield}

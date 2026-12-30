@@ -41,6 +41,18 @@ const ARMY_SIEGE={dare:1.15,poor:.85,camp:70,tents:40,apart:60,post:80,held:.12,
 const LORD_ORDERS={post:'bird',days:14,cost:1,refuse:{rel:-20,men:9,share:.5,odds:.6},
   kinds:{besiege:{label:'Besiege',icon:'ladder',hold:true,say:'besiege',col:'#ff6a58'},defend:{label:'Defend',icon:'shield',hold:true,say:'defend',col:'#8fd67e'},
     join:{label:'Join me',icon:'people',say:'join you',col:'#9fc0ff'},free:{label:'Release',icon:'move',say:'serve under your orders',col:'#f6e6b8'}}};
+/* supply lines (world/supplylines.js SupplyLines, ui/supplyview.js; doc/COMMANDER_DESIGN.md; the owner, 2026-12-30: "Go commander
+   mode"). A siege camp eats a day of its food a day and is fed from a base, a holding of its side, along the road between them.
+   start: the days of food a camp is pitched with; store: the most it keeps; bring: the days of food a day an open line brings;
+   ration: food a man a day, out of the base's stores (a garrison's: economy.js foodNeed); spare: the days of its own food a holding
+   must have to be a base. cut: how near the line a foe must stand to cut it, px; men: with that many fighters at least; half: a line
+   cut that many hours of a day brings nothing that day. Hungry (no food left): the siege's days stand still; past desert hungry days
+   a share loss of its men leave each day (down to least, no further); at lift hungry days an army or a lord lifts the siege.
+   sit: a lord too weak to relieve a holding stands on the besiegers' line, that share of it from their camp.
+   map (ui/supplyview.js, CSS px): w, dash: its line; col: open, bad: cut, foe: a foe's; wagon: its mark's size; pace: px a second
+   it rolls; every: ms between two looks at which lines are known */
+const SUPPLY_LINES={on:true,start:3,store:5,bring:2,ration:.25,spare:2,cut:26,men:6,half:12,desert:2,loss:.1,least:6,lift:5,sit:.5,
+  map:{w:2,dash:[2,5],col:'#e9c46a',bad:'#ff5a48',foe:'#c8b8a0',wagon:12,pace:10,every:400}};
 /* seen from above (ui/highcommand.js), CSS px. r: a marker's disc, on: the chosen one's; stem: its foot to its middle; tap: how near its
    middle a tap takes it, tapTo: how near a foe, a friend or a holding; step: two markers' middles at least; flag: its flag's height; font;
    way: a line's width (thin: of one not chosen), its dashes, its arrow; every: ms between two looks at what your armies see */

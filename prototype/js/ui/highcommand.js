@@ -100,6 +100,7 @@ class HighCommandView{
     try{g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle';
       if(!MapCam.afar){const r=worldMiniRect(),k=VS/d;g.beginPath();g.rect(0,0,W,H);g.arc((r.x+r.w/2)*k,(r.y+r.h/2)*k,r.w/2*k+8,0,Math.PI*2);g.clip('evenodd')}// (never over the minimap)
       if(MapCam.afar)this.scouted(g,mine);
+      SupplyView.draw(g,this);// (the siege camps' supply lines, under the ways: ui/supplyview.js)
       const rows=L.filter(p=>p!==P).map(p=>({p,w:this.cmd(p).way(p)}));for(const r of rows)if(r.w)this.way(g,r.p,r.w,r.p===sel);
       if(sel&&sel!==P)this.prey(g,sel);
       for(const m of this.lay(L,sel,W,H))this.mark(g,m,m.p===sel);

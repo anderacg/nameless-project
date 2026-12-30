@@ -1,6 +1,6 @@
 # Commander mode: your armies from above
 
-Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall, then the inner-ward stage). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Next, on the owner's word: supply lines, the fight inside the keep, and step 3 (the region view).
+Status: **step 1 built** (2026-12-28), **step 2 built** (2026-12-29: Besiege and Defend, Attack together, orders to your lords, and the three-front siege: the first version, then breaches as fronts and the garrison's sortie on your camp, then the same plates when you defend a wall, then the inner-ward stage). The owner: "And how about the gameplay like using high commander mode where you can control army in big picture etc." Supply lines and the fight inside the keep built (2026-12-30; the owner: "Go commander mode"). Next: step 3 (the region view).
 
 ## 1. What it is
 
@@ -151,10 +151,58 @@ The owner: "Ok" to the plan, then "Make the plan screen use 3d screen"; "Go" to 
   - **Your defence.** The outer wall lost: "Fall back to the inner ward!", the plan open ("Hold the inner ward"). Your groups their captain has, and those on a front of the wall lost, go at a run to the ward's gate, yours to order there: shooters up on the ward's walk by its stair, foot inside its gate; your reserve to its court (`fallBack`). This is an order, so your shooters do leave the outer wall for it.
   - The garrison keeps the ward's gate open for men of yours still outside, up to `lines.yours` (60) s, unless one of his is within 5 half tiles of it (`WallGarrison#wardStep`, `SiegeFronts#late`). Who is not in by then is shut out.
   - A group told onto a walk gathers at a post when the middle of its posts is off the walk (round a corner, either side of an open gate), so its way leads up the stairs (`RingWorks#man`). At a ward's gate, which has no walk over it, the posts are taken from the side of the ward's stair.
-- **Not built yet:** supply lines, the keep's interior fight.
+- The keep's own fight: "The fight inside the keep", below.
 - Off with `SIEGE_FRONTS.on` false: no fronts, no plan, the ladders as before. None in the lab or a sandbox.
 
 Tests: `tests/siegefronts.js`, `tests/wallfronts.js` (your defence), `tests/wallperch.js` (shooters keep the wall), `tests/wardfronts.js` (the inner-ward stage).
+
+### Supply lines, as built (2026-12-30; `world/supplylines.js` `SupplyLines`, `ui/supplyview.js` `SupplyView`, numbers `SUPPLY_LINES` in `data/armyorders.js`)
+
+The owner: "Go commander mode". A besieged holding's stores run down; now the besieger's do too.
+
+- **Every siege camp has a supply line:** yours, each army of yours camped before a wall, each lord besieging.
+  - **Its base** is the nearest holding of its own side by the road that is not besieged, sacked or raided and has `spare` (2) days of its own food. It keeps that base while the base has a day of food left.
+  - You and your armies with no holding of your side: the nearest holding not hostile to you, where the food is bought at its market price from your gold.
+  - **Its line** is the real way from the base's gate to the camp (`Router.plan`), planned once and again when the base, the camp or the ways change. No base: no line, and the camp lives on what it has.
+- **Stores.** A camp is pitched with `start` (3) days of food and eats one a day. An open line brings up to `bring` (2) days a day, to `store` (5) at most.
+  - An army's or a lord's food is a number on its siege. What comes is taken out of the base's stores: `ration` (a quarter) a man a day, as a garrison eats.
+  - Your own camp: the wagons bring your band's food into your packs (up to 5 days of it), free from a holding of your side, bought elsewhere. One line in the log each day. Your band eats as it always did.
+- **Cut.** A hostile party with `men` (6) fighters or more within `cut` (26) px of the line cuts it. So does the base lost: taken, besieged or out of food (another is found, the day's wagons lost).
+  - A line cut `half` (12) hours of a day or more brings nothing that day.
+  - Said once when it is cut ("Elske's supply line is cut by the bandits near Ashford.") and once when it opens. A lord's line is told to you when it is you or an army of yours that cuts it.
+- **Hunger** (no food left): the siege's days stand still. Past `desert` (2) hungry days a share `loss` (a tenth) of the men leave each day, never under `least` (6). At `lift` (5) hungry days an army lifts the siege and falls back to its base (or holds where it stands), and a lord goes home; both with a line of news. Your own siege is never lifted for you: a hungry band builds nothing that day.
+- **Lords.** A lord of a realm with no holding left lives off the land: no line, no hunger. A lord riding to relieve a holding your armies besiege, too weak to fight them (`ARMY_RULES.dare`), stands on their supply line instead, at its middle (`sit`).
+- **You.** No new order: Go or Hold on a foe's line cuts it.
+- **Seen from above:** a line of yours is thin wheat dots from base to camp with a small wagon rolling along it; cut, it is red and sparse from the foe to the camp, with a cross where it is cut. A lord's line is pale, and drawn only where his camp is known: before a holding of yours, or seen by you or an army of yours.
+  - The army's bar and its row in the list: "food for 3 days, from Ashford", "supply cut near Ashford: food for 2 days", "hungry, day 2". Your siege's page says where your food comes from, or who cuts it.
+- **Saved** with what it belongs to (your siege, the army's aim, the lord); an old save's sieges start with `start` days. Off with `SUPPLY_LINES.on` false. The older test suites run with it off (`tests/harness.js`).
+- **Not built yet:** wagons on the road that can be attacked; a relief lord on the line of another lord's siege; AI lords sent on purpose to cut a line.
+
+Tests: `tests/supplylines.js`.
+
+### The fight inside the keep, as built (2026-12-30; `world/keepfight.js` `KeepFight`, numbers `KEEP_FIGHT`; the hall: `battle/interior.js` `INTERIOR.hall`, `gfx/hall.js`)
+
+A walled holding you besiege does not fall with its walls.
+
+- **Kept back.** As you storm the walls, the garrison keeps its best back in the keep: `share` (a fifth) of the defenders, `most` (12) at most. They are not on the walls that day (`KeepFight.reserve`, `siege.js` `startAssault`).
+- **Shut in.** The walls won, those kept back, the walls' men who lived and any lord inside shut themselves in (`holders`, `shut`; `siegeWon`). Fewer than `least` (3) and no lord: they yield at once and the holding is yours, as before.
+- **The siege goes on** against the keep: `P.siege.keep` (`list`: their kinds, `day`, `asked`), saved with your siege and gone with it. The siege's page is the keep's (`show`):
+  - **Storm the keep:** you and up to `INTERIOR.men` (8) of your band, chosen as for a cave, fight in its hall against the holders and the lord himself.
+  - **Storm (auto):** the same by the dice.
+  - **Call on them to yield:** once a day. The odds grow with the days shut in and with hunger; a lord inside halves them (`KEEP_FIGHT.yield`).
+  - **Wait in camp:** hunger thins them as it did the garrison.
+  - **Lift the siege.**
+- **The hall** is an interior fight (kind `keep`, style `hall`): three or four rooms in a row, the lord's seat in the deepest.
+  - Long tables and benches, barrels and a weapon rack stand on whole battle cells and block the way (terrain `fur`: solid, no cover from arrows).
+  - A barricade of tables bars the first doorway but for a gap.
+  - Hearths light it; banners in the realm's colour hang on the north wall. Dwarves, orcs and elves have their own stone and wood (`INTERIOR.hall.looks`).
+  - In the 3D view every piece is a model (`Hall3D`) and every fire a real flame (also in caves and hideouts now).
+- **Its ends.** Won: its lords are beaten and the holding is yours to decide. Beaten inside: your men in the court drag you out, you are no one's captive, your prisoners stay, and the siege goes on against those left. You may walk out freely.
+- None is made up: the holders are the garrison's own, and those slain stay slain.
+- **Not built:** an army's or a lord's storm takes a holding whole, as before. A defence of your own keep.
+- Off with `KEEP_FIGHT.on` false.
+
+Tests: `tests/keepfight.js`.
 
 ### Next
 
