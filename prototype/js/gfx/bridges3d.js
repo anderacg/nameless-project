@@ -219,7 +219,7 @@ class MoatDecks3D{
   constructor(V){this.V=V;this.made=new Map()}
   sync(x0,y0,x1,y1){const seen=new Set();
     for(const t of TOWNS){if(t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;
-      const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r)continue;let A;try{A=TownWall.art(t,r)}catch(e){continue}
+      const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r)continue;let A;try{A=TownWall.shown(t,r)}catch(e){continue}
       for(const q of MoatDecks3D.decks(A)){seen.add(q);let m=this.made.get(q);if(!m){m=this.build(q);this.made.set(q,m);this.V.scene.add(m)}m.visible=seenTile(q.tx,q.ty)}}
     let gone=false;for(const q of [...this.made.keys()])if(!seen.has(q)){this.drop(q);gone=true}
     if(gone||MoatDecks3D.on.length!==this.made.size)MoatDecks3D.on=[...this.made.values()].map(m=>m.userData.box)}

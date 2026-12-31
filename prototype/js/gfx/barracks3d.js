@@ -2,9 +2,9 @@
 
 class Barracks3D extends Shop3D{
   lay(){this.hall();this.standard();this.yard()}
-  build(V,l){
+  *buildSteps(V,l){
     this.lay(l);
-    return {...this.finish(V,l,[-4.64,2.94,6.36]),guard:this.turn(3.9,7.6,0)}
+    return {...yield* this.finish(V,l,[-4.64,2.94,6.36]),guard:this.turn(3.9,7.6,0)}
   }
   hall(){
     const rank=this.tier,fort=rank===2,h=[11,13,12][rank],end=fort?5:13;

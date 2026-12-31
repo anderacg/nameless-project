@@ -27,8 +27,9 @@
      frames count late while more than at of them were, eased by ease a frame; then spare() none. Spare-time work after the draw
      goes by the frame's own time alone, late or not (a count slow to forget kept it off while one frame in 20 was late).
    starve: spare-time work that gets no frame (every frame late, or its work up to the line) still runs: a task that last ran
-     (or was first passed over) after ms ago or more gets task ms, one task a frame. */
-const FRAME_TIME={step:.05,catchup:.25,battle:.05,map:.1,steps:1,reserve:5,task:4,least:1.5,ease:.1,late:{gap:1.4,ease:.1,at:.5},starve:{after:500,task:1}};
+     (or was first passed over) after ms ago or more gets task ms, one task a frame (was 1 ms each 500: on a slow phone, every frame
+     late, next to nothing was made ahead; the owner, 2026-12-31: "Why my game lag and stutter?"). */
+const FRAME_TIME={step:.05,catchup:.25,battle:.05,map:.1,steps:1,reserve:5,task:4,least:1.5,ease:.1,late:{gap:1.4,ease:.1,at:.5},starve:{after:120,task:2.5}};
 const FrameTime={
   pending:0,
   reset(){this.pending=0},
@@ -70,4 +71,31 @@ const FrameBudget={
       this.ran.set(name,now);this.task(name,run,left);
     }
   }
+};
+/* models made a little a frame (the owner, 2026-12-31: "Why my game lag and stutter?"). A town's walls took 0.3-2 s and a house
+   0.1-0.3 s, each whole in the one frame it was first needed. While the map runs (WorldArt.live: not while it loads, nor in the tests) each
+   is made by its steps instead: near ms a frame for what is about to come into view, due ms for what stands in it already; what is
+   being made shows as it did till then. Every maker shares the frame's one allowance: run(due, work): work(ms) called with what is
+   left of it, false when nothing is; its answer handed on. share: due work gets that much of the time since the last frame where
+   that is more (few frames a second, each gives more). rush: brought over jump px in a frame (freed by captors, a camp struck
+   elsewhere) nothing round you is made yet: rush ms a frame till no due work is asked for. foot: past this far from you (px) a
+   house blocks no one till its footing is read (world/march.js lotUnread) */
+const MODEL_AHEAD={near:4,due:9,share:.25,most:80,rush:60,jump:300,foot:200};
+const ModelAhead={
+  frame:-1,spent:0,gap:0,asked:false,rush:false,x:NaN,y:NaN,
+  get live(){return typeof WorldArt!=='undefined'&&WorldArt.live()},
+  // (a new frame: what the last one took, and were you brought somewhere since)
+  begin(){
+    const M=MODEL_AHEAD,t=FrameBudget.start;this.gap=t-this.frame;this.frame=t;this.spent=0;
+    this.rush=this.rush&&this.asked||!(Math.hypot(P.x-this.x,P.y-this.y)<=M.jump);this.asked=false;this.x=P.x;this.y=P.y
+  },
+  allowed(due){const M=MODEL_AHEAD;return !due?M.near:Math.max(this.rush?M.rush:M.due,Math.min(M.most,this.gap*M.share))},
+  run(due,work){
+    if(this.frame!==FrameBudget.start)this.begin();
+    if(due)this.asked=true;
+    const left=this.allowed(due)-this.spent;if(!(left>0))return false;
+    const t0=performance.now();try{return work(left)}finally{this.spent+=FrameBudget.pay(performance.now()-t0)}
+  },
+  // (generator g's steps for ms at most: its {done, value} once it ends, else null)
+  steps(g,ms){const t0=performance.now();let r;do{r=g.next();if(r.done)return r}while(performance.now()-t0<ms);return null}
 };

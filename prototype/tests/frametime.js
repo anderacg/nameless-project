@@ -65,7 +65,7 @@ Kit.suite(({ok})=>{
    ok(!saving&&!held,'not late: a screen whose own beat is a 30th (a phone saving power), 60 asked; 30 asked on a screen of 60');
    fresh();frames(40,8,2000/60,b);const still=frames(5,8,1000/60,b),gone=!frames(5,8,1000/60,b);ok(still&&gone,'late while most of the last frames were: still late 5 frames in time after, not 10 after');
    // (one late frame now and then (a desktop at 60 that drops one) leaves the frames in time: a count slow to forget kept all spare-time
-   //  work off while one frame in 20 was late, but the starved's 1 ms each half second)
+   //  work off while one frame in 20 was late, but the starved's)
    fresh();for(let i=0;i<10;i++){frames(14,8,1000/60,b);frames(1,8,2000/60,b)}const odd=B.late();frames(1,8,1000/60,b);now=0;B.begin(0,60,1000/60,b);now=8;tasks.length=0;B.run(0,60,[['four',ms=>tasks.push(ms)]]);B.end();
    ok(!odd&&tasks.length===1&&Math.abs(tasks[0]-(1000/60-M.reserve-8))<1e-9,'one frame in 15 late: the frames are not late, and a frame in time runs its spare-time work ('+tasks.map(v=>v.toFixed(1)).join()+' ms)');
    fresh();frames(60,8,1000/60,b);now=0;B.begin(0,60);const sp=B.spare();B.pay(3);now=11;B.worked(11);const w=B.work;B.end();
@@ -154,4 +154,17 @@ Kit.suite(({ok})=>{
    t.RENDER.hold=false;heavy();heavy();ok(X.fps()===60&&!X.hold,'Frame rate 60 FPS, not Adaptive: nothing held however heavy');t.RENDER.hold=true;
    t.RENDER.fps=30;X.work(40);ok(X.fps()===30&&!X.hold,'a rate of 30 chosen in Settings is its own: nothing held')}
   finally{X.beat=beat0;X.grid=grid0;X.reset();X.retry();X.wait=S.back;X.gap.length=0;t.RENDER.fps=fps0;t.RENDER.hold=hold0}}
+ // ---- models made a little a frame (ModelAhead; the owner, 2026-12-31: "Why my game lag and stutter?")
+ {const A=t.ModelAhead,M=t.MODEL_AHEAD,start0=B.start,x0=P.x;let clock=0;
+  try{performance.now=()=>clock;
+   const frame=at=>{clock=B.start=at},ask=(due,cost)=>{let had=0;A.run(due,ms=>{had=ms;clock+=cost;return true});return had};
+   frame(5000);ask(true,0);frame(5016);ask(true,0);frame(5032);A.rush=false;const first=ask(true,5),rest=ask(true,99),none=A.run(true,()=>true);
+   ok(first===M.due&&rest===M.due-5&&none===false,'every maker shares one allowance a frame: '+first+' ms, then the '+rest+' left, then none');
+   frame(5048);const near=ask(false,1),due=ask(true,1);ok(near===M.near&&due===M.due-1,'what is not in view yet gets '+near+' ms, what stands in view the rest of '+M.due);
+   frame(5248);ok(ask(true,0)===200*M.share,'few frames a second: '+M.share*100+'% of the time since the last ('+200*M.share+' ms of 200)');
+   frame(5264);P.x+=M.jump+50;const far=ask(true,0);frame(5280);const on=ask(true,0);frame(5296);ask(false,0);frame(5312);ask(true,0);frame(5328);const off=ask(true,0);
+   ok(far===M.rush&&on===M.rush&&off===M.due,'brought '+(M.jump+50)+' px in a frame: '+M.rush+' ms a frame while anything in view is not made, then as before');
+   const g=(function*(){for(let i=0;i<3;i++){clock+=2;yield}return 'made'})();const a=A.steps(g,3),b=A.steps(g,3);ok(a===null&&b.done&&b.value==='made','a model\'s steps stop at the time given and go on from there the next frame');
+   ok(!A.live,'the tests make every model whole, as before')}
+  finally{performance.now=now0;B.start=start0;P.x=x0;A.rush=false;A.frame=-1}}
 });

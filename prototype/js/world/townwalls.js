@@ -164,7 +164,7 @@ class TownWall{
   static deckAt(x,y){return !!TownWall.deckOf(x,y,0)}
   // (the deck whose box holds (x, y), or out px about it: [x0, y0, x1, y1], null none)
   static deckOf(x,y,out){if(!TOWN_WALL.on||!(x>=0&&y>=0&&x<MW*TILE&&y<MH*TILE))return null;const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);if(TownWall.moats().at[ty*MW+tx]!==1)return null;
-    for(const t of TOWNS){const r=TownWall.of(t),b=r&&r.plan.moat&&r.plan.box;if(!b||tx<b.x0-4||tx>b.x1+4||ty<b.y0-4||ty>b.y1+4)continue;const A=TownWall.art(t,r);
+    for(const t of TOWNS){const r=TownWall.of(t),b=r&&r.plan.moat&&r.plan.box;if(!b||tx<b.x0-4||tx>b.x1+4||ty<b.y0-4||ty>b.y1+4)continue;const A=TownWall.shown(t,r);
       let D=MOAT_DECKS.get(A);if(!D)MOAT_DECKS.set(A,D=A.filter(q=>q.part==='bridge'&&Math.min(q.w,q.h)>3).map(q=>[q.x,q.y,q.x+q.w,q.y+q.h]));
       for(const d of D)if(x>=d[0]-out&&x<=d[2]+out&&y>=d[1]-out&&y<=d[3]+out)return d}
     return null}
@@ -204,14 +204,14 @@ class TownWall{
      mixed varieties": a castle on a low rise has its moat's cut dry): there its pictures stood up as cards behind its walls, the
      ditch not seen at all and the ground shut for no reason you could see. Each walled holding's by the view; ents leaves them out) */
   static ditches(cam){for(const t of TOWNS){const r=TownWall.of(t),m=r&&r.plan.moat,b=m&&m.dry&&r.plan.box,T=TILE;if(!b||(b.x1+4)*T<cam.x||(b.x0-4)*T>cam.x+VW||(b.y1+4)*T<cam.y||(b.y0-4)*T>cam.y+VH)continue;
-      for(const q of TownWall.art(t,r))if(q.part==='ditch')ctx.drawImage(q.img,q.x-cam.x,q.y-cam.y,q.w,q.h)}}
+      for(const q of TownWall.shown(t,r))if(q.part==='ditch')ctx.drawImage(q.img,q.x-cam.x,q.y-cam.y,q.w,q.h)}}
   // (its towers of eight sides (gfx/defenceart.js DefenceArt.octa) drawn cut away at their walk's height: those one of yours stands in, in a fight at it (their names))
   static cutAway(t){const f=typeof RingWorks!=='undefined'?RingWorks.live(t):null,cut=new Set();if(f)for(const m of B.units)if(m.team===0&&m.hp>0&&f.high(m.x,m.y)){const o=f.octIn(m);if(o)cut.add(o.i)}return cut}
   // (a tower's flag, its pole's foot z over its place: planted there in the 3D view, else flown as a hall's (structures.js drawFlag))
   static flag(q,cam){const {b,x,y,z}=q.fly,s=(x*7+y)|0;
     if(typeof World3D==='undefined'||!World3D.flagAt(b,x,y,s,flagSizes(HOLD_FLAG),HOLD_FLAG.pole,q.up+z))drawFlag(b,x-cam.x,y-z-cam.y,s,HOLD_FLAG)}
   static ents(t,ents,cam){const r=TownWall.of(t);if(!r)return;const u=1/sceneRes(),cut=TownWall.cutAway(t),flat=typeof World3D!=='undefined'&&World3D.live();
-    for(const q of TownWall.art(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty)||flat&&q.part==='ditch')continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
+    for(const q of TownWall.shown(t,r)){const X=q.x-cam.x,Y=q.y-cam.y;if(X>VW||X+q.w<0||Y-q.up>VH||Y+q.h<0||!seenTile(q.tx,q.ty)||flat&&q.part==='ditch')continue;if(q.oct!=null&&(q.room>0)!==cut.has(q.oct))continue;
       ents.push({x:q.x+q.w/2,ly:q.foot-1,y:q.foot-1,lift:q.up,wp:q,f:()=>{if(q.fly)return TownWall.flag(q,cam);const x=Math.round(X/u)*u,y=Math.round(Y/u)*u;if(!q.crest)ctx.drawImage(q.frames?q.frames[Math.floor(performance.now()/1000*SETTLE_ART.moat.lap.fps)%q.frames.length]:q.img,x,y,q.w,q.h);if(q.solid)depthPic(scaledPic(q.img,.5),x,y,q.fr)}})}}
   // (its picture's pieces on the map: [{img, x, y, w, h (px), up (its ground's lift), foot (its ground line), tx, ty (its foot's tile), strip: a strip of a cut corner drawn aslant (its corner +1), oct, room: a tower astride one's and which of its pictures (DefenceArt.octa: 0 whole, 1 and 2 cut away), solid: it stands (not a
   // passage's dark, a banner, rubble), fly: a tower's flag ({b, x, y, z}: whose, its tower's middle and top), crest: a wall's south parapet, its wall's own pixels, not drawn again: only a picture of the
@@ -223,11 +223,17 @@ class TownWall{
   static specs(t,r,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null){const p=r.plan,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
     const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true};
     return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.lines||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
-  static art(t,r){const p=r.plan,sp=TownWall.specs(t,r),[A,...I]=sp.map(([S,sc])=>DefenceArt.of(S,sc));
+  static art(t,r){const sp=TownWall.specs(t,r);return TownWall.laid(r.plan,sp,sp.map(([S,sc])=>DefenceArt.of(S,sc)))}
+  // (its pieces to show this frame: art(), made by its steps while the map runs (core/frametime.js ModelAhead), those last shown till then)
+  static shown(t,r){const W=TownWall.last;let sp=ModelAhead.live&&TownWall.unready(t,true);if(sp){ModelAhead.run(Math.hypot(t.x-P.x,t.y-P.y)<vis()+WALL_WARM.due,ms=>TownWall.ahead(sp,ms));sp=TownWall.unready(t,true)}
+    if(sp)return W.get(t)||WALL_NONE;const A=TownWall.art(t,r);if(W.get(t)!==A)W.set(t,A);return A}
+  static last=new WeakMap();
+  // (its drawings D, one a spec of sp, as pieces on the map)
+  static laid(p,sp,[A,...I]){
     [A,...I].forEach((D,k)=>{if(D.map){if(!D.liftOk&&performance.now()-D.liftT>TOWN_WALL.lift.again)TownWall.relift(D);return}const [ox,oy]=p.px(0,0);
       // (what an assault left (world/scars.js Scars) is its drawing's own: a heap where a tile was brought down, a battered one cracked)
       D.map=D.pieces.map(q=>{const w=q.img.width/2,h=q.img.height/2,x=ox+q.px/2,foot=oy+q.y/2;return{img:q.img,x,y:oy+q.py/2,up:0,wall:true,w,h,foot,part:q.part,fly:q.flag&&{b:q.flag.b,x:ox+q.flag.x/2,y:oy+q.flag.y/2,z:q.flag.z/2},solid:!!q.prop&&!q.flag&&(!q.part||q.part==='over'||q.part==='leaf'||q.part==='crest'),crest:q.part==='crest',frames:q.frames,strip:q.strip||0,oct:q.oct,room:q.room||0,fr:Math.round(foot-oy-q.py/2)-1,tx:Math.floor((x+w/2)/TILE),ty:Math.floor((foot-1)/TILE),mod:q.mod}});D.lay=sp[k][0].lay;D.o=[ox,oy];TownWall.relift(D)});
-    if(!I.length)return A.map;if(A.all&&A.allOf===I[0].map)return A.all;A.allOf=I[0].map;return A.all=A.map.concat(...I.map(D=>D.map))}
+    if(!I.length)return A.map;if(A.all&&I.every((D,i)=>A.allOf[i]===D.map))return A.all;A.allOf=I.map(D=>D.map);return A.all=A.map.concat(...I.map(D=>D.map))}
   /* (a ring's lift on the map, half tile by half tile of its line (the owner, 2026-12-11, of Wardenhall's south wall on the
      mountain's edge: "Make sure the wall align with mountain edge and no clipping or weird non connected joint"): each piece had
      its own ground's lift at its foot, so on a slope its deck, its face and its foot stood apart, and two columns side by side up
@@ -257,8 +263,10 @@ class TownWall{
       const sp=TownWall.unready(t);if(sp){bs=sc;best=sp}}
     return !!best&&TownWall.ahead(best,ms)}
   // (holding t's ring's pieces whose pictures are not made yet, or null; made for ms: gfx/farview.js FarChunk too)
-  static unready(t){const r=TownWall.of(t),sp=r&&TownWall.specs(t,r,null);return sp&&sp.some(([S,c])=>!S.lay.art||S.lay.art.key!==DefenceArt.keyOf(S,c))?sp:null}
+  // (now: as it is drawn this frame, a fight at it with it)
+  static unready(t,now){const r=TownWall.of(t),sp=r&&(now?TownWall.specs(t,r):TownWall.specs(t,r,null));return sp&&sp.some(([S,c])=>!S.lay.art||S.lay.art.key!==DefenceArt.keyOf(S,c))?sp:null}
   static ahead(sp,ms){const t0=performance.now();for(const [S,sc] of sp)if(!DefenceArt.ahead(S,sc,ms-(performance.now()-t0)))return true;WALL_WARM.n++;return true}
 }
-// (made ahead: on, how far past the view (px), how much the way you go counts, the least spare time it starts in (ms); rings made, how many)
-const WALL_WARM={on:true,r:1400,ahead:.6,min:4,n:0};
+const WALL_NONE=[];// (no walls made yet to show: TownWall.shown)
+// (made ahead: on, how far past the view (px), how much the way you go counts, the least spare time it starts in (ms); rings made, how many; due: this near past your sight its walls are in view, about)
+const WALL_WARM={on:true,due:300,r:1400,ahead:.6,min:4,n:0};

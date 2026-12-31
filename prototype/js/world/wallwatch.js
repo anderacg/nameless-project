@@ -40,7 +40,7 @@ class WallWatch{
     for(let i=0;i<I.length;i++)if((this.wards[i]&&this.wards[i].art)!==(I[i].art||null))return true;return false}
   /* (a moment: laid out again only when what it shows changed (W14): its pictures, day or night, its garrison, its holder, its
      siege (its camp found then); then each man's step) */
-  step(d,r){const p=r.plan,t=this.t;if(!p.art)TownWall.art(t,r);if(!p.art)return;
+  step(d,r){const p=r.plan,t=this.t;if(!p.art)TownWall.shown(t,r);if(!p.art)return;
     const night=Clock.isNight,gar=(t.gar|0)+GuardTalk.empty(t,true)/64+WatchCall.count(t)/4096,own=t.owner||null,sg=this.sieger();let re=false;
     if(sg!==this.sg){this.sg=sg;this.camp=sg?TownWall.camp(t,sg===P.siege?P:sg)||{x:t.x,y:t.y}:null;re=true}
     if(this.stale(p)){this.geo=new WatchGround(t,r,p,p.art,Scars.of(t));this.wards=(p.lines||[]).map(L=>L.art?new WatchGround(t,r,L,L.art,null):null);re=true}
