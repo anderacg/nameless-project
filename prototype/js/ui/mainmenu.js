@@ -28,6 +28,7 @@ const MainMenu={el:null,scene:null,size:'',lore:0,loreAt:0,
   show(){if(!this.el)return;this.el.hidden=false;this.el.dataset.page=G.menu||'main';this.layout()},
   // the main page: Continue open with a save (its line as the button's title), the first open button focused
   main(sv){if(!this.el)return;const c=this.el.querySelector('[data-mm="continue"]');c.disabled=!sv;c.title=sv?'Continue: '+saveLine(sv):'No saved game yet';
+    const n=this.el.querySelector('.mm-note');n.textContent=LastRun.note();n.hidden=!n.textContent;// (the page closed under you: core/lastrun.js)
     const f=this.el.querySelector('.mm-btn:not([disabled])');if(f)f.focus({preventScroll:true})},
   // arrows: up and down the buttons (round at the ends)
   key(e){if(!this.shown()||G.mode!=='title'||G.menu!=='main'||!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();

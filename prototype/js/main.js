@@ -27,6 +27,7 @@ function paintPriority(){if(!worldPaintActive())return;WorldArt.keepLive();
 // and then: FRAME_TIME starve).
 // (the figures' pictures taken of their models, on the map and in a fight off it: gfx/spritebake.js, a few ms of every frame that has any to take)
 function paintIdle(now){try{SpriteBake.idle()}catch(e){loopError(e)}
+  if(WM&&G.mode!=='loading')try{Letgo.step(now);LastRun.step(now)}catch(e){loopError(e)}
   if(worldPaintActive())try{
   WorldArt.keepLive();Quality.watch(now);
   FrameBudget.run(now,Time.fps(),[['terrain paint',ms=>WorldArt.idle(ms)],['march sprites',ms=>marchWarm(ms)],['walls',ms=>TownWall.warm(ms)],['buildings',ms=>lotWarm(ms)],['country',ms=>FarView.idle(ms)],['route warmup',ms=>wayWarm(ms)]]);

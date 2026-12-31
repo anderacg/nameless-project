@@ -7,6 +7,18 @@
   PX.rng=seed=>{let s=(seed|0)||1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}};
   // a small toolkit over a stream: int in [a,b], pick from a list, chance
   PX.dice=R=>({int:(a,b)=>a+Math.floor(R()*(b-a+1)),pick:a=>a[Math.floor(R()*a.length)],chance:p=>R()<p,R});
+  /* what is made once and kept by its key, up to a number of MB (PX.KEPT[kind]; cost(v): one's bytes, about): over it the least lately
+     asked for is let go, and made again when next asked for. The one just put in always stays */
+  PX.KEPT={models:320,walls:160};
+  PX.Kept=class extends Map{
+    constructor(kind,cost){super();this.kind=kind;this.cost=cost;this.held=0}
+    get(k){const v=super.get(k);if(v!==undefined){super.delete(k);super.set(k,v)}return v}
+    set(k,v){this.delete(k);super.set(k,v);this.held+=this.cost(v);const most=PX.KEPT[this.kind]*1048576;
+      if(this.held>most)for(const q of super.keys()){if(this.held<=most||q===k)break;this.delete(q)}
+      return this}
+    delete(k){const v=super.get(k);if(v===undefined)return super.delete(k);this.held-=this.cost(v);return super.delete(k)}
+    clear(){super.clear();this.held=0}
+  };
   // a stable hash of integers to [0,1)
   PX.hash=(x,y,s)=>{let h=Math.imul(x|0,374761393)+Math.imul(y|0,668265263)+Math.imul(s|0,1274126177);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
 

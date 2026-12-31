@@ -420,7 +420,8 @@ class View3D{
     this.flatR={value:new T.Vector4(0,0,1,1)};this.flatMap={value:null};this.marks={value:null};this.markR={value:new T.Vector4(0,0,0,0)};this.veilU={veilA:{value:null},veilG:{value:null},veilR:{value:new T.Vector4(0,0,1,1)},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)},...lampU(this.light,this.shade)};this.P=null}
   // (the fog's own dark (fog.js WFOG.col, deep): what shows where nothing is drawn, off the map's edge; it was a field's green)
   static dark(){const F=typeof WFOG!=='undefined'?WFOG:{col:[5,7,12],deep:1},c=F.col.map(v=>Math.round(v*F.deep));return c[0]<<16|c[1]<<8|c[2]}
-  tex(c){const t=new THREE.Texture(c);t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+  // (once: a picture made for this alone, given up when the chip has it: core/letgo.js)
+  tex(c,once){const t=new THREE.Texture(c);if(once)t.onUpdate=()=>{t.onUpdate=null;c.width=c.height=0};t.needsUpdate=true;t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
   // (a sheet read as it is, smooth, its top row at v 0 as the veil's sample reads it (not flipped: the fog and the night were mirrored
   //  about the view's middle, hidden while the veil's box was centred on it; found 2026-12-14))
   raw(c){const t=new THREE.Texture(c);t.flipY=false;t.needsUpdate=true;t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t}

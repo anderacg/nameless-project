@@ -588,14 +588,16 @@
     const s=Q.spec();s.yaw=o.yaw;s.fitYaws=FRONT.includes(type)?[0]:[0,2,4,6];s.snow=SNOW(spec);s.role=s.role||(Q.dwellings[0]&&Q.dwellings[0].role)||null;return s};
   // the cache: a model a spec (its snow overlay a third of an amount at a time inside it)
   // (detail: drawn that many times finer, the same building (model.js PX.model); a model of its own in the cache)
-  const CACHE=new Map(),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.form?['f'+s.form]:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
+  // (kept up to PX.KEPT.models MB: a model's pictures and what each of its pixels is, some 56 bytes a px, and its faces; its id: its key,
+  // the same building's whenever it is made again)
+  const CACHE=new PX.Kept('models',m=>m.cell*m.cell*56+2e5),key=(k,s)=>k+JSON.stringify([s.type||s.kind,s.people||s.style,s.culture||'',s.seed|0,s.yaw|0,s.env||'',s.lv|0,s.fort==null?-1:s.fort,!!s.stilts,s.glow||'',!!s.capital,s.detail>1?s.detail|0:1,s.tents|0].concat(s.ring?['ring']:[],s.form?['f'+s.form]:[],s.vary!=null||s.rank!=null?['v'+s.vary+'r'+s.rank]:[]));
   const fine=(s,spec)=>{if(spec.detail>1)s.detail=spec.detail|0;s.boards=lookOf(cultureOf(spec)).boards;return s};// (boards: how its people lay theirs, engine/model.js WOOD)
   // (made a step at a time (model.js PX.modelSteps): one being made is kept (JOBS), so whoever asks for it meanwhile takes its next
   //  steps, each in turn, and none is made twice; cached runs it to its end)
   const JOBS=new Map();
   function* cachedSteps(k,spec,make){const id=key(k,spec);let m=CACHE.get(id);
     if(!m){let j=JOBS.get(id);if(!j)JOBS.set(id,j={gen:make()});
-      while(!j.m){if(j.err)throw j.err;let r;try{r=j.gen.next()}catch(e){JOBS.delete(id);throw j.err=e}if(r.done){j.m=r.value;JOBS.delete(id);CACHE.set(id,r.value)}else yield}
+      while(!j.m){if(j.err)throw j.err;let r;try{r=j.gen.next()}catch(e){JOBS.delete(id);throw j.err=e}if(r.done){j.m=r.value;r.value.id=id;JOBS.delete(id);CACHE.set(id,r.value)}else yield}
       m=j.m;yield}
     const a=SNOW(spec);return a?Object.assign({},m,{snow:PX.modelSeason(m,'snow',a)}):Object.assign({},m,{snow:null})}
   const FACING=['front','left','back','right'];
