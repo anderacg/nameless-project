@@ -192,18 +192,24 @@ const lotEnv=(t,l)=>{const c=climAt((l.x+l.n/2)*TILE,(l.y+l.n/2)*TILE);return c=
    (l.yaw: saved) */
 const LOT_FACE=6,LOT_ROCK={r:3,pull:3};
 const faceTo=(l,px,py)=>{const dx=px-(l.x+l.n/2),dy=py-(l.y+l.n/2);return Math.abs(dx)>Math.abs(dy)?(dx>0?6:2):dy<0?4:0};
+// (the same with ground before its door: where the middle of that side looks onto water or rock, the side nearest it that does not
+// (Coldforge's windmill's door stood in the river its road crosses, 2026-12-31); all alike: that side)
+const FACE_WAY={0:[0,1],2:[-1,0],4:[0,-1],6:[1,0]};
+function faceDry(l,px,py){const n=l.n,m=(n-1)/2,dx=px-(l.x+n/2),dy=py-(l.y+n/2),f=faceTo(l,px,py),
+  dry=y=>{const [a,b]=FACE_WAY[y];for(let s=Math.floor(m);s<=Math.ceil(m);s++)if(!passable(tAt(a?(a>0?l.x+n:l.x-1):l.x+s,b?(b>0?l.y+n:l.y-1):l.y+s)))return false;return true};
+  if(dry(f))return f;let best=f,bd=-1e9;for(const y of [0,2,4,6]){const [a,b]=FACE_WAY[y],d=a*dx+b*dy;if(d>bd&&dry(y)){bd=d;best=y}}return best}
 // (a mine's or a quarry's back to the rock (ESTATE_LAND face): its way away from the hills and peaks within LOT_ROCK.r tiles of it,
 // their pull summed (tiles), as the land lay before the estates' tracks; null: not such a work, or no side pulls LOT_ROCK.pull (rock
 // all round, or none): it faces its way as the others do)
 function rockYaw(l){
   if(!(ESTATE_LAND[l.k]&&ESTATE_LAND[l.k].face))return null;const n=l.n,cx=l.x+n/2,cy=l.y+n/2,r=LOT_ROCK.r,was=trackWas();let ax=0,ay=0;
   for(let y=l.y-r;y<l.y+n+r;y++)for(let x=l.x-r;x<l.x+n+r;x++){const g=kindWas(was,x,y);if(g===T_HILL||g===T_MOUNT){ax+=x+.5-cx;ay+=y+.5-cy}}
-  return Math.hypot(ax,ay)>=LOT_ROCK.pull?faceTo(l,cx-ax,cy-ay):null}
+  return Math.hypot(ax,ay)>=LOT_ROCK.pull?faceDry(l,cx-ax,cy-ay):null}
 function lotYaw(t,l){if(l.k==='centre')return 0;const n=l.n,cx=l.x+n/2,cy=l.y+n/2;
   if(l.k==='port'){const w=pierWater(l.x,l.y,n);if(w>=0)return faceTo(l,w%MW+.5,(w-w%MW)/MW+.5)}
   const ry=rockYaw(l);if(ry!=null)return ry;
   let best=null,bd=1e9;for(let y=l.y-LOT_FACE;y<l.y+n+LOT_FACE;y++)for(let x=l.x-LOT_FACE;x<l.x+n+LOT_FACE;x++){if(tAt(x,y)!==T_ROAD)continue;const d=Math.hypot(x+.5-cx,y+.5-cy);if(d<bd){bd=d;best=[x+.5,y+.5]}}
-  return best?faceTo(l,best[0],best[1]):faceTo(l,t.tx+.5,t.ty+1.5)}
+  return best?faceDry(l,best[0],best[1]):faceDry(l,t.tx+.5,t.ty+1.5)}
 
 /* where a lot may stand */
 // the ground each kind needs under it: open ground (or hills) for most; forest for the woodcutter; rock for mines and quarries (most
@@ -497,7 +503,9 @@ class Layout{
   /* laying it out */
   init(){
     const t=this.t;
-    if(t.lots)t.lots.slice().forEach(l=>this.drop(l));t.lots=[];landFresh();occReserve();this.laying=true;this.ways=[];
+    if(t.lots)t.lots.slice().forEach(l=>this.drop(l));t.lots=[];landFresh();for(const M of TRACK_REACH)M.delete(t);occReserve();this.laying=true;this.ways=[];
+    // (what its tracks reached as it last stood is forgotten: a second game on the same land had Brinewatch's port and Karn Hold's farm
+    // elsewhere than its first, 2026-12-31)
     // (a fort or a castle by its plan, world/castleplan.js: P, kept with its centre's lot (p); null: none)
     const R=seeded(t.seed*977+13),n0=centreN(t),cx=t.tx-(n0>>1),cy=t.ty-n0+1,P=CastlePlan.fit(t);
     // the centre stands on the holding's own tile, its gate on its front row where the roads end: parties arrive there and set out
@@ -593,6 +601,10 @@ class Layout{
   // the tracks to its outer estates no way comes near, the nearest its gate first (estTrack); the last
   // holding's done (a new world's holdings are laid out in TOWNS' order), the graph and the land reckoned with them (tracksDone).
   // more: others are to come (a save's lots put back: occRebuild)
+  // (its buildings' fronts, once its roads are led round its walls (world/ringroads.js relay), each to the road nearest it as it runs
+  // now: they were turned as each was laid, before (2026-12-31: Highmoor's smithy had its back to the road before it). A watermill
+  // keeps its wheel to its water; an estate a track comes to is turned to it as the track is laid)
+  face(){const t=this.t;for(const l of this.list){if(l.k==='centre'||l.type==='watermill')continue;const y=lotYaw(t,l);if(y!==l.yaw){l.yaw=y;l._s=null;relot(l)}}}
   tracks(more){
     const t=this.t,d=l=>Math.abs(l.x-t.tx)+Math.abs(l.y-t.ty);
     for(const v of this.ways||[])if(OCC[v]===-2)OCC[v]=0;this.ways=[];
@@ -817,15 +829,17 @@ function estGround(t,inn,lots=true){
    over the map, kept a moment per holding: what an outer work's place must touch (estateSpot). Coldmarch's farm stood across a
    brook from its roads, Ashford's wall between them and the rest: no track could be laid to it. From the ways the roads join to its
    gate within its walk only, as estTrack would end it there: Saltmere's farm stood by a stretch of road cut off from the rest.
+   Its harbour, fixed to its shore and laid first, is in the way of one as the water is (2026-12-31: Gullhaven's lumber camp stood on a
+   strip its moat, a river and its harbour shut off, no way to it at all).
    all: from every way within its walk, the place's second try (estateSpot): its track may end on one, LOT_TRACK.cut dearer) */
-const TRACK_REACH=[new WeakMap(),new WeakMap()];
-function trackReach(t,all){const M=TRACK_REACH[all?1:0],k=M.get(t);if(k&&k.of===WM.roads&&k.n===WM.roads.length)return k.at;
-  const {road,way,free}=estGround(t,false,false),w=lotWalk(t).all,at=new Uint8Array(MW*MH),q=[],g=new Uint8Array(MW*MH),G=[(t.ty+1)*MW+t.tx],inW=(X,Y)=>X>=w.x0&&Y>=w.y0&&X<w.x0+w.n&&Y<w.y0+w.n&&X>=0&&Y>=0&&X<MW&&Y<MH;
+const TRACK_REACH=[new WeakMap(),new WeakMap(),new WeakMap(),new WeakMap()];// (with no harbour, and with one, each first and all)
+function trackReach(t,all){const pt=Layout.of(t).at('port'),M=TRACK_REACH[(all?1:0)+(pt?2:0)],k=M.get(t);if(k&&k.of===WM.roads&&k.n===WM.roads.length&&k.pt===pt)return k.at;
+  const {road,way,free:dry}=estGround(t,false,false),free=i=>dry(i)&&!(pt&&OCC[i]===pt.id),w=lotWalk(t).all,at=new Uint8Array(MW*MH),q=[],g=new Uint8Array(MW*MH),G=[(t.ty+1)*MW+t.tx],inW=(X,Y)=>X>=w.x0&&Y>=w.y0&&X<w.x0+w.n&&Y<w.y0+w.n&&X>=0&&Y>=0&&X<MW&&Y<MH;
   // (no road at its gate, or all: from every way within its walk, as before)
   if(!all&&road(G[0]))g[G[0]]=1;else{G.pop();for(let y=w.y0;y<w.y0+w.n;y++)for(let x=w.x0;x<w.x0+w.n;x++)if(inW(x,y)&&road(y*MW+x)){g[y*MW+x]=1;G.push(y*MW+x)}}
   for(let h=0;h<G.length;h++){const i=G[h],x=i%MW,y=(i-x)/MW;if(way(i)){at[i]=1;q.push(i)}for(const [dx,dy] of DIR8){const X=x+dx,Y=y+dy,j=Y*MW+X;if(inW(X,Y)&&!g[j]&&road(j)){g[j]=1;G.push(j)}}}
   for(let h=0;h<q.length;h++){const i=q[h],x=i%MW,y=(i-x)/MW;for(const [dx,dy] of DIR8){const X=x+dx,Y=y+dy,j=Y*MW+X;if(!inW(X,Y)||at[j]||!free(j))continue;at[j]=1;q.push(j)}}
-  M.set(t,{of:WM.roads,n:WM.roads.length,at});return at}
+  M.set(t,{of:WM.roads,n:WM.roads.length,pt,at});return at}
 function estTrack(t,l){
   const K=tiles,Fe=WM.feat,C=LOT_TRACK,n=l.n,fx=l.x+(n>>1),fy=l.y+n,xy=i=>[i%MW,(i-i%MW)/MW],cen=i=>[i%MW+.5,(i-i%MW)/MW+.5];
   const pl=RingRoads.planOf(t),{road,way,free}=estGround(t,!!pl&&pl.side(l.y*MW+l.x)<0);
@@ -863,7 +877,7 @@ function estTrack(t,l){
   // laid, kept, marked on the painted roads
   const r={laid:T.slice(1),was:[],fe:[]};for(const i of r.laid){r.was.push(K[i]);r.fe.push(Fe[i]);K[i]=T_ROAD;Fe[i]=Fe[i]&~64|128}
   // (the building turned to its track, where the track comes to it and not to its fields; a mine or a quarry keeps its back to the rock)
-  if(o!=null&&rockYaw(l)==null&&o%MW>=l.x&&o%MW<l.x+n&&(o-o%MW)/MW>=l.y&&(o-o%MW)/MW<l.y+n){const y=faceTo(l,ex+.5,ey+.5);if(y!==l.yaw){l.yaw=y;relot(l)}}
+  if(o!=null&&rockYaw(l)==null&&o%MW>=l.x&&o%MW<l.x+n&&(o-o%MW)/MW>=l.y&&(o-o%MW)/MW<l.y+n){const y=faceDry(l,ex+.5,ey+.5);if(y!==l.yaw){l.yaw=y;relot(l)}}
   const L2=EST_TRACKS.get(WM)||[];L2.push(r);EST_TRACKS.set(WM,L2);WM.roads.push({a:'',b:'',kind:'track',est:t.name,path:T,line:[line]});
   if(ROAD_PAINT){const B=ROAD_PAINT,mk=(px,py)=>{for(let ty=Math.floor((py-LOT_ROAD)/TILE);ty<=Math.floor((py+LOT_ROAD)/TILE);ty++)for(let tx=Math.floor((px-LOT_ROAD)/TILE);tx<=Math.floor((px+LOT_ROAD)/TILE);tx++)if(tx>=0&&ty>=0&&tx<MW&&ty<MH)B[ty*MW+tx]=1};
     for(let k=2;k<line.length;k+=2){const ax=line[k-2]*TILE,ay=line[k-1]*TILE,bx=line[k]*TILE,by=line[k+1]*TILE,s=Math.max(1,Math.ceil(Math.hypot(bx-ax,by-ay)/2));for(let q=0;q<=s;q++)mk(ax+(bx-ax)*q/s,ay+(by-ay)*q/s)}}

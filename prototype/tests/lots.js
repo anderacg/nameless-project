@@ -73,8 +73,9 @@ try{
  // ---- more people build faster; some estates need others first
  {const v=t.townBy('Thornwick'),p0=v.pop;v.pop=v.T.pop0*.6;const slow=t.workDays(v,2);v.pop=v.T.pop0*2;const fast=t.workDays(v,2);v.pop=p0;ok(fast<slow,'more people build faster ('+slow+' days with few, '+fast+' with many)')}
  {const z=TW.find(q=>!t.bldLv(q,'brewery')&&t.bldLv(q,'farm')<2);if(z)ok(!t.needsMet(z,'brewery'),'a brewery needs level-2 farmland first ('+z.name+')')}
- // ---- pulling down
- {const l=ash.lots.find(q=>t.ESTATES[q.k]&&t.bldLv(ash,q.k)&&!(ash.work&&ash.work.k===q.k));if(l){const g0=P.gold,kk=l.k;t.demolish(ash,l);ok(!t.bldLv(ash,kk)&&!t.lotAt(ash,kk)&&P.gold>g0&&!t.occAt(l.x,l.y),'pulling down the '+kk+' frees its tiles and gives some gold back')}}
+ // ---- pulling down (what comes back is at most half of what you paid for it: a holding taken has buildings you never paid for, pulled
+ // down for nothing, else each was gold for the taking: buildings.js demolish)
+ {const l=ash.lots.find(q=>t.ESTATES[q.k]&&t.bldLv(ash,q.k)&&!(ash.work&&ash.work.k===q.k));if(l){const kk=l.k;(ash.paid=ash.paid||{})[kk]=200;const g0=P.gold;t.demolish(ash,l);ok(!t.bldLv(ash,kk)&&!t.lotAt(ash,kk)&&P.gold>g0&&!t.occAt(l.x,l.y),'pulling down the '+kk+' frees its tiles and gives some gold back')}}
  // ---- houses and people
  // (Brookhollow, or the first holding with room for a house of any size: on a generated world a village deep in the woods has none)
  {const room=q=>[1,2].every(n=>t.lotSpot(q,n,'open',1,9,t.seeded(1),{gap:'row',jit:.8})),z=[t.townBy('Brookhollow'),...TW].find(q=>q&&q.name!=='Ashford'&&room(q));t.ensureEcon(z);z.pop=t.housing(z);z.pros=80;const c={fs:1,sat:1,kinds:3};for(let i=0;i<5;i++)t.people(z,c);ok(z.pop<=t.housing(z),'a full holding grows no more ('+z.name+': '+z.pop+' people, room for '+t.housing(z)+')');
@@ -97,6 +98,9 @@ try{
   q.work=null;P.gold=1e4;const pg=P.gold,st1=JSON.stringify(Object.keys(mats).map(g=>q.stock[g]));
   try{(0,eval)('lotSpot=()=>null');ok(!t.buildHouse(q)&&P.gold===pg&&JSON.stringify(Object.keys(mats).map(g=>q.stock[g]))===st1,'your house order with no free plot costs you nothing')}finally{(0,eval)('lotSpot=window.__ls');t.CityPlan.prototype.slot=sl0}}
   // (a second new game lays the same tracks: taken up as the world goes in again, onWorld)
- {t.act('begin','soldier');G.quietEvents=true;ok(trackSig()===sig0,'a new game lays the same estate tracks again ('+t.WM.roads.filter(r=>r.est).length+')')}
+ {t.act('begin','soldier');G.quietEvents=true;ok(trackSig()===sig0,'a new game lays the same estate tracks again ('+t.WM.roads.filter(r=>r.est).length+')');
+  // (and the same lots, whatever the last one's tracks reached: a second game had Brinewatch's port and Karn Hold's farm elsewhere, 2026-12-31)
+  const at=()=>t.TOWNS.flatMap(z=>z.lots.map(l=>z.name+' '+l.k+' '+l.x+','+l.y)).join(),a=at();for(const M of t.TRACK_REACH)for(const z of t.TOWNS)M.delete(z);
+  t.act('begin','soldier');G.quietEvents=true;ok(at()===a,'and every lot where the last one had it')}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}
 const d=document.createElement('pre');d.id='OUT';d.textContent=o.concat(ERR.map(e=>'ERR '+e)).join('\n');document.body.appendChild(d)};

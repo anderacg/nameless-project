@@ -52,15 +52,15 @@ Kit.suite(({ok,info})=>{
      ok(G.mode==='town'&&G.town&&G.town.ref===h&&at<=t.LOT_DOOR.near+t.LOT_DOOR.reach,h.name+'\'s hall, tapped in the '+(v3?'3D':'flat')+' view, opens at its door: your hero or the first of your men '+at.toFixed(1)+' px from where one stands at it ('+G.mode+')')
     }finally{if(v3){t.WORLD3D.on=false;t.World3D.state=st}}}}
   // at war with you, a holding is reached at its gate as before (its siege's leash is measured from there)
-  const e=t.TOWNS.find(x=>x.owner);t.realmOf(e.owner).provoke(30,0);ok(t.hostileTo(e.owner)&&e.reachRadius()!==null&&t.worldBattleReach(e)>t.REACH,'a holding at war with you: reached from your ring too (its siege and raid leashes measured past that reach: world.js, siege.js)');P.hostile={}}
+  const e=t.TOWNS.find(x=>x.owner);t.realmOf(e.owner).provoke({days:30,honor:0});ok(t.hostileTo(e.owner)&&e.reachRadius()!==null&&t.worldBattleReach(e)>t.REACH,'a holding at war with you: reached from your ring too (its siege and raid leashes measured past that reach: world.js, siege.js)');P.hostile={}}
  // the camp assaulted: a world battle with a clear gap between the two sides, at the start and once formed up
  const gapNow=b=>{const a=b.world,live=u=>u.hp>0&&!u.left,mine=b.units.filter(u=>u.team===0&&live(u)),foe=b.units.filter(u=>u.team===1&&live(u));let m=Infinity;for(const u of mine)for(const v of foe)m=Math.min(m,Math.hypot(u.x-v.x,u.y-v.y));return{m:m/a.scale,mine:mine.length,foe:foe.length}};
- const fight=(label,setup)=>{reset();P.troops={...big};setup();G.encCool=0;if(G.mode==='site')t.act('site-attack');else t.campFight(camp);if(G.enc&&G.mode==='dialog')t.act('fight');const b=t.B;
+ // (as it is played, SEAMLESS on: the fight begins at once, no muster, 2026-12-31; a place's own men stand where they are, so only yours were in a muster)
+ const fight=(label,setup)=>{reset();P.troops={...big};setup();G.encCool=0;t.SEAMLESS.on=true;if(G.mode==='site')t.act('site-attack');else t.campFight(camp);if(G.enc&&G.mode==='dialog')t.act('fight');const b=t.B;
    if(!(b&&b.world)){ok(false,label+': a world battle ('+G.mode+')');return}
    const g0=gapNow(b),C=t.WORLD_BATTLE.clear,A=b.world.starts[0],D=b.world.starts[1];ok(g0.foe>0&&g0.mine>0&&g0.m>=C,label+': the sides start '+g0.m.toFixed(1)+' px apart at least (WORLD_BATTLE.clear '+C+'; '+g0.mine+' of yours, '+g0.foe+' of theirs)');
    ok((D.x-camp.x)*(camp.x-A.x)+(D.y-camp.y)*(camp.y-A.y)>=0&&Math.hypot(D.x-A.x,D.y-A.y)>=Math.hypot(camp.x-A.x,camp.y-A.y)-.01,label+': the defenders muster at the camp or beyond it, on its far side from your army ('+Math.round(Math.hypot(D.x-camp.x,D.y-camp.y))+' px past it)');
-   const armies=b.muster?b.muster.armies:[];ok(armies.length>=2&&armies.every(x=>Number.isFinite(x.anchor.x)&&Number.isFinite(x.anchor.y)),label+': each side forms up from its own ground (the defenders from the place: '+armies.map(x=>x.team+' '+Math.round(x.anchor.x)+','+Math.round(x.anchor.y)).join('; ')+')');
-   const formed=Kit.engage(),g1=gapNow(b);ok(formed&&g1.m>=C,label+': formed up, still '+g1.m.toFixed(1)+' px apart');
+   ok(!b.muster&&!b.ready,label+': the fight begins at once, no one marched through the camp to form up');t.SEAMLESS.on=false;
    t.finishBattle();if(G.mode==='battle'||G.mode==='result')t.act('lt-leave');Kit.done({world:true});Kit.clear();camp.cleared=false;camp.bands=[];camp.seen=true};
  fight('a camp stormed from where your army reached it',()=>{const far=offAt(camp,ringBig+60);Kit.goTo(far[0],far[1]);t.approach(camp);walk(800)});
  fight('a camp fight with your army standing on it (a stale position)',()=>{Kit.goTo(camp.x,camp.y);t.MarchArmy.of(P).relocate(P.x,P.y)});
