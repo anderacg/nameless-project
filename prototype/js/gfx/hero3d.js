@@ -37,7 +37,7 @@ class Hero3D{
      he stands, seen in no picture but the shadows', in the soldier's stance nearest his own (stance). off: px over the ground */
   shadow(L,torch,x,y,z,k,dir,p,S,off){
     const M=ctx?.__tape?.units;if(!M)return;const a=Hero3D.stance(p,!!S,this.eased);
-    if(M.shadow(L,torch?UNIT_TORCH:0,x,y,z,k*WORLD3D.hero,dir,a[0],a[1],a[2],a[3],off,!!S)){if(p.twist)M.twist(p.twist);const v=(p.lean||0)+(S?S.pitch*.7:0);if(v)M.lean(v)}
+    if(M.shadow(L,torch?UNIT_TORCH:0,x,y,z,k*WORLD3D.hero,dir,a[0],a[1],a[2],a[3],off,!!S)){if(p.twist)M.twist(p.twist);const v=(p.lean||0)+(S?S.pitch*.7+S.lean:0);if(v)M.lean(v);if(S?.bank)M.bank(S.bank)}
   }
   // (a moment of his (place p) as a soldier's stances: his legs' clip and how far through it, his arms': rig3d.js RIG_CLIPS)
   static stance(p,rides,eased=0){
@@ -73,7 +73,7 @@ class Hero3D{
     const m=this.mesh,foot=y-(S?.up||0),air=S?0:p.air||0;if(S){x=S.x;y=S.y;z=S.z}
     m.visible=true;m.position.set(x,y,z);
     m.scale.setScalar(k*WORLD3D.hero);
-    m.rotation.set((p.lean||0)+(S?S.pitch*.7:0),Math.PI/2-dir,0,'YXZ');
+    m.rotation.set((p.lean||0)+(S?S.pitch*.7+S.lean:0),Math.PI/2-dir,S?.bank||0,'YXZ');
     this.deep.value=p.cut?foot+p.cut*k/this.V.rise:-1e6;
     this.mat.emissive.setScalar(p.hit*.69);
     // (a blow from how he stood as it began, and back to how he stands; his legs his step's when he walks, his seat's when he rides)
@@ -159,7 +159,7 @@ class Hero3D{
   //  flown there (world/flight.js), another's leapt; hurt, run: how he is struck, at a run: it takes the blow with him (beast3d.js
   //  takes); his seat on it, t how far through its stride; null: none)
   mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0,hurt=null,run=false){
-    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run),cut,hit?UNIT_HIT:0);
+    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved,dir),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run),cut,hit?UNIT_HIT:0,G.balance);
     if(S){S.t=t;S.up=h;if(h)M.men.data[S.j+19]=h}return S
   }
 }

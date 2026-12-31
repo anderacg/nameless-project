@@ -14,7 +14,7 @@
    blow: how it strikes (bite, gore, claw). step: a stride's length at a walk, a trot and a gallop (px of a figure; left out: by its
    legs), from: the pace it breaks into the last two (px of a figure a second) */
 const BEASTS3D={
-  horse:{coat:'horse',seat:[null,-.9],root:[10,0],lie:4.1,side:3,step:[15,25,44],from:[30,58],
+  horse:{horseTack:true,coat:'horse',seat:[null,-.9],root:[10,0],lie:4.1,side:3,step:[15,25,44],from:[30,58],
     trunk:[[11,-9.6,1.8,2.6],[10.6,-8.3,4.9,5.2],[10.4,-5.8,5.8,6.2],[10.1,-1.5,5.6,5.6],[10.1,2.8,5.6,6.1],[10.5,5.9,4.8,6],[10.9,7.9,2.8,4]],
     neck:{at:[11.8,5.2],rows:[[10.9,4.9,3.9,6.8],[13.8,6.9,3.1,5.2],[16.6,8.4,2.5,3.9],[18.9,9.3,2,2.9]]},
     head:{at:[18.4,9.4],rows:[[19.6,8.9,1.7,1.9],[18.4,10.3,2.6,3.7],[16.6,12.1,2.1,2.8],[15.1,13.6,1.7,2.1],[14.3,14.3,1.3,1.3]]},
@@ -87,6 +87,40 @@ const beastTrunk=(K,z)=>{const R=K.trunk;let i=0;while(i<R.length-2&&R[i+1][1]<z
 // (a kind made bigger or smaller: every measure of it by k, but how its pieces are counted)
 const beastGrown=(K,k,o={})=>{const g=(v,n)=>typeof v==='number'?n==='cut'||n==='throat'||n==='nose'||n==='one'||n==='near'||n==='claws'||n==='beat'||n==='rest'||n==='ink'||n==='hide'||n==='legC'||n==='shinC'?v:v*k:Array.isArray(v)?v.map(e=>g(e,n)):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([m,e])=>[m,g(e,m)])):v;return{...g(K),...o}};
 Object.assign(BEASTS3D,{
+  m_mule:beastGrown(BEASTS3D.horse,.92,{
+    step:[14,22,36],
+    flick:true,ears:[17.8,8.2,.86,3.8,1.07],earLong:true,earBack:.47,earC:'#493931',maneDepth:.4,
+    head:{at:[16.9,8.6],nose:3,noseC:'#d8bf99',rows:[[18,8.2,1.8,1.9],[16.9,9.5,2.7,3.4],[15,11.2,2.2,2.7],[13.7,12.5,2,2.4],[12.8,13.4,1.65,1.8]]},
+    tail:{at:[11.7,-8.3],cut:2,ink:[1,1.3,2],tipC:'#382a24',rows:[[11.7,-8.2,.8,.9],[10,-9.4,.64,.64],[7,-9.9,.57,.62],[5.6,-10.1,1.32,1.2],[4.5,-10,.45,.43]]}
+  }),
+  m_pony:beastGrown(BEASTS3D.horse,.81,{
+    trunk:[[9,-7.8,1.6,2.2],[8.5,-6.7,4.6,4.4],[8.4,-4.7,5.5,5.5],[8,-1.2,5.4,5.1],[8.2,2.3,5.2,5.3],[8.5,4.8,4.5,5.2],[8.8,6.4,2.4,3.2]],
+    maneC:'#e5b575',maneDepth:1.33,shinC:'#efd8bc',
+    tail:{at:[10.3,-7.3],cut:2,coat:'#e5b575',rows:[[10.4,-7.2,1.4,1.4],[9.3,-8.5,1.9,2.1],[6.8,-9,2.2,2.3],[3.2,-9.3,1.15,1.4]]}
+  }),
+  m_destrier:beastGrown(BEASTS3D.horse,1.1,{
+    trunk:[[12.2,-10.5,2.4,3.6],[11.8,-9,6,6.6],[11.4,-6.4,7.1,7.4],[11,-1.6,6.6,6.8],[11.3,3.1,7,7.6],[11.8,6.5,6.7,7.8],[12.2,8.7,3.8,5.4]],
+    neck:{at:[13,5.7],rows:[[12.2,5.2,5.4,8.4],[16,7.2,4.5,6.9],[19.5,8.5,3.4,4.9],[20.8,10.3,2.5,3.2]]},
+    fore:{x:2,up:[9.6,6],mid:[5.2,6.4],low:[1.3,6.2],upper:[[11,5.6,2.65,4.2],[8.1,6,2.35,3],[5.2,6.4,1.65,1.9]],lower:[[5.4,6.4,1.7,1.9],[3,6.4,1.32,1.41],[1.16,6.2,1.53,1.64]],end:'hoof'},
+    hind:{x:2,up:[11,-7.3],mid:[5.4,-9.6],low:[1.3,-8.8],upper:[[12.2,-7,3,6],[9.2,-7.3,2.85,5],[6.8,-8.8,2,3],[5.4,-9.6,1.7,2.1]],lower:[[5.6,-9.7,1.6,2.1],[3.3,-9.2,1.28,1.5],[1.16,-8.8,1.5,1.66]],end:'hoof'}
+  }),
+  m_courser:beastGrown(BEASTS3D.horse,1.045,{
+    step:[15.6,27,51],
+    trunk:[[11.7,-10.1,1.6,2.6],[11.3,-8.7,4.7,5.2],[11.1,-6,5.3,5.8],[11,-1.6,4.8,4.7],[10.7,3,5.1,5.8],[11,6.2,4.6,6.2],[11.4,8.25,2.8,4]],
+    neck:{at:[12.3,5.4],rows:[[11.4,5.1,3.6,6.3],[14.8,7.8,2.9,4.9],[18,9.3,2.15,3.5],[20,9.7,1.9,2.8]]},
+    tail:{at:[13.3,-9.4],cut:2,rows:[[13.3,-9.3,1,1],[13.6,-11.6,1.35,1.6],[12,-14,1.8,1.85],[8.3,-15.9,.58,.65]]},
+    maneDepth:.43,blaze:'#fff4d5',shinC:'#53382c'
+  }),
+  // The dromedary's seat is in front of the hump. Packs hang behind it.
+  m_camel:{horseTack:true,coat:'#d8b070',seat:[null,.55],hump:[14.1,-3.85,8.6,4.64],packAt:-7.35,step:[17,28,47],
+    trunk:[[12.4,-10.4,1.7,3.2],[12,-8.6,4.7,5.4],[11.7,-6.1,5.8,6.4],[11.4,-1.6,5.8,6.1],[11.5,3,5.7,6.3],[11.9,6,5,5.6],[12.1,8.4,3.5,4]],
+    neck:{at:[12,6.6],rows:[[12.3,5.9,3.7,5.5],[12.1,8.7,3.1,4.2],[13.3,10.8,2.58,3.45],[16.6,11.8,2.34,3.14],[20,11.35,2.1,2.68],[22,11.8,1.96,2.55]]},
+    head:{at:[21.8,11.8],nose:3,noseC:'#906339',rows:[[22.6,11.25,1.86,2.3],[22.1,12.75,2.5,3.35],[21.6,14.35,2,2.55],[21.46,15.5,2.07,2.45],[21.07,16.8,1.65,1.83]]},
+    ears:[22.8,11.3,.83,1.12,.93],earBack:.65,eye:[22.48,13.34,1.29],beard:1.18,hoofC:'#5b412c',
+    tail:{at:[13.9,-9.35],cut:2,tipC:'#614128',rows:[[14,-9.35,.8,.9],[12.1,-10.62,.73,.74],[8.2,-11.2,.52,.55],[6.6,-11.25,1.14,1.11],[5,-11.1,.31,.45]]},
+    fore:{x:1.55,up:[10.1,5.8],mid:[5.45,6.1],low:[1.13,5.9],upper:[[11.6,5.7,2,3.7],[8.8,5.85,1.48,2.25],[5.4,6.1,1.28,1.46]],lower:[[5.6,6.1,1.23,1.45],[3,6,.89,.95],[1,5.9,1.06,1.11]],end:'pad'},
+    hind:{x:1.62,up:[11.6,-7],mid:[5.6,-9.1],low:[1.13,-8.3],upper:[[12,-6.8,2.4,4.7],[9,-7,2,3.8],[7,-8.6,1.46,2.13],[5.6,-9.1,1.24,1.6]],lower:[[5.8,-9.2,1.23,1.47],[3,-8.8,.94,1.07],[1,-8.3,1.07,1.16]],end:'pad'}
+  },
   // (the elves' stag, its antlers over a horse's body, as its picture)
   stag:{...BEASTS3D.horse,coat:'stag',blow:'gore',horns:[{c:'#d9b977',w:[.9,.5],pts:[[19.6,9.2,.7],[21.6,8.6,1.9],[23.6,9,2.7],[25.4,10.2,2.5]]},{c:'#d9b977',w:[.7,.3],near:1,pts:[[21,8.8,1.6],[22,10.6,2.2]]},{c:'#d9b977',w:[.7,.3],near:1,pts:[[23.4,9,2.6],[24.2,7.2,3.4]]}]},
   // (an orc's riding wolf and his warg, a wolf grown)
@@ -106,6 +140,16 @@ const beastWhole=K=>{
 for(const K of Object.values(BEASTS3D))if(K.trunk)beastWhole(K);
 // (a beast's gait: how much of a stride a foot is down, how high it swings, each foot's share of the stride it is behind (fore left, right, hind left, right))
 const BEAST_GAIT={walk:[.62,1.5,[.25,.75,0,.5]],trot:[.46,2.4,[.5,0,0,.5]],run:[.3,3.4,[.45,.57,0,.12]]};
+// Motion multipliers for each mount. Stride distances stay in the body definitions.
+const MOUNT_GAITS={
+  horse:     {lift:1,bob:1,pitch:1,nod:1,tail:1,reach:.24},
+  m_pony:    {lift:1.21,bob:1.15,pitch:.82,nod:1.26,tail:.8,reach:.17},
+  m_mule:    {lift:.84,bob:.64,pitch:.78,nod:.68,tail:.52,reach:.14},
+  m_destrier:{lift:1.12,bob:1.16,pitch:1.25,nod:1.12,tail:.88,reach:.19},
+  m_courser: {lift:.87,bob:.78,pitch:.77,nod:.76,tail:.45,reach:.38,run:[.26,3.45,[.44,.57,0,.13]]},
+  m_camel:   {lift:.87,bob:.68,pitch:.64,nod:.7,tail:.36,reach:.18,
+    walk:[.63,1.55,[.94,.44,0,.5]],trot:[.49,2.2,[0,.5,0,.5]],run:[.32,3.1,[.41,.56,0,.14]]}
+};
 // (its clips, as rig3d.js RIG_CLIPS: how many pictures, whether it goes round. fall: the way it lies)
 const BEAST_CLIPS={idle:[10,1],walk:[14,1],trot:[12,1],run:[14,1],hit:[10,0],reel:[10,0],rear:[8,0],graze:[10,1],rest:[6,1],bow:[6,0],sink:[6,0],atk:[12,0],breath:[12,0],leap:[1,0],fly:[12,1],flyfire:[6,1],fall:[10,0]};
 
@@ -155,8 +199,9 @@ const beastEase=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u
 
 class BeastRig3D extends BeastBody{
   build(K,L){
+    this.motion=MOUNT_GAITS[L.beast];
     this.feet=[0,1,2,3].map(()=>({y:0,z:0,toe:0}));
-    this.armouredHorse=(K===BEASTS3D.horse||K===BEASTS3D.stag)&&L.barded&&L.bard?.kind!=='cloth'&&this.detail>0;
+    this.armouredNeck=K.horseTack&&L.barded&&L.bard?.kind!=='cloth'&&this.detail>0;
     this.skeleton(K);this.flesh(K);
     if(L.barded)this.bard(K,L.bard||BARD_DEFAULT);else if(L.saddled)this.saddle(K);
     if(L.chanfron)this.chanfron(K,L.chanfron);
@@ -171,13 +216,14 @@ class BeastRig3D extends BeastBody{
     for(const P of [K.fore,K.hind])for(const s of [-1,1]){const up=at(r,P.up,s*P.x),mid=at(up,P.mid,s*P.x),low=at(mid,P.low,s*P.x);this.legs.push({s,P,up,mid,low,...BeastRig3D.bones(P)})}
     this.neck=at(r,K.neck.at);this.throat=K.neck.throat?at(this.neck,K.neck.rows[K.neck.throat]):null;this.head=at(this.throat||this.neck,K.head.at);this.jaw=at(this.head,K.jaw?.at||K.head.at);
     this.tail=at(r,K.tail.at);this.tip=at(this.tail,K.tail.rows[K.tail.cut||1]);this.seat=at(r,K.seat||[ry,rz]);
+    if(K.flick)this.ears=[-1,1].map(s=>at(this.head,K.ears,s*K.ears[2]));
     if(K.wing){const W=K.wing,[y,z,x]=W.at;this.wings=[-1,1].map(s=>{const arm=this.joint(r,s*x,y,z),hand=this.joint(arm,s*(x+W.arm),y,z+W.arm*.1);arm.rotation.order=hand.rotation.order='ZYX';return{s,arm,hand}})}
   }
   // (a leg's two bones: how long, how each stands in its body at rest (rad from straight down, + forward), the way its middle joint bends)
   static bones(P){const v=(a,b)=>[Math.hypot(b[0]-a[0],b[1]-a[1]),Math.atan2(b[1]-a[1],a[0]-b[0])],[l1,a1]=v(P.up,P.mid),[l2,a2]=v(P.mid,P.low);return{l1,a1,l2,a2,knee:Math.sign(a1-Math.atan2(P.low[1]-P.up[1],P.up[0]-P.low[0]))||1}}
   flesh(K){
     // A warhorse wears a solid neck defence. Keep its belly and rump beneath the cloth.
-    const covered=this.armouredHorse;
+    const covered=this.armouredNeck;
     const trunk=covered?K.trunk.filter((r,i)=>i!==2&&i!==4):K.trunk;
     this.tube(this.hip,this.inks(K.hide,[.7,1.1,1.9]),trunk,0,covered?[8,6,4]:[8,8,6]);
     if(!covered)this.tube(this.neck,this.inks(K.neck.ink,[1,1.1,1.5]),this.throat?K.neck.rows.map((r,i)=>i<K.neck.throat?r:[...r,0,this.throat]):K.neck.rows);
@@ -193,6 +239,10 @@ class BeastRig3D extends BeastBody{
   // (what it stands on: a hoof; a paw, its claws; a talon's toes, three before and one behind)
   foot(l,P,x){
     const [y,z]=P.low,b=l.low,[,,w,d]=P.lower.at(-1),K=this.K,bone='#d8d0bc';
+    if(P.end==='pad'){
+      this.form(b,K.hoofC,[[0,1.83,2.52,x,z+.42],[.48,1.89,2.57,x,z+.42],[y+.1,w,d,x,z]],.34);
+      return
+    }
     if(P.end==='hoof'){const k=w/1.1;this.form(b,K.hoofC||HORSE_ART.hoof,[[0,1.6*k,2*k,x,z+.4*k],[y+.1,1.1*k,1.25*k,x,z+.05]],.3);return}
     if(P.end==='paw'){
       this.form(b,this.ink(K.pawC??2),[[0,w*1.35,d*1.9,x,z+d*.4],[y*.6,w*1.3,d*1.7,x,z+d*.35],[y+.15,w,d,x,z]],.3);
@@ -204,12 +254,17 @@ class BeastRig3D extends BeastBody{
   // (what stands on its head: its ears, its eyes; its mane down its neck)
   crown(K){
     const T=t=>this.tone(t),D=pal(K.maneC||'dark');
-    if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.head,c,K.earLong?[[y-.4,w*.6,.5,s*x,z],[y+h*.4,w,.55,s*(x+.15),z-h*.4*(K.earBack||0)*.8],[y+h*.8,w*.9,.5,s*(x+.3),z-h*.8*(K.earBack||0)*.8],[y+h,w*.35,.3,s*(x+.35),z-h*(K.earBack||0)*.8]]:[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
+    if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.ears?.[s<0?0:1]||this.head,c,K.earLong?[[y-.4,w*.6,.5,s*x,z],[y+h*.4,w,.55,s*(x+.15),z-h*.4*(K.earBack||0)*.8],[y+h*.8,w*.9,.5,s*(x+.3),z-h*.8*(K.earBack||0)*.8],[y+h,w*.35,.3,s*(x+.35),z-h*(K.earBack||0)*.8]]:[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
     if(K.beard){const [y,z,,d]=K.head.rows[2];this.near(()=>this.rope(this.head,T(1.8),[[y-d*.4,z,0],[y-d*.4-K.beard,z-.3,0]],.8,.15))}
     if(K.eye)this.near(()=>{const [y,z,x]=K.eye,e=Math.max(1,x/1.7);for(const s of [-1,1])this.box(this.head,K.eyeC||'#1a1a20',s*x,y,z,.3*e,.55*e,.6*e)});
-    if(K.mane&&!this.armouredHorse){
+    if(K.blaze&&!this.armouredNeck&&!this.L.chanfron){
+      const at=(n,s)=>{const [y,z,,d]=K.head.rows[n];return [s*(.39-.08*n),y+d*.36+.06,z+d*.36+.06]};
+      for(let i=1;i<4;i++)this.skin(this.head,K.blaze,K.blaze,[at(i-1,-1),at(i-1,1),at(i,1),at(i,-1)])
+    }
+    if(K.mane&&!this.armouredNeck){
       const N=K.neck.rows,back=N.map(([y,z,w,d],i)=>{const a=N[Math.max(0,i-1)],b=N[Math.min(N.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[y+(b[1]-a[1])/l*d/2,z-(b[0]-a[0])/l*d/2]});
-      this.slab(this.neck,rigTone(D,1.6),[...back.map(([y,z])=>[y+.55,z-.75]),[K.ears[0]+.5,K.ears[1]-.2],[K.ears[0]-.6,K.ears[1]],...back.slice().reverse().map(([y,z])=>[y-1.2,z+1])],-.55,.55,0,0,true);
+      const depth=K.maneDepth||.75;
+      this.slab(this.neck,rigTone(D,1.6),[...back.map(([y,z])=>[y+depth-.2,z-depth]),[K.ears[0]+.5,K.ears[1]-.2],[K.ears[0]-.6,K.ears[1]],...back.slice().reverse().map(([y,z])=>[y-1.2,z+1])],-.55,.55,0,0,true);
       this.slab(this.head,rigTone(D,1.4),[[K.ears[0]+.4,K.ears[1]-.3],[K.ears[0]+.1,K.ears[1]+1],[K.ears[0]-1.6,K.ears[1]+2.3],[K.ears[0]-1.2,K.ears[1]+.6]],-.5,.5,0,0,true)
     }
   }
@@ -266,7 +321,7 @@ class BeastRig3D extends BeastBody{
       const end=z+2.13,low=top-beastTrunk(K,z)[3]-.47;
       this.drape(b,[[end-.54,top,low,W+.54],[end,top,low,W+.54]],L[2],L[2],L[2],null,1,false)
     });
-    if(K.mane)this.bridle(K)
+    if(K.horseTack)this.bridle(K)
   }
   // Profile the open face guard along the animal's brow and nose. Keep the beak and jaw free.
   chanfron(K,S){
@@ -313,7 +368,7 @@ class BeastRig3D extends BeastBody{
     }
   }
   panniers(K,col){
-    const b=this.hip,z=K.seat[1]-3.68,[y,,w,d]=beastTrunk(K,z),a=w*.5+(this.L.barded?1.02:.6),L=PPAL.leather,A=pal(col);
+    const b=this.hip,z=K.packAt??K.seat[1]-3.68,[y,,w,d]=beastTrunk(K,z),a=w*.5+(this.L.barded?1.02:.6),L=PPAL.leather,A=pal(col);
     const top=y+d*.42;
     for(const s of [-1,1]){
       const x=s*a;
@@ -333,12 +388,24 @@ class BeastRig3D extends BeastBody{
       for(const s of [-1,1])this.box(b,L[2],s*a*.53,h,z,.35,1.49,1.68)
     })
   }
+  reins(K){
+    const [y,z,w]=K.head.rows[3],[up,at]=K.seat,L=PPAL.leather[2];
+    for(const s of [-1,1]){
+      const strap=(x,h,f)=>[[s*x,h+.15,f],[s*x,h-.15,f]],bit=strap(w/2+.26,y-.2,z-.2);
+      const mid=strap(K.neck.rows[1][2]/2+.44,(y+up)/2-.31,(z+at+1.87)/2);
+      const end=strap(1.16,up-.35,at+1.87);
+      this.box(this.head,HORSE_TACK.steel,bit[0][0],y-.2,z-.2,.3,.6,.6);
+      this.skin([this.head,this.head,this.neck,this.neck],L,L,[...bit,mid[1],mid[0]]);
+      this.skin([this.neck,this.neck,this.hip,this.hip],L,L,[...mid,end[1],end[0]])
+    }
+  }
   bridle(K){
-    const L=PPAL.leather,H=K.head.rows,N=K.neck.rows;
+    const L=PPAL.leather,H=K.head.rows;
     this.near(()=>{
       const band=(r,g)=>this.tube(this.head,L[2],[[r[0]+.22,r[1]-.2,r[2]+g,r[3]+g],[r[0]-.22,r[1]+.2,r[2]+g,r[3]+g]]);
-      band(H[1],.35);band(H[3],.35);
-      for(const s of [-1,1]){this.box(this.head,HORSE_TACK.steel,s*(H[3][2]/2+.25),H[3][0]-.2,H[3][1]-.2,.3,.6,.6);this.tube(this.neck,L[2],[[H[3][0]-.4,H[3][1]-1.2,.22,.3],[N[0][0]+3.4,N[0][1]-3,.22,.3]],s*1.75,[4,4,4])}
+      const brow=H[1].map((v,i)=>v*.65+H[0][i]*.35);
+      band(brow,.39);band(H[3],.35);
+      this.reins(K);
       const c=K.trunk.at(-2);this.tube(this.hip,L[2],[[c[0]-1.4,c[1]-1.9,c[2]+1.2,.7],[c[0]-1,c[1]+1.6,c[2]+.35,.7],[c[0]-.6,c[1]+2.6,1.8,.7]]);this.box(this.hip,PPAL.gold[1],0,c[0]-.6,c[1]+2.75,.7,.7,.4)
     })
   }
@@ -379,14 +446,10 @@ class BeastRig3D extends BeastBody{
     this.near(()=>this.panels(rump,chest,S,M,tr));
     // (the crinet's lames, one over the next)
     const N=K.neck.rows;
-    if(this.armouredHorse){
+    if(this.armouredNeck){
       this.tube(this.neck,[top,side,M[2]],N.map(([y,z,w,d])=>[y,z,w+.68,d+.6]));
       this.near(()=>{
-        for(const s of [-1,1]){
-          const p=(x,y,z)=>[x*s,y,z];
-          this.skin([this.head,this.head,this.hip,this.hip],PPAL.leather[2],PPAL.leather[2],
-            [p(1.35,15.45,13.11),p(1.35,15.13,13.11),p(2.25,14.53,1.4),p(2.25,14.87,1.4)])
-        }
+        this.reins(K);
         for(const i of [1,2]){
           const [y,z,w,d]=N[i];
           this.tube(this.neck,[tr,M[2],M[2]],[[y-.16,z-.09,w+.94,d+.81],[y+.16,z+.09,w+.9,d+.78]],0,[6,6,4])
@@ -452,22 +515,51 @@ class BeastRig3D extends BeastBody{
   fold(a=this.K.wing?.rest,b=a){if(this.wings)for(const {s,arm,hand} of this.wings){const [r,w,f,u=0]=s<0?a:b;arm.rotation.set(0,s*w,s*r);hand.rotation.set(0,s*f,s*u)}}
   // (between rest and spread high, k of it)
   raise(k){const W=this.K.wing;if(W){const R=W.rest,U=[1.05,-.1,.45,.25];this.fold(U.map((v,i)=>(R[i]||0)+(v-(R[i]||0))*k))}}
+  stride(g,turn,S){
+    const M=this.motion,beat=Math.sin(turn),bob=Math.cos(2*turn+.9),nod=Math.sin(2*turn+.6);
+    if(g===0){
+      this.set(S*(-.26+.15*M.bob*bob),0,.016*M.pitch*Math.sin(2*turn));
+      this.look(.05+.085*M.nod*nod,-.056*M.nod*nod,.035*beat)
+    }else if(g===1){
+      this.set(S*(-.36+.45*M.bob*bob),0,.019*M.pitch*nod);
+      this.look(-.03+.048*M.nod*bob,.03-.026*nod)
+    }else{
+      this.set(S*(-.28+.75*M.bob*Math.cos(turn-1.2)),0,.09*M.pitch*Math.sin(turn-.3));
+      this.look(M.reach+.13*M.nod*Math.sin(turn+.5),-.78*M.reach-.08*M.nod*Math.sin(turn+.5))
+    }
+    const roll=this.K.hump?(g===2?.035:.09):g===0?.026:.014;
+    this.hip.rotation.z=roll*Math.sin(turn-.38);
+    this.swish(M.tail*(g===2?.94+.14*beat:g===1?.4+.09*nod:.1+.035*nod),.13*Math.sin(turn-.55),M.tail*(.1*g+.085*Math.sin(turn-.92)))
+  }
+  waitMount(turn){
+    const s=Math.sin(turn),shift=Math.sin(turn-.4),glance=Math.max(0,Math.sin(turn-1.8))**4;
+    this.set(-.11+.06*s,0,.008*s);
+    this.look(.06+.045*s+.14*glance,.02-.036*s-.075*glance,.05*shift+.26*glance);
+    this.swish(.03+.12*glance,.09*s+.38*glance,.14*glance);
+    this.tipped();this.hip.rotation.z=.043*shift
+  }
   act(clip,t){
     const [what,how]=clip.split(':'),K=this.K,turn=2*Math.PI*t,E=(a,b)=>beastEase(t,a,b),F=this.feet,S=K.hind.up[0]/10;
     for(const f of F)f.y=f.z=f.toe=0;this.fold();this.crane(0,0);
+    if(this.ears)for(let i=0;i<2;i++){
+      const flick=what==='idle'?Math.max(0,Math.sin(turn+i*2.5))**8:0;
+      this.ears[i].rotation.set((what==='run'?-.38:0)-.44*flick,0,(i?-1:1)*.28*flick)
+    }
     let feet=true;
     if(what==='walk'||what==='trot'||what==='run'){
-      const g=what==='walk'?0:what==='trot'?1:2,[down,high,lag]=BEAST_GAIT[what],step=K.step[g],reach=step*down;
-      if(what==='walk'){this.set(-.25+.15*Math.cos(2*turn),0,.012*Math.sin(2*turn));this.look(.05+.07*Math.sin(2*turn+.6),-.05*Math.sin(2*turn+.6));this.swish(.12,.1*Math.sin(turn))}
+      const g=what==='walk'?0:what==='trot'?1:2,[down,high,lag]=this.motion?.[what]||BEAST_GAIT[what],step=K.step[g],reach=step*down;
+      if(this.motion)this.stride(g,turn,S);
+      else if(what==='walk'){this.set(-.25+.15*Math.cos(2*turn),0,.012*Math.sin(2*turn));this.look(.05+.07*Math.sin(2*turn+.6),-.05*Math.sin(2*turn+.6));this.swish(.12,.1*Math.sin(turn))}
       else if(what==='trot'){this.set(-.35+.45*Math.cos(2*turn+.9),0,0);this.look(-.03+.03*Math.cos(2*turn),.03);this.swish(.45,.08*Math.sin(turn),.1)}
       else{this.raise(.25);this.set(-.25+.75*Math.cos(turn-1.2)*S,0,.09*Math.sin(turn-.3));this.look(.24+.13*Math.sin(turn+.5),-.2-.08*Math.sin(turn+.5));this.swish(.95+.15*Math.sin(turn),.05*Math.sin(turn),.25)}
       F.forEach((f,i)=>{
         const u=(t+lag[i])%1,mid=i<2?.04:-.04;
         if(u<down){f.z=reach*(.5-u/down)+mid*step;f.toe=u>down*.8?(u/down-.8)*1.6:0;f.y=f.toe*.8*S}
-        else{const v=(u-down)/(1-down),e=v*v*(3-2*v);f.z=reach*(e-.5)+mid*step;f.y=high*S*Math.sin(Math.PI*Math.min(1,v*1.05))**.9;f.toe=1.1*Math.sin(Math.PI*v)*(1-v*.6)-.25*v*v*Math.sin(Math.PI*v)}
+        else{const v=(u-down)/(1-down),e=v*v*(3-2*v);f.z=reach*(e-.5)+mid*step;f.y=high*S*(this.motion?.lift||1)*Math.sin(Math.PI*Math.min(1,v*1.05))**.9;f.toe=1.1*Math.sin(Math.PI*v)*(1-v*.6)-.25*v*v*Math.sin(Math.PI*v)}
         if(!(f.y>=0))f.y=0
       })
-    }else if(what==='idle'){
+    }else if(what==='idle'&&this.motion)this.waitMount(turn);
+    else if(what==='idle'){
       const s=Math.sin(turn);this.set(-.06+.05*s,0,0);this.look(.06+.05*s,.02-.04*s,.12*Math.sin(turn+1));this.swish(.03,.22*Math.sin(2*turn));this.tipped()
     }else if(what==='graze'||what==='bow'){
       // (its head at the grass; bow, on its way down to it; rest and sink so, its body to the ground)
@@ -491,6 +583,11 @@ class BeastRig3D extends BeastBody{
       const u=E(0,1),p=-.85*u,dz=K.root[1]-K.hind.low[1]-1.2;this.set((-dz*Math.sin(p))*.92-1.1*u,-(1-Math.cos(p))*dz*.6-1.4*u,p);this.look(.25*u,.12*u);this.swish(.6*u,0);
       this.tread(2,F[2]);this.tread(3,F[3]);this.limb(0,-1.05*u,1.5*u,.5*u);this.limb(1,-.65*u,1.85*u,.6*u);feet=false
     }else if(what==='fall')feet=this.fall(how,E);
+    // Keep the planted feet at ground level while the trunk rolls.
+    if(this.motion&&(what==='idle'||what==='walk'||what==='trot'||what==='run')){
+      const roll=Math.sin(this.hip.rotation.z);
+      for(let i=0;i<4;i++)F[i].y-=this.legs[i].up.userData.x*roll
+    }
     if(feet)F.forEach((f,i)=>{this.tread(i,f);if(f.toe){const y=this.low([this.legs[i].low]);if(y<-.3){f.y-=y+.2;this.tread(i,f)}}});
     if(what==='fall'){this.settle(this.neck,...(this.throat?[this.throat]:[]),this.head,this.jaw);this.settle(this.tail,this.tip)}
   }

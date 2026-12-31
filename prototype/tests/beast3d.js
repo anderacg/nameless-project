@@ -34,8 +34,8 @@ function run(r){
     const R=rigs[k],K=R.K;if(!K.fore)continue;
     for(const c of ['idle','walk','trot','run','hit:front','hit:back','hit:left','reel:front','reel:back','reel:right'])for(let t=0;t<1;t+=.1){const y=low(skin(R,c,t));if(y<-.7)sunk.push(k+' '+c+t.toFixed(1)+' '+y.toFixed(1));if(c!=='run'&&c!=='trot'&&y>.6)float.push(k+' '+c+t.toFixed(1)+' '+y.toFixed(1))}
     // (a foot that is down goes back as fast as its body goes on)
-    const step=K.step[0],at=t=>{R.act('walk',t);R.hip.updateMatrixWorld(true);return R.legs.map(l=>{const e=l.low.matrixWorld.elements;return[e[13],e[14]]})};
-    for(let t=0;t<1;t+=.05){const a=at(t),b=at(t+.02);a.forEach((p,i)=>{const u=(t+BEAST_GAIT.walk[2][i])%1;if(u<BEAST_GAIT.walk[0]*.75-.02&&Math.abs(b[i][1]-p[1]+step*.02)>.2)slide.push(k+i+' '+t.toFixed(2)+' '+(b[i][1]-p[1]).toFixed(2))})}
+    const walk=R.motion?.walk||BEAST_GAIT.walk,step=K.step[0],at=t=>{R.act('walk',t);R.hip.updateMatrixWorld(true);return R.legs.map(l=>{const e=l.low.matrixWorld.elements;return[e[13],e[14]]})};
+    for(let t=0;t<1;t+=.05){const a=at(t),b=at(t+.02);a.forEach((p,i)=>{const u=(t+walk[2][i])%1;if(u<walk[0]*.75-.02&&Math.abs(b[i][1]-p[1]+step*.02)>.2)slide.push(k+i+' '+t.toFixed(2)+' '+(b[i][1]-p[1]).toFixed(2))})}
   }
   r.ok(!sunk.length&&!float.length,'on the ground, not in it, standing and going: '+([...sunk,...float].slice(0,8).join()||'all'));
   r.ok(!slide.length,'no foot slides in a walk: '+(slide.slice(0,6).join()||'none'));
@@ -45,6 +45,11 @@ function run(r){
   // ---- riders
   {
     const kit=(mount,gear={})=>mountLook(lookOf('hero',0,true,0,null,null,{...emptyGear(),mount:'m_'+mount,...gear}));
+    const breeds=['horse','pony','mule','destrier','courser','camel'],kinds=breeds.map(name=>kit(name).beast);
+    const [horse,pony,mule,war,courser,camel]=kinds.map(k=>BEASTS3D[k]);
+    r.ok(new Set(kinds).size===breeds.length&&mountKind({mount:'horse'})==='horse'&&!mountLooks({mount:null,mountModel:'m_camel'}),'six distinct models, with ordinary cavalry and dismounted heroes unchanged');
+    r.ok(pony.seat[0]<horse.seat[0]&&war.seat[0]>horse.seat[0]&&mule.ears[3]>2*horse.ears[3]&&courser.trunk[3][2]<horse.trunk[3][2],'pony and warhorse seat heights, mule ears and lean courser');
+    r.ok(camel.packAt<camel.hump[1]&&camel.hump[1]<camel.seat[1]&&camel.fore.end==='pad','the camel carries its rider ahead of the hump and its packs behind');
     const gear={mhead:'g_chanfron_4',marmor:'g_barding_2',macc:'g_saddlebags_5'},pack=kit('horse',gear),seat=kit('horse',{...gear,macc:'g_saddle_3'});
     r.ok(pack.bags&&!pack.saddle&&seat.saddle&&!seat.bags&&pack.chanfron===heroBard(4)&&pack.bard===heroBard(2),'a separate faceplate, body armour and choice of saddle or packs');
     r.ok(kit('mule').bags&&kit('destrier').barded&&!kit('horse').barded,'the pack mule and destrier keep their own kit');
@@ -55,6 +60,15 @@ function run(r){
     const bad=[];
     for(const name of Object.keys(MOUNTS)){
       const L=kit(name,gear),near=unitRig(L,{bare:true,detail:1}),far=unitRig(L,{bare:true,detail:2});
+      if(breeds.includes(name)){
+        const bare=rigs[L.beast];
+        if(near.bones.length!==bare.bones.length||far.bones.length!==bare.bones.length||near.stanceKey!==bare.stanceKey)bad.push(name+' skeleton');
+        for(const [clip,t] of [['idle',0],['trot',.4],['run',.65],['rear',1]]){
+          near.act(clip,t);near.hip.updateMatrixWorld(true);
+          const seat=near.seat.matrixWorld.elements;
+          if(!seat.every(Number.isFinite)||seat[13]<near.K.seat[0]*.65)bad.push(name+' '+clip)
+        }
+      }
       if(near.points.length/3>Q.corners||far.points.length>=near.points.length||!skin(near,'run',.62).every(v=>v.every(Number.isFinite)))bad.push(name)
     }
     r.ok(!bad.length,'equipped mounts run within the mesh budget with a simpler distant model '+bad.join(', '))
@@ -75,6 +89,28 @@ function run(r){
   {const K=BEASTS3D.horse,go=v=>{const who={id:1},keep=performance.now;let t=1e6,x=0,g;performance.now=()=>t;try{for(let i=0;i<60;i++){t+=16;x+=v*.016;g=A.gait(who,K,x,0,1,true).clip}}finally{performance.now=keep}return g};
     const p=[K.from[0]*.5,(K.from[0]+K.from[1])/2,K.from[1]*1.5].map(go);r.ok(p.join()==='walk,trot,run','it walks, trots and gallops by the ground it covers: '+p);
     const who={id:2};A.gait(who,K,0,0,1,true);r.ok(A.gait(who,K,0,0,1,false).clip==='idle','and stands when it stands')}
+
+  {
+    const mule=rigs.m_mule,camel=rigs.m_camel,horse=rigs.horse;
+    mule.act('idle',.25);
+    r.ok(mule.ears.length===2&&mule.ears[0].rotation.x<-.3&&Math.abs(mule.ears[1].rotation.x)<.01,'the mule turns its ears independently');
+    camel.act('trot',.25);horse.act('trot',.25);
+    const lifted=R=>R.feet.map(f=>f.y>1?1:0).join('');
+    r.ok(lifted(camel)==='0101'&&lifted(horse)==='1001'&&Math.abs(camel.hip.rotation.z)>.06,'a camel paces on lateral pairs and a horse trots on diagonals');
+    const motion={kind:BEASTS3D.horse,dir:Math.PI-.01,bank:0,pace:0,load:0,v:75};
+    A.balance(motion,-Math.PI+.01,.02,false);
+    r.ok(motion.bank>0&&motion.bank<.02&&motion.load>0,'the rider follows the short turn across north and leans into a start');
+    for(let i=0;i<20;i++)A.balance(motion,motion.dir+.08,.03,false);
+    const bank=motion.bank;
+    M.begin(1);
+    A.ride(kn,0,0,0,0,1,0,'run',.32,0,'seat',.32,0,0,0,motion);
+    const a=M.data,j=M.j,m=j-UNIT_AT.size;
+    r.ok(bank>.1&&bank<=BEAST3D.bank&&Math.abs(a[m+UNIT_AT.bank]-bank)<1e-6&&a[j+UNIT_AT.bank]>.09&&a[j+2]>1,'horse and rider bank together, with the seat over the inside of the turn');
+    motion.v=0;A.balance(motion,motion.dir,.05,false);
+    r.ok(motion.load<0&&motion.bank<bank,'braking shifts weight and releases the bank');
+    A.balance(motion,motion.dir,.05,true);
+    r.ok(!motion.load&&!motion.bank&&!motion.pace,'a teleport clears the previous stride response')
+  }
 
   // ---- the beasts: every kind and breed there is, its picture's own coats, its way of going down
   {const types=Object.keys(ST).filter(k=>ST[k].beast&&!ST[k].wild&&!wildKind(k)),lost=[],same=[],ways=[],card=[];

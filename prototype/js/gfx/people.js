@@ -294,7 +294,7 @@ function lookOf(type,team,hero,v,cid,cg,heroGear=hero?P.gear:null){
     const M=ITEMS[heroGear.mount],F=M?.fig;
     if(F){
       const head=ITEMS[heroGear.mhead],body=ITEMS[heroGear.marmor],acc=ITEMS[heroGear.macc];
-      o.mount=F[0];o.mountC=M.col;o.barded=!!F[1];
+      o.mount=F[0];o.mountModel=heroGear.mount;o.mountC=M.col;o.barded=!!F[1];
       if(body?.base==='barding'){o.barded=true;o.bard=heroBard(body.tier)}
       if(head?.base==='chanfron')o.chanfron=heroBard(head.tier);
       if(acc?.base==='saddle')o.saddle=acc.col;

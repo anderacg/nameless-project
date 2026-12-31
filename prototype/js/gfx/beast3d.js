@@ -2,9 +2,9 @@
 /* ---------- the mounts and the beasts as models in the 3D view (Beasts3D): each one more body in the men's own mesh (unit3d.js),
    its shape and its clips its rig's (beastrig3d.js). A rider sits where his mount's back is in its stance, so he rises, pitches and
    rears with it. Drawn only; off (WORLD3D.units.mounts, beasts false) they are the cards they were ---------- */
-// (a rider on a mount with a body here, by his look)
-// (kindOf: a riding wolf is not the wild one)
-const mountKind=L=>L.mount==='wolf'?'mount_wolf':L.mount,mountLooks=L=>WORLD3D.units.mounts&&!!BEASTS3D[mountKind(L)];
+// A mount item can have its own model within the horse sprite family.
+const mountKind=L=>L.mount==='horse'&&BEASTS3D[L.mountModel]?L.mountModel:L.mount==='wolf'?'mount_wolf':L.mount;
+const mountLooks=L=>WORLD3D.units.mounts&&!!BEASTS3D[mountKind(L)];
 // (his mount's own look: its kind and coat as people.js drawMount's, his side's colour, its barding or its saddle), kept with his
 const MOUNT_LOOKS=new WeakMap();
 function mountLook(L){
@@ -29,20 +29,53 @@ const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u)
    of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe; turn: how fast one no one guides comes round (rad
    a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second); flinch: rad all of one struck at a run
    pitches from the blow, its stride kept; gather: px of a figure a mount's hind legs come under it as it rears to wheel, crouch: rad its rider leans in to its neck then */
-const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5};
+const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5,bank:.145,bankRate:2.6,settle:9};
 
 class Beasts3D{
   constructor(men){this.men=men;this.going=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
   /* how one goes: its gait by its pace over the ground it covers, and how far through its stride it is, so its feet keep to the ground
      they tread: {clip, t}. who: it, by which its going is kept; moved: whether it goes (paused, it is held mid stride) */
-  gait(who,K,x,z,k,moved){
-    let s=this.going.get(who);const now=performance.now()/1000;if(!s)this.going.set(who,s={x,z,t:now,v:0,p:(Beasts3D.beat(who)*.37)%1,g:0,tip:0});
-    const d=Math.hypot(x-s.x,z-s.z)/k,dt=now-s.t;
-    if(d>.001||dt>.25){if(d<BEAST3D.slip&&dt>0){const v=d/Math.max(dt,.008);s.v=s.g?s.v+(v-s.v)*Math.min(1,dt*BEAST3D.ease):v;const n=v=>v>K.from[1]?3:v>K.from[0]?2:1,up=n(s.v),low=n(s.v/BEAST3D.hold);s.g=!s.g?up:up>s.g?up:low<s.g?low:s.g;s.p=(s.p+(B&&this.men.way.get(who)?.back?1-d/K.step[s.g-1]%1:d/K.step[s.g-1]))%1}s.x=x;s.z=z;s.t=now}
-    s.dt=Math.min(.1,dt);if(!moved){s.g=0;s.v=0;return this.stand(who)}
-    this.G=this.G||{};this.G.clip=s.g===3?'run':s.g===2?'trot':'walk';this.G.t=s.p;return this.G
+  gait(who,K,x,z,k,moved,dir){
+    const now=performance.now()/1000;
+    let s=this.going.get(who);
+    if(!s||s.kind!==K){
+      s={kind:K,x,z,t:now,v:0,p:(Beasts3D.beat(who)*.37)%1,g:0,tip:0,dir,frame:now,bank:0,pace:0,load:0};
+      this.going.set(who,s)
+    }
+    const d=Math.hypot(x-s.x,z-s.z)/k,dt=now-s.t,frame=now-s.frame;
+    s.frame=now;s.dt=Math.min(.1,frame);
+    const paused=B?B.paused:G.paused;
+    if(paused&&!d){s.t=now;moved=!!s.g}
+    else if(!moved||d>=BEAST3D.slip){
+      s.v=s.g=0;s.x=x;s.z=z;s.t=now
+    }else if(d>.001&&dt>0){
+      const v=d/Math.max(dt,.008),level=v=>v>K.from[1]?3:v>K.from[0]?2:1;
+      s.v=s.g?s.v+(v-s.v)*Math.min(1,dt*BEAST3D.ease):v;
+      s.g=Math.max(level(s.v),Math.min(s.g,level(s.v/BEAST3D.hold)));
+      const stride=d/K.step[s.g-1]%1;
+      s.p=(s.p+(B&&this.men.way.get(who)?.back?1-stride:stride))%1;
+      s.x=x;s.z=z;s.t=now
+    }
+    if(dir!=null&&!paused)this.balance(s,dir,frame,d>=BEAST3D.slip);
+    const g=moved?this.as(s.g===3?'run':s.g===2?'trot':'walk',s.p):this.stand(who);
+    g.balance=dir==null?null:s;return g
   }
-  stand(who){this.G=this.G||{};this.G.clip='idle';this.G.t=reducedMotion()?0:(B?B.t:Time.t)*.3+Beasts3D.beat(who)*.37;return this.G}
+  // The hooves follow distance. The trunk reacts to speed changes and angular velocity.
+  balance(s,dir,dt,jump){
+    const delta=dir-(s.dir??dir);s.dir=dir;
+    if(jump||dt>.3||reducedMotion()){
+      s.bank=s.load=s.pace=0;return
+    }
+    if(dt<=0)return;
+    const a=1-Math.exp(-BEAST3D.settle*dt),speed=Math.min(1,s.v/s.kind.from[1]);
+    const rate=delta?Math.atan2(Math.sin(delta),Math.cos(delta))/dt:0;
+    const turn=Math.max(-1,Math.min(1,rate/BEAST3D.bankRate));
+    s.bank+=(turn*speed*BEAST3D.bank-s.bank)*a;
+    if(Math.abs(s.bank)<.0005)s.bank=0;
+    s.load+=(speed-s.pace-s.load)*a;
+    s.pace+=(speed-s.pace)*a
+  }
+  stand(who){return this.as('idle',reducedMotion()?0:(B?B.t:Time.t)*.3+Beasts3D.beat(who)*.37)}
   // (its own beat, so no two go alike: by its number, a herd's animal by its own hash)
   static beat(who){return typeof who.id==='number'?who.id:(who.h||0)*97+(who.v||0)}
   // (which way one no one guides faces: the way it goes, coming round to it; standing, to the side it looks to (face), none: as it stood)
@@ -62,26 +95,35 @@ class Beasts3D{
     if(tip)M.lean(tip);if(cut)M.wade(M.line(cut*k));if(wash)M.wash(wash);return true
   }
   // (where the back of the one last put is: its place in the scene (swayed to a side with it, struck), its pitch, how far over the ground it stands on)
-  seat(tip=0){
-    const M=this.men,S=M.store.spots,o=M.q*UNIT_SPOT.size,j=M.j,a=M.data,c=Math.cos(tip),d=Math.sin(tip),x=S[o],y=S[o+1]*c-S[o+2]*d,z=S[o+1]*d+S[o+2]*c,P=this.at;
+  seat(tip=0,bank=0){
+    const M=this.men,S=M.store.spots,o=M.q*UNIT_SPOT.size,j=M.j,a=M.data,c=Math.cos(tip),d=Math.sin(tip),P=this.at;
+    const u=Math.cos(bank),v=Math.sin(bank),x=S[o]*u-S[o+1]*v,h=S[o]*v+S[o+1]*u,y=h*c-S[o+2]*d,z=h*d+S[o+2]*c;
+    P.bank=bank+(reducedMotion()||M.rec?0:S[o+7]*.55);
     P.x=a[j]+(z*M.s+x*M.c)*M.k;P.z=a[j+2]+(z*M.c-x*M.s)*M.k;P.lift=y*M.k;P.y=a[j+1]+P.lift;P.pitch=S[o+6]+tip;P.j=j;return P
   }
   // (his seat on his mount, put under him: null while either has no body yet)
-  under(L,o,x,y,z,k,dir,clip,t,tip,cut,wash){
+  under(L,o,x,y,z,k,dir,clip,t,tip,cut,wash,balance){
     const M=this.men,m=mountLook(L);if(!M.on||!M.store.body(m,0)||o!=null&&!M.store.body(L,o))return null;
-    return this.put(m,x,y,z,k,dir,clip,t,tip,cut,wash)?this.seat(tip):null
+    // Baked sprites replay just their fixed facing and pitch.
+    const bank=M.rec?0:balance?.bank||0,load=balance?.load||0;
+    tip-=load*.075;
+    if(!this.put(m,x,y,z,k,dir,clip,t,tip,cut,wash))return null;
+    if(bank)M.bank(bank);
+    const seat=this.seat(M.data[M.j+14],bank);
+    seat.lean=(balance?.pace||0)*.12+load*.26;
+    return seat
   }
   // A rider and his mount: his arms' clip high at ht, his own lean over his mount's pitch.
-  ride(L,o,x,y,z,k,dir,clip,t,tip,high,ht,lean=0,cut=0,wash=0){
-    const M=this.men,P=this.under(L,o,x,y,z,k,dir,clip,t,tip,cut,wash);if(!P||!M.put(L,o,P.x,P.y,P.z,k,dir,'ride',0,high,ht))return false;
-    M.sits=M.store.body(L,o).stance.rig.hip.userData.y;M.lean(P.pitch*.7+lean);M.wade(cut?M.line(cut*k)-P.lift:-1e3);if(wash)M.wash(wash);
+  ride(L,o,x,y,z,k,dir,clip,t,tip,high,ht,lean=0,cut=0,wash=0,balance){
+    const M=this.men,P=this.under(L,o,x,y,z,k,dir,clip,t,tip,cut,wash,balance);if(!P||!M.put(L,o,P.x,P.y,P.z,k,dir,'ride',0,high,ht))return false;
+    M.sits=M.store.body(L,o).stance.rig.hip.userData.y;M.lean(P.pitch*.7+P.lean+lean);if(P.bank)M.bank(P.bank);M.wade(cut?M.line(cut*k)-P.lift:-1e3);if(wash)M.wash(wash);
     // (his shadow from the ground his mount stands on; the round dark there is his mount's)
     const a=M.data,j=M.j;a[j+19]=P.lift;a[j+21]=0;for(let q=16;q<19;q++)a[j+q]=a[P.j+q];return true
   }
   // (a rider's arms: his own clip, sitting where a man on foot would stand or walk)
   static arms(high){return high==='idle'||high==='walk'||high==='run'||high==='climb'||high==='down'?'seat':high}
   // (a stance and how far through it, kept: one at a time)
-  as(clip,t){const g=this.D||(this.D={});g.clip=clip;g.t=t;return g}
+  as(clip,t){const g=this.D||(this.D={});g.clip=clip;g.t=t;g.balance=null;return g}
   /* how a mount or a beast takes a blow (unit3d.js Units3D.hurt h; rl, a mount's throw: stagger.js reel): thrown back, or struck and
      not at a run, a stance of its own (beastrig3d.js BEAST_HURT; a mount thrown from the front rears), {clip, t}. Struck at a run it
      keeps its stride (null), all of it pitched from the blow (jolt, rad, + head down) */
@@ -93,9 +135,9 @@ class Beasts3D{
   /* a rider in a fight (unit3d.js fight): (x, y, z) his place, S what a man on foot would do there (hurt: how he is struck; run: at a
      run); his mount takes the blow with him (takes), his lance comes down as he nears his foe */
   fight(u,L,x,y,z,k,dir,moved,S,rl,cut,wash){
-    const K=BEASTS3D[mountKind(L)],G=this.takes(S.hurt,S.run,rl)||this.gait(u,K,x,z,k,moved),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
+    const K=BEASTS3D[mountKind(L)],G=this.takes(S.hurt,S.run,rl)||this.gait(u,K,x,z,k,moved,dir),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
     if(high==='seat'){ht=reducedMotion()?0:G.t;const w=heldWeapon(L);if(moved&&w&&holdKind(w)==='pole'&&g&&g.hp>0&&Math.hypot(g.x-u.x,g.y-u.y)<BEAST3D.charge)high='guard'}
-    return this.ride(L,0,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run),high,ht,S.tip*.5+(G.clip==='run'?.12:0),cut,wash)
+    return this.ride(L,0,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run),high,ht,S.tip*.5,cut,wash,G.balance)
   }
   // (knocked down, a rider keeps his saddle: his mount rears, he reels in it)
   down(u,L,x,y,z,k,dir,F){return this.ride(L,0,x,y,z,k,dir,'rear',F.t,0,'stun',B.t*.8,0)}
@@ -131,7 +173,7 @@ class Beasts3D{
   // A rider on the march (unit3d.js march): v what he holds, G what he carries.
   march(u,L,v,G,x,y,z,k,dir,go,cut){
     const W=Beasts3D.wheeling(u,dir,k);if(W){this.gait(u,BEASTS3D[mountKind(L)],x,z,k,false);return this.ride(L,v,x+W.x,y,z+W.z,k,dir,'rear',W.r,0,'seat',0,BEAST3D.crouch*W.r,cut)}
-    const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,g.clip==='run'?.12:0,cut)
+    const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go,dir);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,0,cut,0,g.balance)
   }
   /* a rider fallen with his mount (sprites.js deathOf): it goes down on its side or its belly, he out of the saddle beside it, flung
      clear, across it or half under it (V.ride), on the side its legs are not: on its side, yours, where his blood is painted */

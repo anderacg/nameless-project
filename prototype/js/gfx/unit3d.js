@@ -2,13 +2,13 @@
 /* ---------- everyone on foot as a model in the 3D view (your hero apart: hero3d.js): the marching armies, the bands, the men in a
    fight and their fallen, the map's people. A man is his sprite's look (rig3d.js), a stance and a place. All of them in a scene are
    one mesh, drawn once a pass whatever they wear and do: the bodies lie corner by corner in one texture (UnitStore verts), the
-   stances joint by joint in another (poses), each made the first time it is asked for, and a man is twenty-three numbers (UNIT_AT) by which
+   stances joint by joint in another (poses), each made the first time it is asked for, and a man is twenty-four numbers (UNIT_AT) by which
    the shader finds his. Drawn only; off (WORLD3D.units.on false) they are the cards they were ---------- */
 /* a man's numbers: his foot and size; the way he faces (sin, cos), his body's first texel and its corners; his legs' stance, his
    arms', his plain body's corners, how far up him the water stands (px); how much of him shows, whose he is (1 yours, 2 a foe's:
    seen through what hides him), his lean, his wash (UnitStore wash); the ground under his foot (view3d.js groundTilt);
-   his trunk's turn, and the reach of the round dark under him, along and across him (px: WORLD3D.shade.men.round; 0, none) */
-const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,twist:20,size:23};
+   his trunk's turn, and the reach of the round dark under him, along and across him (px: WORLD3D.shade.men.round; 0, none), and his bank into a turn */
+const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,twist:20,bank:23,size:24};
 /* how one in a fight stands to the foe he faces while he goes another way (footing; the owner, 2026-12-24: "Make sure units are not
    moonwalking ... Especially when targetting at something"): twist: rad his trunk turns on his hips at most, a rider's in his saddle
    (seat); back: rad off his foe past which he steps backward, and under which he goes forward again; leave: the share of his speed
@@ -40,13 +40,14 @@ const unitRig=(L,o)=>L.beast?beastRig(L,o):new Rig3D(L,o);
 
 /* the shader's part, whichever pass: a corner of a man, found by its number (position.x) in his body: where it stands (uAt), its
    face (uN), its colour (uC) and how high up him it is (uUp). plain: his plain body (far off, in a shadow, behind a wood) */
-const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return 'attribute vec4 unitA,unitB,unitC,unitD,unitE;attribute vec3 unitF;uniform highp sampler2D unitV,unitP;uniform float plain;\n'+
+const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return 'attribute vec4 unitA,unitB,unitC,unitD,unitE,unitF;uniform highp sampler2D unitV,unitP;uniform float plain;\n'+
   'vec4 uGet(highp sampler2D t,float i){int k=int(i+.5);return texelFetch(t,ivec2(k%'+W+',k/'+W+'),0);}vec3 uTurn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+
   'vec3 uAt,uN,uC;float uUp;void unitPut(){uAt=unitA.xyz;uN=vec3(0.,1.,0.);uC=vec3(0.);uUp=0.;float i=position.x,o=unitB.z+32.;if(plain>.5){if(i>=unitC.z)return;o+=unitB.w;}else if(i>=unitB.w)return;'+
   'vec4 v=uGet(unitV,o+i);float w=v.w,b=floor(w/524288.);w-=b*524288.;float s=floor(w/16384.);w-=s*16384.;float u=floor(w/128.);vec2 e=(vec2(u,w-u*128.)-63.)/63.;'+
   'vec3 p=v.xyz,n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);uC=uGet(unitV,unitB.z+s).rgb;'+
   'float hip=unitC.x*'+B+'.;if(b>='+RIG3D.legs+'.){float r=unitC.y*'+B+'.+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);b=0.;if(unitF.x!=0.){float h=cos(unitF.x),g=sin(unitF.x);p.xz=vec2(p.x*h-p.z*g,p.x*g+p.z*h);n.xz=vec2(n.x*h-n.z*g,n.x*g+n.z*h);}}'+
   '{float r=hip+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);}'+
+  'if(unitF.w!=0.){float a=sin(unitF.w),b=cos(unitF.w);p.xy=vec2(p.x*b-p.y*a,p.y*b+p.x*a);n.xy=vec2(n.x*b-n.y*a,n.y*b+n.x*a);}'+
   'float c=cos(unitD.z),d=sin(unitD.z);p.yz=vec2(p.y*c-p.z*d,p.y*d+p.z*c);n.yz=vec2(n.y*c-n.z*d,n.y*d+n.z*c);uUp=p.y*unitA.w;'+
   'vec2 f=unitB.xy;p.xz=vec2(p.x*f.y+p.z*f.x,p.z*f.y-p.x*f.x);uN=vec3(n.x*f.y+n.z*f.x,n.y,n.z*f.y-n.x*f.x);uAt+=p*unitA.w;}\n'})();
 const UNIT_BODY={pars:UNIT_GLSL,main:'unitPut();float a=min(unitD.x,1.);vec3 at=uAt,root=unitA.xyz-vec3(0.,unitE.w,0.),tilt=unitE.xyz;'};
@@ -174,7 +175,7 @@ class Units3D{
     if(this.n>=this.cap)this.grow();
     const i=this.n++,a=this.data,j=i*UNIT_AT.size,n=World3D.now,T=ctx.__tape,s=Math.cos(dir),c=Math.sin(dir),t=this.lit?footTilt(this.up,x,z,y):null;
     a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
-    a[j+12]=T?.fade??1;a[j+13]=n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];
+    a[j+12]=T?.fade??1;a[j+13]=n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];a[j+UNIT_AT.bank]=0;
     this.i=i;this.j=j;this.q=q;this.sits=0;this.k=k;this.c=c;this.s=s;
     const m=this.plain?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
     this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
@@ -189,6 +190,7 @@ class Units3D{
   }
   // (of the man last put: his lean (rad, forward), the water up him (px), a wash of colour, his place moved)
   lean(v){const a=this.data;a[this.j+14]=v;this.sig+=Math.round(v*16)*(this.i%89+1)}
+  bank(v){this.data[this.j+UNIT_AT.bank]=v;this.sig+=Math.round(v*32)*(this.i%89+1)}
   wade(v){this.data[this.j+11]=v}
   // (his trunk turned on his hips, rad: what he holds and carries goes with it)
   twist(v){if(!v)return;const j=this.j,d=Math.atan2(this.data[j+5],this.data[j+4])+v;this.data[j+20]=v;this.s=Math.cos(d);this.c=Math.sin(d);this.sig+=Math.round(v*8)*(this.i%83+1)}
@@ -206,7 +208,7 @@ class Units3D{
     const buf=this.buf=new T.InstancedInterleavedBuffer(this.data,A.size).setUsage(T.DynamicDrawUsage),was=this.geos;
     // (the corners by number, 0 up: the shader finds the rest; the men; their plain bodies, for the marks and the people's map; those the lamps lay flat; the round dark under each)
     const num=this.num||(this.num=new T.BufferAttribute(new Float32Array(WORLD3D.units.corners).map((v,i)=>i),1));
-    this.geos=[0,1,2,3].map(i=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',i<3?num:this.disc||(this.disc=Units3D.disc()));['place','face','body','show','tilt'].forEach((k,i)=>g.setAttribute('unit'+'ABCDE'[i],new T.InterleavedBufferAttribute(buf,4,A[k])));g.setAttribute('unitF',new T.InterleavedBufferAttribute(buf,3,A.twist));g.instanceCount=0;g.boundingSphere=new T.Sphere();return g});
+    this.geos=[0,1,2,3].map(i=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',i<3?num:this.disc||(this.disc=Units3D.disc()));['place','face','body','show','tilt'].forEach((k,i)=>g.setAttribute('unit'+'ABCDE'[i],new T.InterleavedBufferAttribute(buf,4,A[k])));g.setAttribute('unitF',new T.InterleavedBufferAttribute(buf,4,A.twist));g.instanceCount=0;g.boundingSphere=new T.Sphere();return g});
     if(was)was.forEach(g=>g.dispose());
     if(!this.mesh)this.meshes();
     this.mesh.geometry=this.geos[0];this.mark.geometry=this.twin.geometry=this.geos[1];if(this.cast)this.cast.geometry=this.geos[2];this.round.geometry=this.geos[3]
@@ -227,7 +229,7 @@ class Units3D{
   dark(){
     const T=THREE,R=WORLD3D.shade.men.round,K=WORLD3D.known,U=this.U,known=!!U?.known,f=v=>v.toFixed(4);
     return new T.ShaderMaterial({uniforms:known?{known:U.known,knownR:U.knownR}:{},transparent:true,depthWrite:false,blending:T.MultiplyBlending,premultipliedAlpha:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
-      vertexShader:'attribute vec4 unitA,unitB,unitC,unitD,unitE;attribute vec3 unitF;varying float vIn,vDark;'+(known?'uniform sampler2D known;uniform vec4 knownR;':'')+'void main(){'+
+      vertexShader:'attribute vec4 unitA,unitB,unitC,unitD,unitE,unitF;varying float vIn,vDark;'+(known?'uniform sampler2D known;uniform vec4 knownR;':'')+'void main(){'+
         'float s=1.-unitE.w/'+f(R.high)+',a=min(unitD.x,1.)*s;if(unitC.w>0.||unitC.z<1.||unitF.y<=0.)a=0.;vec3 p=unitA.xyz-vec3(0.,unitE.w,0.);\n'+
         (known?'a*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(p.x,p.z-p.y)-knownR.xy)/knownR.zw).r);':'')+'if(a<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}'+
         'vec2 r=unitF.yz*unitA.w*s;if(unitE.z>0.)r=min(r,vec2(unitE.z));r*=position.xz;vec2 g=vec2(r.x*unitB.x-r.y*unitB.y,r.x*unitB.y+r.y*unitB.x);'+
