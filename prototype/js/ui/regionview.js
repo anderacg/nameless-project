@@ -186,7 +186,7 @@ class RegionMapView{
     const all=realm?this.rows().filter(h=>h.mine):Sightings.all(),rows=all.slice(0,N).map(realm?h=>row(h.t.x,h.t.y,h.rank<9,h.t.name,'Food '+h.food+' days. Guards '+h.gar+' of '+h.cap+'.',h.word||'Quiet'):
       r=>row(r.x,r.y,Sightings.now(r),r.n,Sightings.strength(r)+(r.aim?', marching on '+htmlText(r.aim):''),Sightings.now(r)?'in sight':Sightings.ago(r))).join('');
     return '<h2>'+(realm?'The realm':'Hosts seen')+'</h2>'+this.tabsHtml()+'<div class="armylist">'+(rows||'<p class="muted">'+(realm?'You hold no land yet.':'No host of a foe’s has been seen.')+'</p>')+'</div>'+
-      (all.length>N?'<p class="muted">And '+(all.length-N)+' more'+(realm?', calmer.':', older.')+'</p>':'')+nav(null,['army-close',null,'Back to the map'])}
+      (all.length>N?'<p class="muted">And '+(all.length-N)+' more'+(realm?', calmer.':', older.')+'</p>':'')+nav(null,['hc-close',null,'Back to the map'])}
 }
 const RegionView=new RegionMapView();
 onWorld(()=>{RegionView.view.L=null;Object.assign(RegionView,{land:null,landAt:-1e9,at:-1e9,holds:[],spots:[],was:new Map(),cardOf:null,tab:'armies'})});

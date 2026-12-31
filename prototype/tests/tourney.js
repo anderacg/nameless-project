@@ -31,8 +31,8 @@ window.RUN=()=>{const r=Kit.report(),{ok,info}=r,t=T,G=t.G,P=t.P,A=t.TOURNEY_ARE
   {ev('MANUAL_HERO=true');t.beginFight();const c=champOf(t.B);let lo={x:1e9,y:1e9},hi={x:-1e9,y:-1e9},out=0;
    const run=(keys,sec)=>{G.keys=keys;for(let i=0;i<sec/.02;i++){if(!t.B)break;h.hp=Math.max(h.hp,h.max*.8);c.hp=c.max;t.updateBattle(.02);
      for(const u of [h,c]){if(u.x<8||u.x>t.BW-8||u.y<t.B.ftop||u.y>t.B.fbot)out++}lo={x:Math.min(lo.x,h.x),y:Math.min(lo.y,h.y)};hi={x:Math.max(hi.x,h.x),y:Math.max(hi.y,h.y)}}};
-   run({a:true},5);run({w:true},3);run({a:true,w:true},2);run({d:true},10);run({s:true},4);run({d:true,s:true},2);G.keys={};
-   ok(!out&&lo.x<=10&&lo.y<=t.B.ftop+1&&hi.x>=t.BW-10&&hi.y>=t.B.fbot-1,'pushed at each wall for 26 s the hero reaches it and goes no further (x '+Math.round(lo.x)+'-'+Math.round(hi.x)+', y '+Math.round(lo.y)+'-'+Math.round(hi.y)+'), nor does the champion'+(out?': '+out+' steps outside':''));
+   /* (twice as long: your hero's own pace is slower since 2026-11-30, HERO_SPEED) */run({a:true},10);run({w:true},6);run({a:true,w:true},4);run({d:true},20);run({s:true},8);run({d:true,s:true},4);G.keys={};
+   ok(!out&&lo.x<=10&&lo.y<=t.B.ftop+1&&hi.x>=t.BW-10&&hi.y>=t.B.fbot-1,'pushed at each wall for 52 s the hero reaches it and goes no further (x '+Math.round(lo.x)+'-'+Math.round(hi.x)+', y '+Math.round(lo.y)+'-'+Math.round(hi.y)+'), nor does the champion'+(out?': '+out+' steps outside':''));
    const g=t.B.groups[h.grp];g.standAt(-400,-400);ok(g.ax>=8&&g.ay>=t.B.ftop,'an order past the wall stops at it ('+Math.round(g.ax)+', '+Math.round(g.ay)+')');ev('MANUAL_HERO='+keep.manual)}
   done();
   // ---- its look follows the holding's culture and climate

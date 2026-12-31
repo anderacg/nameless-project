@@ -11,7 +11,8 @@
    routing or winding up a hard blow. Beasts have no stance: the big ones never defend, the rest dodge now and then (beast).
    on: false, every blow lands as before (tests/harness.js turns it off for the older suites, whose fingerprints it would move;
    tests/defence.js turns it on) ---------- */
-const DEFENCE={on:true,base:.22,tier:.04,att:.03,shield:.1,side:{front:1,flank:.55,rear:.1},tired:.8,spent:.6,big:.5,cap:.6,
+const DEFENCE={on:true,base:.27,// (.22 till 2026-12-31: melee had come down to 1.35 times as long, the owner's 1.5 again)
+  tier:.04,att:.03,shield:.1,side:{front:1,flank:.55,rear:.1},tired:.8,spent:.6,big:.5,cap:.6,
   light:.35,// (lightly armoured (no mail or plate): this share of his stops are dodges)
   beast:.12,charge:1.05,anim:.3,
   // (the auto-resolve's reckoning (engage.js power): his chance from the front against a first-tier man, × this for the sides)

@@ -29,7 +29,7 @@ Kit.suite(({ok,info})=>{
  b.lastHit=b.t-1;a.blockCheck=0;a.watchBlocked();ok(!b.over,'recent combat prevents stalemate resolution even when routes are blocked');
  b.terrain.kind.fill(t.TKIND.open);b.terrain.lvl.fill(0);b.terrain.built.fill(0);b.terrain.wall.fill(0);b.terrain.index();b.units.filter(u=>u.team===0).forEach(u=>u.s.range=1000);b.lastHit=0;a.blockCheck=0;a.watchBlocked();ok(!b.over,'an unobstructed ranged attack across a barrier keeps the battle active');b.units.forEach(u=>u.s.range=0);
  b.lastHit=0;b.t=t.WORLD_BATTLE.blocked+1;a.blockCheck=0;a.watchBlocked();ok(b.over&&b.stalemate&&b.retreat&&!b.win,'a proven terrain stalemate disengages after the quiet interval instead of running forever');
- const gold=P.gold,renown=P.renown,enemyBefore=enemy.troops.length;t.finishBattle();ok(t.B===null&&G.mode==='dialog'&&Kit.text().includes('Disengaged')&&!Kit.text().includes('Run down'),'a blocked battle reaches an honest Disengaged result and releases the player');
+ const gold=P.gold,renown=P.renown,enemyBefore=enemy.troops.length;const R=Kit.settle(b);ok(t.B===null&&G.mode==='world'&&R.said.some(m=>m.startsWith('Disengaged'))&&!R.html.includes('Run down'),'a blocked battle reaches an honest Disengaged result and releases the player');
  ok(P.gold===gold&&P.renown===renown&&enemy.troops.length===enemyBefore&&!G.encAgain,'disengagement does not invent a victory, gold loss, retreat penalty or compulsory rematch');
  ok(t.BVH===t.FIELD_H,'leaving world combat restores the separate battle viewport for tournaments and assaults');
  info('Army circles, seamless camera and blocked-ground completion checked.');

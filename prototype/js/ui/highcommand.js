@@ -84,12 +84,12 @@ class HighCommandView{
   // ---- the list of your armies: a window in the frame rule
   list(){RegionView.tab='armies';if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}
   listHtml(){const page=RegionView.pageHtml();if(page)return page;// (its other pages, The realm and Seen: ui/regionview.js)
-    const O=ArmyOrders,all=[P,...O.all()],lords=LordOrders.all(),row=p=>{const h=p===P?null:this.cmd(p).eta(p);return '<button type="button" class="card armyrow" data-act="army-pick" data-arg="'+this.keyOf(p)+'"><img src="'+flagUrl(p.banner())+'" alt=""><span><strong>'+
+    const O=ArmyOrders,all=[P,...O.all()],lords=LordOrders.all(),row=p=>{const h=p===P?null:this.cmd(p).eta(p);return '<button type="button" class="card armyrow" data-act="hc-pick" data-arg="'+this.keyOf(p)+'"><img src="'+flagUrl(p.banner())+'" alt=""><span><strong>'+
       htmlText(p===P?heroName()||'You':p.mapKind==='lord'?p.name:COMPS[p.cid].short)+'</strong><small>'+O.men(p)+'. '+htmlText(p===P?(P.stay?'Staying in '+P.stay.town:P.tx!=null?'On the march':'Your own band'):this.cmd(p).status(p))+'</small></span><b>'+(h!=null?O.long(h):'')+'</b></button>'};
     const free=Object.keys(P.comps).filter(id=>compInBand(id)),lead=free.find(canLead),id=lead||free[0];
-    const more=lead?'<p>'+COMPS[id].short+' can lead an army too: hand over some soldiers.</p>'+qwBtn('army-new',id,'Give '+COMPS[id].short+' soldiers'):
-      all.length>1?'':id?'<p>You have one army, your own. A companion of level '+COMP_LEAD.lv+' who trusts you (approval '+COMP_LEAD.ap+') can lead another.</p>'+qwBtn('army-new',id,'See '+COMPS[id].short):'<p>You have one army, your own. A companion can lead another: hire one in a tavern.</p>';
-    return '<h2>Your armies</h2>'+RegionView.tabsHtml()+'<div class="armylist">'+all.map(row).join('')+'</div>'+(lords.length?'<div class="lab">The lords who serve you</div><div class="armylist">'+lords.map(row).join('')+'</div>':'')+(more?'<div class="armymore">'+more+'</div>':'')+nav(null,['army-close',null,'Back to the map'])}
+    const more=lead?'<p>'+COMPS[id].short+' can lead an army too: hand over some soldiers.</p>'+qwBtn('hc-new',id,'Give '+COMPS[id].short+' soldiers'):
+      all.length>1?'':id?'<p>You have one army, your own. A companion of level '+COMP_LEAD.lv+' who trusts you (approval '+COMP_LEAD.ap+') can lead another.</p>'+qwBtn('hc-new',id,'See '+COMPS[id].short):'<p>You have one army, your own. A companion can lead another: hire one in a tavern.</p>';
+    return '<h2>Your armies</h2>'+RegionView.tabsHtml()+'<div class="armylist">'+all.map(row).join('')+'</div>'+(lords.length?'<div class="lab">The lords who serve you</div><div class="armylist">'+lords.map(row).join('')+'</div>':'')+(more?'<div class="armymore">'+more+'</div>':'')+nav(null,['hc-close',null,'Back to the map'])}
 
   // ---- drawn over the map
   // map point (x, y), its foot on the land, on the canvas, CSS px of the picture as drawn
@@ -146,4 +146,5 @@ const HighCommand=new HighCommandView();
 onWorld(()=>{HighCommand.sel=null;HighCommand.was=null;HighCommand.seen=[]});
 document.getElementById('armyBar')?.addEventListener('click',e=>{const b=e.target.closest('[data-army]');if(b&&!b.disabled)HighCommand.act(b.dataset.army)});
 document.getElementById('camArmies')?.addEventListener('click',()=>HighCommand.list());
-onAct('army-',(a,arg)=>{if(G.mode!=='armies')return;closeOver();if(a==='army-pick'){const p=HighCommand.of(arg);if(p)HighCommand.show(p)}else if(a==='army-new'){act('cm-open',arg);act('cm-army')}});
+// (hc-: army- is the Army screen's own, character.js charAct: claimed here, all its buttons (Manage Group, Battle duty, Company rules, Auto Reinforce) did nothing, 2026-12-28 to 12-31)
+onAct('hc-',(a,arg)=>{if(G.mode!=='armies')return;closeOver();if(a==='hc-pick'){const p=HighCommand.of(arg);if(p)HighCommand.show(p)}else if(a==='hc-new'){act('cm-open',arg);act('cm-army')}});

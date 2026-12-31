@@ -18,9 +18,9 @@ try{
   ok(ms.length>=t.MONSTER_START*.9&&!bad.length,'a new world: '+ms.length+' beasts, every lair in the wilds ('+wild+') or at a land\'s far edge'+(bad.length?'; not: '+bad.map(m=>m.id).join(', '):''))}
  {const bs=t.bandits.filter(b=>!b.qid),bad=bs.filter(b=>!t.farFromHomes(b.x,b.y,S.away));
   ok(bs.length>=t.BANDITS*.9&&!bad.length,'a new world: '+bs.length+' bands, every one at least '+S.away+' px from any holding and estate')}
- {W.monsters=[];P.x=-9999;P.y=-9999;for(let i=0;i<400;i++)t.spawnMonster(i%2===0);const bad=W.monsters.filter(m=>!lair(m.hx,m.hy)),hab=W.monsters.filter(m=>!t.MONSTERS[m.id].where.some(w=>t.habitatAt(m.hx,m.hy).includes(w))),
+ {W.monsters=[];P.x=-9999;P.y=-9999;for(let i=0;i<400;i++)t.spawnMonster(i%2===0);const bad=W.monsters.filter(m=>!lair(m.hx,m.hy)),hab=W.monsters.filter(m=>!t.MonsterRegions.where(m.id,t.MonsterRegions.at(m.hx,m.hy)).some(w=>t.habitatAt(m.hx,m.hy).includes(w))),
    rim=W.monsters.filter(m=>t.landHold(m.hx,m.hy)).length,kinds=new Set(W.monsters.map(m=>m.id));
-  ok(W.monsters.length>=380&&!bad.length&&!hab.length,'400 more beasts: '+W.monsters.length+' made, all in their habitat, all in the wilds or at a land\'s far edge ('+rim+' at an edge), '+kinds.size+' kinds')}
+  ok(W.monsters.length>=380&&!bad.length&&!hab.length,'400 more beasts: '+W.monsters.length+' made, all in their habitat (as their region has it: MonsterRegions.where), all in the wilds or at a land\'s far edge ('+rim+' at an edge), '+kinds.size+' kinds')}
  {t.bandits.length=0;for(let i=0;i<300;i++)t.spawnBandit(i%2===0);const bad=t.bandits.filter(b=>!t.farFromHomes(b.x,b.y,S.away)),held=t.bandits.filter(b=>t.landHold(b.x,b.y)).length;
   ok(t.bandits.length>=280&&!bad.length,'300 more bands: '+t.bandits.length+' made, none within '+S.away+' px of a holding or estate ('+held+' out on a land\'s reaches)')}
  // ---- the stage for the rest: nothing about but what each case sets out
@@ -92,11 +92,11 @@ try{
   t.updateLords(.05);ok(!l.defend,'one too weak for the beast leaves it be')}
  // ---- a beast that waits to be hunted (a boar, a bear) charges you when you corner it, unless you are far the stronger (by what
  // it sees of you: TravelAwareness.power)
- {const corner=n=>{clear();P.troops={militia:2};const m=beast('boar',wild.x,wild.y,1,n);P.x=wild.x+4;P.y=wild.y;G.encCool=0;G.enc=null;t.TravelAwareness.snapshot=null;t.TravelAwareness.notice(m);/* (seen at once, right on it: TRAVEL_AWARE.contact) */
+ {const corner=n=>{clear();P.troops={militia:2};const m=beast('boar',wild.x,wild.y,1,n);P.x=wild.x+4;P.y=wild.y;t.MARCH_ARMIES.delete(P);t.MarchArmy.of(P);/* (your army formed round you there) */G.encCool=0;G.enc=null;t.TravelAwareness.snapshot=null;for(const g of t.TravelGroups.groups())t.TravelAwareness.notice(m,g.id);/* (seen at once, right on it: TRAVEL_AWARE.contact; your men too, who march as groups of their own) */
    const st=t.stance(t.monPower(m),m);t.updateMonsters(.05);const r=!!(G.enc&&G.enc.kind==='monster'&&G.enc.ref===m);world();G.encCool=1e9;return [r,st]};
   const [three,s3]=corner(3),[one,s1]=corner(1);
   ok(three&&s3!=='afraid'&&!one&&s1==='afraid','dire boars, cornered: three charge you ('+s3+'), a lone one you far outmatch does not ('+s1+')');
-  clear();P.troops={militia:2};const m=beast('boar',wild.x,wild.y,1,3);P.x=wild.x+60;P.y=wild.y;G.encCool=0;t.TravelAwareness.snapshot=null;t.TravelAwareness.notice(m);t.updateMonsters(.05);ok(!G.enc,'further off, they leave you alone');world();G.encCool=1e9}
+  clear();P.troops={militia:2};const m=beast('boar',wild.x,wild.y,1,3);P.x=wild.x+60;P.y=wild.y;t.MARCH_ARMIES.delete(P);t.MarchArmy.of(P);G.encCool=0;t.TravelAwareness.snapshot=null;t.TravelAwareness.notice(m);t.updateMonsters(.05);ok(!G.enc,'further off, they leave you alone');world();G.encCool=1e9}
  // ---- you join a beast's fight against it: your battle with the beast, the band beside you
  {clear();P.troops={hum_knight:30};P.fac=null;P.hostile={};const m=beast('troll',wild.x,wild.y,1,2),b=band(wild.x+6,wild.y,Array(6).fill('militia'));t.startFight([m],[b]);const f=W.fights[0];
   P.x=f.x+20;P.y=f.y;t.interact(m);const s=f.sides[0].includes(m.uid)?1:0;

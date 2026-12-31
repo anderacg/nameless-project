@@ -36,7 +36,7 @@ try{
  // in battle: their own units, their own losses
  fight();const B=t.B,au=B.units.filter(u=>u.lord===ally);ok(au.length===10&&au.every(u=>u.team===0&&u.grp&&B.groups[u.grp].ally&&!t.playerGroups().includes(u.grp)),'they fight as 10 units on your side, in their own groups under their own captain, outside your orders');
  const n0=ally.troops.length;au[0].hp=1;t.applyDmg(au[0],50);ok(ally.troops.length===n0-1&&!B.lost.hum_spear,'their dead come out of their army, not yours');
- B.units.filter(u=>u.team===1).forEach(u=>t.applyDmg(u,999));for(let i=0;i<80&&!B.over;i++)t.updateBattle(.05);B.endT=0;t.updateBattle(.01);
+ Kit.settle(B,()=>B.units.filter(u=>u.team===1).forEach(u=>t.applyDmg(u,999)));
  ok(t.honorWith('vale')>30,'winning beside them earns honor');t.act('cont');done();
  // they only join fights against their enemies
  world();const foe=mk('Thane Foe','karn',8,10,'dw_clan');W.lords=[ally,foe];P.fac='vale';P.hostile={karn:G.day+30};
@@ -105,8 +105,7 @@ try{
   const e=vs();ok(helps(fr,e)&&helps(p0,e),'(a friend and the watch beside you)');const g0=P.gold,n0=P.renown,men=e.men;
   // (struck down by your hero: your army's kills; the lord and the watch ride in as armies of their own, so the spoils go by each
   // army's part in the fight, sides.js BattleSides#shares: here all yours)
-  fight();const B=t.B;B.units.filter(u=>t.battleEnemy(0,u)).forEach(u=>t.applyDmg(u,999,1,null,B.hero,false));for(let i=0;i<80&&!B.over;i++)t.updateBattle(.05);B.endT=0;t.updateBattle(.01);
-  const html=panel(),k=+((html.match(/defeated (\d+) foes/)||[])[1]||0),share=+((html.match(/yours (\d+)%/)||[])[1]??-1)/100,cuts=[...html.matchAll(/(Ser Friend|Day watch of [^<]+?) takes (\d+) gold for (?:his|its) (\d+) men/g)].map(m=>({who:m[1],g:+m[2],n:+m[3]}));
+  fight();const B=t.B,html=Kit.settle(B,()=>B.units.filter(u=>t.battleEnemy(0,u)).forEach(u=>t.applyDmg(u,999,1,null,B.hero,false))).html,k=+((html.match(/defeated (\d+) foes/)||[])[1]||0),share=+((html.match(/yours (\d+)%/)||[])[1]??-1)/100,cuts=[...html.matchAll(/(Ser Friend|Day watch of [^<]+?) takes (\d+) gold for (?:his|its) (\d+) men/g)].map(m=>({who:m[1],g:+m[2],n:+m[3]}));
   ok(t.relWith(fr)===r0+RL.fightBeside,'the lord who helped thinks better of you (+'+RL.fightBeside+')');
   ok(t.honorWith(Bf)===hB+R.honor.beside,'his realm honours you (+'+R.honor.beside+')');
   const fame=Math.max(1,Math.round(Math.max(2,Math.round(k/2))/3));// (the holding's own thanks for the fight near it: reputation.js repNear)

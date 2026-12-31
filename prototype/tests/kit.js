@@ -108,6 +108,22 @@ const Kit={
     for(let i=0;i<steps&&b.muster?.active&&T.B===b;i++)T.updateBattle(dt);
     T.beginFight();return !b.muster?.active;
   },
+  // battle b brought to its end and settled (fn first, if any: it may settle it itself). A fight on the map opens no window
+  // (worldcombat.js WorldCombat.complete), so what it said (its short messages) and the report a field's would have shown
+  settle(b,fn){
+    const out={said:[],html:''},toast=window.toast,show=window.lootShow;
+    window.toast=(m,...a)=>{out.said.push(String(m));return toast(m,...a)};
+    window.lootShow=(head,...a)=>{out.html=head;return show(head,...a)};
+    try{
+      if(fn)fn();
+      for(let i=0;i<400&&T.B===b&&!b.over;i++)T.updateBattle(.05);
+      if(T.B===b)T.finishBattle();
+    }finally{
+      window.toast=toast;
+      window.lootShow=show;
+    }
+    return out;
+  },
   // the perks offered taken, the first each time (cont: the result's Continue first; world: then back on the map)
   done(o){
     const G=T.G;

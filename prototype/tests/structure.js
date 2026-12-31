@@ -106,6 +106,10 @@ try{
  const want=['lr-','fg-','pt-','cv-','sg-','cap-','inv-','sk-','tree-','slot-','esc-','enc-','site-','wk-','rf-','es-','pl-','dlg-'];
  ok(want.every(p=>typeof t.ACTS[p]==='function')&&!t.ACTS['herd-'],'each dialog system owns its action prefix: '+Object.keys(t.ACTS).join(' ')+' (no herders’ window: nothing is bought from a herd)');
  let threw=false;try{t.onAct('cv-',()=>0)}catch(e){threw=/Two systems/.test(e.message)}ok(threw,'a second claim on a prefix is refused');
+ // (and none takes a page's own buttons: the Army screen's army- was claimed by Commander mode's list, 2026-12-28 to 12-31, and all of
+ // them did nothing: an action a page answers by name, after routeAct, is of no claimed prefix)
+ {const taken=[];for(const f of [t.act,t.charAct,t.townAct,t.menuAct,t.settingAct])for(const m of String(f).matchAll(/\ba==='([a-z]+-)[a-z-]*'/g))if(t.ACTS[m[1]]&&!/^(fg|sg)-$/.test(m[1]))taken.push(f.name+' '+m[0]);
+  ok(!taken.length,'no claimed prefix swallows a page’s own buttons'+(taken.length?': '+taken.join(', '):''))}
  // ---- encounters
  ok(['party','camp','monster','cave','lord','caravan','estate','siege','raid','patrol','field'].every(k=>t.ON_WIN[k]&&typeof t.ON_WIN[k].won==='function'),'every kind of encounter has its own outcome on victory');
  // ---- monsters are data; the dragon is a mythic one

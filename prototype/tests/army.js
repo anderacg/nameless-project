@@ -109,12 +109,12 @@ Kit.suite(({ok})=>{
   // ---- Esc and the bar, on a desktop screen and the phones'
   const original=scr.style.cssText,inside=e=>{const b=e.getBoundingClientRect(),s=scr.getBoundingClientRect();return b.width>0&&b.height>0&&b.left>=s.left-1&&b.right<=s.right+1&&b.top>=s.top-1&&b.bottom<=s.bottom+1};
   const fits=label=>{p.style.animation='none';const bs=qa('button').filter(shown);ok(inside(p)&&p.scrollWidth<=p.clientWidth+1&&qa('.nav .btn').every(inside)&&!q('select'),label+': the frame and its bar fit, no dropdown');ok(bs.every(b=>b.getBoundingClientRect().height>=44-.5&&b.getBoundingClientRect().width>=44-.5),label+': every control at least 44 px ('+bs.filter(b=>b.getBoundingClientRect().height<43.5).map(b=>b.textContent.trim()).join(', ')+')')};
-  try{
+  let unphone=null;try{
    scr.style.cssText=original+';width:1280px;height:800px';
    open();fits('Roster 1280 × 800');t.act('party-select','hero');ok(!t.partyFull()&&shown(q('.fb-collection'))&&shown(q('.fb-hero-detail'))&&menuBack()&&navClose().textContent==='Back to map','desktop: a card’s detail beside the cards; the bar: Menu, the way out on the right');
    t.act('party-select',foot.id);t.act('army-edit',foot.id);ok(navBack()&&navBack().textContent==='Back','Manage gives the bar a Back');esc();ok(G.mode==='char'&&!G.armyEdit,'Esc closes Manage first');esc();ok(G.mode==='esc','then the Game Menu');esc();ok(G.mode==='world','then resumes');
    for(const [w,h] of [[844,390],[390,844]]){
-    scr.style.cssText=original+';width:'+w+'px;height:'+h+'px';const at=w+' × '+h;
+    unphone?.();scr.style.cssText=original;unphone=Kit.screen(w,h);/* (the phone's own @media rules too) */const at=w+' × '+h;
     open();fits('Roster '+at);ok(shown(q('.fb-head .fb-muster-meters'))&&shown(q('.fb-unit'))&&menuBack(),'Roster '+at+': the muster (the header) and the cards first, Back to the Game Menu on the bar');
     {const hh=q('.fb-head').getBoundingClientRect().height;ok(hh<=(w>650?52:120)&&shown(q('.fb-head h2'))&&['Fitness','Morale','Stamina'].every(n=>shown(q('.fb-head .fb-meter[aria-label="'+n+'"]'))),'Roster '+at+': the muster’s header, its name and its three bars, '+Math.round(hh)+' px high')}
     t.act('party-select','hero');ok(w>650?!t.partyFull()&&shown(q('.fb-hero-detail'))&&shown(q('.fb-collection'))&&menuBack():t.partyFull()&&shown(q('.fb-hero-detail'))&&!shown(q('.fb-collection'))&&sub(),'Roster '+at+': the hero uses the troop layout (beside the cards in landscape, a page on a narrow phone)');fits('Hero '+at);
@@ -144,6 +144,6 @@ Kit.suite(({ok})=>{
     t.act('party-path',foot.id);{const c=q('.fb-inspector'),sc=c.querySelector('.fb-scroll');ok(sub()&&!/Back to group/.test(c.textContent),'Training '+at+': its Back is the bar’s');reach(sc,sc.lastElementChild,'Training '+at);area(sc,'Training '+at);oneBar(c,'Training '+at);esc();ok(!t.partyView().path&&q('.fb-inspector .ucard-x'),'Training '+at+': Esc back to the group')}
     world();
    }
-  }finally{scr.style.cssText=original}
+  }finally{unphone?.();scr.style.cssText=original}
  }finally{world()}
 });

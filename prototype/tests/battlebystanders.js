@@ -10,6 +10,9 @@ Kit.suite(({ok,info})=>{
  const caravan=t.asParty({...start,cv:true,fac:'vale',troops:['militia'],guards:1,from:h.name,to:h.name,goods:{},dir:1});W.caravans.push(caravan);
  const monster=t.asMonster({...start,id:'bear',n:1,hx:start.x,hy:start.y});W.monsters.push(monster);
  const entities=[lord,worker,herd,refugee,caravan,monster],orders=JSON.stringify([worker.wp,worker.tx,worker.ty,refugee.to,caravan.to,herd.hx,herd.hy]),clock=G.clock;
+ // (a fight on the map moves nobody aside (WorldCombat, 2026-11-22): only one for a wall's works, or a hall's, still does)
+ ok(entities.every(o=>!avoid.eligible(o)),'a fight on the map leaves everyone near it to go on as they were');
+ const live=t.WorldCombat.live;t.WorldCombat.live=()=>false;try{
  avoid.scan();ok(entities.every(o=>avoid.entries.has(o)),'nonparticipant armies, workers, wildlife, refugees, caravans and monsters react to a nearby battle');
  ok(!avoid.eligible(P)&&!avoid.eligible(foe),'actual combatants are excluded from avoidance');
  const pending=W.lords[1];Object.assign(pending,start,{dead:false,inside:null,fight:null});a.participants.add(pending);ok(!avoid.eligible(pending),'armies committed to reinforcement keep approaching instead of fleeing');
@@ -23,4 +26,5 @@ Kit.suite(({ok,info})=>{
  const flyer=Object.keys(t.MONSTERS).find(id=>t.MONSTERS[id].mythic?.fly);ok(flyer&&avoid.mode(t.asMonster({...start,id:flyer,n:1}))==='air','flying monsters use flight rather than land routes');
  a.step(.1);ok(a.bystanders instanceof t.BattleBystanders,'active world battle invokes local avoidance without running the full campaign');
  avoid.finish();ok(!avoid.entries.size&&!avoid.navs.size&&worker.moving===false,'battle completion releases avoidance and restores worker animation state');
+ }finally{t.WorldCombat.live=live}
 });

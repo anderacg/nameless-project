@@ -6,7 +6,9 @@ function armyRelation(a,b){
  const ak=a.mapKind||a.kind,bk=b.mapKind||b.kind,player=o=>o===P||o.mapKind==='cparty'||forceRealm(o)==='player';
  if(ak==='critter'||bk==='critter')return ak===bk?1:-1;
  if(ak==='monster'||bk==='monster')return ak===bk&&a.id===b.id?1:-1;
- if(ak==='band'||bk==='band')return ak===bk&&(a.kind||'bandits')===(b.kind||'bandits')?1:-1;
+ // (a band is an outlaw to all but its own kind, unless it is a realm's own men, its workers, an estate's guards, its toll-men, met by an
+ // army of a realm: then by their realms, as any two. Their own lord and watch fell on them, till 2026-12-31)
+ if((ak==='band'||bk==='band')&&(player(a)||player(b)||!forceRealm(a)||!forceRealm(b)))return ak===bk&&(a.kind||'bandits')===(b.kind||'bandits')?1:-1;
  if(player(a)&&player(b))return 1;const fa=forceRealm(a),fb=forceRealm(b);
  if(ak==='garrison'&&!fa||bk==='garrison'&&!fb)return player(a)||player(b)?-1:0;// (a free holding's men: against you, who fall on them; no one else's)
  if(player(a)||player(b)){const f=player(a)?fb:fa;return f==='player'?1:f&&hostileTo(f)?-1:f&&(f===P.fac||friendFac(f))?1:0}
@@ -30,7 +32,7 @@ const ownDown=()=>!!B&&!B.over&&!B.opts?.tournament&&!B.units.some(u=>u.team===0
 // other party, I still get to see a skip or auto resolve battle button (but just a few mili sec)")
 const fightsOn=()=>{if(!B)return false;const foes=new Set();let ally=false;for(const u of B.units){if(!fighting(u)||u.team===0&&(u.hero||B.groups[u.grp]?.player))continue;if(battleEnemy(0,u))foes.add(u.team);else ally=true}
   return foes.size>0&&(ally||foes.size>1&&[...foes].some(a=>[...foes].some(b=>a!==b&&battleEnemy(a,b))))};
-function skipBattle(){if(!ownDown())return;B.paused=false;if(B.sides?.active)return B.sides.skip();runOn(B);if(!B.over)settleBy(B,...teamPowers(B),false)}
+function skipBattle(){if(!ownDown())return;const b=B;b.paused=false;if(b.sides?.active)return b.sides.skip();runOn(b);if(B===b&&!b.over)settleBy(b,...teamPowers(b),false)}
 function resolveBattle(){if(!ownDown())return;if(B.sides?.active)return B.sides.skip(true);settleBy(B,...teamPowers(B),true)}
 function runOn(b){const X=BATTLE_SKIP,st=b.world?WORLD_BATTLE.step:X.step;for(let i=0;i<X.max/st&&!b.over&&B===b;i++)battleStep(st,!!b.world)}
 // (two sides: what each has left fighting)
@@ -53,7 +55,7 @@ class BattleSides{
  teamRecord(team){return this.records.find(r=>r.team===team)}
  record(u){return this.records.find(r=>r.groups.includes(u.grp))||this.teamRecord(u.team)}
  pair(a,b){
-  if(a===b)return 1;if(a.owner===P||b.owner===P){const other=a.owner===P?b:a;if(other.initial&&!other.neutral)return other.base===0?1:-1;if(other.duty&&armyRelation(a.owner,b.owner)>=0)return 1}
+  if(a===b)return 1;if(a.owner===P||b.owner===P){const other=a.owner===P?b:a;if(other.initial&&!other.neutral)return other.base===0?1:-1;if(other.duty&&armyRelation(a.owner,b.owner)>=0)return 1;if(other.guard)return -1}
   const relation=armyRelation(a.owner,b.owner);if(relation)return relation;if(a.initial&&b.initial&&!a.neutral&&!b.neutral)return a.base===b.base?1:-1;return 0;
  }
  // (asked for every pair of men near each other, every group and shot: remembered while a battle step runs (memo, battle.js
@@ -74,12 +76,15 @@ class BattleSides{
  // (your side by duty: an ally of yours in this fight, or the land's own lord or watch against outlaws on it: engage.js localBanditDuty;
  // a neutral lord riding in for the bounty stays his own)
  duty(o){const e=this.enc;return (e.allies||[]).some(f=>armySource(f)===o)||(o.mapKind==='lord'||o.mapKind==='patrol')&&!!localBanditDuty(e,o)}
+ // (against you by duty: a realm's lord or watch near the men of it you fall on, its workers, an estate, a caravan, before that realm
+ // is hostile to you over it: engage.js reinforceSide, as in a fight of two sides)
+ guard(o){return !!foeRealm(this.enc)&&reinforceSide(this.enc,o)===1}
  reserve(o){
   o=armySource(o);const old=this.byOwner.get(o);if(old)return old;if(this.records.length>=BATTLE_JOIN.armies)return null;
-  const relations=this.records.map(r=>armyRelation(o,r.owner)),duty=this.duty(o);if(!relations.some(v=>v<0))return null;
+  const duty=this.duty(o),guard=!duty&&this.guard(o),relations=this.records.map(r=>guard&&r.owner===P?-1:armyRelation(o,r.owner));if(!relations.some(v=>v<0))return null;
   // (a friend of yours by duty joins your side where it is at odds with no one on it: pair)
   let team=-1;if(!this.active)for(const t of [0,1])if(this.records.every((r,i)=>duty&&t===0&&r.team===0?relations[i]>=0:relations[i]===(r.team===t?1:-1))){team=t;break}
-  if(team<0)this.activate();const r=this.add(o,o,team<0?this.records.length:team);r.duty=duty;if(this.active)r.team=r.id;this.memo?.clear();return r;
+  if(team<0)this.activate();const r=this.add(o,o,team<0?this.records.length:team);r.duty=duty;r.guard=guard;if(this.active)r.team=r.id;this.memo?.clear();return r;
  }
  room(o,count=null){return this.b.units.filter(u=>u.hp>0&&!u.left).length+(count??(o.fighters||o.troops.length))<=BATTLE_JOIN.fighters}
  joined(o,force,groups){const r=this.byOwner.get(armySource(o));if(!r)return;r.force=force;this.byForce.set(force,r);r.groups.push(...groups);r.start=this.b.units.filter(u=>groups.includes(u.grp)).length;r.joined=true}
