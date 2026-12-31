@@ -28,9 +28,11 @@
      comes back to his way just beyond the thing, and goes on by it from there (router.js wayBeyond, wayRejoin);
    - with no goal (a herd's heading): walk tries its other headings, as at water; one standing in a thing (put down there, or the
      thing built or first seen round it) steps out of it first, to open ground within FOOT_WALK.leave px (FootWalk.leave).
-   Round you only (FOOT_WALK.near px: where anyone is seen stepping; the world far off steps as before).
+   Round you only (FOOT_WALK.near px: where anyone is seen stepping; the world far off steps as before); one being led round a thing
+   as he passes out of it is led on to the end of that way (FOOT_WALK.hold px further). Let go on the line itself, he made for his way
+   again, straight back over it, and was led off once more: a caravan paced there for good while you stood (2026-12-31, "Ok check that").
    Not for (FOOT_WALK.free, each with why; tests/footwalk.js holds every name to a reason). No Math.random */
-const FOOT_WALK={on:true,cell:4,span:32,pad:96,every:.5,keep:384,near:640,reach:24,beyond:72,aim:24,lane:1,calm:2,out:24,off:10,leave:24,room:9,
+const FOOT_WALK={on:true,cell:4,span:32,pad:96,every:.5,keep:384,near:640,hold:128,reach:24,beyond:72,aim:24,lane:1,calm:2,out:24,off:10,leave:24,room:9,
   free:{
     hero:'you, and the way drawn ahead of you: your men and you are marched round this list one by one (march.js MarchArmy), and your own way goes round the buildings and in at the door (router.js WAY_FOOT, lotdoors.js)',
     marched:'a band whose men are marched round it (march.js marchLive): its point is no one to see, its men walk round the list themselves; not a caravan, whose point is its cart',
@@ -82,7 +84,7 @@ class FootWalk{
   // (is the list his to walk round: FOOT_WALK.free)
   // (a caravan's point is its cart, seen: it walks round the list though its guards are marched (2026-12-28; the owner, 2026-12-27:
   // "Make sure all units not clipping with walls etc.": a cart's corner went through a house's on its way to the gate))
-  static minds(o){const S=FOOT_WALK;return S.on&&PATHS.footing&&o!==P&&!WAY_FOOT&&Math.abs(o.x-P.x)<S.near&&Math.abs(o.y-P.y)<S.near&&(!marchLive(o)||!!o.cv)&&!o.flies}
+  static minds(o){const S=FOOT_WALK,n=S.near+(this.led(o)?S.hold:0);return S.on&&PATHS.footing&&o!==P&&!WAY_FOOT&&Math.abs(o.x-P.x)<n&&Math.abs(o.y-P.y)<n&&(!marchLive(o)||!!o.cv)&&!o.flies}
   // (is he being led round something: his own rule for one held up waits, folk.js fieldStep)
   static led(o){const e=this.held.get(o);return !!e&&!!e.way}
   /* a step of his begins (walk): his goal (gx, gy; NaN: none known), walk's own rules of a step (bar: its caller's, inWall: he
