@@ -7,7 +7,7 @@ Kit.suite(({ok})=>{
  window.requestAnimationFrame=()=>0;Kit.begin('soldier',31);Kit.clear();Kit.world();P.comps={brann:{ap:5,role:'scout'},elske:{ap:5,role:'surgeon'}};t.compInit('brann');t.compInit('elske');
  P.sk.lead.lv=4*PROF.per;const r=t.partyRoster(P);r.add('hum_foot',8);r.add('hum_bow',4);const foot=r.groups.find(g=>g.type==='hum_foot'),bow=r.groups.find(g=>g.type==='hum_bow'),ids=['hero','comp_brann',foot.id];
  const open=id=>{if(G.mode!=='char'){Kit.world();G.char='roster';t.openChar()}t.act('party-select',id);q('.fb-unit-inspector>.fb-scroll').scrollTop=0;return q('.fb-unit-inspector')};
- const stats=pane=>[...pane.querySelectorAll('.uc-stats .uc-stat')].map(e=>e.querySelector('.uc-l').textContent),stat=(pane,label)=>[...pane.querySelectorAll('.uc-stat,.uc-rank')].find(e=>e.querySelector('.uc-l').textContent===label);
+ const stats=pane=>[...pane.querySelectorAll('.uc-stats .uc-stat')].map(e=>e.querySelector('.uc-l').textContent.trim()),stat=(pane,label)=>[...pane.querySelectorAll('.uc-stat,.uc-rank')].find(e=>e.querySelector('.uc-l').textContent.trim()===label);
  const tab=k=>q('[data-unit-tab="'+k+'"]'),scroll=()=>q('.fb-unit-inspector>.fb-scroll'),original=screen.style.cssText;
  try{for(const [w,h] of [[1280,800],[844,390],[390,844],[320,568]]){
   screen.style.cssText=original+';width:'+w+'px;height:'+h+'px';const at=w+'x'+h,rows=[];

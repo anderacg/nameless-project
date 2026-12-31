@@ -35,7 +35,7 @@
 .fb-meter.bad .fb-bar i{background:linear-gradient(#e6a08c,#ac5845)}
 @container ovl (max-width:650px){.fb-skills>.fb-tabs{gap:3px;padding-left:6px;padding-right:6px}.fb-skills>.fb-tabs .btn{font-size:10px;padding:5px 2px;white-space:normal;display:flex;gap:3px;align-items:center;justify-content:center}.fb-skills>.fb-tabs .gico{width:13px;height:13px;flex:none}}
 
-.fb-stat>span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.fb-comp-detail .ucard-x{max-width:100%;min-width:0}.fb-comp-detail .uc-stat{grid-template-columns:minmax(62px,96px) minmax(0,1fr) minmax(45px,68px)}
+.fb-stat>span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.fb-comp-detail .ucard-x{max-width:100%;min-width:0}.fb-comp-detail .uc-stat{grid-template-columns:minmax(62px,104px) minmax(0,1fr) minmax(45px,68px)}
 @container ovl (min-width:651px) and (max-height:520px){.fb-inspector .fb-figure{float:left;width:52px;height:50px;margin:0 8px 6px 0;background:none;border:0}.fb-inspector .fb-figure>img{width:50px;height:50px}.fb-inspector .fb-title{min-height:50px;padding-top:3px}.fb-inspector .fb-title small{font-size:9px}.fb-inspector .fb-title h3{font-size:17px;margin:4px 0}.fb-inspector .fb-stat-grid{clear:both}}
 /* The Journal (journal.js): its sections as tabs (Chronicle, Lords, Realms and the rest); the Chronicle (chronicle.js): filter tabs, a dark ledger of
    messages under sticky day headers, link buttons, the pager. */

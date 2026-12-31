@@ -9,9 +9,11 @@ Kit.suite(({ok,info})=>{
   for(let i=0;i<4000&&b.muster?.active;i++)t.updateBattle(.05);t.beginFight();return b;// (the armies form up, then Start Battle: c0ba7c6)
  }
  for(const lose of [false,true]){
-  const b=start();for(const u of b.units)if(u.team===(lose?0:1))t.applyDmg(u,100000,1,null,b.units.find(v=>v.team!==u.team),false);
-  for(let i=0;i<100&&t.B===b;i++)t.updateBattle(1/60);
-  ok(t.B===null&&G.mode==='dialog'&&Kit.text().includes(lose?'Defeat':'Victory'),(lose?'defeat':'victory')+' settles promptly through the real damage and result pipeline');
+  // (no report window on the map: worldcombat.js WorldCombat.complete, doc/OPEN_FIGHTS_DESIGN.md; a short message)
+  const b=start(),R=Kit.settle(b,()=>{for(const u of b.units)if(u.team===(lose?0:1))t.applyDmg(u,100000,1,null,b.units.find(v=>v.team!==u.team),false);
+   for(let i=0;i<100&&t.B===b;i++)t.updateBattle(1/60);ok(t.B===null,(lose?'defeat':'victory')+' ends by itself, within 100 frames')});
+  ok(b.win===!lose&&R.html.includes(lose?'Defeat':'Victory')&&R.said.some(m=>m.startsWith(lose?'Your army fell':'Threat cleared'))&&!G.lootView,(lose?'defeat':'victory')+' settles promptly through the real damage and result pipeline, with a message and no report window');
+  t.Captivity.held=null;t.Death.slain=null;
  }
  {
   const b=start();for(const g of Object.values(b.groups))if(g.team===1)g.resolve?.route();
@@ -32,10 +34,10 @@ Kit.suite(({ok,info})=>{
   ok(u.left&&far>t.EDGELESS.foe&&u.hpLeft===hp,'a router gets away round the rock across his way ('+Math.round(far)+' px from the nearest foe)');info('Blocked way: '+frames+' frames');
  }
  {
-  const b=start(),g=Object.values(b.groups).find(g=>g.player&&g.sourceGroupId),m=b.units.filter(u=>u.grp===g.id);ok(Math.hypot(m[0].x-m[1].x,m[0].y-m[1].y)>30,'enlarged sprites have matching formation spacing instead of stacking on each other');ok(b.speed===5&&G.speed===4,'world combat starts at the battle speed ('+b.speed+'x), the world kept at its own ('+G.speed+'x)');
-  // (the fight's own speed, the world's its own: the owner, 2026-11-17, "reduce the speed in battle", "speed in the world to be at normal (1x)")
+  const b=start(),g=Object.values(b.groups).find(g=>g.player&&g.sourceGroupId),m=b.units.filter(u=>u.grp===g.id);ok(Math.hypot(m[0].x-m[1].x,m[0].y-m[1].y)>30,'enlarged sprites have matching formation spacing instead of stacking on each other');ok(b.speed===1&&G.speed===1,'contact brings the fight and the world round it back to 1x (from '+4+'x travel, 5x battles)');
+  // (one speed for the fight and the world round it, back to 1x on contact: doc/OPEN_FIGHTS_DESIGN.md, 2026-11-22)
   ok([...document.querySelectorAll('[data-bspeed]')].map(e=>e.dataset.bspeed).join(',')===t.BATTLE_SPEEDS.join(','),'world combat offers the battle speeds ('+t.BATTLE_SPEEDS+')');
-  {const g0=G.speed;t.setBattleSpeed(2);ok(b.speed===2&&G.speed===g0,'changing combat speed changes the fight\'s alone, the world\'s kept ('+G.speed+'x)')}
+  t.setBattleSpeed(2);ok(b.speed===2&&G.speed===2,'the fight and the world round it share the speed chosen');
   t.setBattleSpeed(1);let at=b.t;t.updateBattle(.01);const slow=b.t-at;document.querySelector('[data-bspeed="2"]').click();at=b.t;t.updateBattle(.01);ok(Math.abs((b.t-at)/slow-2)<1e-8,'world combat time doubles exactly from 1x to 2x');
   const settings=document.createElement('div');settings.innerHTML=t.settingsPage();ok([...settings.querySelectorAll('[data-act="bspeed"]')].map(e=>e.dataset.arg).join(',')===t.BATTLE_SPEEDS.join(','),'Settings offers the battle speeds during world combat too');
   ok(!b.fog&&t.sightOn(),'world combat has no tactical fog, but its trees and terrain still conceal (544a6ad)');for(const u of b.units)u.hid=3;t.sightStep(true);ok(b.units.every(u=>t.seenBy(0,u)&&t.seenBy(1,u)),'nearby starting combatants remain visible to both sides');

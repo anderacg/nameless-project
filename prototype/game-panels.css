@@ -91,6 +91,7 @@
 /* Thin frames keep the same width on phones, with full-size touch targets. */
 @media(max-width:720px),(max-height:520px){
   .panel .fb-head{min-height:44px;padding:6px 10px}
+  .panel .fb-army>.fb-head{padding:4px 10px}
   .panel :is(.fb-head,.rwin>.top) h2{font-size:19px}
   .panel :is(.fb-head>.muted,.rwin>.top>.muted){font-size:11px}
   .panel :is(.btns.nav,.rwin>.nav){gap:6px}

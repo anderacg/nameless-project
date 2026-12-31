@@ -144,7 +144,7 @@ class WorldCombat{
       if(L.pile.length){const p=b.world.world(b.hero||{x:b.world.cx,y:b.world.cy}),c=asCarcass({cc:1,x:p.x,y:p.y,cache:true,day:G.day+Clock.frac,items:L.pile.map(s=>({...s}))});Carcass.list.push(c);Carcass.prune()}}
     lootEnd();hidePanel();G.mode='world';G.worldTarget=null;updateHUD(true);openFightOver();
     const gold=P.gold-(b.worldMark?.gold??P.gold),renown=P.renown-(b.worldMark?.renown??P.renown),gains=[gold&&(gold>0?'+':'')+gold+' gold',renown&&(renown>0?'+':'')+renown+' renown'].filter(Boolean);
-    toast((b.retreat?'Disengaged':b.win?'Threat cleared':'Your army fell')+(gains.length?' · '+gains.join(' · '):'')+(Carcass.list.some(c=>!c.empty()&&Math.hypot(c.x-P.x,c.y-P.y)<vis())?' · Loot remains on the fallen.':''),b.win?'good':undefined,'war');
+    toast((b.retreat?'Disengaged':b.win?b.byAllies?'Your army fell, but the armies beside you held the field':'Threat cleared':'Your army fell')+(gains.length?' · '+gains.join(' · '):'')+(Carcass.list.some(c=>!c.empty()&&Math.hypot(c.x-P.x,c.y-P.y)<vis())?' · Loot remains on the fallen.':''),b.win?'good':undefined,'war');
     if(Death.slain)return Death.open();if(Captivity.held)return Captivity.open();if(G.capture)return showCapture();if(KeepFight.due())return KeepFight.open();
     // A failed withdrawal may immediately be pursued again; it never opens a summary.
     if(G.encAgain){const e=G.encAgain;G.encAgain=null;return startEncounter(e)}

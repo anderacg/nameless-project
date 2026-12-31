@@ -1,7 +1,7 @@
 'use strict';
 Kit.suite(({ok})=>{
  const t=T,P=t.P,G=t.G;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GUIDE.on=false;
- const town=Kit.goHome('Ashford'),k=town.hires(town.races[0])[0];P.troops={[k]:3};P.comps={};P.wounded={};P.woundedGroups=[];P.gold=10000;town.vol=100;town.sacked=town.raided=town.turmoil=0;
+ const town=Kit.goHome('Ashford'),k=town.hires(town.races[0])[0];P.troops={[k]:3};P.comps={};P.wounded={};P.woundedGroups=[];P.gold=10000;town.vol=100;town.sacked=town.raided=town.turmoil=0;P.rep={...P.rep,[town.name]:t.needFor(k)};/* (standing enough to hire them there) */
  // (s: its kind's whole unit, foot 15: the units sized by kind, 803bd3a; the counts were for a group of 10)
  const s=t.unitSize(k),r=t.partyRoster(P),g=r.groups[0],cost=t.hireCost(k),tick=()=>{t.recruitment.autoWait=0;t.autoReinforceStep(1,.6)},near=()=>{P.x=town.x;P.y=town.y;G.paused=false;G.modal=false;Kit.world()};near();
  G.char='roster';t.openChar();t.act('party-select',g.id);

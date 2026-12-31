@@ -95,7 +95,7 @@ Kit.suite(({ok})=>{
   ok(G.mode==='armies'&&G.modal&&rows.length===2&&/Brann/.test(rows[1].textContent)&&/Holding/.test(rows[1].textContent)&&rows[1].querySelector('img')&&!!p.querySelector('.nav [data-nav="close"]'),'the list: a header, a row an army (banner, leader, men, order), the way out at the foot');
   rows[1].click();pass(900);ok(G.mode==='world'&&H.army()===b&&C.afar&&Math.abs(C.cx-b.x)<40&&Math.abs(C.cy-b.y)<40,'a row: the view on that army, and it is chosen');H.drop();
   C.home();pass(2500);const pt=P.comps.brann.party;P.comps.brann.party=null;pass(300);ok(btn.hidden,'with your own army alone the street has no such button');
-  C.glideOn(C.stops().find(s=>C.band(s)==='country'),()=>P);pass(900);ok(!btn.hidden,'from above it is there');btn.click();ok(p.querySelectorAll('.armyrow').length===1&&/can lead/.test(p.textContent)&&!!p.querySelector('[data-act="army-new"]'),'the list then says how to have another, with the way to do it');
-  p.querySelector('[data-act="army-new"]').click();ok(G.mode==='char'&&/Brann/.test(p.textContent),'its button opens the companion\'s card');P.comps.brann.party=pt}
+  C.glideOn(C.stops().find(s=>C.band(s)==='country'),()=>P);pass(900);ok(!btn.hidden,'from above it is there');btn.click();ok(p.querySelectorAll('.armyrow').length===1&&/can lead/.test(p.textContent)&&!!p.querySelector('[data-act="hc-new"]'),'the list then says how to have another, with the way to do it');
+  p.querySelector('[data-act="hc-new"]').click();ok(G.mode==='char'&&/Brann/.test(p.textContent),'its button opens the companion\'s card');P.comps.brann.party=pt}
  }finally{LOG.off();performance.now=pn;SZ.force=false;H.sel=null;t.RENDER.cap=cap0;if(dprD)Object.defineProperty(window,'devicePixelRatio',dprD);else delete window.devicePixelRatio}
 });

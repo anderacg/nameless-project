@@ -52,7 +52,7 @@ Kit.suite(({ok})=>{
   ok(fits&&met&&!!b.fight&&!!e.fight&&!LOG.L.some(m=>/too strong|keeps off/.test(m)),'a band too strong for either ('+f.fighters+' against '+b.fighters+' and '+e.fighters+'), a match for both: they attack it together'+(LOG.L.length?': '+LOG.L.join(' | '):''));
   ok(!/Too strong/.test(H.words(b)[1]),'and the bar does not call it too strong');free(b,e);
   // (alone against the same band: it holds off)
-  b.x=S.x+20;b.y=S.y;f=band(S.x-M*.8,S.y,n);O.give(b,'attack',O.at(f));LOG.L.length=0;runAll([b],900,()=>b.order==='hold');ok(b.order==='hold'&&!b.fight&&/too strong for it \(/.test(LOG.L[0]||''),'alone it would not: '+LOG.L[0]);free(b,e)}
+  b.x=S.x+20;b.y=S.y;for(let k=0;k<200;k++){t.bandits.length=0;f=band(S.x-M*.8,S.y,n+(k>>3));if(f.power()>b.power()*R.dare*1.05)break}/* (each band drawn anew: as strong a one) */O.give(b,'attack',O.at(f));LOG.L.length=0;runAll([b],900,()=>b.order==='hold');ok(b.order==='hold'&&!b.fight&&/too strong for it \(/.test(LOG.L[0]||''),'alone it would not: '+LOG.L[0]);free(b,e)}
  // ---- too strong even together
  {b.x=S.x+20;b.y=S.y;e.x=S.x+50;e.y=S.y+10;const f=band(S.x-M*.8,S.y,90);O.give(b,'attack',O.at(f));O.give(e,'attack',O.at(f));LOG.L.length=0;runAll([b,e],1500,()=>b.order==='hold'&&e.order==='hold');
   ok(f.power()>(b.power()+e.power())*R.dare&&b.order==='hold'&&e.order==='hold'&&!b.fight&&!e.fight&&LOG.L.some(m=>/even together/.test(m)),'a host too strong for both: they hold off and say so: '+LOG.L.join(' | '));free(b,e)}
