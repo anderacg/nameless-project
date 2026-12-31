@@ -38,7 +38,7 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
    tap: afar, a tap within that many CSS px of a holding's or a place's mark is a tap on it.
    paper: the paper map on the canvas (FarView). table: what lies round the sheet, shade: the sheet's shadow (its offset CSS px),
      edge: its inked edge (CSS px); remake: ms at least between two times the picture is brought up to date while you walk and
-     learn more land (only what changed is made again); rough: once that share of the world has been patched so, the whole of it again;
+     learn more land (only what changed is made again: changed tiles within near of each other in one box); rough: once that share of the world has been patched so, the whole of it again;
      soft: stretched more than that many times its own px the picture is smoothed (a wash), less it keeps its px; name: a holding's
      name (CSS px, its ink, its halo, the unknown's ink), shown from FULLMAP.names CSS px a tile, a great holding's always;
      cross: a crossing's mark (from that many CSS px a tile, CSS px across, its fill by kind); prov: a province's danger over its
@@ -54,7 +54,7 @@ const WORLD_VIEW={fine:2,build:.5,house:1,sites:{shrine:2},zoom:2,phoneZoom:1.5,
 const STRATEGIC_ZOOM={on:true,force:false,area:{phone:100e3,desk:600e3},glide:220,settle:160,home:.12,leap:3,redraw:140,wheel:.01,rest:180,
   bands:['street','march','country','realm'],draws:{tracks:'street',folk:'march',watch:'march',life:'street'},
   realm:true,fade:.8,gap:1.2,survey:350,tap:18,
-  paper:{table:'#17110b',shade:['rgba(0,0,0,.5)',3,5],edge:['#3b2612',2],remake:1500,rough:.15,soft:2.5,
+  paper:{table:'#17110b',shade:['rgba(0,0,0,.5)',3,5],edge:['#3b2612',2],remake:1500,near:12,rough:.15,soft:2.5,
     name:{px:11,big:12,ink:'#3b2612',halo:'#ead8ae',unk:'#6e5a40'},cross:[2,5,{bridge:'#e6d4a8',ford:'#c9b27c',ferry:'#7a4e2a'}],prov:{bg:'rgba(58,38,18,.78)',col:['#ecdcb4','#e8d27a','#f0a050','#ff7a6a'],lock:'#e8b94a'},
     dot:{u:1.6,min:2.2,ink:'#3b2612',glyph:14},goal:{r:5,ink:'#3b2612'},
     you:{d:12,fill:'#a3241a',ring:'#f3e2b8',ink:'#3b1a0e',pulse:1.2}},
@@ -324,15 +324,15 @@ const WORLD_SCALE={
   // 2026-11-14, "reduce world moving speed for all", 20% more); everything on the map moves by it, you and the world alike, a fight
   // on the map too (battle.js; the owner, 2026-11-16: "the speed between battle and world seems weird": it kept the base scale).
   // (the world lab's walk (the owner, 2026-11-15: "the lab's walking speed"): a man on open ground some 19 game px a second at 1x (the
-  // lab's 38 lab px), 1.63 times the 11.7 measured before; a day as many times longer (core.js DAY_SECONDS), so a day's march is
-  // the same ground and everything counted in days keeps its pace)
+  // lab's 38 lab px), 1.63 times the 11.7 measured before; a day as many times longer too (core.js DAY_SECONDS). Both longer,
+  // a day's march is 2.7 times the ground it was, some 87 km for a band on foot: tests/worldscale.js, 2026-12-31)
   move:1.11,travel:1.28,
   // how far each kind sees you, before your cover cuts it (Brain.sight, hiddenAt)
   sight:{lord:90,band:95,monster:70,caravan:80,refugee:70},
   // what the parties weigh (brains.js, monsters.js, critters.js, folk.js, companions.js, patrols.js)
   ai:{
     graceGap:24,// after a fight (G.encCool) hunters keep this far off
-    grace:1.47,// and the grace lasts this many times its world time (1/move), so the gap you open in it stays as it was
+    grace:1.47,// and the grace lasts this many times its world time (1/move while move was .68; kept since the lab's walk, so you open 1.6 times the gap)
     dread:70,// a marching lord turns home from an enemy army half again his strength this near
     bandCamp:220,// a band shelters at night in a camp this near
     refugeAt:24,refugeLane:24,// a frightened party shuns a refuge your army is at (this past the reach to meet it) or across its way to (this past your ring): engage.js safeRefuge

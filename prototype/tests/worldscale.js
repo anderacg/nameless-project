@@ -13,7 +13,7 @@ try{
  const t=T,get=u=>{const x=new XMLHttpRequest();x.open('GET',u,false);x.send();return x.responseText};
  const S=t.WORLD_SCALE,D=t.DENSITY;
  // ---- the table: every moved number, at today's value
- const want={move:.68,travel:1.28,sight:{lord:90,band:95,monster:70,caravan:80,refugee:70},
+ const want={move:1.11,travel:1.28,sight:{lord:90,band:95,monster:70,caravan:80,refugee:70},
   ai:{graceGap:24,grace:1.47,dread:70,bandCamp:220,refugeAt:24,refugeLane:24,lairHunt:140,lairLeash:60,mythicRoam:[120,90],mythicScorch:200,gameLeash:50,herdLeash:24,penLeash:99,
    compFoes:90,compFlee:70,compBeat:[80,60],compTake:60,compDraft:120,folkNear:520,folkForget:120,folkBandit:70,folkFear:90,slipAway:40},
   spawn:{bandit:[220,260],monster:[180,240],monsterHold:352,mythic:200,rare:1.2,rareK:2,critter:[120,200],critterHold:56,away:120,rim:3},
@@ -21,8 +21,8 @@ try{
   law:{repNear:15,eventNear:15,siegeOutrage:20},land:{shelter:48,healNear:80,estateGuard:7,friendly:50,pacify:35},war:{front:60,raidLeash:80,siegeLeash:80},battle:{elfR:10,bridge:2}};
  // (spawn.monsterHold 352, was 256, 2026-11-14: the owner, "Caves, monster lair should be more far away as well": beasts' homes 22 tiles from
  //  every holding, were 16)
- ok(JSON.stringify(S)===JSON.stringify(want),'WORLD_SCALE holds every moved distance at today\'s value, the lever and the grace at Phase 1\'s, campaign travel 1.28 times the base (twice at 696de87; 20% less, the owner, 2026-10-31; 20% less again, 2026-11-14) ('+Object.keys(S).join(', ')+')');
- const classic={bandits:30,camps:12,monsterStart:48,monsterCap:60,critterStart:96,critterCap:120,caravans:72,refugees:42,ships:30,sites:{cave:30,hideout:24,ruins:21,shrine:18,goblins:12},daily:{bandits:1,monsters:3,critters:3}};
+ ok(JSON.stringify(S)===JSON.stringify(want),'WORLD_SCALE holds every moved distance at today\'s value, the lever the lab\'s walk (1.11, the owner, 2026-11-15), the grace Phase 1\'s, campaign travel 1.28 times the base (twice at 696de87; 20% less, the owner, 2026-10-31; 20% less again, 2026-11-14) ('+Object.keys(S).join(', ')+')');
+ const classic={bandits:30,camps:12,monsterStart:48,monsterCap:60,critterStart:96,critterCap:120,caravans:72,refugees:42,ships:30,sites:{cave:30,hideout:24,ruins:21,shrine:18,goblins:12,crypt:14},daily:{bandits:1,monsters:3,critters:3}};
  ok(JSON.stringify(D.classic)===JSON.stringify(classic)&&t.density()===D.classic,'DENSITY.classic holds today\'s caps, and it is the one in use (the classic world: the classic seed)');
  // ---- every cap reads the table; the site kinds scattered at random are the table's, and none keeps a count of its own
  const C=D.classic,K=Object.keys(t.SITE_TYPES);
@@ -60,7 +60,7 @@ try{
  ok(t.GRACE_GAP===S.ai.graceGap&&t.RES_RANGE===S.econ.resRange&&t.HOME_RANGE===S.econ.homeRange,'the old names (GRACE_GAP, RES_RANGE, HOME_RANGE) read the table');
  // ---- one movement lever: at move 1 a step is exactly pace x d
  const R=t.seeded(5);let same=true;for(let i=0;i<2000;i++){const px=R()*90,d=R()*.2;same=same&&t.moveStep(px,d)===px*d*S.move*S.travel&&t.moveStep(px,d,false)===px*d*S.move}
- ok(S.move===.68&&S.travel===1.28&&same,'moveStep(pace, d) is exactly pace x d x move x travel on the campaign map, pace x d x move in a world battle (2000 samples)');
+ ok(S.move===1.11&&S.travel===1.28&&same,'moveStep(pace, d) is exactly pace x d x move x travel on the campaign map, pace x d x move in a world battle (2000 samples)');
  // ---- no moved number left written out (the old expressions are gone; every step goes through moveStep)
  const gone={
   'world/brains.js':['const GRACE_GAP=24','this.sight(90)','this.sight(95)','this.sight(80)','o.y-l.y)<70','26*mul*d','16*d','12*d','.9*d','.75*d','dd<90','[1]<70','rint(-80,80)','rint(-60,60)','*d)'],
@@ -79,22 +79,23 @@ try{
   'world/world.js':['initial?220:260','bd=220','<48)','>80)','<80)','travelMul()*d'],
   'data/economy.js':['RES_RANGE=10','HOME_RANGE=24']};
  const left=[];let reads=0;
- for(const f in gone){const src=get('js/'+f);if(/WORLD_SCALE|moveStep|density\(/.test(src))reads++;for(const s of gone[f])if(src.includes(s))left.push(f+': '+s)}
+ for(const f in gone){const src=get('js/'+f).replace(/^\s*\/\/.*$/gm,'');if(/WORLD_SCALE|moveStep|density\(/.test(src))reads++;for(const s of gone[f])if(src.includes(s))left.push(f+': '+s)}
  ok(!left.length&&reads===Object.keys(gone).length,'the '+Object.keys(gone).length+' files read the table, with none of the moved numbers left in them'+(left.length?': '+left.join('; '):''));
- // (a step is pace * d: none left outside moveStep; critters.js keeps two, a herd's spot round its holding at distance d)
- const steps=Object.keys(gone).map(f=>[f,(get('js/'+f).match(/\*d\b/g)||[]).length]).filter(([f,n])=>n!==(f==='world/critters.js'?2:0));
+ // (a step is pace * d: none left outside moveStep; critters.js keeps three, a herd's spot round its holding at distance d and the frames of a way that long; monsters.js two, a place to rise at distance d)
+ const steps=Object.keys(gone).map(f=>[f,(get('js/'+f).match(/\*d\b/g)||[]).length]).filter(([f,n])=>n!==({'world/critters.js':3,'world/monsters.js':2}[f]||0));
  ok(!steps.length,'no step on the map is written as pace*d outside moveStep'+(steps.length?': '+steps.map(s=>s.join(' ')).join(', '):''));
- // ---- Phase 1: the pace (D9). The day 180 s at .4: 72 units of the world's time a day, as 120 s at .6 gave
+ // ---- the pace: Phase 1's (D9: a day of 180 s at .4, the lever .68), then the lab's walk (the owner, 2026-11-15: "the lab's walking
+ // speed"): the lever 1.11 and a day of 293 s, 117.2 units of the world's time (72 before)
  {const t=T,G=t.G,P=t.P,W=t.W,info=m=>o.push('INFO '+m);
-  ok(t.DAY_SECONDS===180&&t.WORLD_PACE===.4&&Math.abs(t.DAY_SECONDS*t.WORLD_PACE-120*.6)<1e-9&&Math.abs(S.ai.grace*S.move-1)<.001,'a day lasts 180 s at a world pace of .4: '+t.DAY_SECONDS*t.WORLD_PACE+' units of world time a day, as before (120 x .6); the grace x'+S.ai.grace+' undoes the lever x'+S.move);
+  ok(t.DAY_SECONDS===293&&t.WORLD_PACE===.4&&Math.abs(293/180-S.move/.68)<.01,'a day lasts 293 s at a world pace of .4: '+(t.DAY_SECONDS*t.WORLD_PACE).toFixed(1)+' units of world time a day, longer by as much as the walk is faster (x'+(S.move/.68).toFixed(2)+')');
   t.act('begin','soldier');G.quietEvents=true;G.mode='world';G.modal=false;t.hidePanel();t.setSpeed(1);
   const park=()=>{t.bandits.length=0;W.lords.forEach(l=>{l.x=-9999;l.y=-9999});W.patrols=[];W.monsters=[];W.critters=[];W.caravans=[];W.refugees=[];W.fights=[];W.folk=[];G.encCool=0;G.chase=null};park();
-  // every timer counted in the world's time lasts the same share of a day: a day of frames at 8x adds up to 72 units of d
+  // every timer counted in the world's time lasts the same share of a day: a day of frames at 8x adds up to a day's units of d
   {let sum=0,f=0;const d0=G.day,c0=G.clock;P.x=-999;P.y=-999;P.tx=null;t.setSpeed(8);
    for(;f<5000;f++){const before=G.clock;t.updateWorld(.05);sum+=.05*G.speed*t.WORLD_PACE;if(G.clock<before)break}
-   ok(Math.abs(sum-(t.DAY-c0)/t.DAY*72)<.25,'a day of play runs '+sum.toFixed(1)+' units of world time (the clock from '+(c0/t.DAY).toFixed(2)+' of a day to the next): every per-day timer is unchanged ('+f+' frames at 8x)');t.setSpeed(1)}
+   ok(Math.abs(sum-(t.DAY-c0)/t.DAY*t.DAY_SECONDS*t.WORLD_PACE)<.25,'a day of play runs '+sum.toFixed(1)+' units of world time (the clock from '+(c0/t.DAY).toFixed(2)+' of a day to the next): every per-day timer is unchanged ('+f+' frames at 8x)');t.setSpeed(1)}
   // ---- on screen at 1x (a 16-px tile, 1 tile some 250 m): a band on foot (you and ten levies), an all-mounted band (you on a riding
-  // horse, ten knights), on each ground; each exactly today's pace x (.4 / .6) x .68, and near the doc's targets (§10.2: a people
+  // horse, ten knights), on each ground; each exactly its pace x (.4 / .6) x the lever, and near the lab's walk (the doc's targets, §10.2, x 1.63; a wood crossed near the open's pace since the lab's ground: a people
   // with no ground of its own here, a dwarf off his hills; a human is 10% faster on roads and open grass, so 10% over them)
   // (a road's spot on a straight run of great road, seven tiles east and west, a track to a hamlet aside; every spot 200 px clear of the holdings, a hamlet's among them)
   const great=new Set();for(const r of t.WM.roads)if(r.kind==='road'&&!r.est)for(const i of r.path)great.add(i);
@@ -108,12 +109,12 @@ try{
   // (the march's own pace: your men marching on open ground, 2 s to form and gather speed, then 2 s measured)
   const march=([x,y])=>{P.x=x;P.y=y;P.dir=1;G.chase=null;t.MarchArmy.of(P).sync();P.tx=x+400;P.ty=y;for(let i=0;i<40;i++)t.updateWorld(.05);const x0=P.x,y0=P.y;for(let i=0;i<40;i++)t.updateWorld(.05);const px=Math.hypot(P.x-x0,P.y-y0)/2;P.tx=null;return px};
   P.gear.mount=null;P.sk.ride.lv=0;P.sk.athl.lv=0;P.perks=[];P.comps={};P.wounded={};P.morale=60;P.hp=t.vitals()[0];(0,eval)('BAND=freshBand()');P.bsta=100;// (the pace by ground alone: fresh, not Parched or Tired after the day above, world/supply.js)
-  const rows=[],bad=[],kmDay=v=>v*t.DAY_SECONDS/t.TILE*.25,want={foot:{open:[8.9,.05],road:[11.6,.05],forest:[5.3,.05]},horse:{open:[13.3,.08],road:[17.3,.08]}},race0=P.race;
+  const rows=[],bad=[],kmDay=v=>v*t.DAY_SECONDS/t.TILE*.25,want={foot:{open:[14.5,.05],road:[18.4,.05],forest:[12.6,.05]},horse:{open:[21.7,.08],road:[28.2,.08]}},race0=P.race;
   for(const [who,setup] of [['foot',()=>{P.race='dwarf';P.gear.mount=null;P.troops={hum_levy:10}}],['horse',()=>{P.race='dwarf';P.gear.mount='m_horse';P.troops={hum_knight:10}}],['human foot',()=>{P.race='human';P.gear.mount=null;P.troops={hum_levy:10}}]]){setup();
    // (the road's speed is a column's: By road on there, the owner, 2026-11-01, marchstyles.js TravelStyle; a ring across it gets
    // a share, tests/roadcolumn.js)
    for(const g in grounds){if(!grounds[g])continue;t.setByRoad(g==='road');P.x=grounds[g][0];P.y=grounds[g][1];const v=speed(grounds[g]),tm=(P.x=grounds[g][0],P.y=grounds[g][1],t.travelMul()),today=t.MAP_BASE*tm*.6,now=t.MAP_BASE*tm*t.WORLD_PACE*S.move*S.travel;
-    if(Math.abs(v-now)>1e-6||Math.abs(v/today-.4/.6*.68*S.travel)>1e-6)bad.push(who+' '+g+' '+v.toFixed(2)+' (want '+now.toFixed(2)+')');
+    if(Math.abs(v-now)>1e-6||Math.abs(v/today-.4/.6*S.move*S.travel)>1e-6)bad.push(who+' '+g+' '+v.toFixed(2)+' (want '+now.toFixed(2)+')');
     const w=(want[who]||{})[g];if(w&&Math.abs(v/S.travel/w[0]-1)>w[1])bad.push(who+' '+g+' '+(v/S.travel).toFixed(2)+' px/s at the base, off the doc\'s '+w[0]+' by '+Math.round((v/S.travel/w[0]-1)*100)+'%');
     if(who==='human foot'&&g!=='open'&&g!=='road')continue;rows.push(who+' '+g+' '+v.toFixed(1)+' px/s ('+today.toFixed(1)+' before), '+kmDay(v).toFixed(0)+' km a day')}}
   // (the owner, 2026-11-01: the army is where its men are) its men marching keep its pace on open ground
@@ -123,17 +124,18 @@ try{
   if(t.WORLD_BATTLE.on&&runOpen){P.race='dwarf';P.gear.mount=null;P.troops={hum_levy:10};P.x=runOpen[0];P.y=runOpen[1];const want=t.MAP_BASE*t.travelMul()*t.WORLD_PACE*S.move*S.travel,v=march(runOpen);ok(Math.abs(v/want-1)<=.06,'your men marching on open ground keep the pace: '+v.toFixed(2)+' px/s (the formula '+want.toFixed(2)+')')}
   P.gear.mount=null;P.troops={};
   info('on screen at 1x: '+rows.join('; '));
-  ok(!bad.length&&rows.length>=12,'every ground, on foot and mounted: today\'s pace x .4/.6 x .68 x travel exactly, the base near the doc\'s targets (on foot within 5% of 8.9 open, 11.6 road, 5.3 forest; mounted within 8% of 13.3 and 17.3)'+(bad.length?': '+bad.join('; '):''));
-  {P.race='dwarf';P.troops={hum_levy:10};P.x=grounds.open[0];P.y=grounds.open[1];const km=kmDay(speed(grounds.open));ok(Math.abs(km/(25*S.travel)-1)<.06,'a band on foot covers some '+25*S.travel+' km a day on open ground (25 at the base, x'+S.travel+' campaign travel: '+km.toFixed(1)+' km, '+(km*4).toFixed(0)+' tiles)');P.race=race0}
+  ok(!bad.length&&rows.length>=12,'every ground, on foot and mounted: its pace x .4/.6 x '+S.move+' x travel exactly, the base near the lab\'s walk (on foot within 5% of 14.5 open, 18.4 road, 12.6 forest; mounted within 8% of 21.7 and 28.2)'+(bad.length?': '+bad.join('; '):''));
+  {P.race='dwarf';P.troops={hum_levy:10};P.x=grounds.open[0];P.y=grounds.open[1];const km=kmDay(speed(grounds.open));ok(Math.abs(km/87-1)<.06,'a band on foot covers some 87 km a day on open ground (32 before the lab\'s walk: the walk and the day each 1.63 times longer: '+km.toFixed(1)+' km, '+(km*4).toFixed(0)+' tiles)');P.race=race0}
   // ---- the AI on the same lever: a caravan's step on open ground, a lord's on the march
   {park();const [x,y]=grounds.open,to=t.TOWNS.reduce((a,h)=>Math.hypot(h.x-x,h.y-y)>Math.hypot(a.x-x,a.y-y)?h:a);
    const c=t.asParty({cv:true,fac:to.owner,from:to.name,to:to.name,x,y,goods:{grain:5},guards:3,cool:0,dir:1});W.caravans.push(c);
    P.x=-999;P.y=-999;const d=.02,x0=c.x,y0=c.y;c.brain.think(c,d);const step=Math.hypot(c.x-x0,c.y-y0),wantS=t.CARAVAN_SPD*Math.max(.5,t.speedAt(x0,y0)||1)*d*S.move*S.travel;
    ok(Math.abs(step-wantS)<1e-6,'a caravan steps by the same lever: '+step.toFixed(4)+' px in '+d+' (pace '+t.CARAVAN_SPD+' x '+S.move+' x '+S.travel+')');W.caravans=[]}
-  // ---- the grace after a fight: 1.47 times as long in world time, so the gap you open in it is what it was
+  // ---- the grace after a fight: 1.47 times as long in world time: at Phase 1's lever the gap you open in it was what it had been, at the
+  // lab's walk 1.63 times that
   {park();P.troops={hum_levy:10};const [x,y]=grounds.open;P.x=x;P.y=y;const tm=t.travelMul();G.encCool=3;let f=0;for(;f<4000&&G.encCool>0;f++){P.x=x;P.y=y;P.tx=null;t.updateWorld(.05)}
    const secs=f*.05,gap=secs*t.MAP_BASE*tm*t.WORLD_PACE*S.move,before=3*t.MAP_BASE*tm;
-   ok(Math.abs(gap/before-1)<.02,'the grace (G.encCool 3) lasts '+secs.toFixed(1)+' s at 1x: you walk '+gap.toFixed(0)+' px in it, as before ('+before.toFixed(0)+' px in '+(3/.6).toFixed(1)+' s)');P.troops={}}
+   ok(Math.abs(gap/before/(S.ai.grace*S.move)-1)<.02&&gap>before,'the grace (G.encCool 3) lasts '+secs.toFixed(1)+' s at 1x: you walk '+gap.toFixed(0)+' px in it ('+before.toFixed(0)+' px in '+(3/.6).toFixed(1)+' s before Phase 1)');P.troops={}}
   // ---- a caravan's wheel by its frame (the walk cycles by distance, R13: render.js)
   {const A=t.CARAVAN_ART,cv=t.caravanSprite('#c74453',0),cv1=t.caravanSprite('#c74453',1),cv2=t.caravanSprite('#c74453',1,1);ok(cv!==cv1&&cv1!==cv2&&cv.width===64,'a caravan\'s ox and drover step by its frame ('+A.steps+' of them, at the march\'s cadence) and its wheel turns by the way it rolls ('+A.turns+' frames to a spoke, one each '+t.caravanRoll().toFixed(2)+' px)');}
   park()}

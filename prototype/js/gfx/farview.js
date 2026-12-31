@@ -63,18 +63,22 @@ class FarChunk{
 class FarMap{
   constructor(){Object.assign(this,{pics:{},of:null,snap:null,pat:null,ms:0,prov:null,provAt:0,chunks:new Map(),made:0,wms:0})}
   /* the paper's picture at 1 px per k tiles (1: the smooth one, FULLMAP.smooth px a tile), kept. When you know more land it is
-     brought up to date paper.remake ms apart at least (now: at once): only the box of tiles that changed is made again and laid in
+     brought up to date paper.remake ms apart at least (now: at once): only the boxes of tiles that changed are made again and laid in
      (patch: plain, its realms' edges square until the next whole making), so walking with the map afar costs little; the whole
      picture again when a realm's land changed, or once paper.rough of the world has been patched. Its making's ms in ms */
   pic(k,now){const K=STRATEGIC_ZOOM.paper,t=performance.now();if(this.of!==WM){this.of=WM;this.pics={};this.prov=null;this.chunks.clear()}
     landFresh();const key=seenTick+'|'+landVer;let p=this.pics[k];
-    if(p&&p.key!==key&&(now||t-p.at>=K.remake)){const b=p.land===landVer&&k===1&&this.changed(p);
-      if(b&&p.rough+b.w*b.h<=K.rough*MW*MH){this.patch(p,b);p.key=key;p.at=t}else p=null}
+    if(p&&p.key!==key&&(now||t-p.at>=K.remake)){const L=p.land===landVer&&k===1?this.changed(p):null;
+      if(L&&p.rough+L.reduce((n,b)=>n+b.w*b.h,0)<=K.rough*MW*MH){for(const b of L)this.patch(p,b);p.key=key;p.at=t}else p=null}
     if(!p){const S=seenArr(),c=fullMapPic(WM,k,S,LAND,TOWNS,null,true);this.ms=FULLMAP.ms;p=this.pics[k]={cv:c,key,at:t,land:landVer,seen:S.slice(),rough:0}}
     return p.cv}
-  // (the box of tiles you have come to know since picture p was last brought up to date, a tile wider each way; null: none)
-  changed(p){const S=seenArr(),O=p.seen;let x0=MW,y0=MH,x1=-1,y1=-1;for(let y=0,i=0;y<MH;y++)for(let x=0;x<MW;x++,i++)if(S[i]!==O[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-    if(x1<0)return null;x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);x1=Math.min(MW-1,x1+1);y1=Math.min(MH-1,y1+1);return{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}}
+  /* (the boxes of tiles you have come to know since picture p was last brought up to date, a tile wider each way: tiles within
+     paper.near of a box join it, so what an army of yours learns far off is a box of its own. One box round both was most of the
+     world, and the whole picture was made again each time: 2026-12-31) */
+  changed(p){const S=seenArr(),O=p.seen,N=STRATEGIC_ZOOM.paper.near,L=[];let b=null;const near=(b,x,y)=>x>=b.x0-N&&x<=b.x1+N&&y>=b.y0-N&&y<=b.y1+N;
+    for(let y=0,i=0;y<MH;y++)for(let x=0;x<MW;x++,i++){if(S[i]===O[i])continue;if(!b||!near(b,x,y))b=L.find(q=>near(q,x,y));if(!b)L.push(b={x0:x,y0:y,x1:x,y1:y});
+      if(x<b.x0)b.x0=x;if(x>b.x1)b.x1=x;if(y>b.y1)b.y1=y}
+    return L.map(b=>{const x=Math.max(0,b.x0-1),y=Math.max(0,b.y0-1);return{x,y,w:Math.min(MW-1,b.x1+1)-x+1,h:Math.min(MH-1,b.y1+1)-y+1}})}
   // (box b of picture p made again from the tiles as they are now, a tile more round it for its coasts and edges, and laid in)
   patch(p,b){const t0=performance.now(),S=seenArr(),u=1/p.cv.tpp,x=Math.max(0,b.x-1),y=Math.max(0,b.y-1),B={x,y,w:Math.min(MW,b.x+b.w+1)-x,h:Math.min(MH,b.y+b.h+1)-y},c=fullMapPic(WM,1,S,LAND,TOWNS,B,false),g=p.cv.getContext('2d');
     g.imageSmoothingEnabled=false;g.drawImage(c,b.x-x,b.y-y,b.w,b.h,b.x*u,b.y*u,b.w*u,b.h*u);p.seen.set(S);p.rough+=b.w*b.h;this.ms=performance.now()-t0}

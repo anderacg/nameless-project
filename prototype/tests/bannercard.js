@@ -31,11 +31,13 @@ Kit.suite(({ok,info})=>{
   if(!L.label)info('the lord has no label now');else if(dev)ok(!!lab&&Math.abs(lab[2]-T0.y)<1,'dev mode: his label ('+L.label+') over his army, at its tag over his men\'s middle ('+(lab?lab.slice(1,3).map(v=>v.toFixed(1)):'not drawn')+' for '+T0.x.toFixed(1)+','+T0.y.toFixed(1)+')');
   else ok(!lab,'out of dev mode: no label ('+L.label+') over his army')}}finally{t.prefSet('dev',dev0)}
  // ---- your camp: your banner still on its pole (the one left on the map)
- {t.makeCamp();if(!P.camp)info('no camp here');else{const d=drawn();ok([0,1].some(f=>d.includes(t.flagFine(P.banner(),f,t.CAMP_FLAG)))&&!flags(P).some(s=>d.includes(s)),'camped: your banner planted on its pole in the camp, camp-sized (structures.js CAMP_FLAG)');t.breakCamp()}}
+ {t.makeCamp();if(!P.camp)info('no camp here');else{const d=drawn();ok([0,1].some(f=>d.includes(t.flagFine(P.banner(),f,t.CAMP_FLAG)))&&!flags(P).some(s=>d.includes(s)),'camped: your banner planted on its pole in the camp, camp-sized (structures.js CAMP_FLAG)');t.breakCamp();t.finishCampPack()/* (packed at once: it is packed up in hours now, world/supply.js) */}}
  // ---- the badges and the eye over your hero
  {const i=Math.floor(P.y/TILE)*t.MW+Math.floor(P.x/TILE),old=t.tiles[i],ba=window.bannerAt,eye=window.drawStealthEye;let asked=0,eyes=[];
   window.bannerAt=function(o){if(o===P)asked++;return ba.apply(this,arguments)};window.drawStealthEye=function(...a){eyes.push(a);return eye.apply(this,a)};
-  t.prefSet('dev',true);// (the pace badge: dev mode only, render.js drawTravelPace)
+  t.prefSet('dev',true);const read=t.DETECT_SKILL.on;t.DETECT_SKILL.on=false;// (the pace badge: dev mode only, render.js drawTravelPace; the eye: read by the Scouting perks now, tests/detectskill.js: as with them)
+  // (the band near enough to notice you under the trees; the map's grid of who is where told: world/lod.js)
+  const bx=band.x,by=band.y;band.x=P.x+30;band.y=P.y;t.lodFile();t.TravelAwareness.step(.5);
   try{t.tiles[i]=t.T_FOREST;P.tx=P.x+80;P.ty=P.y;t.drawWorld();eyes=[];const cam=G.cam,cover=t.drawTravelConcealment(cam),pace=t.drawTravelPace(cam);t.drawTravelDetection(cam);
    const a=t.marchPicked(P),u=a&&a.carrier,T1=u&&{x:t.snapV(u.x)-cam.x,y:t.snapV(u.y)+a.figure(u)[1]-t.liftAt(u.x,u.y)-cam.y},// (his head as drawn: up by his ground's lift, worldterrain.js liftY)
    me=eyes[eyes.length-1],k=t.dprOf()/t.VS,w=t.STEALTH_EYE.player*k,h=w*2/3;
@@ -44,7 +46,7 @@ Kit.suite(({ok,info})=>{
    ok(cover.x>=me[2]+w-.01&&pace.x>=cover.x+cover.w-.01&&cover.y===pace.y&&cover.y+cover.h<=T1.y+.01,'the badges in a row right of it, the cover then the pace, over your head too ('+[cover,pace].map(r=>r.x.toFixed(1)+','+r.y.toFixed(1)).join(' / ')+')');
    ok(cover.x-T1.x<(w/2+t.TRAVEL_HIDE.gap*k)+.01&&T1.y-cover.y<40*k,'and close by your figure, not where the banner was ('+(cover.x-T1.x).toFixed(1)+' px right, '+(T1.y-cover.y).toFixed(1)+' px up)');
    ok(!asked,'nothing asks where a banner over you would stand ('+asked+')')}
-  finally{t.tiles[i]=old;P.tx=null;window.bannerAt=ba;window.drawStealthEye=eye;t.prefSet('dev',false)}}
+  finally{t.tiles[i]=old;P.tx=null;window.bannerAt=ba;window.drawStealthEye=eye;t.DETECT_SKILL.on=read;band.x=bx;band.y=by;t.lodFile();t.prefSet('dev',false)}}
  // ---- the card's tab: a lord, a band, a caravan; none for a beast or a place
  const tab=o=>/<img class="tipflag"/.test(t.tipFor(o));
  ok(tab(lord)&&tab(band)&&tab(car),'the card shows the banner tab for a lord, a band and a caravan');
