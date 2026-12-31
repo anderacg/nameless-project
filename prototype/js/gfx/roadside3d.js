@@ -63,6 +63,13 @@ class Roadside3D extends PropInstances3D{
   build(key){if(key.includes(':'))return Market3D.prototype.build.call(this,key);const m=new RoadsideModel3D();m[key]();return{geo:m.geometry(),mat:this.solid}}
   // (a part in a colour of its own)
   dyed(key,x,y,z,k,a,col){const c=this.tint.set(col);this.add(key,x,y,z,k,a,k,c.r,c.g,c.b)}
+  // (what a fight left in a heap, world/carcasses.js: two sacks and a strapped roll. It was the bag's own picture, stood up twice a
+  //  man's height)
+  spoils(x,up,z){
+    const n=Math.abs(Math.round(x*3+z*7)),k=figK(),W=ENC_INK.wool,sack=(u,v,s)=>Market3D.prototype.place.call(this,'sack',x+u,up,z+v,n%97+u,s);
+    sack(-1.9,-.6,1);sack(1.3,-1.1,.8);
+    this.dyed('bedroll',x+.4,up,z+1.7,k,.18,W[n%W.length][2]);this.add('straps',x+.4,up,z+1.7,k,.18);return true
+  }
   static turn=(n,most)=>((n%97)/96-.5)*2*most;
   // (piece p of the scene e, on its ground up high, n its variant (encVar): false, it has no model here)
   stand(e,p,up,n){

@@ -92,7 +92,7 @@ const World3D={
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
   make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
-    this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V)},
+    this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V);this.loot=new LootLight3D(V)},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));
@@ -188,7 +188,7 @@ const World3D={
     T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.moats.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
     // (a place's window just opened: its picture taken of the scene as it stands, before the frame's own: gfx/placepics.js)
-    T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);this.rays.hide();PlacePic.frame(V,all);this.rays.sync(focus||all,sk,this.wxMix);V.render()});
+    T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);this.rays.hide();this.loot.hide();PlacePic.frame(V,all);this.rays.sync(focus||all,sk,this.wxMix);this.loot.sync(real?darkness():0);V.render()});
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     T('names and marks',()=>{this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});
@@ -233,7 +233,7 @@ const World3D={
   // (the map's entries, drawn onto the tape each about its foot and stood there: those that stand on one sheet (kept while they do
   //  not change: told by where they stand), those that move on another (told by their tape's sum: Tape sum); a building laid in 3D draws only its flag, its fire and its lights. Their names, bars,
   //  tags and lights queued as in the 2D map (txt: TXTQ, the places' first), for the passes over the map and the veil)
-  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,watch=WallWatch.draw,rot=drawRotors,dp=depthPic,cast=this.casts();t.hero.begin();t.units.begin();this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
+  figures(F,bounds){const {ents,cam}=F,t=this.tape,K=WORLD3D.reach,was=ctx,lot=drawLot,watch=WallWatch.draw,rot=drawRotors,dp=depthPic,cast=this.casts();t.hero.begin();t.units.begin();this.loot.begin();this.stood.begin();this.fires.begin(fireTime(),cam);this.yards.length=0;
     TXTQ=[];TXTQ.ctx=F.scr;TXTQ.lo=t.ctx;LIGHTQ=[];BANNERQ=[];PLAQUEQ=[];WDEPTH.pics.length=0;PEN_ENTS.length=0;
     WorldFlags.begin(cam);WorldFlags.collect=false;// (no flags a second time over the figures, structures.js WorldFlags: here each stands in its place, behind what is nearer)
     EnemyDifficulty.anchors.clear();IndividualHealth.anchors.clear();
@@ -263,6 +263,8 @@ const World3D={
     finally{ctx=was;drawLot=lot;drawRotors=rot;depthPic=dp;WallWatch.draw=watch;WorldFlags.collect=false}
     if(MapCam.shows('life'))t.units.birds.air();// (the birds in the air: birds3d.js)
     this.still.end();t.units.end();this.movers.end();this.waters.end();this.stood.end();this.harbor.end();this.wagons.end();this.siege.end();this.roadside.end();this.graves.end();this.outposts.end();WallDamage3D.effects(this.fires);this.fires.end();this.count=n},
+  // (o, the entry the figures are drawing, lies with something on it to take, its glow r px: lit where it lies (gfx/loot3d.js). false: not in this view)
+  lootAt(o,r){const n=this.now;return !!(n&&ctx.__tape&&this.loot?.mark(o,n.footX,n.up,n.footZ,r))},
   // (a picture with a model of its own (its maker on it, mk), about to be drawn at (X, Y) by the entry the figures are drawing, k
   //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,
   //  off the figures, while it fades in or out, and until its model is made)

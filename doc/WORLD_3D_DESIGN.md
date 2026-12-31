@@ -877,6 +877,19 @@ The owner: "Can we audit the shadow and lighting? ... Shall we enhance and optim
 - **Tests:** `world3d` (the flicker as strength, the fade, the people's map signature, `sunNeed`, the shadow pass's steady wind).
 - **Not checked:** a phone.
 
+### What lies to be taken (2026-12-31)
+
+The owner: "3d model loot effects not work, make the lootable corpse, carcass highlighted and have a light pointing up."
+
+- **Why nothing showed:** the glow (`lootGlow`) is thin, and a figure's card draws only what is solid; the outline (`ghostOver`) belongs to the 2D view's overdraw. Neither had a 3D form.
+- **The light** (`LootLight3D`, `LOOT_LIGHT`): one added mesh of two quads each, a soft glow on the body and an upright shaft with glints rising in it. It comes and goes over `fade` seconds. Each other body within `crowd` px takes a share off it. The body stays readable (2026-11-16: "glowing item drop is too bright").
+- **The edge** (`LootRim3D`, `LOOT_RIM`): `Units3D.lain` marks a body with something on it (3 in its record); those are drawn flat in gold three times, a little off to each side, before the models, which cover all but the rim. The `most` nearest the view's middle, `slow` once the pace has stepped down. Only the body, never the ground or the blood (2026-11-26, 2026-11-30).
+- **Through what hides it:** `Units3D.seen`, in `WORLD3D.xray.loot`.
+- **Spoils** (a cache) are a model: `Roadside3D.spoils`.
+- **Cost** (headless, software GL, 390x844 at 2, 46 bodies with loot in view): the picture takes about 233 ms with both, 198 ms without; the game's own time for them about 0.12 ms a frame.
+- **Tests:** `loot3d`.
+- **Not checked:** on a phone.
+
 ### The sun's rays, and one shade (2026-12-31)
 
 The owner, with a phone's picture of a mill in the morning: "Make sure the shadow is cast correctly. Why mills shadow show when the sun is on the right? Can we have a 3d sun lightsource? And also add lightbeam or sun rays?"
