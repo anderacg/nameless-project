@@ -11,15 +11,17 @@ Kit.suite(({ok,info})=>{
   const guard=t.asParty({pt:true,home:town.name,fac,x:P.x+18,y:P.y,troops:Array(4).fill('hum_foot'),cool:0}),band=t.asParty({kind:'bandits',x:P.x-30,y:P.y+10,troops:Array(5).fill('militia'),cool:0});
   W.lords=[];W.patrols=[guard];W.monsters=[];t.bandits.length=0;P.troops={hum_foot:8};
   const e={kind:'patrol',ref:guard,list:guard.troops.slice(),allies:[],foes:[],mine:true};G.enc=e;t.startBattle({enemies:e.list,tournament:false});const b=t.B;Kit.engage();t.setAuto(true,true);
-  // (the bandits a little way off the ring, coming in)
-  const A=b.world;band.x=A.x-(A.r+30);band.y=A.y;t.bandits.push(band);return {b,guard,band}};
+  // (the bandits a little way off, coming in: their nearest man just within the ground fought on, worldbattle.js knows: since
+  // 2026-11-20 only an army that near takes part, and since 2026-12-28 there is no ring to stand outside of)
+  const A=b.world;band.x=A.x-(A.reach()+t.marchOuter(band)-2);band.y=A.y;t.bandits.push(band);return {b,guard,band}};
  try{
-  const {b,guard,band}=fight();{const r0=Math.random;Math.random=()=>.05;try{b.world.reinforce(.01)}finally{Math.random=r0}}t.drawBattle();{const m=b.world.marks?.get(band),A=b.world;
-   ok(m&&m.col===t.ARRIVAL.col.foe&&/andit/i.test(m.name),'(the owner, 2026-10-30) the bandits coming: a marker on the ring where they come in, in a foe\'s colour, named ('+(m&&m.name)+')');
-   const dx=band.x-A.x,dy=band.y-A.y;ok(m&&Math.abs(Math.atan2(Math.sin(m.a-Math.atan2(dy,dx)),Math.cos(m.a-Math.atan2(dy,dx))))<.6,'on the side of the ring they come from')}
+  const {b,guard,band}=fight();
+  // (one still on its way in, a big army's middle past the fight's: its marker; those as near as this band step in from where they stand)
+  {const A=b.world,x0=band.x,m1={o:band,team:A.teamFor(band)};band.x=A.x-(A.r+20);A.pending.push(m1);t.drawBattle();const m=A.marks?.get(band),q=A.field(band);
+   ok(m&&m.col===t.ARRIVAL.col.foe&&/andit/i.test(m.name),'(the owner, 2026-10-30) an army on its way in: a marker over it, or at the view\'s edge toward it, in a foe\'s colour, named ('+(m&&m.name)+')');
+   ok(m&&Math.hypot(m.x-q.x,m.y-q.y)<1,'where it is, as it closes in');A.pending.splice(A.pending.indexOf(m1),1);band.x=x0;
+   const e0=performance.now;let now=e0.call(performance);performance.now=()=>now+=2000;try{t.drawBattle()}finally{performance.now=e0}ok(m&&!A.marks.has(band),'once it is in, it fades away')}
   {const r0=Math.random;Math.random=()=>.05;try{for(let i=0;i<60&&!b.units.some(u=>u.sourceArmy===band||u.sourceArmy?.src===band);i++){b.t+=t.JOIN_RULES.every;b.world.reinforce(.5)}}finally{Math.random=r0}}/* (a band rides in by the dice, weighed every few seconds: worldbattle.js JOIN_RULES) */
-  {const A=b.world;for(let i=0;i<200&&A.arrivals.length;i++)t.updateBattle(.05);t.drawBattle();const m=A.marks?.get(band);const e0=performance.now;let now=e0.call(performance);performance.now=()=>now+=2000;try{t.drawBattle()}finally{performance.now=e0}
-   ok(m&&!A.marks.has(band),'once they are all in, it fades away')}
   const bm=b.units.filter(u=>u.sourceArmy===band||u.sourceArmy?.src===band);ok(bm.length&&b.sides.active,'the bandits join, an army of their own ('+bm.length+' men)');
   ok(bm.every(u=>t.lastSeen(0,u)),'where they stepped in, your side knows (the battle told of them)');
   // (the watch breaks)

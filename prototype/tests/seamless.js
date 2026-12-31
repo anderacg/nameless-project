@@ -31,7 +31,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W;Kit.begin('soldier',1);Kit.c
    const m=t.asMonster({id:'boar',x:P.x+30,y:P.y,hx:P.x+30,hy:P.y,lv:1,n:2,t:0,a:0,cool:0});W.monsters=[m];const ml=t.partyRingItems(m,0,0).map(i=>i.label);
    ok(ml[0]==='Attack'&&ml.includes('Choose'),'a beast held: '+ml.join(', '));W.monsters=[];end()}
   // ---- a foe clicked or tapped: attacked at once, no ring
-  {const band=t.asParty({kind:'bandits',troops:['militia','militia'],x:P.x+70,y:P.y,cool:0});t.bandits.length=0;t.bandits.push(band);t.frame();
+  {const band=t.asParty({kind:'bandits',troops:['militia','militia'],x:P.x+50,y:P.y,cool:0});t.bandits.length=0;t.bandits.push(band);t.frame();// (not 70: under a holding's badge there, which a click picks first)
    if(t.wuiKind(band)==='foe'){t.worldGo(band.x,band.y-3);ok((G.chase===band||G.mode==='battle')&&!t.ActionRing.now,'a foe clicked: your band goes at it at once, no ring ('+(G.chase===band?'chasing':G.mode)+')')}else info('band not a foe here: '+t.wuiKind(band));end()}
   ok(!t.seamless({kind:'siege'})&&!t.seamless({kind:'tourney'})&&!t.seamless({kind:'raid'})&&t.seamless({kind:'lord'}),'a siege, a raid and a tournament keep their own; a lord\'s army does not');
  }finally{t.SEAMLESS.on=false}

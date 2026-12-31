@@ -1452,7 +1452,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 // (W5 re-recorded 2026-12-31 (63dca741 to 69544881), on purpose: a hideout with no open ground for its cage, stash or lookout has it cut
 //  into the woods (world/sites.js LAIR_SPREAD.find), so the trees are cleared and the ground worn there. W1-W4, W6-W8, B2 and the sums
 //  held. Checked: with find [[6,false]] alone, 16 of 16 as before)
-const EXPECT={W1:'1b0edda0',W2:'4a7a3193',W3:'d70ca539',W4:'76579ea2',W5:'69544881',W6:'3a41ce92',W7:'ac3215cd',W8:'592725d9',B2:'25ef8326'};
+// (W1, W3-W8 and B2 re-recorded 2026-12-31, on purpose: three faults in the laying out of holdings put right (lots.js), W2, the deposits, as
+//  before. W3: Gullhaven's lumber camp, which no track reached past its harbour, stands where one does (trackReach); Brinewatch's
+//  stable, lumber camp and port and Karn Hold's farm and pasture stand where every new game puts them, not only the second (Layout#init
+//  forgets what the last one's tracks reached); some 20 lots' fronts turn to the roads as they run once led round the walls
+//  (Layout#face), and six that looked onto water or rock to a dry side (faceDry). W1: those works' tracks. W4: the claims reckoned over
+//  them. W5, W6: they and their yards painted. W7, W8, B2: the save holds the lots; beasts and bands on ground no longer free elsewhere)
+const EXPECT={W1:'4237f172',W2:'4a7a3193',W3:'965311a4',W4:'5baf0f19',W5:'4041c7fa',W6:'366d61d0',W7:'b506c359',W8:'73585291',B2:'0d3eb171'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water

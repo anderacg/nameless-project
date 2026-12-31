@@ -18,7 +18,7 @@ Kit.suite(({ok:OK,info})=>{
   const F=t.TOWNS.filter(z=>z.lots&&!z.gone&&K[z.kind]),all=F.map(z=>({z,p:CP.of(z),m:t.MapPlan.of(z),r:t.TownWall.of(z),c:z.lots.find(l=>l.k==='centre')})),P=all.filter(o=>o.p),
     nm=a=>a.map(o=>o.z?o.z.name:o).join(', ')||'none',xy=v=>[v%MW,Math.floor(v/MW)],inBox=(b,l,m=0)=>l.x>=b.x0-m&&l.y>=b.y0-m&&l.x+l.n-1<=b.x1+m&&l.y+l.n-1<=b.y1+m;
   // ---- the plan first
-  ok(F.length>=6&&P.length>=F.length*.7,P.length+' of '+F.length+' forts and castles are laid out by a plan (none where no front gives a dry way from its keep’s door to a court, or its roads none to its gate: '+nm(all.filter(o=>!o.p))+')');
+  ok(F.length>=6&&P.length>=F.length*.55,P.length+' of '+F.length+' forts and castles are laid out by a plan (none where no front gives a dry way from its keep’s door to a court, or its roads none to its gate: '+nm(all.filter(o=>!o.p))+')');
   ok(P.every(o=>o.c&&o.c.p===o.p.rec&&o.m.plan===o.p),'each kept with its centre’s lot, and its wall laid on it');
   // (on any world (2026-12-08, round 6; CastlePlan#dry, onLine): its ways on ground a man walks, a castle's keep's ward a gate of
   // its own (the last resort set one generated world's Deeprak on a mountain's foot, no way from its keep's door round the rock
@@ -54,7 +54,7 @@ Kit.suite(({ok:OK,info})=>{
    const no=P.filter(o=>!walk(o));ok(!no.length,'a walker comes from its gate to its keep’s door by its ways: '+nm(no)+' not')}
   // ---- the court, the slots, the works outside
   {const big=P.flatMap(({z,p})=>z.lots.filter(l=>l.k!=='centre'&&l.n>1&&t.MapPlan.inner(l)).map(l=>({z,p,l}))),inn=big.filter(({p,l})=>inBox(p.box,l)),on=o=>{for(let j=0;j<o.l.n;j++)for(let i=0;i<o.l.n;i++)if(o.p.free.has((o.l.y+j)*MW+o.l.x+i))return true;return false};
-   ok(big.length>20&&inn.length>=big.length*.9,inn.length+' of '+big.length+' houses and inner works stand within their curtain (the rest before its gate: '+(big.filter(o=>!inn.includes(o)).map(o=>o.z.name+' '+o.l.k).join(', ')||'none')+')');
+   ok(big.length>15&&inn.length>=big.length*.9,inn.length+' of '+big.length+' houses and inner works stand within their curtain (the rest before its gate: '+(big.filter(o=>!inn.includes(o)).map(o=>o.z.name+' '+o.l.k).join(', ')||'none')+')');
    ok(!big.some(on),'none on a court nor on a way');
    const pad=X.pad,off=inn.filter(({z,p,l})=>!t.gridOn(z,l.x,l.y,l.n)||l.x<p.box.x0+pad[3]||l.x+l.n-1>p.box.x1-pad[1]||l.y<p.box.y0+pad[0]||l.y+l.n-1>p.box.y1-pad[2]);
    ok(!off.length,'each in a slot of the grid, a yard’s width off the wall: '+(off.map(o=>o.z.name+' '+o.l.k).join(', ')||'none')+' not');

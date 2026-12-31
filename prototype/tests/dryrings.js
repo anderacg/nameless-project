@@ -60,8 +60,9 @@ Kit.suite(({ok,info})=>{
    clear(fronts(),'world '+seed);
    info('world '+seed+': water on the line (an open side to the sea or a lake): '+nm(S.filter(o=>o.line&&!o.river)))}
   // ---- off (TOWN_WALL.dryOnly, PLACE_DRY on false): the test world as it was, its walls in the water again
+  // (Ashford two tiles on from 81,83 since the castles were sited as a mix, 2026-12-28)
   {let R=null;try{X.dryOnly=false;P.on=false;R=t.genWorld(t.classicSettings());install(R);
-    const at=n=>{const h=R.holdings.find(o=>o.name===n);return h?h.tx+','+h.ty:'none'},was={Brinewatch:'277,200',Ashford:'81,83',Saltmere:'221,241','Karn Hold':'338,78',Highmoor:'122,141'};
+    const at=n=>{const h=R.holdings.find(o=>o.name===n);return h?h.tx+','+h.ty:'none'},was={Brinewatch:'277,200',Ashford:'83,85',Saltmere:'221,241','Karn Hold':'338,78',Highmoor:'122,141'};
     ok(Object.entries(was).every(([n,v])=>at(n)===v),'off: the walled holdings where they stood ('+Object.keys(was).map(n=>n+' '+at(n)).join(', ')+')');
     const S=survey(),on=S.filter(o=>o.on);
     ok(on.length>=5,'off: '+on.length+' rings with wall on water again ('+nm(on)+')')}

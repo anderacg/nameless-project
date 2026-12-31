@@ -44,7 +44,7 @@ Kit.suite(({ok,info})=>{
    const wb=t.WORLD_BATTLE.on;t.WORLD_BATTLE.on=true;try{
    const with0=t.Interior.count(R.now()),all=army().units.length;
    start();const full=army().units.length;walk(inRing);Kit.frames(2);const C=P.gateCamp,c=R.camp();
-   ok(!!out&&G.mode==='world'&&inRing()&&G.ringIn===town&&!G.town&&!!C&&C.town===town.name,'riding in by its gate with an army of '+band+': not stopped, no window; your band makes camp at its gate');
+   ok(!!out&&G.mode==='world'&&R.by(town)&&G.ringIn===town&&!G.town&&!!C&&C.town===town.name,'riding in by its gate with an army of '+band+': not stopped, no window; your band makes camp at its gate');
    ok(!!C&&!R.within(town,...tile(C))&&!t.TownWall.at(...tile(C))&&Math.hypot(C.x-o[0],C.y-o[1])<=t.CAMP_SITE.spot.r*t.CAMP_SITE.spot.step+X.camp.off,'the camp stands outside the ring, '+(C?Math.round(Math.hypot(C.x-o[0],C.y-o[1])):'?')+' px from where your band last stood outside');
    ok(full===band+1&&army().units.length===with0+1&&army().units.every(u=>!t.ST[u.type]?.mounted||u.type==='hero'),'your march is you and the '+with0+' who come ('+army().units.length+' of '+full+'), no rider among them');
    ok(c&&c.key===X.camp.key&&c.n===R.waits(town)&&c.heroAway&&c.o.size===band-with0-0&&c.o.faction==='player','its camp is the men who wait: '+(c&&c.n)+' ('+(c&&c.o.size)+' soldiers)');
@@ -80,7 +80,7 @@ Kit.suite(({ok,info})=>{
    // ---- no choice made yet: asked at the gate; Enter, and you walk on in to where you were going
    {P.retinue=null;start();walk(inRing);const h4=panel();ok(G.mode==='gate'&&G.gate===town&&!inRing()&&Math.hypot(P.x-o[0],P.y-o[1])<TILE&&/in-list/.test(h4)&&/data-act="gt-leave"/.test(h4)&&/data-act="rt-go"/.test(h4),'no choice made yet: asked at the gate, outside it');
     t.act('rt-go');ok(G.mode==='world'&&!G.town&&!!P.retinue&&P.tx===inn[0]&&P.ty===inn[1],'Enter: no window; on your way in again');
-    walk(inRing);Kit.frames(2);ok(G.mode==='world'&&inRing()&&R.at(town),'and in, your band camped at the gate');
+    walk(inRing);Kit.frames(2);ok(G.mode==='world'&&R.by(town)&&R.at(town),'and in, your band camped at the gate');
     P.retinue=null;start();walk(inRing);t.act('gt-leave');Kit.frames(3);ok(G.mode==='world'&&!inRing()&&!P.gateCamp&&P.tx==null,'Leave: you stay outside, no camp')}
    // ---- a fight on the map while you are inside: the camp struck, its men in your march again where they camped
    {P.retinue=null;R.now();P.retinue=R.now();start();walk(inRing);Kit.frames(2);const at={...P.gateCamp},was=new Set(army().units),n0=was.size,b={world:{},units:[]};R.toArms(b);const A=army(),far=A.units.filter(u=>!was.has(u)&&Math.hypot(u.x-at.x,u.y-at.y)<=t.CAMP_SITE.ring*2);
