@@ -157,8 +157,8 @@ try{
     // (the scout made to succeed, his roll and the level's seeded: the revealed facts checked against the cave's own beast, count,
     // level, trophy and gear)
     {const r0=Math.random;Math.random=t.seeded(5150);try{lucky('site-scout',null,0)}finally{Math.random=r0}}
-    {const y=cv.spied(),n=M.count[1]+1,card=q('.rwbody .rcard'),t2=(card&&card.textContent||'').toLowerCase(),want=[t.ST[M.unit].n,'level '+(y&&y.lv),t.MATS[M.mat].n,...M.gear.map(([it])=>t.ITEMS[it].n)].map(x=>String(x).toLowerCase()),miss=want.filter(x=>!t2.includes(x));
-      ok(y&&y.lv>=1&&card&&card.querySelector('.rc-n').textContent==='×'+n&&!miss.length&&/likely loot/.test(t2),'scouted: '+n+' × '+t.ST[M.unit].n+', level '+(y&&y.lv)+', its trophy and gear'+(miss.length?' (missing: '+miss.join(', ')+')':''))}
+    {const y=cv.spied(),n=M.count[1]+1,card=[...q('.rwbody').querySelectorAll('.rcard')].find(c=>c.textContent.includes(t.ST[M.unit].n)),t2=q('.rwbody').textContent.toLowerCase(),list=cv.lair.list,of=list.filter(u=>u===M.unit).length,want=[t.ST[M.unit].n,'level '+(y&&y.lv),t.MATS[M.mat].n,...M.gear.map(([it])=>t.ITEMS[it].n)].map(x=>String(x).toLowerCase()),miss=want.filter(x=>!t2.includes(x));
+      ok(y&&y.lv>=1&&card&&card.querySelector('.rc-n').textContent==='×'+(M.mix?of:n)&&!miss.length&&/likely loot/.test(t2),'scouted: '+(M.mix?of:n)+' × '+t.ST[M.unit].n+', level '+(y&&y.lv)+', its trophy and gear'+(miss.length?' (missing: '+miss.join(', ')+')':''))}
     const y=cv.spied();
     t.act('site-ask');q('.nav [data-nav="close"]').click();ok(G.enc&&G.enc.kind==='cave'&&G.enc.lv===y.lv&&G.enc.list.length===M.count[1]+1,'Enter asks first, then the lair fight at the level they saw');t.act('flee');
     world();t.enterSite(cv);lucky('site-scout',null,.999);ok(G.enc&&G.enc.kind==='cave'&&!G.site,'seen, the beasts wake: the fight at once');t.act('flee')}

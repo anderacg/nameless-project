@@ -1449,7 +1449,10 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  where they stand now, so the shared Math.random is drawn in another order (W8), and with it the save after 3 days (W7) and
 //  after the second begin (B2). W2 and the sums held. Were W1 0f0d1678, W3 78a1afcd, W4 6f5b72a5, W5 2c411319, W6 91cd9cd9,
 //  W7 af0b714f, W8 16437e39, B2 dfdb92b2)
-const EXPECT={W1:'1b0edda0',W2:'4a7a3193',W3:'d70ca539',W4:'76579ea2',W5:'63dca741',W6:'3a41ce92',W7:'ac3215cd',W8:'592725d9',B2:'25ef8326'};
+// (W5 re-recorded 2026-12-31 (63dca741 to 69544881), on purpose: a hideout with no open ground for its cage, stash or lookout has it cut
+//  into the woods (world/sites.js LAIR_SPREAD.find), so the trees are cleared and the ground worn there. W1-W4, W6-W8, B2 and the sums
+//  held. Checked: with find [[6,false]] alone, 16 of 16 as before)
+const EXPECT={W1:'1b0edda0',W2:'4a7a3193',W3:'d70ca539',W4:'76579ea2',W5:'69544881',W6:'3a41ce92',W7:'ac3215cd',W8:'592725d9',B2:'25ef8326'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water

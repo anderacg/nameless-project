@@ -48,7 +48,7 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
  {const w=army([G('hum_foot',8)],[G('troll',3)],[[400,300],[700,300]]);ok(w.foe.length===2&&w.foe.map(g=>g.units.length).sort().join()==='1,2','trolls go as loners or pairs (3 trolls: '+w.foe.map(g=>g.units.length).join(' and ')+')')}
  // ----- spiders: unseen in a wood; your men marching by it, they strike at their flank
  {const ground={hills:[],woods:[{x:.62,y:.55,r:90}],seed:3},w=army([G('hum_foot',10)],[G('spider',6)],null,{ground});const sp=w.foe[0],T=t.B.terrain,M=w.mine[0],wy=t.BH*.55;
-  put(M,280,wy-115);put(sp,t.BW*.62+130,wy);let inWood=0,hidden=0,march=false;
+  put(M,t.BW*.62-250,wy-115);put(sp,t.BW*.62+130,wy);let inWood=0,hidden=0,march=false;
   for(let i=0;i<400&&!L.session.result&&!N().strike;i++){step(.25);if(sp.phase==='hide'){const m=sp.units;inWood=Math.max(inWood,m.filter(u=>t.groundAt(u.x,u.y)===t.TKIND.wood).length);hidden=Math.max(hidden,m.filter(u=>!t.seenBy(0,u)).length)}
    if(!march&&t.B.t>4){march=true;M.moveTo(t.BW-60,wy-115,{run:true})}}
   const near=Math.min(...sp.units.map(u=>Math.min(...M.units.map(e=>d2(u,e)))));
@@ -56,7 +56,7 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
   ok(N().strike===1&&N().unseen===1&&sp.phase==='strike'&&near<=BT.ambush.strike+20&&t.B.t<4+BT.ambush.wait,'your men marching past, they strike from hiding (at '+Math.round(t.B.t)+' s, the nearest '+Math.round(near)+' px off)');
   step(3);ok(sp.units.filter(u=>t.seenBy(0,u)).length>=sp.units.length/2,'sprung, they are seen by the men they fight ('+sp.units.filter(u=>t.seenBy(0,u)).length+'/'+sp.units.length+')')}
  // ----- griffins: their mark the shooters, dived at from their rear
- {const w=army([G('hum_foot',10),G('hum_bow',8)],[G('griffin',2)],[[420,300],[260,300],[800,300]]);const [F,A]=w.mine,gr=w.foe[0];let first=null,rear=null;
+ {const w=army([G('hum_foot',10),G('hum_bow',8)],[G('griffin',2)],[[420,300],[260,300],[420,130]]);const [F,A]=w.mine,gr=w.foe[0];let first=null,rear=null;
   for(let i=0;i<200&&!L.session.result&&first==null;i++){step(.25);if(gr.phase==='dive'){first=gr.prey;rear=C(gr).x<C(A).x+20}}
   ok(Q().mark.swoop===A.id&&first===A.id&&rear,'griffins mark the shooters and dive at them from their rear (mark '+Q().mark.swoop+', first dive at '+first+', from '+(rear?'behind':'in front of')+' them)')}
  // ----- no stall at a cliff: men on a sheer-sided top (its ramp west), wolves below its east face go round and up

@@ -32,7 +32,7 @@ Kit.suite(({ok})=>{
    finally{delete p.knows;Object.assign(p,old);free()}}}
  // ---- a job picked in a talk: Accept it or back to the others, not the list again under it (the owner, 2026-12-05: "If selected
  // quest, then the choice still have quest to select")
- {const town=t.TOWNS.find(x=>!x.gone&&!t.hostileTo(x.owner)&&!t.foeAt(x)&&t.jobsAt(x).length>1);
+ {const town=t.TOWNS.find(x=>!x.gone&&!t.hostileTo(x.owner)&&!t.foeAt(x)&&t.jobsAt(x).filter(j=>t.Quest.as(j).state!=='locked').length>1);// (two you may take: one beyond you is named, not picked)
   if(town){Kit.goTo(town.x,town.y+30);free();G.modal=true;const cv=new t.Conversation(new t.FolkSpeaker({name:'Edwin',v:1},town));cv.show({close:['talk-folk-leave',null,'Leave']});
    t.act('talk-work','folk');const info=()=>Kit.qa('[data-act="talk-job-info"]').length,n=info();ok(n>1,'asked for work: '+n+' jobs to pick from');
    t.act('talk-job-info','0');ok(Kit.q('[data-act="talk-job-take"]')&&!info()&&Kit.q('[data-act="talk-job-back"]'),'one picked: Accept it, or the other jobs; the jobs not listed again');

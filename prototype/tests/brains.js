@@ -20,6 +20,8 @@ try{
   ok(['lord','band','cparty','patrol'].every(k=>seen[k]>0)&&(seen.caravan>0||!W.caravans.length),'one loop runs every kind ('+Object.keys(seen).map(k=>k+' '+seen[k]).join(', ')+')')}
  // it stops at an encounter
  {G.encCool=0;G.modal=false;G.mode='world';W.fights=[];P.comps={};// (your companion’s party would run the band down first)
+  // (out in the wilds: near a holding's homes a band turns back, BAND_SHY)
+  out:for(let y=20;y<t.MH-20;y+=3)for(let x=20;x<t.MW-20;x+=3)if(t.tAt(x,y)===t.T_OPEN&&t.TOWNS.every(h=>Math.hypot(h.tx-x,h.ty-y)>30)){Kit.goTo((x+.5)*t.TILE,(y+.5)*t.TILE);break out}
   const b=t.bandits[0];t.bandits.forEach(x=>{x.fight=null;if(x!==b){x.x=-999;x.y=-999}});W.lords.forEach(l=>{l.fight=null;l.x=-999});W.patrols=[];b.cool=0;b.x=P.x+3;b.y=P.y;P.troops={};b.power();t.TravelAwareness.step(.01);const met=t.updateParties(.01);// (that close it has detected you at once: worldobject.js TravelAwareness)
   ok(met&&(G.enc&&G.enc.ref===b||G.par&&G.par.o===b),'and stops when a band meets you (to fight, or to yield if it is cornered)');if(G.enc)t.act('flee')}
 }catch(e){o.push('EXC '+e.message+' '+e.stack)}

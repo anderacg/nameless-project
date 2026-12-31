@@ -78,6 +78,7 @@ class HuntBattleArea extends WorldBattleArea{
       // (each animal left where it stands, facing its way, its own wind (HERD_SCATTER: the map draws it there and walks it back); those
       //  still bolting keep the herd running the way they ran)
       if(HERD_SCATTER.on){delete c.m;delete c.run;if(survivors.length>1||Math.hypot(points[0].x-c.x,points[0].y-c.y)>HERD_SCATTER.near)c.m=survivors.map((u,i)=>({dx:points[i].x-c.x,dy:points[i].y-c.y,f:u.face<0?-1:1,sta:u.escapeSta,go:false}));
+        HERD_FLOCK.delete(c);// (drawn anew from there: the map kept each where it stood before the hunt, facing as it did)
         const run=survivors.filter(u=>u.alert>=1&&(u.left||u.spdNow>0));if(run.length){const a=Math.atan2(run.reduce((n,u)=>n+Math.sin(u.dir||0),0),run.reduce((n,u)=>n+Math.cos(u.dir||0),0));c.a=a;c.run=HERD_SCATTER.run;c.dir=Math.cos(a)>=0?1:-1}}
     }
   }

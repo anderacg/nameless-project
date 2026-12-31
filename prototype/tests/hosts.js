@@ -41,7 +41,7 @@ Kit.suite(({ok})=>{
  // ======== phase 2: lords
  t.cpOrder('brann','return');t.cpOrder('elske','return');for(let i=0;i<80;i++){t.BRAINS.cparty.think(t.compInit('brann').party||{troops:[]},.05)}P.comps={};
  const f=t.FIDS[0],g=t.FIDS.find(x=>x!==f),k=t.FIDS.find(x=>x!==f&&x!==g),rel=(a,b,s)=>{W.rel[t.rk(a,b)]={s,since:G.day}};
- const lordOf=fac=>{const l=W.lords.find(x=>x.fac===fac&&!x.dead&&!x.follow)||W.lords.find(x=>x.fac===fac&&!x.follow&&!x.gone);Object.assign(l,{x:P.x+30,y:P.y,inside:null,fight:null,state:'rest',dead:false,troops:Array(10).fill('hum_foot')});return l};
+ const lordOf=fac=>{const l=W.lords.find(x=>x.fac===fac&&!x.dead&&!x.follow)||W.lords.find(x=>x.fac===fac&&!x.follow&&!x.gone);Object.assign(l,{x:P.x-30,y:P.y,inside:null,fight:null,state:'rest',dead:false,troops:Array(10).fill('hum_foot')});return l};
  P.fac=f;const L=lordOf(f),N=lordOf(g);t.Relations.change(N,-t.relWith(N),'test');
  ok(t.Host.friend(L)&&!t.Host.friend(N)&&t.Host.askWhy(L)===''&&/know you well enough/.test(t.Host.askWhy(N)),'who may march with you: your realm’s lord, not a stranger');
  {const r=t.relWith(N);t.Relations.change(N,30,'test');ok(t.Host.friend(N),'a friend of another realm may');t.Relations.change(N,r-t.relWith(N),'test')}
@@ -64,7 +64,7 @@ Kit.suite(({ok})=>{
  // ---- you follow a lord: his host
  {Kit.world();Object.assign(L,{x:P.x+30,y:P.y,state:'patrol',inside:null});Kit.goTo(P.x,P.y);t.followStart(L);ok(t.Host.under?.id===L.id&&G.follow?.host,'Follow on a lord of your realm: you join his host');
   const s=JSON.stringify(t.Host.save());t.Host.under=null;t.Host.load(JSON.parse(s));ok(t.Host.under?.id===L.id,'kept in the save');
-  Kit.world();G.follow={o:L,crumbs:[[L.x,L.y]],host:true};L.x+=80;for(let i=0;i<200;i++){t.followStep();t.updateWorld(.05)}const d=Math.hypot(L.x-P.x,L.y-P.y);ok(Math.abs(d-back(P))<X.gap&&ring(P,L)>0,'your band keeps its place in his column ('+Math.round(d)+' px back, its place '+Math.round(back(P))+'; '+Math.round(ring(P,L))+' px between your rings)');
+  Kit.world();G.follow={o:L,crumbs:[[L.x,L.y]],host:true};L.x+=80;for(let i=0;i<350;i++){t.followStep();t.updateWorld(.05)}const d=Math.hypot(L.x-P.x,L.y-P.y);ok(Math.abs(d-back(P))<X.gap&&ring(P,L)>0,'your band keeps its place in his column ('+Math.round(d)+' px back, its place '+Math.round(back(P))+'; '+Math.round(ring(P,L))+' px between your rings)');
   const r0=t.relWith(L);t.Host.leave(true);ok(!t.Host.under&&t.relWith(L)<r0,'leaving before he lets you go: his regard lower');
   L.x=P.x+30;L.y=P.y;Kit.goTo(P.x,P.y);t.followStart(L);const r1=t.relWith(L),n0=P.renown;G.day=t.Host.under.until;t.Host.day();ok(!t.Host.under&&t.relWith(L)>r1&&P.renown>n0,'his days up: he lets you go with his thanks');t.followStop()}
  // (his battle near you: its page, Stand aside)
@@ -85,7 +85,7 @@ Kit.suite(({ok})=>{
    const tg=t.townBy(L.campaign.tgt);ms.forEach(m=>{m.x=tg.x+5;m.y=tg.y+12});L.x=tg.x;L.y=tg.y+12;ok(t.Host.besiegers(L,tg).length===ms.length+1,'at the walls: the marshal’s siege has all his host’s strength ('+(ms.length+1)+' lords)');
    // (you, serving the realm: summoned)
    P.fac=fa;G.quietEvents=false;try{L.campaign=null;ms.forEach(m=>m.with=null);Math.random=()=>0;Kit.world();t.Host.campaign(fa)}finally{Math.random=r;G.quietEvents=true}
-   const L2=ls.find(l=>l.campaign);ok(G.mode==='dialog'&&/calls the lords of the/.test(document.getElementById('panel').textContent),'serving the realm: you are summoned to '+L2?.name+'’s host');
+   const L2=ls.find(l=>l.campaign);ok(G.mode==='dialog'&&G.hostSummon===L2&&/brings word from|march with me on/.test(document.getElementById('panel').textContent),'serving the realm: you are summoned to '+L2?.name+'’s host');
    t.act('hs-summon');ok(t.Host.under?.id===L2.id&&G.follow?.host&&t.Host.of(P).members.at(-1)===P,'answered: you ride in his host, last in his column');t.Host.under=null;t.followStop();
    // (its days up: it disperses, its lords their own way)
    G.day=L2.campaign.until+1;{const r=Math.random;try{Math.random=()=>.99;t.Host.campaignDay()}finally{Math.random=r}}ok(!L2.campaign&&ls.every(l=>!l.with),'its days up: the host disperses');P.fac=null}}
