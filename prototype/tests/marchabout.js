@@ -11,9 +11,10 @@
 // and has it (its pace through world.js travelMul and partySpeed, each times marchOutriders).
 Kit.suite(({ok,info})=>{
  const t=T,P=t.P,AF=t.MARCH_MOVE.about,AL=AF.loop,TS=t.TRAVEL_STYLES,Style=t.TravelStyle,you=TS.kinds.you,on0=AF.on,loop0={...AL},D=1/30;
+ let at0=null;// (the field it marches on, found once: the ground it clears there made another spot, among a village's houses, look barer the next time)
  function begin(troops,col){
   TS.kinds.you=col?'always':you;Kit.begin('soldier',1);Kit.clear();Kit.world({encCool:1e9});t.WORLD_BATTLE.on=true;t.GUIDE.on=false;
-  const h=Kit.goHome('Ashford');Kit.goTo(...Kit.field(h,52,32));/* (the fewest lots in the ground it clears, 50 tiles east and west, 30 either side) */P.troops=troops;P.comps={};P.bsta=100;P.tx=null;delete P.army.march;delete P.army.column;t.setByRoad(false);
+  const h=Kit.goHome('Ashford');Kit.goTo(...(at0||=Kit.field(h,52,32)));/* (the fewest lots in the ground it clears, 50 tiles east and west, 30 either side) */P.troops=troops;P.comps={};P.bsta=100;P.tx=null;delete P.army.march;delete P.army.column;t.setByRoad(false);
   const tx=Math.floor(P.x/t.TILE),ty=Math.floor(P.y/t.TILE);for(let y=ty-30;y<=ty+30;y++)for(let x=tx-50;x<=tx+50;x++)if(t.WM.has(x,y)){const i=y*t.MW+x;t.WM.kind[i]=t.T_OPEN;t.WM.edge[i]=0;t.WM.elev[i]=64}
   Style.forget(P);t.MARCH_ARMIES.delete(P);return t.MarchArmy.of(P)}
  const pace=()=>t.moveStep(t.marchPace(P),D);
@@ -26,9 +27,9 @@ Kit.suite(({ok,info})=>{
  function turn(troops,col){const a=begin(troops,col),v=pace();go(a,v,420);const formed=col?!!a.col&&!a.forming:!a.forming;
   const x0=midst(a),p0=P.x,at=a.units.map(u=>[u.x,u.y]);let off=-1,point=-1,old=false;
   go(a,-v,30,i=>{old||=a.about;if(off<0&&midst(a)<=x0-4)off=(i+1)*D;if(point<0&&P.x<=p0-4)point=(i+1)*D});
-  const mv=a.units.map((u,i)=>[u.x-at[i][0],u.y-at[i][1]]),med=k=>mv.map(q=>q[k]).sort((p,q)=>p-q)[mv.length>>1],mx=med(0),my=med(1),spread=Math.max(...mv.map(q=>Math.hypot(q[0]-mx,q[1]-my)));
+  const mv=a.units.map((u,i)=>[u.x-at[i][0],u.y-at[i][1]]),med=k=>mv.map(q=>q[k]).sort((p,q)=>p-q)[mv.length>>1],mx=med(0),my=med(1),spread=Math.max(...mv.map(q=>Math.hypot(q[0]-mx,q[1]-my))),side=Math.max(...mv.map(q=>Math.abs(q[1]-my)));
   go(a,-v,60,i=>{old||=a.about;if(off<0&&midst(a)<=x0-4)off=(i+31)*D});
-  return{a,v,formed,off,point,spread,old,lead:front(a,4,-1),went:x0-midst(a)}}
+  return{a,v,formed,off,point,spread,side,old,lead:front(a,4,-1),went:x0-midst(a)}}
  const kinds=us=>us.map(u=>u.type).join(' ');
  const troops={hum_foot:12,hum_bow:8};
  // (an army A halted: s till its loop starts (at most 4 s: its men come to their places), then on till it is over (at most most s),
@@ -59,7 +60,8 @@ Kit.suite(({ok,info})=>{
   {AF.on=true;const r=turn(troops,false),a=r.a;
    info('your lanes sent round: its point off the new way in '+r.point.toFixed(2)+' s, its men '+r.off.toFixed(2)+' s, their moves '+r.spread.toFixed(1)+' px off the march, leading: '+kinds(r.lead));
    ok(r.formed&&Math.cos(a.face)<-.99&&a.turned&&r.point>=0&&r.off>=0&&r.off<=.8,'a march formation sent round about-faces: its facing the new way at once, its men off as their bodies turn ('+r.off.toFixed(2)+' s; its point, their middle, '+r.point.toFixed(2)+' s)');
-   ok(r.spread<=6,'each man keeps his spot where he stands ('+r.spread.toFixed(1)+' px off the march at most in the first second)');
+   // (a man close behind another sets off once that one has turned, some .3 s after him: behind, never aside)
+   ok(r.side<=6&&r.spread<=r.v/D*.4,'each man keeps his spot where he stands ('+r.side.toFixed(1)+' px aside at most in the first second, '+r.spread.toFixed(1)+' behind)');
    ok(r.lead.every(u=>u.type==='hum_bow'),'its rear leads (the bows)')}
   // ---- the loop on: a column's order not back on a long leg (none pulled out of its file on the march)
   {AF.on=AL.on=true;const r=turn(troops,true),a=r.a;let back=false;go(a,-r.v,240,()=>{back||=!a.turned||!!a.reorder||!!a.loop});
@@ -75,7 +77,7 @@ Kit.suite(({ok,info})=>{
     ok(r&&!r.turned&&!r.crossed&&r.join<=1&&r.off<=3&&r.place<=1.5,n+': the loop in '+r.s.toFixed(1)+' s of map time, none off it, none passing another, each in his place after')}
    info('the loop\'s time: '+out.join('; '))}
   // ---- no room (a causeway: water a px or two past its lanes): its order kept the other way round; tried again at its next halt
-  {AF.on=AL.on=true;begin(troops,true);const ty=Math.floor(P.y/t.TILE);P.y=ty*t.TILE+5;t.MARCH_ARMIES.delete(P);const a=t.MarchArmy.of(P),v=pace(),x0=Math.floor(P.x/t.TILE),wet=k=>{for(let x=x0-50;x<=x0+50;x++)for(const y of [ty-1,ty+1])t.WM.kind[y*t.MW+x]=k;a.ground=null};
+  {AF.on=AL.on=true;begin(troops,true);const ty=Math.floor(P.y/t.TILE);P.y=ty*t.TILE+5;t.MARCH_ARMIES.delete(P);const a=t.MarchArmy.of(P),v=pace(),x0=Math.floor(P.x/t.TILE),wet=k=>{for(let x=x0-50;x<=x0+50;x++)for(const y of [ty-1,ty+1]){const i=y*t.MW+x;t.WM.kind[i]=k;if(k===t.T_WATER)t.waterDepths(t.WM)[i]=-1/* (too deep for any man: a stream may be waded) */}a.ground=null};
    wet(t.T_WATER);go(a,v,420);go(a,-v,60);for(let i=0;i<60;i++)a.step(D);const kept=a.turned&&!a.loop&&a.loopNo,lead=front(a,4,-1);
    wet(t.T_OPEN);go(a,-v,30);const r=looped(a);
    ok(kept&&lead.every(u=>u.type==='hum_bow'),'no room (water 1 px past its lanes): no loop, its order kept the other way round (the bows leading)');
@@ -90,7 +92,7 @@ Kit.suite(({ok,info})=>{
    go(a,-v,1500,()=>{if(a.reorder)started=true;if(started){n++;for(const u of a.units){const m=Math.min(low.get(u)??u.x,u.x);low.set(u,m);back=Math.max(back,-(m-u.x))}}if(started&&!a.reorder)return false});
    const lead=front(a,4,-1);
    info('the loop off, a long leg: its order back over '+(n*D).toFixed(1)+' s, the most any man walked back '+back.toFixed(2)+' px; leading: '+kinds(lead));
-   ok(started&&!a.reorder&&!a.turned&&!a.loop&&n*D<AF.most/2,'the loop off: after '+AF.leg+' px the new way its order comes back ('+(n*D).toFixed(1)+' s)');
+   ok(started&&!a.reorder&&!a.turned&&!a.loop&&n*D<AF.most*.75,/* (.5 till the map's pace came down with the battle's) */'the loop off: after '+AF.leg+' px the new way its order comes back ('+(n*D).toFixed(1)+' s)');
    ok(back<=2.5,'none walks back through the file: the most any man went back '+back.toFixed(2)+' px (a jostle)');
    ok(lead.every(u=>u.type==='hum_foot'),'the foot at its head again')}
   {AF.on=true;AL.on=false;const a=begin(troops,true),v=pace();go(a,v,420);go(a,-v,60);const turned=a.turned,y0=a.gy;

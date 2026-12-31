@@ -11,8 +11,8 @@ try{
  const empty=()=>{P.inv=Array(t.invCap()).fill(null)};
  // a new hero
  for(const bg of Object.keys(t.BGS)){t.act('begin',bg);ok(!P.gear.mount,bg+' starts on foot')}
- t.act('begin','merchant');
- ok(!('cargo' in P)&&t.goodN('grain')===10&&t.goodN('cloth')===4&&!t.goodN('bolts')&&P.gear.quiver==='q_wornCase'&&P.inv.filter(Boolean).length===2,'starting goods sit in the bag (2 slots), the bolt case on you');
+ t.act('begin','merchant');const C=t.BGS.merchant.cargo;
+ ok(!('cargo' in P)&&t.goodN('grain')===C.grain&&t.goodN('cloth')===C.cloth&&!t.goodN('bolts')&&P.gear.quiver==='q_wornCase'&&P.inv.filter(Boolean).length===2,'starting goods sit in the bag (2 slots), the bolt case on you');
  // stacking
  empty();ok(t.invAdd('good','grain',30)===30&&slots('grain')===1,'30 grain fit one slot');t.invAdd('good','grain',1);ok(slots('grain')===2,'the 31st grain takes a second slot');
  ok(t.invAdd('good','iron',16)===16&&slots('iron')===2,'iron stacks only 15 to a slot');
