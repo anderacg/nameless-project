@@ -46,21 +46,27 @@
    of it at first and less as they spend it (stash.back: from its first to its second over stash.fade days, then that till
    stash.days, when it is sold off; never under stash.least days to go for it once you are free). band.strip off: as before.
    Straight to their prison (straight): now and then a captor does not bargain at all: a band (band), a lord (lord: less the better
-   he thinks of you, rel a point), a realm's men (realm); you are thrown into the prison of their place at once, their ask on the
+   he thinks of you, rel a point), a realm's men (realm), a free holding's folk (folk); you are thrown into the prison of their place at once, their ask on the
    cell's page as ever. ---------- */
 const CAPTIVITY={escape:{base:.25,agi:.03,skill:.02,mounted:.15,night:.1,cover:.1,riders:.25,hurt:.15,min:.05,max:.9},
   ransom:{base:40,renown:.4,level:15,lord:1.5,harsh:1.25},persuade:{base:.2,cha:.04,pers:.04,renown:.001,honor:.004,regard:.004,war:.15,min:.05,max:.85,fine:.1},
-  serve:{band:[4,6],lord:[5,8],rep:6,honor:4},realm:{honor:20,days:[3,5],daily:.25},prison:{days:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:11,far:12,loose:{tiles:60,near:16},clear:10},sold:{daily:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[3,5],days:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
+  serve:{band:[4,6],lord:[5,8],folk:[3,5],rep:6,honor:4},realm:{honor:20,days:[3,5],daily:.25},prison:{days:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:11,far:12,loose:{tiles:60,near:16},clear:10},sold:{daily:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[3,5],days:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,folk:.25,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
   beast:{hp:.25}};
 class Captivity{
   static held=null;static scattered=[];
   // who would take you: a band, a lord, a realm's men; null: beasts (or no one)
   static captor(e){if(!e||['monster','cave','tourney','hunt'].includes(e.kind))return null;
     if(e.kind==='lord'&&e.ref)return{k:'lord',id:e.ref.id,fac:e.ref.fac,name:lordName(e.ref)};
-    // (a band: its kind (bandits, raiders, bog raiders, goblins), and taken at its camp, that camp)
-    if(e.kind==='party'||e.kind==='camp'){const site=e.kind==='camp'&&e.ref instanceof Lair?e.ref:null,band=site?site.bandKind:e.ref?.kind||'bandits';
+    // (a band: its kind (bandits, raiders, bog raiders, goblins), and taken at its camp, that camp; a party of a realm's men: theirs)
+    if(e.kind==='party'&&!FACS[foeRealm(e)]||e.kind==='camp'){const site=e.kind==='camp'&&e.ref instanceof Lair?e.ref:null,band=site?site.bandKind:e.ref?.kind||'bandits';
       return{k:'band',band,...(site?{site:{i:site.i,seed:site.seed}}:{}),name:'the '+(band==='raiders'?'raiders':band==='bog'?'bog raiders':band==='goblins'?'goblins':'bandits')}}
-    const f=foeRealm(e);return f&&FACS[f]?{k:'realm',fac:f,name:'the men of the '+FACS[f].n}:null}
+    // (an outpost's garrison: its realm's men, or the band that holds it; a holding with no realm over it, its guards, its people or
+    // its walls: the folk of it. The owner, 2026-12-31: "Because i fought the guard but not get captured")
+    if(e.kind==='outpost'&&e.ref?.band)return this.captor({kind:'party',ref:{kind:e.ref.band}});
+    const f=e.kind==='outpost'?e.ref?.realm:foeRealm(e);if(f&&FACS[f])return{k:'realm',fac:f,name:'the men of the '+FACS[f].n};
+    const t=!f&&this.folkOf(e);return t?{k:'folk',town:t.name,name:'the folk of '+t.name}:null}
+  // (the holding with no realm whose own men fight you in e; else null)
+  static folkOf(e){const o=e.ref,n=o&&{guards:o.town,villagers:o.town,estate:o.town,patrol:o.home,caravan:o.from}[e.kind],t=o instanceof Holding?o:n?townBy(n):null;return t&&!t.owner?t:null}
   static lord(c){return c?.k==='lord'?W.lords.find(l=>l.id===c.id)||null:null}
   // (taken at war: a lord or a realm's men at war with your realm)
   static atWar(c){return !!P.fac&&!!c?.fac&&(c.k==='lord'||c.k==='realm')&&atWar(P.fac,c.fac)}
@@ -99,11 +105,11 @@ class Captivity{
   static stashShare(d){const X=CAPTIVITY.stash,[a,b]=X.back;return a+(b-a)*clamp(d/X.fade,0,1)}
   // (the chance they do not bargain, straight to their prison: straight; a broker always does)
   static straight(c){const X=CAPTIVITY.straight,l=this.lord(c);return c.k==='broker'?0:clamp((X[c.k]||0)-(l?relWith(l)*X.rel:0),X.min,X.max)}
-  static ransomOf(c,harsh=false){const X=CAPTIVITY.ransom;return Math.round((X.base+P.renown*X.renown+P.level*X.level)*(c.k==='band'?1:c.k==='broker'?CAPTIVITY.sold.price:X.lord)*(c.war?CAPTIVITY.war.price:1)*(harsh?X.harsh:1)*(has('oldsoldier')?CAPTIVITY.traits.oldsoldier.cost:1)/5)*5}
-  static persuadeChance(c){const X=CAPTIVITY.persuade,l=this.lord(c),regard=l?relWith(l):0,honor=c.fac&&FACS[c.fac]?honorWith(c.fac):0;
+  static ransomOf(c,harsh=false){const X=CAPTIVITY.ransom;return Math.round((X.base+P.renown*X.renown+P.level*X.level)*(c.k==='band'||c.k==='folk'?1:c.k==='broker'?CAPTIVITY.sold.price:X.lord)*(c.war?CAPTIVITY.war.price:1)*(harsh?X.harsh:1)*(has('oldsoldier')?CAPTIVITY.traits.oldsoldier.cost:1)/5)*5}
+  static persuadeChance(c){const X=CAPTIVITY.persuade,l=this.lord(c),regard=l?relWith(l):0,honor=c.k==='folk'?repAt(c.town):c.fac&&FACS[c.fac]?honorWith(c.fac):0;
     return clamp(X.base+skill('pers')*X.pers+(c.k==='band'?P.renown*X.renown:honor*X.honor+regard*X.regard)-(c.fac&&hostileTo(c.fac)?X.war:0)+(has('silver')?CAPTIVITY.traits.silver:0),X.min,X.max)*(c.k==='broker'?CAPTIVITY.sold.persuade:1)}
   static realmPays(c){return !!P.fac&&P.fac!==c.fac&&FACS[P.fac]&&honorWith(P.fac)>=CAPTIVITY.realm.honor}
-  static serves(c){return c.k==='band'||c.k==='broker'||!P.fac}
+  static serves(c){return c.k==='band'||c.k==='broker'||c.k==='folk'||!P.fac}
   // (how long they keep you in their cage: a broker less, waiting for a buyer)
   static limit(c){return c.k==='broker'?CAPTIVITY.sold.days:CAPTIVITY.prison.days}
   // the captor's page: its choices, what each costs, and the odds where there are some (the frame: its bar's way out is refusing)
@@ -112,21 +118,22 @@ class Captivity{
   static open(){const c=this.held;if(!c)return;if(c.prison)return this.cell();G.mode='dialog';const cv=this.cv?.sp.o===c?this.cv:(this.cv=new Conversation(new CaptorSpeaker(c)));
     cv.show({body:c.took?'<p class="muted">Persuasion or your realm’s help: freed at a holding near, your troops scattered; what they took stays in their chest (a quest marks it: all of it there at first, less as they spend it). Riding with them: your gear is given back, your gold stays theirs. Refusing: '+(this.prisonOf(c)?.title.replace(/^In t/,'t')||'their cage')+', for about '+this.limit(c)+' days at most; out of it you have only the gold you hid, and your troops are lost.</p>':'<p class="muted">Ransom, persuasion or your realm’s help: freed at a holding near, your troops scattered, a piece or two from your bag taken. Serving them: you keep your goods. Refusing: '+(this.prisonOf(c)?.title.replace(/^In t/,'t')||'their cage')+', for about '+this.limit(c)+' days at most, and out of it you keep only the gold you hide on you; your bag’s gear and your troops are lost.</p>',
       close:['held-refuse',null,'Refuse'+(this.prisonOf(c)?' (to the '+this.prisonOf(c).name.replace(/^The /,'').toLowerCase()+')':'')]})}
-  static facts(c){return '<p><b>'+(c.k==='broker'?'Sold.':'Taken captive.')+'</b> '+(c.note?c.note+' ':'')+'You are held by '+c.name+'. '+(c.took?this.tookSay(c)+'. They ask no ransom of a man they have already robbed.':c.k==='band'?'They want gold, and know your name.':c.k==='broker'?'He paid for you, and wants his price back with a profit.':c.fac&&hostileTo(c.fac)?'You are an enemy of the '+FACS[c.fac].n+', and worth something to them.':'They will hear you out.')+'</p>'+
+  static facts(c){return '<p><b>'+(c.k==='broker'?'Sold.':'Taken captive.')+'</b> '+(c.note?c.note+' ':'')+'You are held by '+c.name+'. '+(c.took?this.tookSay(c)+'. They ask no ransom of a man they have already robbed.':c.k==='band'?'They want gold, and know your name.':c.k==='broker'?'He paid for you, and wants his price back with a profit.':c.k==='folk'?'You drew steel on them in their own streets, and they want it paid for.':c.fac&&hostileTo(c.fac)?'You are an enemy of the '+FACS[c.fac].n+', and worth something to them.':'They will hear you out.')+'</p>'+
     (c.tried.includes('persuade')?'<p class="bad">Your words failed'+(c.took?'.':': they ask more now.')+'</p>':'')}
   static replies(c){const odds=this.persuadeChance(c),tried=k=>c.tried.includes(k);
     return [!c.took&&{act:'held-pay',label:'Pay the ransom, '+c.ransom+'g',why:P.gold<c.ransom?'You have '+P.gold+'g':'',primary:true},
       !tried('persuade')&&{act:'held-persuade',why:goblinTongueWhy(c.band==='goblins',true),label:'Persuade them to let you go'+andRead(insight([null,odds>=.5?'they may well listen':'they might listen','about '+Math.round(odds*100)+'%'],'know the odds'))},
-      this.serves(c)&&{act:'held-serve',label:(c.k==='band'?'Ride with the band':c.k==='broker'?'Work off your price':'Serve '+c.name)+' for some days'},
+      this.serves(c)&&{act:'held-serve',label:(c.k==='band'?'Ride with the band':c.k==='broker'?'Work off your price':c.k==='folk'?'Work their fields':'Serve '+c.name)+' for some days'},
       this.realmPays(c)&&{act:'held-realm',label:'Wait for the '+FACS[P.fac].n+' to pay for you'}].filter(Boolean)}
   static act(a){const c=this.held;if(!c)return;if(c.prison)return this.cellAct(a);
     if(a==='held-pay'){if(c.took||P.gold<c.ransom)return;P.gold-=c.ransom;return this.free('light','You pay '+c.ransom+' gold, and they let you go.',c.ransom)}
     if(a==='held-persuade'&&!c.tried.includes('persuade')&&!goblinTongueWhy(c.band==='goblins',true)){const won=Dice.check(this.persuadeChance(c),'Persuade them',undefined,skill('pers')*CAPTIVITY.persuade.pers);return Dice.after(()=>{c.tried.push('persuade');train('pers',4);if(won){const fine=c.took?0:Math.floor(P.gold*CAPTIVITY.persuade.fine*(has('oldsoldier')?CAPTIVITY.traits.oldsoldier.cost:1));P.gold-=fine;return this.free('light','Your words carry: they let you go'+(fine?' for a fine of '+fine+' gold':'')+'.',fine)}
       c.ransom=this.ransomOf(c,true);if(c.took){log('Your words fail: '+c.name+' will hear no more of it.','bad','war');return this.open()}
       log('Your words fail: '+c.name+' raise the ransom to '+c.ransom+' gold.','bad','war');this.cv?.say(DIALOGUE.captor.you,false,heroName()||'You').say(DIALOGUE.captor.no+' '+c.ransom+' gold.');return this.open()})}
-    if(a==='held-serve'&&this.serves(c)){const [lo,hi]=c.k==='band'?CAPTIVITY.serve.band:c.k==='broker'?CAPTIVITY.sold.work:CAPTIVITY.serve.lord,d=Math.ceil(rint(lo,hi)*(has('oldsoldier')?CAPTIVITY.traits.oldsoldier.serve:1));Clock.passHours(d*24);
+    if(a==='held-serve'&&this.serves(c)){const [lo,hi]=c.k==='band'?CAPTIVITY.serve.band:c.k==='broker'?CAPTIVITY.sold.work:c.k==='folk'?CAPTIVITY.serve.folk:CAPTIVITY.serve.lord,d=Math.ceil(rint(lo,hi)*(has('oldsoldier')?CAPTIVITY.traits.oldsoldier.serve:1));Clock.passHours(d*24);
       if(c.k==='band'){const X=CAPTIVITY.serve;repNear(P.x,P.y,-X.rep);FIDS.forEach(f=>addHonor(f,-X.honor,true));return this.free('serve','You ride with the band for '+d+' days, and their raids are yours to answer for (reputation −'+X.rep+', honour −'+X.honor+' with every realm). Then they let you go.')}
       if(c.k==='broker')return this.free('serve','You work off your price in '+c.town+' for '+d+' days; then he lets you go.');
+      if(c.k==='folk')return this.free('serve','You work the fields of '+c.town+' for '+d+' days; then they let you go.');
       return this.free('serve','You serve '+c.name+' for '+d+' days; then they let you go.')}
     if(a==='held-realm'&&this.realmPays(c)){const [lo,hi]=CAPTIVITY.realm.days,d=rint(lo,hi);Clock.passHours(d*24);return this.free('light','After '+d+' days the '+FACS[P.fac].n+' pay for you, and you are let go.',0,true)}
     if(a==='held-refuse'){c.prison=this.jail(c,'Their cage is cold, and the guards bored.');return this.cell()}}
@@ -201,14 +208,15 @@ class Captivity{
     if(st)text+=' What they took is in '+st.to.name+': a quest marks it.';
     // (yours taken with you: with you, but in their prison still when you broke out alone)
     {const w=(c.with||[]).filter(id=>P.comps[id]);if(how==='broke'&&w.length&&c.at)text+=' '+w.map(id=>COMPS[id].short).join(' and ')+' '+(w.length>1?'are':'is')+' still in '+Prisons.leave(w,c.at,c.fac||c.k)+'.'}
-    if(how!=='broke'&&how!=='rescued'&&this.pardon(c))text+=' The '+FACS[c.fac].n+' hold nothing against you now.';
+    if(how!=='broke'&&how!=='rescued'&&this.pardon(c))text+=' '+(c.k==='folk'?cap1(c.name):'The '+FACS[c.fac].n)+' hold nothing against you now.';
     // (let go by them, not broken out: they leave you be a while (sitelife.js spare), or they were on you again at their own gate)
     if(how!=='broke'&&how!=='rescued'&&at.site&&SiteLife.spare(at.site))text+=' They leave you be for half a day.';
     log('Freed near '+at.name+'.','gold','war');notice('Free',text+(lost.length?' Lost: '+lost.join(', ')+'.':'')+' You are near '+at.name+'.',how==='prison'||how==='broke'||how==='rescued'?'bad':'gold')}
   // (let go by a lord or a realm (served, ransomed, fined, your term done): the score settled: their hostility over, your crimes in
   // their holdings forgiven; the honour you lost stays lost (paying a debt earns no praise); a war with your employer is not theirs
   // to forgive. true: settled)
-  static pardon(c){if(!c||!c.fac||!FACS[c.fac]||c.k==='band'||c.k==='broker')return false;const h=Timed.of(P,'hostile'),was=h.has(c.fac)||TOWNS.some(t=>t.owner===c.fac&&crimeAt(t));
+  static pardon(c){const v=c?.k==='folk'&&townBy(c.town);if(v){const was=!!crimeAt(v)||(v.angry||0)>G.day;v.crime=null;v.angry=0;return was}
+    if(!c||!c.fac||!FACS[c.fac]||c.k==='band'||c.k==='broker')return false;const h=Timed.of(P,'hostile'),was=h.has(c.fac)||TOWNS.some(t=>t.owner===c.fac&&crimeAt(t));
     h.clear(c.fac);for(const t of TOWNS)if(t.owner===c.fac)t.crime=null;return was}
   // (their pick from your bag: n pieces of gear, or all of it; the ids taken)
   static stripBag(n=Infinity){const ids=[];for(const s of P.inv.slice()){if(ids.length>=n)break;if(s&&s.k==='gear'){const id=s.id,k=playerInventory.take('gear',id,Math.min(s.n||1,n-ids.length));for(let i=0;i<k;i++)ids.push(id)}}return ids}
@@ -221,6 +229,7 @@ class Captivity{
   // it fell on each other as they found you); none of its own kind near: held where you fell)
   static placeOf(c,war=false){if(c.k==='band'){const band=c.band||'bandits',at=c.site&&W.sites.find(s=>s.i===c.site.i&&s.seed===c.site.seed&&!s.cleared);if(at)return{k:'site',i:at.i,seed:at.seed};
       const l=Spatial.nearest(W.sites.filter(s=>s instanceof Lair&&!s.cleared&&!s.within&&s.bandKind===band&&Math.hypot(s.x-P.x,s.y-P.y)<=CAPTIVITY.stash.near*TILE),P.x,P.y);return l?{k:'site',i:l.i,seed:l.seed}:null}
+    if(c.k==='folk')return{k:'holding',town:c.town};
     const own=TOWNS.filter(t=>t.owner===c.fac),walled=war?own.filter(t=>wallOf(t)>0):[],t=Spatial.nearest(walled.length?walled:own,P.x,P.y);return t?{k:'holding',town:t.name}:null}
   // (that place on the map now: {x, y, name, site | town}; null: gone)
   static spot(h){if(h.k==='site'){const s=W.sites.find(x=>x.i===h.i&&x.seed===h.seed);return s?{x:s.x,y:s.y,name:'the '+s.name,site:s}:null}const t=townBy(h.town);return t?{x:t.x,y:t.y,name:t.name,town:t}:null}

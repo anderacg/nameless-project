@@ -221,5 +221,20 @@ Kit.suite(({ok,info})=>{
   finally{P.fac=fac;P.tx=P.ty=null}
   ok(n>0&&!close,'freed at a hideout: set down clear of its picture by '+m+' px or more at all '+n+' ('+close+' within it)');
   ok(tried>5&&went>=tried-1,'and a tap 4 tiles off takes your band there: '+went+' of '+tried+' at least half way in 12 s')}
+ // ---- the folk of a holding with no realm over it (the owner, 2026-12-31: "When fallen, how many scenarios can happen to my party?
+ //      Because i fought the guard but not get captured"): 11 of a world's 23 holdings; you were left for dead, as by beasts
+ {const z=t.TOWNS.find(z=>!z.owner&&!z.ruined()),o=W.sites.find(s=>s instanceof t.Outpost&&s.realm&&s.realm!=='player'),e={kind:'guards',mine:true,ref:{town:z.name,fac:z.owner,x:z.x,y:z.y,n:3,cool:0,men:[],postsAt:[]},list:['militia','militia','militia'],allies:[],foes:[]};
+  const c=C.captor(e);ok(c?.k==='folk'&&c.town===z.name,'beaten by the guards of '+z.name+', no realm\'s: taken by '+c?.name);
+  ok([{kind:'villagers',ref:{town:z.name}},{kind:'estate',ref:{town:z.name}},{kind:'siege',ref:z},{kind:'patrol',ref:{home:z.name,fac:null}}].every(e=>C.captor(e)?.k==='folk'),'and by its people, an estate\'s guards, its watch and its walls');
+  ok(C.captor({kind:'party',ref:{fac:'karn',troops:[]}})?.k==='realm','a party of a realm\'s soldiers takes you for that realm, not as bandits');
+  ok(t.TOWNS.every(q=>C.captor({kind:'guards',ref:{town:q.name,fac:q.owner}})),'no holding\'s guards leave you for dead');
+  if(o)ok(C.captor({kind:'outpost',ref:o})?.fac===o.realm,'an outpost\'s garrison takes you for its realm');
+  const take=how=>{setup();z.angry=G.day+60;z.crime=null;P.x=z.x+40;P.y=z.y+60;roll(.99);const w=C.defeat(e,null);window.Math.random=rnd;return w};
+  const w=take();ok(w.how==='taken'&&C.held?.at?.town===z.name&&/taken by the folk of/.test(w.text),'held in '+z.name+' itself: '+w.text);
+  C.open();ok(/in their own streets/.test(panel())&&/Work their fields/.test(panel())&&/held-pay/.test(panel()),'their page: the ransom, a word, their fields');
+  ok(C.held.ransom>0&&C.held.ransom<C.ransomOf({...C.held,k:'realm'}),'they ask '+C.held.ransom+' gold, less than a realm');
+  t.act('held-serve');ok(!C.held&&!t.foeAt(z)&&/fields of/.test(panel())&&/hold nothing against you/.test(panel()),'worked off: let go, and they are your foes no more');t.act('dlg-ok');
+  take();t.act('held-refuse');C.open();ok(!!C.held.prison&&/Lock-up|Jail/.test(panel()),'refused: their '+C.prisonOf(C.held)?.name);
+  const d=JSON.parse(JSON.stringify(t.saveRecord()));t.applySave(d);ok(C.held?.k==='folk'&&C.held.town===z.name,'kept in the save');C.held=null;Kit.world()}
  ok(!ERR.length,'no runtime errors');
 });
