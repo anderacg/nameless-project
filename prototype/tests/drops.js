@@ -6,9 +6,11 @@
 // what the field gave off the fight's own spoils and listed in its report; a group ranked up flashes; off (the tests' harness), nothing.
 Kit.suite(({ok})=>{
  const t=T,P=t.P,G=t.G,W=t.W;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GUIDE.on=false;
- const D=t.DROPS,keep={on:D.on,loot:D.loot,coin:D.coin.chance,gear:D.gear,carc:t.CARCASS.on};
+ const D=t.DROPS,keep={on:D.on,loot:D.loot,coin:D.coin.chance,gear:D.gear,carc:t.CARCASS.on,world:t.WORLD_BATTLE.on};
  // (the field's drops as they are with CARCASS off; on, a fight on the map leaves its things on the fallen: tests/carcasses.js)
- t.CARCASS.on=false;
+ // (and a fight on a field of its own, as in a cave: on the map your hero's gold motes are WorldCombat's, tests/worldcombat.js, and it
+ //  ends with no results window)
+ t.CARCASS.on=false;t.WORLD_BATTLE.on=false;
  const fight=()=>{Kit.world();P.troops={hum_foot:4};const band=t.asParty({kind:'bandits',x:P.x+20,y:P.y,troops:Array(4).fill('militia')});W.lords=[];W.patrols=[];W.monsters=[];t.bandits.length=0;t.bandits.push(band);
   G.enc={kind:'party',ref:band,list:band.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});const b=t.B;for(let i=0;i<600&&b.muster?.active;i++)t.updateBattle(.05);t.battlePause(false);// (the armies formed up, then begun)
   const h=b.hero,mine=b.units.filter(u=>u.team===0&&!u.hero&&!u.comp),foes=b.units.filter(u=>u.team===1);for(const f of foes){f.cd=99;f.s={...f.s,spd:0};f.hp=f.max=1e6}/* (none falls but as the test fells it) */return {b,h,mine,foes,d:t.BattleDrops.of(b)}};
@@ -34,6 +36,10 @@ Kit.suite(({ok})=>{
    b.units.forEach(u=>{if(u.team===1)u.hp=0});run(1);const left=d.ground.length;for(let i=0;i<400&&G.mode==='battle';i++)run(1);
    ok(G.mode!=='battle'&&left>0&&!d.ground.length,'won: what lay on the field gathered for you ('+left+' left there)');
    ok(/From the field:/.test(document.getElementById('panel').innerHTML),'the report lists what the field gave');Kit.clear();Kit.world()}
+  // ---- on the map: the soldier's dots as here, your hero's left to the map's own motes (never both)
+  {t.WORLD_BATTLE.on=true;try{const {b,h,mine,foes,d}=fight(),f=foes[0];f.x=h.x+200;f.y=h.y;t.BattleDrops.struck(f,mine[0]);f.hp=0;d.step(.05);t.WorldCombat.killed(f,h);
+   ok(t.WorldCombat.live()&&d.orbs.filter(o=>o.to===mine[0]).length===D.dots.troop&&!d.orbs.some(o=>o.to===h)&&b.worldRewards?.some(m=>m.to===h&&m.kind==='xp'),'a fight on the map: the soldier\'s blue dots here, your hero\'s gold the map\'s own')}
+   finally{t.WORLD_BATTLE.on=false}t.B=null;G.mode='world';Kit.clear()}
   // ---- lost or fled: it stays
   {const {b,h,foes,d}=fight(),f=foes[0];f.x=h.x+200;f.y=h.y;f.hp=0;run(1);const n=d.ground.length;b.win=false;d.end(b);ok(n&&d.ground.length===n,'lost: what lies on the field is left there');t.B=null;G.mode='world';Kit.clear()}
   // ---- a beast's hide: the field's taken off its end loot
@@ -58,5 +64,5 @@ Kit.suite(({ok})=>{
    finally{Object.assign(W,kw);D.gear=1}t.B=null;G.mode='world';Kit.clear()}
   // ---- off: nothing falls
   {D.on=false;const {b,h,foes,d}=fight(),f=foes[0];f.hp=0;run(5);ok(!d.ground.length&&!d.orbs.length,'off (the tests\' harness): nothing falls');t.B=null;G.mode='world';Kit.clear()}
- }finally{D.on=keep.on;D.loot=keep.loot;D.coin.chance=keep.coin;D.gear=keep.gear;t.CARCASS.on=keep.carc}
+ }finally{D.on=keep.on;D.loot=keep.loot;D.coin.chance=keep.coin;D.gear=keep.gear;t.CARCASS.on=keep.carc;t.WORLD_BATTLE.on=keep.world}
 });
