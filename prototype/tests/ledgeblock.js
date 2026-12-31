@@ -10,7 +10,14 @@ Kit.suite(({ok,info})=>{
  const WM=t.WM,MW=t.MW,MH=t.MH,N=MW*MH,K=WM.kind,L=t.LEDGE;
  const t0=performance.now();const B=t.ledgeBits(WM,t.TOWNS),ms=performance.now()-t0;let nb=0;for(let i=0;i<N;i++)for(let b=1;b<16;b<<=1)if(B[i]&b)nb++;
  info('the ledges: '+nb+' steps barred one way or both ('+(nb/(4*N)*100).toFixed(2)+'% of them; up '+L.up+' px, down '+L.down+' px; '+ms.toFixed(0)+' ms, made with the world)');
- ok(nb>0&&nb<.02*4*N,'some steps are barred, a small share ('+nb+')');
+ // (none may be: the ledges are the faces the atlas paints (2026-12-02, "it seems to avoid path that by the look of my eye it should be
+ // able to cross"; tests/atlasledges.js), a terrace's step each, climbed)
+ ok(nb<.02*4*N,'the steps barred are a small share, or none ('+nb+')');
+ // (none in this world: one put up by hand, to be kept to all the same: a face five tiles long on open ground, leapt down north, not
+ // climbed south)
+ const made=[];if(!nb){for(let y=20;y<MH-20&&!made.length;y++)for(let x=20;x<MW-20&&!made.length;x++){let ok1=true;for(let b=-6;b<=7&&ok1;b++)for(let a=-7;a<=7&&ok1;a++)if(K[(y+b)*MW+x+a]!==t.T_OPEN||t.lotOf(x+a,y+b))ok1=false;
+   if(ok1&&t.TOWNS.every(h=>Math.hypot(h.tx-x,h.ty-y)>14)&&W.sites.every(s=>Math.hypot(s.x/TILE-x,s.y/TILE-y)>10))for(let a=-2;a<=2;a++)made.push(y*MW+x+a)}
+  for(const i of made)B[i]|=2;t.FoundWays.at.clear();info('a ledge put up by hand at '+made.map(i=>i%MW+','+(i/MW|0)).join(' '))}
  // ---- roads, fords and bridges always pass
  {const X=new Set();for(const c of WM.crossings)for(const i of c.tiles)X.add(i);const gr=i=>K[i]===t.T_ROAD||K[i]===t.T_FORD;let bad=0,rail=0;
   // (but over a bridge deck's rails: onto a deck and off it only at its ends, router.js deckLane, map.js ledgeOk)
@@ -44,6 +51,7 @@ Kit.suite(({ok,info})=>{
    ok(w.ok&&!legal(wt),'your way drawn up it bends round it ('+w.n+' points, gets there: '+w.ok+')');
    const ps=[i];let n=0;for(;n<2000&&P.tx!=null;n++){t.updateWorld(1/30);ps.push(Math.floor(P.y/TILE)*MW+Math.floor(P.x/TILE))}
    ok(!legal(ps)&&Math.hypot(P.x-cx(j),P.y-cy(j))<=8,'you walk round it and get there ('+n+' frames, every step open)')}}
+ for(const i of made)B[i]&=~2;t.FoundWays.at.clear();
  // ---- the river beside a bridge shut to a march; the bridge's own tiles open
  {const c=WM.crossings.find(c=>c.kind==='bridge');if(!c)info('no bridge');else{const side=[];const x0=c.tiles[0]%MW,y0=c.tiles[0]/MW|0;
    for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const j=(y0+b)*MW+x0+a;if(t.tiles[j]===t.T_WATER&&!c.tiles.includes(j))side.push(j)}

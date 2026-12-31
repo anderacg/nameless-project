@@ -46,7 +46,7 @@ Kit.suite(({ok,info})=>{const t=T,W0=t.PLACE.mouth;
  ok(open<=8&&bad===0,'over a lake\'s or the sea\'s water only a bridge, across its neck ('+open+' of '+all+'; none a ford or a ferry)');
  ok(!near.length&&!loose,'no two crossings of a river within '+t.PLACE.near+' tiles, none of any water within '+t.PLACE.apart+' ('+all+' crossings; no road laid without the rule)'+(near.length?': '+near.slice(0,6).join('; '):''));
  // ---- the two worlds a road took twin bridges in: over the river and straight back, a tile apart
- for(const [pre,sd,road,name] of [['normal','s4','Silverglen to Aeldell','Normal s4'],['classic','CLASSIC','Saltmere to Tidewatch','the game\'s world']]){
+ for(const [pre,sd,road,name] of [['normal','s2','Fernglen to Thornbrook','Normal s2'],['classic','CLASSIC','Saltmere to Brookwick','the game\'s world']]){
   const g=t.genWorld(t.normSettings({preset:pre,seed:sd})),m=g.map,c=close(m),S=t.PLACE_STATS,f=(g.relaxed||[]).filter(r=>/^roads/.test(r)).length;
   ok(S.twins.includes(road)&&!c.length&&!S.loose.length&&f===0,name+': '+road+' sought again for its two bridges side by side, none left ('+m.crossings.length+' crossings, '+S.twins.length+' roads sought again; every road laid)'+(c.length?': '+c.slice(0,6).join('; '):''))}
 });

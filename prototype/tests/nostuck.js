@@ -20,7 +20,7 @@ Kit.suite(({ok,info})=>{
     W.fights=W.fights.filter(f=>![a,b].some(o=>o.fight===f.id));t.bandits.length=0;t.bandits.push(...bs)}
    // ---- your band on the water, a way given
    {const x0=P.x,y0=P.y,ec=G.encCool;P.x=spot.x;P.y=spot.y;const a=t.MARCH_ARMIES.get(P);if(a)a.relocate(P.x,P.y);P.tx=x0;P.ty=y0;P.stuck=0;G.mode='world';G.paused=false;G.speed=1;
-    for(let i=0;i<240&&!land(P.x,P.y);i++){G.encCool=1e9;t.updateWorld(1/60)}ok(land(P.x,P.y),'your band left mid-water with a way to go: on the nearest bank ('+Math.round(Math.hypot(P.x-spot.x,P.y-spot.y)/TILE)+' tiles off)');
+    for(let i=0;i<2400&&!land(P.x,P.y);i++){G.encCool=1e9;t.updateWorld(1/60)}ok(land(P.x,P.y),'your band left mid-water with a way to go gets ashore (it swims its way since 2026-11-15, set on no bank: '+Math.round(Math.hypot(P.x-spot.x,P.y-spot.y)/TILE)+' tiles off)');
     P.x=x0;P.y=y0;if(a)a.relocate(x0,y0);P.tx=P.ty=null;G.encCool=ec}}
   // ---- dead off the map
   {G.mode='world';t.hidePanel();G.dead={why:'cold',day:G.day};t.updateWorld(1/60);ok(G.mode==='dead','dead in hours passed off the map: back on it, the death\'s page');G.dead=null;G.mode='world';t.hidePanel()}

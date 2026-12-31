@@ -78,7 +78,8 @@ Kit.suite(({ok,info})=>{
   let s=0;for(let i=0;i<=40;i++)if(t.climAt(h1.x+(h2.x-h1.x)*i/40,h1.y+(h2.y-h1.y)*i/40)==='swamp')s++;if(s>=12&&t.clearLine(t.gateSpot(h1).x,t.gateSpot(h1).y,t.gateSpot(h2).x,t.gateSpot(h2).y))pairs.push([h1,h2,s/41])}// (the straight line between their gates open: no holding's walls across it, router.js holdShut, so the plain way goes by it)
  pairs.sort((a,b)=>b[2]-a[2]);
  // (its share on the road up to the last stretch before g: within ROAD_GO.near tiles of the point the way may leave the road for it,
- // cutting across sooner (world.js ROAD_GO.keep): Bonefang's gate, 2026-11-17)
+ // cutting across sooner (world.js ROAD_GO.keep): Bonefang's gate, 2026-11-17; Tidewatch's way cuts 6 tiles from one road to the
+ // next beside it, so over three quarters is asked)
  const onShare=(w,g)=>{const R=t.ROAD_GO.near*TL,I=[...Array(w.n).keys()].filter(i=>Math.hypot(w.X[i]-g.x,w.Y[i]-g.y)>R);return I.filter(i=>t.regionAt(w.X[i],w.Y[i]).road).length/Math.max(1,I.length)};
  const march=n=>Kit.frames(n,.05,dt=>t.marchStep(dt*t.WORLD_PACE),()=>P.tx==null||G.mode!=='world');
  if(!pairs.length)info('no two holdings with a road between them across a swamp');
@@ -88,7 +89,7 @@ Kit.suite(({ok,info})=>{
  for(const [h1,h2,sw] of pairs.slice(0,1)){const s1=t.gateSpot(h1),s2=t.gateSpot(h2),from=on=>{Kit.clear();Kit.world({encCool:99});Kit.goTo(s1.x,s1.y);G.lastTown=h1;P.bsta=100;P.stuck=0;G.chase=null;t.setByRoad(on)};
   from(false);t.worldGo(s2.x,s2.y);t.wuiSync(performance.now());const w0=t.WUI.way,p0=onShare(w0,s2);
   const said=told();from(true);t.worldGo(s2.x,s2.y);t.wuiSync(performance.now());const w1=t.WUI.way,p1=onShare(w1,s2);
-  ok(P.byRoad===true&&G.byRoad&&G.byRoad.on&&w1!==w0&&w1.ok&&p1>p0&&p1>.9&&toldSince(said).some(m=>/keeps to the roads/.test(m)),h1.name+' to '+h2.name+' ('+Math.round(sw*100)+'% swamp on the straight line): by-road mode on, a plain click\'s way drawn keeps to the roads, '+Math.round(p1*100)+'% of it on them up to the last '+t.ROAD_GO.near+' tiles (the plain way '+Math.round(p0*100)+'%), and the log says it is on');
+  ok(P.byRoad===true&&G.byRoad&&G.byRoad.on&&w1!==w0&&w1.ok&&p1>p0&&p1>.75&&toldSince(said).some(m=>/keeps to the roads/.test(m)),h1.name+' to '+h2.name+' ('+Math.round(sw*100)+'% swamp on the straight line): by-road mode on, a plain click\'s way drawn keeps to the roads, '+Math.round(p1*100)+'% of it on them up to the last '+t.ROAD_GO.near+' tiles (the plain way '+Math.round(p0*100)+'%), and the log says it is on');
   t.updateHUD(true);ok(pill(),'Under way shows By road while it is on ('+(document.querySelector('#underway [data-k="road"]')||{}).textContent+')');
   let on=0;const f1=Kit.frames(20000,.05,dt=>{t.marchStep(dt*t.WORLD_PACE);if(t.regionAt(P.x,P.y).road)on++},()=>P.tx==null||G.mode!=='world'),end=Math.hypot(P.x-s2.x,P.y-s2.y);
   // (still on for the next trip: back the way you came, a plain click again)

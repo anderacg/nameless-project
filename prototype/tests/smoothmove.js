@@ -14,7 +14,7 @@ try{
  // a quiet spot on open ground: nobody but you and one lord walking by
  let spot=null;for(let ty=12;ty<t.MH-12&&!spot;ty++)for(let tx=12;tx<t.MW-12&&!spot;tx++){const x=(tx+.5)*16,y=(ty+.5)*16;let n=0;for(let j=-3;j<=3;j++)for(let i=-5;i<=5;i++)if(t.tAt(tx+i,ty+j)===t.T_OPEN)n++;
   if(n===77&&t.TOWNS.every(z=>Math.hypot(z.x-x,z.y-y)>240)&&W.sites.every(z=>Math.hypot(z.x-x,z.y-y)>120))spot=[x,y]}
- const clear=()=>{t.bandits.length=0;W.lords.forEach(l=>{l.x=-9999;l.y=-9999});W.monsters=[];W.critters=[];W.caravans=[];W.refugees=[];W.folk=[];W.patrols=[];W.ships=[];W.fights=[]};clear();
+ const clear=()=>{t.bandits.length=0;W.lords.forEach(l=>{l.x=-9999;l.y=-9999});W.monsters=[];W.critters=[];W.caravans=[];W.refugees=[];W.folk=[];W.patrols=[];W.ships=[];W.fights=[]};clear();const giv=t.GIVER_FIG.on;t.GIVER_FIG.on=false;/* (a holding's givers, drawn at the marchers' scale: as drawMarcher above) */
  P.x=spot[0]+.4;P.y=spot[1]+.2;P.stay=null;P.troops={hum_levy:12};t.reveal();
  const L=W.lords.find(l=>!l.dead);Object.assign(L,{x:P.x-30.2,y:P.y+14,inside:null,fight:null,dead:false,dir:1});
  // (each drawImage on the screen while a frame is drawn: the picture, its source and target sizes, the transform)
@@ -54,7 +54,7 @@ try{
    ok(!isInt(G.cam.x)&&Math.abs(G.cam.x+p.x-m.x)<1e-6&&Math.abs(G.cam.y+p.y-(m.y-4))<1e-6,'the pointer reads as the map\'s point under it with the camera at '+G.cam.x.toFixed(3)+' (toCanvas in game pixels)');
    t.cv.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,pointerType:'mouse',bubbles:true}));t.cv.dispatchEvent(new PointerEvent('pointerup',{clientX:x,clientY:y,pointerType:'mouse',bubbles:true}));ok(G.enc&&G.enc.kind==='monster','a click on the beast beside you meets it');if(G.enc)t.act('flee');world();W.monsters=[];G.encCool=1e9}
   {L.x=P.x+20.37;L.y=P.y+6.2;frame();ok(t.pickAt(L.x+.3,L.y-6)===L,'a party is picked at its place as drawn')}
- }finally{c.drawImage=di0;unmarch()}
+ }finally{c.drawImage=di0;unmarch();t.GIVER_FIG.on=giv}
  // ---- the walk cycles: WALK.n frames (6 to 8), 0 standing
  {const n=t.WALK.n,wolf=[...Array(n).keys()].map(f=>t.monsterMapSprite('wolf',f)),cow=[...Array(n).keys()].map(f=>t.critterSprite('cow',f)),cv=[...Array(t.CARAVAN_ART.steps+1).keys()].map(f=>t.caravanSprite('#c74453',f)),
    px=s=>s.getContext('2d', { willReadFrequently: true }).getImageData(0,0,s.width,s.height).data.join(),dist=a=>new Set(a.map(px)).size;

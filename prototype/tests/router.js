@@ -50,12 +50,16 @@ try{
     // (the last stretch walked straight when nothing is in the way: its tiles as the box search finds them, to weigh it)
     const tl=[];let fd=0;for(const leg of plan.legs){let p=t.wayLeg(leg,w,{x:x1,y:y1});if(leg.k==='end'&&p&&!p.length)p=t.findPath(w.x,w.y,x1,y1)||[];if(!p){bad.push('a leg not found');break}
      if(p.ferry!=null){fd+=t.WAY.ferry;tl.push(-1);[w.x,w.y]=t.wayCentre(p.ferry);tl.push(p.ferry);ferries++;continue}for(const k of p)tl.push(k);if(p.length)[w.x,w.y]=t.wayCentre(p[p.length-1])}
-    let a=s,joined=true;for(let k=0;k<tl.length;k++){const x=tl[k];if(x<0){k++;a=tl[k];continue}if(Math.max(Math.abs(a%MW-x%MW),Math.abs((a/MW|0)-(x/MW|0)))>1||!t.passable(t.tiles[x]))joined=false;a=x}
+    let a=s,joined=true;for(let k=0;k<tl.length;k++){const x=tl[k];if(x<0){k++;a=tl[k];continue}if(Math.max(Math.abs(a%MW-x%MW),Math.abs((a/MW|0)-(x/MW|0)))>1||!t.walkTile(x))joined=false;a=x}
     if(!joined||a!==g&&Math.max(Math.abs(a%MW-gx),Math.abs((a/MW|0)-(g-gx)/MW))>1){bad.push('broken '+s+'>'+g);continue}
     rat.push((t.wayCost(s,tl.filter(x=>x>=0))+fd)/t.wayCost(s,full))}
    const mean=rat.reduce((a,b)=>a+b,0)/Math.max(1,rat.length),st=t.Router.stats();
-   ok(rat.length>=150&&!bad.length&&mean<=1.05&&pct(rat,.9)<=1.1,name+': '+rat.length+' random trips (over '+t.WAY.near+' tiles) by the two levels, walked leg by leg, are whole (every tile walkable, each beside the last) and within 5% of a full A* over the tiles: '+((mean-1)*100).toFixed(1)+'% more on average, 90% within '+((pct(rat,.9)-1)*100).toFixed(1)+'%, at worst '+((Math.max(...rat)-1)*100).toFixed(1)+'%'+(bad.length?' — '+bad.slice(0,4).join(', '):''));
+   ok(rat.length>=150&&!bad.length&&mean<=1.05&&pct(rat,.9)<=1.1,name+': '+rat.length+' random trips (over '+t.WAY.near+' tiles) by the two levels, walked leg by leg, are whole (every tile walked or waded, each beside the last) and within 5% of a full A* over the tiles: '+((mean-1)*100).toFixed(1)+'% more on average, 90% within '+((pct(rat,.9)-1)*100).toFixed(1)+'%, at worst '+((Math.max(...rat)-1)*100).toFixed(1)+'%'+(bad.length?' — '+bad.slice(0,4).join(', '):''));
    info(name+': a trip planned in '+pct(gms,.5).toFixed(2)+' ms (median; 90% within '+pct(gms,.9).toFixed(2)+', slowest '+Math.max(...gms).toFixed(1)+', with every chunk\'s table made); ferries taken '+ferries+'; Router.stats '+JSON.stringify(st,(k,v)=>typeof v==='number'?Math.round(v*10)/10:v))}
+  // no way planned by a border portal whose tile is shut (under a holding's centre, beside a bridge): findPath finds none to it, and
+  // the walker stood for good (2026-12-31)
+  {let shut=0,to=0;t.holdShut();for(let v=0;v<G.n;v++)if(t.portalShut(G,v)){shut++;const T=t.wayChunk(G,t.wayChunkOf(G,G.tile[v])),k=T.ids.length,b=[...T.ids].indexOf(v);for(let a=0;a<k;a++)if(a!==b&&T.d[a*k+b]<Infinity)to++}
+   ok(!to,name+': no chunk\'s way leads to a shut portal ('+shut+' shut, '+to+' ways to them)')}
   // the pair cache: a holding to a holding asked twice is answered from the cache, the same way
   {const nodes=t.wayNodes(),r0=m.roads.find(r=>r.path.length>60)||m.roads[0],a=r0.path[0],b=r0.path[r0.path.length-1],s0=t.Router.stats();
    const q=performance.now(),x=t.wayRoute(G,a,b,nodes.get(b)),q1=performance.now(),y=t.wayRoute(G,a,b,nodes.get(b)),q2=performance.now(),s1=t.Router.stats();

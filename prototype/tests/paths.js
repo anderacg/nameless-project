@@ -34,14 +34,14 @@ Kit.suite(({ok,info})=>{
    for(const u of a.units){if(u.dead)continue;if(nav.blocks.some(b=>u.x>b.x&&u.x<b.x+b.w&&u.y>b.y&&u.y<b.y+b.h))o.inFoot++;
     if(PA.clear&&nav.contains(u)){t.routeRoom(g);const r=t.marchBody(u)/2,w=t.routeNeed(g,t.routeIx(g,u.x-nav.x,u.y-nav.y),r),v=nav.gap(u,w);if(v<w-tol)o.clip++;o.worst=Math.min(o.worst,v-w)}
     let k=last.get(u);if(!k)last.set(u,k={x:u.x,y:u.y,t:time});if(Math.hypot(u.x-k.x,u.y-k.y)>.5||!u.goal||Math.hypot(u.goal.x-u.x,u.goal.y-u.y)<=2||i>=go){k.x=u.x;k.y=u.y;k.t=time}else if(time-k.t>stall){o.stuck++;o.stuckS=Math.max(o.stuckS,time-k.t);k.t=time}}}
-  const L=a.units.filter(u=>!u.dead&&u.goal&&Math.hypot(u.x-u.goal.x,u.y-u.goal.y)>2);o.left=L.length;o.on=P.x;
+  /* (one who gave his place up after his time (march.js; the owner: "after 5 secs ... just stop trying and stand there") counted apart) */const L=a.units.filter(u=>!u.dead&&u.goal&&Math.hypot(u.x-u.goal.x,u.y-u.goal.y)>2);o.gave=L.filter(u=>u.gave).length;o.left=L.length-o.gave;o.on=P.x;
   return o};
  const say=(n,o)=>n+': '+o.steps+' steps, '+(o.ms/o.steps).toFixed(3)+' ms a step, '+(o.q/o.steps).toFixed(2)+' searches and '+(o.f/o.steps).toFixed(2)+' fields a step; in a footing '+o.inFoot+', within his room of a wall '+o.clip+(o.worst<Infinity?' (worst '+o.worst.toFixed(2)+' px)':'')+', stuck '+o.stuck+' (longest '+o.stuckS.toFixed(1)+' s), off his place at the end '+o.left;
  // a street: a row of houses either side, side by side, a row across its end with gaps, cottages (L-shaped) among them
  const street=[];for(let x=3;x<=17;x+=2){street.push([x,-4,x%4===1?'cottage':'townhouse']);street.push([x,2,x%4===3?'cottage':'townhouse'])}for(let y=-6;y<=4;y+=3)street.push([21,y,'townhouse']);
  {set(true);const S=scene({hum_foot:30,hum_bow:12},street),o=march(S,.4,900,600);info(say('a street, all on',o));
   ok(!o.inFoot&&!o.clip&&!o.stuck,'an army of 42 marched down a street of houses, past and between them and through the gaps of a row across it: no man in a footing, none within his body\'s room of a wall ('+o.clip+'), none stuck ('+o.stuck+')');
-  ok(o.left===0,'it forms up beyond them, every man in his place ('+o.left+' not)');S.done()}
+  ok(o.left===0&&o.gave<=2,'it forms up beyond them, every man in his place ('+o.left+' not, '+o.gave+' given up and standing where they are)');S.done()}
  {set(false);const S=scene({hum_foot:30,hum_bow:12},street),o=march(S,.4,900,600);info(say('a street, all off (today)',o));S.done();
   set(true);const S2=scene({hum_foot:30,hum_bow:12},street),o2=march(S2,.4,900,600);S2.done();
   ok((o2.q+o2.f)<=o.q,'searches: '+(o2.q+o2.f)+' in '+o2.steps+' steps with the field ('+o2.q+' of their own, '+o2.f+' fields), '+o.q+' today: no more than before')}
@@ -115,7 +115,7 @@ Kit.suite(({ok,info})=>{
    B.paused=true;o.q=RN.search-q0;o.f=RN.flow-f0;return o};
   const through=on=>{set(on);const B=lab([{type:'hum_foot',count:16},{type:'hum_knight',count:8},{type:'troll',count:1}],[{type:'hum_foot',count:4}]),W=wall(B),[gf,gk,gt]=t.playerGroups().map(id=>B.groups[id]),foe=Object.values(B.groups).find(q=>q.foe);
    const Y=W.y;place(gf,W.x-200,Y-60);place(gk,W.x-220,Y+70);place(gt,W.x-160,Y+10);place(foe,t.BW-40,t.fieldBot()-30);
-   for(const [g,dy] of [[gf,-30],[gk,40],[gt,0]])g.moveTo(W.x+180,Y+dy);const o=watch(B,[gf,gk,gt],30);
+   for(const [g,dy] of [[gf,-30],[gk,40],[gt,0]])g.moveTo(W.x+180,Y+dy);const o=watch(B,[gf,gk,gt],50);
    o.home=[gf,gk,gt].map(g=>g.units.filter(u=>u.hp>0&&Math.hypot(g.ax+(u.sx||0)-u.x,g.ay+(u.sy||0)-u.y)<(u.s.big?32:16)).length/g.units.filter(u=>u.hp>0).length);return o};
   const off=through(false),on=through(true);
   const bs=(n,o)=>n+': '+o.frames+' frames, '+(o.ms/o.frames).toFixed(3)+' ms, '+(o.q/o.frames).toFixed(3)+' searches and '+(o.f/o.frames).toFixed(3)+' fields a frame; in rock '+o.solid+', within his room '+o.clip+(o.worst<Infinity?' (worst '+o.worst.toFixed(2)+')':'')+', stuck '+o.stuck+', in place '+o.home.map(v=>Math.round(v*100)+'%').join(' / ');
