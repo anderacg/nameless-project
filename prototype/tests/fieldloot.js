@@ -4,17 +4,19 @@
 // bandits may also seek this"): the fight's spoils stay where it was fought, the pack makes it its ground, and a side quest points
 // you back; there with no beast on the spot, they are yours; a band near it may take them first; in FIELD_LOOT.days they are gone.
 Kit.suite(({ok})=>{
- const t=T,P=t.P,G=t.G,W=t.W,X=t.FIELD_LOOT,rnd=Math.random;Kit.begin('soldier',1);Kit.clear();t.GUIDE.on=false;
+ const t=T,P=t.P,G=t.G,W=t.W,X=t.FIELD_LOOT,rnd=Math.random,ls=window.lootShow;Kit.begin('soldier',1);Kit.clear();t.GUIDE.on=false;
  const spot=()=>{for(let k=0;k<4000;k++){const h=t.TOWNS[k%t.TOWNS.length],a=k*2.39996,d=300+(k%7)*40,x=h.x+Math.cos(a)*d,y=h.y+Math.sin(a)*d;if(t.passable(t.terrAt(x,y))&&!t.hiddenAt(x,y))return[x,y]}return null};
  const pack=(x,y)=>{const m=t.asMonster({id:'wolf',x:x+30,y,hx:x+400,hy:y,lv:1,n:5,t:0,a:0,cool:0});W.monsters=[m];return m};
  const mine=()=>P.quests.filter(q=>q.type==='fieldloot').map(q=>t.Quest.as(q));
  const at=spot();ok(!!at,'(a spot in the wilds)');
+ // (a fight on the map ends with no window (battle/worldcombat.js complete): its report read as it is made)
+ let rep=null;const told=()=>rep?rep[0]+t.battleReportHtml(rep[1]):'';window.lootShow=(head,lost,saved,next,report)=>{rep=[head,report];ls(head,lost,saved,next,report)};
  try{
   // ======== withdrawn from a world battle: the spoils stay, the pack takes the field for its ground
   {Kit.world({encCool:0});Kit.goTo(at[0],at[1]);P.troops={hum_foot:4};P.quests=[];const m=pack(P.x,P.y);G.enc={kind:'monster',ref:m,lv:1,list:Array(m.n).fill('wolf')};
    t.startBattle({enemies:G.enc.list,tournament:false});Kit.engage();const b=t.B,A=b.world;ok(A instanceof t.WorldBattleArea,'a pack met on the map: fought in the map\'s circle');
    b.slain=['wolf','wolf','wolf','wolf'];b.kills=4;b.over=true;b.win=false;b.retreat=true;b.endT=0;t.updateBattle(.01);if(t.B)t.finishBattle();
-   const [q]=mine(),pn=document.getElementById('panel')?.innerHTML||'';
+   const [q]=mine(),pn=told();
    ok(q&&q.x===Math.round(A.x)&&q.y===Math.round(A.y),'withdrawn, the beasts on the field: a quest to take the spoils back, where it was fought');
    ok(q&&q.items.some(([k,id,n])=>k==='mat'&&id==='pelt'&&n===4)&&q.items.some(([k,id,n])=>id==='furs'&&n===2),'its spoils as a won fight\'s: '+q?.what());
    ok(/stay on the field/.test(pn),'the battle\'s report says so');
@@ -36,6 +38,6 @@ Kit.suite(({ok})=>{
    for(let i=0;i<400&&b.lootGo;i++)t.FieldLootQuest.seek(b,.2);ok(!b.lootGo&&!mine().length&&q.fate==='looted','there, it takes the spoils: the quest is over')}
   // ======== its days up: gone
   {P.quests=[];const m=pack(at[0],at[1]),q=t.leaveFieldLoot(at[0],at[1],['wolf'],m);ok(q.due===G.day+X.days,'it lasts '+X.days+' days');G.day=q.due+1;q.lapse();ok(!mine().length&&q.fate==='late','after them, gone')}
- }finally{window.Math.random=rnd;W.monsters=[]}
+ }finally{window.Math.random=rnd;window.lootShow=ls;W.monsters=[]}
  ok(!ERR.length,'no runtime errors'+(ERR.length?': '+ERR[0]:''));
 });

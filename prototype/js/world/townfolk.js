@@ -118,20 +118,30 @@ class TownFolk{
   static door(C,l,r){const [dx,dy]=lotDoor(l),W=C.walk,ring=[];for(let j=-1;j<=l.n;j++)for(let i=-1;i<=l.n;i++)if(i<0||j<0||i>=l.n||j>=l.n)ring.push([l.x+i,l.y+j]);
     ring.sort((a,b)=>Math.hypot(a[0]-dx,a[1]-dy)-Math.hypot(b[0]-dx,b[1]-dy));
     for(const [x,y] of ring){const k=W.at(x,y);if(k>=0&&W.free[k]&&C.reach[k]<Infinity){const s=this.spot(C,'lot'+l.id,x,y,r||0,(l.x+l.n/2)*TILE);if(s)s.lot=l;return s}}return null}
-  /* a post at lot l, by its door's spot s (TOWNFOLK.craft k): beside its anvil facing it, his feet at its foot, or before its fire
-     (gfx/hearths.js Hearths: found in its model's pixels), on the map: {k, lot, x, y, dir, at: [x, y] where his work is}; null: none
-     there, or too far from the door to walk to straight */
-  static post(C,t,l,s,k,jobs){const Q=TOWNFOLK.craft[k];if(!Q||typeof Hearths==='undefined')return null;const m=lotModel(t,l),N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),q=bn/m.cell;
-    let o=null;if(k==='anvil'){const A=Hearths.anvil(m.img,m);if(A){const [x0,y0,x1]=A.face;o={x:bx+x0*q-Q.off,y:by+(A.foot+1)*q,dir:1,at:[bx+(x0+x1)/2*q,by+y0*q]}}}
-    else{const F=Hearths.pix(m.img,m);if(F){const [x0,y0,w]=F.box,cx=bx+(x0+w/2)*q;o={x:cx+Q.off,y:by+(F.foot+1)*q,dir:-1,at:[cx,by+y0*q]}}}
-    if(!o)return null;const d=C.walk.mid(s.area[0]),X=l.x*TILE+2,Y=l.y*TILE+2,E=(l.x+l.n)*TILE-2,S=(l.y+l.n)*TILE-2;o.x=clamp(o.x,X,E);o.y=clamp(o.y,Y,S);
-    // (kept in the yard, two posts of one lot could come to one spot, one smith drawn over the other: the later one stands
-    //  TOWNFOLK.apart px aside, facing his work; the owner, 2026-12-05: "the unit or living things gets cut-off or draw incorrectly")
-    {const A=TOWNFOLK.apart,b=(jobs||[]).find(j=>j.post&&j.post.lot===l&&Math.abs(j.post.x-o.x)<A&&Math.abs(j.post.y-o.y)<A);if(b){o.x=b.post.x-A>=X?b.post.x-A:b.post.x+A;o.dir=o.at[0]>=o.x?1:-1}}
+  /* a post at lot l, by its door's spot s (TOWNFOLK.craft k): beside its anvil facing it, or before its fire, on the map: {k, lot, way,
+     in2, in3: where he stands as each view lays its building, clear}; null: none there, or too far from the door to walk to straight.
+     Taken from its model (gfx/hearths.js Hearths.seat), whichever way it faces; in the 2D view where its picture shows them, from its
+     pixels (2026-12-31: read off the picture alone, a smithy facing away had no anvil and no fire, and its smiths stood at its door) */
+  static post(C,t,l,s,k,jobs){const Q=TOWNFOLK.craft[k];if(!Q||typeof Hearths==='undefined')return null;const m=lotModel(t,l),d=C.walk.mid(s.area[0]),X=l.x*TILE+2,Y=l.y*TILE+2,E=(l.x+l.n)*TILE-2,S=(l.y+l.n)*TILE-2,
+      in2=this.stood(l,m,k,Q,2,jobs),in3=this.stood(l,m,k,Q,3,jobs);if(!in2||!in3)return null;
     // (its way in: the door's own tile, then straight into the lot's yard before it, so never across another lot)
-    o.way=[d,{x:clamp(d.x,X,E),y:clamp(d.y,Y,S)}];return Math.hypot(o.x-d.x,o.y-d.y)<=3*TILE?Object.assign(o,{k,lot:l}):null}
-  // (his post in this view: found on the lot's picture, in the 3D view it is moved off what the model has there, its anvil, a post)
-  static clear(q){if(!q.on)q.on={x:q.x,y:q.y};Object.assign(q,footView()===3?FootGrid.off(q.on.x,q.on.y):q.on)}
+    for(const o of [in2,in3])if(Math.hypot(o.x-d.x,o.y-d.y)>3*TILE)return null;
+    return{k,lot:l,way:[d,{x:clamp(d.x,X,E),y:clamp(d.y,Y,S)}],in2,in3,...in2}}
+  // (where he stands at it as view v lays the building: {x, y, dir, at: [x, y] where his work is}, kept in the yard; two posts of one
+  // lot could come to one spot, one smith drawn over the other: the later one stands TOWNFOLK.apart px aside, facing his work; the
+  // owner, 2026-12-05: "the unit or living things gets cut-off or draw incorrectly")
+  static stood(l,m,k,Q,v,jobs){const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N),q=bn/m.cell,W=k==='anvil'?1:-1,X=l.x*TILE+2,Y=l.y*TILE+2,E=(l.x+l.n)*TILE-2,S=(l.y+l.n)*TILE-2,A=TOWNFOLK.apart;let o=null;
+    if(v===2){const P=k==='anvil'?Hearths.anvil(m.img,m):Hearths.pix(m.img,m);if(P){const [x0,y0,x1]=k==='anvil'?P.face:[P.box[0],P.box[1],P.box[0]+P.box[2]],x=bx+(x0+x1)/2*q;o={x:(k==='anvil'?bx+x0*q:x)-W*Q.off,y:by+(P.foot+1)*q,dir:W,at:[x,by+y0*q]}}}
+    // (from the model: the fire's man before it, a step off the anvil's side; the anvil's on its far side from the fire, or, the wall
+    //  to the east or west, out from the wall: n, the way the fire's wall looks; s, which side of the fire the anvil stands)
+    if(!o){const seat=k=>{const P=Hearths.seat(m,k);return P&&{...P,...footLay([{x:P.x,y:P.y,w:0,h:0}],bx,by,q,m.cell,v)[0]}},A=seat('anvil'),F=seat('forge'),p=k==='anvil'?A:F;if(!p)return null;
+      const n=F?F.n:[0,1],side=!!n[0],s=A&&F?(side?A.y>F.y:A.x>F.x)?1:-1:-1,r=Q.off+p.r*q;
+      o=k==='anvil'?{x:p.x+(side?n[0]:s)*r,y:p.y,dir:side?-n[0]:-s}:{x:p.x+(side?n[0]:-s)*Q.off,y:p.y+(side?-s:n[1])*Q.off,dir:side?-n[0]:s};o.at=[p.x,p.y-p.z*q]}
+    o.x=clamp(o.x,X,E);o.y=clamp(o.y,Y,S);
+    const b=(jobs||[]).find(j=>{const p=j.post&&j.post.lot===l&&j.post['in'+v];return p&&Math.abs(p.x-o.x)<A&&Math.abs(p.y-o.y)<A});if(b){const x=b.post['in'+v].x;o.x=x-A>=X?x-A:x+A;o.dir=o.at[0]>=o.x?1:-1}
+    return o}
+  // (his post in this view: in the 3D view moved off what the model has there, its anvil, a post)
+  static clear(q){const v=footView();Object.assign(q,q['in'+v]);if(v===3)Object.assign(q,FootGrid.off(q.x,q.y))}
   // (at work at his post, and there now)
   static working(p){return !!p.post&&p.mode==='work'}
   static atPost(p){return this.working(p)&&Math.abs(p.x-p.post.x)<.5&&Math.abs(p.y-p.post.y)<.5}
@@ -234,11 +244,11 @@ class TownFolk{
   // colour) or his role's dress (people.js folkLook), his land's clothes; a child smaller. One with a post (a smith) in his trade's
   // look (gfx/people.js personAt), at his post at his work: his blows at its beat, sparks off the anvil as each lands, the forge
   // worked flaring (gfx/hearths.js Hearths.work)
-  static draw(ents,cam,V){if(!this.of.size)return;const S=yourSight(V),now=fireTime();
+  static draw(ents,cam,V){if(!this.of.size)return;const S=yourSight(V),now=fireTime(),flat=footView()!==3;
     for(const [t,C] of this.of){const cl=dressClimAt(t.x,t.y),tint=FACS[t.owner]?.col||'#bda882';
       // (each through his coming into your sight and his going, and into his door and out of it: marchdraw.js SeenFade)
       for(const p of C.ppl){const sx=Math.round(p.x-cam.x),sy=Math.round(p.y-cam.y);if(sx<-16||sy<-8||sx>VW+16||sy>VH+40)continue;const a=SeenFade.of(p,!p.hid&&S.sees(p.x,p.y,1.3)&&!B?.world?.hides(p));if(a<=0)continue;
-        const L=this.atPost(p)&&p.post.lot;// (at his post in its yard: drawn after its picture, the depth pass deciding what stands before him)
+        const L=flat&&this.atPost(p)&&p.post.lot;// (at his post in its yard, in the flat view: drawn after its picture, the depth pass deciding what stands before him; in 3D where he stands, else he is put behind a smithy that faces away)
         ents.push({x:p.x,y:L?Math.max(p.y,(L.y+L.n)*TILE):p.y,f:SeenFade.wrap(a,()=>dressedIn(cl,()=>{ctx.save();subT(p);const Q=this.atPost(p)&&TOWNFOLK.craft[p.post.k],b=Q?now*Q.beat+p.i*.37:0,f=Q?Math.floor(b)%3:0,pose=p.moving?2+footFrame(p.walked,p.i):Q?ATK_BASE[Q.act]+f:0,sp=this.figure(p,pose,Q?Q.tool:null,tint);
           drawFigOn(sp,sx,sy,p.dir,p.child?.72:1,p.x,p.y,p.i,p.moving);ctx.restore();if(Q&&f===2)this.blow(p,Q,b,cam)}))})}}}
   // (one of them as he is drawn: at a post in his trade's clothes, his tool in hand; else his people's peasant in the realm's cloth)

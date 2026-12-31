@@ -1418,7 +1418,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .tr-why{margin-top:4px;font-size:var(--fs-xs)}
 .tr-mid .lab-qty{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 8px}.tr-mid .qty{display:flex;gap:4px}.tr-mid .qty-n{width:52px}
 @container (max-width:1000px){.tr{grid-template-columns:minmax(0,1fr) minmax(150px,.95fr) minmax(0,1fr);gap:6px}.tr-pane,.tr-mid{padding:5px 6px}
-  .tr h3{font-size:var(--fs-xs)}.tr-w{display:none}.tr-row{gap:4px;padding:3px 0}.tr-row .btn{padding:4px 10px;min-width:38px;min-height:36px}.tr-n{min-width:16px;font-size:var(--fs-xs)}
+  .tr h3{font-size:var(--fs-xs)}.tr-w{display:none}.tr-row{gap:4px;padding:3px 0}.panel .tr .tr-row .btn{padding:4px 10px;min-width:38px;min-height:36px}.tr-n{min-width:16px;font-size:var(--fs-xs)}
   .tr-line{font-size:var(--fs-xs);gap:4px}.tr-line .btn{padding:2px 7px}.tr-sum{font-size:var(--fs-xs)}.tr-net{font-size:var(--fs-sm)}
   .tr-mid .lab-qty>span{display:none}.tr-mid .qty .btn{padding:3px 6px}.tr-mid .qty-n{width:38px}.tr-acts .btn{padding:5px 8px}}
 @container (max-width:560px){.tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tr-mid{grid-column:1/-1;order:-1;position:static}}
