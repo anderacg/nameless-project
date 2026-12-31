@@ -533,7 +533,7 @@ const MapBadges={
     //  art kept a picture a size: ui/icons.js uiIconAt)
     const H=MAP_BADGES.hot,rm=reducedMotion(),now=performance.now(),hot=this.hot,lay=[];
     for(const p of put){const o=p.o,nm=name(o);if(!uiMarkerReady(nm))continue;
-      const e=rm?1:1-Math.exp(-Math.min(.1,(now-(o.ht??now))/1000)*H.ease);o.ht=now;o.hk=(o.hk||0)+((o===hot?1:0)-(o.hk||0))*e;o.dk=(o.dk||0)+((hot&&o!==hot?1:0)-(o.dk||0))*e;
+      const e=rm?1:1-Math.exp(-Math.max(0,Math.min(.1,(now-(o.ht??now))/1000))*H.ease);o.ht=now;o.hk=(o.hk||0)+((o===hot?1:0)-(o.hk||0))*e;o.dk=(o.dk||0)+((hot&&o!==hot?1:0)-(o.dk||0))*e;
       const s=Math.round(w*(1+(H.scale-1)*o.hk)),x0=p.x0+(w-s)/2,y0=p.y0+h-s;
       const T=I.tap,gx=x=>(x*dpr-m.e)/m.a+cam.x-p.dx,gy=y=>(y*dpr-m.f)/m.d+cam.y+p.lf-p.dy;o.box=[gx(x0-T),gy(y0-T),gx(x0+s+T),gy(p.y0+h+T)];
       lay.push({p,nm,s,x0,y0,al:p.al*(1-(1-H.dim)*o.dk)})}

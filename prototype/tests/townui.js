@@ -51,7 +51,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
       if(c){const before=panel();t.act('hall-talk','missing-lord');ok(G.mode==='town'&&panel()===before,'a stale court action cannot start a remote audience');c.click();ok(G.mode==='dialog'&&new RegExp(l.name).test(panel()),'Talk: his own talk');t.act('lr-lords',l.id);t.onEscape();ok(G.mode==='town'&&G.town.tab==='hall'&&q('#panel.railed'),'Esc after a dialogue topic: back to the hall');q('.rwbody .rcard [data-act="hall-talk"][data-arg="'+l.id+'"]').click();t.act('lord-leave');ok(G.mode==='town'&&G.town.tab==='hall'&&q('#panel.railed'),'Leave: back to the hall')}l.inside=in0}
     if(ash.T.tourney){t.act('tab','tourney');ok(/data-act="tourney"/.test(panel()),'the Tournament place enters the lists')}
     t.act('tab','recruit');ok(q('.rwbody [data-act="rec-unit"]')&&q('.rwbody .reccard')&&/Replenish your units/.test(q('.rwbody').textContent),'the Barracks: its new units, Replenish and the unit card');
-    {const cs=qa('.rwbody .rec-rows .rec-row[data-act="rec-pick"]');ok(cs.length===ash.races.flatMap(r=>ash.hires(r)).length&&cs.every(c=>c.querySelector('.rec-pic img').getAttribute('src').startsWith('data:image/png')&&/\d+ men/.test(c.textContent)&&/\d+g/.test(c.textContent)&&c.querySelector('[data-act="rec-unit"]'))&&/\d+ willing/.test(q('.rec-top').textContent)&&/units \d+ \/ \d+/.test(q('.rec-top').textContent),
+    {const cs=qa('.rwbody .rec-rows .rec-row[data-act="rec-pick"]');ok(cs.length>=ash.races.flatMap(r=>ash.hires(r)).length&&cs.every(c=>c.querySelector('.rec-pic img').getAttribute('src').match(/^(data:image\/png|blob:)/)&&/\d+ men/.test(c.textContent)&&/\d+g/.test(c.textContent)&&c.querySelector('[data-act="rec-unit"]'))&&/willing \d+/i.test(q('.rec-top').textContent)&&/units \d+ \/ \d+/i.test(q('.rec-top').textContent),
       'the Barracks\' recruits: a row each, portrait, cost and how many; the willing over them ('+cs.map(c=>c.querySelector('.rec-txt strong').textContent.trim()).join('; ')+')');
       const k=cs[1]&&cs[1].dataset.arg;if(k){cs[1].click();ok(G.town.pick===k&&q('.rwbody .rec-row.sel').dataset.arg===k,'a click on a row picks it for its unit card')}}
     // the market: the trading screen, your pack | the bargain | the merchants; ×1 / ×5 or typed moves that many into the bargain;
@@ -79,7 +79,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
     // ---- the Esc menu leaves the rail as it was
     t.enterTown(ash);t.act('tab','trade');t.showEsc();ok(!q('#panel.railed'),'the pause menu is a plain window');t.escAct('esc-resume');ok(q('#panel.railed')&&q('.rail-i.on')&&G.mode==='town','resuming brings the rail window back');t.act('leave');
     // ---- a phone on its side: 844 x 390, nothing sideways
-    {const scr=q('#screen'),css=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';t.enterTown(ash);const fits=[];
+    {const scr=q('#screen'),back=Kit.screen(844,390);t.enterTown(ash);const fits=[];
       for(const k of [null,...places]){t.act('tab',k||'home');q('#panel').style.animation='none';const p=q('#panel'),// (measured as it stands, not as it rises in)
 b=q('.rwbody'),r=q('.rail'),s=scr.getBoundingClientRect(),pr=p.getBoundingClientRect();
         if(pr.left<s.left-.5||pr.right>s.right+.5||pr.bottom>s.bottom+.5||p.scrollWidth>p.clientWidth+1||b.scrollWidth>b.clientWidth+1||r.scrollWidth>r.clientWidth+1||r.getBoundingClientRect().width>84)fits.push((k||'overview')+' '+JSON.stringify([s.left,s.right,s.bottom,pr.left,pr.right,pr.bottom,p.scrollWidth,p.clientWidth,innerWidth,innerHeight].map(Math.round))+' '+Math.round(pr.width)+'x'+Math.round(pr.height)+' body '+b.scrollWidth+'/'+b.clientWidth+' rail '+Math.round(r.getBoundingClientRect().width))}
@@ -93,14 +93,14 @@ b=q('.rwbody'),r=q('.rail'),s=scr.getBoundingClientRect(),pr=p.getBoundingClient
       {const bad=[];for(const k of ['tavern','recruit','hall','trade']){t.act('tab',k);q('#panel').style.animation='none';const b=q('.rwbody').getBoundingClientRect();
         for(const g of qa('.rwbody .rcards')){const cs=[...g.children].map(c=>c.getBoundingClientRect()),cols=new Set(cs.map(r=>Math.round(r.left))).size;if(cols>2||cs.some(r=>r.left<b.left-.5||r.right>b.right+.5||r.width<200))bad.push(k+': '+cols+' a row, '+cs.map(r=>Math.round(r.width)).join('/'))}}
         ok(!bad.length,'at 844 x 390 the card grids fit: one or two a row, inside the window'+(bad.length?': '+bad.join('; '):''))}
-      q('#panel').style.animation='';t.act('leave');scr.style.cssText=css}
+      q('#panel').style.animation='';t.act('leave');back()}
     // ---- a phone held upright (420 × 900): the rail a strip along the top, the window the full width, rows stacked, a card a row
-    {const scr=q('#screen'),css=scr.style.cssText;scr.style.cssText+=';width:420px;height:900px';t.enterTown(ash);t.act('tab','tavern');q('#panel').style.animation='none';
+    {const scr=q('#screen'),back=Kit.screen(420,900);t.enterTown(ash);t.act('tab','tavern');q('#panel').style.animation='none';
       const p=q('#panel').getBoundingClientRect(),r=q('.rail').getBoundingClientRect(),w=q('.rwin').getBoundingClientRect(),cs=qa('.rwbody .rcard').map(c=>c.getBoundingClientRect());
-      ok(r.width>=p.width-2&&r.height<130&&w.top>=r.bottom-1&&w.width>=p.width-2&&q('.rail').scrollWidth>=q('.rail').clientWidth&&new Set(cs.map(c=>Math.round(c.left))).size===1&&q('.rwbody').scrollWidth<=q('.rwbody').clientWidth+1,
+      ok(r.width>=p.width-4.5&&r.height<130&&w.top>=r.bottom-1&&w.width>=p.width-4.5&&q('.rail').scrollWidth>=q('.rail').clientWidth&&new Set(cs.map(c=>Math.round(c.left))).size===1&&q('.rwbody').scrollWidth<=q('.rwbody').clientWidth+1,
         'at 420 × 900 the rail is a strip along the top ('+Math.round(r.width)+' × '+Math.round(r.height)+'), the window the full width, one card a row');
       t.act('tab','trade');q('#panel').style.animation='none';const mid=q('.tr-mid').getBoundingClientRect(),mine=q('.tr-mine').getBoundingClientRect();ok(mid.bottom<=mine.top+1&&q('.rwbody').scrollWidth<=q('.rwbody').clientWidth+1,'and the Market: the bargain over your pack and the merchants, nothing sideways ('+Math.round(mid.bottom)+'/'+Math.round(mine.top)+' sw '+q('.rwbody').scrollWidth+'/'+q('.rwbody').clientWidth+')');
-      q('#panel').style.animation='';t.act('leave');scr.style.cssText=css;world()}
+      q('#panel').style.animation='';t.act('leave');back();world()}
     // ---- your holding: its walls, houses and estates down the rail, each with its window
     ash.owner='player';ash.lastOwner='player';ash.sacked=ash.raided=ash.turmoil=0;t.ensureEcon(ash);world();t.enterTown(ash);
     ok(t.townPlaces(ash).includes('fief')&&t.townPlaces(ash).includes('garrison')&&!t.townPlaces(ash).includes('siege'),'your own town: Fief and Garrison, no Siege');

@@ -45,7 +45,7 @@ try{
  ok(!t.bandits.includes(b)&&c.bands.includes(b),'at night a band goes into a camp nearby');
  ok(!t.pickAt(b.x,b.y)||t.pickAt(b.x,b.y)===c,'and is off the map');
  t.saveGame(true);c.bands=[];t.loadGame();const cl=t.camps().find(x=>x.tx===c.tx&&x.ty===c.ty);ok(cl.bands.length===1,'it is saved with its camp');
- G.mode='world';G.modal=false;t.hidePanel();G.encCool=0;t.campFight(cl);ok(G.enc&&G.enc.kind==='camp'&&G.enc.list.length>=10&&/sheltering inside/.test(panel()),'attacking the camp means fighting the band too ('+G.enc.list.length+' fighters)');
+ G.mode='world';G.modal=false;t.hidePanel();G.encCool=0;t.campFight(cl);ok(G.enc&&G.enc.kind==='camp'&&G.enc.list.length===cl.foes().length+3&&/sheltering inside/.test(panel()),'attacking the camp means fighting the band too ('+G.enc.list.length+' fighters)');
  t.act('flee');G.clock=t.DAY*.2;G.encCool=1e9;t.updateWorld(.05);ok(!cl.bands.length&&t.bandits.some(x=>x.n===3&&Math.hypot(x.x-cl.x,x.y-cl.y)<30),'at dawn it rides out again');
  // guards come from the people: each new one is a volunteer who leaves the population
  {const z=t.TOWNS.find(q=>q.owner&&q.owner!=='player'&&q.kind==='town'&&!t.W.lords.some(l=>l.tgt===q.name||l.inside===q.name));t.ensureEcon(z);t.W.treas[z.owner]=5000;z.gar=4;z.pop=200;z.vol=3;const p0=z.pop;

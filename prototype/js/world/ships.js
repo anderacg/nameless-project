@@ -45,9 +45,10 @@ function decksOver(s,b){const wl=s.y+4,[x0,y0,x1,y1]=shipBox(b,s.x,wl);let list=
 let UNDER_CV=null;
 function shipUnder(L,B,cam){const mem=memCv(),r=mem.r||1;ctx.save();if(SUBD)ctx.translate(-SUBD[0],-SUBD[1]);
   for(const d of L){const X=d.x-cam.x,Y=d.y-cam.y,x0=Math.max(B[0],X,0),y0=Math.max(B[1],Y,0),x1=Math.min(B[2],X+d.cv.width,mem.width/r),y1=Math.min(B[3],Y+d.cv.height,mem.height/r),w=x1-x0,h=y1-y0;if(w<=0||h<=0)continue;
-    if(!UNDER_CV||UNDER_CV.width<w||UNDER_CV.height<h)UNDER_CV=mkc(Math.max(w,64,UNDER_CV?UNDER_CV.width:0),Math.max(h,64,UNDER_CV?UNDER_CV.height:0),()=>{});const g=UNDER_CV.getContext('2d', { willReadFrequently: true });
-    g.clearRect(0,0,w,h);g.drawImage(d.cv,x0-X,y0-Y,w,h,0,0,w,h);g.globalCompositeOperation='source-in';g.drawImage(mem,x0*r,y0*r,w*r,h*r,0,0,w,h);g.globalCompositeOperation='source-over';
-    ctx.drawImage(UNDER_CV,0,0,w,h,x0,y0,w,h)}
+    const W=Math.ceil(w*r),H=Math.ceil(h*r);// (at the scene's own fineness, r px to a game px: at one, the deck over a boat read coarser than the rest of it)
+    if(!UNDER_CV||UNDER_CV.width<W||UNDER_CV.height<H)UNDER_CV=mkc(Math.max(W,64,UNDER_CV?UNDER_CV.width:0),Math.max(H,64,UNDER_CV?UNDER_CV.height:0),()=>{});const g=UNDER_CV.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled=false;g.clearRect(0,0,W,H);g.drawImage(d.cv,x0-X,y0-Y,w,h,0,0,W,H);g.globalCompositeOperation='source-in';g.drawImage(mem,x0*r,y0*r,w*r,h*r,0,0,W,H);g.globalCompositeOperation='source-over';
+    ctx.drawImage(UNDER_CV,0,0,W,H,x0,y0,w,h)}
   ctx.restore()}
 const SHIP_SPD=Speed.pace('ship'),BOAT_SPD=Speed.pace('boat'),SHIP_CAP=density().ships;// (SHIP_CAP: trade ships at sea at once, today's; a world's own: density(WM), data/world.js)
 // open water a boat can sail: not the frozen lakes of the frost (their ports fish through the ice). The sea round the edge

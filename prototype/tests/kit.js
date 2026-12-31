@@ -14,6 +14,19 @@ const Kit={
       const value=yield* paint.apply(this,args);Kit.progress('painted chunk',{id,ms:Date.now()-at});return value};
     return()=>{window.paintSteps=paint};
   },
+  // ---- a screen of w x h px: the page's box, and the style sheets' @media rules answered for that size (they read the browser's
+  // window, which a suite cannot size); returns what puts both back
+  screen(w,h){
+    const scr=document.getElementById('screen'),css=scr.style.cssText,was=[],size={width:w,height:h};
+    const answer=m=>m.replace(/\((min|max)-(width|height):\s*([\d.]+)px\)/g,(q,end,of,px)=>(end==='min'?size[of]>=px:size[of]<=px)?'(min-width: 0px)':'(max-width: 0px)')
+      .replace(/\(orientation:\s*(\w+)\)/g,(q,o)=>(o==='portrait')===(h>=w)?'(min-width: 0px)':'(max-width: 0px)');
+    const walk=rules=>{for(const r of rules){
+      if(r instanceof CSSMediaRule){const m=r.media.mediaText,to=answer(m);if(to!==m){was.push([r,m]);r.media.mediaText=to}}
+      if(r.cssRules)walk(r.cssRules)}};
+    for(const sheet of document.styleSheets)walk(sheet.cssRules);
+    scr.style.cssText=css+';width:'+w+'px;height:'+h+'px';
+    return()=>{for(const [r,m] of was)r.media.mediaText=m;scr.style.cssText=css};
+  },
   // ---- the report
   report(){
     const o=[];

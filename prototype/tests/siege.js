@@ -36,8 +36,9 @@ try{
  const r0=P.renown;t.act('cap-peace');t.act('cont');done();
  ok(town.owner==='player'&&town.turmoil>G.day&&P.renown>r0&&!P.siege,town.name+' becomes your fief, in turmoil');
  at(town);t.updateWorld(.01);ok(G.mode==='town'&&/Steward’s office/.test(panel())&&/turmoil/.test(panel()),'entering your fief shows the Fief tab');
- t.act('tab','recruit');ok(/No one will enlist/.test(panel()),'no recruits while it is in turmoil');
- t.act('tab','fief');const gar=town.gar,kn=P.troops.hum_knight;t.act('fief-station','hum_knight:5');ok(town.gar===gar+5&&P.troops.hum_knight===kn-5,'station 5 knights in the garrison');
+ // (a place with a building of its own is entered there: ui/town.js enterTown's k)
+ t.act('leave');done();t.enterTown(town,'recruit');ok(/No one will enlist/.test(panel()),'no recruits while it is in turmoil');
+ t.act('leave');done();t.enterTown(town);t.act('tab','fief');const gar=town.gar,kn=P.troops.hum_knight;t.act('fief-station','hum_knight:5');ok(town.gar===gar+5&&P.troops.hum_knight===kn-5,'station 5 knights in the garrison');
  t.act('leave');done();P.troops={};P.wounded={};const gold=P.gold,wage=t.bandPayroll().total;G.day=town.turmoil;t.dayTick();ok(P.gold-gold>=t.fiefIncome(town)-wage-1&&t.fiefIncome(town)>0,'your fief pays its taxes: '+t.fiefIncome(town)+' gold a day (less its garrison\'s wage, '+wage+'g: world.js BAND_PAY.garrison)');
  // a faction hostile to you comes for it
  t.addMissingLords();const karnLord=W.lords.find(l=>l.fac==='karn');ok(karnLord,'karn has a lord');t.lordThink(karnLord);
@@ -53,7 +54,7 @@ try{
  t.act('cap-sack');t.act('cont');done();
  ok(castle.owner==='vale'&&castle.sacked>G.day&&P.gold>gs+200&&t.repAt(castle.name)<=-40&&t.honorWith('vale')>hv,'sacked and handed to the Vale Crown: loot, ruin, reward');
  ok(!near||t.repAt(near.name)<rn,'nearby '+(near?near.name:'')+' hears of the sack');
- at(castle);t.updateWorld(.01);t.act('tab','smith');ok(/was burned/.test(panel()),'the sacked castle\'s smithy is closed');t.act('leave');done();
+ at(castle);t.updateWorld(.01);t.act('leave');done();t.enterTown(castle,'smith');ok(/was burned/.test(panel()),'the sacked castle\'s smithy is closed');t.act('leave');done();
  // keep it: break the contract
  quiet();const c2=t.TOWNS.find(x=>x.owner==='sylvan'&&x.kind!=='village');army();at(c2);t.updateWorld(.01);t.act('sg-camp');days(2);at(c2);G.lastTown=c2;t.approach(c2);army();t.act('sg-auto');t.act('cont');
  t.act('cap-keep');t.act('cont');done();ok(c2.owner==='player'&&!P.fac&&t.hostileTo('vale'),'keeping it breaks your contract and turns the Vale Crown hostile');

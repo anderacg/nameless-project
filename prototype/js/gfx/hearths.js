@@ -31,6 +31,14 @@ const Hearths={lots:new WeakMap(),worked:new WeakMap(),
     for(let i=0;i<N*N;i++){const f=P.fi[i]>=0&&P.F[P.fi[i]];if(!f||f.mat!=='steel')continue;const x=i%N,y=(i-x)/N;
       if(!a)a=[x,y,x,y];else if(Math.abs(x-a[0])<10&&Math.abs(y-a[1])<6){a[0]=Math.min(a[0],x);a[1]=Math.min(a[1],y);a[2]=Math.max(a[2],x);a[3]=Math.max(a[3],y)}}
     return cv._av=a?{face:a,foot:this.foot(P,N,(a[0]+a[2])>>1,a[3])}:null},
+  // (where model m has its anvil (its bright top) or its fire (its forge's painted mouth), k, whichever way it faces: {x, y: its ground
+  // on the picture (world/march.js modelOffset), z: how high, r: half as wide as it is, n: the way out of the wall it is in}, px of its
+  // picture; the first, as anvil() takes; null: none)
+  seat(m,k){const F=m.px&&m.px.F,off=F&&modelOffset(m);if(!off)return null;
+    if(k==='anvil'){const f=F.find(f=>f.mat==='steel'&&f.cls==='top');if(!f)return null;const P=f.P,c=i=>P.reduce((s,p)=>s+p[i],0)/P.length,x=c(0);return{x:x+off[0],y:c(1)+off[1],z:c(2),r:Math.max(...P.map(p=>Math.abs(p[0]-x))),n:[0,0]}}
+    for(const f of F){if(f.cls!=='wall'||!f.eu||!f.O||!f.n)continue;const d=(f.dec||[]).find(d=>BUILD3D.hearth.kinds.test(d.kind));if(!d)continue;const a=(d.u0+d.w/2-(f.uo||0))/f.su;
+      return{x:f.O[0]+f.eu[0]*a+off[0],y:f.O[1]+f.eu[1]*a+off[1],z:f.O[2]+d.h/2,r:0,n:Build3D.way(f)}}
+    return null},
   // (the row a column's run of drawn pixels from y down ends on)
   foot(P,N,x,y){while(y+1<N&&P.fi[(y+1)*N+x]>=0)y++;return y},
   // (a lot's fire worked at now s (its bellows): hotter a while)

@@ -28,7 +28,7 @@ Kit.suite(({ok,info})=>{
  // ---- each tile opens its window
  const opens={army:()=>G.mode==='char'&&G.char==='roster',inventory:()=>G.mode==='inv',quests:()=>G.mode==='quests',journal:()=>G.mode==='journal',map:()=>G.mode==='fullmap'};
  for(const [id,is] of Object.entries(opens)){Kit.world();t.showEsc();tile(id).click();ok(is(),'the '+id+' tile opens its window ('+G.mode+')');Kit.world()}
- {Kit.world();const c0=!!P.camp;t.showEsc();tile('camp').click();const m=(q('#log')?.lastElementChild||{}).textContent||'';ok(G.mode==='world'&&(!!P.camp!==c0||!!G.pitch||/camp here/.test(m)),'the camp tile makes camp, as Z does: '+m);if(P.camp)t.breakCamp();G.pitch=null;P.tx=P.ty=null}
+ {Kit.world();const c0=!!P.camp;t.showEsc();tile('camp').click();const b=q('#panel [data-act="road-camp"]'),near=G.mode;b?.click();const m=(q('#log')?.lastElementChild||{}).textContent||'';ok(near==='roadguide'&&b&&G.mode==='world'&&(!!P.camp!==c0||!!G.pitch||/camp here/.test(m)),'the camp tile opens Nearby, its Make camp makes camp, as Z does: '+m);if(P.camp)t.breakCamp();G.pitch=null;P.tx=P.ty=null}
  // ---- the Menu's registry: a window adds its tile
  {Kit.world();let opened=0;t.defineMenuEntry('zz_test',{label:'Test window',icon:'book',key:'X',open:()=>{opened++}});
   try{t.showEsc();ok(tile('zz_test')&&/Test window/.test(tile('zz_test').textContent)&&tiles().length===9,'a tile defined: it is in the Game Menu');tile('zz_test').click();ok(opened===1&&G.mode==='world','its tile opens it (the menu closed first)')}
@@ -57,21 +57,21 @@ Kit.suite(({ok,info})=>{
    t.act('jn-sec','zz_test');t.act('journal-close');t.openJournal();ok(G.jsec==='zz_test','the last section opened is opened again');t.act('journal-close')}
   finally{delete S.zz_test;Kit.world()}}
  // ---- a phone on its side and upright: the Menu, Quests and the Journal on the screen, 44 px controls
- const css0=scr.style.cssText;
- try{for(const [w,h] of [[844,390],[390,844]]){scr.style.cssText=css0+';width:'+w+'px;height:'+h+'px';
+ try{for(const [w,h] of [[844,390],[390,844]]){const back=Kit.screen(w,h);try{
    const s=scr.getBoundingClientRect(),inside=el=>{const r=el.getBoundingClientRect();return r.width>0&&r.left>=s.left-.5&&r.right<=s.right+.5&&r.top>=s.top-.5&&r.bottom<=s.bottom+.5};
    Kit.world();t.showEsc();q('#panel').style.animation='none';
    const rows=els=>new Set(els.map(b=>Math.round(b.getBoundingClientRect().top))).size,sw=q('.gm-sys').getBoundingClientRect().width,hd=[...qa('.fb-gm .fb-head .btn')];
    ok(inside(q('#panel'))&&tiles().every(inside)&&tiles().every(b=>b.getBoundingClientRect().height>=44)&&sys().every(inside)&&sys().every(b=>b.getBoundingClientRect().height>=44)&&hd.every(inside)&&inside(close()),
-    'at '+w+' x '+h+': the Game Menu all on the screen, its header, every tile and button at least 44 px ('+Math.round(Math.min(...tiles().map(b=>b.getBoundingClientRect().height)))+', '+Math.round(Math.min(...sys().map(b=>b.getBoundingClientRect().height)))+')');
-   ok(w>h?rows(tiles())===2&&rows(sys())===1:rows(tiles())===3&&rows(sys())===5&&sys().every(b=>b.getBoundingClientRect().width>=sw-1),
-    'at '+w+' x '+h+': the tiles in a grid ('+rows(tiles())+' rows), the game’s buttons '+(w>h?'in a row':'full width, one under another')+' ('+rows(sys())+' rows)');
+    'at '+w+' x '+h+': the Game Menu all on the screen, its header, every tile and button at least 44 px ('+Math.round(Math.min(...tiles().map(b=>b.getBoundingClientRect().height)))+', '+Math.round(Math.min(...sys().map(b=>b.getBoundingClientRect().height)))+')'+(()=>{const f=el=>{const r=el.getBoundingClientRect();return[r.left-s.left,r.top-s.top,r.right-s.left,r.bottom-s.top].map(Math.round).join()};return[['panel',q('#panel')],...tiles().map(b=>['tile',b]),...sys().map(b=>['sys',b]),...hd.map(b=>['head',b]),['close',close()]].filter(([,e])=>!inside(e)).map(([n,e])=>'; '+n+' off at '+f(e)).join('')})());
+   ok(w>h?rows(tiles())===2&&rows(sys())===1:rows(tiles())===4&&rows(sys())===3&&sys().at(-1).getBoundingClientRect().width>=sw-1,
+    'at '+w+' x '+h+': the tiles in a grid ('+rows(tiles())+' rows), the game’s buttons '+(w>h?'in a row':'two a row, the way out full width')+' ('+rows(sys())+' rows)');
    tile('journal').click();q('#panel').style.animation='none';const jt=qa('[data-act="jn-sec"]');
    ok(inside(q('#panel'))&&jt.every(inside)&&jt.every(b=>b.getBoundingClientRect().height>=43.5)&&inside(close()),'at '+w+' x '+h+': the Journal’s sections and its bar on the screen');
    {const cut=jt.filter(b=>{const r=b.getBoundingClientRect(),g=document.createRange();g.selectNodeContents(b);const c=g.getBoundingClientRect(),i=b.querySelector('.gico')?.getBoundingClientRect(),w=[...b.childNodes].filter(n=>n.nodeType===3&&n.data.trim()).map(n=>{g.selectNodeContents(n);return g.getBoundingClientRect()})[0];
      return c.left<r.left-.5||c.right>r.right+.5||c.top<r.top-.5||c.bottom>r.bottom+.5||i&&w&&i.right>w.left+.5&&i.left<w.right-.5&&i.bottom>w.top+.5&&i.top<w.bottom-.5});
     ok(jt.length>7&&!cut.length&&rows(jt)===(w>h?1:Math.ceil(jt.length/4)),'at '+w+' x '+h+': each section’s icon and word inside its tab, neither over the other ('+rows(jt)+' rows'+(cut.length?'; cut: '+cut.map(b=>b.textContent.trim()).join(', '):'')+')')}
    Kit.world();t.openQuests();q('#panel').style.animation='none';ok(inside(q('#panel'))&&qa('.qw-tabs .btn').every(inside)&&inside(close()),'at '+w+' x '+h+': the Quests window, its tabs and its bar on the screen');
-   Kit.world();t.updateHUD(true);const dock=qa('.dock .dbtn').filter(b=>b.getBoundingClientRect().width>0);ok(dock.every(inside),'at '+w+' x '+h+': every button of the bar on the screen ('+dock.length+')')}}
- finally{scr.style.cssText=css0;Kit.world()}
+   Kit.world();t.updateHUD(true);const dock=qa('.dock .dbtn').filter(b=>b.getBoundingClientRect().width>0);ok(dock.every(inside),'at '+w+' x '+h+': every button of the bar on the screen ('+dock.length+')')
+   }finally{back()}}}
+ finally{Kit.world()}
 });
