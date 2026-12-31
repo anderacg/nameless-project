@@ -313,6 +313,11 @@ function railKeep(x,y,x0,y0){const L=RAILS.at.size&&RAILS.m===WM?RAILS.at.get(Ma
     const d=q-to;DECK_AT[0]=x+z.ay*d;DECK_AT[1]=y-z.ax*d;return DECK_AT}
   return null}
 const wayOpen=i=>walkTile(i)&&!(SHUT&&SHUT[i]);
+// (a node of the graph's at tile i the searches may step onto though its tile is shut: a gate, a crossing's end, a camp; never a
+// chunk border's portal under a holding's centre or beside a bridge (portalShut), where findPath finds none: a long trip through
+// one stopped short there, its walker standing for good (4 holdings of the game's own world; found 2026-12-31))
+const wayNodeAt=i=>{const v=wayNodes().get(i);return v!==undefined&&WM.graph.nk[v]!==5};
+const portalShut=(G,v)=>G.nk[v]===5&&(!wayOpen(G.tile[v])||bridgeSide(G.tile[v]));
 // (open but for a holding's walls: the map's march grids, which shut the walls by their footings: march.js MarchGround)
 const wayLand=i=>walkTile(i)&&!(SHUT&&SHUT[i]&5);// (a town's ring of walls shut to them too: world/townwalls.js)
 // (a point not on a crossing shut: Router.close; world.js heroStep's own straight step)
@@ -370,11 +375,11 @@ const WAYH=new WayHeap(),WAYG=new WayHeap(),WAYP=new WayHeap();
 // (the cheapest ways from tile s, by findPath's steps and costs, within the box x0..x1-1, y0..y1-1: the costs (tiles at open-ground
 // pace) by the box's own index, Infinity where none; rev: the costs to s instead. A graph node's tile not walkable (a holding's
 // own) is reached, never passed through)
-function wayLocal(s,x0,y0,x1,y1,rev){const bw=x1-x0,D=new Float64Array(bw*(y1-y0)).fill(Infinity),H=WAYH,sx=s%MW,sy=(s-sx)/MW,NO=wayNodes();H.n=0;
+function wayLocal(s,x0,y0,x1,y1,rev){const bw=x1-x0,D=new Float64Array(bw*(y1-y0)).fill(Infinity),H=WAYH,sx=s%MW,sy=(s-sx)/MW;H.n=0;
   if(sx<x0||sy<y0||sx>=x1||sy>=y1)return D;const q0=(sy-y0)*bw+sx-x0;D[q0]=0;H.push(0,q0);
   while(H.n){const d=H.top,q=H.pop();if(d>D[q])continue;const x=x0+q%bw,y=y0+((q/bw)|0),i=y*MW+x;if(q!==q0&&!wayOpen(i))continue;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<x0||ny<y0||nx>=x1||ny>=y1)continue;const j=ny*MW+nx;
-      if((!wayOpen(j)||bridgeSide(j))&&!NO.has(j)||dx&&dy&&(!walkTile(y*MW+nx)||!walkTile(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&2||SHUT[ny*MW+x]&2))||!ledgeOk(rev?j:i,rev?i:j))continue;
+      if((!wayOpen(j)||bridgeSide(j))&&!wayNodeAt(j)||dx&&dy&&(!walkTile(y*MW+nx)||!walkTile(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&2||SHUT[ny*MW+x]&2))||!ledgeOk(rev?j:i,rev?i:j))continue;
       const k=rev?i:j,rd=tiles[k]===T_ROAD,c=d+(dx&&dy?1.414:1)*wayStepAt(k)/(rd||tiles[k]===T_WATER?1:slopeMulAt(k))+climbCost(WM.lv,rev?j:i,rev?i:j,rd),r=(ny-y0)*bw+nx-x0;if(c<D[r]){D[r]=c;H.push(c,r)}}}
   return D}
 /* (a box's steps worked out once (wayLocal's tests and costs, forward: each tile's 8 steps in wayLocal's order, a its pace's part and
@@ -382,10 +387,10 @@ function wayLocal(s,x0,y0,x1,y1,rev){const bw=x1-x0,D=new Float64Array(bw*(y1-y0
    forward over them: the same costs to the last bit, a chunk's table searched from each of its nodes over one box's steps, not each
    node's search working every step out again (a far party's long trip built 62 tables in a frame, 1.7 s; the owner, 2026-11-21:
    "I still get lag my phone"). tests/router.js holds every chunk's table to wayLocal's) */
-function wayEdges(x0,y0,x1,y1){const bw=x1-x0,N=bw*(y1-y0),A=new Float64Array(N*8).fill(Infinity),B=new Float64Array(N*8),op=new Uint8Array(N),NO=wayNodes();
+function wayEdges(x0,y0,x1,y1){const bw=x1-x0,N=bw*(y1-y0),A=new Float64Array(N*8).fill(Infinity),B=new Float64Array(N*8),op=new Uint8Array(N);
   for(let q=0;q<N;q++){const x=x0+q%bw,y=y0+((q/bw)|0),i=y*MW+x;op[q]=wayOpen(i)?1:0;let e=q*8;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const o=e++,nx=x+dx,ny=y+dy;if(nx<x0||ny<y0||nx>=x1||ny>=y1)continue;const j=ny*MW+nx;
-      if((!wayOpen(j)||bridgeSide(j))&&!NO.has(j)||dx&&dy&&(!walkTile(y*MW+nx)||!walkTile(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&2||SHUT[ny*MW+x]&2))||!ledgeOk(i,j))continue;
+      if((!wayOpen(j)||bridgeSide(j))&&!wayNodeAt(j)||dx&&dy&&(!walkTile(y*MW+nx)||!walkTile(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&2||SHUT[ny*MW+x]&2))||!ledgeOk(i,j))continue;
       const rd=tiles[j]===T_ROAD;A[o]=(dx&&dy?1.414:1)*wayStepAt(j)/(rd||tiles[j]===T_WATER?1:slopeMulAt(j));B[o]=climbCost(WM.lv,i,j,rd)}}
   return{x0,y0,x1,y1,bw,A,B,op}}
 function wayLocalE(s,E){const {x0,y0,x1,y1,bw,A,B,op}=E,D=new Float64Array(bw*(y1-y0)).fill(Infinity),H=WAYH,sx=s%MW,sy=(s-sx)/MW;H.n=0;
@@ -415,7 +420,7 @@ function wayWarm(ms){if(!WAY_WARM.on||typeof WM==='undefined'||!WM||!WM.graph||!
     if(Q.a>=Q.k){G.chunk.set(Q.c,{ids:Q.ids,d:Q.d});G.warm=null}}}
 // (the nodes a trip starts from at tile t (rev: those it ends at), with the days to (from) each: t's own node; else a gate beside
 // it (a party leaving or making for a holding, so the pair cache serves it); else every node of t's chunk it can reach in it)
-function wayEnds(G,t,rev){const NO=wayNodes(),x=t%MW,y=(t-x)/MW;if(NO.has(t))return[[NO.get(t),0]];
+function wayEnds(G,t,rev){const NO=wayNodes(),x=t%MW,y=(t-x)/MW;if(NO.has(t)&&!portalShut(G,NO.get(t)))return[[NO.get(t),0]];
   for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const v=NO.get(t+a+b*MW);if(v!==undefined&&G.nk[v]===0&&x+a>=0&&x+a<MW)return[[v,(a&&b?1.414:1)*wayStepAt(rev?t:t+a+b*MW)*wayDay()]]}
   const c=wayChunkOf(G,t),cx=c%G.cols,cy=(c-cx)/G.cols,x0=cx*G.cs,y0=cy*G.cs,x1=Math.min(MW,x0+G.cs),D=wayLocal(t,x0,y0,x1,Math.min(MH,y0+G.cs),rev),out=[];
   for(let k=G.coff[c];k<G.coff[c+1];k++){const v=G.cnode[k],u=G.tile[v],e=D[((u/MW|0)-y0)*(x1-x0)+u%MW-x0];if(e<Infinity)out.push([v,e*wayDay()])}
@@ -431,7 +436,7 @@ function wayGraph(G,A,B,gt,rm){rm=rm||1;const n=G.n,S=WAYA&&WAYA.g.length>=n?WAY
   H.n=0;for(const [v,c] of A)relax(-1,v,c,-2);let best=Infinity,bv=-1;
   while(H.n){if(H.top>=best)break;const u=H.pop();if(S.done[u]===st)continue;S.done[u]=st;const gu=S.g[u];
     if(B.has(u)&&gu+B.get(u)<best){best=gu+B.get(u);bv=u}
-    for(let e=G.off[u];e<G.off[u+1];e++){const k=G.ek[e];if(k===3||k===4||G.xing[e]>=0&&G.closed[G.xing[e]]||k<2&&wayHeld(G,e))continue;relax(u,G.to[e],gu+G.cost[e]*(k===5?rm:1),e)}
+    for(let e=G.off[u];e<G.off[u+1];e++){const k=G.ek[e];if(k===3||k===4||G.xing[e]>=0&&G.closed[G.xing[e]]||k<2&&wayHeld(G,e)||k===5&&portalShut(G,G.to[e]))continue;relax(u,G.to[e],gu+G.cost[e]*(k===5?rm:1),e)}
     const T=wayChunk(G,wayChunkOf(G,G.tile[u])),ids=T.ids,k=ids.length,a=ids.indexOf(u);
     for(let b=0;b<k;b++){const c=T.d[a*k+b];if(b!==a&&c<Infinity)relax(u,ids[b],gu+c*rm,-1)}}
   if(bv<0)return null;const nodes=[],via=[];for(let v=bv;v>=0;v=S.from[v]){nodes.push(v);via.push(S.via[v])}
