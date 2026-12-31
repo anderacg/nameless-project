@@ -85,7 +85,8 @@ function lotsAhead(V){const t0=performance.now(),R=performance.now()-LOT_WARM.at
    frame has under min ms left. While it works (called in the last 250 ms: at) lotsAhead makes in the frame only what lies within near
    px past your sight (where lots are drawn), what is not ready when it comes there. n: lots made so far */
 const LOT_WARM={on:true,r:1400,near:340,ahead:.6,min:1,n:0,at:0,way:null,job:null};
-const lotReady=(l,rs)=>!!(l._s&&l._gimg&&(rs<=1||lotK(l)<1||l._s._fr===rs));
+// (its footing too, in the 3D view read off the finer model that view stands: a walker's first step near it made both, whole, in his frame)
+const lotReady=(l,rs)=>!!(l._s&&l._gimg&&(rs<=1||lotK(l)<1||l._s._fr===rs)&&l._ftS===l._s&&l._ftV===footView());
 // (a world goes in: the lot begun was the last world's)
 onWorld(()=>{LOT_WARM.job=null});
 function lotWarm(ms){const W=LOT_WARM;if(!W.on||typeof TOWNS==='undefined')return false;W.at=performance.now();if(!(ms>=W.min))return false;const rs=sceneRes(),V=vis(),w=W.way||(W.way={x:P.x,y:P.y,dx:0,dy:0});
@@ -96,7 +97,8 @@ function lotWarm(ms){const W=LOT_WARM;if(!W.on||typeof TOWNS==='undefined')retur
   return !!best&&lotWarmOne(best,rs,ms)}
 // (a lot's pictures made a step at a time, a generator: its model's steps (the engine keeps one being made, so the painter's yard
 //  and this share it: buildmodels.js), then its picture, yard and fine picture taken from it)
-function* lotSteps(t,l,rs){yield* lotModelSteps(t,l);lotSprite(t,l);lotYard(t,l);yield;if(rs>1&&lotK(l)>=1)yield* lotModelSteps(t,l,rs);lotFine(t,l,rs)}
+function* lotSteps(t,l,rs){yield* lotModelSteps(t,l);lotSprite(t,l);lotYard(t,l);yield;if(rs>1&&lotK(l)>=1)yield* lotModelSteps(t,l,rs);lotFine(t,l,rs);
+  yield;if(footView()===3){yield* lotModelSteps(t,l,2);yield}lotFooting(t,l)}
 // (one of holding t's buildings not made yet at fine px rs worked on for ms, a step at least (the lot begun, whoever's, before any
 //  other: LOT_WARM.job): false, none left; gfx/farview.js FarChunk too)
 function lotWarmOne(t,rs,ms){const W=LOT_WARM;let j=W.job;

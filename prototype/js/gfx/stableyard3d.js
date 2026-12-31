@@ -61,9 +61,9 @@ class StableYard3D extends Stable3D{
     this.paddock();
     this.lane()
   }
-  build(V,l){
+  *buildSteps(V,l){
     this.lay(l);
-    const Y=StableYard3D,S=Y.stalls,B=Y.barn,o=this.finish(V,l,[B.x0+1.9,B.y1+1.5,11.4]);
+    const Y=StableYard3D,S=Y.stalls,B=Y.barn,o=yield* this.finish(V,l,[B.x0+1.9,B.y1+1.5,11.4]);
     o.paddock={c:this.c,s:this.s,phase:hs(4,8,this.seed),coat:Stable3D.coats[(this.seed>>>0)%5],
       track:Y.track,stall:{at:Y.spot(l,Y.middle(0),S.back+S.stand),coat:Stable3D.coats[(this.seed>>>0)%5+2]||'horse'}};
     return o

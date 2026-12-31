@@ -694,9 +694,10 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
   const MODEL_STEPS={parts:8,scan:12000,shade:1500,faces:6};PX.MODEL_STEPS=MODEL_STEPS;
   const stepRows=n=>Math.max(8,Math.round(MODEL_STEPS.scan/n));
   const build=(spec,sc)=>PX.runSteps(buildSteps(spec,sc));
-  function* buildSteps(spec,sc){const yaw=((spec.yaw|0)%8+8)%8,G=grid(yaw,sc),F=[],boxes={},parts=expand(spec.parts),base=[],beds=[],rect=(B)=>[G.W(B.U0,B.V0,0),G.W(B.U1,B.V0,0),G.W(B.U1,B.V1,0),G.W(B.U0,B.V1,0)];
-    let pn=0;
-    for(const p of parts){if(++pn%MODEL_STEPS.parts===0)yield;const n0=F.length;
+  // (only: these of its parts alone, by their place in it, each with the box it stands on; ends: its faces once each part is built)
+  function* buildSteps(spec,sc,only){const yaw=((spec.yaw|0)%8+8)%8,G=grid(yaw,sc),F=[],boxes={},parts=expand(spec.parts),base=[],beds=[],rect=(B)=>[G.W(B.U0,B.V0,0),G.W(B.U1,B.V0,0),G.W(B.U1,B.V1,0),G.W(B.U0,B.V1,0)];
+    let pn=0;const ends=[];
+    for(const p of parts){if(only&&!only.has(pn++))continue;if(!only&&++pn%MODEL_STEPS.parts===0)yield;const n0=F.length;
       if(p.k==='box'){const B={U0:G.U(p.u[0]),U1:G.U(p.u[1]),V0:G.V(p.v[0]),V1:G.V(p.v[1]),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])};if(B.U1<=B.U0)B.U1=B.U0+1;if(B.V1<=B.V0)B.V1=B.V0+1;if(B.Z1<=B.Z0+1&&!p.thin)B.Z1=B.Z0+2;boxes[p.name]=B;box(F,G,p,B);if(!B.Z0&&p.wall!=='stakes')base.push(rect(B))}
       else if(p.k==='roof')roof(F,G,p,boxes[p.on],parts.find(q=>q.name===p.on));
       else if(p.k==='prism')prism(F,G,p);
@@ -714,10 +715,12 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         box(F,G,{name:p.name||'chimney',wall:p.mat||'stone',top:true,topMat:'iron',cap:true},{U0,U1:Math.max(U0+1,G.U(cu+h)),V0,V1:Math.max(V0+1,G.V(cv+hd)),Z0:G.Z(p.z[0]),Z1:G.Z(p.z[1])})}
       // (each face its building, the part's dw or its roof's box's: for the tests and the game to tell its buildings' pixels)
       const dw=p.dw!=null?p.dw:p.on?(parts.find(q=>q.name===p.on)||{}).dw:undefined;
-      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(spec.boards)F[i].boards=spec.boards;if(p.ghost)F[i].ghost=true;if(p.sm)F[i].sm=p.sm;if(p.free)F[i].free=freeKey(p)}}
-    return{F,G,yaw,parts,base,beds}}
-  // how much room it takes on screen (its points' extent)
-  function extent(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const f of F)for(const p of f.P){const y=p[1]-p[2];if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(y<y0)y0=y;if(y>y1)y1=y}return[x1-x0,y1-y0]}
+      for(let i=n0;i<F.length;i++){if(F[i].sd==null)F[i].sd=(i*7)%97;if(F[i].dw==null)F[i].dw=dw;if(spec.boards)F[i].boards=spec.boards;if(p.ghost)F[i].ghost=true;if(p.sm)F[i].sm=p.sm;if(p.free)F[i].free=freeKey(p)}ends.push(F.length)}
+    return{F,G,yaw,parts,base,beds,ends}}
+  // how much room it takes on screen (its points' extent; and the faces its left, right, top and bottom points are on)
+  function extent(F){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,a=0,b=0,c=0,d=0;for(let i=0;i<F.length;i++)for(const p of F[i].P){const y=p[1]-p[2];if(p[0]<x0){x0=p[0];a=i}if(p[0]>x1){x1=p[0];b=i}if(y<y0){y0=y;c=i}if(y>y1){y1=y;d=i}}return[x1-x0,y1-y0,[a,b,c,d]]}
+  // (the parts those faces are of, with the boxes they stand on: if they alone take too much room at a scale, so does the whole)
+  function rimParts(B,on){const out=new Set();for(const i of on){const k=B.ends.findIndex(n=>n>i);if(k<0)continue;out.add(k);const n=B.parts[k].on;if(n!=null)B.parts.forEach((q,j)=>{if(q.name===n)out.add(j)})}return out}
   // the fit's choices, the least change first: width, depth and height each its own way (a long house turned end-on grows less
   // deep, not smaller all over), the eaves pulled in last
   const SCALES=(()=>{const st=[1,.9,.8,.7,.6,.5],zs=[1,.95,.9,.85,.8,.7,.6,.5],out=[];const lg=Math.log;
@@ -763,7 +766,8 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     return out}
   /* the model to pixels: each face's pixels (their centres inside it) on its plane, the nearest kept, then shaded */
   const render=(spec,sc)=>PX.runSteps(renderSteps(spec,sc));
-  function* renderSteps(spec,sc){
+  // (shape: its outline alone, for the fit's trials (PX.modelSteps), which only measure it: no shade and no colours, the same A, DEC, FL and fid)
+  function* renderSteps(spec,sc,shape){
     const {F,G,yaw,base,beds}=yield* buildSteps(spec,sc),DK=spec.detail>1?spec.detail|0:1,N=(spec.cell||16)*DK,sd=spec.seed|0,GR=GRAIN.on?spec.grain||DK:1;
     for(const f of F){if(f.cls==='roof'){const tp=f.P.reduce((a,q)=>q[2]>a[2]?q:a),d=sub(tp,f.O),pe=dot(d,f.eu);
         f.ev=nrm(sub(d,f.eu.map(x=>x*pe)));f.fh=dot(d,f.ev);f.fw=f.P.reduce((a,q)=>Math.max(a,dot(sub(q,f.O),f.eu)),0)*f.su}}
@@ -785,6 +789,11 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
         const px=X+.5,py=Y+.5;let ins=true;for(let i=0;i<S.length&&ins;i++){const a=S[i],b=S[(i+1)%S.length];if(sg*((b[0]-a[0])*(py-a[1])-(b[1]-a[1])*(px-a[0]))<-1e-7)ins=false}if(!ins)continue;
         const wx=px-ox,wy=py-oy,t=(f.c-f.n[0]*wx-f.n[1]*wy)/f.vis,dd=t+f.prio*1e-3,q=Y*M+X;
         if(dd>depth[q]+1e-6){depth[q]=dd;fid[q]=fi;PT[q*3]=wx;PT[q*3+1]=wy+t;PT[q*3+2]=t}}}
+    if(shape){yield;const A=new Uint8Array(B),DEC=new Int16Array(B),FL=new Uint8Array(B);
+      for(let q=0;q<B;q++){const fi=fid[q];if(fi<0)continue;const f=F[fi];A[q]=1;FL[q]=f.flat?1:f.fine?2:0;if(!f.dec.length)continue;
+        const d=sub([PT[q*3],PT[q*3+1],PT[q*3+2]],f.O),u=Math.floor(dot(d,f.eu)*f.su+(f.uo||0)),v=Math.floor(dot(d,f.ev));
+        for(const dc of f.dec){const du=u-dc.u0,dv=v-dc.v0;if(du>=0&&du<dc.w&&dv>=0&&dv<dc.h&&dc.rows[dc.h-1-dv][du]!=='.'){DEC[q]=dc.id;break}}}
+      return{F,G,M,ox,oy,col:null,A,DEC,FL,yaw,N,fid}}
     yield;const CS=castShade(F,M,PT,fid,DK);yield;work=0;
     // shade every pixel a face won; note the walls' feet on the ground (for tufts) and the doors' steps (for a worn apron)
     // (and what each pixel is, for the season's overlays: its face, its (u, v) on it, its height, its tone by the light, its decal's letter:
@@ -803,18 +812,23 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     return{F,G,M,ox,oy,col,A,DEC,FL,GZ,yaw,N,base,beds,fid,SU,SV,SZ,SB,SC,SM,DP:depth}
   }
   // a pixel's colour and what it is, taken from another's
-  const like=(R,q,j)=>{R.col.copyWithin(q*3,j*3,j*3+3);R.fid[q]=R.fid[j];R.SU[q]=R.SU[j];R.SV[q]=R.SV[j];R.SZ[q]=R.SZ[j];R.SB[q]=R.SB[j];R.SC[q]=R.SC[j];R.SM[q]=R.SM[j];R.FL[q]=R.FL[j];if(R.DP)R.DP[q]=R.DP[j]};
+  const like=(R,q,j)=>{if(!R.col){R.fid[q]=R.fid[j];R.FL[q]=R.FL[j];return}R.col.copyWithin(q*3,j*3,j*3+3);R.fid[q]=R.fid[j];R.SU[q]=R.SU[j];R.SV[q]=R.SV[j];R.SZ[q]=R.SZ[j];R.SB[q]=R.SB[j];R.SC[q]=R.SC[j];R.SM[q]=R.SM[j];R.FL[q]=R.FL[j];if(R.DP)R.DP[q]=R.DP[j]};
   // the silhouette's spurs off and notches in, orphan pixels into their surroundings (decals kept)
   // (each pass judged on the silhouette as it was before it, so a fill never runs on through an open frame: a headframe, a wheel)
   const clean=R=>PX.runSteps(cleanSteps(R));
-  function* cleanSteps(R){const {M,A,col,DEC}=R,RW=stepRows(M);let S=A;const at=(x,y)=>x>=0&&y>=0&&x<M&&y<M?S[y*M+x]:0,nb=(x,y)=>at(x-1,y)+at(x+1,y)+at(x,y-1)+at(x,y+1);
-    for(let pass=0;pass<2;pass++){yield;S=A.slice();for(let y=0;y<M;y++)for(let x=0;x<M;x++){if(!x&&y&&!(y%RW))yield;const q=y*M+x;if(A[q]&&!DEC[q]&&!R.FL[q]&&nb(x,y)<=1)A[q]=0;else if(!A[q]&&nb(x,y)>=3){const j=[[0,1],[-1,0],[1,0],[0,-1]].map(([dx,dy])=>(y+dy)*M+x+dx).find(j=>A[j]);A[q]=1;like(R,q,j)}}}
+  // (only the rows and columns it stands in looked at (a fill lies within them): its buffer is four times its cell. An outline alone
+  //  (R.col null: renderSteps' shape) has no colours to tidy)
+  function* cleanSteps(R){const {M,A,col,DEC,FL}=R,RW=stepRows(M),{x0,y0,x1,y1}=bnd(R);if(x1<0)return;let S;
+    for(let pass=0;pass<2;pass++){yield;S=A.slice();for(let y=y0;y<=y1;y++){if(y>y0&&!(y%RW))yield;for(let x=x0,q=y*M+x0;x<=x1;x++,q++){const a=A[q];if(a&&(DEC[q]||FL[q]))continue;
+      const n=(x>0?S[q-1]:0)+(x<M-1?S[q+1]:0)+(y>0?S[q-M]:0)+(y<M-1?S[q+M]:0);if(a){if(n<=1)A[q]=0}
+      else if(n>=3){const j=y<M-1&&A[q+M]?q+M:x>0&&A[q-1]?q-1:x<M-1&&A[q+1]?q+1:y>0&&A[q-M]?q-M:-1;if(j<0)continue;A[q]=1;like(R,q,j)}}}}
     // (W4: a roof's tip drawn out into a 1 px line (a cone's apex) cut back to its last pixel: never a stick above a roof)
-    for(let k=0;k<8;k++){yield;let cut=0;for(let y=1;y<M-1;y++)for(let x=1;x<M-1;x++){if(x===1&&!(y%RW))yield;const q=y*M+x,f=R.F[R.fid[q]];if(!A[q]||A[q-M]||A[q-1]||A[q+1]||!f||(f.cls!=='roof'&&f.cls!=='lip'))continue;
-      if(A[q+M]&&!A[q+M-1]&&!A[q+M+1]){A[q]=0;cut++}}if(!cut)break}
-    const k=c=>col[c*3]<<16|col[c*3+1]<<8|col[c*3+2];yield;
-    for(let y=1;y<M-1;y++)for(let x=1;x<M-1;x++){if(x===1&&!(y%RW))yield;const q=y*M+x;if(!A[q]||DEC[q])continue;const ns=[q-1,q+1,q-M,q+M];if(!ns.every(j=>A[j]&&!DEC[j]))continue;
-      const c0=k(ns[0]);if(c0!==k(q)&&ns.every(j=>k(j)===c0))col.copyWithin(q*3,ns[0]*3,ns[0]*3+3)}}
+    const X0=Math.max(1,x0),Y0=Math.max(1,y0),X1=Math.min(M-2,x1),Y1=Math.min(M-2,y1);
+    for(let k=0;k<8;k++){yield;let cut=0;for(let y=Y0;y<=Y1;y++){if(!(y%RW))yield;for(let x=X0,q=y*M+X0;x<=X1;x++,q++){if(!A[q]||A[q-M]||A[q-1]||A[q+1])continue;const f=R.F[R.fid[q]];if(!f||(f.cls!=='roof'&&f.cls!=='lip'))continue;
+      if(A[q+M]&&!A[q+M-1]&&!A[q+M+1]){A[q]=0;cut++}}}if(!cut)break}
+    if(!col)return;const k=c=>col[c*3]<<16|col[c*3+1]<<8|col[c*3+2];yield;
+    for(let y=Y0;y<=Y1;y++){if(!(y%RW))yield;for(let x=X0,q=y*M+X0;x<=X1;x++,q++){if(!A[q]||DEC[q]||!A[q-1]||!A[q+1]||!A[q-M]||!A[q+M]||DEC[q-1]||DEC[q+1]||DEC[q-M]||DEC[q+M])continue;
+      const c0=k(q-1);if(c0!==k(q)&&k(q+1)===c0&&k(q-M)===c0&&k(q+M)===c0)col.copyWithin(q*3,(q-1)*3,(q-1)*3+3)}}}
   function bnd(R){const {M,A}=R;let x0=M,y0=M,x1=-1,y1=-1;for(let y=0;y<M;y++)for(let x=0;x<M;x++)if(A[y*M+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{x0,y0,x1,y1}}
   // grass at the walls' feet by climate (worldnature's tufts), a door's worn apron
   const TUFT={grass:['#a2c062','#5e8c3a','#3e6a2e'],frost:['#f2f6fa','#d8e2ee','#aebcd2'],desert:['#c8b46a','#9a9450','#72703e']},DIRT=['#9a7c56','#b49870'];
@@ -888,9 +902,12 @@ const FORGE=['tttttttttttt','t#iiiiiii##t','t##iiiii##it','t###fof###it','t##foO
     // scale it ends on, already drawn and cleaned for the test, kept (last): never drawn again, the same pixels)
     // (lead: the facing that last ran over, tried first: it most often runs over again, so a scale is turned down after one build, not
     // up to all of them; the same scale found)
-    if(!sc){let i=-1,lead=0;const at0=y=>plainRoofs(Object.assign({},at(y),{detail:0})),over=function*(y,S){const B=yield* buildSteps(at0(y),S),[w,h]=extent(B.F),k=B.G.d?1:0;return!(w<=fit0-k&&h<=fit0-k)},
+    if(!sc){let i=-1,lead=0;const plain=new Map(),rim=new Map(),at0=y=>{let q=plain.get(y);if(!q)plain.set(y,q=plainRoofs(Object.assign({},at(y),{detail:0})));return q},big=(B,[w,h])=>{const k=B.G.d?1:0;return!(w<=fit0-k&&h<=fit0-k)},
+        // (each facing's outermost parts of its last trial tried first (rim): most scales are turned down by those few)
+        over=function*(y,S){const few=rim.get(y);if(few){const B=yield* buildSteps(at0(y),S,few);if(big(B,extent(B.F)))return true}
+          const B=yield* buildSteps(at0(y),S),e=extent(B.F);rim.set(y,rimParts(B,e[2]));return big(B,e)},
         next=function*(){for(i++;i<SCALES.length;i++){yield;if(yield* over(yaws[lead],SCALES[i]))continue;let j=0;for(;j<yaws.length;j++){if(j===lead)continue;yield;if(yield* over(yaws[j],SCALES[i])){lead=j;break}}if(j===yaws.length)return SCALES[i]}return null},
-        test=function*(y){const r=yield* renderSteps(at0(y),sc);yield* cleanSteps(r);const ok=fits(r);if(y===(spec.yaw|0)&&DK===1&&plainRoofs(bare)===bare)last={sc,r};return ok},
+        test=function*(y){const own=y===(spec.yaw|0)&&DK===1&&plainRoofs(bare)===bare,r=yield* renderSteps(at0(y),sc,!own);yield* cleanSteps(r);const ok=fits(r);if(own)last={sc,r};return ok},
         all=function*(){for(const y of yaws){yield;if(!(yield* test(y)))return false}return true};
       sc=(yield* next())||SCALES[SCALES.length-1];
       for(let k=0;k<12;k++){if((yield* all())||sc.u<.2)break;sc=(k<3&&(yield* next()))||{u:sc.u*.92,v:sc.v*.92,z:sc.z*.92,o:0}}if(key){if(FITS.size>2000)FITS.clear();FITS.set(key,sc)}}

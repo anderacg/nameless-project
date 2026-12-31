@@ -177,18 +177,21 @@ class Fort3D{
 class Walls3D{
   constructor(V,U){this.V=V;this.U=U;this.rings=new Map();this.laid=new Set();this.part=new Set();this.mods=new Map()}
   sync(x0,y0,x1,y1){
-    const seen=new Set();this.laid.clear();this.part.clear();let made=0;
+    const seen=new Set(),steps=ModelAhead.live;this.laid.clear();this.part.clear();let made=0;
     for(const t of TOWNS){
       if(t.x<x0-500||t.x>x1+500||t.y<y0-500||t.y>y1+500)continue;
       const r=typeof TownWall!=='undefined'&&TownWall.of(t);if(!r)continue;
-      let A;try{A=TownWall.art(t,r)}catch(e){continue}
+      let A;try{A=TownWall.shown(t,r)}catch(e){continue}
+      if(A===WALL_NONE)continue;
       seen.add(t);
       let o=this.rings.get(t);
       if(o&&o.A!==A){this.drop(t);o=null}
       if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
-      this.place(o);Walls3D.foot(t,r,A)
+      this.place(o,Walls3D.seen,steps);Walls3D.foot(t,r,A)
     }
     for(const t of this.rings.keys())if(!seen.has(t))this.drop(t)
+    // (what no one has seen yet, in this frame's time left)
+    if(steps)for(const o of this.rings.values())for(const b of o.batches)if(b.mesh===undefined&&!this.ready(b,false))return
   }
   // (a moat's bridge is MoatDecks3D's model: its picture not stood up as a card; nor a cut corner's strips, found in part (part): it
   //  stands whole once all of it is found)
@@ -217,15 +220,24 @@ class Walls3D{
     }
     return {A,batches:[...by.values()],bands}
   }
-  batch(list){
-    const d=list[0].mod,M=this.mod(d.R,!!d.band,d.own);if(!M)return null;
+  // (a batch's module made: whole, or by its steps while the map runs (ModelAhead); due: it stands in view)
+  ready(b,due){
+    const d=b.list[0].mod;if(!d.own&&!d.R.transient&&this.mods.has(d.R))return true;
+    if(b.made!==undefined)return true;
+    b.gen??=this.modSteps(d.R,!!d.band,d.own);
+    const r=ModelAhead.run(due,ms=>ModelAhead.steps(b.gen,ms));if(!r)return false;
+    b.gen=null;b.made=r.value;return true
+  }
+  batch(list,made){
+    const d=list[0].mod,M=made!==undefined?made:this.mod(d.R,!!d.band,d.own);if(!M)return null;
     const g=Detail3D.keep(stopsLight(new THREE.InstancedMesh(M.geo,M.mat,list.length)));
     g.castShadow=g.receiveShadow=true;g.count=0;
     this.V.scene.add(g);return g
   }
   static seen(q){return seenTile(q.tx,q.ty)}
   // Pack discovered pieces at the front. A late terrain lift can move them without changing exploration.
-  place({bands,batches},seen=Walls3D.seen){
+  // (steps: a module made by its steps (ready), its pieces waiting for it)
+  place({bands,batches},seen=Walls3D.seen,steps=false){
     for(const batch of batches){
       if(batch.mesh===null)continue;
       let g=batch.mesh,n=0,changed=false;
@@ -233,7 +245,7 @@ class Walls3D{
         const band=bands.get(q);
         if(band&&!band.every(seen)){for(const p of band)this.part.add(p);continue}
         if(!band&&!seen(q))continue;
-        if(!g){g=batch.mesh=this.batch(batch.list);if(!g)break}
+        if(!g){if(steps&&!this.ready(batch,true))break;g=batch.mesh=this.batch(batch.list,batch.made);if(!g)break}
         if(band)for(const p of band)this.laid.add(p);
         else this.laid.add(q);
         const a=g.instanceMatrix.array,i=16*n+12,x=Math.fround(q.x-q.mod.dx/2),y=Math.fround(Walls3D.up(bands,q)),z=Math.fround(q.y-q.mod.dy/2);
@@ -432,7 +444,8 @@ class Walls3D{
     }
     return best
   }
-  mod(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),solid=Walls3D.solid(R,aslant);if(!solid)return null;
+  mod(...a){return PX.runSteps(this.modSteps(...a))}
+  *modSteps(R,aslant,own){const shared=!own&&!R.transient;let M=shared&&this.mods.get(R);if(M)return M;const I=R.I,N=R.N,F=I.F,D=R.D,ix=new Map(F.map((f,k)=>[f,k])),solid=Walls3D.solid(R,aslant);if(!solid)return null;
     const col=(f,u,v)=>{if(f.portal)return Portal3D.color(f,u,v);const a=(u-(f.uo||0))/f.su,Q=[0,1,2].map(i=>f.O[i]+f.eu[i]*a+f.ev[i]*v),x=Math.floor(R.ox+Q[0]),y=Math.floor(R.oy+Q[1]-Q[2]);
       if(R.damage&&R.damage.cut(f,Q))return[0,0,0,0];
       if(own&&!own(Math.floor(Q[0]),Math.round(Q[1]),Q[2]))return[0,0,0,0];
@@ -440,7 +453,7 @@ class Walls3D{
     const {cap,parts}=solid;
     // (its spire's needle, on its tip as the cap has it: gfx/yard3d.js)
     const tip=cap&&parts.filter(f=>f.sm?.k==='needle').map(f=>({...f,rf:null,P:f.P.map(cap)}));
-    const {geo,sheet}=facesMesh(tip?.length?parts.filter(f=>f.sm?.k!=='needle').concat(Yard3D.faces({},tip,z=>z)):parts,col,(P,f)=>{
+    const {geo,sheet}=yield* facesMeshSteps(tip?.length?parts.filter(f=>f.sm?.k!=='needle').concat(Yard3D.faces({},tip,z=>z)):parts,col,(P,f)=>{
       const [x,y,z]=cap&&f.rf?cap(P):P;
       return [x/2,(z+(f.prio||0)*.002)/2,y/2]
     },Build3D.relief);
@@ -552,8 +565,8 @@ class Stood3D{
   lamps(out,n,a){for(const o of this.list){const w=o.p.wins,h=o.cv.width*o.k/2;if(o.t!==this.tick||!w.length||!inSight(o.x+h,o.y+h))continue;n=windowLamps(out,n,w,o.mesh.position,o.k,a,o.x*31+o.y)}return n}
 }
 class Lots3D{
-  constructor(V){this.V=V;this.lots=new Map();this.market=new Market3D(V);this.small=new Set();this.ports=[];this.boards=new Map()}
-  sync(x0,y0,x1,y1){const V=this.V,seen=new Set();let made=0;
+  constructor(V){this.V=V;this.lots=new Map();this.market=new Market3D(V);this.small=new Set();this.ports=[];this.boards=new Map();this.jobs=new Map()}
+  sync(x0,y0,x1,y1){const V=this.V,seen=new Set(),steps=ModelAhead.live,later=[];let made=0;
     this.market.begin();this.small.clear();this.ports.length=0;this.boards.clear();// (boards: each holding's notice board as stood this time: World3D.boardAt)
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
@@ -562,16 +575,20 @@ class Lots3D{
         const remembered=l._memSt||l.st;
         if(on&&l.k==='port'&&(live?l.st:remembered)==='built')this.ports.push(t);
         const stage=live?Worksite3D.stage(t,l):o?.stage??(remembered==='building'?1:remembered==='ruined'?-1:0);
-        if(!on&&!o)continue;
+        if(!on&&!o&&!steps)continue;
         const shop=stage?null:Lots3D.shop(t,l);
         const key=!live&&o?o.key:l.k+':'+l.type+':'+l.lv+':'+l.n+':'+(l.yaw|0)+':'+stage+
           (shop?':'+shop+':'+t.kind+':'+(live?facCol(t):t._memCol||facCol(t))+':'+(live&&t.owner?facDev(t.owner):''):'');
-        if(o&&o.key!==key){this.drop(l);o=null}
+        if(o&&o.key!==key&&!steps){this.drop(l);o=null}
         if(l.k==='nook'&&!stage&&Market3D.types.has(l.type)){
+          if(o&&o.key!==key)this.drop(l);
           if(on){this.market.lot(l,X+N/2,Y+N/2,N,up3);this.small.add(l)}
           continue
         }
-        if(!o&&on&&made<WORLD3D.lots){made++;o=this.make(t,l,key,stage,shop,live);if(o&&!stage)Lots3D.found(o.mesh,up3(X+N/2,Y+N-1));this.lots.set(l,o||{key,stage,mesh:null})}
+        // (made by its steps while the map runs, the one that stood there (its last stage's) kept till then; one no one has seen yet after all that are)
+        if(steps&&!o&&!on){later.push(()=>this.work(t,l,key,stage,shop,live,false));continue}
+        if(steps&&(!o||o.key!==key))o=this.work(t,l,key,stage,shop,live,true)||o;
+        if(!steps&&!o&&on&&made<WORLD3D.lots){made++;o=this.stand(l,this.make(t,l,key,stage,shop,live),key,stage)}
         if(o&&o.mesh){
           o.mesh.visible=on;
           if(on)o.mesh.position.y=up3(X+N/2,Y+N-1);
@@ -581,6 +598,8 @@ class Lots3D{
       }
     }
     this.market.end();
+    for(const f of later)if(!f())break;
+    for(const l of this.jobs.keys())if(!seen.has(l))this.jobs.delete(l);
     for(const [l,o] of this.lots)if(!seen.has(l)){
       if(this.lots.size>160)this.drop(l);
       else if(o.mesh)o.mesh.visible=false
@@ -605,13 +624,26 @@ class Lots3D{
   }
   // (its foundation, on a step of the ground: footDown)
   static found(mesh,up){const g=mesh.geometry;if(g&&footDown(mesh,up))g.dispose();return mesh}
-  make(t,l,key,stage=Worksite3D.stage(t,l),shop=null,live=true){
+  // (lot l's building as made (o), stood on its ground in the place of the one before)
+  stand(l,o,key,stage){
+    if(o&&!stage)Lots3D.found(o.mesh,up3(l.x*TILE+l.n*TILE/2,(l.y+l.n)*TILE-1));
+    if(this.lots.has(l))this.drop(l);
+    o=o||{key,stage,mesh:null};this.lots.set(l,o);return o
+  }
+  // (lot l's building worked on for this frame's share: stood once it is done, else null)
+  work(t,l,key,stage,shop,live,due){
+    let j=this.jobs.get(l);if(!j||j.key!==key)this.jobs.set(l,j={key,gen:this.makeSteps(t,l,key,stage,shop,live)});
+    const r=ModelAhead.run(due,ms=>ModelAhead.steps(j.gen,ms));if(!r)return null;
+    this.jobs.delete(l);const o=this.stand(l,r.value,key,stage);if(o.mesh)o.mesh.visible=due;return o
+  }
+  make(...a){return PX.runSteps(this.makeSteps(...a))}
+  *makeSteps(t,l,key,stage=Worksite3D.stage(t,l),shop=null,live=true){
     if(shop&&!stage){
-      const o=new (Shop3D.model(shop,l))(t,l,live).build(this.V,l);
+      const o=yield* new (Shop3D.model(shop,l))(t,l,live).buildSteps(this.V,l);
       this.V.scene.add(o.mesh);return {...o,key,stage,shop}
     }
-    const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=lotModel(t,l,2)}catch(e){return null}
-    const mesh=Worksite3D.building(this.V,m,bx,by,bn,undefined,stage,tallOf);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}
+    const N=l.n*TILE,[bx,by,bn]=lotDrawBox(l,l.x*TILE,(l.y+l.n)*TILE,N);let m;try{m=yield* lotModelSteps(t,l,2)}catch(e){return null}
+    const mesh=yield* Worksite3D.buildingSteps(this.V,m,bx,by,bn,undefined,stage,tallOf);if(!mesh)return null;this.V.scene.add(mesh);return{key,stage,mesh,m,bx,by,bn,spots:new Map()}}
   // (where px (px, py) of its building's picture, n px wide, stands by its model: [x, y, up], the map px under it and its height
   //  over that ground; null while its building is not laid. For its flag, on its roof's top: gfx/structures.js holdingEnts)
   spot(l,px,py,n){const o=this.lots.get(l);if(!o||!o.mesh||!o.mesh.visible)return null;const key=px+','+py+','+n;let q=o.spots.get(key);

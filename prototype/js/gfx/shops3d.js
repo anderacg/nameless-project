@@ -43,8 +43,10 @@ class Shop3D extends Site3D{
   // (its footing, world px (march.js footCut): its faces laid as finish lays them, made by lay(l) alone; t, l its holding and lot)
   static footing(t,l,kind){const S=new (Shop3D.model(kind,l))(t,l,false),X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE;S.lay(l);
     return footCut(S.out.flatMap(f=>{const P=f.P.map(([x,y,h])=>{const [a,u,b]=S.turn(x/2,y/2,h/2);return[X+a,Y+b,u]});return P.slice(2).map((p,i)=>[P[0],P[i+1],p])}))}
-  finish(V,l,lamp){
-    const mesh=buildingMesh(V,this.out.sort((a,b)=>b.fh-a.fh),(f,u,v)=>this.paint(f,u,v),([x,y,h])=>this.turn(x/2,y/2,h/2));
+  // (buildSteps, each kind's own: its model a step at a time, buildingMeshSteps')
+  build(...a){return PX.runSteps(this.buildSteps(...a))}
+  *finish(V,l,lamp){
+    const mesh=yield* buildingMeshSteps(V,this.out.sort((a,b)=>b.fh-a.fh),(f,u,v)=>this.paint(f,u,v),([x,y,h])=>this.turn(x/2,y/2,h/2));
     mesh.position.set((l.x+l.n/2)*TILE,0,(l.y+l.n/2)*TILE);
     const [x,y,z]=this.turn(...lamp);
     return {mesh,mount:{x,y,z,k:.78,angle:Math.atan2(-this.s,this.c)}}

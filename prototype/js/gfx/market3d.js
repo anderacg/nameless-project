@@ -186,9 +186,11 @@ class Market3D extends PropInstances3D{
     }
   }
   // Keep the plan's outer bounds for signs and braziers, even when the yard pieces draw separately.
-  static building(V,m,x,z,n,U,style=Fort3D,up=h=>h){
+  // (buildingSteps: a step at a time, modelMeshSteps')
+  static building(...a){return PX.runSteps(this.buildingSteps(...a))}
+  static* buildingSteps(V,m,x,z,n,U,style=Fort3D,up=h=>h){
     const pieces=m?.placements?.filter(p=>this.types.has(p.type))||[];
-    if(!pieces.length&&!m?.yardParts)return modelMesh(V,m,x,z,n,U,style,up);
+    if(!pieces.length&&!m?.yardParts)return yield* modelMeshSteps(V,m,x,z,n,U,style,up);
     const ids=new Set(pieces.map(p=>p.id)),q=n/m.cell,bounds=new THREE.Box3(),v=new THREE.Vector3();
     const parts=(m.yardParts||[]).filter(p=>!ids.has(p.name.split('.')[0]));
     const replaced=new Set(parts.map(p=>p.name));
@@ -196,7 +198,7 @@ class Market3D extends PropInstances3D{
       for(const f of faces)for(const [u,d,h] of f.P)bounds.expandByPoint(v.set(u*q,h*q,d*q/PX.MODEL_CAMERA.depth));
       return style.faces(model,faces.filter(f=>!ids.has(f.part?.split('.')[0])&&!replaced.has(f.part?.slice(0,f.part.lastIndexOf('.')))))
     }};
-    const mesh=modelMesh(V,m,x,z,n,U,detail,up);
+    const mesh=yield* modelMeshSteps(V,m,x,z,n,U,detail,up);
     if(!mesh)return null;
     const a=m.yaw*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
     const k=q*m.detail*Math.min(m.scale.u,m.scale.v),point=([x,z])=>{

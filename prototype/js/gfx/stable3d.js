@@ -32,9 +32,9 @@ class Stable3D extends Shop3D{
     this.shelter=false;
     this.yard()
   }
-  build(V,l){
+  *buildSteps(V,l){
     this.lay(l);
-    const o=this.finish(V,l,[-4.6,-2.47,6.82]);
+    const o=yield* this.finish(V,l,[-4.6,-2.47,6.82]);
     o.paddock={c:this.c,s:this.s,phase:hs(4,8,this.seed),coat:Stable3D.coats[(this.seed>>>0)%Stable3D.coats.length]};
     return o
   }

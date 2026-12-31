@@ -2,11 +2,13 @@
 /* (the land from (X, Y), w x h, as it stands: a vertex each step px at its own ground, as high as its lift (ht: game px, liftAt),
    a unit a px each way; the sun reads a slope's lean by WORLD3D.relief.shade. sink: how far under that its water lies there (bed3):
    the vertex that much lower, its picture still read at its lift (its attribute sink: View3D relief). rise: how far its highest
-   point stands over its lowest) */
-function relief(X,Y,w,h,step,ht,sink){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),sk=new Float32Array(n),idx=[];
-  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i,s=sk[k]=sink?sink(x,y):0;pos[k*3]=x;pos[k*3+1]=ht(x,y)-s;pos[k*3+2]=y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}
+   point stands over its lowest. reliefSteps: the same a step at a time, RELIEF_ROWS rows each) */
+const RELIEF_ROWS=16;
+function relief(...a){return PX.runSteps(reliefSteps(...a))}
+function* reliefSteps(X,Y,w,h,step,ht,sink){const nx=Math.ceil(w/step),ny=Math.ceil(h/step),n=(nx+1)*(ny+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),sk=new Float32Array(n),idx=[];
+  for(let j=0;j<=ny;j++){if(j&&j%RELIEF_ROWS===0)yield;for(let i=0;i<=nx;i++){const x=X+Math.min(w,i*step),y=Y+Math.min(h,j*step),k=j*(nx+1)+i,s=sk[k]=sink?sink(x,y):0;pos[k*3]=x;pos[k*3+1]=ht(x,y)-s;pos[k*3+2]=y;uv[k*2]=(x-X)/w;uv[k*2+1]=1-(y-Y)/h}}yield;
   // (each square cut along the corners nearer in height: a bank or a cliff aslant runs straight, where one cut for all made it a saw's edge)
-  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1,H=k=>pos[k*3+1];if(Math.abs(H(a)-H(c+1))<Math.abs(H(a+1)-H(c)))idx.push(a,c,c+1,a,c+1,a+1);else idx.push(a,c,a+1,a+1,c,c+1)}
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,c=a+nx+1,H=k=>pos[k*3+1];if(Math.abs(H(a)-H(c+1))<Math.abs(H(a+1)-H(c)))idx.push(a,c,c+1,a,c+1,a+1);else idx.push(a,c,a+1,a+1,c,c+1)}yield;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('sink',new THREE.BufferAttribute(sk,1));g.setIndex(idx);g.computeVertexNormals();
   const N=g.attributes.normal.array,k=WORLD3D.relief.shade;for(let q=0;q<N.length;q+=3){const a=N[q]*k,b=N[q+1]*k+1-k,c=N[q+2]*k,l=Math.hypot(a,b,c)||1;N[q]=a/l;N[q+1]=b/l;N[q+2]=c/l}
   let lo=1e9,hi=-1e9;for(let q=1;q<pos.length;q+=3){if(pos[q]<lo)lo=pos[q];if(pos[q]>hi)hi=pos[q]}
@@ -57,21 +59,25 @@ const STOOD3=[0,0,0];
 
 // Painted chunks become meshes in camera order. Under3D covers land still waiting for a mesh.
 class Ground3D{
-  constructor(V){this.V=V;this.planes=new Map();this.trees=new Trees3D(V);this.stumps=null;this.plants=null}
+  constructor(V){this.V=V;this.planes=new Map();this.jobs=new Map();this.trees=new Trees3D(V);this.stumps=null;this.plants=null}
   sync(){
     const A=WorldArt,cols=A.cols,sf=WORLD3D.under.soft,want=new Set();
     const tick=CHEAT.noFog||!VIEW_SEEN.on?-1:seenTick;
-    let left=A.liveOk?WORLD3D.terrainBuilds:Infinity;
+    let left=A.liveOk?WORLD3D.terrainBuilds:Infinity;const steps=ModelAhead.live;
     for(const k of A.view){
       const rec=A.chunks.get(k);if(!rec)continue;
       const cx=k%cols,cy=Math.floor(k/cols),[X,Y,w,h]=A.rect(cx,cy);
       if(tick!==-1&&!seenAny(X-sf,Y-sf,X+w+sf,Y+h+sf))continue;
       const north=cy>0?A.chunks.get(k-cols)||null:null;
       let p=this.planes.get(k);
-      if(p&&p.rec!==rec){this.drop(k);p=null}
+      if(p&&p.rec!==rec&&!steps){this.drop(k);p=null}
       if(!p&&left<=0)continue;
       // (made again for a north neighbour painted anew, not for one the painter let go: its rows on this land are as they were)
-      if(left>0&&(!p||north&&p.nrec!==north)){
+      // (while the map runs, by its steps (core/frametime.js ModelAhead), the mesh there till now shown on: a piece took 60-130 ms)
+      if(left>0&&steps&&(!p||p.rec!==rec||north&&p.nrec!==north)){
+        const made=this.work(k,rec,north,[X,Y,w,h]);
+        if(made){if(p)this.drop(k);p=made;this.planes.set(k,p)}else{left=0;if(!p)continue}
+      }else if(left>0&&(!p||north&&p.nrec!==north)){
         left--;
         if(p)this.drop(k);
         p=this.build(rec,north,X,Y,w,h);
@@ -84,7 +90,11 @@ class Ground3D{
       const south=cy<A.rows-1,east=cx<cols-1;
       const ed=[south&&A.chunks.get(k+cols)||null,east&&A.chunks.get(k+1)||null,south&&east&&A.chunks.get(k+cols+1)||null];
       if(!p.ed)p.ed=ed;
-      else if(left>0&&ed.some((e,i)=>e&&e!==p.ed[i])){left--;this.edge(p,X,Y,w,h);p.ed=ed.map((e,i)=>e||p.ed[i])}
+      else if(left>0&&ed.some((e,i)=>e&&e!==p.ed[i])){
+        left--;p.edge??=reliefSteps(X,Y,w,h,WORLD3D.step,liftAt,bed3);
+        const g=steps?ModelAhead.run(true,ms=>ModelAhead.steps(p.edge,ms)):{value:PX.runSteps(p.edge)};
+        if(g){p.edge=null;this.edge(p,g.value);p.ed=ed.map((e,i)=>e||p.ed[i])}
+      }
       if(p.solids.length&&p.tick!==tick){this.scenery(p,tick===-1);p.tick=tick}
       if(!p.seen)this.treeView=null;
       p.seen=true
@@ -96,11 +106,19 @@ class Ground3D{
     }
   }
   // (a mesh's land made again as it stands now: its picture and its textures kept)
-  edge(p,X,Y,w,h){const g=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)}
-  build(rec,nrec,X,Y,w,h){
-    const T=THREE,V=this.V,L=Ground3D.laid(rec,nrec,X,Y,w,h),R={X,Y,w,h,N:L.N};
-    const tex=V.tex(L.pic),two=V.r?.capabilities?.isWebGL2,sh=Ground3D.heights(Water3D.mix(L.shown,rec,nrec,Y,w,h,L.N,two?2:4),w,h+L.N,two),fill=Ground3D.fill(L.fill,L.fw,L.fh);
-    const geo=relief(X,Y,w,h,WORLD3D.step,liftAt,bed3);
+  edge(p,g){p.mesh.geometry.dispose();p.mesh.geometry=g;hillCasts(p.mesh)}
+  // (chunk k's mesh worked on for this frame's share: the mesh once it is done, else null)
+  work(k,rec,nrec,box){
+    let j=this.jobs.get(k);if(!j||j.rec!==rec||j.nrec!==nrec)this.jobs.set(k,j={rec,nrec,gen:this.buildSteps(rec,nrec,...box)});
+    const r=ModelAhead.run(true,ms=>ModelAhead.steps(j.gen,ms));if(!r)return null;
+    this.jobs.delete(k);return r.value
+  }
+  build(...a){return PX.runSteps(this.buildSteps(...a))}
+  *buildSteps(rec,nrec,X,Y,w,h){
+    const T=THREE,V=this.V,L=yield* Ground3D.laidSteps(rec,nrec,X,Y,w,h);yield;
+    const R={X,Y,w,h,N:L.N};
+    const tex=V.tex(L.pic),two=V.r?.capabilities?.isWebGL2,sh=Ground3D.heights(Water3D.mix(L.shown,rec,nrec,Y,w,h,L.N,two?2:4),w,h+L.N,two),fill=Ground3D.fill(L.fill,L.fw,L.fh);yield;
+    const geo=yield* reliefSteps(X,Y,w,h,WORLD3D.step,liftAt,bed3);
     const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));
     mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);
     const fr=rec.fcv&&rec.fr>1?rec.fr:1,props=this.props(rec,fr,X,Y,w,h);
@@ -167,7 +185,8 @@ class Ground3D{
      over it (its land lifted as far as N px shows there); shown, a byte a game px of pic: the lift of the ground that px shows (255:
      none drawn; 250 where the north chunk is not painted yet: never this land's); fill, a px each 2 game px of its own land: the colour of
      the ground there where it shows in pic, else the nearest that shows (behind a ridge, under a lip)) */
-  static laid(rec,nrec,X,Y,w,h){const N=Math.ceil(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/2)+1,H=h+N,src=o=>o.fcv&&o.fr>1?o.fcv:o.cv,fr=rec.fcv&&rec.fr>1?rec.fr:1;
+  static laid(...a){return PX.runSteps(this.laidSteps(...a))}
+  static* laidSteps(rec,nrec,X,Y,w,h){const N=Math.ceil(WORLD_TERRAIN.liftMax*WORLD_TERRAIN.lh/2)+1,H=h+N,src=o=>o.fcv&&o.fr>1?o.fcv:o.cv,fr=rec.fcv&&rec.fr>1?rec.fr:1;
     const pic=mkcv(w*fr,H*fr),g=pic.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(src(rec),0,0,w*fr,h*fr,0,N*fr,w*fr,h*fr);
     if(nrec){const s=src(nrec),k=s.width/w;g.drawImage(s,0,s.height-N*k,w*k,N*k,0,0,w*fr,N*fr)}
     for(const o of [rec,nrec])if(o?.logGround&&o.fr===fr){
@@ -176,13 +195,13 @@ class Ground3D{
         if(dy+sh>0)g.drawImage(o.logGround,u,v,sw,sh,x,dy,sw,sh)
       })
     }
-    const shown=new Uint8Array(w*H),row=(o,j,s)=>{const D=o.dep,b=(s-Y+N)*w,e=j*w;if(!D)return;for(let x=0;x<w;x++){const d=D[e+x];shown[b+x]=d<0?255:d-s>249?249:d<s?0:d-s}};
+    yield;const shown=new Uint8Array(w*H),row=(o,j,s)=>{const D=o.dep,b=(s-Y+N)*w,e=j*w;if(!D)return;for(let x=0;x<w;x++){const d=D[e+x];shown[b+x]=d<0?255:d-s>249?249:d<s?0:d-s}};
     for(let s=Y-N;s<Y+h;s++){const j=s-Y;if(j>=0)row(rec,j,s);else if(nrec&&j>=-nrec.cv.height)row(nrec,nrec.cv.height+j,s);else shown.fill(250,(s-Y+N)*w,(s-Y+N+1)*w)}
-    // (the fill a px each 2 game px: what only shows behind a ridge needs no finer; 20 to 56 ms a chunk a game px each, 2026-12-14)
+    yield;// (the fill a px each 2 game px: what only shows behind a ridge needs no finer; 20 to 56 ms a chunk a game px each, 2026-12-14)
     const c=mkcv(w,H),cg=c.getContext('2d');cg.imageSmoothingEnabled=false;cg.drawImage(pic,0,0,w,H);const P=new Uint32Array(cg.getImageData(0,0,w,H).data.buffer),fw=w>>1,fh=h>>1,n0=fw*fh,
       fill=new Uint8Array(n0*4),F=new Uint32Array(fill.buffer),q=new Int32Array(n0),done=new Uint8Array(n0),LI=rec.lift,lf=rec.fr||1,A=0xff000000;let n=0;
     for(let v=0;v<fh;v++)for(let u=0;u<fw;u++){const x=2*u,y=2*v,L=LI?LI[y*w+x]/lf:0,j=Math.round(y+N-L);if(j<0||j>=H)continue;const s=shown[j*w+x];if(s!==255&&Math.abs(s-L)>2)continue;const i=v*fw+u;F[i]=P[j*w+x]|A;done[i]=1;q[n++]=i}
-    // (behind a ridge: the nearest that shows, one step at a time out from all that show)
+    yield;// (behind a ridge: the nearest that shows, one step at a time out from all that show)
     let left=n0-n;const go=(b,i)=>{if(!done[b]){done[b]=1;F[b]=F[i];q[n++]=b;left--}};
     for(let a=0;a<n&&left>0;a++){const i=q[a],u=i%fw;if(u>0)go(i-1,i);if(u<fw-1)go(i+1,i);if(i>=fw)go(i-fw,i);if(i+fw<n0)go(i+fw,i)}
     return{pic,shown,fill,fw,fh,N}}

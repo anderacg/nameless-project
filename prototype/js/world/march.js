@@ -482,10 +482,17 @@ const Footings={kinds:[],
 const lotStands=l=>l.st!=='ruined',lotIn=(l,x0,y0,x1,y1)=>l.x*TILE<x1&&l.y*TILE<y1&&(l.x+l.n)*TILE>x0&&(l.y+l.n)*TILE>y0;
 // (its picture (structures.js lotSprite, the same one till it changes: its stage, level, walls, facing) and, in the 3D view, the
 // model of the view's own that stands for it (buildings3d.js Lots3D own: none while it is being built))
-Footings.add({name:'lots',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>lotStands(l)&&lotIn(l,x0,y0,x1,y1)).flatMap(l=>lotFooting(t,l))),
-  sig(x0,y0,x1,y1,out){const own=out[0]===3&&typeof Lots3D!=='undefined';for(const t of TOWNS)for(const l of t.lots||[])if(lotIn(l,x0,y0,x1,y1))out.push(l,l.st,lotStands(l)?lotSprite(t,l):null,own?Lots3D.own(t,l):null)}});
-// (their dressing on the map: gfx/structures.js dressFooting; laid with its lots, their sig its own)
-Footings.add({name:'dressing',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600?lotDress(t).filter(d=>d.x<x1&&d.y<y1&&d.x+d.w>x0&&d.y+d.h>y0).flatMap(dressFooting):[]),sig(){}});
+// (the owner, 2026-12-31: "Why my game lag and stutter?": a patrol's step by a holding no one was near made its houses' models whole to
+// read their footings, 0.3-1.5 s in one frame. While the map runs, a lot over MODEL_AHEAD.foot px from you is left out till its footing is
+// read, made ahead a step at a time (gfx/structures.js lotSteps); its sig tells the grids laid without it when it is)
+const lotUnread=(t,l)=>ModelAhead.live&&!(l._s&&l._ftS===l._s&&l._ftV===footView())&&Math.hypot((l.x+l.n/2)*TILE-P.x,(l.y+l.n/2)*TILE-P.y)>MODEL_AHEAD.foot;
+Footings.add({name:'lots',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>(t.lots||[]).filter(l=>lotStands(l)&&lotIn(l,x0,y0,x1,y1)&&!lotUnread(t,l)).flatMap(l=>lotFooting(t,l))),
+  sig(x0,y0,x1,y1,out){const own=out[0]===3&&typeof Lots3D!=='undefined';for(const t of TOWNS)for(const l of t.lots||[])if(lotIn(l,x0,y0,x1,y1))out.push(l,l.st,lotStands(l)&&!lotUnread(t,l)?lotSprite(t,l):null,own?Lots3D.own(t,l):null)}});
+// (their dressing on the map: gfx/structures.js dressFooting; laid with its lots, their sig its own; left out till every one of them is
+// read, lotUnread: it is laid out round their models)
+const dressUnread=t=>t.lots.some(l=>lotStands(l)&&lotUnread(t,l));
+Footings.add({name:'dressing',boxes:(x0,y0,x1,y1)=>TOWNS.flatMap(t=>t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600&&!dressUnread(t)?lotDress(t).filter(d=>d.x<x1&&d.y<y1&&d.x+d.w>x0&&d.y+d.h>y0).flatMap(dressFooting):[]),
+  sig(x0,y0,x1,y1,out){for(const t of TOWNS)if(t.lots&&t.x>x0-600&&t.x<x1+600&&t.y>y0-600&&t.y<y1+600)out.push(dressUnread(t))}});
 // (a pasture's pens (the owner, 2026-12-26: "Make sure that fences or other blockers are blocked path"; its rail fence was walked
 // through): the fence both views draw (gfx/structures.js estateGround: each side of its plots with no plot beyond), MARCH_FOOT.pen px
 // thick just inside those sides, so the ground outside it is as open as it was (its herdsman's round: folk.js penWay). Shut all

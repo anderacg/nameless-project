@@ -15,10 +15,11 @@ class Worksite3D extends Site3D{
     const count=this.heights.length-1;
     return 1+Math.min(count-1,Math.floor((work?workProg(t):0)*count))
   }
-  static building(V,m,x,y,n,U,stage,up=z=>z){
-    if(!stage||!m)return Market3D.building(V,m,x,y,n,U,Fort3D,up);
+  static building(...a){return PX.runSteps(this.buildingSteps(...a))}
+  static* buildingSteps(V,m,x,y,n,U,stage,up=z=>z){
+    if(!stage||!m)return yield* Market3D.buildingSteps(V,m,x,y,n,U,Fort3D,up);
     const site=new Worksite3D(m,stage);
-    const mesh=stage==='upgrade'?Market3D.building(V,m,x,y,n,U,site,up):modelMesh(V,m,x,y,n,U,site,up);
+    const mesh=yield* (stage==='upgrade'?Market3D.buildingSteps(V,m,x,y,n,U,site,up):modelMeshSteps(V,m,x,y,n,U,site,up));
     if(mesh&&site.deck){
       const {left,right,front,high,low}=site.deck,q=n/m.cell;
       mesh.userData.deck={left:left*q,right:right*q,front:front*q,high:up(high*q),low:up(low*q)}
