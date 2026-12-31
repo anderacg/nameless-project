@@ -629,9 +629,12 @@ const LAIR_TENTS={per:3,most:6};
    its own two by two tiles of open ground r tiles from it (between the two), gap tiles apart: its lookout on the highest of them, its
    pen, its cage and its stash (kinds: their pictures, engine/buildmodels.js); worn ground under them and paths to them (gfx/worldart.js
    worldArtPlan: yard, path). Its people keep to them (world/sitelife.js post). A hideout dug in (a lair), or in old ruins, has none */
+/* find: where a place looks for its ground, in turn: [how far out, among the trees too]: open ground within r, then a clearing cut in
+   the woods there (nothing grows on its ground: worldart.js), then further out. (2026-12-31: a hideout in a small glade or among
+   streams was left without its cage and stash, so with no prisoners and no plunder) */
 /* strong: a hideout of at least at people (its first count, or grown to it: Hideout grade, built) a stronghold (n): a second lookout
    (places) and a gate over its stockade's way in (gate: its point off the hideout's); its places kept should it lose men */
-const LAIR_SPREAD={on:true,places:['look','pen','cage','stash'],r:[3,6],gap:1,kinds:{look:'banditlook',look2:'banditlook',pen:'banditpen',cage:'banditcage',stash:'banditstash',gate:'banditgate'},
+const LAIR_SPREAD={on:true,places:['look','pen','cage','stash'],r:[3,6],find:[[6,false],[6,true],[9,true]],gap:1,kinds:{look:'banditlook',look2:'banditlook',pen:'banditpen',cage:'banditcage',stash:'banditstash',gate:'banditgate'},
   strong:{at:14,places:['look2'],gate:[8,1],n:'Bandit stronghold'},
   yard:{r:[30,22],amt:.45,clear:[36,30]},place:{r:[14,10],amt:.5,clear:[18,15]},path:{r:3,amt:.4,step:5}};
 const LAIR_LAYOUT=new WeakMap();
@@ -706,11 +709,11 @@ class Hideout extends Lair{
   layout(){const SP=LAIR_SPREAD;if(!SP.on||!this.life||this.tunnel||this instanceof GoblinCamp)return [];let L=LAIR_LAYOUT.get(this);if(L)return L;L=[];
     const [x0,y0,w,h]=campFoot('hideout'),busy=new Set(),key=(x,y)=>x+','+y,LV=WM.lv||(WM.lv=reliefOf(WM));
     for(let j=y0-1;j<=y0+h;j++)for(let i=x0-1;i<=x0+w;i++)busy.add(key(this.tx+i,this.ty+j));
-    const free=(tx,ty)=>{for(let j=-1;j<=0;j++)for(let i=0;i<=1;i++){const x=tx+i,y=ty+j;if(busy.has(key(x,y))||tAt(x,y)!==T_OPEN||occAt(x,y))return false}return true};
-    const cand=[];for(let dy=-SP.r[1];dy<=SP.r[1];dy++)for(let dx=-SP.r[1];dx<=SP.r[1];dx++){const d=Math.hypot(dx,dy);if(d>=SP.r[0]&&d<=SP.r[1])cand.push({tx:this.tx+dx,ty:this.ty+dy,d})}
+    const free=(tx,ty,wood)=>{for(let j=-1;j<=0;j++)for(let i=0;i<=1;i++){const x=tx+i,y=ty+j,g=tAt(x,y);if(busy.has(key(x,y))||g!==T_OPEN&&!(wood&&g===T_FOREST)||occAt(x,y))return false}return true};
+    const cand=[],far=Math.max(...SP.find.map(f=>f[0]));for(let dy=-far;dy<=far;dy++)for(let dx=-far;dx<=far;dx++){const d=Math.hypot(dx,dy);if(d>=SP.r[0]&&d<=far)cand.push({tx:this.tx+dx,ty:this.ty+dy,d})}
     const dry=c=>!brookNear(c.tx*TILE,(c.ty-1)*TILE,(c.tx+2)*TILE,(c.ty+1)*TILE);// (none on a stream: data/world.js STREAM_KEEP)
-    const strong=this.grade>0;SP.places.concat(strong?SP.strong.places:[]).forEach((k,n)=>{let best=null,bs=-1e9;for(const c of cand){if(!free(c.tx,c.ty)||!dry(c))continue;const lv=LV[Math.max(0,Math.min(MH-1,c.ty))*MW+Math.max(0,Math.min(MW-1,c.tx))],
-        sc=(k.startsWith('look')?lv*4-c.d*.2:-Math.abs(c.d-SP.r[0]-1))+hash(c.tx,c.ty,this.seed*7+n)*1.5;if(sc>bs){bs=sc;best=c}}
+    const strong=this.grade>0;SP.places.concat(strong?SP.strong.places:[]).forEach((k,n)=>{let best=null,bs=-1e9;for(const [r,wood] of SP.find){if(best)break;for(const c of cand){if(c.d>r||!free(c.tx,c.ty,wood)||!dry(c))continue;const lv=LV[Math.max(0,Math.min(MH-1,c.ty))*MW+Math.max(0,Math.min(MW-1,c.tx))],
+        sc=(k.startsWith('look')?lv*4-c.d*.2:-Math.abs(c.d-SP.r[0]-1))+hash(c.tx,c.ty,this.seed*7+n)*1.5;if(sc>bs){bs=sc;best=c}}}
       if(!best)return;L.push({k,tx:best.tx,ty:best.ty,x:(best.tx+1)*TILE,y:(best.ty+.5)*TILE});
       for(let j=-1-SP.gap;j<=SP.gap;j++)for(let i=-SP.gap;i<=1+SP.gap;i++)busy.add(key(best.tx+i,best.ty+j))});
     // (a stronghold's gate over its stockade's way in)
@@ -720,7 +723,7 @@ class Hideout extends Lair{
   // walked through; a stronghold's gate is a gate: no wall (march.js modelFooting))
   footing(){const k=siteK(this);return super.footing().concat(this.layout().flatMap(q=>{const sp=lairPlaceSprite(this,q.k);return picModelFooting(sp,sp.mk,q.x-sp.ax*k,q.y+8-sp.ay*k,k)}))}
   footSig(out){super.footSig(out);out.push(this.known()?this.layout().length:0)}
-  footReach(){return Math.max(MARCH_FOOT.near,(LAIR_SPREAD.r[1]+2)*TILE)}
+  footReach(){return Math.max(MARCH_FOOT.near,(Math.max(...LAIR_SPREAD.find.map(f=>f[0]))+2)*TILE)}
   bodyFooting(){return super.footing()}// (its stockade's alone: its way in is the stockade's, not its outworks')
   // its stockade, then its places (structures.js lairPlaceSprite), each lifted by the land at its own foot
   draw(ents,cam,V){super.draw(ents,cam,V);if(!this.inView(V))return;const s=this,k=siteK(s);

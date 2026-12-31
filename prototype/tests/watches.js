@@ -21,12 +21,12 @@ try{
  world();P.x=10;P.y=10;G.clock=t.DAY*.3;run('day');const d=out('day');
  ok(d&&!out('night')&&d.troops.length===N&&d.troops.slice().sort().join()===t.watchesOf(h).day.kinds.slice().sort().join(),'by day the day watch is out, as it is made');
  ok(d.label()==='Day watch of '+h.name,'its name: '+d.label());
- t.patrolMeet(d);const pd=panel();ok(/<h2>Day watch of /.test(pd)&&pd.includes('Captain '+ws.day.cap)&&t.WATCH.day.say.quiet.concat(t.WATCH.day.say.band).some(s=>pd.includes(s.replace(/'/g,'&#39;'))||pd.includes(s)),'its captain talks of the roads');
+ t.patrolMeet(d);const pd=panel();ok(/<h2>Captain /.test(pd)&&/Day watch of /.test(pd)&&pd.includes('Captain '+ws.day.cap)&&t.WATCH.day.say.quiet.concat(t.WATCH.day.say.band).some(s=>pd.includes(s.replace(/'/g,'&#39;'))||pd.includes(s)),'its captain talks of the roads');
  world();G.clock=t.DAY*(t.NIGHT_AT+.02);run('night');const n=out('night');
  ok(n&&n.troops.slice().sort().join()===t.watchesOf(h).night.kinds.slice().sort().join(),'by night the night watch is out');
  {for(let i=0;i<3000&&out('day');i++)t.updatePatrols(.05);ok(!out('day'),'and the day watch has gone home')}
  ok(n.label()==='Night watch of '+h.name,'its name: '+n.label());
- t.patrolMeet(n);const pn=panel();ok(/<h2>Night watch of /.test(pn)&&pn.includes('Captain '+ws.night.cap)&&t.WATCH.night.say.quiet.concat(t.WATCH.night.say.band).some(s=>pn.includes(s)),'its captain is wary of the dark');
+ t.patrolMeet(n);const pn=panel();ok(/<h2>Captain /.test(pn)&&/Night watch of /.test(pn)&&pn.includes('Captain '+ws.night.cap)&&t.WATCH.night.say.quiet.concat(t.WATCH.night.say.band).some(s=>pn.includes(s)),'its captain is wary of the dark');
  ok(pd.replace(/Day|day/g,'')!==pn.replace(/Night|night/g,''),'the two talk differently');world();
  // banners
  {const bd=d.banner(),bn=n.banner();

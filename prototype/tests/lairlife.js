@@ -39,15 +39,15 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,SL=t.SiteLife,LL=t.LAIR_LIFE;windo
    h.fight(true);ok(got&&SL.hostile(h),'you go for them: no longer');got=null;SL.spare(h);G.clock+=t.DAY*(t.SITE_LIFE.spare+1)/24;ok(SL.hostile(h),'nor after '+t.SITE_LIFE.spare+' hours')}
   finally{window.startEncounter=se;t.ARMY_SIGHT.at=eyes;G.encCool=ec;G.clock=gc;G.enc=null;A.list.length=0;SL.shouts.clear();if(h.residents){h.residents.alarm=null;delete h.residents.spare}}}
  // (their tents: a camp's one or two, a hideout's up to six)
- ok(C.every(s=>s.tents>=1&&s.tents<=2)&&H.every(s=>s.tents>=Math.ceil(10/3)&&s.tents<=6),'a camp a tent or two, a hideout four to six');
+ ok(C.every(s=>s.tents>=1&&s.tents<=2)&&H.every(s=>s.tents===Math.min(6,Math.ceil(s.people/3))),'a camp a tent or two, a hideout one for every three, six at most ('+H.map(s=>s.tents).join(' ')+')');
  // (a hideout spread over its ground: its places round its stockade, each on its own open ground, none on another; none for a lair;
  //  their ground worn bare in the map's plan; its watch up at its lookout)
  const open=H.filter(h=>!h.tunnel),lairs=H.filter(h=>h.tunnel),SP=t.LAIR_SPREAD;
  const lay=open.map(h=>h.layout()),tiles=q=>[[0,-1],[1,-1],[0,0],[1,0]].map(([i,j])=>[q.tx+i,q.ty+j]);
  info('places: '+lay.map(L=>L.map(q=>q.k).join('+')).join(', '));
- ok(open.length&&lay.every(L=>L.length>=3&&L.some(q=>q.k==='look')),'each hideout in the open has its places round it, its lookout among them');
+ ok(open.length&&lay.every(L=>SP.places.every(k=>L.some(q=>q.k===k))),'each hideout in the open has its lookout, its pen, its cage and its stash');// (in a small glade or among streams too: SP.find)
  ok(lairs.every(h=>!h.layout().length),'a lair dug in has none');
- ok(open.every((h,n)=>lay[n].filter(q=>q.k!=='gate').every(q=>{const d=Math.hypot(q.tx-h.tx,q.ty-h.ty);return d>=SP.r[0]&&d<=SP.r[1]&&tiles(q).every(([x,y])=>t.tAt(x,y)===t.T_OPEN)})),'each on open ground '+SP.r.join('-')+' tiles from its stockade');
+ ok(open.every((h,n)=>lay[n].filter(q=>q.k!=='gate').every(q=>{const d=Math.hypot(q.tx-h.tx,q.ty-h.ty);const T=tiles(q).map(([x,y])=>t.tAt(x,y));return d>=SP.r[0]&&SP.find.some(([r,wood])=>d<=r&&T.every(k=>k===t.T_OPEN||wood&&k===t.T_FOREST))})),'each on open ground '+SP.r.join('-')+' tiles from its stockade, else on a clearing cut in the woods, '+Math.max(...SP.find.map(f=>f[0]))+' at most');
  ok(lay.every(L=>L.every((q,i)=>L.every((o,j)=>i===j||Math.abs(q.tx-o.tx)>1+SP.gap||Math.abs(q.ty-o.ty)>1+SP.gap))),'none on another');
  const plan=t.WorldArt.ensure();ok(lay.every(L=>L.every(q=>plan.tramples.some(r=>Math.abs(r[0]-q.x)<1&&Math.abs(r[1]-(q.y-8))<1))),'their ground worn bare in the map\'s plan');
  const hh=open[0],watch=SL.ensure(hh).find(p=>p.role==='watch'),lk=hh.layout().find(q=>q.k==='look'),post=SL.post(hh,watch,'watch');

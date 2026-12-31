@@ -44,7 +44,7 @@ try{
    if(d<V&&Math.abs(ux*d)<t.VW/2-12&&Math.abs(uy*d)<t.VH/2-12&&t.tAt(Math.floor(x/t.TILE),Math.floor(y/t.TILE))===t.T_OPEN&&t.clearLine(x,y,h.x,h.y)){far2=h;D=d;at=[x,y];break}}if(far2)break}
  const clicked=!!far2;if(!far2){far2=t.TOWNS.find(x=>x!==ash);P.x=far2.x+10;P.y=far2.y;D=Math.round(t.worldBattleReach(far2)+20);at=[far2.x+D,far2.y]}P.x=at[0];P.y=at[1];
  W.patrols=[];W.caravans=[];W.refugees=[];W.folk=[];t.bandits.length=0;W.monsters=[];G.encCool=1e9;// nobody on the road to meet on the way
- if(clicked)click(far2.x,far2.y);else t.approach(far2);ok(G.mode==='world'&&G.chase===far2&&P.tx!=null,(clicked?'clicking':'approaching')+' a holding '+D+' px away (beyond your reach of it) does not open it, your band walks there');
+ if(clicked)click(far2.x,far2.y);else t.approach(far2);ok(G.mode==='world'&&(G.chase===far2||G.chase?.t===far2)&&P.tx!=null,/* (or one of its places, whose icon stands there) */(clicked?'clicking':'approaching')+' a holding '+D+' px away (beyond your reach of it) does not open it, your band walks there');
  for(let i=0;i<400&&G.mode==='world';i++)t.updateWorld(.05);ok(G.mode==='town'||G.mode==='besiege','on arrival it opens ('+G.mode+' '+(G.mode==='dialog'?document.getElementById('panel').textContent.slice(0,160):'')+')');t.hidePanel();G.mode='world';G.modal=false;G.town=null;
  reset();G.encCool=0;const b2={x:P.x+40,y:P.y,n:3,cool:0,t:0,a:0,kind:'bandits',idle:true};t.bandits.length=0;t.bandits.push(t.asParty(b2));
  // (beyond where the armies would meet: their rings touching, march.js worldBattleReach)

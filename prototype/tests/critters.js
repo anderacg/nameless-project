@@ -63,7 +63,7 @@ try{
  // (a pasture's herd is only to be seen: walking into it opens nothing, a click on its fields picks the pasture, whose herders trade;
  // clicked from beside the fields: a pasture may lie farther from its holding than you see)
  t.updateCritters(.01);ok(G.mode==='world'&&cow.decor,'walking into a pasture\'s herd opens nothing (it is only to be seen)');
- {const F=t.fieldsOf(ash,'pasture'),at=t.fieldSpot(F);P.x=at.x+20;P.y=at.y;const o=t.pickAt(at.x,at.y);ok(o&&o.est&&o.k==='pasture','a click on '+ash.name+'\'s pasture fields picks the pasture: '+(o&&(o.k||o.name||o.id)))}
+ {const F=t.fieldsOf(ash,'pasture'),at=t.fieldSpot(F);P.x=at.x+20;P.y=at.y;const o=t.pickAt(at.x,at.y);ok(F&&!(o&&o.est),'a click on '+ash.name+'\'s pasture fields is a click on the ground: a building answers on its icon only (the owner, 2026-12-21)')}
  // (no livestock is sold: not at the pasture, not from a herd; the Pens tell of it)
  t.estateMeet(t.estatePick(ash,'pasture'));ok(/data-act="es-tab" data-arg="herd"/.test(panel())&&!/herd-buy|herd-milk|herd-steal|es-herd/.test(panel()),'the pasture shows its Pens, and nothing to buy');t.act('es-tab','herd');
  ok(G.mode==='dialog'&&/Cattle/.test(panel())&&/Not for sale/.test(panel())&&!/data-act="(herd-|es-herd)/.test(panel())&&!document.querySelector('.rwbody button'),'the Pens: the herd and what it makes, information only');

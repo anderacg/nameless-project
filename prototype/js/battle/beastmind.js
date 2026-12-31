@@ -17,7 +17,7 @@
    all there (or circleMax s), they bite at once; bite s at grips (biteMax s at most), then pull back back px and come round to
    a fresh side (shift rad on, recircle s at most); a prey whose morale is under press is worried on, not let go. Bitten from
    two sides at once (packs at grips gap rad apart round it), it is surrounded: dread off its morale a think. A pack that loses
-   hurt of its health in one bite breaks off regroup px from the foe and gathers rest s; too few left (under size[0]), it
+   hurt of its health in one bite breaks off regroup px from the foe and gathers rest s, till it is there (restMax s at most); too few left (under size[0]), it
    joins another pack with room.
    rush (boars): headlong at the nearest, rush s at grips, back out back px (a run-up: the next charge lands with its momentum),
    backMax s at most, and again.
@@ -34,7 +34,7 @@ const BEAST_TACTICS={on:true,
   kinds:{wolf:{way:'pack',size:[3,5]},alpha_wolf:{way:'pack',size:[3,5]},boar:{way:'rush',size:[2,3]},bear:{way:'brute',size:[1,2]},troll:{way:'brute',size:[1,2]},dragon:{way:'brute',crowd:true},
     tiger:{way:'ambush',strike:110,wait:20},spider:{way:'ambush'},scorpion:{way:'ambush',strike:110},wyrm:{way:'ambush',cover:0,strike:150,wait:8},griffin:{way:'swoop'},slime:{way:'blob'}},
   spread:60,close:70,
-  pack:{ring:50,step:.8,at:.45,sides:[Math.PI,Math.PI/2,-Math.PI/2,Math.PI*.75,-Math.PI*.75],circleMax:3,recircle:2,bite:4,biteMax:7,back:60,backMax:2,shift:.9,hurt:.75,regroup:140,rest:3,press:50,gap:1.75,dread:6,
+  pack:{ring:50,step:.8,at:.45,sides:[Math.PI,Math.PI/2,-Math.PI/2,Math.PI*.75,-Math.PI*.75],circleMax:3,recircle:2,bite:4,biteMax:7,back:60,backMax:2,shift:.9,hurt:.75,regroup:140,rest:3,restMax:7,press:50,gap:1.75,dread:6,
     pick:{rout:1,shot:1.5,hurt:2,alone:1,far:150,keep:1}},
   rush:{rush:2.5,back:70,backMax:3},
   brute:{runAt:150,keep:10},
@@ -143,7 +143,7 @@ const BEAST_WAYS={
     const g=B.groups[id],X=BEAST_TACTICS.pack,{m,C}=PackMind.tick(g);if(!m.length)return;g.phase=g.phase||'circle';
     // (hurt in its bite: it breaks off, away from the foe, and gathers)
     if(g.phase==='bite'&&hpOf(m)<g.mark*(1-X.hurt)){c.n.regroup++;const p=awayFrom(C,c.M,X.regroup);g.moveTo(p.x,p.y,{run:true});g.phase='regroup';g.t=0;g.inMelee=0;return}
-    if(g.phase==='regroup'){if(g.t<X.rest)return;g.phase='circle';g.t=0;if(c.join(g,m,K))return}
+    if(g.phase==='regroup'){if(g.t<X.rest||g.t<X.restMax&&c.d2(C,{x:g.ax,y:g.ay})>25)return;g.phase='circle';g.t=0;if(c.join(g,m,K))return}
     if(g.phase==='back'){if(g.t<X.backMax&&c.d2(C,{x:g.ax,y:g.ay})>25)return;g.phase='circle';g.t=X.circleMax-X.recircle}// (round again: recircle s at most)
     const P=c.Q.beast,f=c.mark('pack',P.packC||C,e=>{const Y=X.pick;return Y.rout*e.rout+Y.shot*e.shot+Y.hurt*e.hurt+Y.alone*Math.min(1,e.alone/200)-c.d2(e.C,P.packC||C)/Y.far},X.pick.keep);
     if(!f){const e=c.nearest(C);if(e)PackMind.go(g,e,C);return}

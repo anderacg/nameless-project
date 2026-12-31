@@ -77,7 +77,7 @@ function herdPose(c,i,go,fr,st=c.st,m){const L=WILD_LIFE,now=Time.t;
 const HERD_FLOCK=new WeakMap();
 function herdFlock(c,A,now){const L=WILD_LIFE.flock,n=CRITTERS[c.id].live?Math.min(L.most,Math.max(1,c.n||1)):Math.max(1,c.n||1),gap=Math.max(4,A.w)*L.gap,v0=c.coat||0;let F=HERD_FLOCK.get(c);
   if(!F||F.m.length!==n){const old=F&&F.m;F=F?{...F,m:[]}:{t:now,px:c.x,py:c.y,hd:c.dir<0?Math.PI:0,sp:0,m:[]};HERD_FLOCK.set(c,F);// (one more or fewer: the rest kept, and where it last stood, so a leap since is still seen)
-    for(let i=0;i<n;i++){if(old&&old[i]){F.m.push(old[i]);continue}const q=flockSpot(c,F,i,n,gap,now,false);F.m.push({x:c.x+q[0],y:c.y+q[1],f:c.dir<0?-1:1,ft:now,d:0,go:false,h:PX.hash(v0,i,41)})}}
+    for(let i=0;i<n;i++){if(old&&old[i]){F.m.push(old[i]);continue}const q=flockSpot(c,F,i,n,gap,now,false);F.m.push({x:c.x+q[0],y:c.y+q[1],f:c.m?.[i]?.f??(c.dir<0?-1:1),ft:now,d:0,go:false,h:PX.hash(v0,i,41)})}}
   const dt=Math.min(.1,Math.max(0,(now-F.t)/1000)),mx=c.x-F.px,my=c.y-F.py,mv=Math.hypot(mx,my);F.t=now;F.px=c.x;F.py=c.y;
   if(mv>L.snap){F.m.forEach((m,i)=>{const q=flockSpot(c,F,i,n,gap,now,false);m.x=c.x+q[0];m.y=c.y+q[1];m.go=false});return F}// (a leap, not a walk: each straight to its spot)
   // (its heading turned toward its way at most hd rad a s, so its wedge never swings side to side as the herd jinks; on the move by
