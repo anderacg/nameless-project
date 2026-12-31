@@ -51,9 +51,9 @@ Kit.suite(({ok,info})=>{
      ok(ang(a0,o2.quaternion)>.05,'another seed\'s stands at another angle')}
    finally{performance.now=now}
    // (its shadow: a caster in the people's map while it stands in the scene and may show; drawn again as it turns; gone with it)
-   {const T=T3,scene=new T.Scene(),cam=new T.OrthographicCamera(-200,200,200,-200,1,4000);cam.position.set(0,900,900);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);cam.updateProjectionMatrix();const RS=new t.RotorShade({cam,flip:{value:1}},scene);let see=true;RS.seen=()=>see;
+   {const T=T3,scene=new T.Scene(),cam=new T.OrthographicCamera(-200,200,200,-200,1,4000);cam.position.set(0,900,900);cam.lookAt(0,0,0);cam.updateMatrixWorld(true);cam.updateProjectionMatrix();const RS=new t.RotorShade({cam,flip:{value:1},veilU:{sunM:{value:new T.Matrix4()},sunMap:{value:null}}},scene);let see=true;RS.seen=()=>see;
     const off=RS.stands();scene.add(M);scene.updateMatrixWorld(true);const on=RS.stands(),s0=RS.sig;o.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(R.axle[0],0,R.axle[1]),.3));RS.stands();const s1=RS.sig,G=on&&RS.shade({menA:{value:new T.Vector2(1,0)},tall:{value:.5}});
-    ok(!off&&on&&s0!==s1&&G.children.length===1&&G.children[0].geometry===o.geometry&&G.children[0].material.uniforms.tall.value===1,'its shadow turns with it: a caster among the people\'s, drawn again as it turns, as long as it truly falls');
+    ok(!off&&on&&s0!==s1&&G.children.length===1&&G.children[0].geometry===o.geometry&&G.children[0].material.uniforms.tall.value===1&&/sunLit\(vSun\)<\.5\)discard/.test(G.children[0].material.fragmentShader),'its shadow turns with it: a caster among the people\'s, drawn again as it turns, as long as it truly falls; none of what is out of the sun itself');
     M.position.x=9000;scene.updateMatrixWorld(true);ok(!RS.stands(),'none far out of the view');M.position.x=0;M.visible=false;ok(!RS.stands(),'nor of a mill not shown');M.visible=true;see=false;ok(!RS.stands(),'nor out of your sight');scene.remove(M)}
    let gone=0;o.geometry.dispose=()=>{gone++};t.dropMesh(M);ok(gone===1&&!t.Rotor3D.live.has(o),'let go with its building, its shadow too');
    const pic=t.modelMesh(Object.assign({dress:true},view),m,0,0,m.cell);ok(!(pic.userData.rotors||[]).length,'a picture taken of the building has no sails in it: the 2D map turns its own over it');

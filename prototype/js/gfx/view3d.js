@@ -176,7 +176,7 @@ const WORLD3D={
   // 2026-12-16: "Can we pixelated the 3d? By reducing resolution?", "add that graphic options so I can test"). 0: the art's own,
   // fine px a game px at any zoom, a px of the picture a px of the sheets (World3D scale; scaled up as squares: style.css canvas)
   res:{full:1,half:.5,pixel:0},
-  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,water:true,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,lamps:12,shade:512,stop:256,men:384},{scale:.5,lamps:6,stop:0,men:0,water:false}]},
+  pace:{budget:42,at:30,hold:2500,grace:6000,away:1500,rise:{on:true,calm:30000,room:.9,prove:20000,worse:1.3,grow:3,most:600000},base:{life:50,water:true,rays:true,scale:1,smooth:true,lamps:24,shade:1024,stop:512,men:512},steps:[{life:120,smooth:false},{scale:.75,rays:false,lamps:12,shade:512,stop:256,men:384},{scale:.5,lamps:6,stop:0,men:0,water:false}]},
   // the shadows (the owner, 2026-12-16: "implement shadow with optimizations"). on: false, none; and none with the setting off
   // (Settings → Graphics "Shadows", PREFS shadows3d; the owner, 2026-12-17: "add ability to disable shadow in settings"; World3D
   // shadows). The sun's and the moon's (View3D
@@ -227,7 +227,10 @@ const WORLD3D={
   // move slack), square and laid where it falls, not a square 1.4 times the screen's long side about its middle (the owner,
   // 2026-12-20: "Shall we enhance and optimize them?": a sixth of the map's px fell on the screen, and a phone's 512 lost thin
   // shadows); kept while what the view sees stays in it, a step of grow larger at most. on false: as before
-  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,soft:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},round:{man:[8,6.8],beast:[1,2.1],k:.4,full:.75,up:.4,high:14,sides:20}},fit:{on:true,lo:24,hi:64,pad:16}},
+  // men.shaded: that share again where the sun does not reach (the owner, 2026-12-31: "Why mills shadow show when the sun is on the
+  // right?": in a building's own shade the people's map laid a second, darker shadow: a mill's wheel stood drawn in its mill's shade;
+  // a little is left, so no one in the shade stands on nothing)
+  shade:{on:true,sight:[.52,.72],keep:true,move:48,turn:.02,every:1200,level:16,grow:1.15,hard:true,smooth:true,soft:true,idle:3000,bias:.001,lift:3,out:1.8,hill:3,deep:300,men:{on:true,tall:.55,short:.62,long:1.1,up:.5,foot:3,small:6,shaded:.3,least:.42,hue:.25,mark:.8,lamp:[.3,1,10,7,2],own:[.5,1.2,6,.4],lean:[6,1,5],deck:5,deep:.4,map:{on:true,box:.8,pad:16,fit:true},round:{man:[8,6.8],beast:[1,2.1],k:.4,full:.75,up:.4,high:14,sides:20}},fit:{on:true,lo:24,hi:64,pad:16}},
   // the light: sky and ground, the sun and its way; how dark night makes each; the windows' glow
   light:{sky:0xfff3dc,ground:0xa9b9dc,hemi:2.1,sun:0xffe7bd,sunI:1.7,way:[-260,380,300],dusk:[1.55,1.45],glow:1.4,
     // the day's light from its sources (the owner, 2026-12-16: "build the lighting and day and night using lightsources"; skyAt).
@@ -347,13 +350,15 @@ const SHADE_GLSL='uniform sampler2D sunMap,menMap;uniform vec3 shade;uniform flo
 //  four about the point, cut at the half; three's own where it has no such chunk)
 const SUN_TAP='shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );',
   SUN_TAPS='if(sunN<1.)'+SUN_TAP+'else{vec2 st_=shadowCoord.xy*shadowMapSize-.5,sb_=floor(st_),sf_=st_-sb_,so_=1./shadowMapSize;sb_=(sb_+.5)*so_;shadow='+SOFT_EDGE+'mix(mix(texture2DCompare(shadowMap,sb_,shadowCoord.z),texture2DCompare(shadowMap,sb_+vec2(so_.x,0.),shadowCoord.z),sf_.x),mix(texture2DCompare(shadowMap,sb_+vec2(0.,so_.y),shadowCoord.z),texture2DCompare(shadowMap,sb_+so_,shadowCoord.z),sf_.x),sf_.y));}',
-  SEEN_TEST='if ( frustumTest ) {',SEEN_SUN='shadow=mix(1.,shadow,see_);',
+  SEEN_TEST='if ( frustumTest ) {',SEEN_SUN='shadow=mix(1.,shadow,see_);sun_=shadow;',
   sunPars=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_pars_fragment;return C&&C.includes(SUN_TAP)&&C.includes(SEEN_TEST)?C.replace(SUN_TAP,(WORLD3D.shade.smooth?SUN_TAPS:SUN_TAP)+SEEN_SUN).replace(SEEN_TEST,'if ( frustumTest && see_>0. ) {'):'#include <shadowmap_pars_fragment>'};
 // (where a point is looked up in the sun's map: set off its face towards the sun whichever way the face was laid; three's own sets
 //  one laid looking inward, a round tower's, into its own shade by day: the owner, 2026-12-24, "Why this tower is not the same
 //  material or color with wall". three's own where it has no such line)
 const SUN_OFF='directionalLightShadows[ i ].shadowNormalBias, 0 );',
   sunVert=()=>{const C=THREE.ShaderChunk&&THREE.ShaderChunk.shadowmap_vertex;return C&&C.includes(SUN_OFF)?C.replace(SUN_OFF,'directionalLightShadows[ i ].shadowNormalBias * ( dot( shadowWorldNormal, vec3( directionalShadowMatrix[ i ][ 0 ].z, directionalShadowMatrix[ i ][ 1 ].z, directionalShadowMatrix[ i ][ 2 ].z ) ) > 0. ? -1. : 1. ), 0 );'):'#include <shadowmap_vertex>'};
+// (how much of the sky's light a shadow of the people's takes there: shade.men.deep in the sun, shaded of it out of it, sun_)
+const MEN_DARK='('+WORLD3D.shade.men.deep.toFixed(3)+'*mix('+WORLD3D.shade.men.shaded.toFixed(3)+',1.,sun_))';
 // (a map with nothing in it: all in the sun)
 const farTex=()=>farTex.t||(farTex.t=Object.assign(new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1),{needsUpdate:true}));
 // (a scene's lamps, the hour's light on what is not lit by the scene's own (light: a THREE.Color) and out of the sun (shade), and
@@ -429,12 +434,12 @@ class View3D{
   //  every px of the screen, for a mesh in a fine grid (the land, a town's ground, a tree): most of the screen at a small cost)
   //  (see_: 1 in your sight, 0 on land out of it, SEEN_GLSL: there no shadow's map is read, the sun's nor the people's. plain: none
   //  read at all, the land under the map's stand-in sheet)
-  veiled(m,U=this.veilU,atRoot=false,atVerts=false,plain=false){const lit=!m.isMeshBasicMaterial,F=WORLD3D.light.lamps.face.toFixed(3),DP=WORLD3D.shade.men.deep.toFixed(3),sum=p=>'lampSum('+p+','+(lit?'inverseTransformDirection('+(atVerts?'transformedNormal':'normal')+',viewMatrix),'+F:'vec3(0.),0.')+')',
+  veiled(m,U=this.veilU,atRoot=false,atVerts=false,plain=false){const lit=!m.isMeshBasicMaterial,F=WORLD3D.light.lamps.face.toFixed(3),DP=MEN_DARK,sum=p=>'lampSum('+p+','+(lit?'inverseTransformDirection('+(atVerts?'transformedNormal':'normal')+',viewMatrix),'+F:'vec3(0.),0.')+')',
       got=atVerts?'vLampV':sum('vLampW');
     m.onBeforeCompile=s=>{Object.assign(s.uniforms,{veilUp:VEIL_UP},this.lamp0||(this.lamp0=lampU(new THREE.Color(1,1,1))),U);
       s.vertexShader='uniform vec4 veilR;uniform float veilUp;uniform mat4 menM;varying vec2 vVeil;varying vec3 vLampW,vMen;'+(lit?'':'uniform mat4 sunM;uniform vec4 sunW;varying vec3 vSun;')+(atVerts?'varying vec3 vLampV;'+LAMP_GLSL:'\n')+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 vw3=vec4('+(atRoot?'vec3(0.)':'transformed')+',1.),lw3=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nvw3=instanceMatrix*vw3;lw3=instanceMatrix*lw3;\n#endif\nvw3=modelMatrix*vw3;vLampW=(modelMatrix*lw3).xyz;vMen=(menM*vec4(vLampW,1.)).xyz;'+(lit?'':'vSun=(sunM*vec4(vLampW+normal*sunW.w,1.)).xyz;')+(atVerts?'vLampV='+sum('vLampW')+';':'')+'vVeil=(vec2(vw3.x,vw3.z-veilUp*vw3.y)-veilR.xy)/veilR.zw;').replace('#include <shadowmap_vertex>',sunVert());
       const ML=plain?'float ml_=1.;':'float ml_=see_>0.?mix(1.,menLit(vMen),see_):1.;',SL=plain?'1.':'(see_>0.?mix(1.,sunSmooth(vSun),see_):1.)';
-      s.fragmentShader='uniform sampler2D veilA,veilG;uniform vec3 amb;varying vec2 vVeil;varying vec3 vLampW,vMen;float see_;vec3 va_,vg_;'+(lit?'':'varying vec3 vSun;')+SHADE_GLSL+(atVerts?'varying vec3 vLampV;\n':LAMP_GLSL)+s.fragmentShader.replace('void main() {','void main() {\n'+SEEN_GLSL).replace('#include <opaque_fragment>',(lit?'outgoingLight+=diffuseColor.rgb*'+got+';':ML+'outgoingLight=outgoingLight*mix(shade,amb,'+SL+'*ml_)*(1.-'+DP+'*(1.-ml_))+diffuseColor.rgb*'+got+';')+'\n#include <opaque_fragment>')
+      s.fragmentShader='uniform sampler2D veilA,veilG;uniform vec3 amb;varying vec2 vVeil;varying vec3 vLampW,vMen;float see_,sun_=1.;vec3 va_,vg_;'+(lit?'':'varying vec3 vSun;')+SHADE_GLSL+(atVerts?'varying vec3 vLampV;\n':LAMP_GLSL)+s.fragmentShader.replace('void main() {','void main() {\n'+SEEN_GLSL).replace('#include <opaque_fragment>',(lit?'outgoingLight+=diffuseColor.rgb*'+got+';':ML+'sun_='+SL+';outgoingLight=outgoingLight*mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+diffuseColor.rgb*'+got+';')+'\n#include <opaque_fragment>')
         .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(lit?ML+'reflectedLight.directDiffuse*=ml_;reflectedLight.indirectDiffuse*=1.-'+DP+'*(1.-ml_);':''))
         .replace('#include <colorspace_fragment>','#include <colorspace_fragment>\n'+VEILED_GLSL).replace('#include <shadowmap_pars_fragment>',sunPars())};
     m.customProgramCacheKey=()=>(atRoot?'veil-root':'veil')+(lit?'':'-flat')+(atVerts?'-v':'')+(plain?'-p':'');return m}
@@ -461,18 +466,18 @@ class View3D{
       face, vLampF) and laid over the land's colour as both are shown, by its alpha, then the veil over the two; and last of all,
       as drawn, not lit nor veiled, a fight's ground marks (marks, laid over markR: Marks3D). Was a second mesh on the same land,
       blended over it: every px of the ground shaded twice) */
-  relief(m,sh,fill,R){const T=THREE,BD=WORLD3D.bed,DP=WORLD3D.shade.men.deep.toFixed(3),
+  relief(m,sh,fill,R){const T=THREE,BD=WORLD3D.bed,DP=MEN_DARK,
       u={shown:{value:sh},tR:{value:new T.Vector4(R.X,R.Y-R.N,R.w,R.h+R.N)},tol:{value:WORLD3D.relief.tol},fill:{value:fill},tY:{value:new T.Vector2(R.Y,R.h)},flatMap:this.flatMap,flatR:this.flatR,marks:this.marks,markR:this.markR,...Water3D.lay()};
     this.veiled(m,this.veilU,false,true);const vb=m.onBeforeCompile,
       bank=BD.deep?'{float f_=clamp(vSink/'+BD.deep.toFixed(2)+',0.,1.);diffuseColor.rgb*=1.-'+BD.dark.toFixed(3)+'*4.*f_*(1.-f_);}':'';
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
       s.vertexShader='attribute float sink;varying vec3 vG,vLampF;varying float vUp,vSink;\n'+s.vertexShader.replace(LAMP_GLSL,LAMP_GLSL+LAMP_BOTH_GLSL).replace(/vLampV=lampSum\(([^;]*)\);/,'{vec3 la_,lb_;lampBoth($1,la_,lb_);vLampV=la_;vLampF=lb_;}')
         .replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
-      s.fragmentShader='uniform sampler2D shown,fill,flatMap,marks;uniform vec4 tR,flatR,markR;uniform vec2 tY;uniform float tol;varying vec3 vG,vLampF;varying float vUp,vSink;vec4 fl_=vec4(0.);float sun_=1.;bool laid_=false;\n'+HIDDEN_GLSL+s.fragmentShader.replace('#include <map_fragment>',
+      s.fragmentShader='uniform sampler2D shown,fill,flatMap,marks;uniform vec4 tR,flatR,markR;uniform vec2 tY;uniform float tol;varying vec3 vG,vLampF;varying float vUp,vSink;vec4 fl_=vec4(0.);bool laid_=false;\n'+HIDDEN_GLSL+s.fragmentShader.replace('#include <map_fragment>',
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);vec4 sh_=texture2D(shown,pu)*255.;float ls=sh_.r;if(ls>254.5||abs(ls-vG.z)<tol){diffuseColor*=texture2D(map,vec2(pu.x,1.-pu.y));if(sh_.g>.5)diffuseColor.rgb=waterOver(diffuseColor.rgb,vG.xy,sh_.g);'+
         'vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x>=0.&&fu.x<=1.&&fu.y>=0.&&fu.y<=1.){fl_=texture2D(flatMap,vec2(fu.x,1.-fu.y));laid_=true;}}'+
         'else diffuseColor*=vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}')
-        .replace(SEEN_SUN,SEEN_SUN+'sun_=shadow;').replace('#include <opaque_fragment>',Water3D.lit()+'#include <opaque_fragment>').replace('void main() {',Water3D.pars()+'void main() {')
+        .replace('#include <opaque_fragment>',Water3D.lit()+'#include <opaque_fragment>').replace('void main() {',Water3D.pars()+'void main() {')
         .replace(VEILED_GLSL,'if(fl_.a>0.){vec3 fo_=fl_.rgb*(mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+vLampF);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(fo_,1.)).rgb,fl_.a);}\n'+VEILED_GLSL+'if(laid_){'+MARKS_GLSL+'}')};
     m.customProgramCacheKey=()=>'relief';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
@@ -661,12 +666,12 @@ class View3D{
     return{cam:new T.OrthographicCamera(-1,1,1,-1,1,10),rt:new T.WebGLRenderTarget(4,4,{minFilter:T.NearestFilter,magFilter:T.NearestFilter}),scene,mesh,mats:[],col:new T.Color(),U0:{menA:{value:new T.Vector2(1,0)},tall:{value:1},known:{value:null},knownR:{value:new T.Vector4(0,0,1,1)}}}}
   // (a card in the people's map: stood on its anchor, its width along menA (square to the sun, the camera's right), its depth as
   //  three packs a shadow map's; one faded out, or on land not known, not in it; a mark over a man (left less than solid) neither)
-  // (body: a model's instead (castMat), each vertex where it is, tall of its height; U0: what every one of them is told)
+  // (body: a model's instead (castMat), each vertex where it is, tall of its height, cut (with fpars): what of it lays none; U0: what every one of them is told)
   static menMat(known,flip,U0,body=null){const T=THREE,K=WORLD3D.known,f=v=>v.toFixed(4);return new T.ShaderMaterial({defines:known?{KNOWN:''}:{},side:T.DoubleSide,blending:T.NoBlending,
     uniforms:{map:{value:null},flip,...U0,...body?.U},
     vertexShader:(body?body.pars:'attribute vec3 anchor;attribute float fade;')+'\n#ifdef KNOWN\nuniform sampler2D known;uniform vec4 knownR;\n#endif\nuniform vec2 menA;uniform float flip,tall;varying vec2 st;void main(){'+(body?body.main:'float a=fade;vec3 root=(modelMatrix*vec4(anchor,1.)).xyz;')+'\n#ifdef KNOWN\na*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(root.x,root.z-root.y)-knownR.xy)/knownR.zw).r);\n#endif\n'+
       'if(a<.5){gl_Position=vec4(2.,2.,2.,1.);return;}'+(body?'gl_Position=projectionMatrix*viewMatrix*vec4(at.x,root.y+(at.y-root.y)*tall,at.z,1.);st=vec2(0.);}':'vec3 p=root;float s=position.x*flip;gl_Position=projectionMatrix*viewMatrix*vec4(p.x+menA.x*s,p.y+position.y*tall,p.z+menA.y*s,1.);st=uv;}'),
-    fragmentShader:'#include <packing>\nuniform sampler2D map;varying vec2 st;void main(){'+(body?'':'if(texture2D(map,st).a<'+f((1+WORLD3D.shade.men.mark)/2)+')discard;')+'gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'})}
+    fragmentShader:'#include <packing>\n'+(body?.fpars||'')+'uniform sampler2D map;varying vec2 st;void main(){'+(body?body.cut||'':'if(texture2D(map,st).a<'+f((1+WORLD3D.shade.men.mark)/2)+')discard;')+'gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}'})}
   /* (what stops the lamps' light in a scene (WORLD3D.light.stop; U: its uniforms, its lamps set; o: where its camera is aimed):
      the roofs' map drawn again as stop says (what is on its layer, each px its height in two bytes, a sixteenth of a px), then
      each lamp's row from it when a lamp has moved. Into the map: the buildings and walls, then the land (not solid: it stops a

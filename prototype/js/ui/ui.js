@@ -91,8 +91,8 @@ const PREFS={
   fps:{def:'auto',read:s=>s==='auto'?'auto':+s===30?30:60,write:String,apply:()=>renderCaps()},
   res:{def:'bal',read:s=>['full','bal','fast'].includes(s)?s:'bal',write:String,apply:()=>renderCaps()},// the density drawn at (core.js RENDER): Full, Balanced, Fast
   // graphics quality, a preset (the owner, 2026-12-17: "Quality should be a preset for other settings"): Auto, Low, Medium and High
-  // write res, fps, res3d, shadows3d, men3d, detail and bfx (data/quality.js QUALITY.presets, gfx/quality.js Quality.apply); Custom writes none, and is
-  // what it reads once one of the seven is changed by hand (settingAct). detail: effects detail, the level's numbers (QUALITY.levels)
+  // write res, fps, res3d, shadows3d, men3d, rays3d, detail and bfx (data/quality.js QUALITY.presets, gfx/quality.js Quality.apply); Custom writes none, and is
+  // what it reads once one of the eight is changed by hand (settingAct). detail: effects detail, the level's numbers (QUALITY.levels)
   gfx:{def:'auto',read:s=>['auto','low','medium','high','custom'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.apply()}},
   detail:{def:'high',read:s=>['low','medium','high'].includes(s)?s:'high',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.detail()}},
   mapzoom:{def:0,read:s=>{const v=parseInt(s,10);return Number.isSafeInteger(v)&&v>=1?v:0},write:String,apply:v=>{MAPZOOM.z=v;fitScreen()}},// the world map's zoom: 0 auto, else its scale (core.js MAPZOOM)
@@ -126,6 +126,7 @@ const PREFS={
   shadows3d:prefOnOff(true),// the 3D view's shadows (the owner, 2026-12-17: "add ability to disable shadow in settings"; gfx/world3d.js World3D shadows)
   // the 3D view's people's shadows: long ones that turn with the sun, or a round dark under each that stays (World3D casts, rounds; the
   // owner, 2026-12-27: "Can we then have a quality settings for long shadow and a static one?")
+  rays3d:prefOnOff(true),// the sun's rays in the 3D view (gfx/sunrays3d.js)
   men3d:{def:'long',read:s=>['long','static'].includes(s)?s:'long',write:String},
   // dev mode (Settings → Developer tools, or the developer console's devmode): what only a developer wants on the map: the count
   // over an army's or a herd's banner, the tally over a fight (the owner, 2026-11-14: "remove the numbers above the group, make it
@@ -166,7 +167,7 @@ function settingAct(a,arg){
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
   // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
   if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&settingArg(a)!==String(arg))prefSet('gfx','custom');
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',arg==='auto'?arg:+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',arg==='auto'?arg:+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d','rays3d'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='men3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -204,7 +205,7 @@ function originArt(key){const id=Object.hasOwn(BGS,key)?key:'soldier';
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','shadows3d','men3d','detail','bfx','view3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','shadows3d','men3d','rays3d','detail','bfx','view3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
@@ -228,7 +229,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     settingsToggle('autoskills','Automatic skills','Your hero and companions use their skills when appropriate.')+
     settingsToggle('keepform','Keep formation','Selected groups move together while keeping their relative positions.')+
     settingsToggle('bfog','Fog of war','Enemies are revealed when your soldiers can see them. Some battle types have no fog.');
-  // (the quality first, a preset; the seven it sets in a group under it; then what no preset touches)
+  // (the quality first, a preset; the eight it sets in a group under it; then what no preset touches)
   if(id==='graphics')return choice('gfx','Graphics quality',Quality.note(),Object.entries(QUALITY.names))+
     '<div class="settings-set" role="group" aria-label="Set by Graphics quality"><p class="settings-set-cap">Set by Graphics quality</p>'+
     choice('res','Render scale','How sharply the whole screen is drawn, text and buttons too. Lower is faster.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
@@ -236,6 +237,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     choice('res3d','3D resolution','Only the 3D view\'s picture; text and buttons stay sharp. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
     settingsToggle('shadows3d','Shadows','The 3D view\'s shadows from the sun, the moon and lamps. Off is faster.')+
     choice('men3d','People\'s shadows','How your hero, soldiers, horses and beasts are shaded on the ground. Long shadows turn with the sun and the lamps. Static is a soft round one under the feet that stays the same: faster. Needs Shadows on.',[['long','Long'],['static','Static']])+
+    settingsToggle('rays3d','Sun rays','Shafts of sunlight between trees and houses on a clear day, strongest morning and evening. Needs Shadows on. Off is faster.')+
     choice('detail','Effects detail','How many particles and ambient creatures, and how fine the mist. The land, trees and grass look the same at every level.',[['low','Low'],['medium','Medium'],['high','High']])+
     choice('bfx','Combat effects','Reduced has no particles in battle, only the rings and marks you need to read a fight.',[['full','Full'],['light','Reduced']])+'</div>'+
     settingsToggle('view3d','3D view','Draws the map, its battles and the towns you walk in 3D. Turn it with two fingers or the [ and ] keys. Uses more power.')+

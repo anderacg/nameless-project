@@ -92,7 +92,7 @@ const World3D={
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
   make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
-    this.movers.models=[this.tape.units,new RotorShade(V,V.scene)]},
+    this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V)},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));
@@ -168,7 +168,7 @@ const World3D={
   frame(){if(this.state==='wait')this.boot();if(this.gone()&&WORLD3D.on&&document.visibilityState==='visible'&&performance.now()-this.lostAt>WORLD3D.lost.wait)this.again();if(!this.live())return false;this.hint();this.paced('map');
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
     // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
-    if(real)V.sky(V,Clock.frac,darkness());else V.night(0);V.place();
+    const sk=real?V.sky(V,Clock.frac,darkness()):V.night(0);V.place();
     // (and all the camera sees, turned or tilted low: more than the 2D window and its margin on a tall screen; the owner, 2026-12-15,
     //  "It should load anything before camera reach")
     const focus=V.seen(WORLD3D.seen.flat,false);
@@ -188,7 +188,7 @@ const World3D={
     T('ground life',()=>{this.bridges.sync(x0,y0,x1,y1);this.moats.sync(x0,y0,x1,y1);this.flat.sync(F,fb);this.marks.sync(this.flat.lb);this.under.sync(sb)});
     T('fog and night',()=>{const a=this.veil.sync(F,sb,real);this.known.sync(F,sb);this.lamps(F,real?a:0);this.lots.night(a);this.stood.night(a)});
     // (a place's window just opened: its picture taken of the scene as it stands, before the frame's own: gfx/placepics.js)
-    T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);PlacePic.frame(V,all);V.render()});
+    T('picture drawn',()=>{V.men(this.movers,V.sun,V.o,1);this.rays.hide();PlacePic.frame(V,all);this.rays.sync(focus||all,sk,this.wxMix);V.render()});
     // the map's own canvas: clear, then what the 2D map draws over its scene, each call where its point is in 3D, then its minimap
     ctx.clearRect(-2,-2,VW+4,VH+4);F.nPlace=this.nPlace;
     T('names and marks',()=>{this.over(F,()=>{F.flyers();if(!B?.world)F.squares();F.weather()});
