@@ -106,7 +106,7 @@ class Prisons{
       acts=mine?[]:[['pz-pay',i,'Pay '+pay+'g',P.gold<pay?'You have '+P.gold+'g':''],['pz-bribe',i,'Bribe the gaoler, '+bb.cost+'g'+andRead(this.odds(bb.ch)),this.bribeWhy(r,key,t)||(P.gold<bb.cost?'You have '+P.gold+'g':'')],['pz-break',i,'Break out, '+this.odds(br),this.breakWhy(key)]];
     if(r.k==='lord')return{fac:r.fac,pic:lordPic(l||r),name:this.who(r),role:cap1(lordWord(r))+' of the '+FACS[r.fac].n+', held by the '+FACS[r.keep].n,facts:['Lv '+r.lv,'since day '+r.since,l&&['Relation '+relWith(l),relWith(l)>=0?'good':'bad']],
       acts:[['pz-visit',i,'Visit',r.seen!=null&&G.day-r.seen<PRISON.visit.days?'Not again so soon':''],...acts]};
-    return{pic:portrait(r.id),name:this.who(r),role:'Your companion, held by '+(FACS[r.keep]?'the '+FACS[r.keep].n:r.keep==='broker'?'the ransom broker':'the band'),facts:['since day '+r.since],note:'Get '+pr(r.id).him+' out, or '+pr(r.id).he+' may slip away in time.',acts}}
+    return{pic:portrait(r.id),name:this.who(r),role:'Your companion, held by '+(FACS[r.keep]?'the '+FACS[r.keep].n:r.keep==='broker'?'the ransom broker':r.keep==='folk'?'its folk':'the band'),facts:['since day '+r.since],note:'Get '+pr(r.id).him+' out, or '+pr(r.id).he+' may slip away in time.',acts}}
   // (yours: a lord, a chieftain, soldiers; what becomes of them)
   static yourCard(r,i,key){
     if(r.k==='men')return{pic:portrait(r.type),name:ST[r.type].n,role:'Prisoners',n:r.n,acts:[['pz-recruit',i,'Recruit one'],['pz-out',i,'Take out',prisonerCount()>=prisonCap()?'No room for prisoners':''],['pz-free',i,'Let them go']]};

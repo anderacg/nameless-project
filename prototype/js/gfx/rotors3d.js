@@ -74,7 +74,8 @@ class Rotor3D extends Round3D{
    its sheet's models beside Units3D), which is drawn again as what is in it moves. A house's part, so as long as it truly falls
    (tall 1), not cut short as a man's is. Those of scene in your sight (no shadow lies on land out of it) whose
    shadow may fall in the view, reach of their height off at most; drawn
-   again each step of a turn; none with the people's shadows set to Static. */
+   again each step of a turn; none with the people's shadows set to Static. What of one is out of the sun itself, a wheel on its
+   mill's far side, lays none (the owner, 2026-12-31: "Why mills shadow show when the sun is on the right?"): read in the sun's map. */
 const ROTOR_SHADE={on:true,reach:3,step:.02};
 class RotorShade{
   constructor(V,scene){this.V=V;this.scene=scene;this.on=[];this.sig=0;this.twins=[];this.mat=null}
@@ -92,7 +93,7 @@ class RotorShade{
   // (its flat ones: none, a lamp by a mill lays none of its sails)
   flat(){}
   shade(U0){
-    const T=THREE,M=this.mat||(this.mat=View3D.menMat(false,this.V.flip,U0,{pars:'',main:'float a=1.;vec3 at=(modelMatrix*vec4(position,1.)).xyz,root=vec3(at.x,0.,at.z);',U:{tall:{value:1}}})),G=this.group||(this.group=new T.Group());
+    const T=THREE,M=this.mat||(this.mat=View3D.menMat(false,this.V.flip,U0,{pars:'uniform mat4 sunM;varying vec3 vSun;',main:'float a=1.;vec3 at=(modelMatrix*vec4(position,1.)).xyz,root=vec3(at.x,0.,at.z);vSun=(sunM*vec4(at,1.)).xyz;',fpars:SHADE_GLSL+'varying vec3 vSun;',cut:'if(sunLit(vSun)<.5)discard;',U:{tall:{value:1},sunM:this.V.veilU.sunM,sunMap:this.V.veilU.sunMap}})),G=this.group||(this.group=new T.Group());
     while(this.twins.length<this.on.length){const m=new T.Mesh(new T.BufferGeometry(),M);m.frustumCulled=false;m.matrixAutoUpdate=false;this.twins.push(m);G.add(m)}
     this.twins.forEach((m,i)=>{const o=this.on[i];m.visible=!!o;if(!o)return;m.geometry=o.geometry;m.matrix.copy(o.matrixWorld);m.matrixWorldNeedsUpdate=true});return G
   }

@@ -883,6 +883,20 @@ The owner: "Can we audit the shadow and lighting? ... Shall we enhance and optim
 - **Tests:** `world3d` (the flicker as strength, the fade, the people's map signature, `sunNeed`, the shadow pass's steady wind).
 - **Not checked:** a phone.
 
+### The sun's rays, and one shade (2026-12-31)
+
+The owner, with a phone's picture of a mill in the morning: "Make sure the shadow is cast correctly. Why mills shadow show when the sun is on the right? Can we have a 3d sun lightsource? And also add lightbeam or sun rays?"
+
+- **The way was right, the dark was not:** the mill's shadow fell west of it with the sun in the east. But the people's map, which also holds the mill's turning wheel, was laid over the sun's: a wheel on its mill's shaded side drew a second, darker shadow inside the first, and so did anyone in a building's shade.
+- **Now:** where the sun's map says a spot is out of the sun, a shadow of the people's takes `shade.men.shaded` (0.3) of the sky's light it takes elsewhere, so a man in the shade still stands on something (`MEN_DARK`, `sun_`, view3d.js). A rotor's part out of the sun lays none (`RotorShade`).
+- **The sun as a light:** it is one already, `skyAt` and `View3D.sky`. The camera looks down at 31 to 37 degrees or steeper and has no sky in it, so a sun's disc could never be seen; the rays and the glow show where it stands.
+- **The shafts** (`gfx/sunrays3d.js`): one mesh of up to `most` upright strips along the sun's way, turned to the camera, added to the picture. A cell of the ground has one or none, always the same. Each px is read in the sun's map at four places across its width (`soft`), so a wall or a crown cuts it and twigs do not scratch it. It is gone near the ground, so it leaves no hard line there.
+- **Where and when:** `SunRays3D.power`: the hour (whole at the day's ends, `noon` at its height), the weather over the view (`wx`), none at night. A shaft comes up over `fade` seconds when both its foot and what its top is drawn over are in your sight.
+- **The glow** multiplies what is there, from the sun's side of the view: the dark past the map stays dark.
+- **Cost** (headless, software GL, 390x844 at 2): 6.3 frames a second without, 5.7 with; about 0.5 ms a frame of the game's own time there.
+- **Tests:** `sunrays3d`; `world3d` and `quality` follow.
+- **Not checked:** on a phone.
+
 ### North and the minimap's compass (2026-12-17)
 
 The owner: "Set the default camera to North. Make a compass at mini map ring as well".

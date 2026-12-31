@@ -124,7 +124,7 @@ const DIALOGUE={
   banterDay:.4,
   // (phase 4: your captor's words (world/captivity.js): first, by who holds you; persuaded and refused: you, then theirs)
   captor:{band:'Well, well. What is a fine captain worth, I wonder?',robbed:'Your purse is ours already, and your pack with it. Now, what shall we do with you?',lord:'You are my prisoner, {you}. Let us speak of your ransom.',
-    realm:'You will be held until someone pays for you.',broker:'I paid good silver for you. Now you will pay me back, with a little on top.',
+    realm:'You will be held until someone pays for you.',broker:'I paid good silver for you. Now you will pay me back, with a little on top.',folk:'You bleed on our street and we have to wash it. What will you pay for that?',
     you:'Let me go. You will gain nothing by holding me.',no:'You talk too much. The price just went up.'}
 };
 /* a building's keeper (story/conversation.js KeeperSpeaker; the owner, 2026-12-04: "Make sure the dialogue is apply every where, like
@@ -151,7 +151,7 @@ const TEMPERS=['proud','honourable','greedy','cunning','kind'];
 const TALK_PIC={
   lord:l=>lordPic(l),
   companion:id=>portrait(id),
-  captor:c=>c.k==='broker'?personPic('merchant',townBy(c.town)?.races?.[0]||'human',1):c.k==='band'?portrait('militia'):portrait(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
+  captor:c=>c.k==='broker'?personPic('merchant',townBy(c.town)?.races?.[0]||'human',1):c.k==='band'?portrait('militia'):portrait(RACES[(c.k==='folk'?townBy(c.town):fiefsOf(c.fac)[0])?.races?.[0]||'human']?.melee||'hum_foot'),
   folk:(n,t)=>personPic('folk',n?.race||t?.races?.[0]||'human',n?.v||0),
   guard:(n,t)=>portrait(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
   worker:(f,t)=>personPic('folk',t?.races?.[0]||'human',(f?.id||'').length%4),
@@ -185,7 +185,7 @@ const TALK_ART={
   folk:(n,t)=>NamedPortraits.town(n?.trade||n?.role,t,n?.race,n),
   worker:(f,t)=>NamedPortraits.town(tradeOf(f),t,f?.race,f),
   guard:(n,t)=>NamedPortraits.unit(RACES[t?.races?.[0]||'human']?.melee||'hum_foot'),
-  captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[fiefsOf(c.fac)[0]?.races?.[0]||'human']?.melee||'hum_foot'),
+  captor:c=>c.k==='band'?NamedPortraits.unit('militia'):c.k==='broker'?'':NamedPortraits.unit(RACES[(c.k==='folk'?townBy(c.town):fiefsOf(c.fac)[0])?.races?.[0]||'human']?.melee||'hum_foot'),
   hunter:h=>NamedPortraits.unit(peasantKind(h.race||'human','herder')),
   refugee:r=>NamedPortraits.town('folk',townBy(r.from),r.race||'human',r),
   merchant:c=>NamedPortraits.town('merchant',townBy(c.from)),

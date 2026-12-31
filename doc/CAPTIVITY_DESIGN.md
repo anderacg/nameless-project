@@ -126,3 +126,13 @@ The owner: bandits who catch you take everything, so paying them makes no sense,
 - **Lords and realms:** unchanged; their ransom is paid as before.
 - **Switch:** `CAPTIVITY.band.strip`.
 - **Not built:** a lord's ransom paid from your holdings' treasury; a bounty on the camp that holds your stash.
+
+## The folk of a free holding (2026-12-31, built)
+
+The owner: "When fallen, how many scenarios can happen to my party? Because i fought the guard but not get captured". The guards of a holding with no realm over it (about half a world's holdings) took no one: you were left for dead, as by beasts.
+
+- **Who:** its guards, its people, an estate's guards, its watch and carts, its walls (`Captivity.folkOf`; captor kind `folk`).
+- **Where:** in that holding's own Lock-up or Jail.
+- **What they ask:** a ransom without a lord's half more; or work their fields 3 to 5 days, whoever you serve; your words count by your standing in that holding.
+- **After:** let go any way but breaking out, the holding holds nothing against you (its anger and your crime there cleared).
+- **Also set right:** an outpost's garrison takes you for its realm (or as the band that holds it), and a party of a realm's soldiers for that realm, not as bandits.
