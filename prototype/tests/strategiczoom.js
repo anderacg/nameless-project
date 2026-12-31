@@ -103,7 +103,7 @@ Kit.suite(({ok})=>{
    const land={x:P.x+2*TILE,y:P.y};tapAt(land);ok(P.tx!=null&&Math.hypot(P.tx-land.x,P.ty-land.y)<=2*TILE,'a tap on land you have seen sets you out for it');world();
    const tw=t.TOWNS.slice().sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y))[0];t.seenArr()[tw.ty*t.MW+tw.tx]=1;
    tapAt({x:(tw.tx+.5)*TILE+6/C.px,y:(tw.ty+.5)*TILE-5/C.px});ok(G.chase===tw&&P.tx!=null,'a tap by a far holding\'s mark ('+tw.name+') sets you out for the holding itself');
-   const p0={x:P.x,y:P.y},c0=G.clock;for(let i=0;i<20;i++){now+=50;t.stepSimulation(.05);t.frame()}ok(G.clock>c0&&Math.hypot(P.x-p0.x,P.y-p0.y)>1&&C.afar&&C.free,'the world runs while you look from afar: you march ('+Math.hypot(P.x-p0.x,P.y-p0.y).toFixed(1)+' px), and the view stays');world();
+   const p0={x:P.x,y:P.y},c0=G.clock;/* (at least 1 s; he stands by a trunk here and turns out of it first, some 3 s) */for(let i=0;i<20||i<120&&Math.hypot(P.x-p0.x,P.y-p0.y)<=1;i++){now+=50;t.stepSimulation(.05);t.frame()}ok(G.clock>c0&&Math.hypot(P.x-p0.x,P.y-p0.y)>1&&C.afar&&C.free,'the world runs while you look from afar: you march ('+Math.hypot(P.x-p0.x,P.y-p0.y).toFixed(1)+' px), and the view stays');world();
    ok(t.ringOpen(100,100,P.x,P.y)===false&&!t.ActionRing.now,'held, no ring opens from afar')}
   // ---- a drag and a pinch afar
   {t.mapZoom(1);t.mapZoom(1);pass(SZ.glide+60);const c0={x:C.cx,y:C.cy},px=C.px;fire('pointerdown',at({x:0,y:0}),1);fire('pointermove',at({x:0,y:-20}),1);fire('pointermove',at({x:0,y:-60}),1);pass(40);fire('pointerup',at({x:0,y:-60}),1);pass(40);
@@ -135,10 +135,15 @@ Kit.suite(({ok})=>{
    ok(st&&work(600)&&c.at!==at0&&c.cv!==cv0,'the painted land let go there (a building raised, a lair cleared): the picture made again, the old one shown meanwhile');
    KC.on=false;ok(FV.idle(500)===0&&FV.landA(2)===0,'STRATEGIC_ZOOM.country off: nothing made, the paper alone');KC.on=true}
   // ---- the picture kept up as you learn more land
-  {const p=FV.pics[1],S0=t.seenArr(),u=1/p.cv.tpp,tx=Math.floor(P.x/TILE)+40,ty=Math.floor(P.y/TILE),g=p.cv.getContext('2d'),a=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),tick=(0,eval)('seenTick');pass(K.remake+60);
+  // (first what the tests above marked known by hand, then what is learned here alone)
+  {(0,eval)('seenTick++');pass(K.remake+60);const p=FV.pics[1],r0=p.rough,S0=t.seenArr(),u=1/p.cv.tpp,tx=Math.floor(P.x/TILE)+40,ty=Math.floor(P.y/TILE),g=p.cv.getContext('2d'),a=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),tick=(0,eval)('seenTick');pass(K.remake+60);
    for(let y=ty-3;y<=ty+3;y++)for(let x=tx-3;x<=tx+3;x++)S0[y*t.MW+x]=1;(0,eval)('seenTick+=49');pass(20);
-   const b=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),r1=p.rough;S0[(ty+8)*t.MW+tx]=1;(0,eval)('seenTick++');pass(40);const early=FV.pics[1]===p&&p.rough===r1;pass(K.remake+60);
-   ok(like(a,rgb(t.FULLMAP.unknown),2)&&early&&FV.pics[1]===p&&r1>0&&r1<=121&&p.rough>r1&&!like(b,rgb(t.FULLMAP.unknown),2)&&p.seen[ty*t.MW+tx]===1&&p.seen[(ty+8)*t.MW+tx]===1,'land learned while you look is laid into the kept picture at once, only its box made again ('+r1+' tiles); more learned right after waits '+K.remake+' ms (then '+(p.rough-r1)+' tiles), '+a+' to '+b+(FV.pics[1]===p&&p.rough&&early?'':' [early '+early+' r1 '+r1+']'+' [same '+(FV.pics[1]===p)+' key '+FV.pics[1].key+' land '+p.land+'/'+(0,eval)('landVer')+' tick '+tick+'>'+(0,eval)('seenTick')+' afar '+C.afar+' s '+C.s+']'))}
+   const b=[...g.getImageData((tx+.5)*u,(ty+.5)*u,1,1).data].slice(0,3),r1=p.rough-r0;S0[(ty+8)*t.MW+tx]=1;(0,eval)('seenTick++');pass(40);const early=FV.pics[1]===p&&p.rough===r0+r1;pass(K.remake+60);
+   ok(like(a,rgb(t.FULLMAP.unknown),2)&&early&&FV.pics[1]===p&&r1>0&&r1<=121&&p.rough>r0+r1&&!like(b,rgb(t.FULLMAP.unknown),2)&&p.seen[ty*t.MW+tx]===1&&p.seen[(ty+8)*t.MW+tx]===1,'land learned while you look is laid into the kept picture at once, only its box made again ('+r1+' tiles); more learned right after waits '+K.remake+' ms (then '+(p.rough-r0-r1)+' tiles), '+a+' to '+b+(FV.pics[1]===p&&p.rough&&early?'':' [early '+early+' r1 '+r1+']'+' [same '+(FV.pics[1]===p)+' key '+FV.pics[1].key+' land '+p.land+'/'+(0,eval)('landVer')+' tick '+tick+'>'+(0,eval)('seenTick')+' afar '+C.afar+' s '+C.s+']'))}
+  // (you here and an army of yours at the world's other end, both learning land: a box each, the whole picture never made again)
+  {const p=FV.pics[1],r0=p.rough,S0=t.seenArr(),x=Math.floor(P.x/TILE),a=[x,3],b=[x<t.MW/2?t.MW-9:5,t.MH-9];pass(K.remake+60);
+   for(const [x,y] of [a,b])for(let j=0;j<4;j++)for(let i=0;i<4;i++)S0[(y+j)*t.MW+x+i]=S0[(y+j)*t.MW+x+i]?0:1;(0,eval)('seenTick++');pass(K.remake+60);
+   const L=[a,b].every(([x,y])=>p.seen[(y+1)*t.MW+x+1]===S0[(y+1)*t.MW+x+1]);ok(FV.pics[1]===p&&L&&p.rough-r0<=120&&p.rough>r0,'land learned at two ends of the world at once: two small boxes made again ('+(p.rough-r0)+' tiles), the picture kept')}
   // ---- something needs you: home at once
   {t.showPanel('<div class="top"><h2>x</h2></div>');t.frame();ok(!C.afar&&!C.free&&t.VS===s0&&Z.out===0&&legend.hidden&&!cv.parentElement.classList.contains('afar'),'a window over the map: the view home at once from afar too');t.hidePanel();world();pass(60)}
   // ---- the switch

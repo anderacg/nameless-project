@@ -65,6 +65,7 @@ try{
  const frame=()=>{calls.length=0;rec=true;try{t.frame()}finally{rec=false}};const isInt=v=>Math.abs(v-Math.round(v))<1e-4,EPS=1e-4;
  // (the minimap a piece of the full map on its own canvas, in the round HTML button: render.js drawMiniMap, ui/campaignhud.js presentMini)
  const miniW=()=>{const m=t.MINI_FACE;if(!m?.isConnected)return null;const r=m.getBoundingClientRect(),c=t.cv.getBoundingClientRect();return r.width?[r.width*t.dprOf(),(r.left-c.left)*t.dprOf()]:null};
+ const giv=t.GIVER_FIG.on;t.GIVER_FIG.on=false;// (a holding's givers, drawn at the marchers' scale on purpose: as draw off the grid)
  try{
   const minis=[];
   for(const s of [Z.lo,s0,Z.hi]){t.act('mapzoom',String(s===s0?0:s));world();P.x=Math.floor(P.x)+.4;frame();const S=t.VS;minis.push(miniW());
@@ -86,7 +87,7 @@ try{
    {const L=W.lords.find(l=>!l.dead);Object.assign(L,{x:P.x+40.37,y:P.y+12.2,inside:null,fight:null,dir:1});frame();const p=t.toCanvas(cl(L.x+.3,L.y-6));
     ok(t.pickAt(G.cam.x+p.x,G.cam.y+p.y)===L,'at '+S+' the party under the pointer is picked');L.x=-9999;L.y=-9999}}
   ok(minis.every(m=>m&&Math.abs(m[0]-miniPx())<=t.VS*2&&Math.abs(m[0]-minis[1][0])<=Z.hi*2),'the minimap keeps its size on the screen at every zoom ('+minis.map(m=>m&&m[0]).join(', ')+' device px across, its frame '+miniPx()+')');
- }finally{c.drawImage=di0;unmarch()}
+ }finally{c.drawImage=di0;unmarch();t.GIVER_FIG.on=giv}
  // ---- remembered: the stored step comes back as the game loads; Settings offers Auto and every step
  {t.act('mapzoom',String(Z.hi));const st=localStorage.getItem('ashmark.mapzoom');Z.z=0;t.fitScreen();const auto=t.VS;Z.z=t.prefLoad('mapzoom');t.fitScreen();
   ok(st===String(Z.hi)&&auto===s0&&t.VS===Z.hi,'the zoom is stored (ashmark.mapzoom '+st+') and read back on load');

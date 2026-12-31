@@ -60,10 +60,10 @@ try{
  {const E=2;
   // (the wolf and the tiger the owner's approved art, 97fbe68 and d8a04a7: the wolf larger, the tiger in a 32 cell)
   const sz={wolf:[16,12],boar:[9,6],bear:[11,8],tiger:[17,9],spider:[9,6],scorpion:[10,7],slime:[7,5],troll:[9,13],wyrm:[15,7],griffin:[12,9]},rows=[],bad=[];
-  for(const id of Object.keys(t.MONSTERS)){const M=t.MONSTERS[id];for(const f of [0,1]){const s=t.monsterMapSprite(id,f),q=look(s),z=sz[M.unit];
+  const men=[];/* (the undead march as men, man by man: no beast's figure of theirs) */for(const id of Object.keys(t.MONSTERS)){const M=t.MONSTERS[id];if(!M.mythic&&!(t.ST[M.unit]||{}).beast){men.push(id);continue}for(const f of [0,1]){const s=t.monsterMapSprite(id,f),q=look(s),z=sz[M.unit];
     if(M.mythic){if(s.width!==32)bad.push(id+' cell '+s.width);continue}
     if(!z||s.width!==(M.unit==='slime'?8:M.unit==='tiger'?32:16)||Math.abs(q.w-z[0]+E)>1||Math.abs(q.h-z[1]+E)>1)bad.push(id+' '+q.w+'x'+q.h+' in '+s.width+(q.inner||q.open?' outline '+q.inner+'/'+q.open:''));if(!f)rows.push(M.unit+' '+q.w+'x'+q.h)}}
-  info('beasts: '+rows.join(', ')+'; the dragon in a 32 cell');
+  info('beasts: '+rows.join(', ')+'; the dragon in a 32 cell; as men: '+men.join(', '));ok(men.join()==='undead,risen'&&t.WORLD_BATTLE.on,'only the undead are drawn as men, by the march');
   ok(!bad.length&&rows.length>=10,'every beast on the map has its own small figure in a 16 cell (a slime in 8, the tiger in 32) at its size (the dragon its drake, 32: it should look huge)'+(bad.length?': '+bad.join('; '):''));
   ok(t.monsterMapSprite('wolf',0)!==t.unitSprite('wolf',1,false,0,2)&&t.monsterMapSprite('wolf',0)!==t.monsterMapSprite('wolf',1),'not the battle\'s figures, two steps each');
   // (the small ones drawn in more detail, f9b70d2: a sheep, pig, goat or hare in a 16 cell now, a hen, fowl or rabbit larger in its 8)
@@ -96,8 +96,9 @@ try{
   const things=[L,t.bandits[0],t.asParty({pt:true,watch:'day',home:tw.name,fac:tw.owner,troops:['hum_spear'],x:0,y:0,cool:0,dir:1}),t.asParty({cv:true,fac:tw.owner,from:tw.name,to:tw.name,x:0,y:0,goods:{},guards:2,cool:0,dir:1}),
    t.asMonster({id:'wolf',x:0,y:0,lv:1,n:1}),t.asHerd({crit:true,id:'deer',x:0,y:0,n:2}),t.asRefugees({rf:true,from:tw.name,to:tw.name,n:4,x:0,y:0}),t.asWorker({folk:true,home:tw.name,x:0,y:0,st:'out'})];
   for(const q of things){q.inside=null;q.dead=false;q.pick(at)}
-  const want={lord:[10,4],band:[10,4],patrol:[10,4],caravan:[t.marchInteractRadius(things[3]),5]/* (a caravan's guards march round it: its army's ring, world/march.js) */,monster:[11,6],critter:[9,4],refugee:[10,4],worker:[6,4]};
-  ok(JSON.stringify(rings)===JSON.stringify(want)&&t.REACH===14,'every kind keeps its click ring for touch ('+Object.keys(rings).map(k=>k+' '+rings[k][0]).join(', ')+') and you reach what is 14 px off');
+  const want={lord:[10,4],band:[10,4],patrol:[10,4],caravan:[t.marchInteractRadius(things[3]),5]/* (a caravan's guards march round it: its army's ring, world/march.js) */,monster:[11,6],refugee:[10,4],worker:[6,4]};
+  const herd=rings.critter,ks=Object.keys(rings).map(k=>k+' '+rings[k][0].toFixed(1)).join(', ');delete rings.critter;/* (a herd: each animal its own, round its figure as drawn, since 2026-12: critters.js pick) */
+  ok(JSON.stringify(rings)===JSON.stringify(want)&&herd&&herd[0]>=9&&herd[0]<=16&&t.REACH===14,'every kind keeps its click ring for touch ('+ks+') and you reach what is 14 px off');
   // (a click 9 px from a lord's ring centre still meets him; on his horse's banner, away from the ring, too)
   t.bandits.length=0;W.lords.forEach(l=>{l.x=-9999;l.y=-9999});W.monsters=[];W.critters=[];W.caravans=[];W.refugees=[];W.folk=[];W.patrols=[];
   Object.assign(L,{x:P.x+40,y:P.y,inside:null,fight:null,dead:false});ok(t.pickAt(L.x+9,L.y-4)===L&&t.pickAt(L.x,L.y-4)===L,'a click on a lord\'s ring picks him, as wide as before (9 px off)')}
