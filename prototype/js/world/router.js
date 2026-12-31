@@ -48,6 +48,24 @@ function footMask(){const now=performance.now();if(FOOTM.m&&now-FOOTM.t<WAY_FOOT
   for(const t of TOWNS)for(const [x,y] of penPlots(t))if(x>=0&&y>=0&&x<MW&&y<MH)m[y*MW+x]=1;
   FOOTM.m=m;FOOTM.key=key;return m}
 onWorld(()=>{FOOTM={m:null,key:'',t:-1e9}});
+/* the ways found, remembered (the owner, 2026-12-31: "Can we optimize the path finding etc. like remember the used roads or paths"):
+   for each goal tile (and the rules it was looked for by: the box, the road keeping, who swims, climbs, flies, goes round buildings)
+   every way found to it, by each tile it passes, so one who starts on a way already found takes the rest of it, and where none was
+   found none is looked for again. For at most WAY.kept goals, the longest unused dropped; forgotten when the ways change (WAYV) or
+   the buildings do (footMask); one with a tile shut since is not taken */
+class FoundWays{
+  static at=new Map();static v=-1;static hits=0;static searches=0;
+  static key(g,pad,rm){return g+'|'+pad+'|'+(rm>1?rm:1)+'|'+((WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0)|(WAY_FLY?4:0)|(WAY_FOOT?8:0))}
+  // (the way from tile s kept under k: its tiles; null: none there is; undefined: not known)
+  static get(k,s,F,can){if(this.v!==WAYV){this.at.clear();this.v=WAYV}const m=this.at.get(k);if(!m||m.F!==F)return undefined;const q=m.by.get(s);if(q===undefined)return undefined;
+    this.at.delete(k);this.at.set(k,m);if(!q){this.hits++;return null}const p=q[0].slice(q[1]);if(!p.every(can)){this.at.delete(k);return undefined}this.hits++;return p}
+  // (tile s's way p (null: none) kept, and the rest of it from each tile it passes)
+  static put(k,s,F,p){this.searches++;let m=this.at.get(k);if(!m||m.F!==F){m={F,by:new Map()};this.at.delete(k);this.at.set(k,m);if(this.at.size>WAY.kept)this.at.delete(this.at.keys().next().value)}
+    if(!p){m.by.set(s,null);return}const q=p.slice();m.by.set(s,[q,0]);for(let i=0;i<q.length-1;i++)if(!m.by.get(q[i]))m.by.set(q[i],[q,i+1])}
+}
+onWorld(()=>FoundWays.at.clear());
+// (findPath's own sheets, as large as the largest box yet: each cell's cost so far, the cell before it, the cost it was gone on from)
+const PATHB={g:new Float64Array(0),from:new Int32Array(0),done:new Float64Array(0)};
 // the tiles to pass from one point to another by the cheapest way, searched within a box round both (pad tiles); null if none;
 // rm: off the roads x rm (a road keeper's)
 function findPath(x0,y0,x1,y1,pad,rm){
@@ -56,18 +74,18 @@ function findPath(x0,y0,x1,y1,pad,rm){
   // (a goal on a shut tile (a holding's walls, a closed crossing) is never stepped onto: no way, at once, not after searching the
   // whole box (a patrol's beat stop on a town wall searched the whole map, 0.4 s; the owner, 2026-12-18: "Go with all three"))
   if(gx<0||gy<0||gx>=MW||gy>=MH||!canAt(gy*MW+gx)||SHUT&&SHUT[gy*MW+gx])return null;
+  const F=WAY_FOOT&&footMask(),st=sy*MW+sx,key=FoundWays.key(gy*MW+gx,pad,rm),kept=FoundWays.get(key,st,F,i=>canAt(i)&&!(SHUT&&SHUT[i]));if(kept!==undefined)return kept;
   const bx=Math.max(0,Math.min(sx,gx)-pad),by=Math.max(0,Math.min(sy,gy)-pad),bw=Math.min(MW,Math.max(sx,gx)+pad+1)-bx,bh=Math.min(MH,Math.max(sy,gy)+pad+1)-by;
-  const N=bw*bh,g=new Float64Array(N).fill(Infinity),from=new Int32Array(N).fill(-1),heap=[],L=(x,y)=>(y-by)*bw+(x-bx);
-  const push=(i,f)=>{heap.push([f,i]);let k=heap.length-1;while(k>0){const q=(k-1)>>1;if(heap[q][0]<=heap[k][0])break;[heap[q],heap[k]]=[heap[k],heap[q]];k=q}};
-  const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return top};
-  const h=(x,y)=>Math.hypot(x-gx,y-gy)/ROAD_BAND.speed,s0=L(sx,sy),goal=L(gx,gy),F=WAY_FOOT&&footMask(),fc=WAY_FOOT_LOT.cost,LVW=WM&&WM.lv;g[s0]=0;push(s0,h(sx,sy));
-  while(heap.length){const [,i]=pop();if(i===goal)break;const x=bx+i%bw,y=by+((i/bw)|0);
+  const N=bw*bh,S=PATHB,H=WAYP,L=(x,y)=>(y-by)*bw+(x-bx);if(S.g.length<N){S.g=new Float64Array(N);S.from=new Int32Array(N);S.done=new Float64Array(N)}
+  const g=S.g.fill(Infinity,0,N),from=S.from,done=S.done.fill(-1,0,N);
+  const h=(x,y)=>Math.hypot(x-gx,y-gy)/ROAD_BAND.speed,s0=L(sx,sy),goal=L(gx,gy),fc=WAY_FOOT_LOT.cost,LVW=WM&&WM.lv;H.n=0;g[s0]=0;H.push(h(sx,sy),s0);
+  while(H.n){const i=H.pop();if(i===goal)break;if(done[i]===g[i])continue;done[i]=g[i];const x=bx+i%bw,y=by+((i/bw)|0);
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<bx||ny<by||nx>=bx+bw||ny>=by+bh)continue;
       const t=tiles[ny*MW+nx];if(!canAt(ny*MW+nx)||SHUT&&SHUT[ny*MW+nx]||!WAY_CLIMB&&!WAY_FLY&&!ledgeOk(y*MW+x,ny*MW+nx))continue;if(dx&&dy&&(!canAt(y*MW+nx)||!canAt(ny*MW+x)||SHUT&&(SHUT[y*MW+nx]&6||SHUT[ny*MW+x]&6)))continue;// (no corner of a holding's walls cut, its centre's or its ring's: holdShut)
       const sp=t===T_ROAD?ROAD_BAND.speed:Math.max(.25,Math.max(.35,SPEEDMUL[t]*CLIMMUL[CLIMS[climate[ny*MW+nx]]])*slopeMulAt(ny*MW+nx)),j=L(nx,ny),wb=t===T_WATER?waterBand(ny*MW+nx):0,nd=g[i]+((dx&&dy?1.414:1)*(wb?(wb>=4&&WAY_NOSWIM?Infinity:WATER.cost[wb]):t===T_MOUNT?(WAY_FLY?1:LAB_WALK.climbCost):1/sp)+climbCost(LVW,y*MW+x,ny*MW+nx,t===T_ROAD))*(rm>1&&t!==T_ROAD&&t!==T_FORD?rm:1)*(F&&F[ny*MW+nx]?fc:1);
-      if(nd<g[j]){g[j]=nd;from[j]=i;push(j,nd+h(nx,ny))}}}
-  if(!isFinite(g[goal]))return null;
-  const out=[];for(let i=goal;i!==s0;i=from[i])out.push((by+((i/bw)|0))*MW+bx+i%bw);return out.reverse();
+      if(nd<g[j]){g[j]=nd;from[j]=i;H.push(nd+h(nx,ny),j)}}}
+  if(!isFinite(g[goal])){FoundWays.put(key,st,F,null);return null}
+  const out=[];for(let i=goal;i!==s0;i=from[i])out.push((by+((i/bw)|0))*MW+bx+i%bw);out.reverse();FoundWays.put(key,st,F,out);return out;
 }
 
 /* the pieces of land: each passable tile labelled by the piece it lies on (4 ways: a corner is cut only where both sides are
@@ -155,7 +173,7 @@ const Router={
 // to his estate and back on its track and the roads where they go, lots.js estTrack, never straight through the woods past them); a ferry's crossing (days: §6.6.2); barges' tiles a day
 // down and up a river (§6.6.3); a chunk's tiles a side (WorldArt's CHUNK / TILE); pace, MAP_BASE (world.js, which loads after the
 // generator first runs at load: tests/router.js checks they agree)
-const WAY={run:10,near:40,pairs:1024,ferry:.05,barge:[260,90],cs:32,pace:34,keep:4,folk:1.05};
+const WAY={run:10,near:40,pairs:1024,kept:256,ferry:.05,barge:[260,90],cs:32,pace:34,keep:4,folk:1.05};
 // (a goal's cost off the roads: road true a road keeper's, WAY.keep; a number, its own; none 1)
 const wayKeep=goal=>goal.road===true?WAY.keep:goal.road||1;
 // (the cost of stepping onto a tile of kind t, climate c: findPath's, in tiles at open-ground pace; the days one of those takes)
@@ -348,7 +366,7 @@ class WayHeap{
     const K=this.k,V=this.v;let c=this.n++;while(c>0){const p=(c-1)>>1;if(K[p]<=f)break;K[c]=K[p];V[c]=V[p];c=p}K[c]=f;V[c]=i}
   pop(){const K=this.k,V=this.v,top=V[0],f=K[--this.n],i=V[this.n];let c=0;for(;;){let a=2*c+1;if(a>=this.n)break;if(a+1<this.n&&K[a+1]<K[a])a++;if(K[a]>=f)break;K[c]=K[a];V[c]=V[a];c=a}if(this.n){K[c]=f;V[c]=i}return top}
 }
-const WAYH=new WayHeap(),WAYG=new WayHeap();
+const WAYH=new WayHeap(),WAYG=new WayHeap(),WAYP=new WayHeap();
 // (the cheapest ways from tile s, by findPath's steps and costs, within the box x0..x1-1, y0..y1-1: the costs (tiles at open-ground
 // pace) by the box's own index, Infinity where none; rev: the costs to s instead. A graph node's tile not walkable (a holding's
 // own) is reached, never passed through)

@@ -1458,7 +1458,11 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  forgets what the last one's tracks reached); some 20 lots' fronts turn to the roads as they run once led round the walls
 //  (Layout#face), and six that looked onto water or rock to a dry side (faceDry). W1: those works' tracks. W4: the claims reckoned over
 //  them. W5, W6: they and their yards painted. W7, W8, B2: the save holds the lots; beasts and bands on ground no longer free elsewhere)
-const EXPECT={W1:'4237f172',W2:'4a7a3193',W3:'965311a4',W4:'5baf0f19',W5:'4041c7fa',W6:'366d61d0',W7:'b506c359',W8:'73585291',B2:'0d3eb171'};
+// (W7, W8 re-recorded 2026-12-31 (b506c359 to 5e27dd71, 73585291 to ab6ba688), on purpose: the way drawn is the way walked. Your hero
+//  walks to the point clicked itself, stopping short by his army's front, not to a point short of it that moved as he turned
+//  (march.js marchAim), and an army's guide is held back along its way for men who lag, not drawn off it (MARCH_MOVE.aside): W8's
+//  places after 600 frames, and the save after them. W1-W6, B2 and the sums held; the ways remembered (router.js FoundWays) move none)
+const EXPECT={W1:'4237f172',W2:'4a7a3193',W3:'965311a4',W4:'5baf0f19',W5:'4041c7fa',W6:'366d61d0',W7:'5e27dd71',W8:'ab6ba688',B2:'0d3eb171'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water
