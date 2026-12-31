@@ -5,7 +5,7 @@
    stances joint by joint in another (poses), each made the first time it is asked for, and a man is twenty-four numbers (UNIT_AT) by which
    the shader finds his. Drawn only; off (WORLD3D.units.on false) they are the cards they were ---------- */
 /* a man's numbers: his foot and size; the way he faces (sin, cos), his body's first texel and its corners; his legs' stance, his
-   arms', his plain body's corners, how far up him the water stands (px); how much of him shows, whose he is (1 yours, 2 a foe's:
+   arms', his plain body's corners, how far up him the water stands (px); how much of him shows, whose he is (1 yours, 2 a foe's, 3 one lying with something on him to take, gfx/loot3d.js:
    seen through what hides him), his lean, his wash (UnitStore wash); the ground under his foot (view3d.js groundTilt);
    his trunk's turn, and the reach of the round dark under him, along and across him (px: WORLD3D.shade.men.round; 0, none), and his bank into a turn */
 const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,twist:20,bank:23,size:24};
@@ -175,7 +175,7 @@ class Units3D{
     if(this.n>=this.cap)this.grow();
     const i=this.n++,a=this.data,j=i*UNIT_AT.size,n=World3D.now,T=ctx.__tape,s=Math.cos(dir),c=Math.sin(dir),t=this.lit?footTilt(this.up,x,z,y):null;
     a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
-    a[j+12]=T?.fade??1;a[j+13]=n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];a[j+UNIT_AT.bank]=0;
+    a[j+12]=T?.fade??1;a[j+13]=this.spoil?3:n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];a[j+UNIT_AT.bank]=0;
     this.i=i;this.j=j;this.q=q;this.sits=0;this.k=k;this.c=c;this.s=s;
     const m=this.plain?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
     this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
@@ -208,11 +208,13 @@ class Units3D{
     const buf=this.buf=new T.InstancedInterleavedBuffer(this.data,A.size).setUsage(T.DynamicDrawUsage),was=this.geos;
     // (the corners by number, 0 up: the shader finds the rest; the men; their plain bodies, for the marks and the people's map; those the lamps lay flat; the round dark under each)
     const num=this.num||(this.num=new T.BufferAttribute(new Float32Array(WORLD3D.units.corners).map((v,i)=>i),1));
-    this.geos=[0,1,2,3].map(i=>{const g=new T.InstancedBufferGeometry();g.setAttribute('position',i<3?num:this.disc||(this.disc=Units3D.disc()));['place','face','body','show','tilt'].forEach((k,i)=>g.setAttribute('unit'+'ABCDE'[i],new T.InterleavedBufferAttribute(buf,4,A[k])));g.setAttribute('unitF',new T.InterleavedBufferAttribute(buf,4,A.twist));g.instanceCount=0;g.boundingSphere=new T.Sphere();return g});
+    this.geos=[0,1,2,3].map(i=>this.instanced(i<3?num:this.disc||(this.disc=Units3D.disc()),buf));
     if(was)was.forEach(g=>g.dispose());
     if(!this.mesh)this.meshes();
     this.mesh.geometry=this.geos[0];this.mark.geometry=this.twin.geometry=this.geos[1];if(this.cast)this.cast.geometry=this.geos[2];this.round.geometry=this.geos[3]
   }
+  // (corners pos drawn once for each man's record in buf)
+  instanced(pos,buf){const T=THREE,A=UNIT_AT,g=new T.InstancedBufferGeometry();g.setAttribute('position',pos);['place','face','body','show','tilt'].forEach((k,i)=>g.setAttribute('unit'+'ABCDE'[i],new T.InterleavedBufferAttribute(buf,4,A[k])));g.setAttribute('unitF',new T.InterleavedBufferAttribute(buf,4,A.twist));g.instanceCount=0;g.boundingSphere=new T.Sphere();return g}
   meshes(){
     const T=THREE,V=this.V,U=this.U,B=this.store.U,add=(m,o)=>{const e=new T.Mesh(this.geos[0],m);e.frustumCulled=e.matrixAutoUpdate=false;e.renderOrder=o;e.visible=false;this.scene.add(e);return e};
     this.body={...UNIT_BODY,U:{...B,plain:this.whole}};
@@ -220,6 +222,7 @@ class Units3D{
     this.mark=add(this.seen(),1.6);
     this.cast=V.castMat?add(V.castMat(null,U,U?.amb?.value,this.body),1.5):null;
     this.round=add(this.dark(),1.5);
+    this.rim=new LootRim3D(this);
     this.twin=new T.Mesh(this.geos[0],null);this.twin.frustumCulled=false
   }
   /* the round dark under each of them, the people's shadows set to Static (PREFS men3d; WORLD3D.shade.men.round): on the ground as
@@ -249,16 +252,16 @@ class Units3D{
         .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vWash.rgb,vWash.a);totalEmissiveRadiance+=vWash.rgb*max(0.,vWash.a-.5);')};
     m.customProgramCacheKey=()=>key+'-unit'+(known?'-known':'');return m
   }
-  // (yours and the foes behind what hides them: the cards' (View3D standMat xray))
+  // (yours, the foes and what lies to be taken behind what hides them: the cards' (View3D standMat xray))
   seen(){
     const X=WORLD3D.xray,f=v=>v.toFixed(4),v3=a=>'vec3('+a.map(f).join()+')';
     return new THREE.ShaderMaterial({uniforms:{...this.body.U,light:{value:this.U?.amb?.value||new THREE.Color(1,1,1)}},side:THREE.DoubleSide,depthWrite:false,depthFunc:THREE.GreaterDepth,
       vertexShader:UNIT_GLSL+'varying float vFoe;void main(){unitPut();vFoe=unitD.y;if(vFoe<.5||unitD.x<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(uAt,1.);p.z+='+f(X.near)+';gl_Position=projectionMatrix*p;}',
-      fragmentShader:'uniform vec3 light;varying float vFoe;'+DITHER_GLSL+'void main(){if('+f(X.a)+'<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4((vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+')*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),1.);\n#include <colorspace_fragment>\n}'})
+      fragmentShader:'uniform vec3 light;varying float vFoe;'+DITHER_GLSL+'void main(){if('+f(X.a)+'<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4((vFoe>2.5?'+v3(X.loot)+':vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+')*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),1.);\n#include <colorspace_fragment>\n}'})
   }
   end(){
     this._flags?.end();const on=this.n>0;this.plains.value=this.plain?1:0;if(!this.mesh)return;
-    this.mesh.visible=on;this.mark.visible=on&&this.scene===this.V.scene;this.round.visible=on&&World3D.rounds();if(this.cast)this.cast.visible=false;if(!on)return;
+    this.mesh.visible=on;this.mark.visible=on&&this.scene===this.V.scene;this.round.visible=on&&World3D.rounds();if(this.cast)this.cast.visible=false;this.rim.end();if(!on)return;
     // (as many corners as the fullest body)
     this.geos.forEach((g,i)=>{g.instanceCount=this.n;if(i<3)g.setDrawRange(0,i?this.least:this.most)});
     this.buf.clearUpdateRanges();this.buf.addUpdateRange(0,this.n*UNIT_AT.size);this.buf.needsUpdate=true
@@ -447,8 +450,9 @@ class Units3D{
   }
   /* one lying on the map after its fight (world/carcasses.js BodyRot): the body that fell there, else (a hunter's kill, a load) one of
      its kind (who: its type, team, v, and id, by which it died), made once. st, its stage (BodyRot): rotting, washed as
-     its picture is (BODY_ROT.tint); its bones at last (bones3d.js), as long as it was */
-  lain(o,who,st){
+     its picture is (BODY_ROT.tint); its bones at last (bones3d.js), as long as it was. loot: something on it (gfx/loot3d.js) */
+  lain(o,who,st,loot){this.spoil=!!loot;try{return this.lays(o,who,st)}finally{this.spoil=false}}
+  lays(o,who,st){
     const n=World3D.now;if(!n||!this.on)return false;let c=o.corpse?.sp?o.corpse:LAIN.get(o);
     if(!c){const u={face:o.face||1,hp:0,...who};LAIN.set(o,c={x:o.x,y:o.y,face:u.face,dir:u.dir,sp:corpseOf(u)});DEATH_OF.set(c,u)}
     if(st==='bones'){

@@ -63,17 +63,23 @@ class BodyRot{
       r(sx,y0-5,4,4,b);r(sx+1,y0-6,2,1,b3);px(sx,y0-5,b3);px(sx+3,y0-5,b2);px(sx+1,y0-4,dk);px(sx+2,y0-4,dk);px(sx+3,y0-3,dk);r(sx+1,y0-1,3,1,b2);px(sx+2,y0-2,b3)}
     s={cv:c,ax:W>>1,ay:y0};this.BONES.set(key,s);return s}
   // o at screen (x, y), fallen on day, as its stage has it: its picture (paint), rotted, or its bones (beast: a beast's; face: the
-  // way its head lies); each at the lab's scale (WORLD_VIEW.build)
-  static draw(o,x,y,day,paint,beast,face,part){const st=this.stage(day),k=WORLD_VIEW.build;if(part===1&&st==='bones')return;const p=this.pic(o,paint,part);if(p.none)return;x=Math.round(x);y=Math.round(y);
+  // way its head lies); each at the lab's scale (WORLD_VIEW.build); rim: edged in gold (gilt)
+  static draw(o,x,y,day,paint,beast,face,part,rim){const st=this.stage(day),k=WORLD_VIEW.build;if(part===1&&st==='bones')return;const p=this.pic(o,paint,part);if(p.none)return;x=Math.round(x);y=Math.round(y);
     if(st==='bones'){const b=this.bonesOf(beast,Math.max(7,Math.min(40,Math.round(p.w))),Math.abs(Math.round(o.x*3+o.y*7))%5);ctx.save();ctx.translate(x,y);if(face<0)ctx.scale(-1,1);ctx.scale(k,k);ctx.drawImage(b.cv,-b.ax,-b.ay);ctx.restore();return}
+    if(rim)for(const [a,b] of [[k,0],[-k,0],[0,k],[0,-k]])ctx.drawImage(this.gilt(p),x-(p.W>>1)*k+a,y-p.F*k+b,p.W*k,p.H*k);
     ctx.drawImage(st==='rot'?p.rot:p.fresh,x-(p.W>>1)*k,y-p.F*k,p.W*k,p.H*k)}
+  // (a picture's own shape flat in the loot's gold: its edge, drawn a px off to each side under it, where it is no model in the 3D view)
+  static gilt(p){if(p.gilt)return p.gilt;const c=p.gilt=mkcv(p.W,p.H),g=c.getContext('2d');g.drawImage(p.fresh,0,0);g.globalCompositeOperation='source-in';g.fillStyle=LOOT_GLOW.outline.col;g.fillRect(0,0,p.W,p.H);return c}
+  // (its model in the 3D view: the body that fell or its bones; spoils left in a heap (cache), sacks and a roll. false: its picture)
+  static model(o,who,st,loot){const T=ctx.__tape;if(who)return !!T?.units?.lain(o,who,st,loot);return !!(T&&o.cache&&World3D.now)&&World3D.roadside.spoils(o.x,World3D.now.up,o.y)}
   /* o lying on the map (a carcass, remains): its blood, then its body, each drawn on the ground under everyone standing (lay: 0 the
      blood, 1 the body; render.js drawWorld draws by lay, then by feet, the owner, 2026-11-26: "Carcass or dead body is draw over
      unit"); the body alone outlined and lit while something is on it (loot: depth.js; glow: its glow's reach). who: in the 3D view its body is
-     the model that fell, then its bones' (gfx/unit3d.js lain; the owner, 2026-12-22: "Check dead animals") */
+     the model that fell, then its bones' (gfx/unit3d.js lain; the owner, 2026-12-22: "Check dead animals"), its edge and its light
+     that view's own (gfx/loot3d.js) */
   static ents(ents,o,cam,day,paint,beast,face,loot,glow,who){const at=()=>[o.x-cam.x,o.y-cam.y];
     ents.push({x:o.x,y:o.y,lay:0,nf:1,f:()=>{const [x,y]=at();this.draw(o,x,y,day,paint,beast,face,1)}});
-    ents.push({x:o.x,y:o.y,lay:1,nf:1,loot,f:()=>{const [x,y]=at(),st=this.stage(day);if(!(who&&ctx.__tape?.units?.lain(o,who,st)))this.draw(o,x,y,day,paint,beast,face,2);if(loot)lootGlow(x,y-2,glow,performance.now()/1000,o.x*.13+o.y*.07,WORLD_VIEW.build)}})}
+    ents.push({x:o.x,y:o.y,lay:1,nf:1,loot,f:()=>{const [x,y]=at(),st=this.stage(day);const lit=loot&&typeof World3D!=='undefined'&&World3D.lootAt(o,glow);if(!this.model(o,who,st,loot))this.draw(o,x,y,day,paint,beast,face,2,lit);if(loot&&!lit)lootGlow(x,y-2,glow,performance.now()/1000,o.x*.13+o.y*.07,WORLD_VIEW.build)}})}
 }
 class Carcass extends Fixture{
   static list=[];

@@ -87,7 +87,7 @@ const WORLD3D={
   units:{on:true,mounts:true,beasts:true,birds:true,critters:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
-  xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],a:.7,near:10,dim:.4},
+  xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],loot:[1,.68,.14],a:.7,near:10,dim:.4},
   // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets; made again as often as

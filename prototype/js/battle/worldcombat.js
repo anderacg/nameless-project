@@ -119,6 +119,8 @@ class WorldCombat{
     for(const f of b.worldRewards||[]){const to=f.to.hero?P:f.to.marchUnit||b.world.world(f.to);this.afterglow.push({...f,...b.world.world(f),to,scale:WORLD_BATTLE.sprite/b.world.scale})}
     b.worldRewards=[];this.afterglow=this.afterglow.slice(-WORLD_REWARD.max);this.glowTime=performance.now()/1000;
   }
+  // (where a mote stands on the screen, game px: in the 3D view, as that camera shows it)
+  static glowAt(at,up){const Y=at.y-liftAt(at.x,at.y),q=World3D.live()?World3D.scr(at.x,Y):null;return q?{x:q.x,y:q.y-World3D.high(up)}:{x:at.x-G.cam.x,y:Y-up-G.cam.y}}
   static drawAfterglow(){
     const now=performance.now()/1000,dt=Math.max(0,now-(this.glowTime||now));this.glowTime=now;
     for(const f of this.afterglow)f.age+=dt;
@@ -128,7 +130,7 @@ class WorldCombat{
     try{ctx.setTransform(d,0,0,d,0,0);ctx.globalCompositeOperation='lighter';
       for(const f of this.afterglow)for(let i=0;i<(rm?1:WORLD_REWARD.dots);i++){
         const p=(f.age-i*.07)/(WORLD_REWARD.life-.14);if(p<0||p>1)continue;
-        const at=this.rewardPoint(f,rm?1:p),x=(at.x-G.cam.x)*k,y=(at.y-liftAt(at.x,at.y)-8*f.scale-G.cam.y)*k,a=Math.min(1,p*8,(1-p)*5);
+        const at=this.rewardPoint(f,rm?1:p),s=this.glowAt(at,8*f.scale),x=s.x*k,y=s.y*k,a=Math.min(1,p*8,(1-p)*5);
         ctx.fillStyle=f.c;ctx.globalAlpha=a*.2;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();
       }
     }finally{ctx.restore()}

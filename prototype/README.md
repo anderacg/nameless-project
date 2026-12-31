@@ -478,6 +478,7 @@ js/gfx/               worldart.js (map painting, streaming and ArtWorkers), pain
                       rounds3d.js (a building's wheels, slanted beams, barrel roofs and archways laid round and straight),
                       rotors3d.js (a windmill's sails and a watermill's wheel as meshes of their own, turning; Rotor3D, ROTORS3D),
                       sunrays3d.js (the sun's shafts of light and its glow over the view; SunRays3D, SUN_RAYS),
+                      loot3d.js (what still has something on it to take: a gold edge round its model, a shaft of light up from it; LootLight3D, LootRim3D, LOOT_LIGHT, LOOT_RIM),
                       headroom3d.js (awnings and small roofs a man stands under, lifted over his head; Headroom3D, HEADROOM),
                       yard3d.js (a yard's things and a roof's ornaments laid as themselves: barrels, sacks, log piles, anvils, anchors, horns, skull poles, the elves' needles, portals and crystals; Yard3D, YARD3D),
                       build3d.js (a building's real parts: doors in frames of stone or timber, windows set back, plinth, ridge, chimney cap; its sheet's relief and grain; its light: glass, rain, snow),
@@ -793,6 +794,11 @@ Before removing a global, check both HTML entry points, registered action callba
   - **Not there:** a picture taken of a building for the 2D view (`V.dress`) has none, the 2D map turning its own over it.
   - **Shadow** (2026-12-28; `RotorShade`, `ROTOR_SHADE`): the sails and the wheel lay theirs on the ground, turning with them, through the people's own shadow map (the sun's is kept between frames and would hold them still). None with the people's shadows set to Static.
   - **One shade, not two** (2026-12-31, the owner: "Make sure the shadow is cast correctly. Why mills shadow show when the sun is on the right?"): the mill's shadow fell the right way, away from the sun, but a wheel on its shaded side laid a second, darker shadow inside it. A rotor's part the sun does not reach now lays none (read in the sun's own map), and anyone standing in a building's shade keeps only a little of his own (`WORLD3D.shade.men.shaded`, 0.3 of its dark).
+- **3D: loot shows** (2026-12-31, the owner: "3d model loot effects not work, make the lootable corpse, carcass highlighted and have a light pointing up"; `gfx/loot3d.js` `LOOT_LIGHT`, `LOOT_RIM`; suite `loot3d`; doc/WORLD_3D_DESIGN.md "What lies to be taken"). The 2D view's glow and outline never reached the 3D view.
+  - A body, a carcass, bones, spoils or your own remains with something on them have a gold edge and a shaft of gold light with rising glints. Behind a house or a tree they show through it in gold.
+  - Picked clean, the edge goes at once and the light dies away. Many lying close together share the light, so the bodies stay readable.
+  - The last kill's glints, which reach your hero after the fight has ended, fly where the 3D camera shows them (`WorldCombat.glowAt`).
+  - Spoils left in a heap are two sacks and a roll, no longer a bag's picture taller than a man.
 - **3D: sun rays** (2026-12-31, the owner: "Can we have a 3d sun lightsource? And also add lightbeam or sun rays?"; `gfx/sunrays3d.js` `SUN_RAYS`, `SunRays3D`; suite `sunrays3d`; doc/WORLD_3D_DESIGN.md "The sun's rays"). The sun is the view's one real light already, crossing the sky by the clock; the camera never looks up at it, so it is shown by what it does: soft shafts of light slanting in from its side and a warm glow there.
   - Each px of a shaft is read in the sun's shadow map, so a roof, a tower or a tree cuts it. Most in woods and holdings, fewer in the open.
   - Strongest morning and evening, a third at noon, none at night or under cloud, rain or snow, faint in mist. Only over ground you see: the fog stays dark.
