@@ -885,6 +885,15 @@ The owner: "Can we audit the shadow and lighting? ... Shall we enhance and optim
 - **Tests:** `world3d` (the flicker as strength, the fade, the people's map signature, `sunNeed`, the shadow pass's steady wind).
 - **Not checked:** a phone.
 
+### What is kept, and what is let go of (2026-12-31)
+
+The owner: "Game still keep refresh itself". A phone closes a page that holds too much and loads it again; the view and its painters kept all they had made. The rule now (`core/letgo.js` `LETGO`): what is near is kept, what is far and not asked for in 30 s is given up and made again when you come back.
+
+- Kept up to a number of MB, the least lately asked for let go first: building models, wall modules (`PX.Kept`). A phone keeps less than a computer.
+- Given up with distance: rings' pictures, the 3D wall modules of no ring standing, lots' fine pictures.
+- Given up once sent to the graphics chip: the sheets of buildings and walls and the land's pictures. A lost context makes the whole view again, so nothing reads them after.
+- Measured on one fast trip past the holdings, a phone's screen, before and after: the page's process 2.6-3.0 GB and still climbing, now 1.8-2.1 GB and level, 1.6 GB once you stand still (it starts at 1.1). A desktop browser's figures: not measured on an iPhone.
+
 ### What lies to be taken (2026-12-31)
 
 The owner: "3d model loot effects not work, make the lootable corpse, carcass highlighted and have a light pointing up."

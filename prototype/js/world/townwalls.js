@@ -221,7 +221,7 @@ class TownWall{
   // depth's (gfx/depth.js depthPic): a man behind a wall is covered by it, one of yours showing through, in a fight on the map too)
   // (what its pictures show now, [[spec, scars]]: its ring's, then its wards' own walls (world/mapplan.js WallLine), their gates open, no scar their own)
   static specs(t,r,fight=typeof RingWorks!=='undefined'?RingWorks.live(t):null){const p=r.plan,col=inSight(t.x,t.y)?facCol(t):t._memCol||facCol(t);
-    const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true};
+    const S0={W:p.S,clim:t.clim||climAt(t.x,t.y),cul:p.cul,wall:p.wall,seed:t.seed,col,dev:t.owner?facDev(t.owner):null,flat:true,at:t};// (at: the holding, for core/letgo.js)
     return [[{...S0,lay:p,shut:!!HOLD_SHUT.ring.get(t)?.closed||!!fight},fight?fight.pic:Scars.of(t)],...(p.lines||[]).map(L=>[{...S0,lay:L,shut:false},null])]}
   static art(t,r){const sp=TownWall.specs(t,r);return TownWall.laid(r.plan,sp,sp.map(([S,sc])=>DefenceArt.of(S,sc)))}
   // (its pieces to show this frame: art(), made by its steps while the map runs (core/frametime.js ModelAhead), those last shown till then)

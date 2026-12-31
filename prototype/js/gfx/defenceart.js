@@ -32,11 +32,15 @@ class DefenceArt{
   static get models(){return typeof WORLD3D!=='undefined'&&WORLD3D.on}
   static keyOf(S,sc){const L=S.lay;return [DefenceArt.models?WallDamage3D.key(sc):0,WallStairs.key(L),S.cul,S.clim,S.wall,S.col,S.dev,L.def.ownKey,sc?sc.side+(sc.gate?1:0)+sc.holes+(sc.at?'@'+sc.at.join('.'):'')+(sc.gw!=null?'g'+sc.gw:'')+(sc.gws&&sc.gws.length?'G'+sc.gws.join('.'):'')+(sc.hurt&&sc.hurt.length?'h'+sc.hurt.join('.'):''):'',S.shut?'shut':''].join('|')}
   // (its picture now: the one kept while its key holds, else the one made ahead for it (ahead) finished, else made whole)
-  static of(S,sc=Scars.of(townBy(S.ref))){const L=S.lay,key=DefenceArt.keyOf(S,sc);if(!L.art||L.art.key!==key){const w=L.artNext;L.artNext=null;L.art=w&&w.key===key?w.finish():new DefenceArt(S,sc,key)}return L.art}
+  static of(S,sc=Scars.of(townBy(S.ref))){const L=S.lay,key=DefenceArt.keyOf(S,sc);if(!L.art||L.art.key!==key){const w=L.artNext;L.artNext=null;L.art=w&&w.key===key?w.finish():new DefenceArt(S,sc,key)}DefenceArt.asked(S);return L.art}
+  // (the rings whose pictures are made: their holding and when last asked for; letgo: those far off no one asked for in a while given up (core/letgo.js))
+  static live=new Map();
+  static asked(S){const o=DefenceArt.live.get(S.lay);if(o)o.t=performance.now();else DefenceArt.live.set(S.lay,{at:S.at,t:performance.now()})}
+  static letgo(now,far){let n=0;for(const [L,o] of DefenceArt.live){if(now-o.t<LETGO.idle)continue;const t=o.at;if(t&&!far(t))continue;L.art=L.artNext=null;if(t)TownWall.last.delete(t);DefenceArt.live.delete(L);n++}return n}
   /* (made ahead in the frame's spare time (world/townwalls.js TownWall.warm; the owner, 2026-12-10: "So what's cause lagging? When
      there are walls in the map": a ring's picture, its pieces' models made in one frame, took 0.3-2 s the first time it came near):
      its picture begun on L.artNext, stepped a piece at a time for ms; true once it is L.art, the same picture of() makes) */
-  static ahead(S,sc,ms){const L=S.lay,key=DefenceArt.keyOf(S,sc);if(L.art&&L.art.key===key)return true;let w=L.artNext;if(!w||w.key!==key)w=L.artNext=new DefenceArt(S,sc,key,true);
+  static ahead(S,sc,ms){const L=S.lay,key=DefenceArt.keyOf(S,sc);if(L.art&&L.art.key===key)return true;let w=L.artNext;if(!w||w.key!==key)w=L.artNext=new DefenceArt(S,sc,key,true);DefenceArt.asked(S);
     if(!w.step(ms))return false;L.artNext=null;L.art=w;return true}
   static holes(L,sc){const at=Scars.holes(L,sc);if(at)return at;const out=new Set(),gq=sc&&L.gates.find(q=>q.side===sc.side);if(!gq)return out;
     for(let k=0;k<sc.holes;k++){const a=gq.a+(k%2?-1:1)*(4+3*(k>>1));for(const b of [a,a+1]){const [x,y]=L.edge(gq.side,b,1);if(L.ring[y*L.S+x]&&!L.towers.some(q=>q.x===x&&q.y===y))out.add(y*L.S+x)}}return out}
@@ -412,7 +416,8 @@ DefenceArt.flight=(f,X,Y,box,wall,cm)=>{const {R,A,w,z,land}=f,wood=DefenceArt.w
   for(const o of [1,w-1-t])ramp(0,3,R-1,R+2,o,o+t,0,z-1,log);for(let i=0;i<n;i++)bx(i*s,(i+1)*s+.6,.4,w-.4,(i+1)*q-1.2,(i+1)*q,pl);
   const m=Math.max(1,Math.round(R/14));for(const o of sides){for(let i=0;i<=m;i++){const a=Math.min(R-t,i*R/m);bx(a,a+t,o,o+t,0,f.rise(a+t)+h+1,log)}ramp(0,1.4,R-1.4,R,o+.2,o+t-.2,h-1,z+h-1,log);ramp(0,1.1,R-1.1,R,o+.3,o+t-.3,h*.5,z+h*.5,log)}
   if(land){bx(R,A,0,w,z-2,z,pl);for(const [a,o] of [[A-t,w-t],[A-t,0],[R,1]])bx(a,a+t,o,o+t,0,o>1?z+h+1:z-2,log);for(const k of [.5,1]){bx(R,A,w-t+.2,w-.2,z+h*k-1.2,z+h*k,log);bx(A-t+.2,A-.2,0,w-t,z+h*k-1.2,z+h*k,log)}}};
-DefenceArt.kept=new Map();DefenceArt.raws=new Map();
+// (kept up to PX.KEPT.walls MB each: a module's {R: its model as painted}, a model's {px})
+DefenceArt.kept=new PX.Kept('walls',o=>{const R=o&&(o.R||o),n=R&&R.N||0;return n*n*36+2e4});DefenceArt.raws=new PX.Kept('walls',m=>m.img.width*m.img.height*40+5e4);
 // (a parapet's thickness measured across a wall aslant, along its square's side: its own by the root of two)
 DefenceArt.across=r=>Math.round((r.thick||2)*1.4);
 // (a cut corner's wall: its line's first tile's row)

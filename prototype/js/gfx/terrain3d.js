@@ -102,7 +102,7 @@ class Ground3D{
     for(const [k,p] of this.planes)if(!want.has(k)){
       if(p.seen)this.treeView=null;
       p.seen=false;
-      if(this.planes.size>40)this.drop(k)
+      if(this.planes.size>Letgo.of('land'))this.drop(k)
     }
   }
   // (a mesh's land made again as it stands now: its picture and its textures kept)
@@ -117,7 +117,7 @@ class Ground3D{
   *buildSteps(rec,nrec,X,Y,w,h){
     const T=THREE,V=this.V,L=yield* Ground3D.laidSteps(rec,nrec,X,Y,w,h);yield;
     const R={X,Y,w,h,N:L.N};
-    const tex=V.tex(L.pic),two=V.r?.capabilities?.isWebGL2,sh=Ground3D.heights(Water3D.mix(L.shown,rec,nrec,Y,w,h,L.N,two?2:4),w,h+L.N,two),fill=Ground3D.fill(L.fill,L.fw,L.fh);yield;
+    const tex=V.tex(L.pic,true),two=V.r?.capabilities?.isWebGL2,sh=Ground3D.heights(Water3D.mix(L.shown,rec,nrec,Y,w,h,L.N,two?2:4),w,h+L.N,two),fill=Ground3D.fill(L.fill,L.fw,L.fh);yield;
     const geo=yield* reliefSteps(X,Y,w,h,WORLD3D.step,liftAt,bed3);
     const mesh=new T.Mesh(geo,V.relief(new T.MeshLambertMaterial({map:tex}),sh,fill,R));
     mesh.receiveShadow=true;mesh.userData.ground=true;hillCasts(mesh);

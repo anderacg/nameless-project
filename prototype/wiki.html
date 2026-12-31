@@ -117,7 +117,7 @@ tr:last-child td{border-bottom:0}
     <p id="loading" class="muted">Loading game data…</p>
   </main>
 </div>
-<script src="../engine/pixel.js?v=51268526"></script>
+<script src="../engine/pixel.js?v=36f44a43"></script>
 <script src="../engine/buildkit.js?v=313784f0"></script>
 <script src="../engine/pieces.js?v=c75c2ca2"></script>
 <script src="../engine/ground.js?v=1a1df706"></script>
@@ -134,7 +134,7 @@ tr:last-child td{border-bottom:0}
 <script src="../engine/face%20arts/painted/painted-data.js?v=28a96f0e"></script>
 <script src="../engine/face%20arts/painted/painted-engine.js?v=0f223e2b"></script>
 <script src="../engine/face%20arts/grayscale/portrait-generation.js?v=5d214bce"></script>
-<script src="../engine/buildmodels.js?v=90304fdf"></script>
+<script src="../engine/buildmodels.js?v=a1ec089e"></script>
 <script src="../engine/build-vale.js?v=cfa01c0a"></script>
 <script src="../engine/build-karn.js?v=36f3941c"></script>
 <script src="../engine/build-ashgor.js?v=3824df4e"></script>
@@ -205,6 +205,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/core/pool.js?v=9ff76a89"></script>
 <script src="js/core/clock.js?v=dfb8d7af"></script>
 <script src="js/core/frametime.js?v=0f0edd75"></script>
+<script src="js/core/letgo.js?v=91bbc67c"></script>
 <script src="js/core/time.js?v=c2d50239"></script>
 <script src="js/core/speed.js?v=9995905c"></script>
 <script src="js/core/timed.js?v=0b06d15e"></script>
@@ -254,7 +255,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/gfx/nightlights.js?v=14b04bc1"></script>
 <script src="js/gfx/walltorches.js?v=3f21428b"></script>
 <script src="js/gfx/hearths.js?v=d7379e62"></script>
-<script src="js/gfx/structures.js?v=0c921a89"></script>
+<script src="js/gfx/structures.js?v=d88bfc52"></script>
 <script src="js/gfx/encounterscene.js?v=37e1cfd9"></script>
 <script src="js/core/recordings.js?v=c20516da"></script>
 <script src="js/core/audio.js?v=c76bc58b"></script>
@@ -265,7 +266,8 @@ tr:last-child td{border-bottom:0}
 <script src="js/ui/loading.js?v=8ec8c790"></script>
 <script src="js/ui/worldsetup.js?v=f0a26758"></script>
 <script src="js/ui/names.js?v=839124a9"></script>
-<script src="js/core/save.js?v=7b6c9a49"></script>
+<script src="js/core/save.js?v=c0f2f18a"></script>
+<script src="js/core/lastrun.js?v=acb60f15"></script>
 <script src="js/core/worldkeep.js?v=35842326"></script>
 <script src="js/world/reputation.js?v=ae6e090d"></script>
 <script src="js/ui/character.js?v=e7b6fbbd"></script>
@@ -340,7 +342,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/world/castleplan.js?v=fce2f4dc"></script>
 <script src="js/world/cityplan.js?v=ba27fb2c"></script>
 <script src="js/world/mapplan.js?v=84457c06"></script>
-<script src="js/world/townwalls.js?v=723515f8"></script>
+<script src="js/world/townwalls.js?v=da679d9f"></script>
 <script src="js/world/wallwatch.js?v=dbde2e6a"></script>
 <script src="js/world/lorddecks.js?v=dcf9cfda"></script>
 <script src="js/world/townwatch.js?v=ecdb8cf7"></script>
@@ -498,10 +500,10 @@ tr:last-child td{border-bottom:0}
 <script src="js/world/defences.js?v=56333d3e"></script>
 <script src="js/world/trace.js?v=872131cc"></script>
 <script src="js/world/scars.js?v=ac6f50ef"></script>
-<script src="js/gfx/defenceart.js?v=69e6c610"></script>
+<script src="js/gfx/defenceart.js?v=e0cfd206"></script>
 <script src="js/gfx/render.js?v=e3df691d"></script>
 <script src="js/gfx/farview.js?v=49d4a1db"></script>
-<script src="js/gfx/view3d.js?v=15e04184"></script>
+<script src="js/gfx/view3d.js?v=e30a16ab"></script>
 <script src="js/gfx/sprites3d.js?v=3db988a5"></script>
 <script src="js/gfx/portals3d.js?v=90126a76"></script>
 <script src="js/gfx/props3d.js?v=ee61d7b6"></script>
@@ -522,9 +524,9 @@ tr:last-child td{border-bottom:0}
 <script src="js/gfx/hall.js?v=7b203501"></script>
 <script src="js/gfx/bridges3d.js?v=4b2cafbf"></script>
 <script src="js/gfx/water3d.js?v=155673e9"></script>
-<script src="js/gfx/terrain3d.js?v=5470d088"></script>
+<script src="js/gfx/terrain3d.js?v=4b26c5b2"></script>
 <script src="js/gfx/detail3d.js?v=ac88a422"></script>
-<script src="js/gfx/buildings3d.js?v=ff7ab255"></script>
+<script src="js/gfx/buildings3d.js?v=dadf676d"></script>
 <script src="js/gfx/sites3d.js?v=14f948b1"></script>
 <script src="js/gfx/rounds3d.js?v=63c70e6e"></script>
 <script src="js/gfx/rotors3d.js?v=2a6c77a2"></script>
@@ -562,7 +564,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/gfx/stillbake.js?v=e365d723"></script>
 <script src="js/gfx/busts.js?v=2fd516a6"></script>
 <script src="js/gfx/scenes3d.js?v=bd4ae871"></script>
-<script src="js/gfx/world3d.js?v=885b7f66"></script>
+<script src="js/gfx/world3d.js?v=f29a47df"></script>
 <script src="js/gfx/placepics.js?v=ba27348f"></script>
 <script src="js/ui/hud.js?v=0951d0f5"></script>
 <script src="js/gfx/stagger.js?v=41aaccb0"></script>
@@ -603,7 +605,7 @@ tr:last-child td{border-bottom:0}
 <script src="js/ui/highcommand.js?v=7c55a308"></script>
 <script src="js/ui/regionview.js?v=7df929ae"></script>
 <script src="js/gfx/menuart.js?v=da77cce8"></script>
-<script src="js/ui/mainmenu.js?v=38216091"></script>
+<script src="js/ui/mainmenu.js?v=077dc089"></script>
 <script src="js/ui/campaignhud.js?v=73b6695b"></script>
 <script src="js/ui/inkhud.js?v=75125911"></script>
 <script>

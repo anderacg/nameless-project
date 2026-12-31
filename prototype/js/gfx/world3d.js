@@ -93,6 +93,8 @@ const World3D={
   make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
     this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V);this.loot=new LootLight3D(V)},
+  // (what it made and no longer shows given up: core/letgo.js)
+  tidy(now){this.walls?.tidy(now)},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
   //  lower (a smaller step: WORLD3D.tiltKey), or north again at its highest tilt; snapped to north when near it, unless still held)
   cam(k,by=WORLD3D.key,snap=true){const V=this.V,W=WORLD3D;if(!V)return;if(k==='left'||k==='right')V.yaw=yawIn(V.yaw+(k==='right'?by:-by));

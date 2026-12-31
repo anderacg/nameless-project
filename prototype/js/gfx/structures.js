@@ -24,7 +24,7 @@ function lotSprite(t,l){
   if(l._s&&l._st===l.st&&l._lv===l.lv&&l._fort===F&&l._yw===l.yaw)return l._s;
   const m=lotModel(t,l),N=m.cell;let cv=mkc(N,N,g=>{g.drawImage(m.img,0,0);if(m.snow)g.drawImage(m.snow.img,0,0)});
   if(l.st==='ruined')cv=charred(cv,l.seed);
-  if(l._gimg&&l._gimg!==m.img)relot(l);
+  if(l._gimg&&l._gimg!==m.id)relot(l);
   cv.flag=m.flag;cv.ch=m.chimneys;cv.rot=l.st==='ruined'?null:m.rotors;cv.sh=l._sh=m.shadow;l._st=l.st;l._lv=l.lv;l._fort=F;l._yw=l.yaw;return l._s=cv;
 }
 // (its picture at the scene's finer resolution (render.js sceneRes, r px a game px): a holding's centre, at its own size, the same
@@ -57,7 +57,7 @@ function drawRotors(s,X,Y,seed,still,k=1){if(!s.rot)return;const t=still?0:perfo
   for(const r of s.rot){const f=PX.rotorFrame(r,(seed||0)+t*PX.ROTORS.spin[r.kind]*Math.PI*2);ctx.drawImage(f.img,X+f.ox*k,Y+f.oy*k,f.img.width*k,f.img.height*k);if(k>=1)depthPic(f.img,X+f.ox,Y+f.oy)}}
 // a lot's yard for the painted world (worldart.js townGround): its model's ground layer with its snow's over it, {d: RGBA, N, key:
 // its material (groundKey)}, kept with the model; the lot remembers which model it was painted from (_gimg)
-function lotYard(t,l){const m=lotModel(t,l),N=m.cell,h=m.snow||m.ground;l._gimg=m.img;
+function lotYard(t,l){const m=lotModel(t,l),N=m.cell,h=m.snow||m.ground;l._gimg=m.id;
   if(!h._gd)h._gd={N,key:m.groundKey,d:mkc(N,N,g=>{g.drawImage(m.ground,0,0);if(m.snow)g.drawImage(m.snow.ground,0,0)}).getContext('2d', { willReadFrequently: true }).getImageData(0,0,N,N).data};
   return h._gd}
 // the models of the lots near you made ahead, a few ms a frame (LOT_AHEAD: how far past the view, how long; a lot's a step at a time,

@@ -204,6 +204,16 @@ class Walls3D{
     }
     this.rings.delete(t)
   }
+  // (the modules of no ring standing, for LETGO.idle ms, given up: core/letgo.js)
+  tidy(now){
+    const used=new Set();for(const o of this.rings.values())for(const b of o.batches)used.add(b.list[0].mod.R);
+    for(const [R,M] of this.mods){
+      if(used.has(R)){M.gone=0;continue}
+      if(!M.gone){M.gone=now;continue}
+      if(now-M.gone<LETGO.idle)continue;
+      M.geo.dispose();M.mat.map.dispose();M.mat.dispose();this.mods.delete(R)
+    }
+  }
   // A cut corner's first strip stands for its whole band. Broken corners have their own geometry.
   make(A){
     const by=new Map(),bands=new Map(),lead=new Map();
@@ -458,7 +468,7 @@ class Walls3D{
       return [x/2,(z+(f.prio||0)*.002)/2,y/2]
     },Build3D.relief);
     // (its joints and its light a building's, worn by the weather: gfx/build3d.js lit)
-    M={geo,mat:Build3D.lit(this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet),side:THREE.DoubleSide,alphaTest:(own||R.damage?.spans.length) ? .5 : 0}),this.U),0,1)};if(shared)this.mods.set(R,M);return M}
+    M={geo,mat:Build3D.lit(this.V.veiled(new THREE.MeshLambertMaterial({map:this.V.tex(sheet,true),side:THREE.DoubleSide,alphaTest:(own||R.damage?.spans.length) ? .5 : 0}),this.U),0,1)};if(shared)this.mods.set(R,M);return M}
 }
 
 /* The holdings' buildings: each built lot its model's faces at the finer detail (lotModel), each face's own colours on a sheet of
@@ -509,7 +519,7 @@ function* modelMeshSteps(V,m,x,y,n,U,detail=Fort3D,up=z=>z){const F=m&&m.px&&m.p
 function buildingMesh(...a){return PX.runSteps(buildingMeshSteps(...a))}
 function* buildingMeshSteps(V,faces,paint,at,U,snow=0){
   const T=THREE,{geo,sheet,wm,wins}=yield* facesMeshSteps(faces,paint,at,Build3D.relief);
-  const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet),side:T.DoubleSide,emissiveMap:wm?V.tex(wm):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=Detail3D.keep(new T.Mesh(geo,mat));
+  const mat=Build3D.lit(V.veiled(new T.MeshLambertMaterial({map:V.tex(sheet,true),side:T.DoubleSide,emissiveMap:wm?V.tex(wm,true):null,emissive:wm?0xffe2b0:0,emissiveIntensity:0}),U),snow),mesh=Detail3D.keep(new T.Mesh(geo,mat));
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.wins=wins;return stopsLight(mesh)}
 const glowAt=(mesh,a)=>{if(mesh&&mesh.material.emissiveMap)mesh.material.emissiveIntensity=a*WORLD3D.light.glow};
 function dropMesh(mesh){for(const o of mesh.userData.rotors||[]){Rotor3D.live.delete(o);dropMesh(o)}const c=mesh.userData.crown;if(c){c.geometry.dispose();c.dispose()}mesh.geometry.dispose();mesh.material.map?.dispose();mesh.material.emissiveMap?.dispose();mesh.material.dispose()}
@@ -570,6 +580,7 @@ class Lots3D{
     this.market.begin();this.small.clear();this.ports.length=0;this.boards.clear();// (boards: each holding's notice board as stood this time: World3D.boardAt)
     for(const t of TOWNS){if(!t.lots||t.x<x0-400||t.x>x1+400||t.y<y0-400||t.y>y1+400)continue;
       for(const l of t.lots){const X=l.x*TILE,Y=l.y*TILE,N=l.n*TILE;if(X>x1||X+N<x0||Y>y1||Y+N<y0)continue;seen.add(l);
+        const was=this.lots.get(l);if(was)was.gone=0;
         const live=inSight(X+N/2,Y+N/2),on=live||seenTile(l.x,l.y)||seenTile(l.x+l.n-1,l.y+l.n-1);
         let o=this.lots.get(l);
         const remembered=l._memSt||l.st;
@@ -601,7 +612,7 @@ class Lots3D{
     for(const f of later)if(!f())break;
     for(const l of this.jobs.keys())if(!seen.has(l))this.jobs.delete(l);
     for(const [l,o] of this.lots)if(!seen.has(l)){
-      if(this.lots.size>160)this.drop(l);
+      if(this.lots.size>Letgo.of('lots')&&performance.now()-(o.gone||=performance.now())>LETGO.idle)this.drop(l);
       else if(o.mesh)o.mesh.visible=false
     }
   }

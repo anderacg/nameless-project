@@ -29,8 +29,8 @@ function gunzip64(z){const s=atob(z),b=new Uint8Array(s.length);for(let i=0;i<s.
 // (gzipped writes under way, one after another: a load waits for them)
 let SAVING=null;
 // the game saved to a slot (the autosave, if none is named): written at once when plain; gzipped, the save as it stands now is
-// written once zipped (a Promise; plain if zipping fails)
-function saveGame(quiet,slot){
+// written once zipped (a Promise; plain if zipping fails); now: written plain at once, for a page about to go (core/lastrun.js)
+function saveGame(quiet,slot,now){
   if(quiet&&typeof Death!=='undefined'&&Death.slain)return;// (slain by beasts: no autosave over it, world/death.js: the Slain page's own choices stand)
   if(typeof BattleLab!=='undefined'&&BattleLab.active){if(!quiet)toast('Exit the battle test before saving.','bad');return}
   if(!ESC_SAVE.includes(G.mode)){if(!quiet)toast('You can only save while traveling or in town.','bad');return}
@@ -39,6 +39,7 @@ function saveGame(quiet,slot){
   // (true once it is stored; false when the browser would not keep it: the menu says which, never "saved" for a save that failed)
   const put=s=>{try{localStorage.setItem(slotKey(slot),s);G.saved={day:d.day,sig};if(!quiet)toast('Game saved'+(slot==='auto'?'':' ('+slotName(slot)+')')+'.','good');return true}
     catch(e){if(!quiet)toast('Could not save. Browser storage is unavailable.','bad');return false}};
+  if(now&&put(json))return true;
   if(LOADING.sync||!SAVE_ZIP)return put(json);
   const p=SAVING=(SAVING||Promise.resolve()).then(()=>gzip64(json)).then(z=>JSON.stringify({...saveHead(d),z}),()=>json).then(put).then(ok=>{if(SAVING===p)SAVING=null;return ok});return p;
 }
