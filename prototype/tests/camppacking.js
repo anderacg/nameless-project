@@ -7,7 +7,7 @@ Kit.suite(({ok})=>{
  try{
   window.dangerInSight=()=>'';t.CampSite.layoutOf=()=>[{x:P.x,y:P.y,s:0},{x:P.x+24,y:P.y,s:1}];
   C.reset();G.speed=1;G.paused=false;G.chase=G.follow=G.pitch=null;P.stay=P.siege=P.raid=null;P.tx=P.ty=null;
-  t.pitchCamp();t.CampSite.t0.set('you',performance.now()/1000-100);P.bsta=40;P.recruit={town:t.TOWNS[0].name,n:0,acc:0};
+  t.pitchCamp();advance(t.campPitchLeft()+.001);/* (its tents up: pitched on the game clock) */t.CampSite.t0.set('you',performance.now()/1000-100);P.bsta=40;P.recruit={town:t.TOWNS[0].name,n:0,acc:0};
   ok(t.breakCamp()&&!!P.camp?.pack,'breaking camp starts a packing timer and retains the camp');
   ok(!P.recruit&&!t.volunteerTown(),'packing ends volunteer recruitment and cannot start a new recruitment session');
   const p=P.camp.pack,until=p.until,start={x:P.x,y:P.y},duration=p.until-p.at;
@@ -26,7 +26,7 @@ Kit.suite(({ok})=>{
   const before=clock();G.paused=true;t.updateWorld(.5);ok(clock()===before&&!!P.camp,'pausing freezes packing');G.paused=false;
   t.updateHUD(true);t.underwayHUD();ok(document.querySelector('#underway [data-k="pack"]')&&document.getElementById('campBtn').disabled,'packing shows a countdown and disables the busy camp button');
   ok(t.supplyNow().tags.some(([name])=>name==='Packing camp'),'company status distinguishes packing from resting');
-  const entries=()=>{const a=[];t.bandCampEnts(a,{x:P.x-t.VW/2,y:P.y-t.VH/2});return a};
+  const entries=()=>{const a=[];t.bandCampEnts(a,{x:P.x-t.VW/2,y:P.y-t.VH/2});return a.filter(e=>'st' in e)};// (its tents alone: the men striking them are drawn too)
   const middle=entries();advance(duration*.4);const late=entries();ok(late.length<middle.length,'tents are lowered in reverse order while packing');
   let err='';t.ctx.save();try{for(const e of late)e.f()}catch(e){err=e.message}finally{t.ctx.restore()}ok(!err,'packing camp art renders without errors');
   finish();ok(!P.camp&&P.tx===target.x+32,'packing completes once and restores the saved destination');

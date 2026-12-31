@@ -592,10 +592,10 @@ class MarchGround{
     // way found went round the deck, through the river: route.js routeRoom's soft)
     const soft=g.soft=new Uint8Array(g.cost.length);
     for(let i=0;i<g.cost.length;i++){const x=this.x+(i%g.C+.5)*cs,y=this.y+(Math.floor(i/g.C)+.5)*cs,tx=Math.floor(x/TILE),ty=Math.floor(y/TILE),k=ty*MW+tx;
-      let open=WM.has(tx,ty)&&(fly||wayLand(k)||over&&rockOk(k,over>1,true)&&!(SHUT&&SHUT[k]))&&(fly||!bridgeSide(k)&&!deckOut(x,y));if(!open&&!fly&&WM.has(tx,ty)&&wayLand(k)&&!bridgeSide(k))soft[i]=1;if(!open&&tAt(tx,ty)===T_WATER)open=ferries.some(f=>{const dx=f.tx-f.x,dy=f.ty-f.y,d=dx*dx+dy*dy,t=clamp(((x-f.x)*dx+(y-f.y)*dy)/d,0,1);return Math.hypot(x-f.x-t*dx,y-f.y-t*dy)<fw});
+      let open=WM.has(tx,ty)&&(fly||wayLand(k)||over&&rockOk(k,over>1,true)&&!(SHUT&&SHUT[k]))&&(fly||!bridgeSide(k)&&!deckOut(x,y));if(!open&&!fly&&WM.has(tx,ty)&&wayLand(k)&&!bridgeSide(k))soft[i]=1;const boat=!open&&tAt(tx,ty)===T_WATER&&ferries.some(f=>{const dx=f.tx-f.x,dy=f.ty-f.y,d=dx*dx+dy*dy,t=clamp(((x-f.x)*dx+(y-f.y)*dy)/d,0,1);return Math.hypot(x-f.x-t*dx,y-f.y-t*dy)<fw});open||=boat;
       // (a bridge's deck: only its cells inside its rails, router.js deckLane; water by its depth, WATER.cost: waded, swum; map.js;
-      // deeper than its army's way goes, MARCH_MOVE.wet: dear)
-      const wb=open&&!fly&&tiles[k]===T_WATER?waterBand(k):0;g.cost[i]=open&&!shut[i]?Math.min(255,Math.round(ROUTE.unit*(wb?wb>wet&&wb<5?MARCH_MOVE.wet.dear:WATER.cost[wb]:1))):0;
+      // deeper than its army's way goes, MARCH_MOVE.wet: dear; open water under a ferry's way: its boat's, as dry ground)
+      const wb=open&&!fly&&!boat&&tiles[k]===T_WATER?waterBand(k):0;g.cost[i]=open&&!shut[i]?Math.min(255,Math.round(ROUTE.unit*(wb?wb>wet&&wb<5?MARCH_MOVE.wet.dear:WATER.cost[wb]:1))):0;
       if(!fly&&WM.has(tx,ty)){const edge=WM.edge[k]|(over?0:ledgeBits()[k]);if(x%TILE<cs&&edge&4)g.wall[i]|=4;if(x%TILE>TILE-cs&&edge&1)g.wall[i]|=1;if(y%TILE<cs&&edge&8)g.wall[i]|=8;if(y%TILE>TILE-cs&&edge&2)g.wall[i]|=2}
     }
     if(!fly&&MARCH_MOVE.slit)this.shutSlits(Math.floor(MARCH_MOVE.slit/cs));

@@ -29,7 +29,9 @@ Kit.suite(({ok,info})=>{
     if(l){const a=Math.atan2(sy,sx)-Math.atan2(l[1],l[0]);n++;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))>.6)sharp++}last.set(u,[sx,sy])}}return{sharp:sharp/n,stop:stop/all}};
  {const q=turn(4,0,26),b=(run(3,0,26),turn(4,0,-26));info('turning: '+(q.sharp*100).toFixed(1)+'% sharp steps a quarter turn, '+(b.sharp*100).toFixed(1)+'% about; stops '+(q.stop*100).toFixed(1)+'%, '+(b.stop*100).toFixed(1)+'%');
   ok(q.sharp<.04&&b.sharp<.05&&q.stop<.12&&b.stop<.12,'wheeling, each turns as a body does (his heading at his kind’s rate, the owner: "like unit really have physics"): sharp swings '+(q.sharp*100).toFixed(1)+'% a quarter turn, '+(b.sharp*100).toFixed(1)+'% about (once 19% and 22%, then 9% and 12%), stops '+(Math.max(q.stop,b.stop)*100).toFixed(0)+'% (once 11%)')}
- run(3,0,18);run(6,0,0);ok(off()<1.5,'turned and halted, they settle in their places again (the farthest '+off().toFixed(2)+' px off)');
+ // (a man who cannot get to his place in MARCH_MOVE.formTry s stops trying and stands, the owner's rule: none is left still trying)
+ run(3,0,18);run(6,0,0);run(t.MARCH_MOVE.formTry*2,0,0);{const D=A.units.filter(u=>u.goal&&!u.pivot).map(u=>[Math.hypot(u.goal.x-u.x,u.goal.y-u.y),u.gave,u.walking]),n=D.filter(q=>q[0]>=1.5).length;
+  ok(n<=N*.15&&D.every(q=>q[0]<1.5||q[1]&&!q[2]&&q[0]<20),'turned and halted, they settle in their places again, or stand where they stopped trying ('+n+' of '+N+' off, the farthest '+off().toFixed(2)+' px)')}
  // (the army's own pace, as on a road (faster) and in woods (slower), a fresh army back where it began: in his place every man goes
  // at it, never faster (the parting's nudge aside), and none falls further behind)
  {Kit.goTo(at[0],at[1]);const B2=t.MarchArmy.of(P);B2.sync();for(let i=0;i<120;i++)B2.step(.05);const base=t.moveStep(t.MAP_BASE*t.travelMul(),.05,true),off2=()=>Math.max(...B2.units.filter(u=>u.goal&&!u.pivot).map(u=>Math.hypot(u.goal.x-u.x,u.goal.y-u.y)));

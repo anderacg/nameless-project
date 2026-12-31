@@ -117,8 +117,9 @@ class Dismount{
     if(Math.hypot(h.x-u.x,h.y-u.y)>D.reach){u.mountT=0;a.march(B.groups[u.grp],u.s,h.x,h.y,D.reach/2,dt);return true}
     u.spdNow=0;u.face=h.x>=u.x?1:-1;if((u.mountT+=dt)>=D.mountT)Dismount.up(u);return true}
   // a hit of amt on t (attacks.js wound): his horse takes its share (by what struck him), he the rest; his horse falling, he falls too
+  // (its share at the battle's pace, as his is after it: BATTLE_RHYTHM.dmg; taken whole, his horse died half as soon again)
   static share(t,amt,source,missile,dt){if(!Dismount.rider(t)||!t.s.mounted)return amt;const S=DISMOUNT.share,
-    k=isMagical(dt)?S.magic:missile?S.missile:source?.s&&unitClass(source.s)==='spear'?S.spear:S.blow;if(Horse.of(t).hurt(amt*k))Dismount.down(t,'killed');return amt*(1-k)}
+    k=isMagical(dt)?S.magic:missile?S.missile:source?.s&&unitClass(source.s)==='spear'?S.spear:S.blow;if(Horse.of(t).hurt(amt*k*BATTLE_RHYTHM.dmg))Dismount.down(t,'killed');return amt*(1-k)}
   // a throw of dv px/s (res: the footing it must beat: movesets.js) unhorses him? Hard enough for his own weight in the saddle (seat),
   // and not again within the grace of getting up (physics.js physThrow)
   static throws(t,dv,res){if(!Dismount.rider(t)||!t.s.mounted||t.hp<=0)return false;const man=physMass(t)-PHYSICS.mass.horse;

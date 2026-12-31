@@ -8,6 +8,8 @@ Kit.suite(({ok,info})=>{
   const tx=Math.floor(P.x/t.TILE),ty=Math.floor(P.y/t.TILE);for(let y=ty-20;y<=ty+20;y++)for(let x=tx-20;x<=tx+30;x++)if(t.WM.has(x,y)){const i=y*t.MW+x;t.WM.kind[i]=t.T_OPEN;t.WM.edge[i]=0;t.WM.elev[i]=64}
   return t.MarchArmy.of(P);
  }
+ // (open water at tile x, y, too deep for any man: map.js waterDepths; a stream may be waded)
+ const deep=(x,y)=>{const i=y*t.MW+x;t.WM.kind[i]=t.T_WATER;t.waterDepths(t.WM)[i]=-1};
  let a=begin();ok(a.units.length===9&&a.units.every(u=>a.ground.open(u)),'each fit soldier (and your hero, one of them) has a real position on open terrain');const ids=a.units.map(u=>u.id).join();
  let bounds=true;for(let i=0;i<360;i++){const old=a.units.map(u=>({x:u.x,y:u.y}));if(i<180)P.x+=.3;a.step(1/30);bounds&&=a.units.every((u,k)=>Math.hypot(u.x-old[k].x,u.y-old[k].y )<2)}
  ok(bounds&&a.units.map(u=>u.id).join()===ids,'marchers move by bounded steps and keep their identities as the hero travels');ok(a.units.every(u=>Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<.5),'the army reforms on its saved slots when the hero stops');
@@ -15,12 +17,12 @@ Kit.suite(({ok,info})=>{
  for(let i=0;i<60;i++)a.step(1/30);ok(Math.abs(a.face-Math.PI/2)<.02,'a brief turn continues rotating toward the last travel heading after the leader stops');
  for(let i=0;i<420;i++){if(i<180)P.y+=.3;a.step(1/30)}ok(Math.abs(a.face-Math.PI/2)<.02&&a.units.every(u=>Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<.5),'a right-angle turn finishes smoothly and returns the ranks to formation');
  {
-  a=begin();const start=P.x,river=Math.floor((P.x+48)/t.TILE),row=Math.floor(P.y/t.TILE);for(let y=row-18;y<=row+18;y++)if(t.WM.has(river,y))t.WM.kind[y*t.MW+river]=y===row?t.T_ROAD:t.T_WATER;
+  a=begin();const start=P.x,river=Math.floor((P.x+48)/t.TILE),row=Math.floor(P.y/t.TILE);for(let y=row-18;y<=row+18;y++)if(t.WM.has(river,y)){if(y===row)t.WM.kind[y*t.MW+river]=t.T_ROAD;else deep(river,y)}
   a.ground=null;let legal=true,queries=true,queue=false;for(let i=0;i<1200;i++){if(i<360)P.x+=.3;a.step(1/30);queries&&=a.queries<=t.MARCH_MOVE.queries;for(const u of a.units){legal&&=t.passable(t.terrAt(u.x,u.y));if(Math.abs(u.x-(river+.5)*t.TILE)<8)queue=true}}
   ok(legal&&queue,'soldiers cross the river on its narrow bridge instead of walking through water');ok(a.units.every(u=>u.x>start+60&&Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<.6),'the last soldier clears the crossing and the full formation reforms on the far bank');ok(queries,'path searches stay within the per-army frame budget');
  }
  {
-  a=begin();const river=Math.floor((P.x+48)/t.TILE),row=Math.floor(P.y/t.TILE);for(let y=row-18;y<=row+18;y++)t.WM.kind[y*t.MW+river]=t.T_WATER;
+  a=begin();const river=Math.floor((P.x+48)/t.TILE),row=Math.floor(P.y/t.TILE);for(let y=row-18;y<=row+18;y++)deep(river,y);
   const index=t.WM.crossings.length;t.WM.crossings.push({kind:'ferry',i:row*t.MW+river-1,j:row*t.MW+river+1,tiles:[row*t.MW+river]});a.ground=null;let boarded=false;
   for(let i=0;i<1200;i++){if(i<360)P.x+=.3;a.step(1/30);boarded||=a.units.some(u=>t.terrAt(u.x,u.y)===t.T_WATER&&a.ground.open(u))}
   ok(boarded&&a.units.every(u=>Math.hypot(u.x-u.goal.x,u.y-u.goal.y)<.6),'followers use the designated ferry corridor and reform at its far landing');

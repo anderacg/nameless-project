@@ -245,7 +245,8 @@ class CaravanBrain extends Brain{
     if(block){const alt=Spatial.nearest(TOWNS.filter(t=>t!==to&&t.owner===c.fac),c.x,c.y);if(alt)c.to=alt.name}
     // (you between it and its gate: once a trip it turns for a holding of its realm, or back whence it came, that lies the other way
     // from you, rather than run off and come back for ever (the owner, 2026-10-31: "stuck in the loop between going to
-    // castle or escape from player"))
+    // castle or escape from player"); and off the road from then on, straight for it: the road there may lead back past you, and
+    // it ran from you and came back again)
     else if(scared&&!(gd<pd*X.dash)&&!c.turned){const away=TOWNS.filter(t=>t!==to&&!t.gone&&(t.owner===c.fac||t.name===c.from)&&!atWar(t.owner,c.fac)&&(g=>(g.x-c.x)*(P.x-c.x)+(g.y-c.y)*(P.y-c.y)<0)(gateGoal(t))),alt=Spatial.nearest(away,c.x,c.y);
       if(alt){c.to=alt.name;c.turned=true;return false}}
     // (a band, a beast or a lord at war with it that outmatches its guards: for its gate if that is nearer it than the foe, else
@@ -255,7 +256,7 @@ class CaravanBrain extends Brain{
     else if(foe){const ox=c.x;Router.flee(c,foe,moveStep(CARAVAN_SPD,d));this.face(c,ox)}
     else if(scared&&!block&&gd<pd*X.dash){const ox=c.x;Router.travel(c,{...gate,road:true},moveStep(CARAVAN_SPD,d));this.face(c,ox)}
     else if(scared){const ox=c.x;Router.flee(c,{x:c.x+v.dx,y:c.y+v.dy},moveStep(CARAVAN_SPD*.9,d));this.face(c,ox)}
-    else{const ox=c.x,oy=c.y;Router.travel(c,{...gateGoal(to),road:true},moveStep(CARAVAN_SPD*armyGround(c,caravanGround)*(this.behind(c,gate,gd)?CARAVAN_GAP.slow:1),d));c.dir=c.x>=ox?1:-1;
+    else{const ox=c.x,oy=c.y;Router.travel(c,{...gateGoal(to),road:!c.turned},moveStep(CARAVAN_SPD*armyGround(c,caravanGround)*(this.behind(c,gate,gd)?CARAVAN_GAP.slow:1),d));c.dir=c.x>=ox?1:-1;
       const m=Math.hypot(c.x-ox,c.y-oy);if(m>0)CARAVAN_HEAD.set(c,[(c.x-ox)/m,(c.y-oy)/m])}
     if(Math.hypot(to.x-c.x,to.y+12-c.y)<8){if(SIEGE_SHUT.on&&!c.mine&&besieged(to)){const alt=Spatial.nearest(TOWNS.filter(t=>t!==to&&!t.gone&&t.owner===c.fac&&!besieged(t)),c.x,c.y);if(alt){c.to=alt.name;return false}}if(c.arrive(to))c.gone=true;return false}// (a besieged gate barred to it: on to another of its realm)
     // preyed on: bandits close by, or a lord at war with its owner; the guards fight it out (fights.js)

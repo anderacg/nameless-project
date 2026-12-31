@@ -11,7 +11,8 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
  // (the foe kept harmless and still, far off or at dx of him)
  const tame=(B,u,dx)=>{for(const f of theirs(B).units){f.s={...f.s,spd:0};f.cd=1e9;f.hp=f.max=1e5;f.x=u.x+dx;f.y=u.y}return theirs(B).units[0]};
  const keep={phys:t.PHYSICS.on,on:D.on,brace:D.brace,slam:t.MOVESETS.hard.slam.down};
- t.act('begin','soldier');G.quietEvents=true;t.GUIDE.on=false;window.__cbo=t.checkBattleOver;ev('checkBattleOver=()=>{}');
+ // (a loose mount runs at the battle's own pace, core/speed.js Speed.field: K, how much longer its runs take than at the old one)
+ const K=Math.max(1,1/t.Speed.field());t.act('begin','soldier');G.quietEvents=true;t.GUIDE.on=false;window.__cbo=t.checkBattleOver;ev('checkBattleOver=()=>{}');
  try{
   ev('DISMOUNT.on=true;PHYSICS.on=false');
   ok(D.spd.plate<D.spd.none&&D.stun>0&&D.mountT>0&&D.near>D.reach&&D.hp.m_destrier>D.hp.m_horse&&D.share.missile>D.share.blow&&D.share.spear>D.share.blow&&D.seat>0,'the tunables in one table: pace on foot, stun, mounting, the horses\' health and their share of the hits');
@@ -32,20 +33,20 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
   {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,500);
    const x0=u.x,y0=u.y,d0=Math.hypot(f.x-x0,f.y-y0);t.physThrow(u,0,200,true);const h=u.horse;
    ok(u.afoot&&u.down>0&&t.physDownPose(u)!=null&&u.remount==='auto'&&B.floats.some(x=>x.t==='Unhorsed')&&t.B.horses.length===1&&h.way==='bolt','a throw hard enough: out of the saddle, down a moment, "Unhorsed" over him, his horse loose and bolting');
-   go(B,.6);const ran=Math.hypot(h.x-x0,h.y-y0);ok(ran>20&&Math.hypot(f.x-h.x,f.y-h.y)>d0&&h.mv,'the horse bolts, away from the enemy ('+Math.round(ran)+' px in .6 s)');
-   go(B,3,()=>!h.way);ok(!h.way&&Math.hypot(h.x-x0,h.y-y0)>=D.bolt.far[0]-4&&Math.hypot(h.x-x0,h.y-y0)<=D.bolt.far[1]+4,'and stands, '+Math.round(Math.hypot(h.x-x0,h.y-y0))+' px off ('+D.bolt.far.join('-')+')');
-   const up=go(B,14,()=>!u.afoot);ok(up&&!u.horse.dead&&!t.B.horses.length,'no enemy near: he walks after it and into the saddle on his own ('+B.t.toFixed(1)+' s)');
+   go(B,.6*K);const ran=Math.hypot(h.x-x0,h.y-y0);ok(ran>20&&Math.hypot(f.x-h.x,f.y-h.y)>d0&&h.mv,'the horse bolts, away from the enemy ('+Math.round(ran)+' px in '+(.6*K).toFixed(1)+' s)');
+   go(B,3*K,()=>!h.way);ok(!h.way&&Math.hypot(h.x-x0,h.y-y0)>=D.bolt.far[0]-4&&Math.hypot(h.x-x0,h.y-y0)<=D.bolt.far[1]+4,'and stands, '+Math.round(Math.hypot(h.x-x0,h.y-y0))+' px off ('+D.bolt.far.join('-')+')');
+   const up=go(B,14*K,()=>!u.afoot);ok(up&&!u.horse.dead&&!t.B.horses.length,'no enemy near: he walks after it and into the saddle on his own ('+B.t.toFixed(1)+' s)');
    go(B,2);f.x=u.x+16;f.y=u.y;t.physThrow(u,0,200,true);ok(u.afoot,'thrown again with an enemy at his side');
    go(B,4);ok(u.afoot&&u.remount==='auto'&&u.tgt===f,'an enemy near: he fights him on foot, his horse waiting');
-   f.x=u.x+600;const up2=go(B,16,()=>!u.afoot);ok(up2,'the enemy gone: back into the saddle');
+   f.x=u.x+600;const up2=go(B,16*K,()=>!u.afoot);ok(up2,'the enemy gone: back into the saddle');
    // (the commander's Mount: back to his horse whatever is near)
    go(B,2);f.x=u.x+16;f.y=u.y;t.physThrow(u,0,200,true);go(B,2);ok(u.afoot,'thrown once more, the enemy at his side');
-   const fx=f.x,fy=f.y;ok(mine(B).useAbility('mount'),'Mount ordered');const up3=go(B,16,()=>!u.afoot);ok(up3&&Math.hypot(fx-u.horse.x,fy-u.horse.y)>D.near,'ordered to: after his horse and mounted, the enemy near him as he went')}
+   const fx=f.x,fy=f.y;ok(mine(B).useAbility('mount'),'Mount ordered');const up3=go(B,16*K,()=>!u.afoot);ok(up3&&Math.hypot(fx-u.horse.x,fy-u.horse.y)>D.near,'ordered to: after his horse and mounted, the enemy near him as he went')}
   // ---- a wolf rider thrown: his wolf turns on the enemy beside him, bites, takes blows back, and comes to his side when it is gone
   {const B=lab([Gp('orc_wolf',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,16);f.cd=0;f.hp=f.max=200;const hp=f.hp;
    t.physThrow(u,0,200,true);const h=u.horse;ok(u.afoot&&h.mount==='wolf'&&h.fights&&h.way==='fight','an orc wolf rider thrown: his wolf loose, to fight');
    go(B,3);ok(f.hp<hp&&Math.hypot(h.x-f.x,h.y-f.y)<=D.fight.reach+2&&h.hp<h.max,'it goes for the man beside him and bites ('+(hp-f.hp)+' hurt), and takes blows back ('+Math.round(h.max-h.hp)+')');
-   f.x=u.x+600;const back=go(B,16,()=>!u.afoot);ok(back&&!h.dead&&!t.B.horses.length,'the enemy gone: it comes back to his side and he mounts it')}
+   f.x=u.x+600;const back=go(B,16*K,()=>!u.afoot);ok(back&&!h.dead&&!t.B.horses.length,'the enemy gone: it comes back to his side and he mounts it')}
   {const B=lab([Gp('orc_warg',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,16);f.cd=0;t.physThrow(u,0,200,true);const h=u.horse;h.hp=1;go(B,4,()=>h.dead);
    ok(h.mount==='warg'&&h.dead&&B.corpses.some(c=>c.sp?.horse&&c.x===h.x&&c.y===h.y),'a warg fights too, and killed it lies where it fought')}
   // (a bolting horse round a rock in its way, and never to a target in one)
@@ -74,7 +75,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
   ev('PHYSICS.on=false');
   // ---- his horse's health: a share of the hits; killed, he fights on foot to the end
   {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,500),hp=u.hp;
-   t.applyDmg(u,20,1,'pierce',f,true);const h=u.horse;ok(h&&h.hp===h.max-20*D.share.missile&&u.hp===hp-Math.round(20*(1-D.share.missile)),'an arrow of 20: '+20*D.share.missile+' on his horse, '+(hp-u.hp)+' on him');
+   t.applyDmg(u,20,1,'pierce',f,true);const h=u.horse;const R=t.BATTLE_RHYTHM.dmg;ok(h&&Math.abs(h.hp-(h.max-20*D.share.missile*R))<1e-9&&u.hp===hp-Math.round(20*(1-D.share.missile)*R),'an arrow of 20: '+(20*D.share.missile*R).toFixed(1)+' on his horse, '+(hp-u.hp)+' on him, both at the battle\'s pace ('+R+')');
    h.hp=1;const c0=B.corpses.length;t.applyDmg(u,20,1,'slash',f,false);
    ok(u.afoot&&h.dead&&!t.B.horses.length&&B.corpses.length===c0+1&&B.corpses[c0].sp.horse&&B.floats.some(x=>x.t==='Horse down'),'his horse killed: it lies there, he is down, "Horse down"');
    ok(!t.groupHasAbility(mine(B),'mount')&&!mine(B).useAbility('mount'),'no Mount for a man whose horse is dead');go(B,6);ok(u.afoot,'he stays on foot')}
@@ -91,11 +92,11 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
    const fight=()=>{G.mode='world';G.modal=false;G.enc={kind:'party',ref:{cool:0},list:['militia','militia']};t.startBattle({enemies:['militia','militia'],deploy:false});const Bt=t.B;if(Bt.ready||Bt.deploy)t.beginFight();Bt.paused=false;t.updateBattle(.02);return Bt};
    const end=Bt=>{Bt.over=true;Bt.win=true;Bt.endT=0;t.updateBattle(.01);if(t.B)t.finishBattle();t.hidePanel();G.mode='world';G.modal=false};
    {const Bt=fight(),m=Bt.units.filter(u=>u.sourceGroupId===id&&u.sourceArmy===t.P),e=Bt.units.find(u=>u.team===1);
-    for(const u of m.slice(0,2)){t.Horse.of(u).hp=1;t.applyDmg(u,4,1,'slash',e,false)}t.Horse.of(m[2]).hp-=15;m[2].hp=m[2].max;
+    for(const u of m.slice(0,2)){t.Horse.of(u).hp=.1;t.applyDmg(u,4,1,'slash',e,false)}t.Horse.of(m[2]).hp-=15;m[2].hp=m[2].max;
     ok(m.length===6&&m.filter(u=>u.afoot).length===2,'in the fight two horses killed, one hurt ('+m.length+' men, '+m.filter(u=>u.afoot).length+' on foot)');
-    // (a battle on the map: a bolting horse stays within its ring)
-    if(Bt.world){const W=Bt.world,in_=q=>W.distance(q)<=W.radius+1,far=t.Horse.inside({x:W.cx+W.radius*3,y:W.cy});t.Dismount.down(m[3],'thrown');const h=m[3].horse;let out=0;
-     for(let i=0;i<90&&h.way;i++){t.updateBattle(1/30);if(!in_(h))out++}ok(in_(far)&&in_({x:h.tx,y:h.ty})&&!out,'a battle on the map: a bolting horse runs and stands within its ring')}
+    // (a battle on the map, with no ring or edge: a bolting horse keeps to the ground of the fight, and to ground it can stand on)
+    if(Bt.world){const W=Bt.world,in_=q=>{const p=W.constrain(q);return Math.hypot(p.x-q.x,p.y-q.y)<1&&t.Horse.open(q)},far=t.Horse.inside({x:W.cx+1e5,y:W.cy});t.Dismount.down(m[3],'thrown');const h=m[3].horse;let out=0;
+     for(let i=0;i<90&&h.way;i++){t.updateBattle(1/30);if(!in_(h))out++}ok(Math.abs(far.x)<1e5&&in_({x:h.tx,y:h.ty})&&!out,'a battle on the map: a bolting horse runs and stands on open ground of the fight')}
     else ok(false,'(a battle on the map)');
     end(Bt)}
    ok(gr().count===6&&gr().horses===4&&t.horsesShort(gr())===2,'after it: the hurt one back, the dead lost: 4 horses for 6 men');
