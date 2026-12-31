@@ -92,7 +92,21 @@ const Router={
   // (its way kept marked with the goal and where the step left it: Router.ahead. Yours by road on a trip too short for a column
   // (marchstyles.js TRAVEL_STYLES.steady, TravelStyle long): the plain way from where you stand, no road keeping, so a click a little
   // way along the road walks there, not back to the road's nearest node first; the way drawn ahead of you, gfx/worldui.js wuiWay's walker, too)
-  travel(o,goal,step){if(goal.road===ROAD_GO.keep&&(o===P||!(o instanceof WorldObject))&&TRAVEL_STYLES.steady&&!TravelStyle.long(P))goal={x:goal.x,y:goal.y};
+  // (decided once a trip: a way begun by road, or not, is kept so to its end. Asked each step, it turned to the plain way as you neared
+  // your goal, off the way drawn: the owner, 2026-12-31, "the ghost path preview is not match with the actual path")
+  trip(o,goal){if(goal.road!==ROAD_GO.keep||o!==P&&o instanceof WorldObject||!TRAVEL_STYLES.steady)return goal;const r=ROUTES.get(o),on=r&&r.legs&&r.goal===Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE);
+    return (on?r.rm===goal.road:TravelStyle.long(P))?goal:{x:goal.x,y:goal.y}},
+  /* the way o is on to goal, all of it laid now, as it will walk it (travel takes its legs from here): {pts: [[x, y], ...] from where
+     it stands to the goal, ok: it gets there, r: its way, another once found again}; null, no way. What is drawn ahead of you is this,
+     not a second walk of its own (the owner, 2026-12-31: gfx/worldui.js wuiWay) */
+  course(o,goal){goal=this.trip(o,goal);const r=wayOf(o,goal),pts=[[o.x,o.y]];if(!r.legs)return null;const ok=wayAll(r,o,goal);
+    const put=(p,i)=>{if(p.ferry!=null)pts.push(wayCentre(p.ferry));else for(;i<p.length;i++)pts.push(wayCentre(p[i]))};
+    if(r.path)put(r.path,r.pi);for(const p of r.next)put(p,0);if(ok)pts.push([goal.x,goal.y]);return{pts,ok,r}},
+  // (px still to go by that way, laid; null: o is on none to (x, y))
+  left(o,x,y){const r=wayRouted(o,x,y)?ROUTES.get(o):null;if(!r||r.v!==WAYV||!r.next)return null;let s=0,ax=o.x,ay=o.y;
+    const go=(X,Y)=>{s+=Math.hypot(X-ax,Y-ay);ax=X;ay=Y},put=(p,i)=>{if(p.ferry!=null)go(...wayCentre(p.ferry));else for(;i<p.length;i++)go(...wayCentre(p[i]))};
+    if(r.path)put(r.path,r.pi);for(const p of r.next)put(p,0);go(x,y);return s},
+  travel(o,goal,step){goal=this.trip(o,goal);
     const x0=o.x,y0=o.y,ok=wayTravel(o,goal,step),r=ROUTES.get(o);if(r){r.gx=goal.x;r.gy=goal.y;r.ax=o.x;r.ay=o.y;const dx=o.x-x0,dy=o.y-y0,l=Math.hypot(dx,dy);if(l>1e-6){r.hx=dx/l;r.hy=dy/l}}return ok},
   // (the way o's last step went, {hx, hy} a unit; none taken, null: the land's rise under it, world.js treadRise)
   way(o){const r=ROUTES.get(o);return r&&r.hx!=null?r:null},
@@ -517,17 +531,26 @@ function wayBeyond(o,r,goal){if(!FootWalk.minds(o))return goal;const p=r.path,n=
 function wayRejoin(o,r){r.led=false;const p=r.path;if(p&&p.ferry==null&&r.bp===p)r.pi=r.bi<0?p.length:Math.max(r.pi,r.bi)}
 // (is o on its way to (x, y) by a route of the router's, not yet done: world.js heroWay keeps to it)
 function wayRouted(o,x,y){const r=ROUTES.get(o);return !!r&&!!r.legs&&!r.done&&r.goal===Math.floor(y/TILE)*MW+Math.floor(x/TILE)}
+// (o's way to goal: the one it is on, or found now, its legs not yet laid; fl: found for a swimmer or not, a climber or not, a flyer or
+// not (map.js WAY_NOSWIM, WAY_CLIMB, WAY_FLY): a band that can swim no longer, its stamina gone or its men changed, finds its way
+// again, not on into the water of the way it had)
+function wayOf(o,goal){holdShut();const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal),fl=(WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0)|(WAY_FLY?4:0);let r=ROUTES.get(o);
+  if(!r||r.goal!==gt||r.rm!==rm||r.v!==WAYV||r.fl!==fl){r=wayTrip(o,goal);r.goal=gt;r.rm=rm;r.v=WAYV;r.fl=fl;r.li=0;r.path=null;r.next=null;ROUTES.set(o,r)}return r}
+// (r's next tiles, its walker o where the last end: those laid already (wayAll), else the next leg's found and straightened now;
+// undefined: at its end; null: none found)
+function wayLegNext(r,o,goal){if(r.next&&r.next.length)return r.next.shift();if(r.li>=r.legs.length)return undefined;const p=r.path=wayLeg(r.legs[r.li++],o,goal);return p&&WAY_SMOOTH.on?wayStraight(r,o,goal):p}
+// (every leg of r laid ahead, each from the last one's end; false: one is not to be found)
+function wayAll(r,o,goal){if(!r.next)r.next=[];if(r.li>=r.legs.length)return true;const was=r.path,N=r.next,at={x:o.x,y:o.y},to=p=>{if(p.ferry!=null)[at.x,at.y]=wayCentre(p.ferry);else if(p.length)[at.x,at.y]=wayCentre(p[p.length-1])};
+  if(was)to(was);for(const p of N)to(p);let ok=true;r.next=null;
+  while(ok&&r.li<r.legs.length){const li=r.li,p=wayLegNext(r,at,goal);if(p){N.push(p);to(p)}else{ok=false;r.li=li}}
+  r.path=was;r.next=N;return ok}
 function wayTravel(o,goal,step){holdShut();
   const dd=Math.hypot(goal.x-o.x,goal.y-o.y),straight=()=>{const r=ROUTES.get(o);if(r)r.done=true;walk(o,goal.x-o.x,goal.y-o.y,Math.min(dd,step));return true};if(dd<=1)return true;
   if(goal.tw&&dd<TILE*1.6)return straight();
-  // (fl: found for a swimmer or not, a climber or not, a flyer or not (map.js WAY_NOSWIM, WAY_CLIMB, WAY_FLY): a band that can swim no longer, its stamina
-  // gone or its men changed, finds its way again, not on into the water of the way it had)
-  const gt=Math.floor(goal.y/TILE)*MW+Math.floor(goal.x/TILE),rm=wayKeep(goal),fl=(WAY_NOSWIM?1:0)|(WAY_CLIMB?2:0)|(WAY_FLY?4:0);let r=ROUTES.get(o);
-  if(r&&r.led&&!FootWalk.led(o))wayRejoin(o,r);
-  if(!r||r.goal!==gt||r.rm!==rm||r.v!==WAYV||r.fl!==fl){r=wayTrip(o,goal);r.goal=gt;r.rm=rm;r.v=WAYV;r.fl=fl;r.li=0;r.path=null;ROUTES.set(o,r)}
+  let r=ROUTES.get(o);if(r&&r.led&&!FootWalk.led(o))wayRejoin(o,r);r=wayOf(o,goal);
   if(!r.legs)return goal.tw?straight():false;
   for(let n=0;n<64;n++){
-    if(!r.path){if(r.li>=r.legs.length)return straight();r.path=wayLeg(r.legs[r.li++],o,goal);r.pi=0;r.pc=-1;if(!r.path){r.legs=null;return goal.tw?straight():false}if(WAY_SMOOTH.on)r.path=wayStraight(r,o,goal)}
+    if(!r.path){const p=wayLegNext(r,o,goal);if(p===undefined){r.path=null;return straight()}r.path=p;r.pi=0;r.pc=-1;if(!p){r.legs=null;return goal.tw?straight():false}}
     if(r.path.ferry!=null){const [x,y]=wayCentre(r.path.ferry),d=Math.hypot(x-o.x,y-o.y);if(d<3){r.path=null;continue}const s=Math.min(d,step);o.x+=(x-o.x)/d*s;o.y+=(y-o.y)/d*s;return true}
     while(r.pi<r.path.length){const k=r.path[r.pi],[x,y]=wayCentre(k),d=Math.hypot(x-o.x,y-o.y);if(d<(WAY_SMOOTH.on?WAY_SMOOTH.at:3)||d<TILE*1.5&&(!wayOpen(k)&&!rockOk(k)||wayFoot(o,x,y))){r.pi++;continue}
       if(WAY_SMOOTH.on&&(r.pc!==r.pi||o.x!==r.lx||o.y!==r.ly)){r.pc=r.pi;if(WAYRE!==o&&d>TILE*1.5&&wayOpen(Math.floor(o.y/TILE)*MW+Math.floor(o.x/TILE))&&!wayClear(o.x,o.y,x,y)){WAYRE=o;ROUTES.delete(o);try{return wayTravel(o,goal,step)}finally{WAYRE=null}}}

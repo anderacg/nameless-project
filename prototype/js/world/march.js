@@ -95,6 +95,10 @@ function marchLead(u,want,friends,ru){const F=MARCH_MOVE.follow;if(!F)return nul
     if(along<=0||along>need+F.gap+F.look||Math.abs(dy*c-dx*s)>need*.9||Math.cos((v.hd??want)-want)<.5)continue;if(along<bd){bd=along;best=v}}
   if(!best)return null;const go=best.rest||!best.walking?0:best.vel||0;if(go<F.moving)return null;// (one standing or barely moving: stepped round, as before)
   MARCH_LEAD.v=best;MARCH_LEAD.cap=Math.max(0,go+(bd-(ru+marchBody(best))/2-F.gap)*F.gain);return MARCH_LEAD}
+// (what is asked of the way o walks, asked from its guide, the point that walks it: between moments its place is the middle of its men,
+// far back in a long column (march guides below): the owner, 2026-12-31, the way drawn against the way walked)
+function marchAtGuide(o,ask){const a=WORLD_BATTLE.on&&MARCH_MOVE.menCentre&&MARCH_ARMIES.get(o);if(!a||a.idle||a.lent||a.jumped||o.x!==a.wx||o.y!==a.wy||a.x!==a.wx||a.y!==a.wy)return ask();
+  const x=o.x,y=o.y;o.x=a.gx;o.y=a.gy;try{return ask()}finally{o.x=x;o.y=y}}
 function marchNear(x,y){const a=marchLive(P);if(!a)return Math.hypot(x-P.x,y-P.y);const ax=P.x-a.x,ay=P.y-a.y;let v=Infinity;for(const u of a.units){if(u.dead)continue;const d=Math.hypot(u.x+ax-x,u.y+ay-y)-marchDisc(u);if(d<v)v=d}return v}
 // The head of a column can arrive before the centre. Give stragglers time to settle.
 function marchArrived(x,y){const a=MARCH_MOVE.menCentre&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!a||!a.units.length||Math.hypot(P.x-a.x,P.y-a.y)>MARCH_MOVE.teleport)return true;
@@ -108,20 +112,23 @@ function marchHeadOn(a){const A=MARCH_AIM;if(a.col||!a.rows||P.tx==null||!(A.m>0
   if(!(s>MARCH_MOVE.headOn)||A.cut>=A.m)return true;A.cut=Math.min(A.m,A.cut+s);return false}
 // (where your march's point makes for, bound for tx, ty, so that its head stands there (headArrive): short of it by its formation's
 // front, its foremost place's reach ahead of its middle as it faces that way (kept till its layout or the way turns), less MARCH_AIM.cut (marchHeadOn); a column's
-// guide is its head already, a chase, a follow or a camp to pitch (its middle there: supply.js) its goal itself; nearer than that, where it stands. One answer, written afresh)
-const MARCH_AIM={x:0,y:0,key:null,f:0,m:0,cut:0,tx:NaN,ty:NaN};
+// guide is its head already, a chase, a follow or a camp to pitch (its middle there: supply.js) its goal itself; nearer than that, where it stands. By the way it walks (world.js heroLeft)
+// once near: a goal just over a wall is not reached beside it. to: it only says how far is left, the way goes to tx, ty; false: it is where to go. One answer, written afresh)
+const MARCH_AIM={x:0,y:0,to:true,file:false,key:null,f:0,m:0,cut:0,tx:NaN,ty:NaN};
 // A short order along the current file should preserve the column.
 const marchByFile=(c,x,y)=>{c.along(x,y);return Math.abs(c.lat)<=24};
-function marchAim(tx,ty){const A=MARCH_AIM,a=MARCH_MOVE.headArrive&&!G.chase&&!G.follow&&!G.pitch&&marchLive(P);A.x=tx;A.y=ty;if(!a)return A;
-  if(a.col&&TRAVEL_STYLES.steady){const c=a.colOf();if(c&&c.nv>1&&marchByFile(c,tx,ty)&&(tx-c.vx[0])*(c.vx[0]-c.vx[1])+(ty-c.vy[0])*(c.vy[0]-c.vy[1])<0){const s=c.along(tx,ty);
-    if(s<c.len){if(s<=c.mid){A.x=P.x+tx-a.wx;A.y=P.y+ty-a.wy}else{A.x=P.x;A.y=P.y}}}return A}
-  if(a.col||!a.rows)return A;
+function marchAim(tx,ty){const A=MARCH_AIM,a=MARCH_MOVE.headArrive&&!G.chase&&!G.follow&&!G.pitch&&marchLive(P);A.x=tx;A.y=ty;A.to=true;if(!a)return A;
+  // (file: that order along the file, as it was given: a column come to its goal at its head, and pushed a hair past it, walked on till its
+  // middle stood there)
+  if(A.tx!==tx||A.ty!==ty){A.tx=tx;A.ty=ty;A.cut=0;A.file=true}
+  if(a.col&&TRAVEL_STYLES.steady&&A.file){A.file=false;const c=a.colOf();if(c&&c.nv>1&&marchByFile(c,tx,ty)&&(tx-c.vx[0])*(c.vx[0]-c.vx[1])+(ty-c.vy[0])*(c.vy[0]-c.vy[1])<0){const s=c.along(tx,ty);
+    if(s<c.len){A.file=true;A.to=false;if(s<=c.mid){A.x=P.x+tx-a.wx;A.y=P.y+ty-a.wy}else{A.x=P.x;A.y=P.y}}}return A}
+  A.file=false;if(a.col||!a.rows)return A;
   const dx=tx-P.x,dy=ty-P.y,l=Math.hypot(dx,dy);if(l<1e-6)return A;const f=Math.atan2(dy,dx);
   if(A.key!==a.key||Math.abs(Math.atan2(Math.sin(f-A.f),Math.cos(f-A.f)))>.05){const co=Math.cos(f),si=Math.sin(f);let m=0;
     for(const row of a.rows){const x=row.x*co-row.y*si,y=row.x*si+row.y*co;for(const [sx,sy] of marchSlots(row,f+(row.face||0))){const k=(x+sx/WORLD_BATTLE.scale)*co+(y+sy/WORLD_BATTLE.scale)*si;if(k>m)m=k}}
     if(A.key!==a.key)A.cut=0;A.key=a.key;A.f=f;A.m=m}
-  if(A.tx!==tx||A.ty!==ty){A.tx=tx;A.ty=ty;A.cut=0}
-  const k=Math.max(0,l-Math.max(0,A.m-A.cut))/l;A.x=P.x+dx*k;A.y=P.y+dy*k;return A}
+  const m=Math.max(0,A.m-A.cut),k=Math.max(0,(l>m+TILE?l:heroLeft(tx,ty))-m)/l;A.x=P.x+dx*k;A.y=P.y+dy*k;return A}
 // (a man's disc on the map: his body's half and MARCH_RING.pad: what his army's outline wraps)
 const marchDisc=u=>marchBody(u)/2+MARCH_RING.pad;
 // (px from o's point to the edge of box b (world px: x0, y0, x1, y1) on the way to your army: its footprint's reach toward you)
@@ -149,7 +156,7 @@ const marchCart=(o,at=o)=>{const d=o.dir<0?-1:1;return MARCH_CART.map(([x,r])=>(
 // Give up unreachable slots after a stall. A new order resets the progress check.
 // nose: px a mount keeps off walls past its rider's own room; long: px its nose and its rump are along it, broad: either side (marchClear, marchFits)
 // wheel: seconds a mount takes to turn back where it must rear to do it; up: the share of them it goes up in, and comes down (marchWheel)
-const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,nose:2,long:[7,-6],broad:1.2,wheel:.7,up:.28,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
+const MARCH_MOVE={wet:{own:2,hold:24,dear:15},slit:8,nose:2,long:[7,-6],broad:1.2,wheel:.7,up:.28,formGiveUp:true,formTry:5,formMove:8,formGain:2,cell:4,pad:48,chunk:64,repath:.45,refresh:2,catchup:1,turn:.9,settle:.2,gap:2.4,active:180,queries:6,teleport:160,inPlace:1.5,headOn:2,bucket:8,waypoint:.15,sidestep:[0,.65,-.65,1.2,-1.2],part:3,stride:.3,face:.12,home:.5,wake:1,squeeze:[.4,1,2,0],road:1.45,jam:1.5,cadence:9,body:1,leash:[4,.6],menCentre:true,lead:[4,.6],aside:40,wide:192,arrive:2,meetEdge:true,follow:{look:6,gap:1.5,gain:4,moving:2},headArrive:true,arriveWait:3,footing:true,
   about:{on:true,cos:-.7,leg:200,halt:.6,pass:6,side:1.2,look:16,slow:.7,most:20,loop:{on:true,gap:10,end:0,pace:.8,ease:1,margin:2}}};
 // Trace a ring around occupied positions. Merge nearby groups and smooth small changes across ticks.
 const MARCH_RING={on:true,draw:false,meet:true,pad:2,merge:10,cell:3,grow:14,shrink:4,threshold:1,tol:.4,jump:12,eps:.004,most:30000};
@@ -1692,7 +1699,9 @@ class MarchArmy{
         gx = this.gx - c.x,
         gy = this.gy - c.y,
         l = Math.hypot(gx, gy);
-      if (column) {
+      // (held back along its way, not drawn off it toward men who lag round a turn: it walks the way drawn (the owner, 2026-12-31),
+      // unless they are far to its side, or it stands)
+      if (column || (moved > 0.001 && l <= lim + MARCH_MOVE.aside)) {
         const ahead = moved > 0.001 ? (gx * dx + gy * dy) / moved - lim : 0;
         if (ahead > 0) {
           const back = Math.min(ahead, moved);

@@ -26,7 +26,7 @@
    puff, the arrow and brackets standing, the dots not marching ---------- */
 // (units: what stands on its feet, whose rings lie on the ground under it and everyone (wuiFeet); the rest (holdings, sites, a camp's
 //  or a building's badge) keep theirs over the picture)
-const WUI_K={units:['lord','band','patrol','caravan','cparty','monster','garrison','refugee','worker','dweller','townsfolk','guard','resident','hunter','critter','campguard','fight'],swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,breathe:1.4,march:10,draw:.35,ease:20,repick:120,steps:8000,stride:2,off:8,rebuild:250,
+const WUI_K={units:['lord','band','patrol','caravan','cparty','monster','garrison','refugee','worker','dweller','townsfolk','guard','resident','hunter','critter','campguard','fight'],swords:11,ripple:.42,drop:.3,land:.13,bob:1.3,poof:.42,ping:1.2,breathe:1.4,march:10,draw:.35,ease:20,repick:120,steps:8000,stride:2,point:3,off:8,rebuild:250,
   col:{foe:'#ff5a48',friend:'#76d86a',neutral:'#d6c69a',comp:'#e8b94a',hold:'#e8b94a',ground:'#f2ecd8',gold:'#e8b94a',enc:'#4aa0f0'},dark:'#140e08'};
 // (its state: the effects playing (ripples, puffs), the goal you walk to and when it was set, what you chase or follow (f), the
 // way there, its prints this frame (dots: screen x, y, alpha each; feet: the way each points (wuiFoot's d), 1 a left print), the
@@ -104,19 +104,23 @@ function wuiFoot(d,left,col){const z=wuiZ(),key='f'+d+(left?'l':'r')+col+z;let c
 function wuiClick(wx,wy){if(G.mode!=='world')return;const now=performance.now(),o=G.chase&&objKind(G.chase)?G.chase:null;if(!o&&P.tx==null)return;
   if(o&&WUI.tgt&&WUI.tgt.o===o)WUI.tgt.t=now;else if(!o&&WUI.dest)WUI.dest.t=now;WUI.way=null;
   if(!reducedMotion()){WUI.fx.push({k:'ripple',x:Math.round(wx),y:Math.round(wy),t:now,col:WUI_K.col[o?wuiKind(o):'gold']});if(WUI.fx.length>12)WUI.fx.shift()}}
-/* ---- the way you will walk: your hero's own steps (world.js heroWay: straight on while the line is open ground, else by the
-   router, round water and the peaks, over a ford, a bridge or a ferry; with no way it knows, straight on while that gets nearer)
-   followed ahead from (x0, y0) toward (x1, y1) by a ghost, WUI_K.stride px a step, a point every 3 px; it stops where the walk
-   would stall. {X, Y, S (the way's length to each point), n, i (the point you are at), gx, gy, ok (it gets there), v (the router's
+/* ---- the way you will walk to (x1, y1): the very one your hero is on (world.js heroCourse: straight where the line is open
+   ground, else the router's, round water and the peaks, over a ford, a bridge or a ferry), a point every WUI_K.point px, so what is
+   drawn is what is walked (the owner, 2026-12-31: "the ghost path preview is not match with the actual path": a ghost found a way of
+   its own). With no way the router knows: his steps (heroWay: straight on while that gets nearer) followed ahead by a ghost, WUI_K.stride
+   px a step, stopping where the walk would stall. r: the router's way it shows (null: straight); {X, Y, S (the way's length to each point), n, i (the point you are at), gx, gy, ok (it gets there), v (the router's
    ways it was laid on: WAYV, world/router.js), t} ---- */
-function wuiWay(x0,y0,x1,y1,now){const X=[x0],Y=[y0],o={x:x0,y:y0,dir:1},st=WUI_K.stride;let ok=false;
-  for(let n=0;n<WUI_K.steps;n++){const d=Math.hypot(x1-o.x,y1-o.y);if(d<2){ok=true;break}
+function wuiWay(x0,y0,x1,y1,now){const X=[x0],Y=[y0],o={x:x0,y:y0,dir:1},st=WUI_K.stride,c=x0===P.x&&y0===P.y?heroCourse(x1,y1):null;let ok=false;
+  if(c&&c.ok){for(let i=1;i<c.pts.length;i++){const [ax,ay]=c.pts[i-1],[bx,by]=c.pts[i],k=Math.ceil(Math.hypot(bx-ax,by-ay)/WUI_K.point);for(let q=1;q<=k;q++){X.push(ax+(bx-ax)*q/k);Y.push(ay+(by-ay)*q/k)}}}
+  else for(let n=0;n<WUI_K.steps;n++){const d=Math.hypot(x1-o.x,y1-o.y);if(d<2){ok=true;break}
     const r=heroWay(o,x1,y1,Math.min(d,st));if(!r)break;
     if(r<0&&(!walk(o,x1-o.x,y1-o.y,Math.min(d,st))||Math.hypot(x1-o.x,y1-o.y)>=d-st*.25))break;
-    const l=X.length-1;if(Math.hypot(o.x-X[l],o.y-Y[l])>=3){X.push(o.x);Y.push(o.y)}}
-  if(ok){X.push(x1);Y.push(y1)}else if(X[X.length-1]!==o.x){X.push(o.x);Y.push(o.y)}
+    const l=X.length-1;if(Math.hypot(o.x-X[l],o.y-Y[l])>=WUI_K.point){X.push(o.x);Y.push(o.y)}}
+  if(c&&c.ok)ok=true;else if(ok){X.push(x1);Y.push(y1)}else if(X[X.length-1]!==o.x){X.push(o.x);Y.push(o.y)}
   const S=[0];for(let i=1;i<X.length;i++)S.push(S[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1]));
-  return{X,Y,S,n:X.length,i:0,gx:x1,gy:y1,ok,v:WAYV,t:now}}
+  return{X,Y,S,n:X.length,i:0,gx:x1,gy:y1,ok,v:WAYV,r:c&&c.ok?c.r:undefined,t:now}}
+// (is w still the way you walk: the router's way under you the one it shows, or still straight on; a ghost's: as laid)
+const wuiTrue=(w,x,y)=>w.r===undefined||(w.r?ROUTES.get(P)===w.r:!wayRouted(P,x,y));
 // (how far the land at map point (x, y) is drawn up the screen (worldterrain.js liftAt): the way, the goal, the rings and the brackets
 // drawn up with it, where the land and what stands on it are (the owner, 2026-11-16: "path guide display is invalid, clicking at
 // hill ... not showing where player click"))
@@ -143,9 +147,12 @@ function wuiSync(now){WUI.now=now;WUI.fx=WUI.fx.filter(f=>(now-f.t)/1000<(f.k===
   if(!WUI.dest&&!WUI.tgt)WUI.way=null;
   // (the way: laid again for a new goal, a chased party gone on (at most every WUI_K.rebuild ms), the router's ways changed, or you
   // off it)
-  const g=WUI.tgt?WUI.tgt.o:WUI.dest;if(!g)return;let w=WUI.way;
-  if(w&&(w.v!==WAYV||Math.hypot(w.gx-g.x,w.gy-g.y)>(WUI.tgt?4:.5)&&now-w.t>(WUI.tgt?WUI_K.rebuild:0)))w=null;
-  if(!w||wuiAlong(w)<0){const t0=WUI.way?WUI.way.t0:now;w=WUI.way=wuiWay(P.x,P.y,g.x,g.y,now);w.t0=t0}
+  const g=WUI.tgt?WUI.tgt.o:WUI.dest;if(g)marchAtGuide(P,()=>wuiLay(g,now))}
+// (that way, from your army's guide (march.js marchAtGuide), and where you are along it. After another: to where you will meet it
+// (marchMeetAt) or follow it, as you walk, and on to where it stands)
+function wuiLay(g,now){const q=!WUI.tgt?g:G.chase?marchMeetAt(g):P.tx!=null?{x:P.tx,y:P.ty}:g,qx=q.x,qy=q.y;let w=WUI.way;
+  if(w&&(w.v!==WAYV||(Math.hypot(w.gx-g.x,w.gy-g.y)>(WUI.tgt?4:.5)||!wuiTrue(w,qx,qy))&&now-w.t>(WUI.tgt?WUI_K.rebuild:0)))w=null;
+  if(!w||wuiAlong(w)<0){const t0=WUI.way?WUI.way.t0:now;w=WUI.way=wuiWay(P.x,P.y,qx,qy,now);if(w.ok&&Math.hypot(g.x-qx,g.y-qy)>.5){w.X.push(g.x);w.Y.push(g.y);w.S.push(w.S[w.n-1]+Math.hypot(g.x-qx,g.y-qy));w.n++}w.gx=g.x;w.gy=g.y;w.t0=t0}
   WUI.s=Math.max(0,wuiAlong(w))}
 /* ---- what the pointer is on: its box, world px [x0, y0, x1, y1) (a party's leader and host where they are drawn, to 1/VS px;
    of a holding its smallest lot under the point (px, py), else its gate; a site's picture; anything else a square round its

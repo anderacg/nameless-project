@@ -380,12 +380,14 @@ function marchStep(d){
 
     if(Math.hypot(o.x-P.x,o.y-P.y)<=chaseReach(o)&&!G.modal&&(G.encCool<=0||o.meetsAnyTime)){interact(o);return true}}}
   if(P.tx!=null){
-    const aim=marchAim(P.tx,P.ty),dx=aim.x-P.x,dy=aim.y-P.y,dist=Math.hypot(dx,dy);// (your army's head on your goal: march.js)
+    // (your army's head on your goal (march.js marchAim): how far is left, the way always to the goal itself. Made for the point short of
+    // it, which moved as you turned, the way was found again and again, off the one drawn: the owner, 2026-12-31)
+    const aim=marchAim(P.tx,P.ty),dist=Math.hypot(aim.x-P.x,aim.y-P.y),dx=(aim.to?P.tx:aim.x)-P.x,dy=(aim.to?P.ty:aim.y)-P.y;
     if(dist<2){if(!G.follow&&marchArrived(aim.x,aim.y)){P.tx=null;G.byRoad=null;campArrive()}}// (your army there: march.js marchArrived)// (the clear ground you walked to: your band pitches there, supply.js)
     else{
       const step=Math.min(dist,moveStep(MAP_BASE*travelMul(),d)*(P.morale<25?.8:1)*Host.yourPace());// (your host's slowest: hosts.js)
       P.dir=dx>=0?1:-1;
-      const x0=P.x,y0=P.y;if(heroStep(dx,dy,dist,step)){P.stuck=0;const moved=Math.hypot(P.x-x0,P.y-y0);if(moved>0){train('scout',moved/TILE*.08);if(mountDef())train('ride',moved/TILE*.1);if(terrAt(P.x,P.y)===T_FOREST)train('wood',moved/TILE*WOODCRAFT.xp)}}else{P.stuck+=d;if(P.stuck>.4){P.tx=null;P.stuck=0;if(!passable(terrAt(P.x,P.y)))heroAshore();campArrive()}}
+      const x0=P.x,y0=P.y;if(heroStep(dx,dy,Math.hypot(dx,dy),step)){P.stuck=0;const moved=Math.hypot(P.x-x0,P.y-y0);if(moved>0){train('scout',moved/TILE*.08);if(mountDef())train('ride',moved/TILE*.1);if(terrAt(P.x,P.y)===T_FOREST)train('wood',moved/TILE*WOODCRAFT.xp)}}else{P.stuck+=d;if(P.stuck>.4){P.tx=null;P.stuck=0;if(!passable(terrAt(P.x,P.y)))heroAshore();campArrive()}}
     }
   }
 }
@@ -401,10 +403,19 @@ const HERO_WAY={x:NaN,y:NaN,d:Infinity};
 // straight, the next, a hair off it, went back by the router, and the walk swayed on the spot for ever (the owner, 2026-11-10:
 // "sometime stuck"); the router straightens its own way where the land is open)
 // (on foot round the buildings: WAY_FOOT, router.js)
-function heroWay(o,tx,ty,step){const f0=WAY_FOOT,s0=WAY_NOSWIM,c0=WAY_CLIMB,y0=WAY_FLY;WAY_FOOT=true;WAY_NOSWIM=o===P&&!heroSwims();WAY_CLIMB=o===P&&heroClimbs();WAY_FLY=o===P&&heroFlies();try{const rd=byRoadTo(tx,ty);
-  if(!rd&&!wayRouted(o,tx,ty)&&(passable(terrAt(o.x,o.y))||WAY_FLY)&&clearLine(o.x,o.y,tx,ty))return walk(o,tx-o.x,ty-o.y,step)?1:0;// (not while on a ferry's water: its leg goes on by the router)
-  const x0=o.x,y0=o.y;if(!Router.travel(o,rd?{x:tx,y:ty,road:ROAD_GO.keep}:{x:tx,y:ty},step))return -1;return o.x!==x0||o.y!==y0?2:0}finally{WAY_FOOT=f0;WAY_NOSWIM=s0;WAY_CLIMB=c0;WAY_FLY=y0}}
-// (toward dx, dy from you: your goal, or short of it so your army's head stands on it: march.js marchAim)
+// (what is asked while your hero's rules hold: whether he swims, climbs or flies, and round the buildings; for the ghost too, who
+// swam, and never climbed, whatever you did: 2026-12-31)
+function heroRules(ask){const f0=WAY_FOOT,s0=WAY_NOSWIM,c0=WAY_CLIMB,y0=WAY_FLY;WAY_FOOT=true;WAY_NOSWIM=!heroSwims();WAY_CLIMB=heroClimbs();WAY_FLY=heroFlies();try{return ask()}finally{WAY_FOOT=f0;WAY_NOSWIM=s0;WAY_CLIMB=c0;WAY_FLY=y0}}
+const heroGoal=(tx,ty)=>byRoadTo(tx,ty)?{x:tx,y:ty,road:ROAD_GO.keep}:{x:tx,y:ty};
+// (is it straight there for o: not by road, nor by a way of the router's he is on; not while on a ferry's water, its leg goes on by the router)
+const heroStraight=(o,g)=>!g.road&&!wayRouted(o,g.x,g.y)&&(passable(terrAt(o.x,o.y))||WAY_FLY)&&clearLine(o.x,o.y,g.x,g.y);
+function heroWay(o,tx,ty,step){return heroRules(()=>{const g=heroGoal(tx,ty);if(heroStraight(o,g))return walk(o,tx-o.x,ty-o.y,step)?1:0;
+  const x0=o.x,y0=o.y;if(!Router.travel(o,g,step))return -1;return o.x!==x0||o.y!==y0?2:0})}
+/* the way you will walk to (tx, ty), whole (router.js Router.course: {pts, ok, r}; straight there: r null); null: none the router
+   knows. heroLeft: the px still to go by it */
+function heroCourse(tx,ty){return heroRules(()=>{const g=heroGoal(tx,ty);return heroStraight(P,g)?{pts:[[P.x,P.y],[tx,ty]],ok:true,r:null}:Router.course(P,g)})}
+function heroLeft(tx,ty){const l=Router.left(P,tx,ty);if(l!=null)return l;const c=heroCourse(tx,ty),l2=c&&c.r?Router.left(P,tx,ty):null;return l2!=null?l2:Math.hypot(tx-P.x,ty-P.y)}
+// (toward dx, dy from you: your goal)
 function heroStep(dx,dy,dist,step){
   const x0=P.x,gx=P.x+dx,gy=P.y+dy,r=heroWay(P,gx,gy,step);if(r===2&&P.x!==x0)P.dir=P.x>x0?1:-1;if(r>=0)return r>0;
   const W=HERO_WAY;if(!(Math.hypot(W.x-gx,W.y-gy)<=1)){W.x=gx;W.y=gy;W.d=dist}// (a new goal, or the first: NaN)
@@ -427,7 +438,7 @@ function byRoadTo(x,y){if(!P.byRoad)return false;const k=Math.floor(x/TILE)+','+
 // (a road's or a track's tile within n tiles of (x, y))
 function roadNear(x,y,n){const tx=Math.floor(x/TILE),ty=Math.floor(y/TILE);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)if(tAt(tx+i,ty+j)===T_ROAD)return true;return false}
 // by-road mode on or off (the way you go now taken again by it); its state
-function setByRoad(on){on=!!on;G.byRoad=null;if(typeof WUI!=='undefined')WUI.way=null;if(on===!!P.byRoad)return on;
+function setByRoad(on){on=!!on;G.byRoad=null;if(on!==!!P.byRoad)ROUTES.delete(P);if(typeof WUI!=='undefined')WUI.way=null;if(on===!!P.byRoad)return on;
   if(on)P.byRoad=true;else delete P.byRoad;toast(on?'By road: your band keeps to the roads wherever one is near.':'By road off: your band takes the plain way again.');updateHUD(true);return on}
 // (key B: on or off. The action ring's By road (roadGo): off, it turns on and you go to (wx, wy) by it; on, it turns off; the mode's state)
 const toggleByRoad=()=>setByRoad(!P.byRoad);
