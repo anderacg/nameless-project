@@ -27,8 +27,10 @@ Kit.suite(({ok,info})=>{
  // ---- by night: everyone indoors; at dawn: out at their doors
  {const C=near(city,.75);run(C,30);
   ok(C.ppl.length&&C.ppl.every(p=>p.hid),'by night none are out ('+C.ppl.filter(p=>!p.hid).length+' of '+C.ppl.length+')');
+  // (with a cart or a stall standing before it, beside that, a step from the door)
+  const beside=(C,p)=>p.home.area.some(k=>{const q=C.walk.mid(k);return t.FootGrid.tile(Math.floor(q.x/TILE),Math.floor(q.y/TILE))&&Math.hypot(q.x-p.x,q.y-p.y)<TILE*1.25})&&C.walk.okAt(p.x,p.y);
   const D=near(city,.045),door=D.ppl.filter(p=>!p.hid&&p.mode==='door');
-  ok(door.length&&door.every(p=>Math.hypot(p.x-p.stand.x,p.y-p.stand.y)<1&&p.home.area.includes(D.walk.at(Math.floor(p.x/TILE),Math.floor(p.y/TILE)))),'at dawn those awake stand at their doors ('+door.length+' of '+D.ppl.length+')')}
+  ok(door.length&&door.every(p=>Math.hypot(p.x-p.stand.x,p.y-p.stand.y)<1&&(p.home.area.includes(D.walk.at(Math.floor(p.x/TILE),Math.floor(p.y/TILE)))||beside(D,p))),'at dawn those awake stand at their doors ('+door.length+' of '+D.ppl.length+')')}
  // ---- the morning: from their doors they walk to work, and get there
  {const C=near(city,.045),wk=C.ppl.filter(p=>p.job&&!p.child),from=new Map(wk.map(p=>[p,{x:p.x,y:p.y}]));let moving=0;
   counted(()=>{for(let i=0;i<88;i++){G.clock+=t.DAY*.1/(t.WORLD_PACE*t.DAY_SECONDS);TF.step(.1);check(C);moving=Math.max(moving,wk.filter(p=>p.moving).length)}});
@@ -61,6 +63,11 @@ Kit.suite(({ok,info})=>{
   const E=near(ham,.42);run(E,40);ok(E.ppl.every(p=>p.mode==='door'||p.mode==='chat'||p.mode==='home'||p.mode==='work'&&p.job===E.tavern),'no tavern in '+ham.name+': its evening at their doors')}
  // ---- a whole day: never in a building, a field or a wall, nor on water
  {const C=near(city,.02);run(C,700,.1);check(C);ok(seen>500&&!inside,'never standing in a building, a field or a wall: '+inside+' of '+seen+' looks at them over a day, clock at '+t.Clock.frac.toFixed(2))}
+ // ---- in every holding: wherever one may be told to stand, he can walk there and away again (2027-01-01: with a cart before a door its
+ // people stood in the house's wall, and stuck there all day)
+ {const bad=[];let n=0;for(const h of t.TOWNS.filter(h=>h.lots&&!h.gone)){const C=near(h,.045);if(!C)continue;
+   for(const p of C.ppl)for(const s of new Set([p.home,p.job,C.square,C.market,C.tavern].filter(Boolean)))for(let i=0;i<s.area.length;i++){p.shifts=i;const q=TF.stand(C,p,s),k=C.walk.at(Math.floor(q.x/TILE),Math.floor(q.y/TILE));n++;if(!(C.reach[k]<Infinity)||t.FootGrid.at(q.x,q.y))bad.push(h.name+' '+s.id)}}
+  ok(n>1000&&!bad.length,'in every holding all stand on open ground they can reach, in no wall, cart or stall: '+bad.length+' of '+n+' not'+(bad.length?' ('+[...new Set(bad)].slice(0,6).join(', ')+')':''))}
  // ---- a band near: everyone indoors
  {const C=near(city,.15);const b=t.asParty({x:city.x+30,y:city.y+30,n:8,kind:'bandits',list:t.makeEnemies(8,false,'bandits'),t:0,a:0,idle:false,cool:0,ld:null});t.bandits.push(b);
   try{counted(()=>{for(let i=0;i<300;i++){TF.step(.1);check(C)}});ok(C.danger&&C.ppl.every(p=>p.hid),'a band near: everyone hurries in, by day too ('+C.ppl.filter(p=>p.hid).length+' of '+C.ppl.length+')')}finally{t.bandits.splice(t.bandits.indexOf(b),1)}}
