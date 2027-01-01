@@ -11,13 +11,13 @@ Kit.suite(({ok,info})=>{
  const band=(n=12)=>t.asParty({kind:'bandits',troops:Array(n).fill('militia'),x:P.x+60,y:P.y,cool:0,t:999,idle:true});
  const see=o=>{A.reset();A.notice(o)},fresh=()=>(0,eval)('DETECT_LAST=null'),full=o=>{fresh();const n=F.nearest();return n&&n.o===o?n.fill:0};
  const b=band();t.bandits.push(b);const inView=b.inView;b.inView=()=>true;
- at(b,X.from+20);see(b);ok(full(b)===0,'a foe farther off than '+X.from+' px: nothing');
- at(b,X.from/2);see(b);ok(Math.abs(full(b)-.5)<.03,'half the ground left: half full ('+full(b).toFixed(2)+')');
+ at(b,X.from+20);see(b);ok(Math.abs(full(b)-.5)<.01&&F.nearest().warn,'a foe farther off than '+X.from+' px who has noticed you: half full, and stands out');A.reset();ok(full(b)===0&&F.nearest().warn===false,'not noticed you either: faint, nothing filled');
+ at(b,X.from/2);see(b);ok(Math.abs(full(b)-.75)<.02,'noticed, half the ground left: three quarters ('+full(b).toFixed(2)+')');
  at(b,2);see(b);ok(full(b)>.95&&!t.BRAINS.band.canMeet(b,Math.hypot(b.x-P.x,b.y-P.y)),'just short of meeting: all but full, no fight yet ('+full(b).toFixed(2)+')');
  at(b,-1);see(b);ok(full(b)>=1&&t.BRAINS.band.canMeet(b,Math.hypot(b.x-P.x,b.y-P.y)),'full: the fight begins there');
- at(b,20);A.reset();ok(F.nearest()?.o===b&&full(b)===0,'it has not noticed you: pointed at, nothing filled');at(b,-5);{const v=[];for(let k=0;k<6;k++){A.step(.25);v.push(full(b))}ok(v[0]>0&&v[0]<.4&&v.every((q,i)=>!i||q>=v[i-1])&&v.at(-1)>.6,'upon you, not yet noticed: it fills as it notices you ('+v.map(q=>q.toFixed(2)).join(' ')+')');ok((full(b)>=1)===A.sees(b),'full only once it has')}at(b,20);A.reset();G.chase=b;ok(full(b)>.5,'you ride at it: it fills all the same');G.chase=null;see(b);
+ at(b,20);A.reset();ok(F.nearest()?.o===b&&F.nearest().warn&&full(b)>.2&&full(b)<.5,'near, but it has not noticed you: it stands out, under half');at(b,-5);{const v=[];for(let k=0;k<6;k++){A.step(.25);v.push(full(b))}ok(v[0]>.5&&v[0]<.7&&v.every((q,i)=>!i||q>=v[i-1])&&v.at(-1)>.8,'upon you, not yet noticed: it fills as it notices you ('+v.map(q=>q.toFixed(2)).join(' ')+')');ok((full(b)>=1)===A.sees(b),'full only once it has')}at(b,20);A.reset();G.chase=b;ok(full(b)>.5,'you ride at it: it fills all the same');G.chase=null;see(b);
  F.known.clear();b.inView=()=>false;ok(!F.nearest(),'one you cannot see (lying in wait) gives nothing away');b.inView=()=>true;
- G.encCool=5;ok(!F.nearest(),'the grace after a fight: nothing');G.encCool=0;b.cool=5;ok(!F.nearest(),'nor one that has just fought');b.cool=0;
+ G.encCool=5;ok(full(b)===0&&F.nearest().warn,'the grace after a fight: it stands out, nothing filled');G.encCool=0;b.cool=5;ok(full(b)===0&&F.nearest().warn,'nor filled by one that has just fought');b.cool=0;
  {const shy=b.brain.shy;b.brain.shy=()=>home;ok(F.nearest()?.o===b&&full(b)===0,'one shy of the holding you are by: pointed at alone, it turns back');b.brain.shy=shy}
  t.Talk.set(b);ok(!F.nearest(),'nor one you go to talk to');t.Talk.clear();
  // ======== who would fight you
@@ -38,5 +38,5 @@ Kit.suite(({ok,info})=>{
  b.inView=inView;
  // ======== a real meeting: a band comes at you, the gauge as the fight opens
  {const q=band(14);q.idle=false;q.x=P.x+90;q.y=P.y;t.bandits.push(q);q.inView=()=>true;G.encCool=0;A.reset();let g=[],n=0;const met=()=>t.B||G.enc;while(!met()&&n++<1500){fresh();const k=F.nearest();if(k)g.push(k.fill);A.step(.05);t.BRAINS.band.think(q,.05,false)}
-  ok(!!met(),'the band reached you: a fight (its window here: SEAMLESS off in tests)');ok(g.length>3&&g[0]<.35&&g.at(-1)>.9,'the gauge ran from '+g[0]?.toFixed(2)+' to '+g.at(-1)?.toFixed(2)+' before it');ok(!F.nearest(),'in the fight: nothing')}
+  ok(!!met(),'the band reached you: a fight (its window here: SEAMLESS off in tests)');ok(g.length>3&&g[0]<.5&&g.at(-1)>.9,'the gauge ran from '+g[0]?.toFixed(2)+' to '+g.at(-1)?.toFixed(2)+' before it');ok(!F.nearest(),'in the fight: nothing')}
 });
