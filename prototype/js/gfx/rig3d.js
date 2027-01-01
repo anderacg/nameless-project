@@ -100,7 +100,9 @@ const RIG_HEAD={
   // (a kettle hat: its bowl on a broad brim)
   kettle(r,M){const b=r.head;r.round(b,M,.5,[[15.1,2.3,2.4],[15.85,2.15,2.3],[16.5,1.1,1.3],[16.62,.3,.4]]);r.round(b,M,1.3,[[14.86,3.5,3.6],[15.2,2.4,2.5]]);r.round(b,M,2.3,[[13.6,2.05,1.5,0,-.4],[15,2.2,1.8,0,-.3]])},
   // (a great helm: his whole head in it, its slit, its breaths and the cross piece before it)
-  great(r,M){const b=r.head;r.round(b,M,.7,[[13.3,1.9,2.1,0,.1],[14.3,2.4,2.6,0,.06],[15.7,2.42,2.56],[16.3,1.7,1.9],[16.44,.7,.9]]);
+  great(r,M){
+    const b=r.head,crown=r.troop&&r.detail===1?[[16.44,1.48,1.68]]:[[16.3,1.7,1.9],[16.44,.7,.9]];
+    r.round(b,M,.7,[[13.3,1.9,2.1,0,.1],[14.3,2.4,2.6,0,.06],[15.7,2.42,2.56],...crown]);
     r.box(b,'#161a27',0,14.93,1.16,1.86,.34,.36);r.fine(()=>{r.box(b,rigTone(M,0),0,14.35,1.32,.24,1.6,.16);for(const s of [-1,1])r.box(b,'#161a27',s*.55,14.1,1.26,.2,.5,.16)});r.round(b,M,1.6,[[15.3,2.5,2.64],[15.52,2.5,2.64]])},
   // (mail over his head and shoulders, his face out of it)
   coif(r,M){const b=r.head;r.round(b,M,1.4,[[13.1,2.7,2.3,0,-.05],[13.9,2.3,2.05,0,-.22],[15.1,2.35,2.15,0,-.2],[16.05,2,2.1,0,-.04],[16.42,1,1.2]]);r.round(b,M,.8,[[15.35,2.38,2.4,0,-.02],[15.7,2.3,2.34]])},
@@ -690,11 +692,12 @@ class Rig3D extends RigParts{
     if(own)Object.assign(w,{thigh:L.legsC||L.legs||w.thigh,boot:L.feetC||'leather',shin:L.feetC||'leather',foot:L.feetC||'leather',hand:L.handsC||'leather',gaunt:0});
     const long=w.robe&&this.detail;
     const troop=this.troop,far=troop&&this.detail===2;
-    if(!long&&far)this.form(thigh,pal(w.thigh)[1],[[3.92,1.15,1.32,x],[8.39,1.56,1.93,x]]);
+    const plate=troop&&w.greave&&!w.robe;
+    if(!long&&(far||plate))this.form(thigh,pal(w.thigh)[1],[[3.92,1.15,1.32,x],[8.39,1.56,1.93,x]]);
     else if(!long)this.form(thigh,pal(w.thigh)[1],[[3.92,1.09,1.22,x],[6.21,1.46,1.74,x],[8.39,1.56,1.93,x]]);
     // The greave itself forms the shin. Keep the knee and ankle on their original joints.
-    const plate=troop&&w.greave&&!w.robe;
-    if(plate)this.form(shin,rigTone(w.greave,far?1.4:.93),[[.46,1.01,1.12,x],[3.25,1.37,1.56,x,.03],[4.65,1.25,1.56,x,.1]]);
+    if(plate&&far)this.form(shin,rigTone(w.greave,1.4),[[.46,1.01,1.12,x],[4.65,1.36,1.56,x,.1]]);
+    else if(plate)this.form(shin,rigTone(w.greave,.93),[[.46,1.01,1.12,x],[3.25,1.37,1.56,x,.03],[4.65,1.25,1.56,x,.1]]);
     else if(!long)this.form(shin,pal(w.shin)[1],[[.44,.97,1.05,x],[2.91,1.23,1.41,x,-.08],[4.49,1.04,1.22,x]]);
     if(own)this.form(shin,pal(w.boot)[0],[[3.43,1.24,1.48,x],[3.82,1.31,1.52,x]]);
     else if(w.boot&&!w.robe&&!w.greave)this.near(()=>this.form(shin,rigTone(w.boot,2.3),[[.5,1.15,1.3,x],[2.1,1.36,1.55,x,-.04]]));
@@ -713,7 +716,11 @@ class Rig3D extends RigParts{
       this.near(()=>this.form(upper,own?c[0]:rigTone(w.pauldron,1.5),[[11.52,1.64+k,2.07+k,a],[11.81,1.66+k,2.09+k,a]]))
     }
     if(w.band)this.near(()=>this.form(upper,rigTone(w.band,1),[[10.6,1.35,1.5,a],[11.2,1.4,1.56,a]]));
-    this.form(elbow,own?A[3]:rigTone(w.fore,1.3),w.robe?[[6.5,1.7,1.9,a],[9.91,1.05,1.2,a]]:[[6.97,.88,.99,a],[8.97,1.08,1.21,a],[9.91,1.01,1.09,a]]);
+    // The near gauntlet covers the wrist. At distance the sleeve reaches the hand.
+    if(plate&&w.gaunt){
+      const wrist=far?[6.97,.94,1.04,a]:[8.1,1.04,1.18,a];
+      this.form(elbow,rigTone(w.fore,1.3),[wrist,[9.91,1.05,1.14,a]])
+    }else this.form(elbow,own?A[3]:rigTone(w.fore,1.3),w.robe?[[6.5,1.7,1.9,a],[9.91,1.05,1.2,a]]:[[6.97,.88,.99,a],[8.97,1.08,1.21,a],[9.91,1.01,1.09,a]]);
     if(own)this.form(elbow,'#cf9139',[[7.36,1,1.14,a],[7.65,1.05,1.18,a]]);
     else if(w.gaunt)this.near(()=>this.form(elbow,rigTone(w.gaunt,.6),[[7,1.15,1.25,a],[8.2,1.3,1.42,a]]));
     if(troop)this.form(hand,pal(w.hand)[1],[[6.21,.92,1.07,a],[7.31,1.08,1.21,a]]);

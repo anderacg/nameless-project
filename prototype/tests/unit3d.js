@@ -94,6 +94,7 @@ function run(r){
     const peak=k=>Math.max(...bodies.map(b=>b[k]/3)),space=bodies.reduce((n,b)=>n+b.rows,0);
     r.ok(bodies.every(b=>b.near>b.far&&b.far>0)&&peak('near')<=880&&peak('far')<=570,
       'four soldiers and their horse fit both draws: '+peak('near')+' faces near, '+peak('far')+' far');
+    r.ok(bodies[1].near/3<=640&&bodies[3].near/3<=850,'shield guard and knight fit their near budgets');
     r.ok(space<=18,'the five bodies together take '+space+' rows')
   }
 

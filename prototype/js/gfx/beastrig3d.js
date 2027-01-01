@@ -418,7 +418,11 @@ class BeastRig3D extends BeastBody{
     rows.forEach(([z,t,h,w],k)=>{
       const r=[[-w/2,h],[-w/2,h+band],[-w/2,t-(t-h)*.3],[-w*.31,t],[w*.31,t],[w/2,t-(t-h)*.3],[w/2,h+band],[w/2,h]].map(([x,y])=>[x,y,z]),cs=[F,S,S,C,S,S,F];
       if(last)for(let i=0;i<7;i++){this.tri(b,cs[i],last[i],r[i],r[i+1]);this.tri(b,cs[i],last[i],r[i+1],last[i+1])}
-      if(ends&&(k===0||k===n-1))for(let i=1;i<7;i++)k?this.tri(b,S,r[0],r[i+1],r[i]):this.tri(b,S,r[0],r[i],r[i+1]);
+      if(ends&&(k===0||k===n-1)){
+        // The hem splits each straight side, but the end needs only its six corners.
+        const end=[r[0],r[2],r[3],r[4],r[5],r[7]];
+        for(let i=2;i<end.length;i++)k?this.tri(b,S,end[0],end[i],end[i-1]):this.tri(b,S,end[0],end[i-1],end[i])
+      }
       last=r
     });
     if(edge)this.near(()=>{const [z,t,h,w]=rows[n-1];this.drape(b,[[z-.5,t+.1,h-.05,w+.2],[z+.15,t+.1,h-.05,w+.2]],edge,edge,edge,null,1,false)})
@@ -465,31 +469,37 @@ class BeastRig3D extends BeastBody{
     if(S.ridge&&this.detail<2)for(let i=0;i<N.length-1;i++){const a=N[i],q=N[i+1],l=Math.hypot(q[0]-a[0],q[1]-a[1]),uy=(q[1]-a[1])/l,uz=-(q[0]-a[0])/l,py=(a[0]+q[0])/2+uy*(a[3]+q[3])/4,pz=(a[1]+q[1])/2+uz*(a[3]+q[3])/4;this.tube(this.throat&&i>=K.neck.throat?this.throat:this.neck,tr,[[py,pz,.6,1.2],[py+uy*1.7,pz+uz*1.7,.1,.1]])}
   }
 
+  // Clockwise on the right flank. The solid cloth or plate hides the reverse.
+  inlay(s,c,points){
+    for(let i=2;i<points.length;i++){
+      const a=points[i-1],b=points[i];
+      this.tri(this.hip,c,points[0],s>0?a:b,s>0?b:a)
+    }
+  }
   // A small lozenge on each rear quarter of the caparison, below the crupper.
   device(cap,trim,cloth){
-    const a=cap[0],q=cap[1],b=this.hip;
+    const a=cap[0],q=cap[1];
     for(const s of [-1,1]){
       const p=(t,h,g)=>[s*((a[3]+(q[3]-a[3])*t)/2+g),a[2]+(q[2]-a[2])*t+h,a[0]+(q[0]-a[0])*t];
-      const lozenge=(w,h,c,g)=>this.skin(b,c,c,[p(.65,2.15+h,g),p(.65+w,2.15,g),p(.65,2.15-h,g),p(.65-w,2.15,g)]);
+      const lozenge=(w,h,c,g)=>this.inlay(s,c,[p(.65,2.15+h,g),p(.65+w,2.15,g),p(.65,2.15-h,g),p(.65-w,2.15,g)]);
       lozenge(.31,1.21,trim,.09);lozenge(.15,.64,cloth[2],.17)
     }
   }
   // Work in fractions of each plate so the trim follows the taper of the flank.
   panels(rump,chest,S,M,trim){
-    const b=this.hip;
     for(const s of [-1,1])for(const [a,q] of [[rump[1],rump[2]],[chest[0],chest[1]]]){
       const point=(t,v)=>{
         const z=a[0]+t*(q[0]-a[0]),y=a[1]+t*(q[1]-a[1]),low=a[2]+t*(q[2]-a[2]);
         return [s*((a[3]+t*(q[3]-a[3]))*.5+.09),low+(y-low)*v,z]
       };
-      const patch=(c,...v)=>this.skin(b,c,c,v.map(p=>point(...p)));
+      const patch=(c,...v)=>this.inlay(s,c,v.map(p=>point(...p)));
       if(S.scales){
         for(let j=0;j<2;j++)for(let i=0;i<4;i++){
           const u=i*.25,v=.66-j*.23;
           patch((i+j)%2?M[0]:M[2],[u,v],[u+.25,v],[u+.125,v-.22])
         }
       }else if(S.kind==='mail'){
-        for(const v of [.23,.4,.57])patch(M[0],[0,v],[1,v],[1,v+.05],[0,v+.05])
+        for(const v of [.23,.4,.57])patch(M[0],[0,v+.05],[1,v+.05],[1,v],[0,v])
       }else{
         for(const t of [.26,.58])patch(M[2],[t,.67],[t+.07,.67],[t+.2,.12],[t+.13,.12]);
         if(S.kind==='plate')patch(trim,[.15,.52],[.24,.39],[.15,.24],[.06,.39])
