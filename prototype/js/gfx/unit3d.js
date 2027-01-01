@@ -40,11 +40,18 @@ const unitRig=(L,o)=>L.beast?beastRig(L,o):new Rig3D(L,o);
 
 /* the shader's part, whichever pass: a corner of a man, found by its number (position.x) in his body: where it stands (uAt), its
    face (uN), its colour (uC) and how high up him it is (uUp). plain: his plain body (far off, in a shadow, behind a wood) */
-const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return 'attribute vec4 unitA,unitB,unitC,unitD,unitE,unitF;uniform highp sampler2D unitV,unitP;uniform float plain;\n'+
+const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return UnitAtlas.project+'attribute vec4 unitA,unitB,unitC,unitD,unitE,unitF;uniform highp sampler2D unitV,unitP;uniform float plain,unitPixels;\n'+
   'vec4 uGet(highp sampler2D t,float i){int k=int(i+.5);return texelFetch(t,ivec2(k%'+W+',k/'+W+'),0);}vec3 uTurn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+
-  'vec3 uAt,uN,uC;float uUp;void unitPut(){uAt=unitA.xyz;uN=vec3(0.,1.,0.);uC=vec3(0.);uUp=0.;float i=position.x,o=unitB.z+32.;if(plain>.5){if(i>=unitC.z)return;o+=unitB.w;}else if(i>=unitB.w)return;'+
-  'vec4 v=uGet(unitV,o+i);float w=v.w,b=floor(w/524288.);w-=b*524288.;float s=floor(w/16384.);w-=s*16384.;float u=floor(w/128.);vec2 e=(vec2(u,w-u*128.)-63.)/63.;'+
-  'vec3 p=v.xyz,n=vec3(e,1.-abs(e.x)-abs(e.y));if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);n=normalize(n);uC=uGet(unitV,unitB.z+s).rgb;'+
+  'vec3 uAt,uN,uC;float uUp;vec4 uSurface;void unitPut(){uSurface=vec4(0.);uAt=unitA.xyz;uN=vec3(0.,1.,0.);uC=vec3(0.);uUp=0.;float i=position.x,o=unitB.z+32.;if(plain>.5){if(i>=unitC.z)return;o+=unitB.w;}else if(i>=unitB.w)return;'+
+  `vec4 v=uGet(unitV,o+i);
+    uint bits=floatBitsToUint(v.w);
+    float b=float((bits>>19u)&31u),slot=float((bits>>14u)&31u);
+    vec2 e=(vec2((bits>>7u)&127u,bits&127u)-63.)/63.;
+    vec3 p=v.xyz,n=vec3(e,1.-abs(e.x)-abs(e.y));
+    if(n.z<0.)n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);
+    n=normalize(n);uC=uGet(unitV,unitB.z+slot).rgb;
+    uSurface=unitSurface(p,n,float((bits>>24u)&31u),unitPixels*unitA.w);
+  `+
   'float hip=unitC.x*'+B+'.;if(b>='+RIG3D.legs+'.){float r=unitC.y*'+B+'.+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);b=0.;if(unitF.x!=0.){float h=cos(unitF.x),g=sin(unitF.x);p.xz=vec2(p.x*h-p.z*g,p.x*g+p.z*h);n.xz=vec2(n.x*h-n.z*g,n.x*g+n.z*h);}}'+
   '{float r=hip+b*2.;vec4 q=uGet(unitP,r);p=uTurn(q,p)+uGet(unitP,r+1.).xyz;n=uTurn(q,n);}'+
   'if(unitF.w!=0.){float a=sin(unitF.w),b=cos(unitF.w);p.xy=vec2(p.x*b-p.y*a,p.y*b+p.x*a);n.xy=vec2(n.x*b-n.y*a,n.y*b+n.x*a);}'+
@@ -53,14 +60,14 @@ const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return 'attribute vec4 unitA
 const UNIT_BODY={pars:UNIT_GLSL,main:'unitPut();float a=min(unitD.x,1.);vec3 at=uAt,root=unitA.xyz-vec3(0.,unitE.w,0.),tilt=unitE.xyz;'};
 
 /* the bodies and the stances, one store for a view (every scene of it). A body: its colours (32 texels), then its corners, then its
-   plain cut's: a texel a corner, [x, y, z, its joint, colour and face in one number]. A stance: two texels a joint, its turn and
+   plain cut's: a texel a corner, [x, y, z, its material, joint, colour and face in one number]. A stance: two texels a joint, its turn and
    its move, the joints over his hips from his hips, so any legs go with any arms */
 class UnitStore{
   static W=1024;
   // (Q: its rows, the 3D view's unless said: the bake's own are fewer, gfx/spritebake.js)
   constructor(V,Q=WORLD3D.units){
     this.V=V;this.bold=Q.bold||null;this.looks=new WeakMap();this.bodies=new Map();this.like=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
-    this.verts=UnitStore.sheet(Q.bodies);this.poses=UnitStore.sheet(Q.stances);
+    this.verts=UnitStore.sheet(Q.bodies);this.bits=new Uint32Array(this.verts.image.data.buffer);this.poses=UnitStore.sheet(Q.stances);
     this.rows=new Int32Array(Q.bodies).fill(-1);this.nPose=0;this.spots=new Float32Array(Math.floor(Q.stances*UnitStore.W/(RIG3D.joints*2))*UNIT_SPOT.size);
     this.U={unitV:{value:this.verts},unitP:{value:this.poses}}
   }
@@ -92,9 +99,11 @@ class UnitStore{
     const near=unitRig(L,{...q,detail:1}),far=unitRig(L,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h,keep);
     if(y<0)return null;
     const D=this.verts.image.data,at=y*W*4,ink=new Map();
-    D.fill(0,at,at+h*W*4);this.lay(near,at,32,ink);this.lay(far,at,32+n,ink);
+    D.fill(0,at,at+h*W*4);this.lay(near,at,32,ink);
+    const surface=near.textured;
+    this.lay(far,at,32+n,ink);
     this.rows.fill(y,y,y+h);this.send(this.verts,y,h);
-    const b={key,broad:UnitStore.broad(L),on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near),round:UnitStore.round(L,far.points)};this.bodies.set(key,b);for(const k of [UnitStore.kind(L),UnitStore.broad(L,true),UnitStore.broad(L)])this.like.set(k+o,b);return b
+    const b={key,surface,broad:UnitStore.broad(L),on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near),round:UnitStore.round(L,far.points)};this.bodies.set(key,b);for(const k of [UnitStore.kind(L),UnitStore.broad(L,true),UnitStore.broad(L)])this.like.set(k+o,b);return b
   }
   // (the reach of the round dark under a body, along and across it: a man's his own (WORLD3D.shade.men.round), a beast's by its plain body's P)
   static round(L,P){
@@ -113,7 +122,9 @@ class UnitStore{
     for(let t=0;t<P.length;t+=9){
       const ax=P[t+3]-P[t],ay=P[t+4]-P[t+1],az=P[t+5]-P[t+2],bx=P[t+6]-P[t],by=P[t+7]-P[t+1],bz=P[t+8]-P[t+2];
       const n=r.soft.get(t/9),flat=n?0:way(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx);
-      for(let k=0;k<3;k++,at+=4){D[at]=P[t+k*3];D[at+1]=P[t+k*3+1];D[at+2]=P[t+k*3+2];D[at+3]=J[(t/3+k)*4]*524288+tint(t+k*3)*16384+(n?way(...n[k]):flat)}
+      // 5 tile bits, 5 joint, 5 colour and 14 normal. Keep the float finite and normal in RGBA32F.
+      const tag=0x20000000|(J[t/3*4+1]<<24);
+      for(let k=0;k<3;k++,at+=4){D[at]=P[t+k*3];D[at+1]=P[t+k*3+1];D[at+2]=P[t+k*3+2];this.bits[at+3]=tag|J[(t/3+k)*4]<<19|tint(t+k*3)<<14|(n?way(...n[k]):flat)}
     }
   }
   // (the first of h free rows in a run; none: the bodies longest unseen go, those of the last keep frames never; -1: no room)
@@ -165,7 +176,7 @@ function fallenBare(){if(B.world||!B.corpses||typeof World3D!=='undefined'&&Worl
 class Units3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3,cam=V.cam){
     Object.assign(this,{V,scene,U,up,cam,n:0,sig:0,cap:0,plain:false,on:false,lit:false,most:0,least:0,tris:0});this.store=UnitStore.of(V);
-    this.way=new WeakMap();this.paces=new WeakMap();this.turns=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1}
+    this.way=new WeakMap();this.paces=new WeakMap();this.turns=new WeakMap();this.beasts=new Beasts3D(this);this.birds=new Birds3D(this);this.critters=new Critters3D(this);this.plains={value:0};this.whole={value:1};this.texels={value:0};this.surfaceMap={value:null}
   }
   // (this scene's flags, its men's and those planted in it: gfx/flags3d.js; made when the first is asked for)
   get flags(){return this._flags||(this._flags=new Flags3D(this.V,this.scene,this.U,this.cam))}
@@ -173,6 +184,8 @@ class Units3D{
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
     const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
     this._flags?.begin();this.n=0;this.sig=0;{const now=performance.now()/1000;this.dt=Math.min(.1,now-(this.clock||now));this.clock=now}this.most=this.least=0;this.tris=0;this.able=Q.on&&!!this.V.r?.capabilities?.vertexTextures;this.on=this.able&&px>0;if(World3D.rounds())this.lit=true;this.distant=px<Q.plain;this.plain=this.distant||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
+    this.surfaces=0;
+    this.texels.value=Q.atlas&&!this.plain&&C?.top?this.V.cv.height*(C.zoom||1)/(C.top-C.bottom):0;
     if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
@@ -189,6 +202,7 @@ class Units3D{
     a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
     a[j+12]=T?.fade??1;a[j+13]=this.spoil?3:n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];a[j+UNIT_AT.bank]=0;
     this.i=i;this.j=j;this.q=q;this.sits=0;this.k=k;this.c=c;this.s=s;
+    if(b.surface&&this.texels.value*k>UnitAtlas.minPixels)this.surfaces++;
     const m=this.plain?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
     this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
     return true
@@ -259,14 +273,14 @@ class Units3D{
   //  is under it seen through it, so all of it blends)
   lit3(){
     const V=this.V,K=WORLD3D.known,f=v=>v.toFixed(4),m=manLit(V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),this.U,true,true)),was=m.onBeforeCompile,key=m.customProgramCacheKey(),known=!!this.U?.known;
-    m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,this.store.U,{plain:this.plains});
-      s.vertexShader=UNIT_GLSL+(known?'uniform sampler2D known;uniform vec4 knownR;\n':'')+'varying float vFade,vDeep;varying vec4 vWash;\n'+s.vertexShader.replace('#include <color_vertex>','vColor=uC;')
-        .replace('void main() {','void main() {\nunitPut();vFade=unitD.x>1.5?0.:unitD.x;vDeep=uUp-unitC.w;{float w=unitD.w,k=floor(w/32768.);w-=k*32768.;float r=floor(w/1024.);w-=r*1024.;float g=floor(w/32.);vWash=vec4(vec3(r,g,w-g*32.)/31.,k/255.);}\n'+
+    m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,this.store.U,{plain:this.plains,unitAtlas:this.surfaceMap,unitPixels:this.texels});
+      s.vertexShader='varying vec4 vSurface;\n'+UNIT_GLSL+(known?'uniform sampler2D known;uniform vec4 knownR;\n':'')+'varying float vFade,vDeep;varying vec4 vWash;\n'+s.vertexShader.replace('#include <color_vertex>','vColor=uC;')
+        .replace('void main() {','void main() {\nunitPut();vSurface=uSurface;vFade=unitD.x>1.5?0.:unitD.x;vDeep=uUp-unitC.w;{float w=unitD.w,k=floor(w/32768.);w-=k*32768.;float r=floor(w/1024.);w-=r*1024.;float g=floor(w/32.);vWash=vec4(vec3(r,g,w-g*32.)/31.,k/255.);}\n'+
           (known?'vFade*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(unitA.x,unitA.z-unitA.y+unitE.w)-knownR.xy)/knownR.zw).r);\n':'')+'if(vFade<=0.)uAt=unitA.xyz;')
         .replace('#include <beginnormal_vertex>','vec3 objectNormal=uN;').replace('#include <begin_vertex>','vec3 transformed=uAt;').replace('vec4(vec3(0.),1.)','vec4(unitA.xyz-vec3(0.,unitE.w,0.),1.)');
-      s.fragmentShader='varying float vFade,vDeep;varying vec4 vWash;\n'+DITHER_GLSL+'\n'+s.fragmentShader.replace('#include <map_fragment>','if(vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vDeep<0.)diffuseColor.a*='+f(WATER.draw.under)+';')
-        .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vWash.rgb,vWash.a);totalEmissiveRadiance+=vWash.rgb*max(0.,vWash.a-.5);')};
-    m.customProgramCacheKey=()=>key+'-unit'+(known?'-known':'');return m
+      s.fragmentShader='uniform sampler2D unitAtlas;varying vec4 vSurface;varying float vFade,vDeep;varying vec4 vWash;\n'+DITHER_GLSL+'\n'+s.fragmentShader.replace('#include <map_fragment>','if(vFade<1.&&vFade<=dith(gl_FragCoord.xy))discard;if(vDeep<0.)diffuseColor.a*='+f(WATER.draw.under)+';')
+        .replace('#include <color_fragment>',UnitAtlas.paint+`diffuseColor.rgb=mix(diffuseColor.rgb,vWash.rgb,vWash.a);totalEmissiveRadiance+=vWash.rgb*max(0.,vWash.a-.5);`)};
+    m.customProgramCacheKey=()=>key+'-unit-surfaces'+(known?'-known':'');return m
   }
   // (yours, the foes and what lies to be taken behind what hides them: the cards' (View3D standMat xray))
   seen(){
@@ -276,6 +290,7 @@ class Units3D{
       fragmentShader:'uniform vec3 light;varying float vFoe;'+DITHER_GLSL+'void main(){if('+f(X.a)+'<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4((vFoe>2.5?'+v3(X.loot)+':vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+')*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),1.);\n#include <colorspace_fragment>\n}'})
   }
   end(){
+    if(this.surfaces&&!this.surfaceMap.value)this.surfaceMap.value=UnitAtlas.texture();
     this._flags?.end();const on=this.n>0;this.plains.value=this.plain?1:0;if(!this.mesh)return;
     this.mesh.visible=on;this.mark.visible=on&&this.scene===this.V.scene;this.round.visible=on&&World3D.rounds();if(this.cast)this.cast.visible=false;this.rim.end();if(!on)return;
     // (as many corners as the fullest body)

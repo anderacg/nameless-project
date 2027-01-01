@@ -20,13 +20,35 @@ function run(r){
   Q.on=Q.mounts=Q.beasts=true;Q.make=1e3;Q.cards=0;Q.plain=0;M.begin(1);
 
   // ---- every kind: a body, a plainer one, its clips
-  const bad=[],info=[],rigs={};
+  const bad=[],info=[],rigs={},monsters=[];
+  const models=['spider','scorpion','slime','wyrm','dragon','griffin','drake','strider'];
   for(const k of kinds){
     const C=BEASTS3D[k].coat,L={beast:k,coat:C,ramp:/^#/.test(C),v:0,team:'blue',saddled:k.startsWith('mount_')},b=S.body(L,0),R=rigs[k]=unitRig(L,{bare:true,detail:1});if(!b){bad.push(k);continue}
+    if(!b.surface)bad.push(k+' missing texture');
+    for(let i=0;i<b.near+b.far;i++){
+      const slot=(b.start+32+i)*4+3,tile=S.bits[slot]>>>24&31;
+      if(tile!==(i<b.near?R.joints[i*4+1]:0)||tile>16){bad.push(k+' surface at '+i);break}
+    }
+    if(models.includes(k))monsters.push(b);
     info.push(k+' '+b.near/3+'/'+b.far/3);if(!(b.far<=b.near&&b.near<=Q.corners&&R.bones.length<=RIG3D.joints&&R.points.every(Number.isFinite)))bad.push(k+' body');
     for(const c of Object.keys(R.clips))for(const how of c==='fall'?R.falls:[''])for(const t of [0,.3,.7,1]){const p=S.pose(b.stance,how?c+':'+how:c,t),N=RIG3D.joints,d=S.poses.image.data.subarray(p*N*8,(p+1)*N*8);if(!(d.every(Number.isFinite)&&d.some(v=>v)))bad.push(k+' '+c+t)}
   }
   r.info(info.join(', '));r.ok(kinds.length&&!bad.length,'every kind has its body, a plainer one and every clip: '+(bad.join()||kinds.length));
+
+  const rows=monsters.reduce((sum,b)=>sum+b.rows,0);
+  r.ok(monsters.length===models.length&&rows<=28&&monsters.every(b=>b.near<=1060*3&&b.far<=488*3),
+    'the eight monsters fit their shared draw and texture budgets: '+rows+' rows');
+
+  {
+    const pack=['wolf','alpha_wolf','bear','ice_bear','boar','tiger'].map(k=>beastLook(k,1,0));
+    pack.push(mountLook({mount:'wolf'}),mountLook({mount:'warg'}));
+    const bodies=pack.map(L=>S.body(L,0)),space=bodies.reduce((n,b)=>n+b.rows,0);
+    r.ok(space<=25&&bodies.every(b=>b.near<=646*3&&b.far<=440*3),
+      'wolves, saddled mounts and large game stay within the original draw budgets: '+space+' rows');
+    const wolf=BEASTS3D.mount_wolf,warg=BEASTS3D.warg;
+    r.ok(warg.jaw.rows[1][2]>wolf.jaw.rows[1][2]&&warg.seat.every((v,i)=>v===wolf.seat[i]),
+      'the warg has a wider jaw and keeps the riding wolf’s seat')
+  }
 
   // ---- feet on the ground they tread
   const sunk=[],float=[],slide=[];

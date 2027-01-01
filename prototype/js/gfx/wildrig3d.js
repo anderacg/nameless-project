@@ -63,8 +63,10 @@ class BirdRig3D extends BeastBody{
     for(const s of [-1,1])this.near(()=>this.tube(r,[T(1.2),T(1.7),T(2.2)],[[y+.5,l*.26,.7,d*.4],[y+.3,-l*.05,.8,d*.6],[y+.7,-l*.42,.3,.4]],s*w*.46,[6,4,4]));
     this.tube(this.head,[T(.9),T(1),T(1.4)],[[ny-.4,nz-.3,w*.5,d*.55],[(ny+hy)/2,(nz+hz)/2,hd*.75,hd*.75],[hy-.5,hz-.2,hd*.8,hd*.8]],0,[6,6,4]);this.tube(this.head,f,[[hy,hz-hd*.55,hd*.5,hd*.5],[hy+.1,hz,hd*.95,hd],[hy-.1,hz+hd*.5,hd*.45,hd*.5]],0,[6,6,4]);
     if(K.ring)this.tube(this.head,K.ring,[[(ny+hy)/2-.1,(nz+hz)/2-.1,hd*.95,hd*.95],[(ny+hy)/2+.4,(nz+hz)/2+.15,hd*.95,hd*.95]],0,[6,6,4]);
+    this.tile=0;
     this.rope(this.head,K.beak,[[hy-.1,hz+hd*.4,0],[hy-.4,hz+hd*.4+1.6,0]],.9,.25);this.near(()=>{for(const s of [-1,1])this.box(this.head,'#1e1814',s*hd*.46,hy+.3,hz+hd*.2,.25,.5,.5)});
     if(K.comb){this.slab(this.head,K.comb,[[hy+hd*.3,hz-hd*.4],[hy+hd*.95,hz-hd*.3],[hy+hd*.7,hz],[hy+hd,hz+hd*.25],[hy+hd*.3,hz+hd*.4]],-.2,.2,0,0,true);this.near(()=>this.box(this.head,K.comb,0,hy-hd*.65,hz+hd*.4,.5,.9,.5))}
+    this.tile=UnitAtlas.feathers;
     this.tube(this.tail,[T(2.2),T(1.6),T(2.4)],[[y+.3,-l*.3,w*.5,d*.5],[(y+ty)/2+.5,(tz-l*.4)/2-.3,tw*.8,d*.45],[ty,tz,tw*.35,1]],0,[6,4,4]);
     if(this.L.band)this.tube(this.head,pal(this.L.band)[1],[[ny+.3,nz+.2,w*.62,d*.62],[ny+.9,nz+.5,w*.56,d*.56]],0,[6,6,4])
   }

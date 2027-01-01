@@ -86,7 +86,7 @@ const WORLD3D={
   // pace: plain on the pace's last step; make: new looks
   // made a frame at most (till his is, another's like him: UnitStore standIn); keep: a look unseen this many frames may give up its room; bodies, stances: the rows
   // of 1024 texels kept for each; corners: the most a body has; turn: how fast a man turns in a fight (rad a second)
-  units:{on:true,mounts:true,beasts:true,birds:true,critters:true,plain:22,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
+  units:{on:true,atlas:true,mounts:true,beasts:true,birds:true,critters:true,plain:22,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
   xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],loot:[1,.68,.14],a:.7,near:10,dim:.4},

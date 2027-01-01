@@ -27,7 +27,10 @@ class CritterRig3D extends BeastBody{
   get clips(){return CRITTER_CLIPS}
   act(clip,t){for(const b of this.bones){const u=b.userData,p=b.parent?.userData;b.position.set(u.x-(p?.x||0),u.y-(p?.y||0),u.z-(p?.z||0));b.rotation.set(0,0,0)}this[clip]?.(t,2*Math.PI*t)}
   // (its two eyes)
-  eyes(j,x,y,z,s){this.near(()=>{for(const q of [-1,1])this.box(j,'#14100c',q*x,y,z,s*.6,s,s)})}
+  eyes(j,x,y,z,s){
+    this.tile=0;this.near(()=>{for(const q of [-1,1])this.box(j,'#14100c',q*x,y,z,s*.6,s,s)});
+    this.tile=this.coatTile
+  }
 }
 // a squirrel: sitting up at a nut under its curled tail; bounding, its tail out behind
 class SquirrelRig3D extends CritterRig3D{

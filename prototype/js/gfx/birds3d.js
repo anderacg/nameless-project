@@ -36,7 +36,7 @@ class FlyerRig3D extends BirdRig3D{
       back=K.skin?P.body:PX.mix(P.body,P.wing,.6);
     this.air=air;this.head=this.joint(r,0,ny,nz);this.tail=this.joint(r,0,y+d*.1,-l*.4);
     this.tube(r,[back,P.body,belly],[[y+d*.14,-l*.5,w*.34,d*.34],[y+d*.04,-l*.28,w*.8,d*.78],[y,l*.04,w,d],[y+d*.04,l*.3,w*.82,d*.84],[y+d*.12,l*.47,w*.42,d*.46]],0,[8,6,4]);
-    this.crown(K,P,[ny,nz],[hy,hz],hd,w,d);this.brush(K,P,y,l,d,air);this.stilts(K,P,y,l,w,d,air);
+    this.crown(K,P,[ny,nz],[hy,hz],hd,w,d);this.tile=this.coatTile;this.brush(K,P,y,l,d,air);this.stilts(K,P,y,l,w,d,air);
     if(air)this.wings=this.spread(K,P,y,l,w,d);else if(!K.skin)this.shut(K,P,y,l,w,d)
   }
   // (its neck, its head, its bill, its eyes; what is its own: a collar, a crest, an owl's face, a bat's ears)
@@ -46,6 +46,7 @@ class FlyerRig3D extends BirdRig3D{
     this.tube(h,P.head,[[hy+.05,hz-hd*.52,hd*.5,hd*.52],[hy+.15,hz,hd*.96,hd],[hy-.05,hz+hd*.48,hd*.5,hd*.52]],0,[6,6,4]);
     if(P.collar&&!K.long)this.tube(h,P.collar,[[(ny+hy)/2-.45,(nz+hz)/2-.3,hd,hd],[(ny+hy)/2+.35,(nz+hz)/2+.1,hd*.94,hd*.94]],0,[6,6,4]);
     if(K.hunch)this.near(()=>this.tube(h,PX.mix(P.lit,'#ffffff',.3),[[ny-.5,nz-.5,w*.78,d*.78],[ny+.5,nz+.4,w*.66,d*.66]],0,[6,6,4]));
+    this.tile=0;
     if(K.bill){const [b,t,q=0]=K.bill,z=hz+hd*.4;this.rope(h,P.bill,[[hy-.1,z,0],[hy-.2,z+b*.65,0],[hy-.3-q*1.6,z+b,0]],t,t*.3)}
     if(K.face)this.near(()=>{for(const s of [-1,1])this.box(h,K.face,s*hd*.24,hy+.1,hz+hd*.44,hd*.44,hd*.6,.3)});
     if(P.crest)this.near(()=>this.rope(h,P.crest,[[hy+hd*.42,hz+.4,0],[hy+hd*.5,hz-hd*.6,0],[hy,hz-hd*1.6,0]],.7,.2));

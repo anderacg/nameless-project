@@ -5,16 +5,16 @@
 /* legs: each of a side's four: where it joins [up, forward, across], the way it goes out (deg from straight ahead), how far out and
    how high its knee is, how far out its foot; duty, lift: of its stride */
 Object.assign(BEASTS3D,{
-  spider:{rig:'eight',coat:'#3e3646',root:[4,2],step:[10,14,22],from:[24,60],legs:[[4,4.2,1.7,24,5.6,9.2,10.4],[4.2,2.8,2.2,58,5.4,9.8,10.2],[4.2,1.3,2.2,108,5.4,9.8,10.4],[4,.1,1.7,146,6.2,9.6,12.2]],thick:[1.6,1.2,.5],
-    body:[[4,-.9,3,2.6],[4.1,.6,5,4.4],[4.1,2.6,5.6,4.8],[3.9,4.8,4.2,3.8],[3.7,6,2,2]],abdomen:{at:[4.6,-.6],rows:[[4.6,-.4,2.4,2.4],[5.4,-2.2,7,6.6],[6,-5,9.4,8.8],[5.6,-8.2,7.6,7],[4.8,-10.4,3,3]]},mark:['#8a3a44','#a8823a','#7a3a3a'],eyes:'#c8505a',curl:4.4,flat:2.4},
-  scorpion:{rig:'eight',coat:'#a87a4a',root:[3.6,0],step:[8,12,19],from:[20,50],legs:[[3.4,3.2,2.2,42,3.4,5.4,6.6],[3.4,1.4,2.5,74,3.4,5.6,6.4],[3.4,-.5,2.5,106,3.4,5.6,6.4],[3.4,-2.4,2.2,140,3.6,5.4,7]],thick:[1.1,.9,.4],
+  spider:{rig:'eight',coat:'#3e3646',root:[4,2],step:[10,14,22],from:[24,60],legs:[[4,4.2,1.7,24,5.6,9.2,10.4],[4.2,2.8,2.2,58,5.4,9.8,10.2],[4.2,1.3,2.2,108,5.4,9.8,10.4],[4,.1,1.7,146,6.2,9.6,12.2]],thick:[2.05,1.54,.25],
+    body:[[4,-.9,3,2.6],[4.1,.6,5,4.4],[4.1,2.6,5.6,4.8],[3.9,4.8,4.2,3.8],[3.7,6,2,2]],abdomen:{at:[4.6,-.6],rows:[[4.6,-.4,2.4,2.4],[5.4,-2.2,7,6.6],[6,-5,9.4,8.8],[5.6,-8.2,7.6,7],[4.8,-10.4,3,3]]},mark:['#d54b38','#e8a445','#ce3647'],eyes:'#c8505a',curl:4.4,flat:2.4},
+  scorpion:{rig:'eight',coat:'#a87a4a',root:[3.6,0],step:[8,12,19],from:[20,50],legs:[[3.4,3.2,2.2,42,3.4,5.4,6.6],[3.4,1.4,2.5,74,3.4,5.6,6.4],[3.4,-.5,2.5,106,3.4,5.6,6.4],[3.4,-2.4,2.2,140,3.6,5.4,7]],thick:[1.44,1.12,.27],
     body:[[3.8,-7,3,2.4],[3.8,-5.4,5.4,3.8],[3.9,-2,6.8,4.6],[4,2,6.6,4.6],[4,5,5.4,4],[3.8,7,3,2.4]],eyes:'#2c2430',curl:3,flat:2.6,
     tail:[[4.2,-6.4,2.6],[6.6,-9.2,2.6],[10,-10,2.4],[13.2,-8.2,2.1],[14.8,-5,1.9],[14,-2.6,1]],arms:{at:[4,5.8,2],elbow:[5.6,8,5],hand:[4.6,11,4]}},
-  slime:{rig:'blob',coat:'#3e9e9a',root:[0,0],step:[9,12,16],from:[30,60],rings:[[0,7.8,2.8],[.8,6.6,1.9],[3.4,5.8,1.1],[6,4.1,.6],[7.4,2.1,.25]],top:8},
+  slime:{rig:'blob',coat:'#3e9e9a',root:[0,0],step:[9,12,16],from:[30,60],rings:[[0,7.84,2.6],[.68,7.28,1.32],[3.4,5.88,1.58],[6,4.06,.58],[7.4,2.04,.18]],top:8},
   wyrm:{rig:'serpent',coat:'#a8804e',root:[4.6,5],step:[16,18,22],from:[40,80],belly:'#d8c08a',dark:'#4e3a2a',
     // (along its line from its tail's tip to its head: [up, forward, across, deep]; the first stand: which ring its neck rises from)
     line:[[.7,-15,1.2,1.2],[1.4,-12,2.6,2.6],[2.2,-9,4.2,4.2],[2.9,-6,5.6,5.6],[3.5,-3,6.8,6.8],[4,0,7.8,7.8],[4.4,3.2,8.4,8.4],[7.4,5.8,8.4,8.4],[12,6.4,7.8,7.8],[16.6,5.8,7.2,7.2],[20.6,5.4,6.6,6.6],[23.8,6.4,6,6]],stand:6,
-    head:[[24.8,6,5,5],[26,8,7.4,6.6],[25.8,10.4,6.6,5.6],[25.2,12.8,4.6,3.8],[24.8,14.4,2.8,2.4]],jaw:[[23.6,8.4,5,1.8],[23,11.4,3.8,1.5],[23.1,13.6,2,.9]]}
+    head:[[24.8,6,5,5],[26,8,8.3,6.6],[25.8,10.4,7.25,5.6],[25.2,12.8,5.24,3.8],[24.8,14.4,3.4,2.4]],jaw:[[23.6,8.4,5,1.8],[23,11.4,3.8,1.5],[23.1,13.6,2,.9]]}
 });
 
 /* the eight-legged: its body on a joint of its own over a base that stands still, so its feet are set on the ground whatever it does:
@@ -27,34 +27,67 @@ class EightRig3D extends BeastBody{
     for(const s of [-1,1])K.legs.forEach(([y,z,x,a,k,h,f],i)=>{
       const w=a*Math.PI/180*s,p=(q,u)=>[u,z+Math.cos(w)*q,s*x+Math.sin(w)*q],root=at(r,y,z,s*x),kn=p(k,h),knee=at(root,...kn),e=(a,b)=>Math.atan2(b,a),T=K.thick;
       this.legs.push({s,i,root,knee,w,y,z,x:s*x,f,l1:Math.hypot(k,h-y),l2:Math.hypot(f-k,h),e1:e(k,h-y),e2:e(f-k,-h)});
-      this.rope(root,this.tone(1.4),[[y,z,s*x],kn],T[0],T[1]);this.near(()=>this.rope(root,this.tone(.3),[p(k-.5,h-.4),p(k+.4,h+.25)],T[1]*1.3,T[1]*1.1));this.rope(knee,this.tone(2),[kn,p((k+f)/2+.4,h*.55),p(f,0)],T[1],T[2])
+      this.rope(root,this.tone(1.25),[[y,z,s*x],kn],T[0],T[1]);
+      this.near(()=>this.rope(root,this.tone(.25),[p(k-.8,h-.68),p(k+.28,h+.22)],T[1]*1.18,T[1]*1.1,3));
+      this.rope(knee,this.tone(2),[kn,p((k+f)/2+.65,h*.55),p(f,0)],T[1],T[2])
     });
-    this.tube(b,[this.tone(.8),this.tone(1.3),this.tone(2.3)],K.body,0,[8,6,4]);
-    if(K.abdomen)this.belly(K);if(K.tail)this.sting(K);if(K.arms)this.claws(K);this.face(K);
+    const shell=K.tail&&!D?this.plates(K.body):K.body;
+    this.tube(b,[this.tone(.45),this.tone(1.3),this.tone(2.3)],shell,0,[8,6,4]);
+    if(K.abdomen)this.belly(K);if(K.tail)this.sting(K);if(K.arms)this.claws(K);
+    this.tile=0;this.face(K);this.tile=UnitAtlas.linen;
     if(this.L.band){const t=pal(this.L.band),[y,z,w,d]=K.body[2];this.tube(b,[t[0],t[1],t[2]],[[y,z-.7,w+.5,d+.5],[y,z+.7,w+.5,d+.5]])}
   }
-  // (the spider's round abdomen, its mark in red on it)
+  plates(body){
+    const rows=[body[0]];
+    for(const [y,z,w,d] of body.slice(1,-1)){
+      rows.push([y,z-.48,w*.91,d*.82],[y+.1,z,w*1.04,d*1.13])
+    }
+    return [...rows,body.at(-1)]
+  }
   belly(K){
-    const A=K.abdomen,j=this.back=this.joint(this.body,0,...A.at),c=K.mark[(this.L.v||0)%3];this.tube(j,[this.tone(1.6),this.tone(1),this.tone(.5)].reverse(),A.rows.slice().reverse());
-    const [y,z,,d]=A.rows[2],top=y+d/2;for(const [a,b,l=1.5] of this.detail>1?[[-.4,1.2,3.8]]:[[-1.9,1.1],[-.4,.45],[1.1,1.1]])this.box(j,c,0,top-.25+(a<0?-.05:0),z+a,b*1.7,.7,l)
+    const A=K.abdomen,j=this.back=this.joint(this.body,0,...A.at),c=K.mark[(this.L.v||0)%3],far=this.detail>1;
+    this.tube(j,[this.tone(.42),this.tone(1.1),this.tone(1.9)],A.rows.slice().reverse());
+    // Follow the two slopes of the abdomen, including the simpler distant shell.
+    const [y,z,,d]=A.rows[2],h=y+d*(far?.36:.5)+.09;
+    for(const s of [-1,1]){
+      const drop=far?(s<0?1.3:1.76):(s<0?.8:1.16);
+      const end=z+.12+s*2.26;
+      this.skin(j,c,c,[[0,h,z+.12],[1.74,h-drop,end],[-1.74,h-drop,end]]);
+      this.near(()=>this.skin(j,this.tone(.04),this.tone(.04),[[s*2.12,h-.26,z-.86],[s*3.54,h-1.88,z-.08],[s*2,h-.16,z+.39]]))
+    }
   }
   // (the scorpion's tail, link by link up over its back, its sting at the end)
   sting(K){
     const P=K.tail;let p=this.body;this.tail=[];
     for(let i=0;i<P.length-1;i++){const [y,z,w]=P[i],[y1,z1,w1]=P[i+1],last=i===P.length-2;if(i<4){p=this.joint(p,0,y,z);this.tail.push(p)}
-      if(last)this.rope(p,'#4a3428',[[y,z,0],[y+.4,z+1.2,0],[y1,z1,0],[y1-1.6,z1+.4,0]],w,.15);
-      else{const m=[(y+y1)/2,(z+z1)/2];this.tube(p,[this.tone(2),this.tone(1.2),this.tone(.7)],[[y,z,w*.75,w*.75],[...m,w*1.15,w*1.15],[y1,z1,w1*.75,w1*.75]],0,[6,6,4])}}
+      if(last)this.rope(p,'#4a3428',[[y,z,0],[y+.55,z+1.34,0],[y1,z1+.48,0],[y1-2.1,z1+.76,0]],w*1.32,.08);
+      else{const m=[(y+y1)/2,(z+z1)/2];this.tube(p,[this.tone(2),this.tone(1.2),this.tone(.7)],[[y,z,w*.75,w*.75],[...m,w*1.32,w*1.32],[y1,z1,w1*.75,w1*.75]],0,[6,6,4])}}
   }
   // (its claws: an arm out and forward, a pincer of two fingers)
   claws(K){
     const A=K.arms,m=([y,z,x],s)=>[y,z,s*x];
     this.arms=[-1,1].map(s=>{const a=m(A.at,s),e=m(A.elbow,s),h=m(A.hand,s),j=this.joint(this.body,a[2],a[0],a[1]);
-      this.rope(j,this.tone(1.5),[a,e,h],1.3,1.1);const [y,z,x]=h;this.tube(j,[this.tone(.8),this.tone(1.1),this.tone(2)],[[y,z-.6,1.4,1.3],[y,z+1,2.8,2.4],[y,z+2.6,2,1.8]],x,[6,6,4]);
-      for(const q of [-1,1])this.rope(j,this.tone(q*s>0?.6:1.8),[[y,z+2,x+q*.7],[y,z+3.6,x+q*1.15],[y,z+5,x+q*.35]],1,.25);return{s,arm:j}})
+      this.rope(j,this.tone(1.5),[a,e,h],1.84,1.52);
+      const [y,z,x]=h;
+      this.tube(j,[this.tone(.24),this.tone(1.1),this.tone(2)],[[y,z-.7,1.66,1.44],[y,z+1,4.32,3.2],[y,z+2.6,3.05,2.28]],x,[6,6,4]);
+      for(const q of [-1,1]){
+        const outer=q===s;
+        this.rope(j,this.tone(outer?1.65:2.4),[[y,z+1.87,x+q],[y+.26,z+3.78,x+q*(outer?1.78:1.28)],[y+.48,z+(outer?5.92:5.32),x+q*.24]],outer?2.14:1.63,.11)
+      }
+      return{s,arm:j}
+    })
   }
   face(K){
     const [y,z,w,d]=K.body.at(-2),b=this.body;
-    this.near(()=>{for(const s of [-1,1]){this.box(b,K.eyes,s*w*.24,y+d*.38,z+.5,.7,.6,.7);if(K.abdomen){this.box(b,K.eyes,s*w*.4,y+d*.2,z+.3,.5,.5,.6);this.rope(b,'#d8d0bc',[[y-d*.2,z+1.6,s*.7],[y-d*.6,z+2.2,s*.5]],.6,.12)}}})
+    this.near(()=>{for(const s of [-1,1]){
+      const eye=(x,u,v,k)=>this.form(b,K.eyes,[[u-k*.55,k*.55,k*.54,s*x,v],[u,k,k,s*x,v],[u+k*.4,k*.52,k*.58,s*x,v]]);
+      eye(w*.18,y+d*(K.abdomen?.33:.46),z+.88,K.abdomen?.96:.91);
+      if(K.abdomen){
+        eye(w*.34,y+d*.24,z+.53,.53);
+        this.rope(b,this.tone(2.2),[[y,z+1,s*.76],[y-.94,z+1.92,s*.98]],1.55,1.22);
+        this.rope(b,'#e1c59a',[[y-.85,z+1.88,s*.98],[y-1.6,z+2.38,s*.81],[y-2.35,z+2.13,s*.25]],.89,.06)
+      }
+    }})
   }
   // A leg with its foot at (x, y, z), its knee up.
   reach(l,x,y,z){
@@ -111,13 +144,22 @@ class BlobRig3D extends BeastBody{
     const top=this.top={a:0,w:0,y:K.top,k:3,j:this.joint(r,0,K.top,0)};this.head=top.j;
     // (its rings of corners: each one's joint, its place, the way it faces, its tone)
     const spot=(j,a,w,y,e,c)=>({j,p:[Math.sin(a)*w,y,Math.cos(a)*w],n:[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],c}),q=Math.PI/N,
-      rows=R.map(([y,w,t],k)=>Array.from({length:N*2},(_,i)=>spot(k===4?top.j:this.pts[Math.max(0,k-1)*N+(i>>1)].j,(i-.5)*q,w,y,U[k],this.tone(t)))),tip=spot(top.j,0,0,K.top,1.57,this.tone(0));
+      tip=spot(top.j,0,0,K.top,1.57,this.tone(0));
+    const rows=R.map(([y,w,t],k)=>Array.from({length:N*2},(_,i)=>{
+      const j=k===4?top.j:this.pts[Math.max(0,k-1)*N+(i>>1)].j;
+      const rim=k<2?1+.066*Math.cos(i*5*q)+.046*Math.sin(i*3*q):1;
+      return spot(j,(i-.5)*q,w*rim,y,U[k],this.tone(t+(k===1?.33*Math.cos(i*5*q):0)))
+    }));
     const face=(...v)=>this.tri(v.map(s=>s.j),v.map(s=>s.c),...v.map(s=>s.p),v.map(s=>s.n));
     rows.forEach((A,k)=>A.forEach((a,i)=>{const b=A[(i+1)%A.length],B=rows[k+1];if(!B)return face(a,b,tip);face(a,b,B[(i+1)%A.length]);face(a,B[(i+1)%A.length],B[i])}));
-    // (its gloss: a spot ahead on its left, a small one behind; a side's colour on its crown)
+    // (glints on the cap and the side's colour on its crown)
+    this.tile=0;
     const patch=(j,c,at,a,e,u,v)=>{const O=[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],P=Array.from({length:8},(_,i)=>{const g=(i+.5)*Math.PI/4,x=Math.cos(g)*u,h=Math.sin(g)*v;return[at[0]+x*Math.cos(a)-h*Math.sin(a)*Math.sin(e)+O[0]*.16,at[1]+h*Math.cos(e)+O[1]*.16,at[2]-x*Math.sin(a)-h*Math.cos(a)*Math.sin(e)+O[2]*.16]});
       for(let i=2;i<8;i++)this.tri(j,c,P[0],P[i-1],P[i],[O,O,O])};
-    for(const [i,u,v] of [[6,1.5,1.05],[3,.8,.6]]){const p=this.pts[2*N+i];patch(p.j,'#f4fbf0',[Math.sin(p.a)*p.w,p.y,Math.cos(p.a)*p.w],p.a,U[3],u,v)}
+    for(const [i,u,v] of [[6,1.42,.7],[3,.82,.43],[5,.46,.34]]){
+      const p=this.pts[2*N+i];
+      patch(p.j,PX.mix(this.tone(0),'#fffde8',i===6?.86:.52),[Math.sin(p.a)*p.w,p.y,Math.cos(p.a)*p.w],p.a,U[3],u,v)
+    }
     if(this.L.band)patch(top.j,pal(this.L.band)[1],[0,K.top,0],0,1.57,1.5,1.5)
   }
   // (each point's place: w how wide it is, h how high, up off the ground, on its top leant forward; wave: its rim run out unevenly; side: its top leant to its left)
@@ -146,10 +188,31 @@ class SerpentRig3D extends BeastBody{
     this.head=at(J.at(-1),K.head[0]);this.jaw=at(this.head,K.jaw[0]);
     this.tube(r,[T(1.2),T(.4),K.belly],L.map((q,i)=>[...q,0,J[i]]),0,[8,8,8]);this.tube(this.head,[T(1.1),T(.4),T(1.2)],K.head,0,[8,6,4]);this.tube(this.jaw,K.belly,K.jaw,0,[6,4,4]);
     // (its spines, its frill, its eyes, its teeth)
-    for(let i=2;i<L.length;i+=this.detail>1?2:1){const [y,z,w,d]=L[i],a=L[i-1],b=L[Math.min(L.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[1]-a[1])/l,v=-(b[0]-a[0])/l,q=d/2;this.rope(J[i],D,[[y+u*q*.9,z+v*q*.9,0],[y+u*(q+1.8)-.6*(1-u),z+v*(q+1.8)-.8*u,0]],1.15,.15)}
-    const [hy,hz,hw]=K.head[1];for(const s of [-1,1]){for(const [a,b,c] of [[2.6,-3,1.4],[1,-4,2.6],[-1,-3.2,2.6]])this.rope(this.head,D,[[hy+a*.5,hz-.8,s*hw*.32],[hy+a*1.35,hz+b,s*(hw*.3+c)]],1.1,.15);
-      this.near(()=>{this.box(this.head,'#e06048',s*hw*.44,hy+1.1,hz+1.9,.6,1,1.1);for(const [y,z,x] of [[K.head[4][0]-1,K.head[4][1]-.6,.8],[K.head[3][0]-1.6,K.head[3][1]-.8,1.6]])this.rope(this.head,'#efe8d8',[[y,z,s*x],[y-1.5,z,s*x]],.7,.12)})}
+    for(let i=2;i<L.length;i+=this.detail>1?3:1){const [y,z,w,d]=L[i],a=L[i-1],b=L[Math.min(L.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),u=(b[1]-a[1])/l,v=-(b[0]-a[0])/l,q=d/2;this.rope(J[i],D,[[y+u*q*.9,z+v*q*.9,0],[y+u*(q+1.8)-.6*(1-u),z+v*(q+1.8)-.8*u,0]],1.48,.11,3)}
+    this.tile=0;for(const s of [-1,1])this.frill(s);
+    this.tile=UnitAtlas.linen;
     if(this.L.band){const t=pal(this.L.band),[y,z,w,d]=L.at(-2);this.tube(J.at(-2),t[1],[[y-.8,z,w+.6,d+.6],[y+.8,z,w+.6,d+.6]])}
+  }
+  frill(s){
+    const D=this.K.dark,T=t=>this.tone(t);
+    const root=[s*2.7,25.5,8.6],tips=[[s*3.96,30.54,3.28],[s*7.06,28.62,3.86],[s*6.92,24.72,4.25],[s*4.54,21.84,5.24]];
+    for(let i=0;i<tips.length;i++){
+      const [x,y,z]=tips[i];
+      this.rope(this.head,D,[[26.8-i*.65,8,s*2.36],[y,z,x]],1.42,.09,3);
+      if(i){
+        if(this.detail>1)this.skin(this.head,D,D,[root,tips[i-1],tips[i]]);
+        else{
+          const edge=tips[i-1].map((v,k)=>(v+tips[i][k])*.39+root[k]*.22);
+          this.skin(this.head,T(1.65),T(.74),[root,tips[i-1],edge]);
+          this.skin(this.head,T(.74),T(1.65),[root,tips[i],edge])
+        }
+      }
+    }
+    this.near(()=>{
+      this.predatorEye(s,[27.34,10.14,3.02],1.34,'#ffae42');
+      for(const [y,z,x] of [[24.32,13.46,1.54],[24.16,12,2.08]])
+        this.rope(this.head,'#efe8d8',[[y,z,s*x],[y-1.86,z-.28,s*x*.84]],.94,.08,3)
+    })
   }
   // (its neck bent (+ forward and down), its head turned back up by nod, its jaw open; its tail's waves: how wide, where in them)
   coil(bend,nod,open,wide,phase,lift=0){

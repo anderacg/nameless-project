@@ -17,7 +17,8 @@ window.RUN=()=>{
       const tip=b=>b.getWorldPosition(new THREE.Vector3());
       const feet=tip(foot),hand=tip(R.grip),cape=tip(R.hem);
       r.ok(m.isSkinnedMesh&&m.skeleton.bones.length>=18&&m.geometry.attributes.position.count<6000,'one jointed low-poly hero');
-      const {position,skinIndex}=m.geometry.attributes;
+      const {position,skinIndex,unitTile}=m.geometry.attributes;
+      r.ok(unitTile.count===position.count&&unitTile.array.includes(UnitAtlas.linen)&&unitTile.array.includes(0)&&skinIndex.array.every((v,i)=>!(i%4)||!v),'hero cloth and skin keep separate materials and clean bone indices');
       let crown=0,sole=Infinity;
       for(let i=0;i<position.count;i++){
         if(skinIndex.getX(i)===R.head.userData.i)crown=Math.max(crown,position.getY(i));

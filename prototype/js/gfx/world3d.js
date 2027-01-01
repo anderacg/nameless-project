@@ -13,7 +13,8 @@ const World3D={
     const V=this.V;if(!this.live()||!V?.cv)return null;
     const {width,height}=V.cv,i=V.r?.info,L=this.pace.last,due=this.pace.due();
     const line='3D '+width+' x '+height+' px ('+prefGet('res3d')+', '+Math.round(this.scale()*100)+'%), pace step '+this.pace.lv+' of '+WORLD3D.pace.steps.length+(L?' ('+(L.up?'up ':'down ')+agoText(performance.now()-L.at)+' ago '+L.where+', '+L.ms+' ms a frame'+(due===null?'':'; up after '+agoText(due)+' of even frames')+')':'')+', shadows '+(this.shadows()?this.rounds()?'on, people\'s static':'on':'off');
-    return i?line+'\nMain view '+i.render.calls+' draws, '+i.render.triangles+' triangles, '+i.memory.textures+' textures loaded':line
+    const tagged=this.tape?.units?.surfaces;
+    return i?line+'\nMain view '+i.render.calls+' draws, '+i.render.triangles+' triangles, '+i.memory.textures+' textures loaded'+(tagged?'\nUnit atlas 64 KiB, '+tagged+' tagged':''):line
   },
   // (a frame of a scene drawn: its pace kept; a step taken, told (what it changes is read where it is used: View3D fit, sunAt, men,
   //  stops); a step down, and 60 frames a second tried again if 30 was held: core/time.js)

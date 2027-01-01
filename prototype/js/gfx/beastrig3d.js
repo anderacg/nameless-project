@@ -30,57 +30,61 @@ const BEASTS3D={
     fore:{x:2.3,up:[6,4.9],mid:[3.2,4.9],low:[1.05,4.9],upper:[[6.6,4.9,2.6,3.4],[4.6,4.9,2.4,2.6],[3.2,4.9,1.8,1.9]],lower:[[3.5,4.9,1.8,1.9],[1,4.9,1.3,1.5]],end:'hoof'},
     hind:{x:2.4,up:[6.4,-5.6],mid:[3.2,-6.8],low:[1.05,-6],upper:[[7,-5.4,2.8,4.4],[5,-5.6,2.6,3.6],[3.2,-6.8,1.8,2.2]],lower:[[3.5,-6.8,1.8,2.1],[1,-6,1.3,1.5]],end:'hoof'},
     ears:[9.6,9.2,2,.4],eye:[9.7,11.3,1.55],horns:[{c:'#c8b48a',w:[1.9,.7],pts:[[10.9,9.8,1],[11.6,8.2,2.4],[10,6.8,3.4],[7.7,7.2,3.8],[6.6,9.2,3.9],[7.6,10.8,4]]}],blow:'gore'},
-  wolf:{coat:'#8a8e98',coats:[['#b9b9ae','#92958d','#696f6b','#414a48'],['#c6c4b8','#a2a297','#787c74','#4c524c'],['#a4a8a2','#7e847e','#585f5c','#363e3d']],hide:[2.4,.9,'#d6d0bc'],blow:'bite',
-    trunk:[[8.8,-7.8,1.6,2.2],[8.7,-6.5,3.2,3.9],[8.4,-3,3.4,4.1],[8.2,1.4,4,4.9],[8.2,4.8,4.2,5.4],[8.7,7.2,3,4.4]],
-    neck:{at:[9.4,5.8],ink:[2.2,1.1,'#cfccc0'],rows:[[8.6,4.2,3.6,4.8],[9.9,6.8,3.4,4.3],[11.1,8.9,2.7,3.2]]},head:{at:[10.8,8.4],ink:[1.8,1,'#d8d4c8'],nose:2,noseC:'#d8d4c8',rows:[[11.4,8.4,2.6,2.8],[11.6,10,3.4,3.6],[10.9,11.8,2.5,2.6],[10.4,13.4,1.5,1.6],[10.3,15.1,1.1,1.1]]},
-    jaw:{at:[10.2,10.6],rows:[[10,10.8,1.8,.7],[9.5,14.4,.9,.5]]},fangs:[[10,14.3,.45,.9]],
-    tail:{at:[9.2,-7.4],cut:2,ink:[1,1.4,2.4],rows:[[9.1,-7.2,1.4,1.4],[7.8,-9.2,2,2],[6.4,-11.4,2,1.9],[5.2,-13.4,.4,.4]]},
-    fore:{x:1.35,up:[7.4,5.1],mid:[3.9,4.8],low:[.95,5.1],upper:[[8.2,4.8,1.7,2.8],[5.8,4.9,1.4,1.8],[3.9,4.8,1.1,1.2]],lower:[[4.1,4.8,1.05,1.15],[.9,5.1,.9,1]],end:'paw'},
-    hind:{x:1.35,up:[8,-5.2],mid:[3.7,-7.2],low:[.95,-6.2],upper:[[8.9,-5.1,1.9,3.8],[6.2,-5.1,1.7,3],[3.7,-7.2,1.05,1.4]],lower:[[3.9,-7.3,1,1.3],[.9,-6.2,.9,1]],end:'paw'},
-    legC:1.4,shinC:'#a9a79e',pawC:'#c4bfb2',ears:[12.6,9.4,1.05,1.9,1],eye:[11.9,11.2,1.25],eyeC:'#e8c84a'},
+  wolf:{ruff:'wolf',coat:'#8a8e98',coats:[['#b9b9ae','#92958d','#696f6b','#414a48'],['#c6c4b8','#a2a297','#787c74','#4c524c'],['#a4a8a2','#7e847e','#585f5c','#363e3d']],hide:[2.4,.9,'#d6d0bc'],blow:'bite',
+    trunk:[[8.8,-7.8,1.6,2.2],[8.7,-6.5,3.72,4.4],[8.4,-3,3.4,4.1],[8.2,1.4,4,4.9],[8.44,4.8,4.76,6.22],[8.7,7.2,3.52,4.92]],
+    neck:{at:[9.4,5.8],ink:[2.2,1.1,'#cfccc0'],rows:[[8.6,4.2,4.08,5.64],[10.1,6.8,4.26,5.32],[11.1,8.9,3.38,3.84]]},head:{at:[10.8,8.4],ink:[1.8,.96,'#e5dfcf'],nose:3,noseC:'#211f24',rows:[[11.4,8.4,3.1,3.4],[11.6,10,4.12,4.12],[10.96,11.85,3.12,2.92],[10.66,13.98,1.94,1.66],[10.79,14.68,1.5,1.22]]},
+    jaw:{at:[10.2,10.6],rows:[[9.78,10.8,2.38,1.03],[9.6,14.14,1.34,.64]]},fangs:[[10,14.3,.45,.9]],
+    tail:{at:[9.2,-7.4],cut:2,ink:[2.2,1.45,.42],tipC:'#393941',rows:[[9.1,-7.2,1.65,1.9],[7.68,-9.14,2.66,2.92],[6.02,-11.26,2.26,2.54],[5.48,-13.92,.44,.42]]},
+    fore:{x:1.35,up:[7.4,5.1],mid:[3.9,4.8],low:[.95,5.1],upper:[[8.2,4.8,2.18,3.32],[5.8,4.9,1.56,1.98],[3.9,4.8,1.1,1.2]],lower:[[4.1,4.8,1.05,1.15],[.9,5.1,.9,1]],end:'paw'},
+    hind:{x:1.35,up:[8,-5.2],mid:[3.7,-7.2],low:[.95,-6.2],upper:[[8.9,-5.1,2.12,3.92],[6.2,-5.1,1.98,3.22],[3.7,-7.2,1.05,1.4]],lower:[[3.9,-7.3,1,1.3],[.9,-6.2,.9,1]],end:'paw'},
+    legC:1.4,shinC:'#a9a79e',pawC:'#c4bfb2',ears:[12.64,9.6,1.25,2.24,1.64],earC:'#554f4a',eye:[11.86,11.46,1.52],brow:.72,eyeC:'#ffbc39'},
   boar:{coat:'#5e4636',hide:[1.8,1,2.2],blow:'gore',
-    trunk:[[5,-6.4,1.6,2],[4.9,-5.2,3.6,3.9],[5,-2.2,4.4,4.6],[5.7,1.2,5,5.7],[5.9,3.6,4.4,5.4],[5.6,5.2,3,3.9]],
-    neck:{at:[5.8,3.8],ink:[1.8,1,2.2],rows:[[5.6,3.4,4,5],[5.1,5.8,3.1,4.1]]},head:{at:[5.4,5.2],nose:2,noseC:'#7d5e54',rows:[[5.4,5,3,3.7],[4.7,6.8,2.6,3.2],[3.8,8.3,1.8,2.1],[3.2,9.6,1.5,1.6]]},
+    trunk:[[5,-6.4,1.6,2],[4.9,-5.2,3.6,3.9],[5,-2.2,4.4,4.6],[5.79,1.2,5.56,6.12],[6.12,3.6,5.66,6.34],[5.61,5.2,4.08,4.86]],
+    neck:{at:[5.8,3.8],ink:[1.8,1,2.2],rows:[[5.6,3.4,4.86,5.66],[5.32,5.8,3.95,4.69]]},head:{at:[5.4,5.2],nose:3,noseC:'#ad7762',rows:[[5.5,5,3.85,4.62],[4.9,6.8,3.58,3.62],[3.94,8.3,2.51,2.27],[3.68,9.54,2.1,1.82],[3.78,10.02,2.33,2.08]]},
     jaw:{at:[4,6],rows:[[3.4,6.4,1.8,.9],[2.3,9,1.2,.6]]},tail:{at:[5.8,-6.2],rows:[[5.9,-6.1,.6,.6],[4.6,-7.3,.5,.5],[3.6,-7.4,.6,.6]]},
     fore:{x:1.5,up:[4.3,3],mid:[2.4,2.9],low:[.8,3],upper:[[5,3,1.9,2.6],[2.4,2.9,1.2,1.3]],lower:[[2.6,2.9,1.1,1.2],[.8,3,.8,.9]],end:'hoof'},
     hind:{x:1.4,up:[4.4,-3.6],mid:[2.4,-4.5],low:[.8,-4],upper:[[5,-3.5,1.9,3.2],[2.4,-4.5,1.1,1.4]],lower:[[2.6,-4.5,1.1,1.3],[.8,-4,.8,.9]],end:'hoof'},
-    ears:[7,5.4,1.05,1.1,.9],eye:[5.7,6.5,1.25],eyeC:'#d8a848',crest:{c:'#2c201c',h:1.5},horns:[{c:'#f0e8d4',w:[.7,.2],pts:[[2.9,8.3,.8],[2.9,9.1,1.4],[3.9,9.5,1.6],[4.9,9.2,1.5]]}]},
-  bear:{coat:'#7a4a2c',hide:[.8,1.1,2.1],blow:'claw',
-    trunk:[[8,-10.6,3,3.4],[8,-9,7,6.6],[8.2,-5,8.2,7.8],[8.4,0,8.6,8.2],[8.8,4.2,8.6,8.6],[8.2,7.6,6.4,7]],
-    neck:{at:[8.6,6.8],rows:[[8.4,6.4,6.6,7],[8,9.6,5,5.4]]},head:{at:[8.2,9.2],nose:3,noseC:'#a8835c',rows:[[8.6,9,4,4.2],[8.5,10.9,4.9,4.9],[7.9,12.8,3.6,3.6],[7.1,14.4,2.1,2.4],[6.9,15.9,1.7,1.8]]},
-    jaw:{at:[7,11.4],rows:[[6.3,12,2.4,1],[5.8,15,1.4,.7]]},fangs:[[6.2,14.8,.6,.9]],tail:{at:[9.6,-10.4],rows:[[9.6,-10.3,1.6,1.6],[8.6,-11.5,.9,.9]]},
-    fore:{x:2.5,up:[6.8,5.4],mid:[3.6,5],low:[1.1,5.3],upper:[[8,5.2,3.6,5],[5.6,5.2,3.4,4],[3.6,5,2.9,3.1]],lower:[[3.9,5,2.9,3.1],[1,5.3,2.7,2.9]],end:'paw',claws:1},
+    ears:[6.72,5.62,1.44,1.61,1.47],earBack:.8,eye:[5.51,7.1,1.52],brow:.61,eyeC:'#ffa640',crest:{c:'#2c201c',h:1.56},
+    horns:[{c:'#f6e5be',w:[1.34,.09],pts:[[3.14,7.88,.92],[3.02,9.02,2.08],[4.18,9.71,2.65],[5.94,9.26,2.46]]}]},
+  bear:{muzzle:'bear',coat:'#7a4a2c',hide:[.8,1.1,2.1],blow:'claw',
+    trunk:[[8,-10.6,3,3.4],[8,-9,7,6.6],[8.2,-5,8.34,7.86],[8.4,0,8.6,8.2],[9.76,4.2,9.65,10.04],[8.62,7.6,7.67,7.74]],
+    neck:{at:[8.6,6.8],rows:[[8.92,5.87,7.94,8.61],[8.64,9.3,6.45,6.96],[8.58,10.88,5.41,5.64]]},head:{at:[8.2,9.2],nose:3,noseC:'#251d1a',rows:[[8.8,9.07,5.54,5.48],[8.7,10.9,6.24,5.87],[7.92,12.8,4.44,4.14],[7.78,14.96,2.94,2.25],[7.88,15.71,2.34,1.68]]},
+    jaw:{at:[7,11.4],rows:[[6.28,12,3.25,1.61],[6,15,2.03,.94]]},fangs:[[6.2,14.8,.6,.9]],tail:{at:[9.6,-10.4],rows:[[9.6,-10.3,1.6,1.6],[8.6,-11.5,.9,.9]]},
+    fore:{x:2.5,up:[6.8,5.4],mid:[3.6,5],low:[1.1,5.3],upper:[[8,5.2,4.58,5.98],[5.6,5.2,3.91,4.51],[3.6,5,2.9,3.1]],lower:[[3.9,5,2.9,3.1],[1,5.3,2.7,2.9]],end:'paw',claws:1},
     hind:{x:2.4,up:[7,-6.4],mid:[3.5,-7.4],low:[1.1,-6.6],upper:[[8.4,-6.2,3.8,6],[5.8,-6.3,3.6,4.8],[3.5,-7.4,2.7,3.1]],lower:[[3.8,-7.4,2.7,3],[1,-6.6,2.5,2.8]],end:'paw',claws:1},
-    legC:1.7,shinC:2.6,pawC:'#2e221e',ears:[10.6,9.9,1.75,1.1,1.4],eye:[8.8,12.5,1.75],eyeC:'#120c0c'},
-  tiger:{coat:'#d4782e',hide:[.1,.7,'#ece2c8'],blow:'claw',
-    trunk:[[8.2,-7.8,2,2.4],[8,-6.4,4.2,4.6],[7.8,-3,4.6,5],[7.8,1.5,5,5.4],[8,5,5,5.8],[8.4,7.2,3.4,4.4]],
-    neck:{at:[8.8,5.8],ink:[.7,1,'#ece2c8'],rows:[[8.5,5.4,4.2,5],[9.8,8.2,3.7,4.4]]},head:{at:[9.8,8],ink:[.6,1,'#f0e8d6'],nose:3,noseC:'#f0e8d6',rows:[[10.4,7.8,3.2,3.3],[10.4,9.4,4.4,4.4],[9.8,10.9,3.8,3.6],[9.1,12.2,2.5,2.3],[8.9,13.1,1.6,1.6]]},
+    legC:1.46,shinC:1.91,pawC:2.07,ears:[10.67,10.62,2.33,1.82,1.73],eye:[9.42,12.47,2.02],brow:.82,eyeC:'#7f4c29'},
+  tiger:{muzzle:'tiger',coat:'#d4782e',hide:[.1,.7,'#ece2c8'],blow:'claw',
+    trunk:[[8.2,-7.8,2,2.4],[8,-6.4,4.68,5.16],[7.8,-3,4.36,4.92],[7.8,1.5,5.24,5.78],[8,5,5.63,6.44],[8.4,7.2,3.4,4.4]],
+    neck:{at:[8.8,5.8],ink:[.7,1,'#ece2c8'],rows:[[8.5,5.4,4.2,5],[9.8,8.2,3.7,4.4]]},head:{at:[9.8,8],ink:[.6,1,'#f0e8d6'],nose:3,noseC:'#39221f',rows:[[10.4,7.8,4.12,3.95],[10.4,9.4,5.29,4.98],[9.8,10.9,4.51,4.16],[9.33,12.74,2.46,2.03],[9.45,13.18,1.57,1.13]]},
     jaw:{at:[9,10],rows:[[8.4,10.4,2.4,.9],[7.9,12.8,1.4,.6]]},fangs:[[8.4,12.6,.6,1.1]],
     tail:{at:[8.6,-7.4],cut:2,ink:[1.2,1,.8],tipC:'#2a1e1a',rows:[[8.6,-7.2,1.2,1.2],[5.8,-10,1.1,1.1],[3.6,-12.6,1.1,1.1],[3.4,-14.8,1.2,1.2],[4.8,-16.2,.8,.8]]},
     fore:{x:1.6,up:[7.2,5],mid:[3.8,4.7],low:[1,5],upper:[[8.2,4.8,2.2,3.6],[5.8,4.8,2,2.5],[3.8,4.7,1.7,1.8]],lower:[[4,4.7,1.7,1.8],[.95,5,1.6,1.7]],end:'paw',claws:1},
     hind:{x:1.6,up:[7.6,-4.8],mid:[3.8,-6.8],low:[1,-5.8],upper:[[8.6,-4.7,2.3,4.4],[6,-4.8,2.1,3.4],[3.8,-6.8,1.4,1.8]],lower:[[4,-6.8,1.4,1.7],[.95,-5.8,1.4,1.6]],end:'paw',claws:1},
-    legC:1,shinC:.9,pawC:'#e8dcc0',ears:[12,8.6,1.5,.9,1.2],eye:[10.7,11.2,1.75],eyeC:'#e8c040',stripes:{c:'#2a1e1a',at:[-6.6,-4.9,-3.1,-1.3,.5,2.3,4.1]}},
+    legC:1,shinC:.9,pawC:'#e8dcc0',ears:[11.77,8.79,1.88,1.39,1.36],earC:'#38241d',eye:[10.58,11.23,1.93],brow:.77,eyeC:'#ffd754',stripes:{c:'#2a1e1a',at:[-6.04,-4.48,-2.96,-.94,.8,2.6,4.53]}},
   griffin:{coat:'#b8905a',seat:[null,-1.6],hide:[.6,1.1,2.2],blow:'claw',
     trunk:[[9.3,-8.2,1.8,2.2],[9,-6.9,3.7,4.3],[8.9,-3,4,4.4],[9,1,4.4,4.9],[9.4,4,4.6,5.8],[10,6.2,3.4,4.4]],
-    neck:{at:[10.6,4.4],ink:['#f0ebe0','#e2dacb','#cdbfb4'],rows:[[10.3,4.2,4.4,6],[12.8,6.8,3.7,4.9],[15.2,8.6,2.8,3.6]]},head:{at:[15.4,8.8],ink:['#f4efe6','#e6decf','#d2c8b8'],nose:3,noseC:'#c8a04a',rows:[[16.2,8.3,2.5,2.7],[16.5,10,3,3.1],[16,11.6,2.2,2.4],[15.7,13,1.3,1.5],[14.7,14,.4,.5]]},
+    neck:{at:[10.6,4.4],ink:['#f0ebe0','#e2dacb','#cdbfb4'],rows:[[10.3,4.2,4.4,6],[12.8,6.8,3.7,4.9],[15.2,8.6,2.8,3.6]]},head:{at:[15.4,8.8],ink:['#f4efe6','#e6decf','#d2c8b8'],nose:2,noseC:'#dc9631',rows:[[16.2,8.3,2.98,3.35],[16.5,10,3.82,3.92],[16,11.6,2.84,2.8],[15.92,13.22,1.72,1.88],[14.26,14.21,.29,.34]]},
     jaw:{at:[15.2,10.6],ink:'#b08a3c',rows:[[14.9,11,1.4,.7],[14.7,12.9,.7,.4]]},
     tail:{at:[9.8,-7.9],cut:2,ink:[1.6,1.6,1.4],tipC:'#4a3a30',rows:[[9.8,-7.8,.8,.8],[7.2,-10.6,.7,.7],[4.8,-11.8,.8,.8],[4,-12.8,1.7,1.7],[3.4,-13.8,.4,.4]]},
     fore:{x:1.5,up:[8,4.6],mid:[4.6,4.3],low:[1.1,4.7],upper:[[9.2,4.4,2,3],[6.6,4.4,1.7,2.2],[4.6,4.3,1.1,1.2]],lower:[[4.8,4.3,1,1.1],[1,4.7,.8,.9]],end:'talon',ink:'#c8a04a'},
     hind:{x:1.5,up:[8.4,-5],mid:[4.2,-7],low:[1,-6],upper:[[9.4,-4.9,2.2,4.2],[6.6,-5,2,3.2],[4.2,-7,1.2,1.6]],lower:[[4.4,-7,1.1,1.5],[.95,-6,1.1,1.2]],end:'paw'},
-    legC:1.2,shinC:1.4,pawC:'#4a3a30',eye:[16.8,11.2,1.3],eyeC:'#c88a30',horns:[{c:'#d8cfbe',w:[1.1,.2],pts:[[17.4,9,.9],[18.6,7.2,1.2]]}],
-    wing:{at:[11.2,3.4,1.9],arm:7.5,hand:10.5,deep:7.5,feathers:['#8a6a48','#7a5e44','#6a6058'],rest:[1.05,.35,1.75],beat:2}},
+    legC:1.2,shinC:1.4,pawC:'#4a3a30',eye:[16.95,11.14,1.32],eyeC:'#bd6b18',brow:.73,
+    horns:[{c:'#ede5d6',w:[1.72,.11],pts:[[17.45,9.74,.92],[18.82,6.34,1.68]]},
+      {c:'#c5b49d',near:1,w:[1.52,.1],pts:[[16.08,9.94,1.06],[15.4,6.32,2.2]]},
+      {on:'neck',c:'#efe5ce',near:1,w:[2.14,.12],pts:[[13.92,7.78,1.08],[10.44,7.26,2.24]]}],
+    wing:{at:[11.2,3.4,1.9],arm:7.5,hand:10.5,deep:7.5,feathers:['#8a6a48','#7a5e44','#6a6058'],rest:[.82,.48,1.29],beat:2}},
   dragon:{coat:'#9a3e36',hide:[1.6,1,'#d4b07a'],blow:'bite',
     trunk:[[15,-16,4,5],[14.8,-13.4,8,9],[14.6,-8.6,9.4,10.4],[14.8,-2,9.4,10],[15.2,5,10,11.2],[16,10,9,11],[17,13.4,5.6,7.8]],
     neck:{at:[18,10],throat:2,ink:[1.6,1,'#d4b07a'],rows:[[17.2,9,8,11],[21.4,12.6,6.4,8.6],[25.6,14.8,5.2,6.6],[29.4,16.2,4.6,5.6],[32.6,18.2,4,4.8]]},
-    head:{at:[32.4,18],ink:[1.6,1,1.8],rows:[[34,17,4,4.4],[34.6,19.6,6,6.4],[34,22.6,4.8,5],[33.2,25.6,3.5,3.4],[32.6,28.4,2.6,2.4]]},
-    jaw:{at:[31.6,19.6],rows:[[31.1,20,4.4,1.8],[30.8,24,3,1.5],[31,27.4,2,1]]},fangs:[[31.6,27.4,.9,1.4],[31.7,25.4,1.2,1.2]],
+    head:{at:[32.4,18],ink:[1.6,1,1.8],rows:[[34,17,5.46,5.38],[34.6,19.6,7.88,7.24],[34,22.6,6.55,5.5],[33.2,25.6,4.48,3.68],[32.82,28.4,3.82,2.93]]},
+    jaw:{at:[31.6,19.6],rows:[[31.1,20,5.48,2.32],[30.8,24,4.04,1.76],[31,27.4,3.12,1.31]]},fangs:[[31.6,27.4,.9,1.4],[31.7,25.4,1.2,1.2]],
     tail:{at:[15,-15],cut:3,ink:['#d4b07a',1,1.6],rows:[[15,-14.8,6,6.4],[12.2,-18.4,5,5.2],[8.6,-21.8,3.8,3.8],[5.8,-25,2.6,2.6],[4.6,-28.4,1.4,1.4]]},
     fore:{x:4,up:[13.6,9.4],mid:[7.6,7],low:[2.4,9.8],upper:[[16,9.6,4.6,7],[11.6,8.6,4.2,5],[7.6,7,3.2,3.4]],lower:[[8,7,3,3.3],[2.2,9.8,2.2,2.4]],end:'talon'},
     hind:{x:4.2,up:[14,-9.6],mid:[7.4,-12.6],low:[2.4,-9.6],upper:[[16.4,-9.4,5,9],[11.6,-9.8,4.6,7],[7.4,-12.6,3,3.6]],lower:[[7.8,-12.8,2.8,3.4],[2.2,-9.6,2.3,2.5]],end:'talon'},
-    legC:1.2,shinC:1.5,eye:[35.4,22,2.4],eyeC:'#f0d048',
-    horns:[{c:'#d8ccb0',w:[1.7,.3],pts:[[36.6,19.8,1.8],[38.6,16.6,2.6],[39.6,12.8,3]]},{c:'#c8bc9e',w:[1.3,.3],pts:[[35,18.2,2.8],[35.8,14.6,4]],near:1},
-      ...[[20.6,11,'neck'],[20.4,7.6,'hip'],[20,3.4,'hip'],[19.6,-1,'hip'],[19.6,-5.4,'hip'],[19.6,-9.8,'hip'],[18.8,-13.8,'hip']].map(([y,z,on],i)=>({on,one:1,near:i&1,c:'#3a2a2a',w:[1.9,.2],pts:[[y-.9,z+.6,0],[y+1.6,z-1.2,0]]}))],
-    wing:{at:[19.6,7,3.6],arm:15,hand:21,deep:17,skin:['#5e2a30','#4e2834','#6a3428'],rest:[1.2,.2,1.45],beat:1.2}}
+    legC:1.2,shinC:1.5,eye:[35.46,22.26,2.91],eyeC:'#ffd354',brow:1.38,
+    horns:[{c:'#d8ccb0',w:[2.96,.12],pts:[[36.2,20.32,2],[38.52,16.44,3.82],[41.62,13.56,3.62]]},{c:'#c8bc9e',w:[2.28,.12],pts:[[34.24,19.82,2.66],[35.34,14.28,5.82]],near:1},
+      ...[[32.16,15.7,'throat'],[28.72,13.72,'throat'],[25.1,11.58,'throat'],[20.6,11,'neck'],[20.4,7.6,'hip'],[20,3.4,'hip'],[19.6,-1,'hip'],[19.6,-5.4,'hip'],[19.6,-9.8,'hip'],[18.8,-13.8,'hip']].map(([y,z,on],i)=>({on,one:1,near:i&1,c:'#3a2a2a',w:[2.95,.12],pts:[[y-.9,z+.6,0],[y+2.4,z-2.24,0]]}))],
+    wing:{at:[19.6,7,3.6],arm:15,hand:21,deep:17,skin:['#742f35','#502638','#823c29'],rest:[1.02,.32,1.33],beat:1.2}}
 };
 // (its trunk at z along it: its row there, and the height of its back)
 const beastTrunk=(K,z)=>{const R=K.trunk;let i=0;while(i<R.length-2&&R[i+1][1]<z)i++;const a=R[i],b=R[i+1],t=(z-a[1])/(b[1]-a[1]),q=a.map((v,k)=>v+(b[k]-v)*t);q[4]=q[0]+q[3]/2;return q};
@@ -124,15 +128,22 @@ Object.assign(BEASTS3D,{
   // (the elves' stag, its antlers over a horse's body, as its picture)
   stag:{...BEASTS3D.horse,coat:'stag',blow:'gore',horns:[{c:'#d9b977',w:[.9,.5],pts:[[19.6,9.2,.7],[21.6,8.6,1.9],[23.6,9,2.7],[25.4,10.2,2.5]]},{c:'#d9b977',w:[.7,.3],near:1,pts:[[21,8.8,1.6],[22,10.6,2.2]]},{c:'#d9b977',w:[.7,.3],near:1,pts:[[23.4,9,2.6],[24.2,7.2,3.4]]}]},
   // (an orc's riding wolf and his warg, a wolf grown)
-  alpha_wolf:beastGrown(BEASTS3D.wolf,1.25)
+  alpha_wolf:beastGrown(BEASTS3D.wolf,1.25,{ruff:'alpha',eyeC:'#ffe18e'})
 });
-const BEAST_WOLF=beastGrown(BEASTS3D.wolf,1.3,{seat:[null,-1.4]}),BEAST_DRAKE=beastGrown(BEASTS3D.dragon,.52,{seat:[null,-.9]});
+const BEAST_WOLF=beastGrown(BEASTS3D.wolf,1.3,{seat:[null,-1.4],lie:3.74}),BEAST_DRAKE=beastGrown(BEASTS3D.dragon,.52,{seat:[null,-.9]});
 Object.assign(BEASTS3D,{
-  mount_wolf:{...BEAST_WOLF,coat:'wolf',hide:[1.6,1,'#e4e0d6']},warg:{...BEAST_WOLF,coat:'warg',hide:[1.6,1,'#c9c4cc'],shinC:1.4},
-  drake:{...BEAST_DRAKE,head:{...BEAST_DRAKE.head,rows:BEAST_DRAKE.head.rows.map(([y,z,w,d])=>[y,z,w*1.1,d*1.1])}}
+  mount_wolf:{...BEAST_WOLF,coat:'wolf',hide:[1.6,1,'#e4e0d6']},warg:{...BEAST_WOLF,coat:'warg',ruff:'warg',hide:[1.95,1,'#938590'],shinC:'#443840',pawC:'#342a30',eyeC:'#ff6527',
+    head:{...BEAST_WOLF.head,ink:[1.8,1.2,'#907e79'],rows:BEAST_WOLF.head.rows.map(([y,z,w,h])=>[y,z,1.16*w,1.08*h])},
+    jaw:{...BEAST_WOLF.jaw,rows:[[12.66,14.04,3.86,1.67],[12.24,18.46,2.42,1.22]]},
+    eye:[15.48,14.9,2.28],brow:1.06,fangs:[[13.62,17.3,1.27,1.93]]},
+  drake:{...BEAST_DRAKE,eye:[18.42,11.54,1.78],
+    wing:{...BEAST_DRAKE.wing,rest:[.76,.52,1.48],skin:['#874b32','#714237','#874e3a']},
+    horns:[{c:'#bb9872',w:[1.66,.09],pts:[[18.47,10.22,1.32],[19.03,7.22,2.34]]},...BEAST_DRAKE.horns.slice(2)],
+    head:{...BEAST_DRAKE.head,rows:BEAST_DRAKE.head.rows.map(([y,z,w,d])=>[y,z,w*1.1,d*1.1])}}
 });
 // (a bog's strider: the drake's body, green, no wings)
-BEASTS3D.strider={...BEASTS3D.drake,coat:'#5a8a5a',wing:null};
+BEASTS3D.strider={...BEASTS3D.drake,coat:'#5a8a5a',wing:null,
+  horns:[{c:'#a7bd69',w:[1.5,.12],pts:[[18.68,10.06,1.16],[20.89,8.24,1.98]]},...BEAST_DRAKE.horns.slice(2)]};
 // (what a kind leaves out, by what it gives: its middle, how it lies, its strides by its legs)
 const beastWhole=K=>{
   const m=K.trunk[K.trunk.length>>1],l=K.fore.up[0]-K.fore.low[0];K.root||=[m[0],0];K.lie||=m[3]/2+.2;if(K.seat&&K.seat[0]==null)K.seat=[beastTrunk(K,K.seat[1])[4]+1.2,K.seat[1]];K.side||=m[2]/2+.3;K.step||=[l*1.75,l*2.9,l*5.2];K.from||=[K.step[0]*2,K.step[1]*2.3];K.long=l;return K
@@ -164,7 +175,8 @@ const beastKey=L=>[L.beast,L.coat,L.team,L.saddled?1:0,L.barded?JSON.stringify(L
 // (what every beast's rig has: its kind, its coat, its stances' name, its places in each)
 class BeastBody extends RigParts{
   constructor(L,o={}){
-    super(L,o);const K=this.K=this.kind(L),c=L.coat||K.coat;this.coat=Array.isArray(c)?c:L.ramp?PX.ramp(c):pal(c);this.build(K,L);this.bounds();if(!o.bare)this.pack()
+    super(L,o);const K=this.K=this.kind(L),c=L.coat||K.coat;this.coat=Array.isArray(c)?c:L.ramp?PX.ramp(c):pal(c);this.tile=this.coatTile=UnitAtlas.coat(L,K);
+    this.build(K,L);this.bounds();if(!o.bare)this.pack()
   }
   // (its numbers, by its look)
   kind(L){return BEASTS3D[L.beast]}
@@ -184,6 +196,13 @@ class BeastBody extends RigParts{
   // (and a chain of them, from its root out)
   settle(...chain){chain.forEach((j,i)=>this.lift(j,chain.slice(i)))}
   tone(t){return rigTone(this.coat,t)}
+  predatorEye(s,[y,z,x],scale,iris){
+    const p=(u,v,h=0)=>[s*(x+scale*(h-.33*u-.66*v)),y+v*scale,z+u*scale];
+    const socket=[p(-1,.42),p(-.18,.54),p(.87,-.2),p(-.34,-.53)];
+    const slit=[p(-.68,.29,.045),p(-.16,.36,.045),p(.52,-.12,.045),p(-.23,-.31,.045)];
+    this.skin(this.head,'#291822','#291822',socket);
+    this.skin(this.head,iris,iris,slit)
+  }
   // (a colour of its own, or a tone of its coat; a piece's three)
   ink(v){return typeof v==='number'?this.tone(v):v}
   inks(a,b){a=a??b;return Array.isArray(a)?a.map(v=>this.ink(v)):this.ink(a)}
@@ -209,6 +228,7 @@ class BeastRig3D extends BeastBody{
     if(L.chanfron)this.chanfron(K,L.chanfron);
     if(L.saddle)this.ridingSeat(K,L.saddle);
     if(L.bags)this.panniers(K,L.bags);
+    this.tile=UnitAtlas.linen;
     if(L.band)this.collar(K)
   }
   // (its trunk the first joint, every other one from it; its legs in BEAST_GAIT's order)
@@ -227,10 +247,14 @@ class BeastRig3D extends BeastBody{
     // A warhorse wears a solid neck defence. Keep its belly and rump beneath the cloth.
     const covered=this.armouredNeck;
     const trunk=covered?K.trunk.filter((r,i)=>i!==2&&i!==4):K.trunk;
-    this.tube(this.hip,this.inks(K.hide,[.7,1.1,1.9]),trunk,0,covered?[8,6,4]:[8,8,6]);
+    this.tile=this.L.beast==='griffin'?UnitAtlas.fur:this.coatTile;
+    this.tube(this.hip,this.inks(K.hide,[.7,1.1,1.9]),trunk,0,covered?[8,6,4]:K.ruff?[8,6,6]:[8,8,6]);
+    this.tile=this.coatTile;
     if(!covered)this.tube(this.neck,this.inks(K.neck.ink,[1,1.1,1.5]),this.throat?K.neck.rows.map((r,i)=>i<K.neck.throat?r:[...r,0,this.throat]):K.neck.rows);
     const H=K.head,n=H.nose,c=this.inks(H.ink,[.8,1.2,1.8]);this.tube(this.head,c,n?H.rows.slice(0,n+1):H.rows);
+    this.tile=0;
     if(n)this.tube(this.head,K.noseC||H.noseC,H.rows.slice(n),0,[6,6,4]);
+    this.tile=this.coatTile;
     if(K.jaw)this.tube(this.jaw,this.inks(K.jaw.ink,H.noseC||1.8),K.jaw.rows,0,[6,4,4]);
     for(const l of this.legs){
       const {P,s}=l,x=s*P.x;
@@ -247,18 +271,33 @@ class BeastRig3D extends BeastBody{
     }
     if(P.end==='hoof'){const k=w/1.1;this.form(b,K.hoofC||HORSE_ART.hoof,[[0,1.6*k,2*k,x,z+.4*k],[y+.1,1.1*k,1.25*k,x,z+.05]],.3);return}
     if(P.end==='paw'){
-      this.form(b,this.ink(K.pawC??2),[[0,w*1.35,d*1.9,x,z+d*.4],[y*.6,w*1.3,d*1.7,x,z+d*.35],[y+.15,w,d,x,z]],.3);
+      if(K.ruff||K.muzzle){
+        this.form(b,this.ink(K.pawC??2),[[0,w*1.36,d*1.76,x,z+d*.34],[y+.16,w,d*1.14,x,z+.06]],.36)
+      }else this.form(b,this.ink(K.pawC??2),[[0,w*1.35,d*1.9,x,z+d*.4],[y*.6,w*1.3,d*1.7,x,z+d*.35],[y+.15,w,d,x,z]],.3);
       if(P.claws)this.fine(()=>{for(const i of [-1,0,1])this.rope(b,bone,[[y*.35,z+d*1.2,x+i*w*.4],[0,z+d*1.65,x+i*w*.42]],.35,.1)});return
     }
     const c=this.ink(P.ink??K.shinC??1.7),r=w*.95;
-    for(const [a,q] of this.detail>1?[[0,1.5]]:[[-.55,1.5],[0,1.75],[.55,1.5],[Math.PI,.9]]){const u=Math.sin(a),v=Math.cos(a);this.rope(b,c,[[y*.75,z,x],[y*.5,z+v*r*q*.6,x+u*r*q*.6],[.1,z+v*r*q,x+u*r*q]],r*.95,r*.5);this.near(()=>this.rope(b,bone,[[y*.25,z+v*r*q*.95,x+u*r*q*.95],[0,z+v*r*(q+.65),x+u*r*(q+.65)]],r*.42,.1))}
+    for(const [a,q] of this.detail>1?[[0,1.5]]:[[-.55,1.5],[0,1.75],[.55,1.5],[Math.PI,.9]]){const u=Math.sin(a),v=Math.cos(a);this.rope(b,c,[[y*.75,z,x],[y*.5,z+v*r*q*.6,x+u*r*q*.6],[.1,z+v*r*q,x+u*r*q]],r*1.08,r*.62,3);this.near(()=>this.rope(b,bone,[[y*.27,z+v*r*q*.89,x+u*r*q*.89],[0,z+v*r*(q+.65),x+u*r*(q+.65)]],r*.65,.1,3))}
   }
   // (what stands on its head: its ears, its eyes; its mane down its neck)
   crown(K){
     const T=t=>this.tone(t),D=pal(K.maneC||'dark');
-    if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.ears?.[s<0?0:1]||this.head,c,K.earLong?[[y-.4,w*.6,.5,s*x,z],[y+h*.4,w,.55,s*(x+.15),z-h*.4*(K.earBack||0)*.8],[y+h*.8,w*.9,.5,s*(x+.3),z-h*.8*(K.earBack||0)*.8],[y+h,w*.35,.3,s*(x+.35),z-h*(K.earBack||0)*.8]]:[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
+    if(K.muzzle){
+      const [y,z,x,h,w]=K.ears,c=K.earC||T(1.85);
+      for(const a of [-x,x]){
+        this.form(this.head,c,[[y-.34,w*.78,w*.6,a,z],[y+h*.43,w,w*.66,a,z],[y+h,w*.5,w*.36,a,z]],0)
+      }
+    }else if(K.ears){const [y,z,x,h,w=.75]=K.ears,c=K.earC?this.ink(K.earC):T(1.3);for(const s of [-1,1])this.form(this.ears?.[s<0?0:1]||this.head,c,K.earLong?[[y-.4,w*.6,.5,s*x,z],[y+h*.4,w,.55,s*(x+.15),z-h*.4*(K.earBack||0)*.8],[y+h*.8,w*.9,.5,s*(x+.3),z-h*.8*(K.earBack||0)*.8],[y+h,w*.35,.3,s*(x+.35),z-h*(K.earBack||0)*.8]]:[[y-.4,w,w*.8,s*x,z],[y+h*.4,w*.93,w*.67,s*(x+.1),z-.1],[y+h,.12,.12,s*(x+.05),z+.1-h*(K.earBack||0)*.8]],0)}
     if(K.beard){const [y,z,,d]=K.head.rows[2];this.near(()=>this.rope(this.head,T(1.8),[[y-d*.4,z,0],[y-d*.4-K.beard,z-.3,0]],.8,.15))}
-    if(K.eye)this.near(()=>{const [y,z,x]=K.eye,e=Math.max(1,x/1.7);for(const s of [-1,1])this.box(this.head,K.eyeC||'#1a1a20',s*x,y,z,.3*e,.55*e,.6*e)});
+    this.tile=0;
+    if(K.eye)this.near(()=>{
+      const [y,z,x]=K.eye,e=Math.max(1,x/1.7);
+      for(const s of [-1,1]){
+        if(K.brow)this.predatorEye(s,K.eye,K.brow,K.eyeC);
+        else this.box(this.head,K.eyeC||'#1a1a20',s*x,y,z,.3*e,.55*e,.6*e)
+      }
+    });
+    this.tile=this.coatTile;
     if(K.blaze&&!this.armouredNeck&&!this.L.chanfron){
       const at=(n,s)=>{const [y,z,,d]=K.head.rows[n];return [s*(.39-.08*n),y+d*.36+.06,z+d*.36+.06]};
       for(let i=1;i<4;i++)this.skin(this.head,K.blaze,K.blaze,[at(i-1,-1),at(i-1,1),at(i,1),at(i,-1)])
@@ -272,8 +311,15 @@ class BeastRig3D extends BeastBody{
   }
   // (its horns, tusks and spines; its fangs, down from its upper jaw; its stripes; its bristles)
   grown(K){
+    this.tile=0;
     for(const h of K.horns||[]){const f=()=>{for(const s of h.one?[1]:[-1,1])this.rope(h.on?this[h.on]:this.head,this.ink(h.c),h.pts.map(([y,z,x])=>[y,z,s*x]),h.w[0],h.w[1])};h.near?this.near(f):f()}
-    if(K.fangs)this.fine(()=>{for(const [y,z,x,l] of K.fangs)for(const s of [-1,1])this.rope(this.head,'#efe8d8',[[y,z,s*x],[y-l,z-.1,s*x]],l*.4,.08)});
+    if(K.fangs&&(!this.detail||this.detail===1&&(K.ruff||K.muzzle))){
+      for(const [y,z,x,l] of K.fangs)for(const s of [-1,1])
+        this.rope(this.head,'#efe8d8',[[y,z,s*x],[y-l,z-.1,s*x]],l*(this.detail?.55:.4),.08,this.detail?3:4)
+    }
+    this.tile=this.coatTile;
+    if(K.ruff)this.wolfRuff(K);
+    if(K.muzzle)this.muzzle(K);
     const R=K.trunk;
     // (a camel's hump; a pied cow's patches: over its rump, its shoulder and its brow)
     if(K.hump){const [y,z,l,h]=K.hump,w=beastTrunk(K,z)[2];this.form(this.hip,this.tone(1),[[y-1.4,w*.84,l*1.1,0,z],[y+h*.45,w*.6,l*.72,0,z],[y+h*.85,w*.34,l*.42,0,z],[y+h,w*.1,l*.14,0,z]],.4)}
@@ -284,12 +330,68 @@ class BeastRig3D extends BeastBody{
       for(const [s,f,g,low] of [[-1,-.05,.3,-.5],[-1,.5,.78,.1],[1,.16,.42,.05],[1,.62,1.02,-.45]]){const T=[at(s,.42,1,f+.04),at(s,.42,1,g-.03)],M=[at(s,1,.4,f),at(s,1,.4,g)],B=[at(s,1,low,f+.05),at(s,1,low,g-.06)];for(const [a,b,c] of [[T[0],M[0],M[1]],[T[0],M[1],T[1]],[M[0],B[0],B[1]],[M[0],B[1],M[1]]])face(s,K.pied,a,b,c)}
       const r=K.head.rows[0],q=K.head.rows[1];this.tube(this.head,K.pied,[[r[0]+.2,r[1],r[2]*1.1,r[3]*1.1],[q[0]+.15,q[1]+.1,q[2]*1.05,q[3]*1.02]],0,[6,6,4])
     }
-    // (far off, every second one, broader: what tells it at a glance)
-    if(K.stripes)K.stripes.at.forEach((z,i)=>{const far=this.detail>1,g=far?.75:.42;if(far&&i&1)return;const [y,,w,d]=beastTrunk(K,z);this.drape(this.hip,[[z-g,y+d/2+.12,y-d*(i&1?-.12:.24),w+.2],[z+g-.12,y+d/2+.12,y-d*(i&1?-.12:.24),w+.2]],K.stripes.c,K.stripes.c,K.stripes.c,null,.1,false)});
-    if(K.crest){const h=K.crest.h,top=R.slice(1).map(([y,z,,d])=>[y+d/2,z]),up=[];top.forEach(([y,z],i)=>{up.push([y+h,z-.5]);const n=top[i+1];if(n)up.push([(y+n[0])/2+h*.45,(z+n[1])/2])});this.slab(this.hip,K.crest.c,[...up,...top.slice().reverse().map(([y,z])=>[y-.8,z])],-.4,.4,0,0,true)}
+    if(K.stripes)this.tigerStripes(K);
+    if(K.crest)this.boar(K)
+  }
+  wolfRuff(K){
+    const k=K.head.at[0]/BEASTS3D.wolf.head.at[0],alpha=K.ruff==='alpha',warg=K.ruff==='warg';
+    const fur=this.tone(warg?1.87:alpha?.26:.66),dark=this.tone(2.55);
+    for(const s of [-1,1]){
+      const tuft=(joint,c,w,...pts)=>this.rope(joint,c,pts.map(([y,z,x])=>[y*k,z*k,s*x*k]),w*k,.08,3);
+      tuft(this.head,fur,2.98,[11.44,10.2,1.19],[10.4,8.09,warg?3.06:2.53]);
+      if(alpha||warg)tuft(this.neck,alpha?fur:dark,4.21,[10.16,7.28,1.28],[10.74,4.1,3.28]);
+      this.near(()=>{
+        tuft(this.neck,fur,2.9,[9.69,7.34,1.32],[7.28,6.01,2.62]);
+        tuft(this.head,dark,1.24,[12.54,10.28,1.11],[12.07,11.84,1.76])
+      })
+    }
+    if(alpha||warg){
+      this.rope(this.neck,alpha?fur:dark,[[11.15*k,7.16*k,0],[(warg?13.78:13.24)*k,4.3*k,0]],5.45*k,.08,3)
+    }
+  }
+  muzzle(K){
+    const cat=K.muzzle==='tiger',c=cat?'#fff0d5':PX.mix(this.tone(.42),'#dfb783',.6);
+    const rows=cat?[[9.26,11.24,4.06,2.48],[8.89,13.05,2.6,1.46]]
+      :[[7.46,12.38,4.56,3.7],[7.39,14.16,3.91,3.36],[7.37,15.18,2.96,2.38]];
+    this.tube(this.head,c,rows,0,[6,6,4]);
+    if(cat)this.near(()=>{
+      for(const s of [-1,1])this.rope(this.head,c,[[9.55,10.66,1.58*s],[8.94,8.33,2.86*s]],2.46,.06,3)
+    })
+  }
+  tigerStripes(K){
+    const {at,c}=K.stripes,far=this.detail>1;
+    at.forEach((z,i)=>{
+      if(far&&i%2)return;
+      const [y,,w,d]=beastTrunk(K,z),r=w/2+.09,h=d/2+.1;
+      const g=far?.59:i%2?.29:.46,lean=(i%3-1)*.72;
+      for(const s of [-1,1]){
+        const u=[s*r*(far?.5:.42),y+h,z+lean*.4-g],v=[u[0],y+h,z+lean*.4+g];
+        const p=[s*r,y+h*(far?.1:.45),z+lean-g*.64],q=[p[0],p[1],z+lean+g*.64],tip=[s*r,y-h*(i%2?.04:.46),z+lean-.36];
+        if(s>0)this.inlay(s,c,[[-u[0],u[1],u[2]],[-v[0],v[1],v[2]],v,u]);
+        this.inlay(s,c,[u,v,q,p]);
+        this.inlay(s,c,[p,q,tip])
+      }
+    });
+    this.near(()=>{for(const s of [-1,1]){
+      this.rope(this.head,c,[[11.9,9.63,1.41*s],[10.66,9.67,2.76*s],[9.92,10.6,2.25*s]],.77,.07,3);
+      this.rope(this.head,c,[[12.64,9.11,.55*s],[11.31,11.48,.76*s]],.92,.08,3)
+    }})
+  }
+  boar(K){
+    const {c,h}=K.crest;
+    this.near(()=>{for(const s of [-1,1]){
+      const p=(x,y)=>[s*x,y,10.13-(y-3.8)*.21];
+      this.skin(this.head,c,c,[p(.22,3.86),p(.43,4.24),p(.68,3.88),p(.46,3.48)])
+    }});
+    const ridge=K.trunk.slice(1).map(([y,z,w,d],i)=>{
+      const rise=h*[.15,.6,.94,.92,.28][i];
+      return [y+d/2+rise*.16,z-.7,w*.51,2.24*rise]
+    });
+    this.tube(this.hip,[c,this.tone(2.26),this.tone(1.87)],ridge,0,[6,4,4])
   }
   // (its wings, spread flat to its sides as they are built: two bones, and behind them feathers, or a skin between its fingers)
   plume(W){
+    this.tile=W.feathers?UnitAtlas.feathers:UnitAtlas.membrane;
     const [y,z,x]=W.at,a=W.arm,h=W.hand,d=W.deep,v=(this.L.v||0)%3,F=W.feathers,bone=F?PX.mix(F[v],'#1a1418',.25):this.tone(1.2),far=this.detail>1;
     for(const {s,arm,hand} of this.wings){
       const p=(u,w,q=0)=>[s*(x+u),y+q,z+w],at=(u,w)=>[y,z+w,s*(x+u)],w0=a*.1,R=[0,0],E=[a,w0],T=[a+h,w0-h*.22],A=[a*.92,-d*.95];
@@ -298,12 +400,18 @@ class BeastRig3D extends BeastBody{
         const top=F[v],lo=PX.mix(top,'#1a1418',.3),hi=PX.mix(top,'#e8d8b8',.25);
         skin([arm,arm,arm,hand],hi,lo,[E,R,[0,-d*.55],[a*.95,-d*.5]]);
         // (the long feathers: along the forearm, then fanned from the wrist)
-        const n=far?2:4,m=far?3:6;
+        const n=far?2:3,m=far?3:6;
         for(let i=0;i<n;i++){const u=a*(i+.5)/n,q=a/n*.62;skin(arm,i&1?top:lo,lo,[[u-q,-d*.4],[u+q,-d*.4],[u+q*.8,-d*(.86+.05*i/n)],[u,-d*(1+.04*i/n)],[u-q*.8,-d*.86]])}
-        for(let i=0;i<m;i++){const t=i/(m-1),g=.22+1.25*t,l=h*(1-.22*t),c=Math.cos(g),e=-Math.sin(g),q=h*(far?.2:.115);skin(hand,i&1?lo:top,lo,[[a-e*0,w0],[a+c*l*.5-e*q,w0+e*l*.5+c*q],[a+c*l*.92-e*q*.7,w0+e*l*.92+c*q*.7],[a+c*l,w0+e*l],[a+c*l*.9+e*q*.8,w0+e*l*.9-c*q*.8],[a+c*l*.45+e*q,w0+e*l*.45-c*q]])}
+        for(let i=0;i<m;i++){const t=i/(m-1),g=.22+1.25*t,l=h*(1.08-.33*t+.05*(i%2)),c=Math.cos(g),e=-Math.sin(g),q=h*(far?.2:.115);skin(hand,i&1?lo:top,i&1?top:lo,[[a,w0],[a+c*l*.5-e*q,w0+e*l*.5+c*q],[a+c*l*.92-e*q*.7,w0+e*l*.92+c*q*.7],[a+c*l,w0+e*l],[a+c*l*.9+e*q*.8,w0+e*l*.9-c*q*.8],[a+c*l*.45+e*q,w0+e*l*.45-c*q]])}
       }else{
-        const c=W.skin[v],under=PX.mix(c,'#d4b07a',.12),B=[a+h*.34,-d*1.02],C=[a+h*.74,-d*.72],f=(p,q,k)=>[(p[0]+q[0])/2+(E[0]-(p[0]+q[0])/2)*k,(p[1]+q[1])/2+(E[1]-(p[1]+q[1])/2)*k];
-        skin([arm,arm,arm,arm,hand],c,under,[E,R,[0,-d*.62],[a*.45,-d*.62],A]);skin(hand,c,under,[E,A,f(A,B,.2),B]);skin(hand,PX.mix(c,'#1a1418',.14),under,[E,B,f(B,C,.2),C]);skin(hand,c,under,[E,C,f(C,T,.2),T]);
+        const c=W.skin[v],under=PX.mix(c,'#d4b07a',.12),B=[a+h*.36,-d*1.09],C=[a+h*.76,-d*.81],f=(p,q,k)=>[(p[0]+q[0])/2+(E[0]-(p[0]+q[0])/2)*k,(p[1]+q[1])/2+(E[1]-(p[1]+q[1])/2)*k];
+        skin([arm,arm,arm,arm,hand],c,under,[E,R,[0,-d*.62],[a*.45,-d*.62],A]);
+        const spar=PX.mix(c,'#211824',.35),shade=PX.mix(under,bone,.34);
+        for(const [u,v] of [[A,B],[B,C],[C,T]]){
+          const fold=f(u,v,.26);
+          skin(hand,c,under,[E,u,fold]);
+          skin(hand,spar,shade,[E,fold,v])
+        }
         this.near(()=>{for(const q of [A,B,C])this.rope(hand,bone,[at(...E),at(...q)],a*.055,a*.02);this.rope(arm,'#e4dcc4',[at(a,w0),at(a+.1*a,w0+a*.16)],a*.07,.1)})
       }
       this.rope(arm,bone,[at(0,0),at(a*.5,-a*.02),at(a,w0)],a*(F?.17:.13),a*(F?.13:.09));this.rope(hand,bone,[at(a,w0),at(a+h*.5,w0-h*.06),at(...T)],a*(F?.12:.09),a*.03)
@@ -315,8 +423,10 @@ class BeastRig3D extends BeastBody{
   brush(K){const R=K.tail.rows,c=K.tail.cut||1,C=K.tail.coat||K.mane?pal(K.tail.coat||'dark'):this.coat,t=K.tail.ink?this.inks(K.tail.ink):[rigTone(C,1.1),rigTone(C,1.5),rigTone(C,2)];this.tube(this.tail,t,R.slice(0,c+1),0,[6,6,4]);this.tube(this.tip,K.tail.tipC||t,R.slice(c),0,[6,6,4])}
   /* what a mount wears under its rider: a saddle on a cloth of the side's colour, a girth, a breast strap, a bridle and its reins */
   saddle(K){
+    this.tile=UnitAtlas.linen;
     const [y,z]=K.seat,W=K.trunk.reduce((a,r)=>Math.max(a,r[2]),0),Tm=pal(this.L.team),L=PPAL.leather,b=this.hip,top=y-1.1;
     this.drape(b,[[z-2.9,top-.1,top-4.6,W+.3],[z+3,top-.05,top-4.6,W+.3]],rigTone(Tm,.9),rigTone(Tm,1.3),rigTone(Tm,2.2),null,.8);
+    this.tile=UnitAtlas.hide;
     this.form(b,L[1],[[top-.25,3,4.4,0,z],[top+.35,2.6,4,0,z]],.3);
     if(!this.L.saddle){this.box(b,L[0],0,top+.7,z-2,2.5,1.1,.6);this.near(()=>this.box(b,L[0],0,top+.7,z+1.9,1.2,1,.6))}
     this.near(()=>{
@@ -327,6 +437,7 @@ class BeastRig3D extends BeastBody{
   }
   // Profile the open face guard along the animal's brow and nose. Keep the beak and jaw free.
   chanfron(K,S){
+    this.tile=UnitAtlas.steel;
     const H=K.head.rows,b=this.head,M=bardRamp(S.metal||'#c4cad3'),trim=S.trim||M[0],T=pal(this.L.team);
     const end=K===BEASTS3D.griffin?2:Math.min(3,H.length-1),rows=[];
     for(let i=0;i<=end;i++){
@@ -357,6 +468,7 @@ class BeastRig3D extends BeastBody{
   }
   // A raised cantle, pommel and stirrup leathers around the original seat.
   ridingSeat(K,col){
+    this.tile=UnitAtlas.hide;
     const [y,z]=K.seat,b=this.hip,L=PPAL.leather,A=pal(col),x=beastTrunk(K,z)[2]/2+(this.L.barded?.85:.46);
     for(const s of [-1,1]){
       const end=z+s*1.96,w=s<0?3.3:2.37;
@@ -370,6 +482,7 @@ class BeastRig3D extends BeastBody{
     }
   }
   panniers(K,col){
+    this.tile=UnitAtlas.hide;
     const b=this.hip,z=K.packAt??K.seat[1]-3.68,[y,,w,d]=beastTrunk(K,z),a=w*.5+(this.L.barded?1.02:.6),L=PPAL.leather,A=pal(col);
     const top=y+d*.42;
     for(const s of [-1,1]){
@@ -402,6 +515,7 @@ class BeastRig3D extends BeastBody{
     }
   }
   bridle(K){
+    this.tile=UnitAtlas.hide;
     const L=PPAL.leather,H=K.head.rows;
     this.near(()=>{
       const band=(r,g)=>this.tube(this.head,L[2],[[r[0]+.22,r[1]-.2,r[2]+g,r[3]+g],[r[0]-.22,r[1]+.2,r[2]+g,r[3]+g]]);
@@ -430,6 +544,7 @@ class BeastRig3D extends BeastBody{
   /* its barding (people.js drawBarding): a caparison to below its belly; over it, but a cloth one, the crupper, the peytral, the
      crinet down its neck and the chanfron over its face, in leather, mail or plate; its crest and its ridge */
   bard(K,S){
+    this.tile=UnitAtlas.linen;
     const M=bardRamp(S.metal||'#c4cad3'),Cl=S.cloth&&S.cloth!=='team'?bardRamp(S.cloth):pal(this.L.team),tr=S.trim||PPAL.gold[1],b=this.hip,R=K.trunk,m=R.length,hem=Math.min(...R.slice(1,-1).map(r=>r[0]-r[3]/2))-2.1,mail=S.kind==='mail',
       over=(r,g,h)=>[r[1],r[0]+r[3]/2+g,h,r[2]+.8+g*2],cap=R.slice(1,-1).map(r=>over(r,.2,hem));
     cap[0][0]-=.7;cap[cap.length-1][0]+=.9;
@@ -442,8 +557,10 @@ class BeastRig3D extends BeastBody{
     this.near(()=>this.device(cap,tr,Cl));
     // (its trim along the hem, a stud to each dag of it)
     this.fine(()=>{for(const r of cap)for(const s of [-1,1])this.box(b,tr,s*r[3]/2,r[2]+.5,r[0]*.94,.3,.9,.8)});
+    this.tile=UnitAtlas.hide;
     const L=PPAL.leather,[y,z]=K.seat;this.form(b,L[1],[[y-1.2,3.2,4.4,0,z],[y-.5,2.7,4,0,z]],.3);if(!this.L.saddle)this.box(b,S.kind==='cloth'?L[0]:tr,0,y-.1,z-2.1,2.6,1.3,.5);
     if(S.kind==='cloth')return;
+    this.tile=mail?UnitAtlas.mail:UnitAtlas.steel;
     const top=mail?PX.mix(M[1],M[2],.35):M[0],side=mail?PX.mix(M[1],M[2],.6):M[1],foot=mail?M[2]:tr;
     const g=R[0],c=R[1],d=R[2],e=R[m-3],f=R[m-2],h=R[m-1];
     const rump=[[g[1]-.4,c[0]+c[3]/2-.4,c[0]-1.4,g[2]+2],[c[1],c[0]+c[3]/2+.5,c[0]-1.7,c[2]+1.4],[d[1]+1.6,d[0]+d[3]/2+.45,d[0]-1.2,d[2]+1.4]],

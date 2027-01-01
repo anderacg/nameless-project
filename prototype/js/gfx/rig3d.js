@@ -292,6 +292,7 @@ const rigSuit=(L,w)=>w.robe?'robe':RIG_SUIT[L.armorStyle]?L.armorStyle:w.weave||
 class RigParts{
   constructor(L,o={}){
     this.L=L;this.detail=o.detail||0;
+    this.tile=0;this.textured=false;
     this.tint=new THREE.Color();this.points=[];this.colors=[];this.joints=[];this.bones=[];this.soft=new Map()
   }
   joint(parent,x,y,z,part){
@@ -303,12 +304,17 @@ class RigParts{
   // (b, c: the joint it is on and its colour, or one for each of its corners; n: a rounded one's, the way each corner faces)
   tri(b,c,a,d,e,n){
     const B=Array.isArray(b)?b:null,C=Array.isArray(c)?c:null;let p=C||this.tint.set(c);
+    // Before packing, the second joint slot travels with each vertex through gear edits.
+    const tile=this.detail<2?this.tile:0;
+    if(tile)this.textured=true;
     if(n)this.soft.set(this.points.length/9,n);this.points.push(...a,...d,...e);
-    for(let i=0;i<3;i++){if(C)p=this.tint.set(C[i]);this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,0,0,0)}
+    for(let i=0;i<3;i++){if(C)p=this.tint.set(C[i]);this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,tile,0,0)}
   }
   /* Horizontal rings from bottom to top, with clipped corners for cloth and metal. c: its colour, or three: its front's, its back's
      and its sides' (a breastplate bright before him: no more faces for it) */
   form(b,c,rows,cut=.43){
+    if(this.stows&&c===SHEATH3D.leather)this.tile=UnitAtlas.hide;
+    if(this.stows&&c===SHEATH3D.metal)this.tile=UnitAtlas.steel;
     const D=RIG3D.detail[this.detail];
     if(rows.length>D[2])rows=[rows[0],rows.reduce((a,r)=>r[1]>a[1]?r:a),rows.at(-1)].filter((r,i,q)=>q.indexOf(r)===i);
     let last,n=0;const top=rows.length-1,wide=rows.reduce((a,r)=>Math.max(a,r[1]),0),side=cut?wide>1.7?D[0]:D[1]:4,t=1-cut,C=Array.isArray(c)?c:null,e=C?C[2]:c;
@@ -375,6 +381,12 @@ class RigParts{
   // (its geometry, for a mesh of its own)
   pack(){
     const T=THREE,g=this.geo=new T.BufferGeometry();
+    const tiles=this.own?new Uint8Array(this.points.length/3):null;
+    for(let i=1;i<this.joints.length;i+=4){
+      if(tiles)tiles[i>>2]=this.joints[i];
+      this.joints[i]=0
+    }
+    if(tiles)g.setAttribute('unitTile',new T.BufferAttribute(tiles,1));
     g.setAttribute('position',new T.Float32BufferAttribute(this.points,3));
     g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3));
     g.setAttribute('skinIndex',new T.Uint16BufferAttribute(this.joints,4));
@@ -408,9 +420,10 @@ class Rig3D extends RigParts{
     // (a troll is broad as he is)
     if(this.bold=L.race==='troll'?null:o.bold)this.build=rigBold(this.build,this.bold);
     this.skeleton();
-    const w=this.worn(L);
+    const w=this.worn(L);this.fabric=UnitAtlas.suit(L,w);
     this.plain=this.own&&!w.weave&&!w.robe&&!L.harness&&!RIG_SUIT[L.armorStyle];
     if(this.plain)this.coat(L);else this.dress(L,w);
+    this.tile=UnitAtlas.skin(L);
     this.face(L);
     for(const s of [-1,1])this.limbs(L,s,w);
     // The sprite and combat rules still use staff for a magic shot.
@@ -482,13 +495,16 @@ class Rig3D extends RigParts{
   studs(b,c,pts,size=.3){this.near(()=>{for(const [x,y,z] of pts)this.box(b,c,x,y,z,size,size,.16)})}
   // Your hero's own coat, collar, strap and long cape.
   coat(L){
+    this.tile=UnitAtlas.cloth(L.outer,L);
     const b=this.body,A=pal(L.outer),g=RIG_GOLD;
     this.form(this.hip,A[2],[[6.67,3.58,2.66],[8.19,3.03,2.19],[9.06,2.78,1.97]]);
     this.form(b,A[1],[[8.46,2.91,2.07],[9.46,2.78,2.04],[11.88,3.87,2.63],[12.83,3.75,2.24],[13.29,1.81,1.8]]);
+    this.tile=UnitAtlas.hide;
     this.form(b,'#38212a',[[8.63,3.12,2.28],[9.23,3,2.21]]);
     this.box(b,L.beltC||g,0,8.93,1.16,.88,.61,.17);
     this.box(b,'#563521',0,8.93,1.26,.48,.31,.09);
     this.sling('#824123');
+    this.tile=UnitAtlas.skin(L);
     this.form(b,pal(L.skin)[2],[[12.98,1.36,1.37],[14.13,1.11,1.29,0,.12]]);
     this.cape(L.cloth||{cloth:'#921f30',hem:g});
     this.load(L)
@@ -574,6 +590,7 @@ class Rig3D extends RigParts{
   // (a cape of cloth, its collar and its clasps; short, to his hips; a pelt without its hem; a long one ends RIG3D.hemClear over
   //  the ground on a short people, a dwarf's)
   cape(spec){
+    this.tile=UnitAtlas.cape(spec.cut);
     if(RIG_CAPES[spec.cut])return this.mantle(spec,RIG_CAPES[spec.cut]);
     const {cloth,hem,len,fur}=spec;
     const b=this.body,B=this.build,C=pal(cloth),g=RIG_GOLD,low=len==='short'?5.6:Math.max(2.29,8.2+(RIG3D.hemClear-.74-7.46*B.leg[1])/B.body[1]),D=this.detail,cols=D?D>1?[0]:[-1,0,1]:[-2,-1,0,1,2],w=D?D>1?5:1.68:1;
@@ -592,8 +609,10 @@ class Rig3D extends RigParts{
      skirt, his belt, his cloak and what hangs on him */
   dress(L,w){
     const b=this.body,h=this.hip,bone=L.race==='skeleton'||L.race==='ghoul',m=w.trunk;
+    this.tile=UnitAtlas.cloth(w.robe||w.hips,L);
     if(w.robe)this.round(h,w.robe,1.1,[[.5,4.7,4],[3.4,3.9,3.3],[8.2,3.1,2.3],[9.06,2.8,2]]);
     else this.round(h,w.hips,1.8,[[6.67,3.3,2.4],[8.19,3.03,2.19],[9.06,2.78,1.97]]);
+    this.tile=this.fabric;
     if(bone&&!w.weave&&m===L.skin&&this.detail<2){
       // (bones and hide: his ribs, light and dark)
       this.round(b,L.race==='skeleton'?'#241f22':m,L.race==='skeleton'?0:2,[[8.46,1.9,1.4],[12.8,2.8,1.8]]);
@@ -601,7 +620,9 @@ class Rig3D extends RigParts{
       this.round(b,m,.9,[[12.7,3.7,1.6],[13.2,2.2,1.3]])
     }else RIG_SUIT[this.suit=rigSuit(L,w)](this,w,m);
     if(w.vest&&!bone&&w.weave==null)this.near(()=>this.box(b,rigTone(w.upper,1),0,12.3,1.18,.9,1.5,.3));
+    this.tile=UnitAtlas.skin(L);
     this.form(b,pal(L.skin)[2],[[12.98,1.36,1.37],[14.13,1.11,1.29,0,.12]]);
+    this.tile=UnitAtlas.linen;
     if(w.skirt)this.round(h,w.skirt,.9,[[4.9,4.1,3.2],[w.hem?6.6:8.9,3.4,2.6]]);
     if(w.panel){
       const [c,long]=w.panel;
@@ -609,32 +630,40 @@ class Rig3D extends RigParts{
     }
     if(w.cross)this.near(()=>{const c=rigTone(w.cross,1.4);this.box(b,c,0,11.1,1.6,.5,2.9,.16);this.box(b,c,0,11.5,1.62,1.9,.55,.16)});
     if(w.loin)for(const s of [1,-1])this.form(h,rigTone(w.loin,1),[[4.9,1.7,.3,0,s*1.45],[8.8,2.6,.34,0,s*1.12]],0);
+    this.tile=w.sash?UnitAtlas.linen:UnitAtlas.hide;
     if(w.belt||w.sash){const c=w.sash||w.belt;this.round(b,c,w.sash?1.4:2.2,[[8.63,3.2,2.36],[9.23,3.08,2.29]]);this.near(()=>this.box(b,RIG_GOLD,0,8.93,1.2,.7,.55,.17));if(w.sash)this.near(()=>this.form(h,rigTone(c,1.6),[[5.6,.7,.3,.9,1.6],[8.9,.8,.3,.8,1.2]],0))}
+    this.tile=UnitAtlas.hide;
     if(w.strap)this.sling(rigTone(w.strap,1.6));
     if(L.cloth)this.cape(L.cloth);
     else if(w.cloak)this.cape({cloth:w.cloak,len:'long'});
+    this.tile=UnitAtlas.linen;
     if(w.mantle)this.round(b,w.mantle,1,[[11.7,5.3,3.5],[12.6,5,3.2],[13.6,2.2,2.2]]);
     if(w.scarf){this.round(b,w.scarf,1,[[12.75,2.5,2.4],[13.6,2.1,2.1]]);this.box(b,rigTone(w.scarf,1.5),.7,11.6,1.4,.6,2.2,.3)}
+    this.tile=UnitAtlas.hide;
     if(w.satchel)this.box(h,rigTone(w.satchel,1),2.1,7.4,.1,.9,1.7,1.8);
     this.load(L)
   }
   /* what is on his back: a quiver and its arrows, a bolt case at his hip, a bow put away, a load (figures.js GearRig gearOf's; a
      load's shape by its kind, LOADS) */
   load(L){
+    this.tile=UnitAtlas.hide;
     const b=this.body,W=PPAL.wood,le=PPAL.leather;
     const bow=/^(bow|longbow)$/.test(L.weapon||L.slung||'');
     if(bow&&this.troop){
       // The rolled hood and fletching stay above the shoulder when seen from behind.
       if(L.hood&&L.helm!=='hood')this.round(b,L.hood,1.3,[[12,4.4,3.3,0,-.18],[13.72,2.58,2.53,0,-.23]]);
       this.form(b,le[2],[[8.6,1,.92,.94,-1.42],[13.64,1.32,1.08,-1.53,-1.77]],0);
+      this.tile=UnitAtlas.feathers;
       const feather=(x,h,c)=>this.skin(b,c,c,[[x-.21,13.5,-1.7],[x+.3,13.5,-1.92],[x-.65,h,-2.08],[x-1.12,h-.32,-1.84]]);
       feather(-1.71,15.76,PPAL.linen[0]);
       this.near(()=>{feather(-1.16,15.22,PPAL.linen[1]);feather(-2.08,15.08,PPAL.linen[1])})
     }else if(L.quiver||bow){this.form(b,le[1],[[9.2,1,.8,.6,-1.7],[13.2,1.2,1,-.9,-1.8]],0);this.near(()=>this.form(b,PPAL.linen[0],[[13.2,.9,.7,-.9,-1.8],[14.3,1.1,.8,-1.2,-1.8]],0))}
     else if((L.weapon||L.slung)==='xbow')this.box(this.hip,le[1],1.9,7.6,-.4,.7,1.9,1.1);
+    this.tile=UnitAtlas.wood;
     if(L.slung&&/bow|xbow/.test(L.slung))this.form(b,W[1],[[6.4,.34,.3,1.9,-1.7],[10.6,.4,.36,.3,-2.3],[15,.34,.3,-1.9,-1.7]],0);
     if(L.load){
       const [k,col]=LOADS[L.load]||LOADS.farmer,c=t=>rigTone(rampOf(col),t);
+      this.tile=k==='logs'||k==='planks'?UnitAtlas.wood:k==='pack'?UnitAtlas.hide:UnitAtlas.linen;
       if(k==='logs'||k==='planks')for(const [y,z] of [[10,-2.2],[11.3,-2.2],[10.6,-3.2]])this.slab(b,c(k==='logs'?1.2:.8),[[y-.55,z-.5],[y-.55,z+.5],[y+.55,z+.5],[y+.55,z-.5]],-3,3,0,0,true);
       else if(k==='pack'){this.form(b,c(1),[[8.6,3.2,1.9,0,-2.2],[13,3,1.8,0,-2.1]],.3);this.form(b,c(.4),[[13,3.6,1.1,0,-2.1],[14,3.6,1.1,0,-2.1]],.3)}
       else{this.form(b,c(k==='basket'?1.4:.9),[[8.3,2.5,1.8,0,-2.1],[10.4,3.5,2.5,0,-2.5],[12.4,2.9,2.1,0,-2.3],[13.2,1.4,1.2,0,-2.1]]);if(k==='basket')this.form(b,'#9ab8c8',[[12.4,2.4,1.6,0,-2.3],[13.6,1.6,.9,0,-2.3]])}
@@ -667,7 +696,7 @@ class Rig3D extends RigParts{
     if(!closed&&!this.detail&&!has(HIDES.back))this.form(b,S[1],[[14.39,.34,.33,0,1.12],[14.87,.21,.18,0,1.02]],0);
     if(!has(HIDES.hair))this.hair(L,b,S,H);
     else if(!has(HIDES.back)&&L.hairStyle!=='bald'&&/Long|Mid|long/.test(L.hairStyle||(L.shortHair===false?'long':'')))this.tail(b,H,/Mid/.test(L.hairStyle)?13.61:12.28);
-    for(const [p,M,f,C] of on)f?f(this,M,C):RIG_HEAD[p](this,M)
+    for(const [p,M,f,C] of on){this.tile=UnitAtlas.helm(p,M,L);f?f(this,M,C):RIG_HEAD[p](this,M)}
   }
   tail(b,H,h){this.form(b,H[2],[[h,1.75,.73,0,-1.18],[15.02,2.05,.99,0,-.84]]);this.fine(()=>this.box(b,H[1],-.24,(15+h)/2,-1.47,.53,15-h,.26))}
   hair(L,b,S,H){
@@ -693,34 +722,43 @@ class Rig3D extends RigParts{
     const long=w.robe&&this.detail;
     const troop=this.troop,far=troop&&this.detail===2;
     const plate=troop&&w.greave&&!w.robe;
+    this.tile=UnitAtlas.cloth(w.thigh,L);
     if(!long&&(far||plate))this.form(thigh,pal(w.thigh)[1],[[3.92,1.15,1.32,x],[8.39,1.56,1.93,x]]);
     else if(!long)this.form(thigh,pal(w.thigh)[1],[[3.92,1.09,1.22,x],[6.21,1.46,1.74,x],[8.39,1.56,1.93,x]]);
     // The greave itself forms the shin. Keep the knee and ankle on their original joints.
+    this.tile=UnitAtlas.cloth(w.greave||w.shin,L);
     if(plate&&far)this.form(shin,rigTone(w.greave,1.4),[[.46,1.01,1.12,x],[4.65,1.36,1.56,x,.1]]);
     else if(plate)this.form(shin,rigTone(w.greave,.93),[[.46,1.01,1.12,x],[3.25,1.37,1.56,x,.03],[4.65,1.25,1.56,x,.1]]);
     else if(!long)this.form(shin,pal(w.shin)[1],[[.44,.97,1.05,x],[2.91,1.23,1.41,x,-.08],[4.49,1.04,1.22,x]]);
+    this.tile=UnitAtlas.cloth(w.boot||w.foot,L);
     if(own)this.form(shin,pal(w.boot)[0],[[3.43,1.24,1.48,x],[3.82,1.31,1.52,x]]);
     else if(w.boot&&!w.robe&&!w.greave)this.near(()=>this.form(shin,rigTone(w.boot,2.3),[[.5,1.15,1.3,x],[2.1,1.36,1.55,x,-.04]]));
     if(!plate&&w.greave&&!w.robe)this.near(()=>this.form(shin,rigTone(w.greave,.8),[[1,1.2,1.3,x,.08],[3,1.4,1.6,x,.08],[4.7,1.3,1.6,x,.12]]));
+    this.tile=UnitAtlas.cloth(w.foot,L);
     if(far)this.form(foot,rigTone(w.foot,2.6),[[0,1.22,2.34,x,.46],[.94,1.06,1.46,x,.13]]);
     else this.form(foot,own?pal(w.foot)[2]:rigTone(w.foot,2.6),[[0,1.19,2.24,x,.46],[.45,1.21,2.26,x,.46],[.91,.99,1.16,x]]);
+    this.tile=own?UnitAtlas.cloth(L.outer,L):w.upper===w.trunk?this.fabric:UnitAtlas.cloth(w.upper,L);
     const A=pal(own?L.outer:w.upper),M=pal('iron');
     if(troop&&w.pauldron&&!this.pads){
       this.form(upper,rigTone(w.upper,1.7),[[9.29,1,1.12,a],[12,1.42,1.7,a]]);
       this.round(upper,w.pauldron,.72,[[11.3,2.08,2.23,a+s*.2],[12.75,2.25,2.51,a+s*.12],[13.56,1.29,1.65,a-s*.24]]);
       this.near(()=>this.round(upper,L.team||w.pauldron,1.48,[[11.31,2.17,2.31,a+s*.2],[11.8,2.22,2.41,a+s*.17]]))
     }else this.form(upper,own?A[2]:rigTone(w.upper,w.weave?1.2:1.1),w.robe?[[9.29,1.2,1.3,a],[12.82,1.4,1.7,a]]:[[9.29,1,1.12,a],[11.67,1.24,1.42,a],[12.82,1.34,1.61,a]]);
+    this.tile=own?UnitAtlas.steel:this.fabric;
     if(own||(!troop&&w.pauldron&&!this.pads)){
       const c=own?M:pal(w.pauldron),k=own?0:.32;
       this.form(upper,own?c[1]:rigTone(w.pauldron,.7),[[11.54,1.57+k,1.99+k,a],[12.64,1.62+k,2.11+k,a],[13.26,.94+k,1.49,a-s*.25]]);
       this.near(()=>this.form(upper,own?c[0]:rigTone(w.pauldron,1.5),[[11.52,1.64+k,2.07+k,a],[11.81,1.66+k,2.09+k,a]]))
     }
+    this.tile=UnitAtlas.linen;
     if(w.band)this.near(()=>this.form(upper,rigTone(w.band,1),[[10.6,1.35,1.5,a],[11.2,1.4,1.56,a]]));
     // The near gauntlet covers the wrist. At distance the sleeve reaches the hand.
+    this.tile=UnitAtlas.cloth(own?L.outer:w.fore,L);
     if(plate&&w.gaunt){
       const wrist=far?[6.97,.94,1.04,a]:[8.1,1.04,1.18,a];
       this.form(elbow,rigTone(w.fore,1.3),[wrist,[9.91,1.05,1.14,a]])
     }else this.form(elbow,own?A[3]:rigTone(w.fore,1.3),w.robe?[[6.5,1.7,1.9,a],[9.91,1.05,1.2,a]]:[[6.97,.88,.99,a],[8.97,1.08,1.21,a],[9.91,1.01,1.09,a]]);
+    this.tile=UnitAtlas.cloth(w.gaunt||w.hand,L);
     if(own)this.form(elbow,'#cf9139',[[7.36,1,1.14,a],[7.65,1.05,1.18,a]]);
     else if(w.gaunt)this.near(()=>this.form(elbow,rigTone(w.gaunt,.6),[[7,1.15,1.25,a],[8.2,1.3,1.42,a]]));
     if(troop)this.form(hand,pal(w.hand)[1],[[6.21,.92,1.07,a],[7.31,1.08,1.21,a]]);
@@ -729,6 +767,7 @@ class Rig3D extends RigParts{
   // (torch: one burning in his off hand; empty: his weapon left off, held as if it were there)
   equip(L,torch,empty){
     if(shieldLook(L))this.shieldOn(L);
+    this.tile=UnitAtlas.wood;
     if(torch){
       const h=this.flame=this.lamp,{x,y}=this.hold.userData,oak='#834526';
       this.box(h,oak,x,y+1.61,0,.34,4.44,.34);
@@ -746,6 +785,7 @@ class Rig3D extends RigParts{
   }
   // Closed codex, with its spine under the thumb and the page block between the boards.
   book(col){
+    this.tile=UnitAtlas.hide;
     const b=this.hold,{x,y}=b.userData,c=pal(col),board='#5d3040',u=x+.64,h=y+.56;
     const face=(tone,w,d,z,diamond=false)=>{
       const [a,q,e,f]=diamond?[[u,h+d,z],[u-w,h,z],[u,h-d,z],[u+w,h,z]]:[[u-w,h-d,z],[u+w,h-d,z],[u+w,h+d,z],[u-w,h+d,z]];
@@ -804,8 +844,10 @@ class Rig3D extends RigParts{
      boss iron; any other a heater. A soldier's face his side's colour, its rim his kind's; one you equip its own, its rim iron */
   shieldOn(L){
     const m=shieldLook(L),mine=!L.shield&&!!L.offShield,g=RIG_GOLD,{x,y}=this.hold.userData,a=this.guard=this.hold;this.shield=m;
+    this.tile=m==='wood'||m==='plank'?UnitAtlas.wood:UnitAtlas.steel;
     if(m==='plank'){
       for(const i of [-1,0,1])this.box(a,rigTone('wood',i?1:1.7),x+i*1.15,y+.1+(i?0:.35),.95,1.08,6.2-(i<0?.6:0),.3);
+      this.tile=UnitAtlas.steel;
       for(const h of [-1.6,1.7])this.near(()=>this.box(a,rigTone('iron',1),x,y+h,1.14,3.5,.5,.14));return
     }
     if(this.troop&&L.shield&&(m==='wood'||m==='steel'))return this.soldierShield(m,L.team||'blue',x,y);
@@ -844,12 +886,12 @@ class Rig3D extends RigParts{
     const {x,y}=b.userData,bone='#e9c992',ivory='#fff5db',gold='#e9ae39',wrap='#562e24',far=this.detail===2;
     const band=(c,h,l,w)=>this.box(b,c,x,y+h,0,w,l,w);
     switch(id){
-      case 'trollclub':
+      case 'trollclub':this.tile=UnitAtlas.bone;
         bar(wrap,-.4,5.6,.61);
         this.tube(b,['#a57b53',bone,ivory],[[y+1.7,0,.78,.78],[y+4.8,.2,1.32,1.32],[y+6.35,.08,2.21,2.85],[y+7.1,.13,1.8,2.1]],x,[6,6,4]);
         this.near(()=>{band('#7a4932',2.3,.52,1.04);this.tube(b,[bone,ivory,bone],[[y+5.16,.58,1.02,1.06],[y+6.48,1.06,1.59,1.72],[y+7.05,1.18,.95,1.04]],x,[4,4,4])});
         return true;
-      case 'wyrmspear':{
+      case 'wyrmspear':{this.tile=UnitAtlas.bone;
         const [h,foot]=RIG3D.long.spear;this.pole=true;
         bar('#394745',(h-foot)/2,h+foot,.48);
         band(gold,h-.55,.85,.76);
@@ -857,7 +899,7 @@ class Rig3D extends RigParts{
         this.near(()=>{for(const n of [0,1])this.blade(b,[[h-.4+n*.63,-1.19+n*.22,.04],[h+.18+n*.63,-.42,.27]],'#a96b37',ivory,.14)});
         return true
       }
-      case 'fangdagger':
+      case 'fangdagger':this.tile=UnitAtlas.bone;
         bar(wrap,0,2,.44);band('#a3723a',.86,.38,.9);
         this.blade(b,[[.96,0,.54],[2.15,.16,.45],[3.3,-.01,.26],[4.15,-.58,.035]],bone,ivory,.24);
         this.near(()=>band(bone,-.94,.39,.56));return true;
@@ -892,14 +934,17 @@ class Rig3D extends RigParts{
      blade, haft, guard and rune their own */
   arm(L,w,b=this.grip){
     const {x,y}=b.userData,style=b===this.grip?L.weaponStyle:L.offStyle;
+    this.tile=UnitAtlas.steel;
     const thick=this.bold?.haft||1,bar=(c,h,l,d=.35)=>this.box(b,c,x,y+h,0,d*thick,l,d*thick);
     if(style&&style[0]!=='#'&&this.namedArm(b,style,bar))return;
     const Tp=L.temper&&typeof WEAPON_TIERS!=='undefined'?BUFFS[WEAPON_TIERS[L.temper-1]]?.temper:null;
     const metal=style?.[0]==='#'?pal(style):null,W=Tp?.haft||PPAL.wood,M=metal||Tp?.blade;
     const g=metal?metal[1]:Tp?.guard?.[1]||'#dfaa4e',oak=metal?metal[2]:Tp?.haft?W[1]:'#834526',steel=M?M[1]:'#aec6d7',edge=M?M[0]:'#edfaff';
     const S=(c,pts,t=.3)=>this.slab(b,c,pts.map(([u,v])=>[u,v]),-t/2,t/2,x,y,true),rune=h=>Tp?.rune&&this.box(b,Tp.rune,x,y+h,0,.5,.6,.5);
+    this.tile=w==='net'?UnitAtlas.linen:w==='sling'?UnitAtlas.hide:UnitAtlas.wood;
     if(w==='wand'){
       this.form(b,'#623928',[[y-.91,.47,.47,x],[y+2.5,.32,.32,x]],0);
+      this.tile=UnitAtlas.steel;
       this.form(b,steel,[[y+2.35,.43,.43,x],[y+2.98,.86,.86,x]],0);
       this.blade(b,[[2.82,0,.21],[3.52,0,.68],[4.56,0,.04]],steel,edge,.59);
       this.near(()=>bar(edge,-.8,.35,.57));return
@@ -933,6 +978,7 @@ class Rig3D extends RigParts{
     if(RIG3D.long[w]){
       this.pole=true;const [h,foot]=RIG3D.long[w];
       bar(oak,(h-foot)/2,h+foot,.42);
+      this.tile=/^(hoe|pick|spear|lance|pike)$/.test(w)?UnitAtlas.steel:UnitAtlas.wood;
       if(w==='staff'){this.near(()=>bar(g,h-.1,.69,.65));this.form(b,metal?.[0]||Tp?.rune||(L.race==='orc'||L.race==='goblin'?'#8ce07a':L.race==='human'?'#b0a0f0':'#8cf1eb'),[[y+h,.5,.5,x],[y+h+.9,1.45,1.3,x],[y+h+2.2,.2,.2,x]],0)}
       else if(w==='hoe')this.form(b,PPAL.steel[1],[[y+h-.5,.3,1.9,x,.9],[y+h+.1,1.1,2.1,x,.8]],0);
       else if(w==='pick'){S(PPAL.steel[2],[[h-.9,-2.6],[h+.1,-1.2],[h+.4,0],[h+.1,1.2],[h-.9,2.6],[h-.4,0]],.5)}
@@ -941,6 +987,7 @@ class Rig3D extends RigParts{
       else{
         this.near(()=>bar(g,h-.1,.69,.65));this.form(b,edge,[[y+h,.38,.47,x],[y+h+.81,.5,1.2,x],[y+h+2.54,.12,.1,x]],0);
         if(w==='lance'&&L.team&&this.troop){
+          this.tile=UnitAtlas.linen;
           const top=[x,y+h-.38,-.15],foot=[x,y+h-2.85,-.15],notch=[x+.36,y+h-1.63,-3.12],c=rigTone(L.team,.88);
           this.skin(b,c,c,[top,foot,notch]);
           this.skin(b,c,c,[top,notch,[x-.32,y+h-.88,-5.1]]);
@@ -953,6 +1000,7 @@ class Rig3D extends RigParts{
     if(/axe|hammer/.test(w)){
       // (a great one's haft runs on under his hands)
       const low=w==='axe'?1.55:3.2;bar(oak,(n+.3-low)/2,n+.3+low,.42);
+      this.tile=UnitAtlas.steel;
       if(w==='hammer'){this.box(b,steel,x,y+n,.2,1.3,1.5,3.1);this.near(()=>this.box(b,edge,x,y+n,1.8,1.5,1.7,.3))}
       else{
         const k=w==='bigaxe'?1.35:1,blade=s=>[[n+.6*k,s*.2],[n+1.5*k,s*1.9*k],[n,s*2.35*k],[n-1.6*k,s*1.9*k],[n-.6*k,s*.2]];
@@ -962,6 +1010,7 @@ class Rig3D extends RigParts{
       rune(n-1.8);return
     }
     if(w==='club'){const W=pal('#7a5a3a');this.form(b,W[1],[[y-1.4,.5,.5,x],[y+1.6,.7,.7,x],[y+n-1.4,1.6,1.6,x],[y+n,1.2,1.2,x]],.3);this.near(()=>{for(const [h,u,v] of [[n-1.6,.8,.3],[n-2.8,-.7,.4],[n-2,.1,-.85]])this.box(b,W[0],x+u,y+h,v,.5,.5,.5)});return}
+    this.tile=UnitAtlas.steel;
     if(w==='cleaver'){bar(oak,0,1.9,.4);S(steel,[[.9,-.3],[n+.6,-.4],[n+.2,1.3],[.9,.9]],.24);return}
     bar('#3e2622',0,1.99,.31);bar(g,-1.04,.39,.51);
     this.box(b,g,x,y+.83,0,2.1,.32,.41);

@@ -13,6 +13,7 @@ class Hero3D{
   constructor(V,scene=V.scene,U=V.veilU,up=up3){
     const T=THREE;
     this.V=V;this.scene=scene;this.up=up;
+    this.surfaceMap={value:null};this.texels={value:0};
     this.mat=this.wades(manLit(V.veiled(new T.MeshLambertMaterial({vertexColors:true,transparent:true}),U,true,true)));
     this.hidden=new T.MeshBasicMaterial({color:new T.Color(...WORLD3D.xray.tint),depthWrite:false,depthFunc:T.GreaterDepth});
     // (only what hides him by more than a hair, as everyone's (unit3d.js seen): not the ground his cape lies on)
@@ -23,11 +24,11 @@ class Hero3D{
   wades(m){
     const was=m.onBeforeCompile,key=m.customProgramCacheKey(),deep=this.deep={value:-1e6};
     m.onBeforeCompile=s=>{
-      was(s);s.uniforms.deep=deep;
-      s.vertexShader='varying float vDeep;uniform float deep;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvDeep=(modelMatrix*vec4(transformed,1.)).y-deep;');
-      s.fragmentShader='varying float vDeep;\n'+s.fragmentShader.replace('#include <map_fragment>','if(vDeep<0.)diffuseColor.a*='+WATER.draw.under.toFixed(4)+';')
+      was(s);Object.assign(s.uniforms,{deep,unitAtlas:this.surfaceMap,unitPixels:this.texels});
+      s.vertexShader=UnitAtlas.project+'attribute float unitTile;uniform float unitPixels;varying vec4 vSurface;varying float vDeep;uniform float deep;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvSurface=unitSurface(position,normal,unitTile,unitPixels);\nvDeep=(modelMatrix*vec4(transformed,1.)).y-deep;');
+      s.fragmentShader='uniform sampler2D unitAtlas;varying vec4 vSurface;varying float vDeep;\n'+s.fragmentShader.replace('#include <color_fragment>',UnitAtlas.paint).replace('#include <map_fragment>','if(vDeep<0.)diffuseColor.a*='+WATER.draw.under.toFixed(4)+';')
     };
-    m.customProgramCacheKey=()=>key+'-hero';return m
+    m.customProgramCacheKey=()=>key+'-hero-surfaces';return m
   }
   begin(){
     if(this.mesh)this.mesh.visible=false
@@ -57,6 +58,12 @@ class Hero3D{
     const key=rigKey(L)+torch+stow;
     if(this.key===key)return;
     const T=THREE,r=new Rig3D(L,{torch,stow,own:true}),mesh=new T.SkinnedMesh(r.geo,this.mat);
+    mesh.onBeforeRender=(renderer,scene,cam)=>{
+      const Q=WORLD3D.units;
+      this.texels.value=Q.atlas&&cam.isOrthographicCamera&&!(Q.pace&&World3D.pace.lv>=WORLD3D.pace.steps.length)
+        ?renderer.domElement.height*cam.zoom*mesh.scale.x/(cam.top-cam.bottom):0;
+      if(this.texels.value>UnitAtlas.minPixels&&!this.surfaceMap.value)this.surfaceMap.value=UnitAtlas.texture()
+    };
     mesh.add(r.hip);mesh.bind(new T.Skeleton(r.bones));mesh.frustumCulled=false;
     mesh.receiveShadow=true;mesh.renderOrder=1.7;
     // Draw the occluded silhouette after the scenery, before the solid body writes depth.

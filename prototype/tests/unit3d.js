@@ -19,6 +19,8 @@ function run(r){
   // ---- looks to bodies
   const feet=Object.keys(ST).filter(k=>!ST[k].mounted),looks=feet.map(k=>[k,look(k)]).filter(([,L])=>unitLooks(L)),bad=[],most=[0,''];let sum=0,plain=0,n=0;
   for(const [k,L] of looks){M.begin(1);if(!put(L)){bad.push(k);continue}const b=S.body(L,0),t=b.near/3,f=b.far/3;n++;sum+=t;plain+=f;if(t>most[0]){most[0]=t;most[1]=k}if(!(f<t&&f>60&&b.near<=Q.corners&&b.far<=Q.corners))bad.push(k+':'+t+'/'+f)}
+  const bare=looks.filter(([,L])=>!S.body(L,0)?.surface).map(([k])=>k);
+  r.ok(!bare.length,'all '+n+' troop looks have a surface pattern '+bare.join());
   r.info(n+' looks on foot, '+Math.round(sum/n)+' faces each ('+most.join(' ')+' most), '+Math.round(plain/n)+' plain; '+S.rows.filter(v=>v>=0).length+' rows of '+Q.bodies);
   r.ok(n>40&&!bad.length,'every kind that walks has a body and a plainer one: '+(bad.join()||n));
   r.ok(sum/n<900&&plain/n<450&&most[0]<1400,'few faces: a fight\'s men are cheap');
@@ -28,7 +30,7 @@ function run(r){
 
   // a corner is kept whole in its texel: its place, its joint, its colour, its face
   const L0=look('hum_guard'),b0=S.body(L0,0),R0=new Rig3D(L0,{bare:true,detail:1}),D=S.verts.image.data;let far=0,joints=true;
-  for(let i=0;i<b0.near;i++){const o=(b0.start+32+i)*4,w=D[o+3],j=Math.floor(w/524288),c=Math.floor((w-j*524288)/16384);
+  for(let i=0;i<b0.near;i++){const o=(b0.start+32+i)*4,w=S.bits[o+3],j=w>>>19&31,c=w>>>14&31;
     for(let k=0;k<3;k++)far=Math.max(far,Math.abs(D[o+k]-R0.points[i*3+k]),Math.abs(D[(b0.start+c)*4+k]-R0.colors[i*3+k]));if(j!==R0.joints[i*4])joints=false}
   r.ok(b0.near===R0.points.length/3&&joints&&far<.01,'a body reads back as it was built, off by '+far.toFixed(4));
   r.ok(S.body(look('hum_guard'),0)===b0&&S.body(L0,UNIT_TORCH)!==b0&&S.body(L0,UNIT_SHEATHED)!==b0,'like looks share a body; a torch in hand or a sword put by has its own');
@@ -95,6 +97,39 @@ function run(r){
       'four soldiers and their horse fit both draws: '+peak('near')+' faces near, '+peak('far')+' far');
     r.ok(bodies[1].near/3<=640&&bodies[3].near/3<=850,'shield guard and knight fit their near budgets');
     r.ok(space<=18,'the five bodies together take '+space+' rows')
+  }
+
+  {
+    Q.beasts=true;
+    const wolf=beastLook('wolf',1,0),dragon=beastLook('dragon',1,0),knight=look('hum_knight');
+    const tags=L=>{
+      const b=S.body(L,0),out=new Set();
+      for(let i=0;i<b.near;i+=3)out.add(S.bits[(b.start+32+i)*4+3]>>>24&31);
+      return out
+    };
+    const armour=tags(knight),guard=tags(look('hum_guard',{shield:'wood',weapon:'sword',armor:'mail',outer:'steel'}));
+    r.ok(tags(wolf).has(UnitAtlas.fur)&&tags(dragon).has(UnitAtlas.scales)&&armour.has(UnitAtlas.steel)&&armour.has(UnitAtlas.linen),'coats, scales, plate and cloth on near models');
+    r.ok(guard.has(UnitAtlas.mail)&&guard.has(UnitAtlas.wood)&&guard.has(UnitAtlas.steel)&&guard.has(0),'mail, wooden shield, steel and plain details share a body');
+    const same=new RigParts({}, {detail:1}),joint=same.joint(null,0,0,0);
+    for(const tile of [0,UnitAtlas.wood,UnitAtlas.rough]){
+      same.tile=tile;same.tri(joint,'#886644',[0,0,0],[0,1,0],[1,0,0])
+    }
+    const space=S.rows.findIndex(v=>v<0)*UnitStore.W*4;
+    S.lay(same,space,32,new Map());
+    r.ok([0,UnitAtlas.wood,UnitAtlas.rough].every((id,i)=>{
+      const w=S.bits[space+(32+i*3)*4+3];
+      return (w>>>24&31)===id&&(w>>>14&31)===0
+    }),'one colour can have three surfaces without extra palette slots');
+    const draw=(enabled,plain)=>{
+      Q.atlas=enabled;Q.plain=plain;M.begin(1);put(knight,{k:1.5});M.end();shot();
+      return {pixels:px.slice(),calls:gl.info.render.calls,tris:gl.info.render.triangles}
+    };
+    const off=draw(false,0),on=draw(true,0),atlas=M.surfaceMap.value;
+    r.ok(atlas===UnitAtlas.texture()&&atlas.image.data.byteLength===65536&&atlas.format===T.RedFormat&&atlas.magFilter===T.NearestFilter,'one shared 64 KiB sheet with nearest filtering');
+    r.ok(M.surfaces===1&&on.calls===off.calls&&on.tris===off.tris&&on.pixels.some((v,i)=>v!==off.pixels[i]),'near textures change the picture within the same draw and triangle counts');
+    const a=draw(false,1e4),b=draw(true,1e4);
+    r.ok(!M.surfaces&&a.pixels.every((v,i)=>v===b.pixels[i]),'distant bodies look identical with the atlas enabled');
+    Q.plain=0
   }
 
   // ---- room given up
