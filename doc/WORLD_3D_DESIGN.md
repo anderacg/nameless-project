@@ -917,6 +917,7 @@ The owner: "Improve the effects like spark or small metal hitting each other etc
 - **Why over the scene, not in it:** at the pixel-art resolution the scene is drawn at about one px of the map, so a spark in it would be a square again. The effects stay on the full-size picture laid over the scene, as smooth shapes (`gfx/sparks.js`; prototype/README.md, "Shapes, not squares").
 - **Where they stand:** `Tape.raw(f)` keeps a painter until the tape is put down (`World3D.play`), which gives it `at(x, y, h)`: a point of the field h px over its ground, by the view as it is turned and tilted. An effect drawn the old way carries its height (`layHigh`), so its point on the ground turns with the view and it stays up on the man.
 - **Cost** (headless, 200 effects and about 137 sparks at once): recording the effects takes about 0.4 ms a frame, 0.2 before.
+- **On the blade itself** (the named weapons, `gfx/uniquefx.js`): where his hand and his weapon's point are is baked with every pose (`UNIT_SPOT.hand`, `tip`; the hero's from his own rig, `Hero3D#holds`), so the glow lies on the weapon as it moves. A rider's weapon among your men has the swing and the blow, not the glow.
 - **Not checked:** on a phone.
 
 ### The sun's rays, and one shade (2026-12-31)

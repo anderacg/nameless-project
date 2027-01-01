@@ -440,7 +440,11 @@ class Rig3D extends RigParts{
   // (what unit3d.js keeps his stances by, his clips, and his places in each: his weapon's hand, his lamp, his shoulders)
   get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.tome?'book':this.off||'',this.weapon||this.stowed||'',this.L.mount?1:0].join()}
   get clips(){return RIG_CLIPS}
-  marks(S,k){for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}}
+  marks(S,k){
+    for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}
+    // (and his weapon's point, up it from his hand)
+    const e=this.grip.matrixWorld.elements,n=Motion3D.tip(this);for(let i=0;i<3;i++)S[k+i]=e[12+i]+e[4+i]*n
+  }
   /* What covers him, by region, from the doll's parts; what is on his head apart (crown: [the doll's part, its material], and for a
      helm with a shape of its own, RIG_HELM, that shape and its second part's material in the place of its parts, the doll's last) */
   worn(L){

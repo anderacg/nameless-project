@@ -828,7 +828,7 @@ function waterRing(x,y,rx,u,half,moved){x=Math.round(x);y=Math.round(y);const ph
     for(let dx=-r;dx<=r;dx++){const dy=Math.round(ry*Math.sqrt(Math.max(0,1-(dx/(r+.5))**2)));ctx.fillRect(x+dx,y+half*dy,1,1)}}
   if(moved&&half>0){const f=u.face<0?1:-1;ctx.fillStyle='rgba(232,242,244,.6)';for(let k=1;k<=3;k++){ctx.fillRect(x+f*(rx+k*2),y-k+1,2,1);ctx.fillRect(x+f*(rx+k*2),y+k,2,1)}}}
 // an attack's trail by its shape: a sweeping crescent, a darting streak, a chop and its shockwave, a full circle, claw marks
-function drawSlash(s){
+function drawSlash(s){if(UniqueFx.own.has(s))return;// (a named weapon's swing is its own: uniquefx.js)
   const p=1-s.life/(s.max||.2),fade=Math.min(1,s.life/(s.max||.2)*1.6),col=s.col||'255,255,255',st=a=>'rgba('+col+','+Math.max(0,a).toFixed(2)+')';
   ctx.save();const scale=worldEffectScale(),A=fxA(s);effectTransform(s.x,s.y,scale,A.dz,A.up);s={...s,r:s.r/scale,area:s.area/scale};ctx.lineCap='round';
   if(s.kind==='arc'||s.kind==='spin'){const span=s.kind==='spin'?Math.PI*2:2*s.arc,q=Math.min(1,p*2.4),a0=s.kind==='spin'?s.a:s.a-s.dir*s.arc,a1=a0+s.dir*span*q,tail=Math.max(0,q-.55)*span;
@@ -921,7 +921,7 @@ function fieldFlat(edges,sel){
   if(!B.world&&B.terrain&&B.ground.water){const gw=B.ground,now=performance.now();if(!B.paused&&gw.wl)gw.wt=(gw.wt||0)+Math.min(.1,(now-gw.wl)/1000);gw.wl=now;
     if(!reducedMotion()){const v=camView();PX.battleWater(ctx,gw,gw.wt||0,[v.x,v.y,v.x+v.w,v.y+v.h])}}if(edges&&!B.world)fieldEdges();// (the field's edges in sight)
   if(!B.world){if(!B.deploy)drawExit();drawDeploy();}// (the withdrawal edge: morale.js; the deployment zone: deploy.js)
-  drawCorpses();fallenBare();vfxGround();stateGround();heroFxGround();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
+  drawCorpses();fallenBare();vfxGround();stateGround();heroFxGround();UniqueFx.ground();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
   {const l=!B.world&&B.terrain&&B.ground?lodStep():0;TREE_A=1-l;if(l>0){if(l<1)ctx.globalAlpha=l;drawLayer(PX.battleCanopy(B.ground));ctx.globalAlpha=1}}// (a big wood zoomed out: its canopy layer, LOD)
   for(const g of playerGroups()){const gr=B.groups[g];if((gr.order!=='hold'&&gr.order!=='advance')||!grpUnits(g).length)continue;
     const fx_=Math.round(gr.ax),fy=Math.round(gr.ay);rect(ctx,C.wood,fx_,fy-14,1,14);rect(ctx,C.team[0],fx_+1,fy-14,6,4);rect(ctx,'#e4e0cf',fx_+3,fy-13,2,2)}
@@ -994,7 +994,7 @@ function drawBattle(){
   for(const p of B.parts){ctx.save();effectTransform(p.x,p.y);if(p.stuck){const x=Math.round(p.x),y=Math.round(p.y);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle='#c9b48a';ctx.fillRect(x-p.stuck,y-3,1,2);ctx.fillRect(x-2*p.stuck,y-5,1,2);ctx.fillStyle='#e8e4d0';ctx.fillRect(x-3*p.stuck,y-6,1,1);ctx.globalAlpha=1;ctx.restore();continue}
     if(BREATH_EMBERS.has(p)){ctx.globalCompositeOperation='lighter';ctx.fillStyle=fireAge(Math.min(1,p.life*2.2));fxDot(p.x,p.y,p.life>.25?1:.6)}// (a dragon's sparks, embers: fire.js)
     else{ctx.fillStyle=p.c;ctx.globalAlpha=Math.min(1,p.life*5);fxChip(p.x,p.y,1.1,p.vx+p.life*16,'rgba(255,255,255,.3)')}ctx.restore()}
-  vfxAir();stateFxAir();heroFxAir();skillFxAir();bossFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
+  vfxAir();stateFxAir();heroFxAir();UniqueFx.air();skillFxAir();bossFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
   if(DROPS.on)BattleDrops.of(B).draw();// (what falls: its dots and the icons on the ground, battle/drops.js)
   // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt; laid out
   //  clear of each other and of the groups' plates (hudT: their frame), a cast's name one a caster: vfx.js drawFloats)

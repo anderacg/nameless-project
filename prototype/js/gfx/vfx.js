@@ -23,6 +23,7 @@ function vfxHit(src,t,dm,o){
   if(!B||!t||!src)return;
   if(src.hero&&src.s?.mounted&&!o?.arrow&&!o?.magic&&src.spdNow>src.s.spd*.75&&src.atkAt===B.t)
     MountedCombat3D.impact(src,Math.min(1,src.spdNow/src.s.spd));
+  if(!o?.arrow&&!o?.magic)UniqueFx.hit(src,t,dm>=14||o?.crit);// (a named weapon's own: uniquefx.js)
   return vfxOn(t,()=>vfxHitOn(src,t,dm,o),t.y-7-bodyY(t,FX_BODY.hit),bodyZ(t,FX_BODY.hit)/7)}
 function vfxHitOn(src,t,dm,o){
   o=o||{};const a=Math.atan2(t.y-src.y,t.x-src.x),x=t.x,y=t.y-7,big=dm>=14||o.crit,beast=!!(t.s&&(t.s.beast||t.s.big));

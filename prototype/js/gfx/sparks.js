@@ -13,6 +13,11 @@ function fxSpindle(x0,y0,x1,y1,w,at=.72){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx
 // (a stroke of even width, its ends cut to a point)
 function fxBar(x0,y0,x1,y1,w=1){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy);if(l<.01){fxDot(x1,y1,w/2);return}const e=Math.min(l/2,w)/l,nx=-dy/l*w/2,ny=dx/l*w/2;
   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+dx*e+nx,y0+dy*e+ny);ctx.lineTo(x1-dx*e+nx,y1-dy*e+ny);ctx.lineTo(x1,y1);ctx.lineTo(x1-dx*e-nx,y1-dy*e-ny);ctx.lineTo(x0+dx*e-nx,y0+dy*e-ny);ctx.closePath();ctx.fill()}
+/* a tooth from its root (x0, y0), w broad there, to its point (x1, y1), bent b of its length to one side; lit: the colour of its bright
+   side, over the one set */
+function fxFang(x0,y0,x1,y1,w,b,lit){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l,mx=(x0+x1)/2+nx*b*l,my=(y0+y1)/2+ny*b*l,h=w/2;
+  const side=(p,q)=>{ctx.beginPath();ctx.moveTo(x0+nx*p,y0+ny*p);ctx.quadraticCurveTo(mx+nx*p*.75,my+ny*p*.75,x1,y1);ctx.quadraticCurveTo(mx+nx*q*.75,my+ny*q*.75,x0+nx*q,y0+ny*q);ctx.fill()};
+  side(-h,h);if(lit){ctx.fillStyle=lit;side(-h*.2,h*.85)}}
 // (a drop r px round, drawn out behind the way it flies (vx, vy a s), its wet side lit)
 function fxDrop(x,y,vx,vy,r,lit){const v=Math.hypot(vx,vy),q=v>1?Math.min(3.2*r,v*.035)/v:0;if(q*v>r)fxSpindle(x-vx*q,y-vy*q,x+vx/v*r,y+vy/v*r,r*2,.8);fxDot(x,y,r);if(lit){ctx.fillStyle=lit;fxDot(x-r*.3,y-r*.35,r*.35)}}
 // (a chip of stone, wood or steel: a splinter of uneven corners r px about, turned by turn; lit: its upper face)
@@ -57,10 +62,14 @@ class Sparks{
       const a=Math.atan2(p.vy+(A.dz?30:0),p.vx),x=p.x-p.vx*p.age,y=p.y-p.vy*p.age+(A.dz||0);
       if(!wood&&A.dz&&(x!==px||y!==py)){px=x;py=y;this.list.push({k:2,x,y,h:up,K,age:0,life:SPARKS.glint.life,a:this.rnd(0,1.57)})}
       for(let i=few||wood||this.n%2?1:2;i>0;i--){const b=a+this.rnd(-.5,.5),v=K*this.rnd(...S.speed)*(i>1?.6:1);
-        this.list.push({k:wood?1:0,x,y,h:up,K,vx:Math.cos(b)*v,vy:Math.sin(b)*v,vh:K*this.rnd(...S.up),age:0,life:this.rnd(...S.life)*(i>1?.7:1),a:this.rnd(0,6.28),s:this.rnd(.7,1.2),c:this.n%3})}}
+        this.list.push({k:wood?1:0,S,x,y,h:up,K,vx:Math.cos(b)*v,vy:Math.sin(b)*v,vh:K*this.rnd(...S.up),age:0,life:this.rnd(...S.life)*(i>1?.7:1),a:this.rnd(0,6.28),s:this.rnd(.7,1.2),c:this.n%3})}}
     const most=Math.min(SPARKS.most,typeof Quality!=='undefined'?Quality.now.fxCap:SPARKS.most);if(this.list.length>most)this.list.splice(0,this.list.length-most)}
+  /* n bits of a kind of its own (S: a named weapon's, uniquefx.js) flung from (x, y), h up: the way a, or all round (null), at share v of
+     its speed; chips, or (glow) dots of light */
+  static fling(x,y,h,n,S,a=null,v=1){const K=worldEffectScale();for(;n>0;n--){const b=a==null?this.rnd(0,6.283):a+this.rnd(-.9,.9),s=K*v*this.rnd(...S.speed);
+    this.list.push({k:S.glow?3:1,S,x,y,h,K,vx:Math.cos(b)*s,vy:Math.sin(b)*s,vh:K*v*this.rnd(...S.up),age:0,life:this.rnd(...S.life),a:this.rnd(0,6.28),s:this.rnd(.7,1.25),c:this.n%3})}}
   static step(){if(this.b!==B){this.b=B;this.list.length=0;this.t=VFX_T}const dt=Math.min(.1,VFX_T-this.t);this.t=VFX_T;const D=SPARKS;
-    if(dt>0){for(const p of this.list){p.age+=dt;if(p.k===2)continue;const d=Math.max(0,1-D.drag*dt);p.vx*=d;p.vy*=d;p.vh-=D.grav*p.K*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;p.a+=dt*14;
+    if(dt>0){for(const p of this.list){p.age+=dt;if(p.k===2)continue;const d=Math.max(0,1-D.drag*dt);p.vx*=d;p.vy*=d;p.vh-=(p.S.grav??D.grav)*p.K*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.h+=p.vh*dt;p.a+=dt*14;
       if(p.h<0){p.h=-p.h*D.bounce;p.vh=-p.vh*D.bounce;p.vx*=D.skid;p.vy*=D.skid}}
       let w=0;for(const p of this.list)if(p.age<p.life)this.list[w++]=p;this.list.length=w}
     this.take()}
@@ -69,10 +78,12 @@ class Sparks{
   static draw(){if(!SPARKS.on||!B)return;this.step();const blood=B.vfx?B.vfx.some(p=>p.k==='blood'):false;if(this.list.length||blood)overField((at,k)=>this.paint(at,k))}
   static paint(at,k){
     for(const p of B.vfx||[])if(p.k==='blood'){const A=fxA(p),K=worldEffectScale(),Z=(A.zs||1)*K,[x,y]=at(p.x,p.y,p.z*Z),[tx,ty]=at(p.x-p.vx*.03,p.y-p.vy*.03,(p.z-p.vz*.03)*Z);ctx.fillStyle='#8e1616';fxDrop(x,y,(x-tx)/.03,(y-ty)/.03,.62*K*k,'#d8483e')}
-    for(const p of this.list)if(p.k===1){const [x,y]=at(p.x,p.y,p.h),c=SPARKS.wood.col[p.c],q=p.age/p.life;ctx.globalAlpha=Math.min(1,(1-q)*3);ctx.fillStyle=c[0];fxChip(x,y,SPARKS.wood.r*p.s*p.K*k,p.a,c[1])}
+    for(const p of this.list)if(p.k===1){const [x,y]=at(p.x,p.y,p.h),c=p.S.col[p.c],q=p.age/p.life;ctx.globalAlpha=Math.min(1,(1-q)*3);ctx.fillStyle=c[0];fxChip(x,y,p.S.r*p.s*p.K*k,p.a,c[1])}
     ctx.globalCompositeOperation='lighter';
     for(const p of this.list){const q=p.age/p.life;if(p.k===1)continue;const [x,y]=at(p.x,p.y,p.h);
       if(p.k===2){const r=SPARKS.glint.r*p.K*k*(.55+.45*Math.sin(Math.PI*Math.min(1,q*1.4)));ctx.globalAlpha=(1-q)*.7;ctx.fillStyle='#fff6dc';fxGlint(x,y,r,p.a);continue}
+      if(p.k===3){const r=p.S.r*p.s*p.K*k*(1-.5*q),a=Math.min(1,(1-q)*2);ctx.fillStyle='rgb('+p.S.col[p.S.star?p.c:Math.min(2,q*3|0)]+')';if(p.S.star){ctx.globalAlpha=a*(.55+.45*Math.sin(p.a*2));fxGlint(x,y,r,p.a*.3,.2);continue}
+        ctx.globalAlpha=a*.25;fxDot(x,y,r*2.4);ctx.globalAlpha=a;fxDot(x,y,r);continue}
       const t=Math.min(SPARKS.tail,p.age*.8+.006),[tx,ty]=at(p.x-p.vx*t,p.y-p.vy*t,Math.max(0,p.h-p.vh*t)),w=SPARKS.w*p.s*p.K*k*(1-.55*q),c=this.heat(q),a=Math.min(1,(1-q)*2.2);
       // (its light about it, then itself, hotter at its head)
       ctx.fillStyle='rgb('+c+')';ctx.globalAlpha=a*.14;fxSpindle(tx,ty,x,y,w*3.2);ctx.globalAlpha=a;fxSpindle(tx,ty,x,y,w);

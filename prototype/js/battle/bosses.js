@@ -54,7 +54,7 @@ const BOSS_DOES={
     land:(b,M,X)=>{b.rocks.push({x0:b.u.x,y0:b.u.y,x:M.x,y:M.y,r:M.r,t:0,T:X.fly,X})}}};
 class BossMind{
   constructor(u,id,R,e){Object.assign(this,{u,id,R,e,ph:0,move:null,queued:null,cds:{},rocks:[],calls:0,slain:false,rage:false});
-    u.max=Math.round(u.max*R.hp);u.hp=u.max;u.s={...u.s,dmg:u.s.dmg*R.dmg,spd:u.s.spd*R.spd};u.boss=this;u.bossK=R.k;
+    u.max=Math.round(u.max*R.hp);u.hp=u.max;u.s={...u.s,dmg:u.s.dmg*R.dmg,spd:u.s.spd*R.spd};u.boss=this;u.bossK=R.k;u.look=null;
     // (where its side stood at the start: its called come from the one furthest from your men)
     this.spots=B.units.filter(o=>o.team===u.team).map(o=>({x:o.x,y:o.y}));battleEvent('boss',{b:this,k:'open'})}
   get phase(){return this.R.phases[this.ph]}

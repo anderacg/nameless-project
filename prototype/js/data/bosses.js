@@ -20,6 +20,7 @@
      off it toward him, r px the ring, dmg x its damage to each inside, stun s, kb; rock: min-max px its mark, fly s, r px where
      it lands (px on a field of its own; in a fight on the map so many times more, fightSpace); cry, done, broken: the banners
      as it begins, lands, is broken.
+   arm: the named weapon in its hand, its look and its effects (gfx/uniquefx.js);
    loot: its piece of gear (data/monsters.js ITEMS, below), given for sure when it falls; end: the summary's word for its end (is
    slain unless given: the King is taken, not killed); dead: what the log says once it is */
 const BOSSES={on:true,
@@ -37,7 +38,7 @@ const BOSSES={on:true,
       phases:[{at:1,n:'The hunt'},{at:.5,n:'The howl',cry:'The Wolf Mother bleeds: she will call her pack!',once:'howl'},{at:.25,n:'The last howl',once:'howl'}],
       moves:{howl:{does:'call',wind:2.4,breaks:true,rest:0,cd:0,say:'HOWL',call:{unit:'wolf',n:4},cry:'The Wolf Mother howls!',done:'Her pack answers the howl!',broken:'The howl is broken!'}},
       loot:'motherpelt',dead:'The Wolf Mother is dead. Her den falls quiet; the packs of the frost will thin.'},
-    banditking:{n:'The Bandit King',home:{site:'hideout',band:'bandits'},unit:'chief',hp:3.5,dmg:1.25,spd:1,k:1.1,glow:null,aura:[255,64,40],
+    banditking:{n:'The Bandit King',home:{site:'hideout',band:'bandits'},unit:'chief',arm:'kingsblade',hp:3.5,dmg:1.25,spd:1,k:1.1,glow:null,aura:[255,64,40],
       phases:[{at:1,n:'The duel'},{at:.4,n:'Enraged',cry:'The Bandit King is enraged!',rage:{spd:1.3,cd:.7,dmg:1.35},once:'call'}],
       moves:{call:{does:'call',wind:1.4,breaks:true,rest:0,cd:0,say:'TO ME!',call:{unit:'band_brigand',n:3},cry:'The Bandit King calls his guards!',done:'His guards come running!',broken:'His call is cut short!'}},
       loot:'kingsblade',end:'is beaten',dead:'The Bandit King has fallen. Word spreads down every road: the bands have lost their king.'},

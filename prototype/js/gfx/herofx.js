@@ -29,7 +29,7 @@ function heroFlash(){if(!B)return 0;const V=heroView(),F=HERO_FX.fin,q=(performa
 function heroFinisher(epic){if(reducedMotion()||!screenFx(epic))return;const V=heroView(),now=performance.now()/1000;V.zoom=now;V.flash=now}
 // the moments, as the battle tells them
 battleOn((type,d)=>{if(!STATE_FX.on||!B)return;const T=HERO_FX.trail;
-  if(type==='swing'&&d.u){const big=d.last&&d.n,u=d.u;fxp({k:'trail',x:u.x,y:bodyY(u,FX_BODY.swing),fol:u,a:d.a,r:d.r,arc:d.c.arc||.9,dir:d.c.dir||1,shape:d.c.shape,w:big?T.fin:T.w,col:d.c.col||T.col,life:T.life*(big?1.4:1)});
+  if(type==='swing'&&d.u){const big=d.last&&d.n,u=d.u;if(!uniqueArm(u))fxp({k:'trail',x:u.x,y:bodyY(u,FX_BODY.swing),fol:u,a:d.a,r:d.r,arc:d.c.arc||.9,dir:d.c.dir||1,shape:d.c.shape,w:big?T.fin:T.w,col:d.c.col||T.col,life:T.life*(big?1.4:1)});
     if(d.c.shape==='spin')stateMark(u).spin=B.t;if(big&&mine(u))heroFinisher()}
   if(type==='blow'&&d.e){const e=d.e;if(d.crit){fxp({k:'star',x:e.x,y:bodyY(e,FX_BODY.star),fol:e,r:HERO_FX.crit.star,life:.3});if(mine(d.u))heroBeatNow()}
     if(d.kill&&mine(d.u)){fxp({k:'flash',x:e.x,y:bodyY(e,FX_BODY.swing),fol:e,r:12,col:'255,255,255',life:.22});fxp({k:'ring',x:e.x,y:e.y,r:16,col:'255,240,200',life:.4});heroBeatNow()}}

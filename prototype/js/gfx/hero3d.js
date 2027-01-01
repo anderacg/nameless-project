@@ -162,7 +162,7 @@ class Hero3D{
     const dir=p.face,y=w?n.up:World3D.F3.up(u.x,u.y);
     const X=(w?n.footX:u.x)+(p.dx??Math.cos(dir)*back)*k,Z=(w?n.footZ:u.y)+(p.dz??Math.sin(dir)*back)*k;
     const Y=y+(u.lifted&&w?0:(u.z||0)*k)+(p.lift||0)*k;
-    if(!L.mount){p.air=Y-y;return this.place(L,X,Y,Z,k,dir,p)}
+    if(!L.mount){p.air=Y-y;this.place(L,X,Y,Z,k,dir,p);return this.holds(u,p,Y)}
     if(!p.clip){
       if(p.block){p.clip=p.lowBlock?'block:low':'block:high';p.t=0}
       else if(p.draw||u.shot||B.draw){p.clip='aim';p.t=p.draw}
@@ -176,7 +176,12 @@ class Hero3D{
     const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k,p.hurt,!!p.run,p.recoil);if(!S)return false;
     if(p.clip==='seat')p.t=reducedMotion()?0:S.t;
     p.lean=(p.lean||0)-p.recoil*RIDING3D.recoil;
-    return this.place(L,X,Y,Z,k,dir,p,false,S)
+    this.place(L,X,Y,Z,k,dir,p,false,S);return this.holds(u,p,y)
+  }
+  // (a named weapon out in his hand: its glow lies on it, gfx/uniquefx.js)
+  holds(u,p,foot){
+    if(!p.stow&&uniqueArm(u)){const g=this.rig.grip,n=Motion3D.tip(this.rig);g.updateWorldMatrix(true,false);UniqueFx.holds(u,foot,i=>this.point.set(0,i*n,0).applyMatrix4(g.matrixWorld))}
+    return true
   }
   // (his mount put under him among the men (beast3d.js), rear: how far up it rears; up: px over the ground (x, y, z), a winged one's
   //  flown there (world/flight.js), another's leapt; hurt, run: how he is struck, at a run: it takes the blow with him (beast3d.js

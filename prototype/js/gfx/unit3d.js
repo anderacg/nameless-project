@@ -17,7 +17,7 @@ const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,twist:20,bank:23,size:24};
    still looks where he last aimed */
 const FOOTING={twist:1.15,seat:1.35,back:[1.75,1.4],leave:.4,away:[1.75,1.2],least:2,ease:12,slip:40,look:1};
 // (each stance's own joints, for what is drawn or lit at them: his weapon's hand, his off hand's torch, his shoulders)
-const UNIT_SPOT={hand:0,flame:3,back:6,size:9};
+const UNIT_SPOT={hand:0,flame:3,back:6,tip:9,size:12};
 // (a body's options (UnitStore body): a torch in his off hand; his weapon put away, sheath3d.js; his weapon left off, held as if it were there)
 const UNIT_TORCH=1,UNIT_SHEATHED=2,UNIT_EMPTY=4;
 // (figure px to a step of a man's walk as his sprite's frames count them: render.js WALK, a fight's walkPhase; four to a stride)
@@ -392,7 +392,7 @@ class Units3D{
     if(!this.put(L,v,x,y,z,k,dir,low,lt,high,ht))return false;
     this.twist(F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
-    this.wash(wash);return true
+    if(!(v&UNIT_SHEATHED))UniqueFx.holds(u,this.data[this.j+1],i=>this.spot(i?UNIT_SPOT.tip:UNIT_SPOT.hand));this.wash(wash);return true
   }
   /* his step as he sets off and pulls up (GAIT.ease: grown to its full in t s and back, in n shares, each a stance of its own):
      the stance his legs are in, null once he stands. moved: he goes; run: at a run */
