@@ -68,7 +68,7 @@ class Legacy{
      Every other past is a stranger to them: any people, nothing of theirs) */
   static page(){const old=Death.slain;const r=G.race||old?.race||P.race||'human';G.race=r;G.mode='dialog';
     const who=htmlText(old?.who||'your hero'),kr=old?.race||r,why=this.kinWhy(),K=DEATH.kin.past;
-    const kinCard='<button class="card origin-card'+(why?' off':'')+'" type="button" data-act="death-past" data-arg="kin"'+(why?' disabled aria-disabled="true"':'')+'>'+originArt('nobody')+
+    const kinCard='<button class="card origin-card'+(why?' off':'')+'" type="button" data-act="death-past" data-arg="kin"'+(why?' disabled aria-disabled="true"':'')+'>'+originArt('nobody',kr)+
       '<strong>Kin of '+who+'</strong><span class="gold">'+(why?htmlText(why):'Their keepsake, '+K.gold+' gold')+'</span><span>A young '+RACES[kr].n.toLowerCase()+' of the family, just come of age: their child, sibling or cousin, as it falls. A keepsake of their gear, some of their name, half their lords\' regard; you begin '+(why?'where the family is known':'at '+htmlText(this.kinHome().name))+'.</span></button>';
     showPanel('<div class="top"><h2>A new life</h2><span class="muted">Day '+G.day+', the same world</span></div>'+
       '<p class="muted">The world goes on: its holdings, lords and wars as they stand, and what '+who+' left behind.</p>'+

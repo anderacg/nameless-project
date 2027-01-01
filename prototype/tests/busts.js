@@ -23,7 +23,11 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,t=T,G=t.G,P=t.P,W=t.W,Bs=t.Bus
    'a keeper\'s talk':()=>new t.KeeperSpeaker('trade',town).pic(),'a keeper over his page':()=>t.KeeperSpeaker.portrait('trade',town),
    'a quest giver\'s talk':()=>new t.GiverSpeaker(giver,town).pic(),'a lord\'s talk':()=>new t.LordSpeaker(lord).pic(),
    'a companion\'s talk':()=>new t.CompanionSpeaker(comp).pic(),'a guard\'s talk':()=>new t.PieceSpeaker({role:'guard',t:town,name:'A guard'}).pic(),
-   'a quest\'s giver in the book':()=>t.Questbook.pic(Object.keys(t.QUESTBOOK)[0],town)
+   'a quest\'s giver in the book':()=>t.Questbook.pic(Object.keys(t.QUESTBOOK)[0],town),
+   // (the owner, 2027-01-01: "Recheck all portrait and fix to 3d models. If no models exist create new one for that")
+   'a sergeant over his page':()=>t.KeeperSpeaker.portrait('recruit',town),'a man at the smithy (kitPicUrl)':()=>t.kitPicUrl('hum_levy',2,1,0),
+   'a rider at the smithy':()=>t.kitPicUrl('hum_lancer',0,0,1),'a weapon at the smithy (weaponPicUrl)':()=>t.weaponPicUrl('hum_levy',2),
+   'a past on New Game (originArt)':()=>/src="([^"]*)"/.exec(t.originArt('exile','human'))[1]
   };
   const call=f=>{try{return f()}catch(e){return 'ERR '+e.message}};
 
@@ -76,6 +80,21 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,t=T,G=t.G,P=t.P,W=t.W,Bs=t.Bus
    ok(M.faces>.85&&M.faces<.999&&D.faces>.85,'a person faces you, a little turned (a man '+M.faces.toFixed(2)+', a dwarf '+D.faces.toFixed(2)+' of full face)');
    ok(M.r>2.5&&M.r<4.6&&D.r>2.5&&D.r<4.6&&Wf.r>1,'his frame his head and shoulders (a man '+(2*M.r).toFixed(1)+' model px a side of his 16 tall, a dwarf '+(2*D.r).toFixed(1)+'; a wolf\'s head '+(2*Wf.r).toFixed(1)+')');M.free();D.free();Wf.free()}
   r.info(Bs.note());
+  // ======== the other shots (the owner, 2027-01-01): all of a figure, a weapon alone, a past's scene, a bird
+  {const made=async(u,w)=>{const i=show(u,w),x=Bs.urls.get(u);Bs.fresh=true;await until(()=>!!x.url,30000);const im=new Image();im.src=x.url;await im.decode();i.remove();
+     const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height).data,set=new Set();let clear=0;
+     for(let i=0;i<d.length;i+=4){if(d[i+3]<8)clear++;else set.add(d[i]>>3<<10|d[i+1]>>3<<5|d[i+2]>>3)}return{w:im.width,h:im.height,n:set.size,clear:clear/(d.length/4)}};
+   const own=t.kitPicUrl('hum_levy',0,0,0),suit=t.kitPicUrl('hum_levy',4,0,0),ride=t.kitPicUrl('hum_lancer',0,0,0),arms=t.weaponPicUrl('hum_levy',0),fine=t.weaponPicUrl('hum_levy',6),
+     past=/src="([^"]*)"/.exec(t.originArt('soldier','human'))[1],elf=/src="([^"]*)"/.exec(t.originArt('soldier','elf'))[1],bird=t.petArt('owl').pic;
+   ok(new Set([own,suit,ride,arms,fine,past,elf,bird]).size===8&&[own,suit,ride,arms,fine,past,elf,bird].every(u=>Bs.is(u)),'each suit, temper, past, race and bird a picture of its own');
+   ok(/class="ride"/.test(t.kitClass('hum_lancer'))&&!t.kitClass('hum_levy'),'a rider\'s picture marked, for its wider box');
+   const F=await made(own,60),R=await made(ride,60),A=await made(arms,60),B=await made(bird,40);
+   ok(F.h>F.w&&F.clear>.3&&F.n>16,'all of a man, upright, nothing behind him ('+F.w+' by '+F.h+', '+F.n+' colours, '+Math.round(F.clear*100)+'% clear)');
+   ok(R.w>=R.h&&R.clear>.3&&R.n>16,'a rider with his mount, wider ('+R.w+' by '+R.h+')');ok(A.clear>.5&&A.n>3,'a weapon alone ('+Math.round(A.clear*100)+'% clear)');ok(B.n>16,'a bird ('+B.n+' colours)');
+   const P0=[P.race,P.gear,t.Faces.R],Z=await made(past,300);ok(Z.w/Z.h>2.5&&Z.n>200&&!Z.clear,'a past: its whole scene, wide ('+Z.w+' by '+Z.h+', '+Z.n+' colours)');
+   for(const k in t.BGS)for(const race in t.RACES)t.PastScene.of(k,race);ok(P.race===P0[0]&&P.gear===P0[1]&&t.Faces.R===P0[2],'your hero as he was, whoever a past showed');
+   const bad=[];for(const k in t.BGS){const M=new t.PastScene(t.PastScene.of(k,'human'));let n=0;while(M.busy(0)&&n<999)n++;if(!n||n>=999)bad.push(k+' '+n);M.free()}
+   ok(!bad.length,'every past of New Game has its scene, made over several times of the captures\''+(bad.length?' (BAD: '+bad.join(', ')+')':''))}
   // (a larger box: a larger picture, once; the smaller one's file let go)
   {const big=show(url,200),n=Bs.stat.build;Bs.fresh=true;await until(()=>b.px>size&&!b.out);
    ok(b.px===Bs.sizeOf(200)&&b.url!==url&&src(big)===b.url&&src(img)===b.url&&Bs.stat.build===n+1,'shown in a larger box: a larger picture taken, once ('+size+' to '+b.px+' px), on the page in both boxes');

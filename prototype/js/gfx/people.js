@@ -900,7 +900,7 @@ function folkLook(look,race,v){
     beard:R.beard?R.hair[(n*5+1)%R.hair.length]:race==='human'&&n%4===1?R.hair[(n*5+1)%R.hair.length]:null,helm:'bare',outer:FOLK_CLOTH[n%FOLK_CLOTH.length],
     inner:'dark',team:FOLK_CLOTH[(n*3+2)%FOLK_CLOTH.length],shortHair:n%2===0,robe:look==='folk'&&n%3===0};
   const T={smith:{outer:'leather',team:'dark',weapon:'hammer',beard:o.beard||R.hair[0]},innkeeper:{outer:'linen',team:'white'},merchant:{outer:'purple',team:'gold',helm:'hood',hood:'purple'},
-    priest:{outer:'white',team:'gold',robe:true,helm:'hood',hood:'white',beard:null},steward:{outer:'blue',team:'gold',robe:true},groom:{outer:'cloth',team:'leather',helm:'kettle',helmC:'#d8c060'}}[look];
+    priest:{outer:'white',team:'gold',robe:true,helm:'hood',hood:'white',beard:null},steward:{outer:'blue',team:'gold',robe:true},noble:{outer:'red',team:'gold',robe:true,cape:'fur',beltC:'#dfaa4e'},groom:{outer:'cloth',team:'leather',helm:'kettle',helmC:'#d8c060'}}[look];
   return folkDress(T?{...o,...T}:o,DRESS.clim||'grass',n,!!T);
 }
 /* (a villager dressed for the land he lives in, data/dress.js FOLK_DRESS: by his variant n, his coat, his shirt, his head, a robe, a

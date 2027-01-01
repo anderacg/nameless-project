@@ -120,7 +120,7 @@ class UnitCard{
   rankHtml(){return (this.rank?this.meter(this.rank):'')+(this.meters||[]).map(m=>this.meter(m,' uc-meter')).join('')}
   html(){const s=this.s,M=ucMax(),F=this.from?Object.fromEntries(unitNumbers(this.from).map(r=>[r[0],r[2]])):null,vs=vsInfo(s),chips=(l,cls)=>l.map(([n,d])=>'<span class="uc-ab'+(cls||'')+'" title="'+htmlText(d)+'" tabindex="0">'+n+'</span>').join('');
     const pic=this.pic||portrait(this.key,this.hero),painted=pic.startsWith('art/portrait/game/')||Busts.is(pic),portraitView=painted||FACES.art;
-    return '<div class="ucard-x" data-unit="'+this.key+'"><div class="uc-head"><img class="uc-pic'+(painted?' art':'')+'" src="'+pic+'" alt=""><canvas class="uc-pic uc-anim" width="120" height="120" hidden data-spr="'+this.key+'"'+(this.hero?' data-hero="1"':'')+(this.fig?' data-fig="'+this.fig+'"':'')+'></canvas><div class="uc-name"><strong>'+this.name+'</strong><small>'+this.sub+'</small><small>'+glyphSVG(this.hero?'hero':iconOfType(this.key),14)+' '+classN(s)+', <span class="uc-type" title="Its damage type, and the armour it wears">'+DMG[dtOf(s)].n+(isMagical(dtOf(s))?' (magic)':'')+', '+ARMOR[armorOf(s)].n+'</span></small>'+(this.fromN?'<small class="uc-from">▲▼ against '+this.fromN+'</small>':'')+'<button class="btn sm uc-sprbtn" type="button" data-act="uc-sprite" data-arg="'+this.key+'" aria-pressed="false">'+(portraitView?'View sprite':'Enlarge sprite')+'</button></div></div>'+(this.acts?'<div class="uc-acts">'+this.acts+'</div>':'')+
+    return '<div class="ucard-x" data-unit="'+this.key+'"><div class="uc-head"><img class="uc-pic'+(painted?' art':'')+'" src="'+pic+'" alt=""><canvas class="uc-pic uc-anim" width="120" height="120" hidden data-spr="'+this.key+'"'+(this.hero?' data-hero="1"':'')+(this.fig?' data-fig="'+this.fig+'"':'')+'></canvas><div class="uc-name"><strong>'+this.name+'</strong><small>'+this.sub+'</small><small>'+glyphSVG(this.hero?'hero':iconOfType(this.key),14)+' '+classN(s)+', <span class="uc-type" title="Its damage type, and the armour it wears">'+DMG[dtOf(s)].n+(isMagical(dtOf(s))?' (magic)':'')+', '+ARMOR[armorOf(s)].n+'</span></small>'+(this.fromN?'<small class="uc-from">▲▼ against '+this.fromN+'</small>':'')+'<button class="btn sm uc-sprbtn" type="button" data-act="uc-sprite" data-arg="'+this.key+'" aria-pressed="false">'+SpriteView.label(portraitView)+'</button></div></div>'+(this.acts?'<div class="uc-acts">'+this.acts+'</div>':'')+
       this.strengthHtml()+this.rankHtml()+'<div class="uc-stats">'+unitNumbers(s).map(r=>this.bar(r,M,F)).join('')+'</div>'+this.growHtml()+
       (this.abil.length||this.skills?.length||this.kit?'<div class="uc-abs">'+chips(this.abil)+(this.kit?chips(this.kit.stances,' st')+chips(this.kit.skills,' sk')+chips(this.kit.perks,' pk'):'')+chips(this.skills||[],' sk')+'</div>':'')+
       (this.special?'<p class="uc-special"><b>Special</b> '+htmlText(this.special.what)+' <b class="bad">Counter</b> '+htmlText(this.special.counter)+'</p>':'')+
@@ -131,15 +131,23 @@ const cardHtml=o=>new UnitCard(o).html();
 // the troop a type is trained from (null for one you hire)
 const UP_FROM=k=>Object.keys(UP).find(f=>UP[f].includes(k))||null;
 /* the card's sprite (the owner, 2026-10-29: "a button to view the unit in its sprite", still for now): its battle figure standing,
-   enlarged in whole pixels in the picture's place; the same button brings the portrait back */
+   enlarged in whole pixels in the picture's place; the same button brings the portrait back. While pictures are taken of the models
+   (gfx/busts.js) all of its model instead, its mount under it: View figure (the owner, 2027-01-01: "Recheck all portrait and fix to 3d models") */
 class SpriteView{
   // (its picture or its sprite, the button saying the other)
   static toggle(key,btn){const card=btn?.closest('.ucard-x')||document.querySelector('#panel .ucard-x[data-unit="'+key+'"]')||document.querySelector('.ucard-x[data-unit="'+key+'"]');if(!card)return;
-    const img=card.querySelector('img.uc-pic'),cv=card.querySelector('canvas.uc-anim'),b=card.querySelector('.uc-sprbtn'),on=cv.hidden,portraitView=img.classList.contains('art')||FACES.art;
-    cv.hidden=!on;img.hidden=on;if(b){b.textContent=on?(portraitView?'View portrait':'Back to card'):(portraitView?'View sprite':'Enlarge sprite');b.setAttribute('aria-pressed',on)}if(on)this.draw(cv)}
+    const img=card.querySelector('img.uc-pic'),cv=card.querySelector('canvas.uc-anim'),b=card.querySelector('.uc-sprbtn'),on=!img.hidden,portraitView=img.classList.contains('art')||FACES.art,whole=Busts.on();let full=card.querySelector('img.uc-full');
+    if(on&&whole&&!full){full=img.cloneNode();full.classList.add('uc-full');img.after(full)}
+    if(full){full.hidden=!on||!whole;if(!full.hidden)full.src=this.whole(cv)}
+    cv.hidden=!on||whole;img.hidden=on;if(b){b.textContent=on?(portraitView?'View portrait':'Back to card'):this.label(portraitView);b.setAttribute('aria-pressed',on)}if(!cv.hidden)this.draw(cv)}
+  // (the button's word)
+  static label(portraitView){return Busts.on()?'View figure':portraitView?'View sprite':'Enlarge sprite'}
+  // (whose figure it is, standing; its model's picture, all of it)
+  static figure(cv){const type=cv.dataset.spr,hero=!!cv.dataset.hero;return cv.dataset.fig?CharFigure.sprite(cv.dataset.fig):unitSprite(type,0,hero,FACES.art&&!hero&&typeof Faces!=='undefined'&&Faces.unit(type)?Faces.vOf(type):0,0)}
+  static whole(cv){const type=cv.dataset.spr;return Busts.pic(()=>ST[type]?.beast?beastLook(type,0,0):this.figure(cv),()=>portrait(type,!!cv.dataset.hero),!!cv.dataset.hero||cv.dataset.fig==='hero','whole')}
   // (as large as the canvas takes the figure standing, cw × ch inside its cell; its feet on the bottom)
   // (a character's (fig: 'hero' or a companion's id): his figure, the one the map and the battle draw (sprites.js CharFigure))
-  static draw(cv){const type=cv.dataset.spr,hero=!!cv.dataset.hero,s=cv.dataset.fig?CharFigure.sprite(cv.dataset.fig):unitSprite(type,0,hero,FACES.art&&!hero&&typeof Faces!=='undefined'&&Faces.unit(type)?Faces.vOf(type):0,0),g=cv.getContext('2d'),k=Math.max(1,Math.floor(Math.min(cv.width/(s.cw||s.width),(cv.height-4)/(s.ch||s.height))));
+  static draw(cv){const s=this.figure(cv),g=cv.getContext('2d'),k=Math.max(1,Math.floor(Math.min(cv.width/(s.cw||s.width),(cv.height-4)/(s.ch||s.height))));
     g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;g.drawImage(s,Math.round((cv.width-s.width*k)/2),cv.height-2-s.height*k,s.width*k,s.height*k)}
 }
 onAct('uc-',(a,arg)=>{if(a==='uc-sprite')SpriteView.toggle(arg)});
