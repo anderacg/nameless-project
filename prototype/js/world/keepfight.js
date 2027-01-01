@@ -59,7 +59,7 @@ class KeepFight{
     showPanel('<div class="top"><h2>Into the '+this.name(t)+' of '+t.name+'</h2><span class="muted">up to '+max+' go in with you; the rest hold the court</span></div>'+
       '<p>The door is broken in and the stair is narrow. Riders go on foot. A barricade of tables bars the hall, and they wait behind it.</p>'+
       '<div class="in-list">'+(comps+men||'<p class="muted">You go in alone.</p>')+'</div>'+
-      '<p class="muted">Going in: you and '+n+' of '+max+'. Power '+Math.round(RankWorth.mine(c))+' (ranks counted) vs '+rating(k.list,KEEP_FIGHT.lv)+'.</p>'+
+      '<p class="muted">Going in: you and '+n+' of '+max+'. Power '+Math.round(RankWorth.mine(c))+' (ranks and gear counted) vs '+rating(k.list,KEEP_FIGHT.lv)+'.</p>'+
       nav(['kp-back',null,'Back'],['kp-go',null,'Storm']));panel.classList.add('picker','inside')}
   // ---- the fight
   // (c: who goes in (Interior.pick); held: the holders as it began, for held)

@@ -34,8 +34,10 @@ const RANKS={max:5,
   drill:{id:'drill',n:'Drill',d:'One more step of training: +1% damage, health and aim.',dmg:.01,hp:.01,aim:.01},
   // what they are worth in Auto-resolve (battle/rankworth.js RankWorth; measured 2027-01-01: 16 men against how many of the same kind
   // makes an even fight, both led by the AI, ten fights each): mor, a morale point's share; aim, how much of a shooter's truer aim
-  // counts; pick, a mastery pick's share (most hardly told in those fights); picks, those that told more
-  auto:{on:true,mor:.01,aim:.25,pick:.02,picks:{cleave:.33,counterstroke:.18,steadyAim:.13,arrowStorm:.05,rapidUp:.05,heavyCharge:.03,wedgeDrill:.03,strongerSpell:.3,quickCast:.3,deepMana:.35}},
+  // counts; pick, a mastery pick's share (most hardly told in those fights); picks, those that told more. gear: what upgrades bought for
+  // them (world/buffs.js) add to their health, damage, pace and armour together, to this power (the finest armour told from nothing, on
+  // knights, to three quarters more, on footmen; the finest weapons a quarter); pen: the share of its points armour stops of a blow, the usual blow's (matchups.js ARMOR_PEN)
+  auto:{on:true,mor:.01,aim:.25,pick:.02,gear:.65,pen:.75,picks:{cleave:.33,counterstroke:.18,steadyAim:.13,arrowStorm:.05,rapidUp:.05,heavyCharge:.03,wedgeDrill:.03,strongerSpell:.3,quickCast:.3,deepMana:.35}},
   // the badge's colours by metal: its face, its shade, its rim, its chevrons
   col:{steel:['#a9b4bf','#6f7b87','#2f363d','#e8eef3'],iron:['#8d9196','#5f6368','#34373b','#d8dadc'],bronze:['#c07a3e','#8a522a','#4d2d16','#ffd9a8'],silver:['#c9d0d8','#8e97a3','#4f5661','#ffffff'],gold:['#f0c445','#b98a1d','#6a4b0b','#fff6c9']}};
 // (each kind's kit, its default skills and its mastery menu: data/kits.js KITS)
