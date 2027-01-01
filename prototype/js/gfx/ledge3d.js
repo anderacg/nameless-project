@@ -39,7 +39,7 @@ class Ledge3D{
   static fall(H,R=0){const f=.3;return[f,f+Math.min(.45,.14+.013*H+.012*R)]}
   // (how he goes down one H high: heavy, in plate (a unit's stats, or your own armour), as the water's rule has it: map.js armySwims)
   static way(H,heavy){const W=LEDGE3D.lower;return heavy||H<=W.step||H>=W.high?'lower':'down'}
-  static heavy(type,S){return type==='hero'?itemArmor(P.gear.body)==='plate':armorOf(S)==='plate'||tagsOf(S).includes('heavy')}
+  static heavy(type,S){return type==='hero'?itemArmor(P.gear.body)==='plate':inPlate(S)||/^comp_/.test(type)&&marchPlated(type)}
   // (lowering himself: how far down he sits for it, 0 a step; the face's ground at y, from its edge)
   static seat(H){return Ledge3D.ease(5,10,H)}
   static out(H,R,y){return R*Math.max(0,1-y/H)}

@@ -88,6 +88,14 @@ Kit.suite(({ok,info})=>{
     ok(slow.length>0&&slow[0]>=-J.ahead-.5&&slow[slow.length-1]<=J.back+.5&&slow.length<=2*(J.ahead+J.back)+1,'going up a face '+E.h+' px high your band is slow from '+slow[0]+' to '+slow[slow.length-1]+' px of it only (GRADE ahead '+J.ahead+', back '+J.back+'), the level ground each side at its own pace');
     ok(Math.abs(up/flatSp-want)<1e-6&&want<=W.up+1e-9,'on the face it goes up at x'+(up/flatSp).toFixed(2)+' of the level');
     ok(dn>flatSp&&Math.abs(dn/flatSp-t.gradeMul(-E.h))<1e-6&&fast.length>0&&fast[0]>=-J.back-.5&&fast[fast.length-1]<=J.ahead+.5,'going down it, quicker (x'+(dn/flatSp).toFixed(2)+'), there only');
+    // (a man on foot in plate: at a third of it, on that face only; a rider in plate and a light man at everyone's; the owner, 2027-01-01)
+    {const m=(type,d,dir=0)=>t.heroGround(E.x+d,E.y,null,P,{type,dir}),L=t.PLATE_WALK,k=m('hum_guard',1)/flatSp,b=(type,d)=>t.partyGround(E.x+d,E.y,false,{},{type,dir:0});
+     ok(Math.abs(k-t.gradeMul(E.h,L))<1e-6&&k<=L.up+1e-9&&k>.25&&m('hum_guard',-14)===flatSp&&m('hum_guard',1,Math.PI)===dn,'a guard in plate goes up it at x'+k.toFixed(2)+', on the level and going down as anyone');
+     ok(m('hum_levy',1)===up&&m('hum_knight',1)===up&&b('hum_guard',1)<b('hum_levy',1)*.75,'a levy and a mounted knight as before; in a lord\'s army too the guard is the slower ('+b('hum_guard',1).toFixed(2)+' against '+b('hum_levy',1).toFixed(2)+')');
+     {const id=Object.keys(t.COMPS).find(k=>t.ST[k]&&!t.ST[k].mounted&&!t.inPlate(t.ST[k])),had=P.comps[id],plate=Object.keys(t.ITEMS).find(k=>t.itemArmor(k)==='plate'),u='comp_'+id;
+      try{P.comps[id]={gear:{}};const bare=m(u,1);P.comps[id]={gear:{body:plate}};ok(bare===up&&m(u,1)===m('hum_guard',1)&&t.Ledge3D.heavy(u,{}),'a companion by the armour you give them: '+id+' as anyone, in plate as the guard, and lowered down')}finally{if(had)P.comps[id]=had;else delete P.comps[id]}}
+     const B0=t.B;try{const f=type=>{(0,eval)('B={world:{world:p=>p}}');return t.plateClimb({x:E.x+1,y:E.y,s:t.ST[type]},1,0)};
+      ok(Math.abs(f('hum_guard')-k)<1e-6&&f('hum_levy')===1&&f('hum_knight')===1,'in a fight on the map the guard climbs it at the same pace; the others are not slowed')}finally{window.__b0=B0;(0,eval)('B=window.__b0')}}
     ok(at(-14,1)===at(-14,-1)&&at(14,1)===at(14,-1)&&t.riseAt(E.x+14,E.y,1,0)===0&&t.riseAt(E.x+1,E.y,0,0)===0,'level ground is walked alike either way; standing, no rise');
     // (his stance: marchdraw.js marchSlope)
     const u=d=>({x:E.x+d,y:E.y,dir:0,type:'spearman',id:3}),o={x:E.x,y:E.y};

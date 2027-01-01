@@ -26,6 +26,10 @@ try{
   const live=new t.UnitCard({key:'hum_foot',s:ST.hum_foot,name:'Footman',sub:'',now:{mor:20,spd:ST.hum_foot.spd*.85},strength:{fit:7,max:10,hurt:2},abil:[]}).html();
   ok(/uc-bar"><i[^>]*><\/i><i class="dn"/.test(live)&&/7 \/ 10, 2 hurt/.test(live)&&/class="bad">20</.test(live),'its numbers now against its own: what lowers them a red end, the value in red; its strength, fit and hurt')}
  {const c=t.unitCard('hum_pike','hum_levy');ok(/against Spearman/.test(c)&&/▲/.test(c),'a training’s card marks the gains over the troop it comes from')}
+ // (plate at a ledge, on its card where a phone shows it; the owner, 2027-01-01: "make sure unit card info also updated")
+ {const line=k=>/uc-note/.test(t.unitCard(k)),pct=Math.round(t.PLATE_WALK.up*100)+'%',say=k=>(t.unitAbilities(ST[k]).find(r=>r[0]==='Heavy armour')||['',''])[1];
+  ok(line('hum_guard')&&t.unitCard('hum_guard').includes('ledge at '+pct)&&say('hum_guard').includes(pct),'a guard in plate: his card says he climbs a ledge at '+pct+' of his pace');
+  ok(!line('hum_levy')&&!line('hum_knight')&&!say('hum_knight').includes('ledge')&&t.PLATE_WALK.up<.36&&t.PLATE_WALK.up>.3,'not a levy\'s, nor a mounted knight\'s')}
  // in a holding: click a troop for its card
  const ash=t.townBy('Ashford');P.troops={hum_levy:3};P.gold=500;P.rep[ash.name]=90;ash.vol=5;G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.enterTown(ash);t.act('tab','recruit');
  ok(document.getElementById('panel').classList.contains('wide'),'a town’s window is the larger one');

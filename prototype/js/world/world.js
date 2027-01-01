@@ -249,12 +249,17 @@ function armyGroundMix(o){const a=TRAVEL_STYLES.on&&marchMen(o),C=new Map();let 
   const add=(x,y)=>{const r=regionAt(x,y);C.set(r.name,(C.get(r.name)||0)+1);if(RoadBand.on(x,y)||terrAt(x,y)===T_ROAD)road++;k++};
   if(!a)add(o.x,o.y);else{const U=a.units,n=U.length,m=Math.min(TRAVEL_STYLES.sample,n);for(let i=0;i<m;i++){const u=U[Math.floor((i+.5)*n/m)];if(!u.dead)add(u.x,u.y)}if(!k)add(o.x,o.y)}
   return{names:[...C].sort((p,q)=>q[1]-p[1]),road,n:k}}
-const partyGround=(x,y,ride,o,u)=>Math.max(.45,speedAt(x,y,null,null,treadRise(o,x,y,u))||1)*(ride&&roughFor(x,y)?.8:1);
-const caravanGround=(x,y,arg,o,u)=>Math.max(.5,speedAt(x,y,null,null,treadRise(o,x,y,u))||1);
+// (the pace up and down it of the man u marched there, or of your hero alone: PLATE_WALK on foot in plate, else everyone's; a band far
+// off, its men not marched one by one, everyone's)
+const walkOf=(o,u)=>(u?marchPlated(u.type):o===P&&heroPlated())?PLATE_WALK:LAB_WALK;
+// (a band's ground at least low; a man climbing in plate, his steep's)
+function bandGround(x,y,low,o,u){const r=treadRise(o,x,y,u),W=r>GRADE.rise[0]?walkOf(o,u):LAB_WALK;return Math.max(W===PLATE_WALK?W.steep:low,speedAt(x,y,null,null,r,W)||1)}
+const partyGround=(x,y,ride,o,u)=>bandGround(x,y,.45,o,u)*(ride&&roughFor(x,y)?.8:1);
+const caravanGround=(x,y,arg,o,u)=>bandGround(x,y,.5,o,u);
 // (your band's: the land for your race and mounts, a Pathfinder's and Woodcraft's ease, rough ground for riders; HERO_GROUND: what
 // travelMul knows of your band for it)
 const HERO_GROUND={ign:null,ride:false,fly:false};
-function heroGround(x,y,arg,o,u){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT&&!H.fly?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign,treadRise(P,x,y,u))||1)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
+function heroGround(x,y,arg,o,u){const H=HERO_GROUND;let t=(terrAt(x,y)===T_MOUNT&&!H.fly?(headingUp(x,y,P.tx,P.ty)===false?LAB_WALK.cliffDown:LAB_WALK.cliff):speedAt(x,y,P.race,H.ign,treadRise(P,x,y,u),walkOf(P,u))||1)*(G.keys&&G.keys.shift?LAB_WALK.run:1);if(t<1&&has('path'))t=1-(1-t)/2;if(t<1&&terrAt(x,y)===T_FOREST)t=1-(1-t)*(1-Math.min(WOODCRAFT.cap,WOODCRAFT.per*skill('wood')));
   // (a winged mount flies over the land's slopes too, which no home ground levels (map.js slopeMulAt): any land at the open's pace,
   // the weather's still; the owner, 2026-11-28: "make sure mount system work": a griffin went 0.8 its pace over a hill's slope; over
   // the rock, the mountains' too, as over open land: map.js heroFlies)

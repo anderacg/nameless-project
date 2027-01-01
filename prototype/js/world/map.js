@@ -137,6 +137,10 @@ let WAY_NOSWIM=false;
    march (supply.js staminaRate). Since 2026-12-22 up, down, steep and steepDown are the pace over a face of the land as drawn, a
    low one's and a high one's (GRADE), everyone's */
 const LAB_WALK={up:.55,down:1.21,steep:.4,steepDown:1,run:1.6,staRun:1.8,staSlope:1.25,staSteep:1.7,cliff:.16,cliffDown:.24,staCliff:3.5,climbBand:6,climbCost:7};
+/* a man on foot in plate (data/matchups.js platedFoot; your hero by his gear: heroPlated) up a face of the land, in place of up and
+   steep, on the map (world.js walkOf) and in a fight on it (battle/terrain.js groundMul); the way chosen is everyone's (the owner,
+   2027-01-01, to "plate armour climb ledges at about a third of normal speed, both on the map and in fights": "Ok") */
+const PLATE_WALK={...LAB_WALK,up:.33,steep:.25};
 /* the lab's climbers: a cliff is rock no band walks, but a small one (climbBand men or fewer, its hero with the Climber node: data/tree.js athl_climb, perk 'climb') climbs a lone one, never the massif (rockOk)
    while it has stamina, at cliff of its pace (world.js heroGround), tiring climbing staCliff times the march (supply.js), a cliff's
    tile climbCost tiles of open ground to its way (router.js findPath, while WAY_CLIMB: world.js heroWay); its men climb with it (march.js
@@ -168,6 +172,9 @@ function gradedAt(x,y){const t=terrAt(x,y);return t===T_FORD||t===T_ROAD||typeof
 function riseAt(x,y,hx,hy,J=GRADE){if(!(hx||hy)||!WM||typeof atlasHeight!=='function'||gradedAt(x,y))return 0;const F=atlasHeight(WM);return F(x+hx*J.ahead,y+hy*J.ahead)-F(x-hx*J.back,y-hy*J.back)}
 function headingRise(x,y,tx,ty){if(tx==null||ty==null)return 0;const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy);return l<1?0:riseAt(x,y,dx/l,dy/l)}
 function gradeMul(r,W=LAB_WALK){const [a,b,c]=GRADE.rise,u=Math.abs(r),s=r>0?W.up:W.down,t=r>0?W.steep:W.steepDown;return u<=a?1:u<b?1+(s-1)*(u-a)/(b-a):u<c?s+(t-s)*(u-b)/(c-b):t}
+function heroPlated(){return itemArmor(P.gear.body)==='plate'&&!mountDef()}
+// (a marched man on foot in plate, by his type: your hero and a companion of yours ('comp_id') by what they wear, as in battle)
+function marchPlated(type){if(type==='hero')return heroPlated();const id=type.replace(/^comp_/,''),b=id!==type&&P.comps[id]?.gear?.body;return platedFoot(b?{...ST[id],armor:itemArmor(b)}:ST[id])}
 function heroSwims(){if(typeof P==='undefined'||!P)return true;return !(P.bsta!=null&&P.bsta<=0)&&armySwims(P)}
 // (an army's: a lord's too, brains.js LordBrain)
 function armySwims(o){let h=0,n=0;const T=o.tc||o.troops||{};for(const k in T){const c=T[k];if(!(c>0))continue;n+=c;if(ST[k]&&tagsOf(ST[k]).includes('heavy'))h+=c}return !(n&&h/n>=.5)}
@@ -193,15 +200,16 @@ function regionAt(x,y,tile){const t=terrAt(x,y),c=climAt(x,y),road=tile?0:RoadBa
 // base travel speed for anyone; race only matters for the player's own party. On a road's band (world/roadband.js) its road's
 // speed, blended to the land's over its shoulder; a road's own tile its road's; a ford, water and the peaks by their tiles; all of it
 // times the weather's there (world/weather.js Weather.speed: rain and snow slower, a blizzard or a sandstorm much slower). rise: the
-// drawn land's rise under him the way he goes (riseAt; world.js treadRise), the one thing a hill slows him by; not given, level
-function speedAt(x,y,race,extra,rise=0){
+// drawn land's rise under him the way he goes (riseAt; world.js treadRise), the one thing a hill slows him by; not given, level; W: his pace up
+// and down it (LAB_WALK, or PLATE_WALK)
+function speedAt(x,y,race,extra,rise=0,W=LAB_WALK){
   const t=terrAt(x,y),c=climAt(x,y);if(t===T_MOUNT||t===T_WATER&&!walkAt(x,y))return 0;
   const home=(race?RACES[race].home:[]).concat(extra||[]),w=Weather.speed(x,y,c,home);
   if(t===T_WATER)return WATER.speed[waterBand(Math.floor(y/TILE)*MW+Math.floor(x/TILE))]*w;// (wading, swimming: WATER)
   const b=t===T_FORD?0:RoadBand.at(x,y);if(t===T_ROAD)return RoadBand.speed(b,race)*w;
   const tm=(t===T_FOREST&&home.includes('forest'))||(t===T_HILL&&home.includes('hills'))?1:SPEEDMUL[t];
   const cm=home.includes(c)?1:CLIMMUL[c];
-  const land=Math.max(.25,Math.max(.35,tm*cm)*snowMulAt(Math.floor(y/TILE)*MW+Math.floor(x/TILE))*gradeMul(rise))*(race==='human'&&c==='grass'&&t===T_OPEN?1.1:1);
+  const land=Math.max(.25,Math.max(.35,tm*cm)*snowMulAt(Math.floor(y/TILE)*MW+Math.floor(x/TILE))*gradeMul(rise,W))*(race==='human'&&c==='grass'&&t===T_OPEN?1.1:1);
   return (b?Math.max(land,land+(RoadBand.speed(b,race)-land)*RoadBand.share(b)):land)*w;
 }
 /* sight by the ground, times the weather's (fog, a blizzard or a sandstorm short). The ground's part is its tile's (visTile: a hill

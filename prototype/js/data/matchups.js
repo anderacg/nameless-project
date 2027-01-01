@@ -50,6 +50,8 @@ function damageTypesInit(){for(const [k,s] of Object.entries(ST)){const L=(typeo
   if(!s.resist&&RESIST[k])s.resist=RESIST[k]}}
 const dtOf=s=>s&&s.dt||(s&&s.magic?'arcane':s&&s.range?'pierce':'slash');
 const armorOf=s=>s&&s.armor||'none';
+// (in plate; a man on foot in it, no rider, beast or giant: he climbs a ledge slowly and lowers himself down it, world/map.js PLATE_WALK)
+const inPlate=s=>armorOf(s)==='plate'||tagsOf(s).includes('heavy'),platedFoot=s=>!!s&&!s.mounted&&!s.big&&!s.beast&&inPlate(s);
 // its armour's value (0-100): its own (av), else its kind's
 const armorValue=s=>s?.av??ARMOR[armorOf(s)].v;
 const isMagical=dt=>!!(DMG[dt]&&DMG[dt].main==='magical');

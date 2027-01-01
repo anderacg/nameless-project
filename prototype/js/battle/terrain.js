@@ -117,7 +117,7 @@ const TERRAIN_RIVER={half:24,stream:16,meander:32,jit:.02,ford:64,bridge:32,gap:
    rows (by cross px) and the deployment zones */
 const TERRAIN_WET={pairs:[1,2],r:[34,52],gap:6,cross:40,chan:{r:[10,14],step:22,off:[30,52]}};
 /* range: a shooter's range per level he stands on; melee: a blow at a foe at least one level lower; charge: the charge bonus
-   scaled by 1+charge·Δlevel (Δ clamped ±1); climb: speed going up a slope cell (dot > dot), by foot/mounted/big (the owner: a
+   scaled by 1+charge·Δlevel (Δ clamped ±1); climb: speed going up a slope cell (dot > dot), by foot/plate (on foot in it)/mounted/big (the owner: a
    step up is hard going; the band 1 cell since 2026-10-18, so slower in it: a climb takes about as long); descend: going down
    one; runUp, runDown: momentum building up or down a slope; climbSta: stamina running uphill;
    climbing also breaks cohesion while it lasts (morale.js cohesionReady); home: who climbs freely (dwarves) */
@@ -129,7 +129,7 @@ const TERRAIN_WET={pairs:[1,2],r:[34,52],gap:6,cross:40,chan:{r:[10,14],step:22,
    shock ×shock for burst s, once a battle (morale.js chargeMul) */
 const SIGHT={every:.25,near:64,high:96,memory:3,wall:255};
 const AMBUSH={shock:1.5,window:3,burst:1.5};
-const HILL={range:.075,melee:.1,charge:.35,climb:{foot:.5,mounted:.4,big:.4},descend:1.15,runUp:.6,runDown:1.25,climbSta:2,dot:.5,home:'hills'};
+const HILL={range:.075,melee:.1,charge:.35,climb:{foot:.5,plate:.33,mounted:.4,big:.4},descend:1.15,runUp:.6,runDown:1.25,climbSta:2,dot:.5,home:'hills'};
 /* the steep hill (D41, World Phase 2: BattleSite's high, kind steep): its banks (B.terrain.steep bit 2) are climbed anywhere, but
    slowly and tiringly. band: its slope band, cells in from a rim a level of the drop (a rise's is TERRAIN.slope); climb, descend:
    speed going up or down a steep bank by foot/mounted/big (TERRAIN.floor floors it: riders crawl; dwarves climb it as others climb
@@ -663,7 +663,7 @@ class BattleTerrain{
      A steep bank (D41): STEEP's climb and descend (the home race climbs it at HILL's climb, as others climb a rise) */
   slopeMul(u,i,w){
     if(this.steep&&this.steep[i]&2){const k=u.s.big?'big':u.s.mounted?'mounted':'foot';return w>0?(groundHome(u,HILL.home)?HILL.climb[k]:STEEP.climb[k]):STEEP.descend[k]}
-    return w>0?(groundHome(u,HILL.home)?1:u.s.big?HILL.climb.big:u.s.mounted?HILL.climb.mounted:HILL.climb.foot):HILL.descend}
+    return w>0?(groundHome(u,HILL.home)?1:u.s.big?HILL.climb.big:u.s.mounted?HILL.climb.mounted:platedFoot(u.s)?HILL.climb.plate:HILL.climb.foot):HILL.descend}
   // speed on the ground, moving (mx,my): woods and marsh by foot/mounted/big, climbing and descending slopes; floored at TERRAIN.floor;
   // a road (T.road 1: field variety) TERRAIN_ROAD.spd
   speedFor(u,mx,my){
@@ -1575,7 +1575,10 @@ const inDeep=u=>{const T=B&&B.terrain;return !!T&&T.isDeep(u.x,u.y)};
 const holdsBank=(u,t)=>{const T=B&&B.terrain;return !!T&&T.holdsBank(u,t)};
 function groundWade(u){const T=B&&B.terrain;return T?T.wadeFor(u):0}
 const slopeWay=(T,i,mx,my)=>T.slope(i,mx,my);
-function groundMul(u,mx,my){const T=B&&B.terrain;return (T?T.speedFor(u,mx,my):1)*Speed.field()*(B&&u===B.hero?HERO_STRIDE:1)}// (his field px a second for each point of his speed: the ladder's run on this field's scale, core/speed.js)
+// (a man on foot in plate up a ledge of the map's land, in a fight on it: map.js PLATE_WALK; not on a deck or stair over the ground)
+function plateClimb(u,mx,my){const T=B.terrain;if(!platedFoot(u.s)||T&&T.lift&&T.lift[tIx(T,u.x,u.y)]>0)return 1;
+  const p=B.world.world(u),r=riseAt(p.x,p.y,mx,my);return r>0?gradeMul(r,PLATE_WALK):1}
+function groundMul(u,mx,my){const T=B&&B.terrain;return (T?T.speedFor(u,mx,my):1)*(B&&B.world?plateClimb(u,mx,my):1)*Speed.field()*(B&&u===B.hero?HERO_STRIDE:1)}// (his field px a second for each point of his speed: the ladder's run on this field's scale, core/speed.js)
 function groundRun(u,mx,my,sp){const T=B&&B.terrain;return T?T.runFor(u,mx,my,sp):1}
 function climbState(u){const T=B&&B.terrain;return T?T.climbOf(u):null}
 // (his ranks still broken from a steep climb, STEEP.reform s after it (B.terrain.update's u.stc; morale.js cohesionReady); false off a steep field)
