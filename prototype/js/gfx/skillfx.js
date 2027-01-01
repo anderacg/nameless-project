@@ -36,7 +36,7 @@ const SKILL_FX={on:true,areaGlow:.4,
 const SKILL_SOLID=new Set(['skBit','skSpike','skChip','skSmoke','skShard']);
 const skOn=()=>SKILL_FX.on&&!!B&&!fxLite();
 // (a crisp line of w px squares from (x0, y0) to (x1, y1))
-function pxLine(x0,y0,x1,y1,w=1){const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)ctx.fillRect(Math.round(x0+(x1-x0)*i/n),Math.round(y0+(y1-y0)*i/n),w,w)}
+const pxLine=(x0,y0,x1,y1,w=1)=>fxBar(x0,y0,x1,y1,w);// (sparks.js)
 // (a ragged patch on the ground: r px across, flattened, its edge bumped by the hash of its seed)
 function skPatch(x,y,r,seed,fill){ctx.fillStyle=fill;ctx.beginPath();for(let i=0;i<32;i++){const b=i/32*6.283,e=r*(.78+.22*PX.hash(i>>1,seed,61)+.12*PX.hash(i,seed,62));ctx.lineTo(x+Math.cos(b)*e,y+Math.sin(b)*e*GROUND_MARK.sq)}ctx.closePath();ctx.fill()}
 // (a puff of smoke or dust: n of them, rising)
@@ -50,9 +50,9 @@ function speedWake(x0,y0,x1,y1,w,col,f,t,sd){const W=SKILL_FX.wake,dx=x1-x0,dy=y
     for(let i=Math.floor(n*(.05+.35*h));i<=n;i++){const u=i/n,back=1-u,off=side*w*.5*(.3+W.fan*back)+Math.sin(u*L/W.wl*6.283-t*W.run+k*1.9+sd*6.283)*w*W.amp*Math.sqrt(back),x=x0+dx*u+nx*off,y=y0+dy*u+ny*off;
       if(px!=null){ctx.fillStyle='rgba('+(inner?'255,255,255':col)+','+A(f*Math.pow(u,.9)*(inner?.6:.85))+')';pxLine(px,py,x,y)}px=x;py=y}}
   // (the core: a thin bright line, thickening to a white head)
-  for(let i=0;i<=n;i++){const u=i/n,x=x0+dx*u,y=y0+dy*u,c=u>1-W.core?1:0;ctx.fillStyle='rgba(255,255,255,'+A(f*u*u)+')';for(let j=-c;j<=c;j++)ctx.fillRect(Math.round(x+nx*j),Math.round(y+ny*j),2,1)}
+  for(let i=0;i<=n;i++){const u=i/n,x=x0+dx*u,y=y0+dy*u,c=u>1-W.core?1:0;ctx.fillStyle='rgba(255,255,255,'+A(f*u*u)+')';if(i<n)fxBar(x,y,x0+dx*(i+1)/n,y0+dy*(i+1)/n,1+1.4*c)}
   // (sparks shed behind, drifting out and up)
-  for(let k=0;k<W.motes;k++){const h=(sd*3.7+k*.381)%1,u=.1+.6*h,dr=(t*W.drift+h)%1,off=(k%2?1:-1)*w*(.4+dr*1.2);ctx.fillStyle='rgba('+col+','+A(f*(1-dr)*.9)+')';ctx.fillRect(Math.round(x0+dx*u+nx*off),Math.round(y0+dy*u+ny*off-dr*3),1,1)}}
+  for(let k=0;k<W.motes;k++){const h=(sd*3.7+k*.381)%1,u=.1+.6*h,dr=(t*W.drift+h)%1,off=(k%2?1:-1)*w*(.4+dr*1.2);ctx.fillStyle='rgba('+col+','+A(f*(1-dr)*.9)+')';fxDot(x0+dx*u+nx*off,y0+dy*u+ny*off-dr*3,.55)}}
 // what each cast leaves (u the caster; d the cast: at, where it aims; st, its state; A, the ability as it casts it, r its reach)
 const SKILL_CAST={
   whirl(u){const S=SKILL_FX.whirl,r=((u.s.reach||12)+12)*S.r,c=u.team?S.col[1]:S.col[0];for(let i=0;i<S.arcs;i++)fxp({k:'skArc',x:u.x,y:u.y-fxUp(6),fol:u,r,a:i/S.arcs*6.283,col:c,life:S.life});
@@ -106,22 +106,20 @@ function skillFxGround(){if(!B)return;skillBannerGround();specialFxGround();if(!
 function skPath(p,n,w){for(let i=0;i<Math.floor(n);i++){const [x0,y0]=p.pts[i],[x1,y1]=p.pts[i+1],f=Math.min(1,n-i);pxLine(p.x+x0,p.y+y0,p.x+x0+(x1-x0)*f,p.y+y0+(y1-y0)*f,i<2?w:Math.max(1,w-1))}}
 // in the air, over the fighters: the rest (light added, but what is solid: SKILL_SOLID)
 function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q,s]=g;ctx.globalCompositeOperation=SKILL_SOLID.has(p.k)?'source-over':'lighter';
-  if(p.k==='skArc'){const b0=p.a+q*14,R=p.r/worldEffectScale(),N=Math.ceil(1.5*R);for(let i=0;i<N;i++){const t=i/N,b=b0-t*1.5,w=Math.max(1,Math.round(3*(1-t))),r=R*(.75+.25*Math.min(1,q*3));ctx.fillStyle=t<.12?'rgba(255,255,255,'+a.toFixed(2)+')':'rgba('+p.col+','+(a*(1-t)).toFixed(2)+')';
-      for(let j=0;j<w;j++)ctx.fillRect(Math.round(p.x+Math.cos(b)*(r-j)),Math.round(p.y+Math.sin(b)*(r-j)*.45),1,1)}}
-  else if(p.k==='skBit'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.col;ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z),1,1)}
-  else if(p.k==='skSmoke'){ctx.globalAlpha=Math.min(1,a*1.5)*.32;ctx.fillStyle='rgb('+p.col+')';const r=p.r*(1+s*1.2),x=p.x+p.sv[0]*s,y=p.y+p.sv[1]*s;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill()}
-  else if(p.k==='skSpike'){const up=q<.2?q/.2:q>.75?Math.max(0,1-(q-.75)/.25):1,h=Math.round(p.h*up);if(!h)return;const X=Math.round(p.x),Y=Math.round(p.y);ctx.fillStyle='rgba(30,20,10,.35)';ctx.fillRect(X-2,Y,5,1);
-    for(let i=0;i<h;i++){const hw=Math.round((1-i/h)*1.6);ctx.fillStyle='#9a7a54';ctx.fillRect(X-hw,Y-i,hw+1,1);ctx.fillStyle='#5e4630';ctx.fillRect(X+1,Y-i,hw,1)}ctx.fillStyle='#c8a878';ctx.fillRect(X,Y-h,1,1)}
-  else if(p.k==='skShard'){const up=q<.15?q/.15:1;if(q>.6)return;const h=Math.round(p.h*up),X=Math.round(p.x),Y=Math.round(p.y);ctx.fillStyle='rgba(40,70,110,.3)';ctx.fillRect(X-1,Y,4,1);
-    for(let i=0;i<h;i++){const t=i/h,hw=t<.6?1:0,x=X+Math.round(p.lean*t);ctx.fillStyle='#7cc0ec';ctx.fillRect(x-hw,Y-i,1,1);ctx.fillStyle='#dff4ff';ctx.fillRect(x,Y-i,1,1);if(hw){ctx.fillStyle='#4a90c8';ctx.fillRect(x+1,Y-i,1,1)}}ctx.fillStyle='#ffffff';ctx.fillRect(X+p.lean,Y-h,1,1)}
-  else if(p.k==='skChip'){const [vx,vy,vz]=p.cv,z=Math.max(0,vz*s-130*s*s);ctx.globalAlpha=Math.min(1,a*3);ctx.fillStyle=s<.1?'#ffffff':'#bfe6ff';ctx.fillRect(Math.round(p.x+vx*s),Math.round(p.y+vy*s-z),1,1)}
+  if(p.k==='skArc'){const b0=p.a+q*14,r=p.r/worldEffectScale()*(.75+.25*Math.min(1,q*3)),at=t=>{const b=b0-(1-t)*1.5,c=Math.cos(b),n=Math.sin(b)*.45;return[p.x+c*r,p.y+n*r,-c,-n]};
+    fxSweep(at,fxBlade(3.8),fxFade(p.col,'255,255,255',Math.min(1,a*1.6)))}
+  else if(p.k==='skBit'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.col;fxChip(p.x,p.y-p.z,.7*fxSize(p),p.vx+(p.z?s*13:0),'rgba(255,255,255,.28)')}
+  else if(p.k==='skSmoke'){const r=p.r*(1+s*1.2),x=p.x+p.sv[0]*s,y=p.y+p.sv[1]*s;fxPuff(x,y,r*1.15,p.col,Math.min(1,a*1.5)*.4)}
+  else if(p.k==='skSpike'){const up=q<.2?q/.2:q>.75?Math.max(0,1-(q-.75)/.25):1;if(up>.05)fxSpike(p.x,p.y,p.h*up,0,1.9,'rgba(30,20,10,.3)','#9a7a54','#5e4630','#d2b48a')}
+  else if(p.k==='skShard'){if(q<=.6)fxSpike(p.x,p.y,p.h*(q<.15?q/.15:1),p.lean,1.6,'rgba(40,70,110,.25)','#a8dcf8','#4a90c8','#ffffff')}
+  else if(p.k==='skChip'){const [vx,vy,vz]=p.cv,z=Math.max(0,vz*s-130*s*s);ctx.globalAlpha=Math.min(1,a*3);ctx.fillStyle=s<.1?'#ffffff':'#8fcdf4';fxChip(p.x+vx*s,p.y+vy*s-z,.42*fxSize(p),vx+(z?s*12:0),'#eefaff')}
   else if(p.k==='skBoom'){const d=p.r*(.15+.85*Math.sqrt(q)),r=Math.max(1,Math.round(4*(1-q)+1)),pf=firePuff(r,Math.min(3,Math.floor(q*4)),p.v),x=p.x+Math.cos(p.b)*d,y=p.y+Math.sin(p.b)*d*GROUND_MARK.sq-q*6;
     ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.min(1,a*1.8);ctx.drawImage(pf,Math.round(x)-r-1,Math.round(y)-r-1)}
   else if(p.k==='skCut'){const L=p.w*Math.min(1,q/.25),f=q<.25?1:1-(q-.25)/.75,cx=Math.cos(p.a),cy=Math.sin(p.a);ctx.fillStyle='rgba(255,236,190,'+(f*.8).toFixed(2)+')';pxLine(p.x-cx*L/2,p.y-cy*L/2,p.x+cx*L/2,p.y+cy*L/2,2);
     ctx.fillStyle='rgba(255,255,255,'+f.toFixed(2)+')';pxLine(p.x-cx*L/2,p.y-cy*L/2,p.x+cx*L/2,p.y+cy*L/2)}
   else if(p.k==='skBeam'){const up=Math.min(1,q/.2),f=q<.5?1:1-(q-.5)/.5,h=Math.round(p.h*up),X=Math.round(p.x),Y=Math.round(p.y);
     for(let dx=-p.w;dx<=p.w;dx++){const e=1-Math.abs(dx)/(p.w+1);ctx.fillStyle='rgba('+schoolCol('heal')+','+(f*e*e*.55).toFixed(2)+')';ctx.fillRect(X+dx,Y-h,1,h)}ctx.fillStyle='rgba(255,255,230,'+(f*.7).toFixed(2)+')';ctx.fillRect(X,Y-h,1,h)}
-  else if(p.k==='skMote'){const y=Math.round(p.y-p.rise*q),x=Math.round(p.x),f=Math.min(1,a*2);ctx.fillStyle='rgba('+p.col+','+f.toFixed(2)+')';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}
+  else if(p.k==='skMote'){const y=Math.round(p.y-p.rise*q),x=Math.round(p.x),f=Math.min(1,a*2);ctx.fillStyle='rgba('+p.col+','+f.toFixed(2)+')';fxGlint(x,y,2.4,q*1.5,.22)}
   else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba('+schoolCol('cry')+','+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
   else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba('+schoolCol('cry')+','+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
   ctx.globalAlpha=1},fxOnMan,p=>SK_AIR.has(p.k));ctx.restore();artFxAir()}// (the weapon arts': artfx.js)

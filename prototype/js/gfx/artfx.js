@@ -57,55 +57,49 @@ const ART_HIT={
   pierceshot(u,d){const e=d.e,y=bodyY(e,FX_BODY.chest);waSparks(e.x,y,d.a,.9,ART_FX.pierceshot.sparks,'255,236,150',80);fxp({k:'waStar',x:e.x,y,r:6,col:'255,240,180',life:.2})},
   heavybolt(u,d){const e=d.e,S=ART_FX.heavybolt;waRing(e.x,e.y,fxUp(S.ring),'230,210,180');waBits(e.x,e.y,S.bits,['#6e5a44','#4a3c2e','#9a8466'],80,70);fxp({k:'waFlash',x:e.x,y:bodyY(e,FX_BODY.chest),r:10,col:'255,210,150',life:.18});
     fxp({k:'waJolt',x:e.x,y:bodyY(e,1),fol:e,life:WEAPON_ARTS.heavybolt.stun})}};
-battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast'&&ART_LOOK[d.id])ART_LOOK[d.id](d.u,d);if(type==='art'&&ART_HIT[d.id])ART_HIT[d.id](d.u,d)});
+function artLook(T,d){const f=T[d.id];if(!f)return;FX_MEN=[d.e,d.u];try{f(d.u,d)}finally{FX_MEN=null}}
+battleOn((type,d)=>{if(!skOn()||!d||!d.u)return;if(type==='cast')artLook(ART_LOOK,d);if(type==='art')artLook(ART_HIT,d)});
 /* ---------- drawing (from skillfx.js's skillFxGround, skillFxAir) ---------- */
 // on the ground: the shockwaves
 // (a circle of its reach: vfx.js GROUND_MARK)
-function artFxGround(){const sq=GROUND_MARK.sq;ctx.save();ctx.globalCompositeOperation='lighter';fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q]=g,r=p.r*(.25+.85*Math.sqrt(q)),n=Math.max(12,Math.round(r*1.4));
-  ctx.fillStyle=waCol(p.col,a*.9);for(let i=0;i<n;i++){const b=i/n*6.283;ctx.fillRect(Math.round(p.x+Math.cos(b)*r),Math.round(p.y+Math.sin(b)*r*sq),2,1)}
-  if(q<.3){ctx.fillStyle=waCol('255,255,255',(1-q/.3)*.7);for(let i=0;i<n;i+=2){const b=i/n*6.283;ctx.fillRect(Math.round(p.x+Math.cos(b)*r*.8),Math.round(p.y+Math.sin(b)*r*.8*sq),1,1)}}},fxOnMan,p=>p.k==='waShock');ctx.restore()}
+function artFxGround(){const sq=GROUND_MARK.sq;ctx.save();ctx.globalCompositeOperation='lighter';fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q]=g,r=p.r*(.25+.85*Math.sqrt(q));
+  for(const [e,w,v] of q<.3?[[1,5,.25],[1,1.6,.8],[.8,1,(1-q/.3)*.7]]:[[1,5,.25],[1,1.6,.8]]){ctx.strokeStyle=waCol(e<1?'255,255,255':p.col,e<1?v:a*v);ctx.lineWidth=w*(.4+.6*a);ctx.beginPath();ctx.ellipse(p.x,p.y,r*e,r*e*sq,0,0,6.283);ctx.stroke()}},fxOnMan,p=>p.k==='waShock');ctx.restore()}
 // in the air: the rest
 function artFxAir(){ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q,s]=g,k=worldEffectScale();ctx.globalCompositeOperation=ART_SOLID.has(p.k)?'source-over':'lighter';
-  if(p.k==='waSlash'){const sw=Math.min(1,q/.35),b0=p.a-p.span/2*p.tilt,head=b0+p.span*p.tilt*sw,N=Math.ceil(p.r*p.span*1.3),fade=q<.35?1:1-(q-.35)/.65;
+  if(p.k==='waSlash'){const sw=Math.min(1,q/.35),b0=p.a-p.span/2*p.tilt,head=b0+p.span*p.tilt*sw,fade=q<.35?1:1-(q-.35)/.65;
     // (the arm's after-images: dim strokes from his body to where the blade was a moment ago)
     if(p.arm)for(const lag of [.12,.24]){const b=b0+p.span*p.tilt*Math.max(0,sw-lag);ctx.fillStyle=waCol(p.col,fade*.35*(1-lag*2));pxLine(p.x+Math.cos(b)*3,p.y+Math.sin(b)*1.5,p.x+Math.cos(b)*p.r,p.y+Math.sin(b)*p.r*.55)}
-    for(let i=0;i<=N;i++){const t=i/N,b=head-p.span*p.tilt*sw*t,w=Math.max(1,Math.round(p.w*(1-t))),x=p.x+Math.cos(b)*p.r,y=p.y+Math.sin(b)*p.r*.55;
-      ctx.fillStyle=t<.15?waCol(p.hot,fade):waCol(p.col,fade*(1-t));for(let j=0;j<w;j++)ctx.fillRect(Math.round(x-Math.cos(b)*j),Math.round(y-Math.sin(b)*j*.55),1,1)}}
-  else if(p.k==='waSpark'){ctx.fillStyle=waCol(p.col,a*1.5);const x=Math.round(p.x),y=Math.round(p.y);ctx.fillRect(x,y,1,1);ctx.fillStyle=waCol(p.col,a*.6);ctx.fillRect(Math.round(p.x-p.vx*.03),Math.round(p.y-p.vy*.03),1,1)}
-  else if(p.k==='waStar'){const x=Math.round(p.x),y=Math.round(p.y),r=Math.round((p.r||4)*(q<.3?q/.3:1-(q-.3)*.8));ctx.fillStyle=waCol(p.col,a*1.2);ctx.fillRect(x-r,y,2*r+1,1);ctx.fillRect(x,y-r,1,2*r+1);
-    const r2=Math.round(r*.45);for(let i=1;i<=r2;i++){ctx.fillRect(x-i,y-i,1,1);ctx.fillRect(x+i,y-i,1,1);ctx.fillRect(x-i,y+i,1,1);ctx.fillRect(x+i,y+i,1,1)}ctx.fillStyle=waCol('255,255,255',a*1.4);ctx.fillRect(x-1,y-1,3,3)}
+    fxSweep(t=>{const b=b0+(head-b0)*t,c=Math.cos(b),n=Math.sin(b)*.55;return[p.x+c*p.r,p.y+n*p.r,-c,-n]},fxBlade(p.w*1.3),fxFade(p.col,p.hot,fade))}
+  else if(p.k==='waSpark'){const tx=p.x-p.vx*.05/k,ty=p.y-p.vy*.05/k;ctx.fillStyle=waCol(p.col,a*.35);fxSpindle(tx,ty,p.x,p.y,2.2);ctx.fillStyle=waCol(p.col,a*1.5);fxSpindle(tx,ty,p.x,p.y,.8)}
+  else if(p.k==='waStar'){const r=(p.r||4)*(q<.3?q/.3:1-(q-.3)*.8);ctx.fillStyle=waCol(p.col,a*1.2);fxGlint(p.x,p.y,r);fxGlint(p.x,p.y,r*.55,.7854,.2);ctx.fillStyle=waCol('255,255,255',a*1.4);fxGlint(p.x,p.y,r*.45,0,.35)}
   else if(p.k==='waFlash')fxGlow(p.x,p.y,p.r*(.5+.5*q),a*.9,waCol(p.col,1),waCol(p.col,0))
-  else if(p.k==='waDrop'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.z>0?'#a01818':'#5a0c0c';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z),1,p.z>0?2:1);ctx.globalAlpha=1}
+  else if(p.k==='waDrop'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.z>0?'#a01818':'#5a0c0c';p.z>0?fxDrop(p.x,p.y-p.z,p.vx/k,(p.vy-p.vz)/k,.62*fxSize(p),'#d8483e'):fxDot(p.x,p.y,.7*fxSize(p));ctx.globalAlpha=1}
   else if(p.k==='waGhost'){ctx.globalAlpha=a*.45;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(skTint(p.sp,p.col),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore();ctx.globalAlpha=1}
-  else if(p.k==='waThrust'){const ext=Math.min(1,q/.18),L=p.len*ext,f=q<.4?1:1-(q-.4)/.6,ca=Math.cos(p.a),sa=Math.sin(p.a),n=Math.ceil(L);
-    for(let i=0;i<=n;i++){const t=i/Math.max(1,p.len),w=Math.max(1,Math.round(p.w*k*(1-t*.85))),x=p.x+ca*i,y=p.y+sa*i*.9;ctx.fillStyle=waCol('170,210,255',f*(.25+.5*t));
-      for(let j=-w;j<=w;j++)ctx.fillRect(Math.round(x-sa*j),Math.round(y+ca*j),1,1);ctx.fillStyle=waCol('255,255,255',f*(.5+.5*t));ctx.fillRect(Math.round(x),Math.round(y),1,1)}
-    if(ext<1||q<.5){const x=p.x+ca*L,y=p.y+sa*L*.9;ctx.fillStyle=waCol('255,255,255',f);ctx.fillRect(Math.round(x)-1,Math.round(y),3,1);ctx.fillRect(Math.round(x),Math.round(y)-1,1,3)}
+  else if(p.k==='waThrust'){const ext=Math.min(1,q/.18),L=p.len*ext,f=q<.4?1:1-(q-.4)/.6,ca=Math.cos(p.a),sa=Math.sin(p.a),hx=p.x+ca*L,hy=p.y+sa*L*.9;
+    ctx.fillStyle=waCol('170,210,255',f*.2);fxSpindle(p.x,p.y,hx,hy,p.w*k*1.3,.62);ctx.fillStyle=waCol('200,228,255',f*.35);fxSpindle(p.x+ca*L*.2,p.y+sa*L*.18,hx,hy,p.w*k*.7,.68);ctx.fillStyle=waCol('255,255,255',f);fxSpindle(p.x+ca*L*.45,p.y+sa*L*.405,hx,hy,p.w*k*.28,.75);
+    if(ext<1||q<.5)fxGlint(hx,hy,3.5*k,q*2)
     // (speed lines alongside)
     ctx.fillStyle=waCol('200,225,255',f*.5);for(const o of [-4,4]){const ox=-sa*o*k,oy=ca*o*k;pxLine(p.x+ox+ca*L*.2,p.y+oy+sa*L*.18,p.x+ox+ca*L*(.2+.45*ext),p.y+oy+sa*L*(.2+.45*ext)*.9)}}
-  else if(p.k==='waCrescent'){const sw=Math.min(1,q/.3),f=q<.3?1:1-(q-.3)/.7,b0=p.a-p.arc,span=2*p.arc*sw,N=Math.ceil(p.r*span*1.2);
-    for(let i=0;i<=N;i++){const t=i/Math.max(1,N),b=b0+span*t,mid=Math.sin(Math.PI*t),w=Math.max(1,Math.round(p.w*k*(.3+.7*mid)*(.4+.6*t))),hot=t>.9;
-      for(let j=0;j<w;j++){const r=p.r-j,x=p.x+Math.cos(b)*r,y=p.y+Math.sin(b)*r*.5;ctx.fillStyle=j===0?waCol('255,255,255',f*(.4+.6*t)):waCol(hot?'255,250,220':'255,214,130',f*(.15+.55*t)*(1-j/w*.6));ctx.fillRect(Math.round(x),Math.round(y),1,1)}}}
+  else if(p.k==='waCrescent'){const sw=Math.min(1,q/.3),f=q<.3?1:1-(q-.3)/.7,b0=p.a-p.arc,span=2*p.arc*sw,at=t=>{const b=b0+span*t,c=Math.cos(b),n=Math.sin(b)*.5;return[p.x+c*p.r,p.y+n*p.r,-c,-n]},w=v=>t=>p.w*k*v*Math.pow(Math.sin(Math.PI*t),.7)*(.5+.5*t);
+    fxSweep(at,w(1),fxFade('255,214,130','255,250,220',f*.8),22);fxSweep(at,w(.3),[[0,waCol('255,255,255',f*.5)],[.5,waCol('255,255,255',f*.5)]],22)}
   else if(p.k==='waStreak'){ctx.fillStyle=waCol('235,235,255',a*.8);const ca=Math.cos(p.a),sa=Math.sin(p.a);for(const o of [-3,0,3]){const L=5+Math.abs(o);pxLine(p.x-ca*4+(-sa*o),p.y-sa*2+ca*o*.5,p.x-ca*(4+L)+(-sa*o),p.y-sa*(2+L*.5)+ca*o*.5)}}
-  else if(p.k==='waSlam'){const t=Math.min(1,q/.45),f=q<.45?1:1-(q-.45)/.55,cx=(p.x+p.tx)/2,cy=Math.min(p.y,p.ty)-fxUp(22),N=28;
-    for(let i=0;i<=N*t;i++){const u=i/N,x=(1-u)*(1-u)*p.x+2*(1-u)*u*cx+u*u*p.tx,y=(1-u)*(1-u)*p.y+2*(1-u)*u*cy+u*u*p.ty,head=u>t-.15,w=Math.max(1,Math.round((head?5:3)*k*(.4+.6*u)));
-      ctx.fillStyle=head?waCol('255,255,255',f):waCol('255,220,160',f*u*.8);ctx.fillRect(Math.round(x-w/2),Math.round(y-w/2),w,w)}}
+  else if(p.k==='waSlam'){const t=Math.min(1,q/.45),f=q<.45?1:1-(q-.45)/.55,cx=(p.x+p.tx)/2,cy=Math.min(p.y,p.ty)-fxUp(22);if(t<.02)return;
+    fxSweep(v=>{const u=v*t,x=(1-u)*(1-u)*p.x+2*(1-u)*u*cx+u*u*p.tx,y=(1-u)*(1-u)*p.y+2*(1-u)*u*cy+u*u*p.ty,dx=(1-u)*(cx-p.x)+u*(p.tx-cx),dy=(1-u)*(cy-p.y)+u*(p.ty-cy),l=Math.hypot(dx,dy)||1;return[x,y,-dy/l,dx/l]},fxBlade(4*k),fxFade('255,220,160','255,250,235',f),18,.5)}
   else if(p.k==='waSpeed'){const ca=Math.cos(p.a),sa=Math.sin(p.a),L=ART_FX.rush.wake;speedWake(p.x-ca*(4+L),p.y-sa*(4+L)*.6,p.x-ca*4,p.y-sa*4*.6,9,'200,225,255',Math.min(1,a*3),s,(p.x*.11)%1)}
-  else if(p.k==='waRim'){const f=Math.min(1,a*3),fl=Math.floor(s*20)%2;for(let i=-6;i<=6;i++){const b=p.a+i/6*1.1,x=p.x+Math.cos(b)*8,y=p.y+Math.sin(b)*6;ctx.fillStyle=waCol(Math.abs(i)<2||fl?'255,255,255':'170,210,255',f);ctx.fillRect(Math.round(x),Math.round(y)-1,2,3)}}
+  else if(p.k==='waRim'){const f=Math.min(1,a*3)*(.8+.2*Math.sin(s*60));for(const [e,w,c,v] of [[1.1,3,'170,210,255',.45],[.9,1.2,'255,255,255',1]])fxSweep(t=>{const b=p.a+(t*2-1)*e,c=Math.cos(b),n=Math.sin(b);return[p.x+c*8,p.y+n*6,c,n]},t=>w*Math.pow(Math.sin(Math.PI*t),.6),[[0,waCol(c,f*v)]],12,.5)}
   else if(p.k==='waTrail'){const sh=p.shot;if(sh&&sh.life>0){p.ex=sh.x;p.ey=sh.y;p.end=s}const ex=p.ex!=null?p.ex:p.ox,ey=p.ey!=null?p.ey:p.oy,gone=p.end!=null&&!(sh&&sh.life>0)?Math.max(0,s-p.end):0,
-      f=Math.max(0,1-gone/(p.heavy?ART_FX.heavybolt.life:ART_FX.pierceshot.life)),L=Math.hypot(ex-p.ox,ey-p.oy),n=Math.ceil(L/2),dx=(ex-p.ox)/Math.max(1,L),dy=(ey-p.oy)/Math.max(1,L);if(!f||!L)return;
-    for(let i=0;i<=n;i++){const t=i/Math.max(1,n),x=p.ox+(ex-p.ox)*t,y=p.oy+(ey-p.oy)*t,w=Math.max(1,Math.round((p.heavy?2:1)*k*(.4+.6*t)));
-      if(p.heavy){ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(38,32,28,'+(f*t*.55).toFixed(2)+')';ctx.fillRect(Math.round(x-dy*w),Math.round(y+dx*w)-w,w*2,w*2);
-        if(i%7===Math.floor(s*30)%7){ctx.globalCompositeOperation='lighter';ctx.fillStyle=waCol('255,150,60',f*t);ctx.fillRect(Math.round(x),Math.round(y)-w-1,1,1)}}
-      else{ctx.fillStyle=waCol('255,214,110',f*t*.6);ctx.fillRect(Math.round(x)-w,Math.round(y)-w,2*w+1,2*w+1);ctx.fillStyle=waCol('255,250,215',f*t*.9);ctx.fillRect(Math.round(x),Math.round(y),1,1)}}
-    if(sh&&sh.life>0){ctx.globalCompositeOperation='lighter';ctx.fillStyle=waCol(p.heavy?'255,190,120':'255,255,230',1);ctx.fillRect(Math.round(ex)-1,Math.round(ey)-1,3,3)}}
-  else if(p.k==='waJolt'){const x=Math.round(p.x),y=Math.round(p.y)-3,fl=Math.floor(s*12)%2;ctx.fillStyle=waCol(fl?'255,240,140':'255,255,255',Math.min(1,a*3));
-    for(const [dx,dy] of [[0,0],[1,-1],[0,-2],[1,-3],[-3,-1],[-4,-2],[-3,-3],[3,-1],[4,-2],[3,-3]])ctx.fillRect(x+dx,y+dy-(fl?1:0),1,1)}
+      f=Math.max(0,1-gone/(p.heavy?ART_FX.heavybolt.life:ART_FX.pierceshot.life)),L=Math.hypot(ex-p.ox,ey-p.oy),n=Math.ceil(L/(2*k)),dx=(ex-p.ox)/Math.max(1,L),dy=(ey-p.oy)/Math.max(1,L);if(!f||!L)return;
+    if(p.heavy){ctx.globalCompositeOperation='source-over';for(let i=0;i<=n;i++){const t=i/Math.max(1,n),w=2*k*(.4+.6*t);fxPuff(p.ox+(ex-p.ox)*t-dy*w*((i*.618)%1-.5),p.oy+(ey-p.oy)*t+dx*w*((i*.618)%1-.5),w*(1.1+.5*((i*.37)%1)),'38,32,28',f*t*.5)}
+      ctx.globalCompositeOperation='lighter';for(let i=Math.floor(s*30)%7;i<=n;i+=7){const t=i/Math.max(1,n);ctx.fillStyle=waCol('255,150,60',f*t);fxDot(p.ox+(ex-p.ox)*t,p.oy+(ey-p.oy)*t-2*k,.5*k)}}
+    else{ctx.fillStyle=waCol('255,214,110',f*.45);fxSpindle(p.ox,p.oy,ex,ey,3*k,.9);ctx.fillStyle=waCol('255,250,215',f*.9);fxSpindle(p.ox+(ex-p.ox)*.3,p.oy+(ey-p.oy)*.3,ex,ey,k,.9)}
+    if(sh&&sh.life>0){ctx.fillStyle=waCol(p.heavy?'255,190,120':'255,255,230',1);fxGlint(ex,ey,3*k,s*9,.25)}}
+  else if(p.k==='waJolt'){const fl=Math.floor(s*12)%2,x=p.x,y=p.y-3-fl;ctx.fillStyle=waCol(fl?'255,240,140':'255,255,255',Math.min(1,a*3));
+    for(const [dx,h,f] of [[0,4,1],[-3.5,3,-1],[3.5,3,1]]){fxBar(x+dx-.5*f,y+.5,x+dx+.6*f,y-h*.45,.8);fxBar(x+dx+.6*f,y-h*.45,x+dx-.5*f,y-h*.55,.8);fxBar(x+dx-.5*f,y-h*.55,x+dx+.6*f,y-h,.8)}}
   ctx.globalCompositeOperation='source-over'},fxOnMan,p=>p.k[0]==='w'&&p.k[1]==='a'&&p.k!=='waShock');ctx.restore()}
 /* ---------- on a marked man (battle/weaponarts.js ArtMarks; from skillfx.js skillMark, in his own frame): bleeding, drops running
    off him; cracked armour, cracks glinting and flakes falling; pinned, a stake and a ring at his feet ---------- */
 function artMark(u,x,y,h){const M=u.art;if(!SKILL_FX.on||u.hp<=0||fxLite())return;const t=performance.now()/1000,id=u.id|0,X=Math.round(x),Y=Math.round(y);ctx.save();
-  if(M.bleed){const E=ART_FX.bleed.every;for(let i=0;i<2;i++){const ph=((t+i*E*.5+id*.37)/E)%1,dy=Math.round(h*(.55-.55*ph));ctx.fillStyle=ph<.85?'#a01818':'#5a0c0c';ctx.fillRect(X+(i?2:-2),Y-dy,1,ph<.85?2:1)}
+  if(M.bleed){const E=ART_FX.bleed.every;for(let i=0;i<2;i++){const ph=((t+i*E*.5+id*.37)/E)%1,dy=Math.round(h*(.55-.55*ph));ctx.fillStyle=ph<.85?'#a01818':'#5a0c0c';fxDrop(X+(i?2:-2)+.5,Y-dy+.5,0,ph<.85?30:0,.6,ph<.85?'#d8483e':null)}
     ctx.fillStyle='rgba(150,20,20,.8)';ctx.fillRect(X-1,Y-Math.round(h*.55),2,1);ctx.fillRect(X,Y-Math.round(h*.5),1,2)}
   if(M.crack>0){const top=Y-Math.round(h*.7),gl=Math.floor(t*6+id)%5===0;ctx.fillStyle=gl?'#ffffff':'#c8d0d8';
     for(const [dx,dy] of [[-2,0],[-1,1],[-1,2],[0,3],[1,1],[2,2],[2,3]])ctx.fillRect(X+dx,top+dy,1,1);

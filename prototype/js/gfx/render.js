@@ -833,14 +833,15 @@ function drawSlash(s){
   ctx.save();const scale=worldEffectScale(),A=fxA(s);effectTransform(s.x,s.y,scale,A.dz,A.up);s={...s,r:s.r/scale,area:s.area/scale};ctx.lineCap='round';
   if(s.kind==='arc'||s.kind==='spin'){const span=s.kind==='spin'?Math.PI*2:2*s.arc,q=Math.min(1,p*2.4),a0=s.kind==='spin'?s.a:s.a-s.dir*s.arc,a1=a0+s.dir*span*q,tail=Math.max(0,q-.55)*span;
     const lo=Math.min(a0+s.dir*tail,a1),hi=Math.max(a0+s.dir*tail,a1);
-    for(let k=0;k<3;k++){ctx.strokeStyle=st(fade*(1-k*.3));ctx.lineWidth=Math.max(1,(s.w||3)-k);ctx.beginPath();ctx.arc(s.x,s.y,Math.max(.5,s.r-k*2),lo,hi);ctx.stroke()}
+    // (the blade's sweep, widening from nothing to its head and closing on it: sparks.js fxSweep)
+    const at=t=>{const b=s.dir<0?hi+(lo-hi)*t:lo+(hi-lo)*t,c=Math.cos(b),n=Math.sin(b);return[s.x+c*s.r,s.y+n*s.r,-c,-n]},W=s.w||3;
+    fxSweep(at,fxBlade(W*1.7),fxFade(col,col,fade*.6));fxSweep(at,fxBlade(W*.6),[[.25,st(fade*.9)]])
     if(s.kind==='spin'){ctx.strokeStyle=st(fade*.4);ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,s.r*.6,0,7);ctx.stroke()}}
   else if(s.kind==='thrust'||s.kind==='twin'){for(const o of s.kind==='twin'?[-.28,.28]:[0]){const a=s.a+o,ext=s.r*Math.min(1,p*3.2),c=Math.cos(a),sn=Math.sin(a),x0=s.x+c*4,y0=s.y+sn*4,x1=s.x+c*ext,y1=s.y+sn*ext;
-      ctx.strokeStyle=st(fade);ctx.lineWidth=s.w||2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
-      ctx.fillStyle=st(fade);ctx.beginPath();ctx.moveTo(x1+c*4,y1+sn*4);ctx.lineTo(x1-sn*2.5,y1+c*2.5);ctx.lineTo(x1+sn*2.5,y1-c*2.5);ctx.fill();
-      ctx.strokeStyle=st(fade*.45);ctx.lineWidth=1;for(const k of [-3,3]){ctx.beginPath();ctx.moveTo(x0-sn*k+c*ext*.3,y0+c*k+sn*ext*.3);ctx.lineTo(x1-sn*k-c*4,y1+c*k-sn*4);ctx.stroke()}}}
+      ctx.fillStyle=st(fade*.4);fxSpindle(x0,y0,x1+c*4,y1+sn*4,(s.w||2)*1.9,.85);ctx.fillStyle=st(fade);fxSpindle(x0+c*ext*.25,y0+sn*ext*.25,x1+c*4,y1+sn*4,(s.w||2)*.8,.85);
+      ctx.fillStyle=st(fade*.4);for(const k of [-3,3])fxSpindle(x0-sn*k+c*ext*.3,y0+c*k+sn*ext*.3,x1-sn*k-c*4,y1+c*k-sn*4,.8,.6)}}
   else if(s.kind==='slam'){const cx=s.x+Math.cos(s.a)*s.r*.6,cy=s.y+6+Math.sin(s.a)*s.r*.6;
-    if(p<.3){ctx.strokeStyle=st(1);ctx.lineWidth=s.w||3;ctx.beginPath();ctx.moveTo(cx,cy-20+p/.3*14);ctx.lineTo(cx,cy-4);ctx.stroke()}
+    if(p<.3){ctx.strokeStyle=st(1);ctx.lineWidth=s.w||3;ctx.fillStyle=st(1);fxSpindle(cx,cy-20+p/.3*14,cx,cy-2,(s.w||3)*1.2,.85)}
     else{const q=(p-.3)/.7;ctx.strokeStyle=st((1-q)*.9);ctx.lineWidth=Math.max(1,(s.w||3)-1);ctx.beginPath();ctx.ellipse(cx,cy,s.area*q+2,(s.area*q+2)*.5,0,0,7);ctx.stroke();
       ctx.strokeStyle='rgba(60,44,30,'+((1-q)*.8).toFixed(2)+')';ctx.lineWidth=1;for(let k=0;k<5;k++){const a=k*1.26+s.a,l=s.area*.6;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l*.5);ctx.stroke()}}}
   else if(s.kind==='claw'){ctx.strokeStyle=st(fade);ctx.lineWidth=1;const c=Math.cos(s.a+.8),sn=Math.sin(s.a+.8);for(const k of [-3,0,3]){ctx.beginPath();ctx.moveTo(s.x-c*5-sn*k,s.y-sn*5+c*k);ctx.lineTo(s.x+c*5-sn*k,s.y+sn*5+c*k);ctx.stroke()}}
@@ -991,8 +992,8 @@ function drawBattle(){
   {const plain=B.slashes.filter(s=>!s.kind);for(const s of B.slashes)if(s.kind)drawSlash(s);fxEach(plain,s=>{ctx.strokeStyle='rgba('+(s.col||'255,255,255')+','+Math.min(1,s.life*7).toFixed(2)+')';ctx.lineWidth=(s.w||3)*worldEffectScale();ctx.beginPath();ctx.arc(s.x,s.y,s.r||B.hero.s.reach,s.a-(s.arc||1.1),s.a+(s.arc||1.1));ctx.stroke()})}
   fxEach(B.rings,r=>{const p=1-r.life/r.max;ctx.strokeStyle='rgba('+r.col+','+(r.life/r.max).toFixed(2)+')';ctx.lineWidth=3*worldEffectScale();ctx.beginPath();ctx.arc(r.x,r.y,r.r*(.5+.5*p),0,6.283);ctx.stroke()})
   for(const p of B.parts){ctx.save();effectTransform(p.x,p.y);if(p.stuck){const x=Math.round(p.x),y=Math.round(p.y);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle='#c9b48a';ctx.fillRect(x-p.stuck,y-3,1,2);ctx.fillRect(x-2*p.stuck,y-5,1,2);ctx.fillStyle='#e8e4d0';ctx.fillRect(x-3*p.stuck,y-6,1,1);ctx.globalAlpha=1;ctx.restore();continue}
-    if(BREATH_EMBERS.has(p)){ctx.globalCompositeOperation='lighter';ctx.fillStyle=fireAge(Math.min(1,p.life*2.2));const s=p.life>.25?2:1;ctx.fillRect(Math.round(p.x),Math.round(p.y),s,s)}// (a dragon's sparks, embers: fire.js)
-    else{ctx.fillStyle=p.c;ctx.fillRect(Math.round(p.x),Math.round(p.y),2,2)}ctx.restore()}
+    if(BREATH_EMBERS.has(p)){ctx.globalCompositeOperation='lighter';ctx.fillStyle=fireAge(Math.min(1,p.life*2.2));fxDot(p.x,p.y,p.life>.25?1:.6)}// (a dragon's sparks, embers: fire.js)
+    else{ctx.fillStyle=p.c;ctx.globalAlpha=Math.min(1,p.life*5);fxChip(p.x,p.y,1.1,p.vx+p.life*16,'rgba(255,255,255,.3)')}ctx.restore()}
   vfxAir();stateFxAir();heroFxAir();skillFxAir();bossFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
   if(DROPS.on)BattleDrops.of(B).draw();// (what falls: its dots and the icons on the ground, battle/drops.js)
   // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt; laid out

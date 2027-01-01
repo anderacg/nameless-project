@@ -84,8 +84,8 @@ Kit.suite(({ok,info})=>{
    const L0=t.ART_LOOK[id],H0=t.ART_HIT[id];let n=0;const wrap=f=>f&&((u,d)=>{Math.random=()=>{n++;return rnd0()};try{f(u,d)}finally{Math.random=rnd0}});
    if(L0)t.ART_LOOK[id]=wrap(L0);if(H0)t.ART_HIT[id]=wrap(H0);try{t.castSkill(id);step(id==='flurry'||id==='rush'?20:12)}finally{if(L0)t.ART_LOOK[id]=L0;if(H0)t.ART_HIT[id]=H0}
    const k=kinds();ok(SIG[id].every(x=>k.has(x))&&n===0,H[id].n+': its look ('+[...k].filter(x=>/^(wa|sk)/.test(x)).join(' ')+'), no Math.random ('+n+')');
-   for(const p of t.FXP)p.age=(p.del||0)+(p.life-(p.del||0))*.3;let r=0;const c=t.ctx,f0=c.fillRect;let fills=0;c.fillRect=function(...a){fills++;return f0.apply(this,a)};Math.random=()=>{r++;return rnd0()};
-   try{t.skillFxGround();t.skillFxAir();for(const u of B.units)if(u.art)t.skillMark(u,u.x,u.y,16)}finally{Math.random=rnd0;c.fillRect=f0}ok(fills>0&&r===0,H[id].n+': drawn ('+fills+' fills), no Math.random');done()}
+   for(const p of t.FXP)p.age=(p.del||0)+(p.life-(p.del||0))*.3;let r=0;const c=t.ctx,f0=c.fillRect,s0=c.fill;let fills=0;c.fillRect=function(...a){fills++;return f0.apply(this,a)};c.fill=function(...a){fills++;return s0.apply(this,a)};Math.random=()=>{r++;return rnd0()};
+   try{t.skillFxGround();t.skillFxAir();for(const u of B.units)if(u.art)t.skillMark(u,u.x,u.y,16)}finally{Math.random=rnd0;c.fillRect=f0;c.fill=s0}ok(fills>0&&r===0,H[id].n+': drawn ('+fills+' fills), no Math.random');done()}
   {t.PREFS.bfx.v='light';arm('crescent');fight();t.FXP.length=0;t.castSkill('crescent');ok(![...kinds()].some(x=>/^wa/.test(x)),'Light: no looks');done();t.PREFS.bfx.v='full'}
  }catch(e){info('EXC '+e.message+' '+e.stack);ok(false,'threw')}finally{Math.random=rnd0;t.PREFS.bfx.v=lite0;W.ai.on=ai0;t.SKILL_CHANT.on=chant0;try{t.BattleSetup.undo()}catch(e){}}
 });

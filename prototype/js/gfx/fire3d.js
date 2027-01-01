@@ -99,7 +99,8 @@ class Fixture3D extends PropBatch3D{
     for(let i=0;i<3;i++)this.belt(R[i],R[i+1],[0xffffff]);
     this.face(0xffffff,R[3]);this.face(0xffffff,R[0].reverse())
   }
-  spark(){this.drum(0,0,0,.65,1,.49,[0xffffff])}
+  // (round: a bead of fire, a ball of smoke; it was four-sided)
+  spark(){this.drum(0,0,0,.38,.5,.64,[0xffffff],7);this.drum(0,.5,0,.64,.5,.3,[0xffffff],7)}
   // A mound of coals a unit across: lumps, dark to white hot at its heart (lit by itself; its instance's colour breathes).
   coals(){
     const hot=[0xffd873,0xff9a2e,0xe8561c,0xa9321a,0x4a1d18,0x2c1a1c];

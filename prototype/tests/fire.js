@@ -5,12 +5,12 @@
 // flame of its own over a torch's; a fire arrow draws its flame and its trail of smoke, and throws sparks where it strikes; off
 // the screen nothing. FLAMES.on false: today's pictures (PX.flame's four frames, the torch's two, the light's own small flame).
 Kit.suite(({ok,info})=>{
- const t=T,P=t.P,G=t.G,W=t.W,F=t.FLAMES,on0=F.on,now0=performance.now,clock=G.clock,life0=window.idleLife,img0=t.ctx.drawImage,rect0=t.ctx.fillRect,rnd0=Math.random;
+ const t=T,P=t.P,G=t.G,W=t.W,F=t.FLAMES,on0=F.on,now0=performance.now,clock=G.clock,life0=window.idleLife,img0=t.ctx.drawImage,rect0=t.ctx.fillRect,shape0=t.ctx.fill,rnd0=Math.random;
  const setCtx=(0,eval)('c=>{const k=ctx;ctx=c;return k}'),lights=(0,eval)('()=>LIGHTQ'),clearLights=()=>(0,eval)('LIGHTQ=[]');
  const px=c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d[i],16777619);return c.width+'x'+c.height+':'+(h>>>0).toString(16)};
  // (what ctx draws while f runs: its pictures and its fills' colours; Math.random's calls counted)
- const watch=f=>{const out={img:[],fill:[],rnd:0},c=t.ctx;c.drawImage=function(s,...a){out.img.push(s);return img0.call(this,s,...a)};c.fillRect=function(...a){out.fill.push(this.fillStyle);return rect0.apply(this,a)};
-  Math.random=()=>{out.rnd++;return rnd0()};try{f()}finally{c.drawImage=img0;c.fillRect=rect0;Math.random=rnd0}return out};
+ const watch=f=>{const out={img:[],fill:[],rnd:0},c=t.ctx;c.drawImage=function(s,...a){out.img.push(s);return img0.call(this,s,...a)};c.fillRect=function(...a){out.fill.push(this.fillStyle);return rect0.apply(this,a)};c.fill=function(...a){out.fill.push(this.fillStyle);return shape0.apply(this,a)};
+  Math.random=()=>{out.rnd++;return rnd0()};try{f()}finally{c.drawImage=img0;c.fillRect=rect0;c.fill=shape0;Math.random=rnd0}return out};
  const at=ms=>{performance.now=()=>ms};
  try{
   at(1e7);Kit.begin('soldier',1);Kit.clear();Kit.world();t.WORLD_BATTLE.on=true;t.GUIDE.on=false;window.idleLife=()=>({pose:null,dx:0});F.on=true;

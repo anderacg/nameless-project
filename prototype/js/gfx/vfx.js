@@ -207,7 +207,7 @@ function vfxGhost(u){const sp=actorSprite(u,0,true),z=u.z||0;vfxOn(u,()=>vfx({k:
 // Math.random either way)
 function vfxExplode(x,y,r,col){vfx({k:'glow',x,y,r:r*1.1,area:true,life:.3,col:col||'#ffb050'});vfxRing(x,y+4,r,'255,150,70',.4);vfxBurst(x,y,16,'#ffd070',40,130,'ember',30,FLAMES.on);if(FLAMES.on){fireBlazeAt(x,y);skillBurst(x,y,r)}vfxBurst(x,y,6,'#ff7a30',20,70,'spark');vfxSmoke(x,y,5);shakeIt(3)}
 // each moment: they move, slow, fall, fade (blood that lands leaves a stain that fades)
-function vfxStep(dt){
+function vfxStep(dt){VFX_T+=dt;// (the sparks' clock: sparks.js)
   const L=B&&B.vfx;if(!L)return;
   for(const p of L){p.age+=dt;p.life-=dt;
     if(p.k==='spark'){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=VFX.grav*.6*dt;p.vx*=1-3*dt}
@@ -241,10 +241,10 @@ function fieldGround(x,y){if(!B?.world)return y;let g=y;for(let i=0;i<4;i++)g=y+
    set up. Each one's frame set whole on the pass's own (fxFrame), the pass's own set back once at its end, never a save and a
    restore round each (the owner, 2026-12-20: "Shall we enhance and optimize them?": 1,200 of them a frame in a fight of skills, over
    half its drawing); so f sets what it paints with, its alpha too) */
-function fxEach(list,f,sized,want){const k=worldEffectScale();let M=null,moved=false;
-  try{for(const p of list){if(want&&!want(p))continue;const s=k!==1&&!!sized&&sized(p),L=fxRaise(p);
+function fxEach(list,f,sized,want){const k=worldEffectScale(),T=ctx.__tape,mh=T?T.m[3]:0;let M=null,moved=false;
+  try{for(const p of list){if(want&&!want(p))continue;const s=k!==1&&!!sized&&sized(p),L=fxRaise(p);if(T){const A=fxA(p);layHigh(mh*((A.up||0)+(A.dz||0)+(p.z||0)*(s?k:1)))}// (in the 3D view kept so high over its ground however the view is turned)
     if(!L&&!s){if(moved){ctx.setTransform(M);moved=false}f(p);continue}
-    fxFrame(M||(M=ctx.getTransform()),p.x,p.y,s?k:1,L);moved=true;f(p)}}finally{if(moved)ctx.setTransform(M)}}
+    fxFrame(M||(M=ctx.getTransform()),p.x,p.y,s?k:1,L);moved=true;f(p)}}finally{if(T)layHigh(0);if(moved)ctx.setTransform(M)}}
 const fxOnMan=p=>!p.area;
 function effectTransform(x,y,k=worldEffectScale(),dz=0,up=0){ctx.translate(x,y-(up||0)-fieldLift(x,y+(dz||0)));ctx.scale(k,k);ctx.translate(-x,-y)}
 // (effectTransform's frame on M, set whole: k round (x, y), up by L)
@@ -258,36 +258,37 @@ const GLOW={fine:12,step:4,keep:256},GLOWS=new Map();
 function glowPic(c0,c1,r,mid){const R=r<=GLOW.fine?Math.max(1,Math.ceil(r)):GLOW.step*Math.ceil(r/GLOW.step),k=R+'|'+c0+'|'+c1+(mid?'|'+mid.join():'');let c=GLOWS.get(k);if(c)return c;
   if(GLOWS.size>=GLOW.keep)GLOWS.clear();c=mkc(2*R,2*R,g=>{const gr=g.createRadialGradient(R,R,0,R,R,R);gr.addColorStop(0,c0);if(mid)gr.addColorStop(mid[0],mid[1]);gr.addColorStop(1,c1);g.fillStyle=gr;g.beginPath();g.arc(R,R,R,0,6.283);g.fill()});
   GLOWS.set(k,c);return c}
-function fxGlow(x,y,r,a,c0,c1='rgba(0,0,0,0)',mid=null,ry=r){if(!(r>0)||!(a>0))return;const p=glowPic(c0,c1,r,mid),a0=ctx.globalAlpha,s0=ctx.imageSmoothingEnabled;
+// (no c1 given: it fades to nothing of its own colour. It faded through black, which the picture over the 3D view showed as a dark ring)
+const GLOW_OUT=new Map(),glowOut=c=>{let o=GLOW_OUT.get(c);if(!o){const v=/^#[0-9a-f]{6}$/i.test(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):(c.match(/[\d.]+/g)||[]).slice(0,3);
+  GLOW_OUT.set(c,o=v.length===3?['rgba('+v+',0)',[.5,'rgba('+v+',.26)']]:['rgba(0,0,0,0)',null])}return o};
+function fxGlow(x,y,r,a,c0,c1=null,mid=null,ry=r){if(!(r>0)||!(a>0))return;if(c1==null){const o=glowOut(c0);c1=o[0];mid=mid||o[1]}const p=glowPic(c0,c1,r,mid),a0=ctx.globalAlpha,s0=ctx.imageSmoothingEnabled;
   ctx.globalAlpha=Math.min(1,a);ctx.imageSmoothingEnabled=true;ctx.drawImage(p,x-r,y-ry,2*r,2*ry);ctx.globalAlpha=a0;ctx.imageSmoothingEnabled=s0}
 const vfxA=p=>Math.max(0,Math.min(1,p.life/p.max));
 // the ground layer: under the fighters (its kinds: VFX_GROUND; dust, frost and a man's shockwave at his size round their point)
-const VFX_GROUND=new Set(['crack','frost','shock','dust']),VFX_AIR=new Set(['spark','ember','swirl','ghost','glow']);
+const VFX_GROUND=new Set(['crack','frost','shock','dust']),VFX_AIR=new Set(['ember','swirl','ghost','glow']);
 function vfxGround(){
   breathFxGround();const L=B&&B.vfx;if(!L)return;const k=worldEffectScale(),sq=GROUND_MARK.sq;// (a dragon's scorch: fire.js)
   fxEach(L,p=>{const a=vfxA(p);
     if(p.k==='crack'){const al=Math.min(1,a*2)*.7;ctx.strokeStyle='rgba(58,40,24,'+al.toFixed(2)+')';ctx.lineWidth=k;const mx=p.x+Math.cos(p.a)*p.len*.55,my=p.y+Math.sin(p.a)*p.len*.55*sq;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.lineTo(p.x+Math.cos(p.a+p.br*.4)*p.len,p.y+Math.sin(p.a+p.br*.4)*p.len*sq);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(p.a+p.br)*p.len*.35,my+Math.sin(p.a+p.br)*p.len*.35*sq);ctx.stroke()}
-    else if(p.k==='frost'){ctx.fillStyle='rgba(200,230,255,'+(.5*Math.min(1,a*2)).toFixed(2)+')';ctx.fillRect(Math.round(p.x),Math.round(p.y),2,1)}
+    else if(p.k==='frost'){ctx.fillStyle='rgba(200,230,255,'+(.5*Math.min(1,a*2)).toFixed(2)+')';fxChip(p.x,p.y,.9,p.x*7+p.y,'rgba(244,252,255,'+(.6*Math.min(1,a*2)).toFixed(2)+')')}
     else if(p.k==='shock'){const q=1-a,r=p.r*(.3+.9*q);ctx.strokeStyle='rgba('+p.col+','+(a*.8).toFixed(2)+')';ctx.lineWidth=(2+2*a)*(p.area?k:1);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*sq,0,0,6.283);ctx.stroke()}
-    else if(p.k==='dust'){ctx.fillStyle='rgba('+p.col+','+(a*.45).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}},
+    else if(p.k==='dust')fxPuff(p.x,p.y,p.r,p.col,a*.5)},
   p=>p.k==='dust'||p.k==='frost'||p.k==='shock'&&!p.area,p=>VFX_GROUND.has(p.k))}
 // the air layer: over the fighters, glowing
 // (first the fire arrows in flight, burning (fire.js fireArrows), and a blaze left where a spell burst, drawn as they are, not added;
 // a dragon's breath, its fire and its smoke: fire.js breathFxAir)
-// (its kinds: VFX_AIR, each on a man at his size round its point but a swirl and a reach's glow; blood first, at his size, up by the
-// lift alone (its height its own: zs))
+// (its kinds: VFX_AIR, each on a man at his size round its point but a swirl and a reach's glow; the sparks, splinters and blood last:
+// sparks.js Sparks)
 function vfxAir(){
   fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;const k=worldEffectScale();
-  {let M=null;for(const p of L)if(p.k==='blood'){const A=fxA(p);fxFrame(M||(M=ctx.getTransform()),p.x,p.y,k,fieldLift(p.x,p.y+(A.dz||0)));ctx.fillStyle='#c03232';ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z*(A.zs||1)),1,1)}if(M)ctx.setTransform(M)}
   ctx.save();ctx.globalCompositeOperation='lighter';
   fxEach(L,p=>{const a=vfxA(p);
-    if(p.k==='spark'){ctx.strokeStyle=p.col;ctx.globalAlpha=a;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*.05,p.y-p.vy*.05);ctx.stroke()}
-    else if(p.k==='ember'){ctx.fillStyle=FLAMES.on&&FIRE_EMBERS.has(p)?fireAge(a):p.col;ctx.globalAlpha=a*(Math.random()<.2?.4:1);ctx.fillRect(Math.round(p.x),Math.round(p.y),1+(a>.6),1+(a>.6))}
+    if(p.k==='ember'){ctx.fillStyle=FLAMES.on&&FIRE_EMBERS.has(p)?fireAge(a):p.col;const al=a*(Math.random()<.2?.4:1),r=.4+.5*a;ctx.globalAlpha=al*.3;fxDot(p.x,p.y,r*2.2);ctx.globalAlpha=al;fxDot(p.x,p.y,r)}
     else if(p.k==='swirl'){ctx.lineWidth=2*k;for(let k=0;k<3;k++){const b=p.a+k*2.094;ctx.strokeStyle=k?p.col:'#ffffff';ctx.globalAlpha=a*(k?.6:.9);ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.7+.3*(1-a)),b,b+1.1);ctx.stroke()}}
     else if(p.k==='ghost'){ctx.globalAlpha=a*(SKILL_FX.on?.6:.5);ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(SKILL_FX.on&&p.col?skTint(p.sp,p.col):whiteOf(p.sp),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore()}
     else if(p.k==='glow')fxGlow(p.x,p.y,p.r*(1.2-.4*a),a*(p.area&&SKILL_FX.on?SKILL_FX.areaGlow:1),p.col)},
   p=>p.k!=='swirl'&&!p.area,p=>VFX_AIR.has(p.k));
-  ctx.restore()}
+  ctx.restore();Sparks.draw()}
 /* one shape for every reach on the ground (the owner, 2026-12-20: "audit ... skill designs and effects"): the field is seen from above,
    a px down it a px across it, and every blow, buff and ward of a skill is reckoned in a true circle (Math.hypot: battle/abilities.js
    withinOf, a banner's reach (B.banners)), so each mark of a reach (a shockwave, a War Cry's or a nova's ring, a landing's wave, the volley's mark,
@@ -329,7 +330,9 @@ const stateMark=o=>{let m=STATE_MARKS.get(o);if(!m){m={};STATE_MARKS.set(o,m)}re
 // (a moment's own particle: k ring, spark (rising), dust, flash, and the hero's (herofx.js); drawn in the air but rings and dust,
 // which lie on the ground. Light keeps FX_LITE's only. fol: the man it is on, whom it goes with as he moves, is thrown, leaps (fxpStep);
 // area: a reach over the ground (a group's ring, a landing's wave), drawn at the field's size, the rest at the men's: fxOnMan)
-function fxp(o){if(FXP.b!==B){FXP.length=0;FXP.b=B}if(fxLite()&&!FX_LITE.has(o.k))return;{const cap=typeof Quality!=='undefined'?Quality.now.fxCap:FXP_CAP;if(FXP.length>cap)fxpTrim(cap)}o.age=0;if(o.fol){o.fx=o.fol.x;o.fy=o.fol.y-fxUp(o.fol.z||0)}const g=o.on||o.fol;if(g&&o.dz==null)o.dz=g.y-o.y;FXP.push(o)}
+// (FX_MEN: those an art is between while its look is made (artfx.js): what is born over one of them is up on him by that)
+let FX_MEN=null;
+function fxp(o){if(FXP.b!==B){FXP.length=0;FXP.b=B}if(fxLite()&&!FX_LITE.has(o.k))return;{const cap=typeof Quality!=='undefined'?Quality.now.fxCap:FXP_CAP;if(FXP.length>cap)fxpTrim(cap)}o.age=0;if(o.fol){o.fx=o.fol.x;o.fy=o.fol.y-fxUp(o.fol.z||0)}const g=o.on||o.fol||FX_MEN&&FX_MEN.find(m=>m&&m.x===o.x&&m.y>=o.y);if(g&&o.dz==null)o.dz=g.y-o.y;FXP.push(o)}
 /* (over its cap: a block of them let go at once (FXP_TRIM.block of the cap: one pass, in place, now and then, not a shift for each one
    born), those with the least of their life left (they would be gone soonest: sparks, motes, a ring near its end), so a burst of
    them neither wipes a scorch, a crater or the rime still lying on the ground nor cuts a flash just begun short (the oldest first
@@ -359,7 +362,7 @@ function stateShake(u){if(!STATE_FX.on||B.noMorale||u.mor==null)return[0,1];cons
 // behind him. x, y his drawn point (y up by his leap), h his figure's height, in his own px: drawn in his figure's own frame (k times the
 // field's on the map), the particles born in the field's, where his own px land: k of them each)
 function stateAir(u,x,y,h){if(!STATE_FX.on||u.hp<=0)return;const t=performance.now()/1000,lie=u.stun>0&&typeof physDownPose==='function'&&physDownPose(u)!=null,sh=lie?h*FX_BODY.lying:h;
-  if(u.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.094;ctx.fillStyle=i?'#ffe08a':'#ffffff';ctx.fillRect(Math.round(x+Math.cos(a)*4),Math.round(y-sh-1+Math.sin(a)*1.5),1,1)}
+  if(u.stun>0)for(let i=0;i<3;i++){const a=t*5+i*2.094;ctx.fillStyle=i?'#ffe08a':'#ffffff';fxGlint(x+Math.cos(a)*4,y-sh-1+Math.sin(a)*1.5,1.5,a,.3)}
   if(fxLite())return;const k=worldEffectScale(),z=Math.round(u.z||0),fy=y+z-z*k;
   if(staOf(u)<FATIGUE.spent&&fxr()<.012)fxp({k:'sweat',on:u,x:x+(u.face<0?-2:2)*k,y:fy-(h-4)*k,life:.7});
   if(u.rout&&!u.left&&u.spdNow>5&&fxr()<.15)fxp({k:'dust',x:x-(u.face||1)*3*k,y:fy+z*k,vx:-(u.face||1)*(6+fxr()*8),r:1.5,life:.5})}
@@ -374,11 +377,11 @@ battleOn((type,d)=>{if(!STATE_FX.on||!B)return;const men=r=>r?B.units.filter(u=>
 function fxpStep(){const now=performance.now()/1000,dt=FXT?Math.min(.1,now-FXT):0;FXT=now;for(const p of FXP){p.age+=dt;if(p.fol){const u=p.fol,nx=u.x,ny=u.y-fxUp(u.z||0),dx=nx-p.fx,dy=ny-p.fy;if(dx||dy){p.x+=dx;p.y+=dy;if(p.tx!=null){p.tx+=dx;p.ty+=dy}p.fx=nx;p.fy=ny}}if(p.g){p.vz-=p.g*dt;p.z=Math.max(0,p.z+p.vz*dt);if(!p.z&&p.vz<0)p.vx=p.vy=0}if(p.vy)p.y+=p.vy*dt;if(p.vx)p.x+=p.vx*dt}for(let i=FXP.length-1;i>=0;i--)if(FXP[i].age>=FXP[i].life)FXP.splice(i,1)}
 function stateGround(){if(!B||!FXP.length)return;fxpStep();fxEach(FXP,p=>{const a=1-p.age/p.life;
   if(p.k==='ring'){const r=p.r*(.3+.8*p.age/p.life);ctx.strokeStyle='rgba('+p.col+','+(a*.7).toFixed(2)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*GROUND_MARK.sq,0,0,6.283);ctx.stroke()}
-  else if(p.k==='dust'){ctx.fillStyle='rgba(196,180,140,'+(a*.4).toFixed(2)+')';ctx.beginPath();ctx.arc(p.x,p.y,p.r+p.age*4,0,6.283);ctx.fill()}},fxOnMan,p=>p.k==='ring'||p.k==='dust')}
+  else if(p.k==='dust')fxPuff(p.x,p.y,p.r+p.age*4,'196,180,140',a*.45)},fxOnMan,p=>p.k==='ring'||p.k==='dust')}
 function stateFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOperation='lighter';fxEach(FXP,p=>{const a=1-p.age/p.life;
-  if(p.k==='spark'){ctx.fillStyle=p.col;ctx.globalAlpha=a;ctx.fillRect(Math.round(p.x),Math.round(p.y),1,1)}
+  if(p.k==='spark'){ctx.fillStyle=p.col;ctx.globalAlpha=a*.3;fxDot(p.x,p.y,1.4);ctx.globalAlpha=a;fxSpindle(p.x-(p.vx||0)*.035,p.y-(p.vy||0)*.035,p.x,p.y,.8)}
   else if(p.k==='flash')fxGlow(p.x,p.y,p.r,a,'rgb('+p.col+')','rgba('+p.col+',0)')},fxOnMan,p=>p.k==='spark'||p.k==='flash');
-  ctx.globalCompositeOperation='source-over';for(const p of FXP)if(p.k==='sweat'){ctx.globalAlpha=1-p.age/p.life;ctx.fillStyle='#bfe4ff';ctx.fillRect(Math.round(p.x),Math.round(p.y+p.age*8-fxRaise(p)),1,1)}ctx.restore()}
+  ctx.globalCompositeOperation='source-over';for(const p of FXP)if(p.k==='sweat'){ctx.globalAlpha=1-p.age/p.life;ctx.fillStyle='#8fc4ea';fxDrop(p.x,p.y+p.age*8-fxRaise(p),0,20,.5*worldEffectScale(),'#e8f6ff')}ctx.restore()}
 /* fine armour's glint (the owner, 2026-11-30: "Make unit upgrade looks more interesting, like having a shiny effects"): a man in steel
    plate or finer (from: data/buffs.js ARMOUR_TIERS step, u.armour) catches the light now and then, a little star on his breast (at of
    his height, r px its arms, the last suit's a pixel longer) in his suit's glow, white at its heart, for life s every every s, each on
@@ -390,7 +393,7 @@ function weaponGlint(u,x,y,w){const G=ARMOUR_GLINT;if(!G.on||!(u.temper>=G.weapo
 // (one star at (gx, gy) on his own beat (every s, seed s0), its arms a pixel longer for the finest (big), in col, white at its heart)
 function glintAt(u,every,s0,gx,gy,big,col){const G=ARMOUR_GLINT,q=((performance.now()/1000/every+PX.hash(u.id|0,s0,91))%1)*every/G.life;if(q>=1)return;
   const r=G.r+(big?1:0);ctx.save();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.sin(q*Math.PI);
-  ctx.fillStyle=col;ctx.fillRect(gx,gy-r,1,2*r+1);ctx.fillRect(gx-r,gy,2*r+1,1);ctx.fillStyle='#ffffff';ctx.fillRect(gx,gy,1,1);ctx.restore()}
+  ctx.fillStyle=col;fxGlint(gx+.5,gy+.5,r+1,0,.16);ctx.fillStyle='#ffffff';fxGlint(gx+.5,gy+.5,r*.55,0,.3);ctx.restore()}
 /* ---------- the battle's words (B.floats: a blow's number, a cast's name, Block, Crit), laid out as they are drawn (the owner, 2026-12-20:
    "skill designs and effects"; on a phone's 844 x 390 they piled up over each other and over the groups' plates). A cast's name
    (castSay, battle/abilities.js: its caster kept by sayOf) one a caster, his newest; the same name in the same colour cast by several

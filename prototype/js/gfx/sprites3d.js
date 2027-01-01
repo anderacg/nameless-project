@@ -21,6 +21,9 @@ function layStill(fn){const was=LAY_UP;LAY_UP={still:true};try{fn()}finally{LAY_
 //  2026-12-15: "The ui navigator such as path quest encounter etc. is a bit off when in 3d": each call was moved as a point of the
 //  ground, a mark 20 px over its goal as the ground 20 px north of it, off to one side once the view turned). In 2D just drawn)
 function layAt(x,y,fn){layUp(0,fn,x,y)}
+// (a mark's height alone, u px of the tape over the ground under each point of what is drawn: an effect on a man (vfx.js fxEach), which
+//  keeps its way over the ground as the view turns but stays up on him)
+const layHigh=u=>LAY_UP=u?{u,free:true}:null;
 // (what fn draws thin over a figure standing in water: his body under it, the shade and the rings about him. The figures' cards draw
 //  only what is over half solid (View3D standMat), so in the 3D view nearly all of it was lost (the owner, 2026-12-22: "make sure
 //  water effect is draw correctly on character, I find sometime it not drawing on character"): kept apart on the tape (Tape washes)
@@ -73,7 +76,7 @@ class Tape{
   pt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b);this.grow(X-s,Y-s,X+s,Y+s)}
   // (and into its mark's own box, drawn under layUp: marks, each mark's box, for a sheet whose pictures cast shadows (a mark none))
   grow(x0,y0,x1,y1){const B=this.box||(this.box=[x0,y0,x1,y1]),L=LAY_UP;if(x0<B[0])B[0]=x0;if(y0<B[1])B[1]=y0;if(x1>B[2])B[2]=x1;if(y1>B[3])B[3]=y1;
-    if(L&&!L.still){const M=L.b;if(!M)this.marks.push(L.b=[x0,y0,x1,y1]);else{if(x0<M[0])M[0]=x0;if(y0<M[1])M[1]=y0;if(x1>M[2])M[2]=x1;if(y1>M[3])M[3]=y1}}}
+    if(L&&!L.still&&!L.free){const M=L.b;if(!M)this.marks.push(L.b=[x0,y0,x1,y1]);else{if(x0<M[0])M[0]=x0;if(y0<M[1])M[1]=y0;if(x1>M[2])M[2]=x1;if(y1>M[3])M[3]=y1}}}
   rectIn(x,y,w,h){this.pt(x,y);this.pt(x+w,y);this.pt(x,y+h);this.pt(x+w,y+h)}
   fn(k){return this.fns[k]||(this.fns[k]=(...a)=>this.call(k,a))}
   mul(a2,b2,c2,d2,e2,f2){const [a,b,c,d,e,f]=this.m;this.m=[a*a2+c*b2,b*a2+d*b2,a*c2+c*d2,b*c2+d*d2,a*e2+c*f2+e,b*e2+d*f2+f]}
@@ -108,6 +111,9 @@ class Tape{
     const o=[k,a,this.m.slice()];if(LAY_UP)o.push(LAY_UP);this.ops.push(o);this.sum(k,a,o[2]);return k==='setLineDash'?s.setLineDash(...a):undefined}
   sum(k,a,m){const o=this.o||(this.o=m);let h=tapeMix(tapeMix(this.h,k),a);for(let i=0;i<4;i++)h=tapeMix(h,m[i]);this.h=tapeMix(tapeMix(h,m[4]-o[4]),m[5]-o[5])}
   pathPt(x,y,r=0){const [a,b,c,d,e,f]=this.m,X=a*x+c*y+e,Y=b*x+d*y+f,s=r*Math.hypot(a,b)+1,P=this.path||(this.path=[X-s,Y-s,X+s,Y+s]);if(X-s<P[0])P[0]=X-s;if(Y-s<P[1])P[1]=Y-s;if(X+s>P[2])P[2]=X+s;if(Y+s>P[3])P[3]=Y+s}
+  // (f(at, k) called as it is put down (World3D play), to paint what flies over the field in the round: at(x, y, h) where the point (x, y),
+  //  in the px of now, h over its ground, is on the canvas, k a px of now there: gfx/sparks.js overField)
+  raw(f){const m=this.m.slice();this.ops.push(['raw',f,m]);this.h=tapeMix(this.h,'raw')}
   // (the point a call is made at, in its own px: a picture's or a box's middle, a letter's anchor, a path's point; none for a fill)
   static anchor(n,a){switch(n){
     case 'fillText':case 'strokeText':case 'putImageData':return[a[1],a[2]];

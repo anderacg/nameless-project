@@ -116,7 +116,7 @@ function fireArrows(){if(!FLAMES.on||!B||!B.arrows||!B.arrows.length)return;cons
     const sx=T.a*hx+T.c*hy+T.e,sy=T.b*hx+T.d*hy+T.f;if(sx<-40||sy<-40||sx>cw+40||sy>ch+40)continue;
     const id=fireId(a),sp=Math.hypot(vx,vy)||1,ux=vx/sp,uy=vy/sp;ctx.save();ctx.fillStyle='#4e4a48';
     for(let i=0;i<FLAMES.trail;i++){const d=(3+i*3)*k,j=(PX.hash(Math.floor(t*20)+i,id,78)-.5)*2*k,s=(i>1?2:1)*k;ctx.globalAlpha=.42*(1-i/FLAMES.trail);
-      ctx.fillRect(Math.round(hx-ux*d-uy*j),Math.round(hy-uy*d+ux*j-i*k),s,s)}
+      fxDot(hx-ux*d-uy*j+s/2,hy-uy*d+ux*j-i*k+s/2,s*.6)}
     const f=fireFlame('arrow',fireFrameAt(t,id),Math.max(-3,Math.min(3,Math.round(-ux*3)))),gl=fireGlow(4,false);
     ctx.translate(Math.round(hx),Math.round(hy));ctx.scale(k,k);ctx.globalAlpha=1;ctx.drawImage(f.img,-f.ax,-f.ay+2);
     ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.45;ctx.drawImage(gl,-4,-5);ctx.restore()}}

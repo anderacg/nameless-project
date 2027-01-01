@@ -48,20 +48,17 @@ function heroAura(u,x,y,big){if(!STATE_FX.on||!mine(u)||u.hp<=0)return;const A=H
   ctx.save();ctx.globalCompositeOperation='lighter';fxGlow(x,y,R,A.a*(.7+.3*p),'rgb(255,220,140)','rgba(255,220,140,0)',null,R*.42);ctx.restore()}
 // (a ribbon along an arc: from its tail to its head, widening to w; q how far it has swept)
 function trailArc(p,q,a){const span=p.shape==='spin'?6.283:2*p.arc,a0=p.shape==='spin'?p.a:p.a-p.dir*p.arc,head=a0+p.dir*span*q,tail=a0+p.dir*span*Math.max(0,q-.6),N=12;
-  ctx.beginPath();for(let i=0;i<=N;i++){const t=i/N,b=tail+(head-tail)*t;ctx.lineTo(p.x+Math.cos(b)*p.r,p.y+Math.sin(b)*p.r)}
-  for(let i=N;i>=0;i--){const t=i/N,b=tail+(head-tail)*t,r=p.r-p.w*t;ctx.lineTo(p.x+Math.cos(b)*r,p.y+Math.sin(b)*r)}ctx.closePath();
-  ctx.fillStyle='rgba('+p.col+','+(a*.55).toFixed(2)+')';ctx.fill();ctx.strokeStyle='rgba(255,255,255,'+(a*.8).toFixed(2)+')';ctx.lineWidth=1;ctx.beginPath();
-  for(let i=0;i<=N;i++){const b=tail+(head-tail)*i/N;ctx.lineTo(p.x+Math.cos(b)*p.r,p.y+Math.sin(b)*p.r)}ctx.stroke()}
+  const at=t=>{const b=tail+(head-tail)*t,c=Math.cos(b),s=Math.sin(b);return[p.x+c*p.r,p.y+s*p.r,-c,-s]},A=v=>(a*v).toFixed(2);
+  fxSweep(at,fxBlade(p.w),fxFade(p.col,p.col,a*.55),N);fxSweep(at,fxBlade(p.w*.34),[[.35,'rgba(255,255,255,'+A(.75)+')']],N)}
 // (a streak: tapered from tail to head)
-function trailLine(x0,y0,x1,y1,w,col,a){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2;
-  ctx.fillStyle='rgba('+col+','+(a*.6).toFixed(2)+')';ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1+nx,y1+ny);ctx.lineTo(x1+dx/l*3,y1+dy/l*3);ctx.lineTo(x1-nx,y1-ny);ctx.closePath();ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,'+(a*.8).toFixed(2)+')';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0+dx*.3,y0+dy*.3);ctx.lineTo(x1,y1);ctx.stroke()}
+function trailLine(x0,y0,x1,y1,w,col,a){const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1;
+  const hx=x1+dx/l*3,hy=y1+dy/l*3;ctx.fillStyle='rgba('+col+','+(a*.45).toFixed(2)+')';fxSpindle(x0,y0,hx,hy,w,.8);ctx.fillStyle='rgba(255,255,255,'+(a*.8).toFixed(2)+')';fxSpindle(x0+dx*.4,y0+dy*.4,hx,hy,w*.3,.8)}
 // on the ground: the landing's shockwave; the debris thrown
 // (each up by the lift at its feet in a battle on the map, as the man it is drawn on: vfx.js fxEach)
 const HERO_FX_GROUND=new Set(['wave','rock']),HERO_FX_AIR=new Set(['trail','streak','ghost','star','mote']);
 function heroFxGround(){if(!B||!FXP.length)return;fxEach(FXP,p=>{const a=1-p.age/p.life,q=p.age/p.life;
   if(p.k==='wave'){for(const [k,w] of [[1,3],[.75,1.5]]){const r=p.r*k*(.2+.8*Math.sqrt(q));ctx.strokeStyle='rgba('+p.col+','+(a*.8).toFixed(2)+')';ctx.lineWidth=w;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*GROUND_MARK.sq,0,0,6.283);ctx.stroke()}}
-  else if(p.k==='rock'){ctx.fillStyle='rgba(0,0,0,'+(a*.3).toFixed(2)+')';ctx.fillRect(Math.round(p.x),Math.round(p.y),2,1);ctx.fillStyle='#7a6a54';ctx.globalAlpha=Math.min(1,a*2);ctx.fillRect(Math.round(p.x),Math.round(p.y-p.z),2,2);ctx.globalAlpha=1}},fxOnMan,p=>HERO_FX_GROUND.has(p.k))}
+  else if(p.k==='rock'){ctx.fillStyle='rgba(0,0,0,'+(a*.3).toFixed(2)+')';ctx.beginPath();ctx.ellipse(p.x,p.y,1.1,.5,0,0,6.283);ctx.fill();ctx.fillStyle='#6b5c48';ctx.globalAlpha=Math.min(1,a*2);fxChip(p.x,p.y-p.z,1.25,p.vx+(p.z?q*9:0),'#a8967a');ctx.globalAlpha=1}},fxOnMan,p=>HERO_FX_GROUND.has(p.k))}
 // in the air: ribbons, streaks, ghosts, stars, motes (each on a man drawn at his size round its point, a ribbon's reach the blow's own
 // on the field, as render.js drawSlash's: fxOnMan; a dash's streak over the ground, its width his)
 function heroFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOperation='lighter';const K=worldEffectScale();fxEach(FXP,p=>{const a=1-p.age/p.life,q=p.age/p.life;
@@ -69,9 +66,9 @@ function heroFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOpe
     else if(p.shape==='slam'){const cx=p.x+Math.cos(p.a)*p.r*.6,cy=p.y+6+Math.sin(p.a)*p.r*.6;trailLine(cx,cy-22,cx,cy-22+18*s,p.w,p.col,f)}else trailArc(p,s,f)}
   else if(p.k==='streak'){const s=Math.min(1,q/.4),f=q<.4?1:1-(q-.4)/.6,hx=p.x+(p.tx-p.x)*s,hy=p.y+(p.ty-p.y)*s,tx=p.x+(p.tx-p.x)*Math.max(0,s-.8),ty=p.y+(p.ty-p.y)*Math.max(0,s-.8);if(skOn())speedWake(tx,ty,hx,hy,8*K,p.col,f,p.age,Math.abs(p.x*.137+p.y*.071)%1);else trailLine(tx,ty,hx,hy,6*K,p.col,f)}
   else if(p.k==='ghost'){const b=p.a+q*9,x=Math.round(p.x+Math.cos(b)*p.r),y=Math.round(p.y+Math.sin(b)*p.r*.5);ctx.globalAlpha=a*.35;ctx.save();ctx.globalCompositeOperation='source-over';ctx.translate(x,y);if(p.face<0)ctx.scale(-1,1);const sp=p.sp||(p.sp=actorSprite(p.u,0,true));ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore();ctx.globalAlpha=1}
-  else if(p.k==='star'){const r=p.r*(.5+.5*Math.sin(Math.PI*Math.min(1,q*1.5)));ctx.fillStyle='rgba(255,236,160,'+a.toFixed(2)+')';for(const [w,h] of [[r,1],[1,r*.8]])ctx.fillRect(Math.round(p.x-w),Math.round(p.y-h/2),Math.round(2*w),Math.max(1,Math.round(h)));
+  else if(p.k==='star'){const r=p.r*(.5+.5*Math.sin(Math.PI*Math.min(1,q*1.5)));ctx.fillStyle='rgba(255,236,160,'+a.toFixed(2)+')';fxGlint(p.x,p.y,r,q*.5);
     fxGlow(p.x,p.y,r*.6,a,'#ffffff','rgba(255,220,120,0)')}
-  else if(p.k==='mote'){const x=p.x+p.ox*(1-q),y=p.y+p.oy*(1-q);ctx.fillStyle='rgba('+p.col+','+Math.min(1,.4+q).toFixed(2)+')';ctx.fillRect(Math.round(x),Math.round(y),1,1)}},fxOnMan,p=>HERO_FX_AIR.has(p.k));
+  else if(p.k==='mote'){const x=p.x+p.ox*(1-q),y=p.y+p.oy*(1-q);ctx.fillStyle='rgba('+p.col+','+Math.min(1,.4+q).toFixed(2)+')';fxSpindle(x+p.ox*.16,y+p.oy*.16,x,y,.9)}},fxOnMan,p=>HERO_FX_AIR.has(p.k));
   ctx.restore()}
 // over the whole field: the finisher's flash (frame, render.js: in the canvas's own pixels)
 function heroFlashDraw(){const f=heroFlash();if(!f)return;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';ctx.fillStyle='rgba(255,250,236,'+f.toFixed(2)+')';ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);ctx.restore()}

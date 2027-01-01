@@ -258,7 +258,7 @@ class TownFolk{
   // (his blow landing (its last pose): sparks off the anvil, each a px flying out and falling as the blow's moment passes; the fire
   // worked, hotter a while)
   static blow(p,Q,b,cam){if(p.post.k==='forge'){Hearths.work(p.post.lot);return}const R=FLAMES.ramp,n=Math.floor(b),u=b-n,[ax,ay]=p.post.at;
-    for(let i=0;i<Q.sparks;i++){const h=PX.hash(n,i,p.i+91),v=PX.hash(n,i,p.i+92),x=ax-cam.x+(h-.5)*10*u,y=ay-cam.y-4*v*u+6*u*u;ctx.fillStyle=R[Math.min(R.length-1,Math.floor(u*3+v))];ctx.fillRect(Math.round(x),Math.round(y),1,1)}}
+    for(let i=0;i<Q.sparks;i++){const h=PX.hash(n,i,p.i+91),v=PX.hash(n,i,p.i+92),x=ax-cam.x+(h-.5)*10*u,y=ay-cam.y-4*v*u+6*u*u;ctx.fillStyle=R[Math.min(R.length-1,Math.floor(u*3+v))];fxSpindle(x-(h-.5)*2.6,y-(12*u-4*v)*.28,x,y,1.1)}}
 }
 const drawTownFolk=(ents,cam,V)=>TownFolk.draw(ents,cam,V);
 Systems.add({name:'town folk',order:{frame:143},frame:d=>TownFolk.step(d)});

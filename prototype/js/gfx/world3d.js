@@ -227,8 +227,9 @@ const World3D={
   play(t,B0,P){const g=ctx,s=B0.a||1,cx=G.cam.x,cy=G.cam.y,V=this.V;P=P||((X,Y)=>V.P(X+cx,Y+cy));
     let dx=0,dy=0,depth=0;g.save();
     try{for(const o of t.ops){const n=o[0];if(n==='='){try{g[o[1]]=o[2]}catch(e){}continue}if(n==='save'){g.save();depth++;continue}if(n==='restore'){if(depth>0){g.restore();depth--}continue}
+      if(n==='raw'){const m=o[2],r=V.rise*m[3];g.save();g.setTransform(B0);try{o[1]((x,y,h)=>{const q=P(m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*(y-fieldLift(x,y))+m[5]);return[q[0],q[1]-h*r]},m[0])}catch(e){console.warn('3D view: over the field',e)}g.restore();continue}
       const m=o[2],L=o[3],p=Tape.anchor(n,o[1]);if(L&&L.still)dx=dy=0;else if(L&&L.P===P){dx=L.d[0];dy=L.d[1]}
-      else if(p||L&&L.p){const [X,Y]=L&&L.p||[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]],u=L?L.u:0,q=P(X,Y+u);dx=q[0]-X;dy=q[1]-u-Y;if(L){L.d=[dx,dy];L.P=P}}
+      else if(p||L&&L.p){const [X,Y]=L&&L.p||[m[0]*p[0]+m[2]*p[1]+m[4],m[1]*p[0]+m[3]*p[1]+m[5]],u=L?L.u:0,q=P(X,Y+u);dx=q[0]-X;dy=q[1]-u-Y;if(L&&!L.free){L.d=[dx,dy];L.P=P}}
       let e=s*(m[4]+dx)+B0.e,f=s*(m[5]+dy)+B0.f;if(Math.abs(s*m[0]-1)<1e-6&&!m[1]&&!m[2]){e=Math.round(e);f=Math.round(f)}
       g.setTransform(s*m[0],s*m[1],s*m[2],s*m[3],e,f);try{g[n](...o[1])}catch(x){}}}
     finally{while(depth-->0)g.restore();g.restore()}},
