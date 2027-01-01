@@ -863,15 +863,17 @@ function genSites(){
 // reaches it). A site opens only when you clicked or tapped it (the owner, 2026-10-22): a click beside it opens it at once, one
 // further off walks you there and opens it on arrival (world.js clickAt, the chase: marchStep meets it); walking past one, or
 // stopping by one you did not click, opens nothing. Never opens anything itself (false). SITE_SPOT: px round a site your scouts
-// spot whose ground becomes known with it (fog.js revealDisk)
-const SITE_SPOT=40;
+// spot whose ground becomes known with it (fog.js revealDisk); SPOT_SHARE: how far into their sight it must be
+const SITE_SPOT=40,SPOT_SHARE=.9;
+// (site s spotted by your scouts, or by army p's: no practice for yours then)
+function spotSite(s,p){s.seen=true;revealDisk(s.x,s.y,SITE_SPOT);if(!p)train('scout',4);log((p?COMPS[p.cid].short+'’s':'Your')+' scouts spot '+s.scoutLine()+'.')}
 function updateSites(){
   const S=yourSight();Discovery.check();
   for(const s of W.sites){
     const dd=Math.hypot(P.x-s.x,P.y-s.y);
     // (spotted: its ground known too, so it shows on the map past the fog of land you never saw (the owner, 2026-11-16: "why I cannot
     //  see cave but in the map and scout can see"): SITE_SPOT px round it)
-    if(!s.seen&&s.scoutable&&S.sees(s.x,s.y,.9)){s.seen=true;revealDisk(s.x,s.y,SITE_SPOT);train('scout',4);log('Your scouts spot '+s.scoutLine()+'.')}
+    if(!s.seen&&s.scoutable&&S.sees(s.x,s.y,SPOT_SHARE))spotSite(s)
     if(G.lastSite===s&&dd>worldBattleReach(s)+REACH)G.lastSite=null;
   }
   return false;

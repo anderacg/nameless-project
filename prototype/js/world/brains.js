@@ -283,7 +283,7 @@ function updateLords(d){
     for(let j=i+1;j<W.lords.length;j++){const b=W.lords[j];if(!b.dead&&!b.inside&&!b.fight&&!(a.state==='siege'&&b.state==='siege')&&atWar(a.fac,b.fac)&&Math.hypot(a.x-b.x,a.y-b.y)<20){startFight([a],[b]);break}}}
   return false;
 }
-function updateCParties(d){lodEach(cparties(),BRAINS.cparty,d)}
+function updateCParties(d){lodEach(cparties(),BRAINS.cparty,d);armiesReveal()}// (and what they see becomes known: fog.js)
 // the patrols' own moments (PatrolBrain): true if one of them opened an encounter
 function movePatrols(d){
   if(lodEach(W.patrols,BRAINS.patrol,d))return true;

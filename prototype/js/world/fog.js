@@ -89,7 +89,7 @@ const inSight=(x,y)=>yourSight().sees(x,y);
    water moving, no prints), 2 in your sight now (all of it). The view and a margin (pad: px each way, more below for the land's lift),
    made again when the view or your sight moved, or more land became known; on: the switch */
 const VIEW_SEEN={on:true,cell:8,pad:[48,8,48,64],a:null,C:0,R:0,x:0,y:0,key:''};
-function viewSeen(cam){const Q=VIEW_SEEN,S=yourSight(),key=cam.x+'|'+cam.y+'|'+VW+'|'+VH+'|'+S.ver+'|'+(W.seen&&W.seen.length)+'|'+lastReveal;if(Q.key===key&&Q.a)return Q;Q.key=key;
+function viewSeen(cam){const Q=VIEW_SEEN,S=yourSight(),key=cam.x+'|'+cam.y+'|'+VW+'|'+VH+'|'+S.ver+'|'+(W.seen&&W.seen.length)+'|'+lastReveal+'|'+seenTick;if(Q.key===key&&Q.a)return Q;Q.key=key;
   const c=Q.cell,[l,t,rt,b]=Q.pad,x0=Math.floor((cam.x-l)/c)*c,y0=Math.floor((cam.y-t)/c)*c,C=Math.ceil((cam.x+VW+rt-x0)/c),R=Math.ceil((cam.y+VH+b-y0)/c);
   if(!Q.a||Q.a.length<C*R)Q.a=new Uint8Array(C*R);Q.x=x0;Q.y=y0;Q.C=C;Q.R=R;
   for(let j=0;j<R;j++)for(let i=0;i<C;i++){const x=x0+i*c+c/2,y=y0+j*c+c/2;Q.a[j*C+i]=!Q.on||S.sees(x,y)?2:seenAt(x,y)?1:0}return Q}
@@ -108,6 +108,17 @@ function revealDisk(px,py,V){
 function reveal(){
   const S=yourSight(),E=S.eyes;if(S.ver===lastReveal)return;lastReveal=S.ver;
   for(let j=0;j<E.length;j++)revealDisk(E[j].x,E[j].y,E[j].r);
+}
+/* your armies see land for you too (the owner, 2027-01-01, of their uncovering it as you do: "Yes player army is the same right"):
+   each of them on the map, out as far as its scouts see (data/armyorders.js ARMY_RULES.see, by its own ground and weather as yours:
+   visMulAt), looked at again when it has moved half a tile or sees that much farther; and it spots sites as you do (sites.js
+   spotSite). Known only, not in your sight: what moves there you do not see. ARMY_EYES: each army's last look, never saved */
+const ARMY_EYES=new WeakMap();
+function armiesReveal(){
+  for(const p of cparties()){if(!p.onMap())continue;const r=ARMY_RULES.see*visMulAt(p.x,p.y),e=ARMY_EYES.get(p);
+    if(e&&e.S===W.seen&&Math.hypot(p.x-e.x,p.y-e.y)<TILE/2&&r<e.r+TILE/2)continue;
+    revealDisk(p.x,p.y,r);ARMY_EYES.set(p,{S:W.seen,x:p.x,y:p.y,r});
+    for(const s of W.sites)if(!s.seen&&s.scoutable&&Math.hypot(s.x-p.x,s.y-p.y)<r*SPOT_SHARE)spotSite(s,p)}
 }
 // a fresh map (a new game): nothing known yet
 function fogReset(){W.seen=new Uint8Array(MW*MH);fogDirty=true;lastReveal=-1}

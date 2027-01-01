@@ -5,7 +5,7 @@
 Kit.suite(({ok,info})=>{
  const t=T,G=t.G,P=t.P,W=t.W,U=t.UnknownLand,O=t.ArmyOrders,H=t.HighCommand,R=t.Router,TL=t.TILE,pn=performance.now;
  window.requestAnimationFrame=()=>0;Kit.begin('soldier',1);Kit.clear();Kit.world();t.GUIDE.on=false;G.quietEvents=true;G.encCool=1e9;let now=1e7;performance.now=()=>now;
- const L=[],lo=window.log,to=window.toast;window.log=(m,...a)=>{L.push(m);return lo(m,...a)};window.toast=(m,...a)=>{L.push(m);return to(m,...a)};
+ const L=[],to=window.toast;/* (a log line is a toast too) */window.toast=(m,...a)=>{L.push(m);return to(m,...a)};
  const far=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),world=()=>{t.hidePanel();G.mode='world';G.modal=false;G.enc=null;G.chase=null;P.tx=null;L.length=0};
  const dark=()=>t.seenArr().fill(0),clear=()=>{W.monsters=[];W.critters=[];W.lords=[];W.patrols=[];W.caravans=[];t.bandits.length=0;P.food=900};
  try{
@@ -44,6 +44,17 @@ Kit.suite(({ok,info})=>{
  // (short of it)
  {const s={x:S.x+30,y:S.y};b.x=S.x;b.y=S.y;L.length=0;O.take(b,'go',{...s,mark:{x:S.x+30,y:S.y+200}});run(200,()=>b.order==='hold');ok(b.order==='hold'&&L.some(m=>/no farther toward the place you marked/.test(m)),'it cannot get there: it says so, and holds as near as it got')}
  {t.seenArr().fill(1);O.take(b,'go',g.aim);ok(!/unknown/.test(O.status(b))&&!O.way(b).mark,'the land seen since: told and drawn as any other')}
- H.select(null);ok(H.target(-50,-50)===null,'off the map: nowhere')}
- finally{performance.now=pn;window.log=lo;window.toast=to}
+ H.select(null);ok(H.target(-50,-50)===null,'off the map: nowhere');
+ // ======== what an army sees becomes known (the owner, 2027-01-01: "Yes player army is the same right")
+ {world();clear();dark();P.x=S.x-4000;if(P.x<200)P.x=S.x+4000;P.y=S.y;b.x=S.x;b.y=S.y;b.order='hold';b.aim={x:S.x,y:S.y};b.next=null;b.cool=0;const sites=W.sites;
+  try{W.sites=[];t.updateCParties(.01);const r=t.ARMY_RULES.see*t.visMulAt(b.x,b.y);ok(t.seenAt(S.x,S.y)&&t.seenAt(S.x+r-TL,S.y)&&!t.seenAt(S.x+r+TL*1.5,S.y),'an army far from you: the land its scouts see is known, '+r.toFixed(0)+' px round it');
+   ok(!t.inSight(S.x,S.y),'known, not in your own sight');const k=(0,eval)('seenTick');t.updateCParties(.01);ok((0,eval)('seenTick')===k,'standing, nothing is looked at again');
+   const s0={x:S.x+200,y:S.y,scoutable:true,seen:false,scoutLine:()=>'the cave'},s1={x:S.x+200,y:S.y+400,scoutable:true,seen:false,scoutLine:()=>'the far cave'};W.sites=[s0,s1];L.length=0;const X0=JSON.stringify(P.sk||P.skills||0);
+   O.take(b,'go',U.aim(S.x+150,S.y,b));ok(U.hides(b.aim)&&/unknown/.test(O.status(b)),'(sent into the dark)');let open=0;
+   for(let i=0;i<4000&&b.order==='go';i++){now+=100;t.updateCParties(.1);if(!open&&!U.hides(b.aim))open=S.x+150-b.x}
+   ok(b.order==='hold'&&open>TL*2,'it uncovers the land as it goes: the mark\'s own ground seen '+(open/TL).toFixed(1)+' tiles ahead');let gap=0;for(let x=S.x;x<=S.x+150;x+=4)if(!t.seenAt(x,S.y))gap++;ok(!gap,'no gap on its way');
+   ok(s0.seen&&L.filter(m=>/Brann’s scouts spot the cave/.test(m)).length===1,'a site it comes near is spotted, told once as its own find ('+s0.seen+': '+L.join(' | ')+')');ok(!s1.seen&&!L.some(m=>/far cave/.test(m)),'one out of its sight is not');ok(JSON.stringify(P.sk||P.skills||0)===X0,'your own scouting learns nothing by it');
+   dark();b.inside='x';t.updateCParties(.01);ok(!t.seenAt(b.x,b.y),'inside a holding: it looks at nothing')}
+  finally{b.inside=null;W.sites=sites}}}
+ finally{performance.now=pn;window.toast=to}
 });
