@@ -93,7 +93,7 @@ class RotorShade{
   // (its flat ones: none, a lamp by a mill lays none of its sails)
   flat(){}
   shade(U0){
-    const T=THREE,M=this.mat||(this.mat=View3D.menMat(false,this.V.flip,U0,{pars:'uniform mat4 sunM;varying vec3 vSun;',main:'float a=1.;vec3 at=(modelMatrix*vec4(position,1.)).xyz,root=vec3(at.x,0.,at.z);vSun=(sunM*vec4(at,1.)).xyz;',fpars:SHADE_GLSL+'varying vec3 vSun;',cut:'if(sunLit(vSun)<.5)discard;',U:{tall:{value:1},sunM:this.V.veilU.sunM,sunMap:this.V.veilU.sunMap}})),G=this.group||(this.group=new T.Group());
+    const T=THREE,M=this.mat||(this.mat=View3D.menMat(false,this.V.flip,U0,{pars:'uniform mat4 sunM;varying vec3 vSun;',main:'float a=1.;vec3 at=(modelMatrix*vec4(position,1.)).xyz,root=vec3(at.x,0.,at.z);vSun=(sunM*vec4(at,1.)).xyz;',fpars:SHADE_GLSL+'varying vec3 vSun;',cut:'if(sunLit(vSun)<.5)discard;',U:{tall:{value:1},sunM:this.V.veilU.sunM,sunMap:this.V.veilU.sunMap,sunOld:this.V.veilU.sunOld,sunB:this.V.veilU.sunB,sunWas:this.V.veilU.sunWas}})),G=this.group||(this.group=new T.Group());
     while(this.twins.length<this.on.length){const m=new T.Mesh(new T.BufferGeometry(),M);m.frustumCulled=false;m.matrixAutoUpdate=false;this.twins.push(m);G.add(m)}
     this.twins.forEach((m,i)=>{const o=this.on[i];m.visible=!!o;if(!o)return;m.geometry=o.geometry;m.matrix.copy(o.matrixWorld);m.matrixWorldNeedsUpdate=true});return G
   }

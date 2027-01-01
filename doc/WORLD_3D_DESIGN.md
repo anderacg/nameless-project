@@ -917,11 +917,23 @@ The owner, with a phone's picture of a mill in the morning: "Make sure the shado
 - **The way was right, the dark was not:** the mill's shadow fell west of it with the sun in the east. But the people's map, which also holds the mill's turning wheel, was laid over the sun's: a wheel on its mill's shaded side drew a second, darker shadow inside the first, and so did anyone in a building's shade.
 - **Now:** where the sun's map says a spot is out of the sun, a shadow of the people's takes `shade.men.shaded` (0.3) of the sky's light it takes elsewhere, so a man in the shade still stands on something (`MEN_DARK`, `sun_`, view3d.js). A rotor's part out of the sun lays none (`RotorShade`).
 - **The sun as a light:** it is one already, `skyAt` and `View3D.sky`. The camera looks down at 31 to 37 degrees or steeper and has no sky in it, so a sun's disc could never be seen; the rays and the glow show where it stands.
-- **The shafts** (`gfx/sunrays3d.js`): one mesh of up to `most` upright strips along the sun's way, turned to the camera, added to the picture. A cell of the ground has one or none, always the same. Each px is read in the sun's map at four places across its width (`soft`), so a wall or a crown cuts it and twigs do not scratch it. It is gone near the ground, so it leaves no hard line there.
-- **Where and when:** `SunRays3D.power`: the hour (whole at the day's ends, `noon` at its height), the weather over the view (`wx`), none at night. A shaft comes up over `fade` seconds when both its foot and what its top is drawn over are in your sight.
+- **The shafts** (`gfx/sunrays3d.js`): see "The rays in line with the shadows" below; the first ones were upright strips, one a cell of the ground.
+- **Where and when:** `SunRays3D.power`: the hour (whole at the day's ends, `noon` at its height), the weather over the view (`wx`), none at night. Only on ground in your sight.
 - **The glow** multiplies what is there, from the sun's side of the view: the dark past the map stays dark.
-- **Cost** (headless, software GL, 390x844 at 2): 6.3 frames a second without, 5.7 with; about 0.5 ms a frame of the game's own time there.
 - **Tests:** `sunrays3d`; `world3d` and `quality` follow.
+- **Not checked:** on a phone.
+
+### The rays in line with the shadows, and fewer redraws (2027-01-01)
+
+The owner: "The light beam seems untealistic and shadows look not align with it", then "can we just optimize and reduce shadow update for sun light so we can bake less shadows update or is it already good? Like i see the shadow update according to the sun light".
+
+- **What was wrong with the rays:** the strips did lean up the sun's true way. But seen from above, a line up to the sun and a shadow on the ground run two ways across the screen, and the strips stood at chance spots, with nothing there to make them.
+- **Now one sheet over the view.** Each px looks up from the ground through the lowest `high` px of the air and asks the sun's map `steps` times whether the sun gets there, so what stands cuts a dark shaft that ends in its own shadow.
+- **The bands** (`beamBands`): the light is uneven across the sun's way and long along it. A band is a wall of light standing along that way, so its edges on the screen run exactly as the shadows do at any yaw. `SunRays3D.held` keeps each band where it lies as the view moves and turns them about the view's middle as the sun turns.
+- **They multiply the picture,** as the glow does, in the same pass. Added as a mist they hid the people.
+- **The sun's map:** a redraw is cheap (24 draw calls, 42,000 faces, 6 ms in software), but each was a jump of a few px. It is laid anew every `every` ms (3000, was 1200) or `turn` rad (0.05, was 0.02), and the map before it is read with it for `fade` ms, less and less (`sunFade`, `sunOld`, `sunB`, `sunWas`). One drawn again only because the view moved keeps the sun's way it had. The light on the faces turns every frame.
+- **Cost** (headless, software GL, 390x844 at 2): the rays 4.2 to 3.6 frames a second, about what the strips cost; redraws in 12 s, 4 (about 10 before). A second map of the same size is kept.
+- **Tests:** `sunrays3d`, `world3d`.
 - **Not checked:** on a phone.
 
 ### North and the minimap's compass (2026-12-17)
