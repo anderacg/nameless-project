@@ -66,9 +66,9 @@ class FootGrid{
   // (a lane from a to b clear of them: the line and FOOT_WALK.lane px either side of it)
   static lane(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay);if(!d)return true;const m=FOOT_WALK.lane,nx=-(by-ay)/d*m,ny=(bx-ax)/d*m;
     return this.clear(ax,ay,bx,by)&&this.clear(ax+nx,ay+ny,bx+nx,by+ny)&&this.clear(ax-nx,ay-ny,bx-nx,by-ny)}
-  // (a point in a thing moved to the nearest open ground within r px, its cell's middle; none: left where it is)
-  static off(x,y,r=FOOT_WALK.off){if(!this.at(x,y))return{x,y};const cs=FOOT_WALK.cell,cx=(Math.floor(x/cs)+.5)*cs,cy=(Math.floor(y/cs)+.5)*cs,K=Math.ceil(r/cs);let best=null,bd=r;
-    for(let j=-K;j<=K;j++)for(let i=-K;i<=K;i++){const X=cx+i*cs,Y=cy+j*cs,d=Math.hypot(X-x,Y-y);if(d<bd&&!this.at(X,Y)){bd=d;best={x:X,y:Y}}}
+  // (a point in a thing moved to the nearest open ground within r px, its cell's middle, where may (x, y) lets him stand if given; none: left where it is)
+  static off(x,y,r=FOOT_WALK.off,may=null){if(!this.at(x,y))return{x,y};const cs=FOOT_WALK.cell,cx=(Math.floor(x/cs)+.5)*cs,cy=(Math.floor(y/cs)+.5)*cs,K=Math.ceil(r/cs);let best=null,bd=r;
+    for(let j=-K;j<=K;j++)for(let i=-K;i<=K;i++){const X=cx+i*cs,Y=cy+j*cs,d=Math.hypot(X-x,Y-y);if(d<bd&&!this.at(X,Y)&&(!may||may(X,Y))){bd=d;best={x:X,y:Y}}}
     return best||{x,y}}
   /* where a body r px round is drawn when its point is (x, y): clear of what stands, in the nearest open cell within FOOT_WALK.room px
      (nor in a wall's own tile, but one on it already: a breach), r px off its shut sides; none: where it is. No step of his: a siege's gate is fought in as wide as its tile, its piers as drawn

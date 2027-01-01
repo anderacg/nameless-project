@@ -186,8 +186,9 @@ class TownFolk{
   static spotFor(C,p,m){const pick=(a,k)=>a[folkHash(p.id+'|'+G.day+'|'+k)%a.length];
     if(m==='work')return p.job||pick([...C.errands,p.home],'w');if(m==='play')return C.square;if(m==='noon')return pick(C.noon,'m');if(m==='tavern')return C.tavern;return C.fight&&m==='home'&&!p.hid?this.refuge(C,p):p.home}
   // (where he stands at spot s: one of its tiles, by him and how often he has moved there, a few px off its middle)
-  // (never in a thing standing there, a cart or a stall: beside it, FootGrid.off)
-  static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]),x=q.x+p.R()*8-4,y=q.y+p.R()*6-2;return FootGrid.off(x,y)}
+  // (never in a thing standing there, a cart or a stall: beside it, FootGrid.off, on ground he can walk to and from: 2027-01-01, with a
+  // cart before a door its people were put beside it into the house's own wall, and stuck there all day)
+  static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]),x=q.x+p.R()*8-4,y=q.y+p.R()*6-2;return FootGrid.off(x,y,FOOT_WALK.leave,(X,Y)=>C.reach[C.walk.at(Math.floor(X/TILE),Math.floor(Y/TILE))]<Infinity)}
   // he turns to a new thing to do: his spot and the point he stands at there, the way to it looked for (route); out of his house,
   // he steps out of his door
   static aim(C,p,m){p.mode=m;if(p.post&&m==='work')this.clear(p.post);p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&this.scared(C,p);p.wait=0;
