@@ -30,6 +30,11 @@ try{
  {const line=k=>/uc-note/.test(t.unitCard(k)),pct=Math.round(t.PLATE_WALK.up*100)+'%',say=k=>(t.unitAbilities(ST[k]).find(r=>r[0]==='Heavy armour')||['',''])[1];
   ok(line('hum_guard')&&t.unitCard('hum_guard').includes('ledge at '+pct)&&say('hum_guard').includes(pct),'a guard in plate: his card says he climbs a ledge at '+pct+' of his pace');
   ok(!line('hum_levy')&&!line('hum_knight')&&!say('hum_knight').includes('ledge')&&t.PLATE_WALK.up<.36&&t.PLATE_WALK.up>.3,'not a levy\'s, nor a mounted knight\'s')}
+ // (no shortcut keys on any card, its tags or their texts; the owner, 2027-01-01: "For unit cards, dont put shortcut key there")
+ {const d=document.createElement('div'),bad=[];for(const k of Object.keys(ST).filter(k=>t.raceOf(ST[k].race)&&!ST[k].beast)){d.innerHTML=t.unitCard(k);
+   for(const e of d.querySelectorAll('.uc-ab'))if(/^[A-Z], |\([A-Z]\)/.test(e.textContent)||/\b[A-Z] (toggles|key)\b|\([QWEZXCVB]\)/.test(e.title))bad.push(k+': '+e.textContent);
+   const names=[...d.querySelectorAll('.uc-ab')].map(e=>e.textContent);if(new Set(names).size<names.length)bad.push(k+' twice: '+names.join(', '))}
+  ok(!bad.length&&/uc-ab st">Shield wall/.test(t.unitCard('hum_guard').replace(/ title="[^"]*" tabindex="0"/g,'')),'no shortcut key on any unit\'s card, its stances and skills by name'+(bad.length?': '+bad.slice(0,5).join('; '):''))}
  // in a holding: click a troop for its card
  const ash=t.townBy('Ashford');P.troops={hum_levy:3};P.gold=500;P.rep[ash.name]=90;ash.vol=5;G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.enterTown(ash);t.act('tab','recruit');
  ok(document.getElementById('panel').classList.contains('wide'),'a town’s window is the larger one');

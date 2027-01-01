@@ -30,11 +30,11 @@ function ucMax(){if(UC_MAX)return UC_MAX;UC_MAX={};for(const k of TROOP_TYPES())
 // what it is (its traits, data/abilities.js TRAITS: its kit's, battle/unitkit.js): [name, what it does]
 const unitAbilities=s=>traitsOf(s).map(id=>[ABILITIES[id].n,abilityText(id,s)]);
 /* a troop's kit on its card (doc/UNIT_KITS_DESIGN.md §8; battle/unitkit.js UnitKit; rec: its roster record, or {type}): its stances
-   in their slots, its skills in theirs (their keys: data/kits.js KIT_KEYS), the perks its mastery earned; each [name, what it does].
+   in their slots, its skills in theirs (no keys: the owner, 2027-01-01: "For unit cards, dont put shortcut key there"), the perks its mastery earned; each [name, what it does].
    None with RANKS.statsOnly off (step 1's card) */
-function kitChips(rec){if(!RANKS.statsOnly||!ST[rec.type])return null;const K=UnitKit.of(rec),SK=skillKeys(),SS=KITS.keys2?KIT_KEYS.now.stance:[],from={kind:'Its kind\u2019s.',mastery:'From its mastery.',tech:'From an upgrade (the tech tree).'};
-  return{stances:K.slots.map((id,i)=>[(SS[i]?SS[i]+', ':'')+STANCES[id].n,STANCES[id].ch.map(c=>c.d||c.n).join(' / ')]),
-    skills:K.skills.map((x,i)=>{const A=UNIT_SKILLS[x.id];return [(SK[i]?SK[i]+', ':'')+A.n+(x.idle?' (idle)':''),A.d+' '+from[x.from]+(x.idle?' Not for their kind.':'')]}),
+function kitChips(rec){if(!RANKS.statsOnly||!ST[rec.type])return null;const K=UnitKit.of(rec),from={kind:'Its kind\u2019s.',mastery:'From its mastery.',tech:'From an upgrade (the tech tree).'};
+  return{stances:K.slots.map(id=>[STANCES[id].n,STANCES[id].ch.map(c=>c.d||c.n).join(' / ')]),
+    skills:K.skills.map(x=>{const A=UNIT_SKILLS[x.id];return [A.n+(x.idle?' (idle)':''),A.d+' '+from[x.from]+(x.idle?' Not for their kind.':'')]}),
     perks:K.perks.map(p=>['★ '+p.n,p.d+' Earned by mastery.'])}}
 // Troop types use the shared illustration family.
 function glyphSVG(kind,size){return icon(UI_UNIT_ART[kind],size||18,'uc-ico')}
@@ -118,11 +118,13 @@ class UnitCard{
     return '<div class="uc-strength" title="'+htmlText(S.tip||'Fit men of the group’s '+S.max+(S.hurt?'; '+S.hurt+' wounded, out of the fighting till they heal':''))+'"><span class="uc-bar"><i style="width:'+fit+'%"></i>'+(hurt>0?'<i class="dn" style="left:'+fit+'%;width:'+hurt+'%"></i>':'')+'</span><span>'+S.fit+' / '+S.max+(S.hurt?', '+S.hurt+' hurt':'')+'</span></div>'}
   meter(R,cls){return '<div class="uc-rank'+(cls||'')+'" title="'+htmlText(R.tip||R.label)+'"><span class="uc-l">'+(statDisplayIcon(R.label,null)?icon(statDisplayIcon(R.label,null),12)+' ':'')+htmlText(R.label)+'</span><span class="uc-bar"><i style="width:'+UnitCard.pct(R.v,R.max)+'%"></i></span><span class="uc-v">'+(R.val!=null?htmlText(R.val):R.max?Math.round(R.v)+' / '+R.max:'—')+'</span></div>'}
   rankHtml(){return (this.rank?this.meter(this.rank):'')+(this.meters||[]).map(m=>this.meter(m,' uc-meter')).join('')}
+  // (its traits, one that is also a stance of its kit only once, as the stance: a shield wall)
+  traits(){const st=this.kit?this.kit.stances:[];return this.abil.filter(([n])=>!st.some(x=>x[0]===n))}
   html(){const s=this.s,M=ucMax(),F=this.from?Object.fromEntries(unitNumbers(this.from).map(r=>[r[0],r[2]])):null,vs=vsInfo(s),chips=(l,cls)=>l.map(([n,d])=>'<span class="uc-ab'+(cls||'')+'" title="'+htmlText(d)+'" tabindex="0">'+n+'</span>').join('');
     const pic=this.pic||portrait(this.key,this.hero),painted=pic.startsWith('art/portrait/game/')||Busts.is(pic),portraitView=painted||FACES.art;
     return '<div class="ucard-x" data-unit="'+this.key+'"><div class="uc-head"><img class="uc-pic'+(painted?' art':'')+'" src="'+pic+'" alt=""><canvas class="uc-pic uc-anim" width="120" height="120" hidden data-spr="'+this.key+'"'+(this.hero?' data-hero="1"':'')+(this.fig?' data-fig="'+this.fig+'"':'')+'></canvas><div class="uc-name"><strong>'+this.name+'</strong><small>'+this.sub+'</small><small>'+glyphSVG(this.hero?'hero':iconOfType(this.key),14)+' '+classN(s)+', <span class="uc-type" title="Its damage type, and the armour it wears">'+DMG[dtOf(s)].n+(isMagical(dtOf(s))?' (magic)':'')+', '+ARMOR[armorOf(s)].n+'</span></small>'+(this.fromN?'<small class="uc-from">▲▼ against '+this.fromN+'</small>':'')+'<button class="btn sm uc-sprbtn" type="button" data-act="uc-sprite" data-arg="'+this.key+'" aria-pressed="false">'+SpriteView.label(portraitView)+'</button></div></div>'+(this.acts?'<div class="uc-acts">'+this.acts+'</div>':'')+
       this.strengthHtml()+this.rankHtml()+'<div class="uc-stats">'+unitNumbers(s).map(r=>this.bar(r,M,F)).join('')+'</div>'+this.growHtml()+
-      (this.abil.length||this.skills?.length||this.kit?'<div class="uc-abs">'+chips(this.abil)+(this.kit?chips(this.kit.stances,' st')+chips(this.kit.skills,' sk')+chips(this.kit.perks,' pk'):'')+chips(this.skills||[],' sk')+'</div>':'')+
+      (this.abil.length||this.skills?.length||this.kit?'<div class="uc-abs">'+chips(this.traits())+(this.kit?chips(this.kit.stances,' st')+chips(this.kit.skills,' sk')+chips(this.kit.perks,' pk'):'')+chips(this.skills||[],' sk')+'</div>':'')+
       (platedFoot(s)?'<p class="uc-note"><b>In plate</b> it '+plateNote()+'</p>':'')+
       (this.special?'<p class="uc-special"><b>Special</b> '+htmlText(this.special.what)+' <b class="bad">Counter</b> '+htmlText(this.special.counter)+'</p>':'')+
       '<div class="uc-vs"><span class="good">✔ Strong vs</span> '+(vs.strong.join(', ')||'—')+'<br><span class="bad">✖ Weak vs</span> '+(vs.weak.join(', ')||'—')+'</div>'+
