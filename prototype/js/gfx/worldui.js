@@ -142,7 +142,7 @@ function wuiAlong(w){let j=w.i,bd=1e9;for(let k=w.i,e=Math.min(w.n-1,w.i+80);k<=
 function wuiSync(now){WUI.now=now;WUI.fx=WUI.fx.filter(f=>(now-f.t)/1000<(f.k==='ripple'?WUI_K.ripple:WUI_K.poof));
   const fo=!G.chase&&G.follow&&objKind(G.follow.o)?G.follow.o:null,ch=G.chase&&objKind(G.chase)?G.chase:fo;
   if(ch){if(!WUI.tgt||WUI.tgt.o!==ch||WUI.tgt.f!==!!fo){WUI.tgt={o:ch,t:now,f:!!fo};WUI.way=null}WUI.dest=null}
-  else{WUI.tgt=null;if(P.tx!=null&&!P.stay){const d=WUI.dest;if(!d||Math.abs(d.x-P.tx)>.5||Math.abs(d.y-P.ty)>.5){WUI.dest={x:P.tx,y:P.ty,t:now};WUI.way=null}}
+  else{WUI.tgt=null;if(P.tx!=null&&!P.stay){const d=WUI.dest,m=UnknownLand.mark();if(!d||Math.abs(d.x-m.x)>.5||Math.abs(d.y-m.y)>.5||Math.abs(d.tx-P.tx)>.5||Math.abs(d.ty-P.ty)>.5){WUI.dest={x:m.x,y:m.y,tx:P.tx,ty:P.ty,t:now};WUI.way=null}}// (marked where you tapped, on land never seen: world/unknown.js)
     else{const d=WUI.dest;if(d&&marchNear(d.x,d.y)<6&&!reducedMotion())WUI.fx.push({k:'poof',x:Math.round(d.x),y:Math.round(d.y),t:now,col:WUI_K.col.gold});WUI.dest=null}}
   if(!WUI.dest&&!WUI.tgt)WUI.way=null;
   // (the way: laid again for a new goal, a chased party gone on (at most every WUI_K.rebuild ms), the router's ways changed, or you
@@ -150,9 +150,9 @@ function wuiSync(now){WUI.now=now;WUI.fx=WUI.fx.filter(f=>(now-f.t)/1000<(f.k===
   const g=WUI.tgt?WUI.tgt.o:WUI.dest;if(g)marchAtGuide(P,()=>wuiLay(g,now))}
 // (that way, from your army's guide (march.js marchAtGuide), and where you are along it. After another: to where you will meet it
 // (marchMeetAt) or follow it, as you walk, and on to where it stands)
-function wuiLay(g,now){const q=!WUI.tgt?g:G.chase?marchMeetAt(g):P.tx!=null?{x:P.tx,y:P.ty}:g,qx=q.x,qy=q.y;let w=WUI.way;
+function wuiLay(g,now){const q=!WUI.tgt?{x:g.tx,y:g.ty}:G.chase?marchMeetAt(g):P.tx!=null?{x:P.tx,y:P.ty}:g,qx=q.x,qy=q.y;let w=WUI.way;
   if(w&&(w.v!==WAYV||(Math.hypot(w.gx-g.x,w.gy-g.y)>(WUI.tgt?4:.5)||!wuiTrue(w,qx,qy))&&now-w.t>(WUI.tgt?WUI_K.rebuild:0)))w=null;
-  if(!w||wuiAlong(w)<0){const t0=WUI.way?WUI.way.t0:now;w=WUI.way=wuiWay(P.x,P.y,qx,qy,now);if(w.ok&&Math.hypot(g.x-qx,g.y-qy)>.5){w.X.push(g.x);w.Y.push(g.y);w.S.push(w.S[w.n-1]+Math.hypot(g.x-qx,g.y-qy));w.n++}w.gx=g.x;w.gy=g.y;w.t0=t0}
+  if(!w||wuiAlong(w)<0){const t0=WUI.way?WUI.way.t0:now;w=WUI.way=wuiWay(P.x,P.y,qx,qy,now);if(WUI.tgt&&w.ok&&Math.hypot(g.x-qx,g.y-qy)>.5){w.X.push(g.x);w.Y.push(g.y);w.S.push(w.S[w.n-1]+Math.hypot(g.x-qx,g.y-qy));w.n++}w.gx=g.x;w.gy=g.y;w.t0=t0}
   WUI.s=Math.max(0,wuiAlong(w))}
 /* ---- what the pointer is on: its box, world px [x0, y0, x1, y1) (a party's leader and host where they are drawn, to 1/VS px;
    of a holding its smallest lot under the point (px, py), else its gate; a site's picture; anything else a square round its

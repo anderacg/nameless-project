@@ -386,15 +386,16 @@ function marchStep(d){
   if(G.chase){const o=G.chase;if(!objKind(o)||!o.chaseable())G.chase=null;else{const q=marchMeetAt(o);P.tx=q.x;P.ty=q.y;// (its near edge: march.js)
 
     if(Math.hypot(o.x-P.x,o.y-P.y)<=chaseReach(o)&&!G.modal&&(G.encCool<=0||o.meetsAnyTime)){interact(o);return true}}}
+  UnknownLand.step();
   if(P.tx!=null){
     // (your army's head on your goal (march.js marchAim): how far is left, the way always to the goal itself. Made for the point short of
     // it, which moved as you turned, the way was found again and again, off the one drawn: the owner, 2026-12-31)
     const aim=marchAim(P.tx,P.ty),dist=Math.hypot(aim.x-P.x,aim.y-P.y),dx=(aim.to?P.tx:aim.x)-P.x,dy=(aim.to?P.ty:aim.y)-P.y;
-    if(dist<2){if(!G.follow&&marchArrived(aim.x,aim.y)){P.tx=null;G.byRoad=null;campArrive()}}// (your army there: march.js marchArrived)// (the clear ground you walked to: your band pitches there, supply.js)
+    if(dist<2){if(!G.follow&&marchArrived(aim.x,aim.y)){UnknownLand.end();P.tx=null;G.byRoad=null;campArrive()}}// (your army there: march.js marchArrived)// (the clear ground you walked to: your band pitches there, supply.js)
     else{
       const step=Math.min(dist,moveStep(MAP_BASE*travelMul(),d)*(P.morale<25?.8:1)*Host.yourPace());// (your host's slowest: hosts.js)
       P.dir=dx>=0?1:-1;
-      const x0=P.x,y0=P.y;if(heroStep(dx,dy,Math.hypot(dx,dy),step)){P.stuck=0;const moved=Math.hypot(P.x-x0,P.y-y0);if(moved>0){train('scout',moved/TILE*.08);if(mountDef())train('ride',moved/TILE*.1);if(terrAt(P.x,P.y)===T_FOREST)train('wood',moved/TILE*WOODCRAFT.xp)}}else{P.stuck+=d;if(P.stuck>.4){P.tx=null;P.stuck=0;if(!passable(terrAt(P.x,P.y)))heroAshore();campArrive()}}
+      const x0=P.x,y0=P.y;if(heroStep(dx,dy,Math.hypot(dx,dy),step)){P.stuck=0;const moved=Math.hypot(P.x-x0,P.y-y0);if(moved>0){train('scout',moved/TILE*.08);if(mountDef())train('ride',moved/TILE*.1);if(terrAt(P.x,P.y)===T_FOREST)train('wood',moved/TILE*WOODCRAFT.xp)}}else{P.stuck+=d;if(P.stuck>.4){UnknownLand.end();P.tx=null;P.stuck=0;if(!passable(terrAt(P.x,P.y)))heroAshore();campArrive()}}
     }
   }
 }

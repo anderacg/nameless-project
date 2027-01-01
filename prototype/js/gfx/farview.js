@@ -167,7 +167,7 @@ class FarMap{
         g.beginPath();g.arc(px,py,Math.max(D.min,q[1]*D.u)*d,0,Math.PI*2);g.fillStyle=q[0];g.fill();g.stroke()})}
     // where you are going, and you
     {const U=K.you,px=X(P.x),py=Y(P.y),r=U.d*d/2;
-      if(P.tx!=null){const G0=K.goal,qx=X(P.tx),qy=Y(P.ty);g.strokeStyle=G0.ink;g.lineWidth=1.5*d;g.setLineDash([4*d,4*d]);g.beginPath();g.moveTo(px,py);g.lineTo(qx,qy);g.stroke();g.setLineDash([]);
+      if(P.tx!=null){const G0=K.goal,M=UnknownLand.mark(),qx=X(M.x),qy=Y(M.y);g.strokeStyle=G0.ink;g.lineWidth=1.5*d;g.setLineDash([4*d,4*d]);g.beginPath();g.moveTo(px,py);g.lineTo(qx,qy);g.stroke();g.setLineDash([]);
         g.beginPath();g.arc(qx,qy,G0.r*d,0,Math.PI*2);g.stroke();g.beginPath();g.arc(qx,qy,1.5*d,0,Math.PI*2);g.fillStyle=G0.ink;g.fill()}
       g.beginPath();g.arc(px,py,r,0,Math.PI*2);g.fillStyle=U.fill;g.fill();g.lineWidth=2*d;g.strokeStyle=U.ring;g.stroke();
       g.beginPath();g.arc(px,py,r+1.5*d,0,Math.PI*2);g.lineWidth=d;g.strokeStyle=U.ink;g.globalAlpha=performance.now()/1000%U.pulse<U.pulse/2?1:.35;g.stroke()}
@@ -178,11 +178,10 @@ class FarMap{
   name(g,txt,x,y,known,big){const N=STRATEGIC_ZOOM.paper.name,d=dprOf();g.font='italic '+(known?700:400)+' '+(big?N.big:N.px)*d+'px Georgia,"Times New Roman",serif';
     g.lineWidth=3*d;g.strokeStyle=N.halo;g.strokeText(txt,x,y);g.fillStyle=known?N.ink:N.unk;g.fillText(txt,x,y)}
   /* a tap or a click afar at map point (wx, wy) (ui/input.js worldGo): within STRATEGIC_ZOOM.tap CSS px of a holding's or a place's
-     mark you set out for it, as a click on it does; on land you have seen, for that point; land you never saw, or off the sheet,
-     nowhere (false) */
+     mark you set out for it, as a click on it does; else for that point, on land you never saw too
+     (world/unknown.js); off the sheet, nowhere (false) */
   tap(wx,wy){if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return false;const best=this.near(wx,wy);
     if(best){worldApproach(best);return true}
-    if(!seenAt(wx,wy)){toast('You do not know that land yet.');return false}
     worldMove(wx,wy);return true}
   // (the holding or the place whose mark that point is on, or null)
   near(wx,wy){let best=null,bd=STRATEGIC_ZOOM.tap/MapCam.px;

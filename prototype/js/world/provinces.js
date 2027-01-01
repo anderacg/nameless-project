@@ -26,8 +26,9 @@ class Provinces{
     const foes=list.reduce((a,[v])=>a+v,0),mine=Math.max(1,partyPower()),r=foes/mine;let lv=0;for(let i=0;i<X.levels.length;i++)if(r>=X.levels[i])lv=i+1;
     list.sort((a,b)=>b[0]-a[0]);return{lv,word:X.words[lv],foes,what:list.slice(0,2).map(e=>e[1])}}
   // setting out for (x, y): a warning once a day for a deadly province you are not in
-  static warn(x,y){
+  static warn(x,y,unseen){
     if(!PROVINCE.on)return;const p=this.at(x,y);if(!p||p===this.at(P.x,P.y))return;const d=this.danger(p);if(d.lv<PROVINCE.warn)return;
     if(!this._warned)this._warned={};if(this._warned[p.name]===G.day)return;this._warned[p.name]=G.day;
+    if(unseen){toast('Few your size come back from that way.','bad');return}// (land you have never seen: which it is, not told; unknown.js)
     toast('Few your size come back from the '+p.name+(d.what.length?': '+d.what.join(' and ')+(d.what.length>1?' hold':' holds')+' its roads.':'.'),'bad')}
 }

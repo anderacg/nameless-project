@@ -37,7 +37,7 @@ class HighCommandView{
     const t=p.mapKind==='lord'?this.lordTarget(wx,wy):this.target(wx,wy);if(!t)return true;if(t.pick)this.select(t.pick);else this.order(t.k,t.aim);return true}
   // (the army whose marker (wx, wy) is on, as last drawn)
   hit(wx,wy){const q=this.at(wx,wy);let b=null,bd=HIGH_COMMAND.tap;for(const m of this.marks){const d=Math.hypot(q.x-m.x,q.y-m.y);if(d<bd){bd=d;b=m.p}}return b}
-  // what the chosen army is told by a tap there: {k, aim}, {pick: another army of yours}, or null (land you never saw)
+  // what the chosen army is told by a tap there: {k, aim}, {pick: another army of yours}, or null (off the map)
   target(wx,wy){const O=ArmyOrders,q=this.at(wx,wy),of=o=>{const r=O.kindOf(o);return r&&{k:r==='foe'?'attack':'escort',aim:O.at(o)}};
     if(!MapCam.afar){let o=pickAt(wx,wy);if(typeof WorldFigure!=='undefined'&&o instanceof WorldFigure)o=o.owner;const k=objKind(o);if(k==='cparty')return{pick:o};const t=of(o);if(t)return t;
       if(k==='town')return{k:ArmySiege.order(o),aim:O.atHold(o)}}
@@ -45,8 +45,8 @@ class HighCommandView{
     const V=vis();for(const o of this.movers())if(O.kindOf(o)&&(O.all().some(p=>O.sees(p,o))||o.inView(V)))near(o);
     if(MapCam.afar){const h=FarView.near(wx,wy);if(h)near(h)}
     if(best)return of(best)||(TOWNS.includes(best)?{k:ArmySiege.order(best),aim:O.atHold(best)}:{k:'go',aim:O.atPoint(best.x,best.y)});
-    if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return null;if(!seenAt(wx,wy)){toast('You do not know that land yet.');return null}
-    return{k:'go',aim:O.atPoint(wx,wy)}}
+    if(wx<0||wy<0||wx>=MW*TILE||wy>=MH*TILE)return null;// (off the map)
+    return{k:'go',aim:UnknownLand.at(wx,wy)?UnknownLand.aim(wx,wy,this.army()):O.atPoint(wx,wy)}}
   // what the chosen lord is told by a tap there: {k, aim: the holding}, {pick: an army or a lord of yours}, or null
   lordTarget(wx,wy){const q=this.at(wx,wy);let h=null;
     if(!MapCam.afar){let o=pickAt(wx,wy);if(typeof WorldFigure!=='undefined'&&o instanceof WorldFigure)o=o.owner;if(objKind(o)==='cparty'||LordOrders.serves(o))return{pick:o};if(objKind(o)==='town')h=o}
@@ -135,10 +135,12 @@ class HighCommandView{
     const e=this.at(...w.pts[w.pts.length-1]);w.end=e;if(Q.length<2)return;Q[Q.length-1]=e;let i=Q.length-2;while(i>0&&Math.hypot(e.x-Q[i].x,e.y-Q[i].y)<K.head)i--;const a=Math.atan2(e.y-Q[i].y,e.x-Q[i].x),W=on?K.w:K.thin,h=K.head*(on?1:.8);
     g.globalAlpha=on?1:.8;g.beginPath();g.moveTo(Q[0].x,Q[0].y);for(const q of Q.slice(1))g.lineTo(q.x,q.y);g.lineWidth=W+2.5;g.strokeStyle=HIGH_COMMAND.halo;g.stroke();
     g.lineWidth=W;g.strokeStyle=col;g.lineCap='butt';g.setLineDash(pend?[2,6]:K.dash);g.lineDashOffset=reducedMotion()||G.paused||pend?0:-(performance.now()/70)%(K.dash[0]+K.dash[1]);g.stroke();g.setLineDash([]);g.lineCap='round';
-    g.beginPath();g.moveTo(e.x+Math.cos(a)*3,e.y+Math.sin(a)*3);for(const s of [1,-1])g.lineTo(e.x-Math.cos(a+s*.5)*h,e.y-Math.sin(a+s*.5)*h);g.closePath();g.lineWidth=2.5;g.strokeStyle=HIGH_COMMAND.halo;g.stroke();g.fillStyle=col;g.fill();g.globalAlpha=1}
+    g.beginPath();g.moveTo(e.x+Math.cos(a)*3,e.y+Math.sin(a)*3);for(const s of [1,-1])g.lineTo(e.x-Math.cos(a+s*.5)*h,e.y-Math.sin(a+s*.5)*h);g.closePath();g.lineWidth=2.5;g.strokeStyle=HIGH_COMMAND.halo;g.stroke();g.fillStyle=col;g.fill();
+    if(w.mark)for(const [c,l] of [[HIGH_COMMAND.halo,4],[col,1.75]]){g.beginPath();g.arc(e.x,e.y,K.head+2,0,Math.PI*2);g.lineWidth=l;g.strokeStyle=c;g.stroke()}// (the place you marked on land never seen: world/unknown.js)
+    g.globalAlpha=1}
   // (the hours it takes, by its arrow, kept on the screen)
   when(g,p,w,W,H){const e=w.end;if(!e||e.x<0||e.y<0||e.x>W||e.y>H)return;const up=w.pts.length>1&&this.at(...w.pts[w.pts.length-2]).y<e.y?1:-1;
-    const O=this.cmd(p);this.text(g,O.pending(p)?'order on its way':ArmyOrders.long(O.eta(p)),clamp(e.x,46,W-46),clamp(e.y+up*15,12,H-12),O.col(p))}
+    const O=this.cmd(p);this.text(g,O.pending(p)?'order on its way':ArmyOrders.long(O.eta(p)),clamp(e.x,46,W-46),clamp(e.y+up*(w.mark?HIGH_COMMAND.way.head+15:15),12,H-12),O.col(p))}
   // (corners round the foe the chosen army is after, where it was last seen)
   prey(g,p){const n=p.next||{k:p.order,aim:p.aim};if(n.k!=='attack'||!n.aim)return;const q=this.at(n.aim.x,n.aim.y),r=11;g.lineWidth=2.5;for(const [c,w] of [[HIGH_COMMAND.halo,4.5],[ARMY_ORDERS.attack.col,2]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();
       for(const [i,j] of [[1,1],[1,-1],[-1,1],[-1,-1]]){g.moveTo(q.x+i*r,q.y+j*(r-5));g.lineTo(q.x+i*r,q.y+j*r);g.lineTo(q.x+i*(r-5),q.y+j*r)}g.stroke()}}

@@ -22,9 +22,9 @@ class ArmyOrders{
   static holding(t){if(Discovery.named(t))return Discovery.nameOf(t);const n=Discovery.nameOf(t).toLowerCase();return (/^[aeiou]/.test(n)?'an ':'a ')+n}
   // (where (x, y) is, by the nearest holding)
   static place(x,y){const h=Spatial.nearestHolding(x,y);if(!h)return 'in the wilds';return (Math.hypot(h.x-x,h.y-y)<4*TILE?'at ':'near ')+this.holding(h)}
-  static spot(a){const t=a.town&&townBy(a.town);return t?this.holding(t):this.place(a.x,a.y).replace(/^at /,'')}
+  static spot(a){if(UnknownLand.hides(a))return 'unknown land';const t=a.town&&townBy(a.town);return t?this.holding(t):this.place(a.x,a.y).replace(/^at /,'')}
   // (as it speaks of it itself: a holding, or its place)
-  static dest(a){return a.town&&townBy(a.town)?this.spot(a):'its place '+this.place(a.x,a.y)}
+  static dest(a){return a.town&&townBy(a.town)?this.spot(a):(a.mark?'the place you marked, ':'its place ')+this.place(a.x,a.y)}
   // (what order rec, {k, aim, base, in, out: the holding it is in, or camps by}, is, in a few words)
   static says(rec){const a=rec.aim||{},t=rec.base&&townBy(rec.base),h=t?this.holding(t):'',s=a.town&&townBy(a.town);
     return {go:()=>'Going to '+this.spot(a).replace(/^near /,'a place near '),attack:()=>'Attacking '+(a.n||'a foe'),hold:()=>'Holding '+this.place(a.x,a.y),escort:()=>'Escorting '+(a.n||'a friend'),
@@ -160,8 +160,8 @@ class ArmyOrders{
     if(!w||w.k!==rec.k||w.v!==WAYV&&t-w.t>1500||off>(rec.aim?.uid||rec.k==='return'?3*TILE:1)&&t-w.t>(rec.aim?.uid||rec.k==='return'?1500:0)||w.pts&&!this.along(w,p)&&t-w.t>1500){
       const pts=Router.plan(p,g),d=pts?Router.days(p,g.tw||g,this.pace(p)):Infinity;w={k:rec.k,v:WAYV,gx:g.x,gy:g.y,pts,i:0,t,days:d,len:0};
       if(pts)for(let i=1;i<pts.length;i++)w.len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);ARMY_WAYS.set(p,w);this.along(w,p)}
-    if(!w.pts||!isFinite(w.days))return null;const out=[[p.x,p.y],...w.pts.slice(w.i+1)];let l=0;for(let i=1;i<out.length;i++)l+=Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);
-    return{pts:out,h:w.days*24*Math.min(1,l/Math.max(1,w.len))}}
+    if(!w.pts||!isFinite(w.days))return null;const out=UnknownLand.veil([[p.x,p.y],...w.pts.slice(w.i+1)],rec.aim);let l=0;for(let i=1;i<out.length;i++)l+=Math.hypot(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);
+    return{pts:out,h:w.days*24*Math.min(1,l/Math.max(1,w.len)),mark:UnknownLand.hides(rec.aim)}}
   // (where along way w army p stands: the leg nearest it from the last on; false: off it)
   static along(w,p){let b=Infinity,j=w.i;for(let i=w.i;i<w.pts.length-1;i++){const [x0,y0]=w.pts[i],[x1,y1]=w.pts[i+1],d=segDist(p,{x:x0,y:y0},{x:x1,y:y1});if(d<b-.01){b=d;j=i}}w.i=j;return b<4*TILE||w.pts.length<2}
   // (the hours till army p is there: the bird's too with an order on its way; null: it goes nowhere)
@@ -174,7 +174,7 @@ class ArmyOrders{
 }
 // how each kind is carried out: army p, its aim a, its step sp, go(x, y, step)
 const ARMY_DO={
-  go(p,a,sp){const O=ArmyOrders,g=O.goal(p);if(Math.hypot(g.x-p.x,g.y-p.y)<=ARMY_RULES.at)return O.stop(p,'has reached '+O.dest(a)+' and holds there.','good');O.march(p,g,sp)},
+  go(p,a,sp){const O=ArmyOrders,g=O.goal(p);if(Math.hypot(g.x-p.x,g.y-p.y)<=ARMY_RULES.at)return a.mark&&UnknownLand.short(a,a.mark)?O.stop(p,'can get no farther toward the place you marked. It holds '+O.place(p.x,p.y)+'.'):O.stop(p,'has reached '+O.dest(a)+' and holds there.','good');O.march(p,g,sp)},
   // (its post, back to it after a fight)
   hold(p,a,sp,go){if(Math.hypot(a.x-p.x,a.y-p.y)>6)go(a.x,a.y,sp)},
   // (after its foe while there is word of it, to where it was last seen; not one too strong for it, nor for ever)

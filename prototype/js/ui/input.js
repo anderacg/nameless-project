@@ -167,7 +167,7 @@ function battleTap(x,y){if(!B||G.mode!=='battle'||G.modal||B.over)return false;
 function worldGo(wx,wy){
   if(G.mode!=='world'||G.modal)return;
   if(HighCommand.tap(wx,wy))return;// (an army of yours chosen, or told where to go: ui/highcommand.js)
-  if(MapCam.afar)return FarView.tap(wx,wy);// (the map from afar: a holding's mark or land you have seen, gfx/farview.js)
+  if(MapCam.afar)return FarView.tap(wx,wy);// (the map from afar: a holding's mark, or the land there, known or not: gfx/farview.js)
   // (seamless: a foe clicked or tapped is attacked at once; held, its ring: Attack, Talk, Follow, Look: ring.js ringOpen)
   {const o=pickAt(wx,wy);if(SEAMLESS.on&&o&&wuiKind(o)==='foe'&&!o.fight){Talk.clear();return worldApproach(o)}}
   const o=pickAt(wx,wy);if(!o&&WallWalk.tap(wx,wy))return;// (on a wall's walk or its stairs: up onto it, world/wallwalk.js)
@@ -175,7 +175,7 @@ function worldGo(wx,wy){
 }
 // travel to a point, or meet what is there (Follow ends: world.js followStop)
 // (a new trip: by road, if that mode is on, asks again whether a road is near: world.js byRoadTo)
-function worldMove(wx,wy){companyRules.cancel();followStop();Talk.clear();G.pitch=null;G.byRoad=null;if(!(clickAt(wx,wy)||G.chase)){const s=Router.open(clamp(wx,8,MW*TILE-8),clamp(wy,8,MH*TILE-8),P);P.tx=s.x;P.ty=s.y;P.stuck=0;Provinces.warn(P.tx,P.ty)}wuiClick(wx,wy)}// (a deadly province ahead: its warning, world/provinces.js)// (the click's ripple: worldui.js)
+function worldMove(wx,wy){companyRules.cancel();followStop();Talk.clear();G.pitch=null;G.byRoad=null;if(!(clickAt(wx,wy)||G.chase)){const x=clamp(wx,8,MW*TILE-8),y=clamp(wy,8,MH*TILE-8);if(UnknownLand.at(x,y))UnknownLand.go(x,y);else{const s=Router.open(x,y,P);P.tx=s.x;P.ty=s.y;P.stuck=0;Provinces.warn(P.tx,P.ty)}}wuiClick(wx,wy)}// (a deadly province ahead: its warning, world/provinces.js)// (the click's ripple: worldui.js)
 /* a click or a tap on another party (the owner, 2026-10-23: Follow "can be used when you click at the other unit in the world
    map"): its ring at it (ActionRing; supply.js partyRingItems: Approach, today's chase, Follow, Look), nothing done yet; Esc or a
    press elsewhere closes it (ring.js). A second press on it within PARTY_CLICK.dbl ms (a double click or tap) approaches it at

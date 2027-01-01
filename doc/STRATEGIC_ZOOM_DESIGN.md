@@ -68,7 +68,7 @@ Scales are for a phone on its side, where today's view is 8 device px a game px 
 
 ## 5. What you can do from afar
 
-- **Travel:** tap any land you have seen and your band sets out for it, by the same order a tap gives today. A hold opens the same ring.
+- **Travel:** tap any land, seen or not (the owner, 2027-01-01), and your band sets out for it, by the same order a tap gives today. A hold opens the same ring.
 - **Look:** tap a holding, a banner or a mark for its card, as today. On the Realm band a tap on a quest's goal tracks it.
 - **Time:** the speed buttons work at every band.
 - **Called back:** an encounter, a fight, a window or anything else that needs you glides the camera home first. A fight on the map then has the same zoom, the painter's stops only, about the pointer or the fingers (2026-12-25; README, "Zoom and view in a fight on the map").
@@ -139,7 +139,7 @@ Each step can ship alone.
 - **The fade** (§4): from `far` to `far × STRATEGIC_ZOOM.fade` the painted world is drawn first, copied (`FarView.keep`), the paper drawn, and the copy laid back shrunk with `WorldCamera#land` as its alpha. 25 ms a frame in that stretch.
 - **The paper** (`FarView.draw`, its look in `STRATEGIC_ZOOM.paper`): the full map's picture (`fullMapPic`, smooth), grain, the inked edge, the table; crossings, holdings (marks, names from `FULLMAP.names` px a tile or tier 3), sites, provinces' danger plates, quest pins, rumours, parties in sight as dots, the goal, you.
 - **The picture's upkeep** (`FarView.pic`, `changed`, `patch`): one picture a scale (a tile a px, coarser for the farthest), keyed by what you have seen and the realms' land. Land learned is patched in at most every `paper.remake` ms, a box for each place learned (tiles within `paper.near` of each other); past `paper.rough` of the map patched, or on a change of land, the whole is made again (182 ms, a Normal world).
-- **Travel** (§5): `FarView.tap`: the nearest seen holding or site within `STRATEGIC_ZOOM.tap` px, else the place; unseen land and the table refused.
+- **Travel** (§5): `FarView.tap`: the nearest seen holding or site within `STRATEGIC_ZOOM.tap` px, else the place, unseen land too (2027-01-01: `world/unknown.js`); the table refused.
 - **The buttons** (`#camBar`): Back to me, the way back of Show on map (`WorldCamera#show`, `back`), Legend (`ui/map.js` `mapLegendOpen`, a window in the frame rule). M, the Map button and the minimap: `survey` (out to `end`, again home).
 - **Not as designed:** no ring and no hover card afar (a tap travels); M again goes home, not back to where the view was; a patch has square realm edges until the next whole making; the full-map window stays for the tests' fixed view (`MapCam.live()` false).
 - **The switch:** `STRATEGIC_ZOOM.realm` off ends the zoom with the march.

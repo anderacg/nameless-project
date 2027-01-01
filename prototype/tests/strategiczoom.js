@@ -98,7 +98,7 @@ Kit.suite(({ok})=>{
    const tl=pix({x:2*TILE,y:2*TILE}),out={x:-(cv.width/2/C.s-W/2)/2,y:H/2};ok(like(tl,rgb(t.FULLMAP.unknown),70)&&like(pix(out),rgb(K.table),12),'land you never saw is bare paper ('+tl+'), and round the sheet the table')}
   // ---- a click's place, and a tap that travels
   {const w={x:P.x+5*TILE,y:P.y-3*TILE},c=at(scr(w)),m=C.at(t.toCanvas(c));ok(near(m.x,w.x,1.5)&&near(m.y,w.y,1.5),'a point of the screen reads as its place on the flat map ('+(m.x-w.x).toFixed(2)+', '+(m.y-w.y).toFixed(2)+' game px off)');
-   const g0=P.tx,un={x:3.5*TILE,y:3.5*TILE};tapAt(un);ok(P.tx===g0&&!G.chase&&!t.seenAt(un.x,un.y),'a tap on land you never saw sends you nowhere');
+   const g0=P.tx,un={x:3.5*TILE,y:3.5*TILE};tapAt(un);ok(P.tx!=null&&!G.chase&&!t.seenAt(un.x,un.y)&&near(t.UnknownLand.mark().x,un.x,2/C.px)&&near(t.UnknownLand.mark().y,un.y,2/C.px),'a tap on land you never saw sets you out for it, marked there (the owner, 2027-01-01: world/unknown.js)');world();
    tapAt({x:-40/C.px+0,y:H/2});ok(P.tx===g0,'nor one off the sheet');
    const land={x:P.x+2*TILE,y:P.y};tapAt(land);ok(P.tx!=null&&Math.hypot(P.tx-land.x,P.ty-land.y)<=2*TILE,'a tap on land you have seen sets you out for it');world();
    const tw=t.TOWNS.slice().sort((a,b)=>Math.hypot(b.x-P.x,b.y-P.y)-Math.hypot(a.x-P.x,a.y-P.y))[0];t.seenArr()[tw.ty*t.MW+tw.tx]=1;
