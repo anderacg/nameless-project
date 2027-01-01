@@ -12,7 +12,7 @@ Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WO
  ok(WT.mouth>=24&&WT.mouth<=40&&WT.up>=1&&FW.ink.length===3&&FW.ink[0]>FW.ink[1]&&FW.ink[1]>FW.ink[2]&&FW.ink[0]<=.6&&FW.wide.on[1]>=FW.wide.on[0]-.2&&FW.wide.len[1]<=12,
   'the tables: a river eases into still water over '+WT.mouth+' px, the still water\'s depth '+WT.up+' tiles up it; a streak\'s crest, body and tail '+FW.ink.join(', ')+' strong, '+FW.wide.len.join(' to ')+' px long');
  // ---- a chunk painted, its px by a place on the ground (its lift taken off: the water's surface)
- const P=new Map(),chunk=(x,y)=>{const cx=Math.floor(x/t.CHUNK),cy=Math.floor(y/t.CHUNK),k=cy*WA.cols+cx;if(!P.has(k)){WA.chunks.delete(k);const j=WA.start(cx,cy);while(!j.gen.next().done);WA.done(j);const cv=j.rec.fcv;P.set(k,{cx,cy,w:cv.width,h:cv.height,r:cv.width/t.CHUNK,d:cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data})}return P.get(k)},
+ const P=new Map(),chunk=(x,y)=>{const cx=Math.floor(x/t.CHUNK),cy=Math.floor(y/t.CHUNK),k=cy*WA.cols+cx;if(!P.has(k)){WA.chunks.delete(k);const j=WA.start(cx,cy);while(!j.gen.next().done);WA.done(j);const cv=j.rec.fcv;P.set(k,{cx,cy,shd:j.rec.shd,w:cv.width,h:cv.height,r:cv.width/t.CHUNK,d:cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data})}return P.get(k)},
   // (the mean light of the 3 x 3 px at a place, -1 off its chunk's picture or no water there (not blue))
   at=(x,y)=>{const c=chunk(x,y),fx=Math.round((x-c.cx*t.CHUNK)*c.r),fy=Math.round((y-c.cy*t.CHUNK-t.liftAt(x,y))*c.r);if(fx<1||fy<1||fx>=c.w-1||fy>=c.h-1)return -1;let s=0;
    for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const o=((fy+b)*c.w+fx+a)*4;if(c.d[o+2]<c.d[o]+8)return -1;s+=lum(c.d,o)}return s/9},
@@ -22,13 +22,20 @@ Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WO
  for(let s=0;s<NS;s++)if(!small(s)&&onW(SA[s*6],SA[s*6+1]))big.push(s);
  const toBig=(x,y)=>{let bd=1e9,bs=-1;for(const q of big){const d=Math.hypot(SA[q*6]-x,SA[q*6+1]-y);if(d<bd){bd=d;bs=q}}return [bd,bs]};
  // ---- a brook's or a stream's last pieces in a big river, 10 to 18 px out from the big river's line (the wedge's place): no paler
- //      than the big river's middle beside it
+ //      than the big river's middle beside it; looked at where the drawn land is SHORE px off or more (nearer, the shallows along any
+ //      bank are paler, as they should be)
  // (a place over FOAM light is white water or ice, a fall's or the frost's: no colour of the water's depth, left out)
- {const E=[],FOAM=185;for(let s=0;s<NS;s++){if(!small(s)||!onW(SA[s*6],SA[s*6+1]))continue;const [d,q]=toBig(SA[s*6],SA[s*6+1]);if(d>=10&&d<=18&&(!E.length||s-E[E.length-1][0]>12))E.push([s,q])}
-  let m=0,pale=0,worst=-99;const pick=E.filter((e,k)=>k%Math.max(1,Math.floor(E.length/8))===0).slice(0,8);
-  for(const [s,q] of pick){const a=at(SA[s*6],SA[s*6+1]),b=at(SA[q*6],SA[q*6+1]);if(a<0||b<0||a>FOAM)continue;m++;worst=Math.max(worst,a-b);if(a-b>14)pale++}
+ {const E=[],FOAM=185,SHORE=18,off=(x,y)=>{const c=chunk(x,y);return c.shd[(Math.floor(y)-c.cy*t.CHUNK)*t.CHUNK+Math.floor(x)-c.cx*t.CHUNK]};for(let s=0;s<NS;s++){if(!small(s)||!onW(SA[s*6],SA[s*6+1]))continue;const [d,q]=toBig(SA[s*6],SA[s*6+1]);if(d>=10&&d<=18&&(!E.length||s-E[E.length-1][0]>12))E.push([s,q])}
+  let m=0,pale=0,worst=-99;for(const [s,q] of E){if(m>=8)break;if(off(SA[s*6],SA[s*6+1])<SHORE)continue;const a=at(SA[s*6],SA[s*6+1]),b=at(SA[q*6],SA[q*6+1]);if(a<0||b<0||a>FOAM)continue;m++;worst=Math.max(worst,a-b);if(a-b>14)pale++}
   if(!m)info('no brook ends in a big river\'s water here ('+E.length+' found): not checked');
   else ok(!pale,'a brook run out into a big river: the water there the big river\'s, no paler than its middle beside it at '+m+' places of '+E.length+' (the most over it '+worst.toFixed(1)+' of 255; the pale wedge was 16 to 34 over)')}
+ // ---- a brook run into a river ends in its water (2027-01-01: one ended on the bank, the middle of the river's 2 x 2 tiles taken for its
+ //      water: worldways.js joinRiver): the end of every brook beside a river's tile in some other way's band, or in a lake's drawn water
+ {let n=0;const dry=[];for(let s=0;s<NS;s++){if(s+1<NS&&SP[s+1]===SP[s]+1)continue;if(WY.HW[SP[s]]>t.WORLD_WAYS.river.brook[1]*t.WAY_LP*1.4)continue;const x=SA[s*6+2],y=SA[s*6+3],i=Math.floor(y/TS)*MW+Math.floor(x/TS);
+   if(![0,1,-1,MW,-MW,MW+1,MW-1,1-MW,-1-MW].some(d=>tiles[i+d]===t.T_WATER&&(Rv[i+d]&3)))continue;n++;let s0=s;while(s0>0&&SP[s0]===SP[s0-1]+1)s0--;
+   let on=tiles[i]===t.T_WATER&&!(Rv[i]&3)&&t.drawnWet(x,y);for(let q=0;q<NS&&!on;q++){if(q>=s0&&q<=s)continue;const x1=SA[q*6],y1=SA[q*6+1],dx=SA[q*6+2]-x1,dy=SA[q*6+3]-y1,f=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));on=Math.hypot(x-x1-dx*f,y-y1-dy*f)<=Math.max(SA[q*6+4],SA[q*6+5])+.5}
+   if(!on)dry.push(Math.round(x)+','+Math.round(y))}
+  ok(n>0&&!dry.length,'a brook into a river ends in its water: '+(n-dry.length)+' of '+n+(dry.length?'; on the bank at '+dry.slice(0,5).join('; '):''))}
  // ---- a stream beside a big river (2026-12-11, the owner: "Recheck weird rivers draw on the map"): a one-tile river tile next to a
  //      big river's is the big river's water to the painter (riverWide), not a band of its own with a sliver of land between
  {let n=0,bad=0;for(let i=0;i<MW*MH;i++){if(tiles[i]!==t.T_WATER||(Rv[i]&3)!==1)continue;const x=i%MW,y=(i-x)/MW;let by=false;
@@ -55,12 +62,12 @@ Kit.suite(({ok,info})=>{const t=T,WA=t.WorldArt,WT=t.WORLD_TERRAIN.water,FW=t.WO
   if(!pick.length)info('no brook runs into still water here: not checked');
   else ok(!dry.length,'a brook into the sea or a lake ends on its water as painted: '+(pick.length-dry.length)+' of '+pick.length+' looked at ('+ends.length+' in all)'+(dry.length?'; on the beach at '+dry.slice(0,3).map(e=>e.map(Math.round).join(',')).join('; '):''))}
  // ---- nothing standing on the water (2026-12-11, the owner: "Trees should not float above water"): in every chunk by a stream's tile
- //      beside a wide river's or a stream's mouth on still water, no tree, bush or stone with its foot on water drawn there
+ //      beside a wide river's or a stream's mouth on still water, no tree, bush or stone with its foot on water drawn there (reeds and lily pads stand in it)
  {const ch=new Set(),kinds={};for(let i=0;i<MW*MH;i++){if(tiles[i]!==t.T_WATER||(Rv[i]&3)!==1)continue;const x=i%MW,y=(i-x)/MW;let by=false;
    for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const u=x+a,v=y+b;if(u>=0&&v>=0&&u<MW&&v<MH&&tiles[v*MW+u]===t.T_WATER&&(wideT(v*MW+u)||!(Rv[v*MW+u]&3)))by=true}
    if(by)ch.add(Math.floor(y*TS/t.CHUNK)*WA.cols+Math.floor(x*TS/t.CHUNK))}
   let n=0,wet=0;const bad=[];for(const k of ch){const cx=k%WA.cols,cy=(k-cx)/WA.cols;WA.chunks.delete(k);const j=WA.start(cx,cy);while(!j.gen.next().done);WA.done(j);const rec=j.rec;
-   for(const p of rec&&rec.props||[]){if(p.kind==='reeds')continue;n++;kinds[p.kind]=(kinds[p.kind]||0)+1;if(t.drawnWet(Math.floor(p.x),Math.floor(p.y))){wet++;if(bad.length<4)bad.push(p.kind+' '+Math.floor(p.x)+','+Math.floor(p.y))}}}
+   for(const p of rec&&rec.props||[]){if(p.kind==='reeds'||p.kind==='lily')continue;n++;kinds[p.kind]=(kinds[p.kind]||0)+1;if(t.drawnWet(Math.floor(p.x),Math.floor(p.y))){wet++;if(bad.length<4)bad.push(p.kind+' '+Math.floor(p.x)+','+Math.floor(p.y))}}}
   ok(ch.size>0&&n>0&&!wet,'no tree, bush or stone on the water: '+wet+' of '+n+' in '+ch.size+' chunks by a stream\'s join ('+Object.entries(kinds).map(e=>e.join(' ')).join(', ')+')'+(bad.length?'; '+bad.join('; '):''))}
  // ---- the fords: each one's tiles a ford's to the painter, a bridge's never
  if('fordTile' in window){const F=t.WM.crossings.filter(c=>c.kind==='ford'),B=t.WM.crossings.filter(c=>c.kind==='bridge'),road=F.filter(c=>c.tiles.some(i=>tiles[i]===t.T_ROAD)).length;

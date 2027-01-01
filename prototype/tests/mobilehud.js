@@ -19,11 +19,18 @@ Kit.suite(({ok})=>{
  const buttons=[document.getElementById('pause'),speed,...['mapToggle','charBtn','menuBtn'].map(id=>document.getElementById(id))],r=rect(root);
  ok(buttons.every(b=>{const p=rect(b);return root.contains(b)&&p.width>=44&&p.height>=44&&p.left>=r.left&&p.right<=r.right&&p.bottom<=r.bottom})&&buttons.every((b,i)=>!i||rect(b).left>=rect(buttons[i-1]).right),'the five thumb-sized controls fit in one row without overlapping');
  {const sc=rect(document.getElementById('screen'));ok(r.bottom<=sc.bottom+.5&&r.top>sc.top+sc.height/2,'the dock stays inside the screen at the bottom (the game’s screen: the tests’ fixed view)')}
- click('speedToggle');const choices=hud.choices,cr=rect(choices),sr=rect(speed);ok(!choices.hidden&&speed.getAttribute('aria-expanded')==='true'&&Math.abs(cr.left+cr.width/2-sr.left-sr.width/2)<1&&cr.bottom>=sr.top&&cr.bottom<=sr.top+4&&cr.width<=200,'compact speed choices connect directly above their own button');
+ click('speedToggle');const choices=hud.choices,cr=rect(choices),sr=rect(speed);ok(!choices.hidden&&speed.getAttribute('aria-expanded')==='true'&&Math.abs(cr.left+cr.width/2-sr.left-sr.width/2)<1&&cr.bottom<=sr.top&&cr.bottom>=sr.top-6&&cr.width<=200,'compact speed choices open right above their own button, a gap between');
  ok([...choices.querySelectorAll('[data-speed]')].every(b=>rect(b).width>=44&&rect(b).height>=44)&&cr.left>=rect(document.getElementById('screen')).left&&cr.right<=rect(document.getElementById('screen')).right,'compact speed choices preserve thumb targets and stay on screen');
- // (the 3D view's camera row steps aside while a drawer is open: the owner, 2026-12-16, "Fix ui": upright, the speeds opened under it)
- {const pad=document.getElementById('viewPad'),was=pad.hidden;pad.hidden=false;const open=visible(pad);cv.click();const shut=visible(pad);click('mapToggle');const map=visible(pad);cv.click();click('speedToggle');pad.hidden=was;
-  ok(!open&&shut&&!map,'the camera\'s row hides under the open speeds and the open map drawer, and shows again when they close')}
+ // (the 3D view's camera buttons behind one Camera button beside the speeds (the owner, 2027-01-01: "Make these buttons hide under the
+ // camera group button and move to the right panel near game speed menu"): shut till tapped, open through many taps, one drawer at a
+ // time, over its own button and clear of the quick bar; no Camera button in the 2D view)
+ {const pad=document.getElementById('viewPad'),was=pad.hidden,cam=document.getElementById('camToggle'),box=document.getElementById('worldCamChoices');pad.hidden=true;const flat=visible(cam);pad.hidden=false;
+  const shut=visible(cam)&&!visible(pad),beside=rect(cam).left>=rect(speed).right&&rect(cam).left-rect(speed).right<12;click('camToggle');const open=visible(pad)&&choices.hidden,p=rect(box),s=rect(document.getElementById('screen')),b=rect(cam),
+   keys=[...pad.querySelectorAll('[data-cam]')].filter(visible),clear=[...document.querySelectorAll('#quickbar .qb-btn')].filter(visible).every(q=>rect(q).left>=p.right||rect(q).bottom<=p.top);
+  const say=JSON.stringify([p,b].map(q=>[q.left,q.top,q.right,q.bottom].map(Math.round)))+' '+keys.map(k=>k.dataset.cam+' '+Math.round(rect(k).width)).join(', '),fits=keys.every(k=>rect(k).width>=39.5&&rect(k).left>=p.left&&rect(k).right<=p.right);keys[0].click();keys[2].click();const stays=visible(pad);click('speedToggle');const one=!visible(pad)&&!choices.hidden;click('camToggle');cv.click();const gone=!visible(pad);
+  ok(!flat&&shut&&beside,'the camera\'s buttons wait behind Camera, beside Speed; no Camera in the 2D view');
+  ok(open&&keys.map(k=>k.dataset.cam).join()==='left,right,up,down,north'&&p.bottom<=b.top&&p.bottom>=b.top-6&&p.left>=s.left&&p.right<=s.right&&clear&&fits,'opened: turn, turn, higher, lower, north, right over their own button, on the screen and clear of the quick bar ('+say+(clear?'':', on the quick bar')+')');
+  ok(stays&&one&&gone,'they stay open while you tap them, and shut for another drawer or a tap on the map');pad.hidden=was;click('speedToggle')}
  choices.querySelector('[data-speed="4"]').click();ok(G.speed===4&&choices.hidden&&speed.textContent.includes('4×'),'choosing a speed updates the existing clock and collapses the picker');
  click('pause');ok(!G.paused&&G.speed===4,'Pause/Play stays directly accessible without changing the selected speed');click('pause');
  click('speedToggle');cv.click();ok(choices.hidden,'tapping the map dismisses the speed picker');

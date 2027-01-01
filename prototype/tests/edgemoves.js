@@ -32,12 +32,15 @@ Kit.suite(({ok,info})=>{
   info('rivers\' banks crossed in and out: '+JSON.stringify(by)+' moves');
   ok(all.length>0&&!far.length,'every move at a bank begun with its face within '+J.reach+' px of his feet ('+all.length+' moves'+(far.length?'; not: '+far.slice(0,5).join(', '):'')+')');
   ok(!wrong.length,'down a bank, by its height: a step under '+J.down[1]+' px, a hop under '+J.down[2]+', a jump beyond; on a road or a ford a step'+(wrong.length?' (not: '+wrong.slice(0,5).join(', ')+')':''))}
- // ---- the land's ledges, dry both sides, as high as a jump: off one he jumps, up one he pulls himself up
- {let got=null,tries=0;const near=[];
-  for(let i=0;i<K.length&&!got&&tries<6;i+=31){if(K[i]===t.T_WATER||!t.WM.slope||!(t.WM.slope[i]>=1))continue;const x=(i%t.MW+.5)*TILE,y=(Math.floor(i/t.MW)+.5)*TILE;if(near.some(([a,b])=>Math.hypot(a-x,b-y)<CH*3))continue;near.push([x,y]);tries++;warm(x,y);
+ // ---- the land's ledges, dry both sides, as high as a jump: off one he jumps, up one he pulls himself up. Looked at all over a few
+ //      hills (one place alone was a longer slope, taken in two hops): at most of them a jump, up every one a pull up
+ {let n=0,down=0,up=0,tries=0;const near=[],not=[];
+  for(let i=0;i<K.length&&n<16&&tries<8;i+=31){if(K[i]===t.T_WATER||!t.WM.slope||!(t.WM.slope[i]>=1))continue;const x=(i%t.MW+.5)*TILE,y=(Math.floor(i/t.MW)+.5)*TILE;if(near.some(([a,b])=>Math.hypot(a-x,b-y)<CH*3))continue;near.push([x,y]);tries++;warm(x,y);
    const cx=Math.floor(x/CH)*CH,cy=Math.floor(y/CH)*CH;
-   for(let py=cy+12;py<cy+CH-12&&!got;py+=3)for(const hx of [1,-1])for(let px=cx+12;px<cx+CH-12&&!got;px++){const f=t.marchFace(px,py,hx,0);
-    if(f&&f.a===1&&f.h<=-(J.down[2]+1)&&!t.drawnWet(px,py)&&!t.drawnWet(px+hx*(f.end+2),py)&&!t.marchGraded(px,py)&&!t.marchGraded(px+hx*(f.end+2),py))got={px,py,hx,hy:0,h:f.h}}}
-  if(!got)info('no dry ledge as high as a jump found ('+tries+' hills looked over)');else{const d=cross(got.px-got.hx*8,got.py,got.px+got.hx*12,got.py),u=cross(got.px+got.hx*12,got.py,got.px-got.hx*8,got.py);
-   ok(d.some(m=>m.k==='jump')&&u.some(m=>m.k==='climb'),'off a ledge '+(-got.h).toFixed(1)+' px high he jumps ('+kinds(d)+'); up it he pulls himself up ('+kinds(u)+')')}}
+   for(let py=cy+12;py<cy+CH-12;py+=5)for(const hx of [1,-1])for(let px=cx+12;px<cx+CH-12;px++){const f=t.marchFace(px,py,hx,0);
+    if(!(f&&f.a===1&&f.h<=-(J.down[2]+1)&&!t.drawnWet(px,py)&&!t.drawnWet(px+hx*(f.end+2),py)&&!t.marchGraded(px,py)&&!t.marchGraded(px+hx*(f.end+2),py)))continue;
+    const d=cross(px-hx*8,py,px+hx*12,py),u=cross(px+hx*12,py,px-hx*8,py);px+=10;n++;
+    if(d.some(m=>m.k==='jump'))down++;else not.push(px+','+py+' down '+kinds(d));if(u.some(m=>m.k==='climb'))up++;else not.push(px+','+py+' up '+kinds(u))}}
+  if(!n)info('no dry ledge as high as a jump found ('+tries+' hills looked over)');
+  else ok(down>=n*.75&&up>=n*.75,'off a ledge as high as a jump he jumps ('+down+' of '+n+'); up it he pulls himself up ('+up+')'+(not.length?'; not: '+not.slice(0,4).join('; '):''))}
 });

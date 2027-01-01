@@ -36,8 +36,9 @@ function lvBox(){const el=$('#lgroup');if(!el)return;const n=typeof treePending=
   el.innerHTML=n?'<button class="lvup" type="button" title="'+what+' to spend (K)" aria-label="'+what+' to spend">'+icon('skills',22)+'<b>+'+n+'</b><small>Skill point'+(n>1?'s':'')+'</small></button>':''}
 {const g=document.getElementById('lgroup');if(g)g.addEventListener('click',e=>{if(!e.target.closest('.lvup'))return;if(G.mode==='skills')return;const t=treePending()[0];
   if(t)G.skTree=t;openSkills('talents')})}
-/* the camera's buttons at the bottom left, beside your other buttons, while the 3D view is on (the owner, 2026-12-14: "Add camera
-   control buttons section to the bottom left panel along side other buttons"): the map turned left and right, seen from higher or
+/* the camera's buttons while the 3D view is on (the owner, 2026-12-14: "Add camera control buttons section to the bottom left panel
+   along side other buttons"; since 2027-01-01 on the map behind the Camera button beside the speeds: ui/input.js MobileWorldHud; at the
+   bottom left in a fight): the map turned left and right, seen from higher or
    lower, and north again at its own pitch (gfx/world3d.js World3D.cam; the keys [ ] ; ' Home). A tap a step; held, after hold ms
    it goes on at rate rad a second, frame by frame, so a slow frame turns it as far. On the map, in a walked town and in a fight while
    they are drawn in 3D (World3D.turns); the messages over it. In a fight (the owner, 2026-12-21: a quieter phone fight) they
@@ -50,9 +51,10 @@ const VIEW_PAD={hold:300,rate:.8,keys:[['left','Turn','Turn the map anticlockwis
     up:'<path d="M5 15.5 12 8.5l7 7" />',down:'<path d="M5 8.5 12 15.5l7-7" />',north:'<path d="M12 2.5 15.5 10h-7Z" fill="currentColor" /><path d="M8.5 21V13l7 8v-8" />',
     whole:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><circle cx="12" cy="12" r="2" fill="currentColor" />',
     fold:'<path d="M3.5 8.5h3.5l2-3h6l2 3h3.5v10.5h-17Z" /><circle cx="12" cy="13.5" r="3.2" />'}};
+const viewPadArt=(k,w=2.2)=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+VIEW_PAD.art[k]+'</svg>';
 class ViewPad{
-  constructor(el){this.el=el;this.on=null;this.held=null;this.folded=false;this.key=null;this.openFor=null;const A=VIEW_PAD.art,F=VIEW_PAD.fold;
-    el.innerHTML='<button type="button" data-cam="fold" title="'+F[2]+'" aria-label="'+F[2]+'" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+A.fold+'</svg><span>'+F[0]+'</span></button>'+VIEW_PAD.keys.map(([k,n,t])=>'<button type="button" data-cam="'+k+'" title="'+t+'" aria-label="'+t.replace(/ \(.*\)$/,'')+'"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+A[k]+'</svg><span>'+n+'</span></button>').join('');
+  constructor(el){this.el=el;this.on=null;this.held=null;this.folded=false;this.key=null;this.openFor=null;const F=VIEW_PAD.fold;
+    el.innerHTML='<button type="button" data-cam="fold" title="'+F[2]+'" aria-label="'+F[2]+'" aria-expanded="true">'+viewPadArt('fold')+'<span>'+F[0]+'</span></button>'+VIEW_PAD.keys.map(([k,n,t])=>'<button type="button" data-cam="'+k+'" title="'+t+'" aria-label="'+t.replace(/ \(.*\)$/,'')+'">'+viewPadArt(k,2.4)+'<span>'+n+'</span></button>').join('');
     el.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-cam]');if(!b||e.button>0||b.dataset.cam==='fold')return;e.preventDefault();this.stop();const k=b.dataset.cam;this.act(k);
       if(k!=='north'&&k!=='whole'){const H=this.held={k,t:performance.now()+VIEW_PAD.hold},go=now=>{if(this.held!==H)return;if(now>H.t){World3D.cam(k,VIEW_PAD.rate*Math.min(.25,(now-H.t)/1000),false);H.t=now}requestAnimationFrame(go)};requestAnimationFrame(go)}});
     for(const n of ['pointerup','pointercancel','pointerleave'])el.addEventListener(n,()=>this.stop());

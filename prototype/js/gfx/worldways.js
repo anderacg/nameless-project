@@ -143,6 +143,12 @@ function waysOf(P){if(P.ways)return P.ways;
   // brook it runs into, as wide as its flow
   const B=GEN_RIVER.brook,F=WM.flow,isB=i=>{const t=tiles[i];return t!==T_WATER&&t!==T_MOUNT&&!(Rv[i]&3)&&(F[i]&31)>=B},
     down=i=>{const [dx,dy]=DIR8[F[i]>>5]||[0,1],x=i%MW+dx,y=((i/MW)|0)+dy;return x>=0&&y>=0&&x<MW&&y<MH?y*MW+x:-1};
+  // (a brook into a river on to the river's own line, the nearest within river.inlet.reach of its end: the 2 x 2 a river's tile is taken
+  //  for (mid) may lie on its bank, where a brook stopped short of the water; one that ends in the river's band as it is)
+  const NR=SA.length,joinRiver=pts=>{const e=pts[pts.length-1],[x,y]=e;let bd=V.inlet.reach,to=null;
+    for(let q=0;q<NR;q+=6){const x1=SA[q],y1=SA[q+1],dx=SA[q+2]-x1,dy=SA[q+3]-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(x-x1-dx*t,y-y1-dy*t);
+      if(d<SA[q+4]+(SA[q+5]-SA[q+4])*t)return;if(d<bd){bd=d;to=[x1+dx*t,y1+dy*t]}}
+    if(to)pts.push([...to,...e.slice(2)])};
   const fed=new Uint8Array(N),seen=new Uint8Array(N);for(let i=0;i<N;i++)if(isB(i)){const j=down(i);if(j>=0)fed[j]=1}
   let bid=1000;const byRoad=(x,y,d)=>{for(let q=0;q<P.segs.length;q+=5){const x1=P.segs[q],y1=P.segs[q+1],dx=P.segs[q+2]-x1,dy=P.segs[q+3]-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy||1)));if(Math.hypot(x-x1-dx*t,y-y1-dy*t)<d)return true}return false};
   for(let h=0;h<N;h++){if(!isB(h)||fed[h])continue;const pts=[];let i=h,lv=1e9;
@@ -153,7 +159,7 @@ function waysOf(P){if(P.ways)return P.ways;
       for(let k=0;k<pts.length&&k<R.grow;k++)pts[k][2]*=R.thin+(1-R.thin)*k/R.grow;
       if(from!==undefined&&pts.length>1){const [x,y]=mid(from,1);pts.unshift([x,y,pts[0][2],Math.max(pts[0][3],LV[from]),V.depth[0],0])}
       else if(pts.length>2&&!byRoad(pts[0][0],pts[0][1],V.spring*2+WORLD_WAYS.road.hw[1]*WAY_LP)){const [a,b]=pts,at=(u,w)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,w,...a.slice(3)];a[2]=V.spring;pts.splice(1,0,at(.3,V.spring),at(.55,b[2]))}}
-    if(i>=0&&sea(i))runOn(pts);
+    if(i>=0&&sea(i))runOn(pts);else if(i>=0&&(Rv[i]&3))joinRiver(pts);
     curve(pts,bid++)}
   const RW = WORLD_WAYS.road.hw;
   const {segments: SX, estates: SE} = smoothRoadRuns(P.segs, P.segEst, WORLD_WAYS.road.bend, P.segStray);

@@ -240,13 +240,13 @@ class Actor extends Fighter{
     // (stuck: trying to move but going nowhere, against a rock or the field's edge, it steps aside to get round; not in the press
     // round its foe, where it finds another instead: crowd)
     if(mv&&chase&&!back&&!(t&&!s.range&&de<reach+CROWD.slack)){u.stk=(u.stk||0)+dt;if(u.stk>.5){if(u.sx0!=null&&Math.hypot(u.x-u.sx0,u.y-u.sy0)<3){u.side=u.side||(Math.random()<.5?-1:1);u.sideT=.6}u.stk=0;u.sx0=u.x;u.sy0=u.y}
-      if(u.sideT>0){u.sideT-=dt;const px=-my*u.side,py=mx*u.side;mx=mx*.3+px;my=my*.3+py;const l=Math.hypot(mx,my)||1;mx/=l;my/=l}}
+      if(u.sideT>0){u.sideT-=dt;u.sideAt=B.t;const px=-my*u.side,py=mx*u.side;mx=mx*.3+px;my=my*.3+py;const l=Math.hypot(mx,my)||1;mx/=l;my/=l}}
     // (PATHS.slide, on ground that blocks: one going to his place who has gone no more than PATHS.back px in PATHS.stuck s (the chase's
     // watch, stk from where he was, sx0, sy0) reckons his way afresh (his straight-way reckonings, his own way and his field's point
     // dropped: terrain.js), then, still held another PATHS.stuck s, steps aside a moment as one chasing does)
     else if(PATHS.slide&&mv&&!chase&&B.terrain&&B.terrain.blocky){if(u.sx0==null||Math.hypot(u.x-u.sx0,u.y-u.sy0)>PATHS.back){u.stk=0;u.sx0=u.x;u.sy0=u.y}
       else{const s0=u.stk||0;u.stk=s0+dt;if(s0<PATHS.stuck&&u.stk>=PATHS.stuck){if(u.wy)u.wy=null;if(u.lc)u.lc[0]=u.lc[4]=-1;ROUTE_AIM.delete(u);if(u.sf)u.sf=null}else if(u.stk>=2*PATHS.stuck){u.stk=0;u.side=u.side||(u.id&1?1:-1);u.sideT=.6}}
-      if(u.sideT>0){u.sideT-=dt;const px=-my*u.side,py=mx*u.side;mx=mx*.3+px;my=my*.3+py;const l=Math.hypot(mx,my)||1;mx/=l;my/=l}}
+      if(u.sideT>0){u.sideT-=dt;u.sideAt=B.t;const px=-my*u.side,py=mx*u.side;mx=mx*.3+px;my=my*.3+py;const l=Math.hypot(mx,my)||1;mx/=l;my/=l}}
     else{u.stk=0;u.sx0=u.x;u.sy0=u.y}
     if(mv&&!wk&&seenBy(0,u))footDust(u,dt);// (running: dust from their feet, vfx.js; none where your side cannot see him: terrain.js)
     // (the ground: woods, marsh, slopes slow him or speed him, and build his charge slower or faster: terrain.js)

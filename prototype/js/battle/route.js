@@ -34,8 +34,10 @@ const ROUTE={unit:16,budget:4096,cache:64,deep:false,near:16,dist:8,flood:16};
    it goes round; a man's own way taken only while it keeps within stray px of it, else its field; a place on a building's footing pulled in
    toward it (its side of the wall: pull). All on the march; halted, its men fan out to their places as before. In battle a group's field seeded along its way (terrain.js groupFlow). Off: as before.
    holding: a holding's centre solid on its walls' ground, its gate open (march.js holdFooting), its tiles shut to the world's ways
-   (router.js holdShut), reached at its gate (holding.js reachRadius); off: its picture's foot, as before */
-const PATHS={clear:true,flow:true,smooth:true,slide:true,footing:true,corridor:true,pull:true,holding:true,reach:4,past:6,move:6,look:8,stuck:.8,back:3,near:12,stray:24,off:3};
+   (router.js holdShut), reached at its gate (holding.js reachRadius); off: its picture's foot, as before;
+   turn: px from a point of his way where a soldier turns for the next though it is not yet in a clear line (terrain.js wayNext),
+   and turnT: the s he tries to come that near while a comrade stands there */
+const PATHS={clear:true,flow:true,smooth:true,slide:true,footing:true,corridor:true,pull:true,holding:true,reach:4,past:6,move:6,look:8,stuck:.8,back:3,turn:2,turnT:.7,near:12,stray:24,off:3};
 // (the 8 steps in TDX's order: E SE S SW W NW N NE)
 const ROUTE_DC=[1,1,0,-1,-1,-1,0,1],ROUTE_DR=[0,1,1,1,0,-1,-1,-1];
 // an open grid of C×R cells of cs px

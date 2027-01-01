@@ -67,11 +67,12 @@ Kit.suite(({ok,info})=>{
  // (one gap between every two pieces and from the screen's edge, the owner: "make sure they are having the same gap")
  {const G=parseFloat(getComputedStyle(scr).getPropertyValue('--ink-gap')),sr=rect(scr),R=e=>rect(e),q=[...document.querySelectorAll('#qtrack>div,#qtrack .qt-list')].filter(shown).map(R).sort((a,b)=>a.top-b.top);
   const col=[R(ink.hero),...q.filter((r,i,a)=>!a.some((o,j)=>j!==i&&o.top<=r.top&&o.bottom>=r.bottom&&o!==r))],gaps=col.slice(1).map((r,i)=>Math.round(r.top-col[i].bottom));
-  const mr=R(window.campaignHud.mobileMini),dk=R(document.querySelector('.mwh-dock')),bs=[...document.querySelectorAll('.mwh-dock>div')].map(R),bg=bs.slice(1).map((r,i)=>Math.round(r.left-bs[i].right));
+  const mr=R(window.campaignHud.mobileMini),dk=R(document.querySelector('.mwh-dock')),bs=[...document.querySelectorAll('.mwh-dock>div')].filter(shown).map(R),bg=bs.slice(1).map((r,i)=>Math.round(r.left-bs[i].right));
   const edges=[R(ink.hero).left-sr.left,R(ink.hero).top-sr.top,sr.right-mr.right,mr.top-sr.top,sr.right-dk.right,sr.bottom-dk.bottom].map(Math.round);
   ok(G===6&&gaps.every(g=>g===G)&&bg.every(g=>g===G)&&edges.every(e=>e===G)&&Math.round(R(ink.day).top-mr.bottom)===G,'one gap of '+G+' px: the left column ('+gaps+'), the buttons ('+bg+'), the screen\'s edges ('+edges+'), the minimap to its day')}
  // (every round button's name on a tag across its ring's foot, the tags' feet at the screen's edge by the gap: "What about text at bottom right?")
- {const sr=rect(scr),G=parseFloat(getComputedStyle(scr).getPropertyValue('--ink-gap')),bs=[...document.querySelectorAll('.mwh-dock>div>button')];
+ {const sr=rect(scr),G=parseFloat(getComputedStyle(scr).getPropertyValue('--ink-gap')),bs=[...document.querySelectorAll('.mwh-dock>div>button')].filter(shown);// (Camera: in the 3D view alone)
+ 
   const tag=b=>{const e=b.querySelector('.dl,small');if(e&&shown(e))return{text:e.textContent,r:rect(e)};const a=getComputedStyle(b,'::after');return a.content&&a.content!=='none'?{text:a.content.replace(/"/g,''),r:{bottom:rect(b).bottom+parseFloat(a.bottom)*-1}}:null};
   const tags=bs.map(tag);ok(tags.every(Boolean)&&tags.every(t=>Math.round(sr.bottom-t.r.bottom)===G),'every round button named on a tag, '+G+' px from the screen\'s foot ('+tags.map(t=>t&&t.text).join(', ')+')')}
  ok(!ERR.length,'no runtime errors');

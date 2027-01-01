@@ -4,6 +4,9 @@
 // marks out of them, routes over a river by its crossings and the bank held at them, the race keys; with ground of no
 // features, reading it changes nothing; AI-on-AI battles on hill fields run to an end (lab INFO lines); and at cliff-ringed hills
 // (phase 4) the AI goes round by the ramp and up, never standing at a cliff's face with an order past it
+// (2027-01-01: its times for the battle's pace since (data/speed.js SPEED.gait, data/units.js BATTLE_RHYTHM: men walk slower, a fight
+// lasts about three times as long): 20 s to a crest, 60 s over a ford, 90 s up by a ramp, 600 s to an end; order changes at cliffs
+// at most 3 for each 100 s fought)
 window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),ev=s=>(0,eval)(s);try{
  const TA=t.TERRAIN_AI,TT=t.TERRAIN_TEMPER,K=t.TKIND,BH=t.BH,W=()=>t.BW,lv=p=>t.levelAt(p.x,p.y),gk=p=>t.groundAt(p.x,p.y);
  // left/right: group specs; at: [x,y] for each group (left first, then right), laid out in its formation there (or a function of
@@ -22,8 +25,8 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
  let [di,da]=defend(hill(X0(),300,100,2));const Q=t.captainMem(1);
  ok(Q.post==='defend'&&Q.hold&&Q.hold.lvl===2,'weaker but outshooting, the enemy defends, and takes the hill on its half ('+(Q.hold?'level '+Q.hold.lvl+' at '+Math.round(Q.hold.x):'none')+')');
  ok(lv({x:di.ax,y:di.ay})===2&&di.ax<Q.hold.x&&lv({x:di.ax-40,y:di.ay})<2,'its infantry is sent to the forward crest (front toward the foe, '+Math.round(Q.hold.x-di.ax)+' px ahead of the top)');
- step(10);{const onTop=di.units.filter(u=>lv(u)===2).length,sh=da.units.filter(u=>lv(u)>=1).length;
-  ok(onTop>=di.units.length*.75&&sh>=da.units.length*.75,'after 10 s the line stands on the crest ('+onTop+'/'+di.units.length+' on level 2) and the shooters on the hill ('+sh+'/'+da.units.length+')')}
+ step(20);{const onTop=di.units.filter(u=>lv(u)===2).length,sh=da.units.filter(u=>lv(u)>=1).length;
+  ok(onTop>=di.units.length*.75&&sh>=da.units.length*.75,'after 20 s the line stands on the crest ('+onTop+'/'+di.units.length+' on level 2) and the shooters on the hill ('+sh+'/'+da.units.length+')')}
  [di]=defend(hill(X0(),300,100,2),false);ok(!t.captainMem(1).hold&&lv({x:di.ax,y:di.ay})===0,'blind (TERRAIN_AI.on false): the plain line in front of its shooters');read(true);
  // dwarves look further for a hill to hold; orcs less far
  const far=hill(W()-430,300,90,2);[di]=defend(far);const hu=!!t.captainMem(1).hold;[di]=defend(far,true,'dwarf');const dw=t.captainMem(1).hold;
@@ -81,7 +84,7 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
  const empty={hills:[],woods:[],seed:3},top=()=>t.fieldTop(),bot=()=>t.fieldBot();
  {w=army([G('hum_foot',8)],[G('hum_foot',16)],(T0)=>[[W()/2-160,T0+30],[W()/2+160,T0+30]],empty);still(w.mine[0]);const [cr]=river([bot()-60]);f=w.foe[0];t.captainMem(1).commit=true;t.command(1);
   ok(Math.abs(f.ay-cr.y)<1&&Math.abs(f.ax-(cr.x1+TA.bank))<1&&f.files===Math.floor(cr.w/t.FORMS.line.gx),'the foe across deep water: the attack goes to the ford’s near end first ('+Math.round(f.ax)+','+Math.round(f.ay)+'), its files narrowed to '+f.files);
-  let wet=0,across=false,charged=false;for(let i=0;i<60&&!charged;i++){step(.5);wet=Math.max(wet,f.units.filter(u=>gk(u)===K.deep).length);across=across||f.units.every(u=>u.x<cr.x0);charged=f.order==='charge'&&across}
+  let wet=0,across=false,charged=false;for(let i=0;i<120&&!charged;i++){step(.5);wet=Math.max(wet,f.units.filter(u=>gk(u)===K.deep).length);across=across||f.units.every(u=>u.x<cr.x0);charged=f.order==='charge'&&across}
   ok(across&&charged&&wet<=2,'over by the ford (at most '+wet+' man in deep water at a time), then at the foe');ok(!t.captainMem(1).files||!(f.id in t.captainMem(1).files),'across, its files given back ('+f.files+')');
   read(false);w=army([G('hum_foot',8)],[G('hum_foot',16)],(T0)=>[[W()/2-160,T0+30],[W()/2+160,T0+30]],empty);still(w.mine[0]);river([bot()-60]);f=w.foe[0];t.captainMem(1).commit=true;let wet0=0;for(let i=0;i<30;i++){step(.5);wet0=Math.max(wet0,f.units.filter(u=>gk(u)===K.deep).length)}read(true);
   ok(wet0===0,'blind, they still go over by the ford: deep water is impassable and the soldiers route (phase 4; '+wet0+' in deep water)')}
@@ -94,7 +97,7 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
  if(ev('typeof TERRAIN_RIVER')!=='undefined'){const rg={hills:[],woods:[],rivers:[{x:.5,meander:0,crossings:[{kind:'ford',y:.55,w:64}]}],seed:3};
   w=army([G('hum_foot',8)],[G('hum_foot',16)],(T0)=>[[W()/2-170,T0+30],[W()/2+170,T0+30]],rg);still(w.mine[0]);const TR=t.B.terrain,cr=TR.ai.crossings[0];f=w.foe[0];t.captainMem(1).commit=true;t.command(1);
   ok(TR.has.water&&cr&&['x0','x1','y0','y1'].every(k=>typeof cr[k]==='number')&&Math.abs(f.ay-cr.y)<1&&f.ax>cr.x1,'terrain.js’s river: the attack makes for its ford first ('+Math.round(f.ax)+','+Math.round(f.ay)+'; ford '+Math.round(cr.x0)+'-'+Math.round(cr.x1)+' at '+Math.round(cr.y)+')');
-  let wet=0,over=false;for(let i=0;i<70&&!over;i++){step(.5);wet=Math.max(wet,f.units.filter(u=>gk(u)===K.deep).length);over=f.units.every(u=>u.x<cr.x0)&&f.order==='charge'}
+  let wet=0,over=false;for(let i=0;i<120&&!over;i++){step(.5);wet=Math.max(wet,f.units.filter(u=>gk(u)===K.deep).length);over=f.units.every(u=>u.x<cr.x0)&&f.order==='charge'}
   ok(over&&wet<=2,'over by it and at the foe, at most '+wet+' man in deep water at a time');
   w=army([G('hum_foot',40)],[G('hum_foot',12),G('hum_bow',12)],(T0,B0)=>[[200,(T0+B0)/2],[W()/2+170,(T0+B0)/2],[W()/2+220,(T0+B0)/2]],rg);still(w.mine[0]);t.command(1);const c2=t.B.terrain.ai.crossings[0],h=w.foe[0];
   ok(t.captainMem(1).post==='defend'&&Math.abs(h.ay-c2.y)<1&&h.ax>c2.x1&&h.ax-c2.x1<TA.bank+40,'and the defenders hold their bank at it ('+Math.round(h.ax)+','+Math.round(h.ay)+')')}
@@ -126,6 +129,7 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
      const S=st[g.id]||(st[g.id]={at:null,x:0,y:0,max:0});if(!bad||S.at!=null&&Math.hypot(Cg.x-S.x,Cg.y-S.y)>=12){S.at=bad?B.t:null;S.x=Cg.x;S.y=Cg.y}if(S.at!=null)S.max=Math.max(S.max,B.t-S.at);
      if(g.role==='inf'&&last[g.id]&&last[g.id]!==g.order&&at)flips++;last[g.id]=g.order}}
    return{end:L.session.result,t:B.t,stall:Math.max(0,...Object.values(st).map(S=>S.max)),up:up.size,first,flips}};
+  const flipsIn=r=>3*Math.max(1,r.t/100);
   const say=r=>(r.end||'unfinished')+' at '+Math.round(r.t)+' s; longest stall at a cliff '+Math.round(r.stall)+' s; infantry order changes at cliffs '+r.flips+(r.first!=null?'; first man up at '+Math.round(r.first)+' s, '+r.up+' up':'');
   // the lines have not met over a cliff: foot below a sheer top's east face, yours on it 70 px off as the crow flies: they advance,
   // their place walking round to the ramp (west), and go in on the top
@@ -134,8 +138,10 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
    const r=watch(150,u=>lv(u)>=1);ok(o0==='advance'&&mx<h.x-h.rx/2&&went&&r.up>=10&&r.stall<=8,'foot below a sheer top’s face, your men on it 70 px off over the cliff: no charge at the rock ('+o0+'); its place walks round to the ramp (west) and they go up, in on the top at '+Math.round(t1)+' s: '+say(r))}
   // a group's place on a one-way top by its edge: its men's places over the cliff below are pulled in onto the top
   {w=army([G('hum_foot',8)],[G('hum_foot',24)],[[150,150],[700,300]],{hills:[{x:.5,y:.5,r:110,top:1,oneway:true,ramps:[180]}],woods:[],seed:3},{morale:false});t.B.cmdT=1e9;still(w.mine[0]);
-   const h=t.B.terrain.recipe.hills[0];f=w.foe[0];f.moveTo(h.x,h.y-h.ry+10,{face:-Math.PI/2,files:24});step(60);
+   const h=t.B.terrain.recipe.hills[0];f=w.foe[0];f.moveTo(h.x,h.y-h.ry+10,{face:-Math.PI/2,files:24});step(90);
    const low=f.units.filter(u=>u.sf&&lv({x:u.sf[3],y:u.sf[4]})<1).length,onTop=f.units.filter(u=>lv(u)>=1).length;
+   let least=24;for(let i=0;i<12;i++){step(5);least=Math.min(least,f.units.filter(u=>lv(u)>=1).length)}
+   ok(least>=22,'and they keep it: never fewer than '+least+' of 24 up there over the next 60 s (one stepping aside in the press went over the edge each few seconds: terrain.js ownStep)');
    ok(!low&&onTop>=22,'a line of 24 sent to a one-way top’s north edge: none of its places left below the cliff, all of them up by the ramp ('+onTop+'/24 on the top after '+Math.round(t.B.t)+' s)')}
   // the wait for the volleys ends: shooters that reach nobody from their line (Q.lineT), and the infantry goes on
   {w=army([G('hum_foot',16)],[G('hum_foot',16),G('hum_bow',12)],[[300,300],[W()-200,300],[W()-150,300]],{hills:[{x:300/W(),y:.5,r:110,top:1,cliff:true,ramps:[0]}],woods:[],seed:3},{morale:false});still(w.mine[0]);
@@ -156,8 +162,13 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
   for(const [n,hl] of [['sheer, ramp west',{x:.5,y:.5,r:110,top:1,cliff:true,ramps:[180]}],['sheer, ramp north',{x:.5,y:.5,r:110,top:1,cliff:true,ramps:[270]}],['one-way, ramp west',{x:.5,y:.5,r:110,top:1,oneway:true,ramps:[180]}],['sheer, two levels',{x:.5,y:.5,r:120,top:2,cliff:true,ramps:[180]}]]){
    w=army(arm,arm,null,{hills:[hl],woods:[],seed:3},{morale:false});const h=t.B.terrain.recipe.hills[0],at=[[h.x+20,h.y],[h.x-25,h.y-20],[h.x-30,h.y+30]];
    w.mine.forEach((g,i)=>{put(g,at[i][0],at[i][1]);tough(g)});w.foe.forEach((g,i)=>put(g,W()-120,h.y-80+i*80));
-   const r=watch(300,u=>lv(u)>=h.top&&Math.hypot(u.x-h.x,u.y-h.y)<Math.max(h.rx,h.ry));
-   ok(!!r.end&&r.stall<=8&&r.first!=null&&r.first<30&&r.up>=25&&r.flips<=3,'your army on a '+n+' top, the AI attacking: '+say(r))}
+   const r=watch(600,u=>lv(u)>=h.top&&Math.hypot(u.x-h.x,u.y-h.y)<Math.max(h.rx,h.ry));
+   ok(!!r.end&&r.stall<=8&&r.first!=null&&r.first<45&&r.up>=25&&r.flips<=flipsIn(r),'your army on a '+n+' top, the AI attacking: '+say(r))}
+  // (2027-01-01) the last of them too: a man going round the rock turned for the next point of his way 10 px short of the one before, into
+  // its corner, and stood there for good (terrain.js wayNext PATHS.turn): about every second such battle had no end
+  {const un=[];for(const seed of [2,3,4,7,11,12]){w=army(arm,arm,null,{hills:[{x:.5,y:.5,r:110,top:1,cliff:true,ramps:[180]}],woods:[],seed:3},{morale:false,seed});const h=t.B.terrain.recipe.hills[0],at=[[h.x+20,h.y],[h.x-25,h.y-20],[h.x-30,h.y+30]];
+    w.mine.forEach((g,i)=>{put(g,at[i][0],at[i][1]);tough(g)});w.foe.forEach((g,i)=>put(g,W()-120,h.y-80+i*80));while(!L.session.result&&t.B.t<600)L.step(30);if(!L.session.result)un.push(seed+' ('+t.B.units.filter(u=>u.team===1&&u.hp>0&&!u.left).map(u=>u.type+' '+Math.round(u.x)+','+Math.round(u.y)).join(', ')+')')}
+   ok(!un.length,'six such battles at a sheer top, each to its end: no last man stands at the foot of the rock'+(un.length?'; unfinished: '+un.join('; '):''))}
   // crags fields: your army still on the highest cliffed top, the AI from the far side (its shooters may be left plinking at your
   // men from afar: no end asked); and AI on AI, to an end
   for(const seed of [2,7]){let top=null;for(let k=0;k<30&&!top;k++){army(arm,arm,null,{recipe:'crags',seed:seed*7+k},{morale:false,seed,distance:500});const tops=t.B.terrain.ai.tops.filter(p=>p.cliff);if(tops.length)top=tops.sort((a,b)=>b.lvl-a.lvl)[0]}
@@ -165,9 +176,9 @@ window.RUN=()=>{const t=T,L=t.BattleLab,o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL '
    mine.forEach((g,i)=>{let p=null;for(let r=0;r<120&&!p;r+=8)for(let a=0;a<6.28&&!p;a+=.4){const x=top.x+Math.cos(a+i*2)*r,y=top.y+Math.sin(a+i*2)*r;if(on(x,y)&&on(x+20,y)&&on(x-20,y)&&on(x,y+12)&&on(x,y-12))p={x,y}}p=p||top;
     put(g,p.x,p.y);g.units.forEach(u=>{if(!on(u.x,u.y)){u.x=p.x;u.y=p.y}});tough(g)});
    const fx=top.x<W()/2?W()-120:120;foe.forEach((g,i)=>put(g,fx,t.fieldTop()+(t.fieldBot()-t.fieldTop())*(i+1)/(foe.length+1)));
-   const r=watch(300,u=>on(u.x,u.y)&&Math.hypot(u.x-top.x,u.y-top.y)<200);
-   ok(r.stall<=8&&r.first!=null&&r.first<30&&r.up>=12&&r.flips<=3,'crags (seed '+seed+'), your army on its highest top (level '+top.lvl+(top.oneway?', one-way':', sheer')+'), the AI from the far side: '+say(r))}
-  for(const seed of [4,10]){army(arm,arm,null,{recipe:'crags',seed},{ai:true,seed,distance:500});const r=watch(300,null,[0,1]);ok(!!r.end&&r.stall<=8,'crags (seed '+seed+'), AI on AI: '+say(r))}
+   const r=watch(600,u=>on(u.x,u.y)&&Math.hypot(u.x-top.x,u.y-top.y)<200);
+   ok(r.stall<=8&&r.first!=null&&r.first<45&&r.up>=12&&r.flips<=flipsIn(r),'crags (seed '+seed+'), your army on its highest top (level '+top.lvl+(top.oneway?', one-way':', sheer')+'), the AI from the far side: '+say(r))}
+  for(const seed of [4,10]){army(arm,arm,null,{recipe:'crags',seed},{ai:true,seed,distance:500});const r=watch(600,null,[0,1]);ok(!!r.end&&r.stall<=8,'crags (seed '+seed+'), AI on AI: '+say(r))}
   ev('TERRAIN.on='+TR0)}
  }catch(e){o.push('EXC '+e.message+' '+e.stack)}finally{T.TERRAIN_AI.on=true;if(L.active)L.exit()}
  function ERRS(){return ERR.length}

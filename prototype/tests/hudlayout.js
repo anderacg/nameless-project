@@ -8,7 +8,7 @@ Kit.suite(({ok,info})=>{
  const t=T,G=t.G,ash=t.townBy('Ashford');Kit.begin('soldier',1);Kit.clear();Kit.world({encCool:1e9});Kit.goTo(ash.x+120,ash.y+90);G.mode='world';G.modal=false;
  const scr=document.getElementById('screen'),was=t.trackFold.all;scr.dataset.mode='world';
  window.requestAnimationFrame=()=>0;t.frame();const hud=()=>{t.updateHUD(true);t.questTrackHUD();t.inkHud?.place();t.quickBar.place()},R=e=>e.getBoundingClientRect();
- const SEL='.ink-hero,.ink-day,.ink-dial,.campaign-mobile-survey,#qtrack .qt-list,#qtrack .qt-pop,#qtrack .qt-survival,#quickbar .qb-btn,.mwh-dock>div,#worldSpeedChoices,#worldMapChoices,#stats,.lgroup,#camBar';
+ const SEL='.ink-hero,.ink-day,.ink-dial,.campaign-mobile-survey,#qtrack .qt-list,#qtrack .qt-pop,#qtrack .qt-survival,#quickbar .qb-btn,.mwh-dock>div,#worldSpeedChoices,#worldCamChoices,#worldMapChoices,#stats,.lgroup,#camBar';
  // (the dial is laid over the minimap's rim on purpose)
  const MEANT=[['ink-dial','campaign-mobile-survey']];
  const check=what=>{const c=Kit.overlaps(SEL,MEANT);ok(c.n>=5&&!c.out.length,what+': '+c.n+' panels, none on another'+(c.out.length?' ('+c.out.join('; ')+')':''))};
@@ -24,6 +24,7 @@ Kit.suite(({ok,info})=>{
   {const b=document.getElementById('quickbar');b.style.bottom='0px';t.quickBar.place();const d=document.querySelector('.mwh-dock');
    ok(d&&R(b).bottom<=R(d).top,'the quick bar placed over the bottom bar again ('+Math.round(R(d).top-R(b).bottom)+' px over it)')}
   click('speedToggle');check('the speed drawer open');window.mobileWorldHud.close();hud();
+  {const pad=document.getElementById('viewPad'),h=pad.hidden;pad.hidden=false;click('camToggle');pad.hidden=false;check('the camera\'s drawer open');window.mobileWorldHud.close();pad.hidden=h;hud()}
   click('mapToggle');check('the map drawer open');window.mobileWorldHud.close();hud();
   document.querySelector('.ink-hero').click();hud();ok(scr.classList.contains('party-open'),'the card opens the party\'s details');check('the party\'s details open');
   document.querySelector('.ink-hero').click();hud();check('closed again');

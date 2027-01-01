@@ -76,10 +76,11 @@ try{
  const per=(L,f)=>L.reduce((a,T0)=>a+f(T0.o),0)/Math.max(1,L.length),tr=o=>o.tree||0,LOW=['stone','flowers','agave','bones','fern','mushroom','log','stump','bush'],low=o=>LOW.reduce((a,k)=>a+(o[k]||0),0);
  // ---- each climate's woods stand thick with trees, as WORLD_FLORA has it (its woods' chance a cell of WF.step fine px, 40% of it a
  //      tree: some 3 a tile in the grass and the frost, 2.5 in the swamp), and no bare patch inside one: every 2 x 2 tiles of a wood's
- //      inside with a tree (the owner 2026-10-22: "a 1-tile forest with 1 tree")
+ //      inside with a tree (the owner 2026-10-22: "a 1-tile forest with 1 tree"); a castle's ground kept clear (occ -2: world/lots.js
+ //      occReserve) is none
  {const cells=(2*TILE/WF.step)**2,res=[],bare=[];let blocks=0;
   for(const c of ['grass','frost','swamp']){const L=tiles.filter(q=>q.k===t.T_FOREST&&q.c===c&&!q.lot);if(L.length<50)continue;const m=per(L,tr),want=WF.chance[c].woods*.4*cells;res.push([m>=want*.75,c+' '+m.toFixed(2)+' a tile ('+L.length+' tiles; the table’s '+want.toFixed(2)+')'])}
-  const W=new Map(tiles.map(q=>[q.i,q]));for(const q of tiles){if(q.k!==t.T_FOREST||!q.inner)continue;const B=[q.i,q.i+1,q.i+MW,q.i+MW+1].map(j=>W.get(j));if(!B.every(b=>b&&b.k===t.T_FOREST&&b.inner))continue;blocks++;if(!B.some(b=>b.o.tree)&&bare.length<6)bare.push(q.tx+','+q.ty)}
+  const W=new Map(tiles.map(q=>[q.i,q]));for(const q of tiles){if(q.k!==t.T_FOREST||!q.inner)continue;const B=[q.i,q.i+1,q.i+MW,q.i+MW+1].map(j=>W.get(j));if(!B.every(b=>b&&b.k===t.T_FOREST&&b.inner&&t.occAt(b.tx,b.ty)===0))continue;blocks++;if(!B.some(b=>b.o.tree)&&bare.length<6)bare.push(q.tx+','+q.ty)}
   ok(res.length>=3&&res.every(r=>r[0])&&blocks>200&&!bare.length,'the woods stand thick with trees: '+res.map(r=>r[1]).join(', ')+'; every one of '+blocks+' blocks of 2 x 2 tiles inside a wood with a tree'+(bare.length?' — not at '+bare.join(' '):''))}
  // ---- the swamp's open ground stands with sparse trees (a third of its woods' at most); the swamp's woods its own (bog trees,
  //      alders, willows), its pools showing among them with lily pads and reeds

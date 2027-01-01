@@ -394,11 +394,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    W.state='idle';const flat=W.groundDelta(18,-9);
    ok(flat.x===18&&flat.y===-9,'2D camera ignores a saved turn')
   }finally{window.worldMove=move;G.mode=mode;G.modal=modal;W.state=state;W.V=was}}
- // the camera's buttons at the bottom left (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom
- // left panel along side other buttons"): shown on the map while the 3D view is on, a step a tap, north again; hidden in 2D
- {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G;
-  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')].filter(b=>b.getClientRects().length);
-   ok(!pad.hidden&&r.width>0&&r.left<40&&innerHeight-r.bottom<60&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north at the bottom left, no Camera fold ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
+ // the camera's buttons (ui/hud.js ViewPad; the owner, 2026-12-14: "Add camera control buttons section to the bottom left panel along
+ // side other buttons"; behind the dock's Camera since 2027-01-01): on the map while the 3D view is on, a step a tap, north again; hidden in 2D
+ {const pad=document.getElementById('viewPad'),s0=W.state,V0=W.V,K=t.WORLD3D,scr=document.getElementById('screen'),m0=scr.dataset.mode,G=t.G,gm=G.mode,md=G.modal;
+  try{scr.dataset.mode='world';W.state='ready';W.V={yaw:0,pitch:K.tilt[1]};G.mode='world';G.modal=null;window.mobileWorldHud.sync();t.updateHUD(true);if(document.getElementById('worldCamChoices').hidden)document.getElementById('camToggle').click();t.updateHUD(true);const r=pad.getBoundingClientRect(),bs=[...pad.querySelectorAll('[data-cam]')].filter(b=>b.getClientRects().length);
+   const cb=document.getElementById('camToggle').getBoundingClientRect();
+   ok(!pad.hidden&&r.width>0&&r.bottom<=cb.top&&cb.top-r.bottom<20&&Math.abs(r.left+r.width/2-cb.left-cb.width/2)<2&&bs.map(b=>b.dataset.cam).join()==='left,right,up,down,north','on the map in 3D: turn, turn, higher, lower, north over the dock\'s Camera, no fold of their own ('+[Math.round(r.left),Math.round(innerHeight-r.bottom)]+')');
    const tap=k=>{const b=pad.querySelector('[data-cam="'+k+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
    tap('left');const y1=W.V.yaw;tap('down');const p1=W.V.pitch;for(let i=0;i<4;i++)tap('down');const p0=W.V.pitch;for(let i=0;i<6;i++)tap('up');const p2=W.V.pitch;for(let i=0;i<40;i++)tap('right');const y2=W.V.yaw,round=Math.round(2*Math.PI/K.key);for(let i=0;i<round;i++)tap('right');const y3=W.V.yaw;
    ok(Math.abs(y1+K.key)<1e-9&&Math.abs(p1-Math.max(K.tilt[0],K.tilt[1]-K.key*K.tiltKey))<1e-9&&p0===K.tilt[0]&&p2===K.tilt[1],'a tap a step ('+y1.toFixed(3)+'), a tilt\'s a smaller one ('+p1.toFixed(3)+'), no lower than '+p0+' and no higher than '+p2);
@@ -407,9 +408,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
    // (the owner, 2026-12-14: "Let the camera turn 360 angle except underground")
    ok(Math.abs(y2-(39*K.key-2*Math.PI))<1e-9&&Math.abs(y3-y2)<1e-9&&K.tilt[0]>0&&K.tilt[1]<Math.PI/2,'it turns all the way round: past the south and on ('+y2.toFixed(3)+'), '+round+' steps the same view again; tilted, never to the ground or under it');
    tap('north');ok(W.V.yaw===0&&W.V.pitch===K.tilt[1],'North: north again at the highest tilt');
-   const L=document.getElementById('log').getBoundingClientRect();ok(!L.height||L.bottom<=r.top+1,'the messages over it');
+   const L=document.getElementById('log').getBoundingClientRect();ok(!L.height,'the messages step aside while it is open');window.mobileWorldHud.close();
    W.state='idle';t.updateHUD(true);ok(pad.hidden,'hidden in 2D')}
-  finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;t.updateHUD(true)}}
+  finally{W.state=s0;W.V=V0;scr.dataset.mode=m0;G.mode=gm;G.modal=md;window.mobileWorldHud.sync();t.updateHUD(true)}}
  // the view opens facing north (the owner, 2026-12-17: "Set the default camera to North. Make a compass at mini map ring as well");
  // which way it looks on the land, for the minimap's compass (looks: rad clockwise from north; its pointer: tests/campaignhud.js)
  {const K=t.WORLD3D,G=t.G,s0=W.state,V0=W.V,m0=G.mode,md=G.modal;
