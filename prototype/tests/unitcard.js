@@ -21,7 +21,7 @@ try{
  // (a spear's traits, Anti-cavalry and Anti-large (pikes and veterans): doc/UNIT_KITS_DESIGN.md §4; its brace a stance now, §3)
  ok(abil('hum_pike').includes('Anti-cavalry')&&abil('hum_pike').includes('Anti-large')&&!abil('hum_pike').includes('Braced front')&&abil('hum_bow').includes('Longshot')&&abil('elf_archer').includes('Elven aim')&&abil('hum_mage').includes('Magic bolts')&&abil('dw_xbow').includes('Direct fire'),'pikes brace, bows outrange, elves aim true, mages cast, crossbows shoot flat');
  // the card
- {const c=t.unitCard('hum_knight');ok(/Knight/.test(c)&&/Cavalry/.test(c)&&/\+90%/.test(c)&&/Strong vs/.test(c)&&/Upkeep 2.5g a day/.test(c)&&/<img/.test(c),'a knight’s card: name, class, charge bonus, strong and weak, upkeep (by tier: a tier-3 rider 2g, and 0.5g for his horse), picture')}
+ {const c=t.unitCard('hum_knight');ok(/Knight/.test(c)&&/Cavalry/.test(c)&&/\+90%/.test(c)&&/Strong vs/.test(c)&&/Upkeep 4.5g a day/.test(c)&&/<img/.test(c),'a knight’s card: name, class, charge bonus, strong and weak, upkeep (by tier: a tier-3 rider 4g, and 0.5g for his horse), picture')}
  {const c=t.unitCard('hum_levy');ok(/Armour/.test(c)&&/Morale/.test(c)&&!/Missile attack/.test(c)&&t.unitCard('hum_bow').includes('Missile attack'),'a card shows only the numbers its unit has (a levy no missile attack), armour among them');
   const live=new t.UnitCard({key:'hum_foot',s:ST.hum_foot,name:'Footman',sub:'',now:{mor:20,spd:ST.hum_foot.spd*.85},strength:{fit:7,max:10,hurt:2},abil:[]}).html();
   ok(/uc-bar"><i[^>]*><\/i><i class="dn"/.test(live)&&/7 \/ 10, 2 hurt/.test(live)&&/class="bad">20</.test(live),'its numbers now against its own: what lowers them a red end, the value in red; its strength, fit and hurt')}
@@ -33,7 +33,7 @@ try{
  // (the Barracks lists its recruits and trainings as cards now, window.js railCard: a card picks as a row did, .sel marks it)
  const hires=[...document.querySelectorAll('.rec-row[data-act="rec-pick"]')].map(e=>e.dataset.arg);ok(hires.length>=2&&card()===hires[0],'the first troop’s card shows until you pick ('+card()+')');
  t.act('rec-pick',hires[1]);ok(card()===hires[1]&&document.querySelector('.rec-row.sel').dataset.arg===hires[1],'click another: its card, its row marked');
- t.act('rec-tab','train');const tr=[...document.querySelectorAll('.rec-row[data-act="rec-pick"]')].map(e=>e.dataset.arg).find(a=>a.includes('>'));t.act('rec-tab','hire');
+ t.act('rec-tab','train');const tr=[...document.querySelectorAll('.climb .cman[data-act="rec-info"]')].map(e=>e.dataset.arg).find(a=>a.includes('>'));/* (Train & upgrade is the climb of pedestals, town.js climbCard: a figure pressed, its card) */t.act('rec-tab','hire');
  {const W=window.matchMedia;window.matchMedia=()=>({matches:true});try{t.act('rec-info',tr)}finally{window.matchMedia=W}}ok(tr&&document.querySelector('.rec-info .ucard-x')?.dataset.unit===tr.split('>')[1]&&panel().includes('against '+t.ST[tr.split('>')[0]].n),'a training’s card: the trained troop, against the one it comes from (on a small screen, over the list)');t.act('rec-info-back');ok(!G.town.info&&document.querySelector('.rec-rows'),'Back: the list again');
  const n0=P.troops.hum_levy||0;t.act('hire','hum_levy');ok(P.troops.hum_levy===n0+1,'hiring still works from the list');
  t.act('leave');G.mode='world';t.showPanel('<p>x</p>');ok(!document.getElementById('panel').classList.contains('wide'),'other windows keep their size');t.hidePanel();
