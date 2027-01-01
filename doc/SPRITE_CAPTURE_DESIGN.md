@@ -119,7 +119,9 @@ Measured in headless Chromium with software graphics on 4 cores, where the whole
 - **Kept.** By look, 240 pictures and 12 MB at most. The longest unseen go first; what is on the page goes last. A dropped picture that a kept page still names is begun again.
 - **No renderer.** No WebGL 2, no 3D library, or the renderer lost three times: every picture is the one it was before, on the page too.
 - **Cost** (this container, no graphics chip): 15 to 25 ms a picture, most of it building the model; one to three a frame, only while a frame has time. 5 to 50 KB each.
-- **Not a model's picture:** flags and devices, the smith's armour and weapon pictures, the New game page's paintings, a place's banner, the unit card's "View sprite".
+- **Five shots** (2027-01-01, the owner: "Recheck all portrait and fix to 3d models. If no models exist create new one for that"; `BUSTS.shots`): `bust`; `whole`, all of a man (the smithy, the climb of upgrades, a unit card's "View figure"); `ride`, with his mount; `arms`, a weapon alone; `scene`, a past of New Game.
+- **The eight pasts** had no model: `gfx/pastscenes.js` builds each as a small place of the game's own models (houses of your race's culture, trees, market stalls, standing stones) round your hero, his race's face and the past's weapon. Lit by its own sun or moon with a shadow map, sky and fog in its shader, averaged over several passes. `PastScene#busy` builds it a step at a time. About 90 to 200 ms a scene in all here with no graphics chip, 165 to 285 KB.
+- **Not a model's picture:** flags and devices, gear's icons, the march's formation figures, a place's banner.
 
 ### What is left
 
@@ -150,4 +152,4 @@ Each is a new kind of job on the same core (§4).
 - `gfx/unit3d.js`: `UnitStore`'s rows can be given, `Units3D#torch` and `Units3D#wears` are methods of their own so the bake can change them. `gfx/world3d.js`: the library is fetched through `Lib3D`. The 3D view is unchanged.
 - `gfx/stillbake.js`: `STILL_BAKE`, `StillJob`, `Stills`, `STILL_GLSL`. Asked by `gfx/structures.js` (`drawLot`), `gfx/worldterrain.js` (`stillTree`), `gfx/render.js` (`drawProp`) and `gfx/sprites.js` (`drawObstacle`). `gfx/buildings3d.js`: `modelMeshSteps`, `facesMeshSteps` (the same meshes, a step at a time).
 - `gfx/busts.js`: `BUSTS`, `BustModel`, `Bust`, `Busts`, `BUST_GLSL`. Asked by `ui/battlehud.js` (`portrait`, `hudPic`, `spritePic`, `critterPic`, `figurePic`, `hudLook`), `ui/characterportraits.js` (`lordPic`), `ui/bossbar.js`, `story/conversation.js` (`Speaker#pic`, `Speaker#fig`), `data/dialogue.js` (`TALK_FIG`). `gfx/spritebake.js`: `SpriteBake.lens`, `BakeView#each`, `BakeView#read`.
-- `prototype/tests/spritebake.js`: 30 checks. `prototype/tests/stillbake.js`: 19 checks. `prototype/tests/busts.js`: 41 checks.
+- `prototype/tests/spritebake.js`: 30 checks. `prototype/tests/stillbake.js`: 19 checks. `prototype/tests/busts.js`: 50 checks.

@@ -199,9 +199,10 @@ function slotRows(mode){return SAVE_SLOTS.filter(s=>mode==='save'?s!=='auto':tru
   const main=mode==='save'?'<button class="card menu save-slot" type="button" data-act="esc-save" data-arg="'+s+'"><span class="mi">'+icon('save',24)+'</span><span class="mt"><strong>'+slotName(s)+(d?(over?', click again to overwrite':''):', empty')+'</strong><span>'+(d?htmlText(saveLine(d)):'Save here')+'</span></span></button>'
     :'<button class="card menu save-slot" type="button" data-act="'+(mode==='esc'?'esc-load':'load')+'" data-arg="'+s+'"'+(d?'':' disabled')+'><span class="mi">'+icon(d?'load':'save',24)+'</span><span class="mt"><strong>'+slotName(s)+'</strong><span>'+(d?htmlText(saveLine(d)):old?'Made by an older version: start a new game':'Empty')+'</span></span></button>';
   return '<div class="slotrow">'+main+(mode==='title'&&(d||old)?'<button class="btn sm" type="button" data-act="'+(armed?'wipe':'wipe-ask')+'" data-arg="'+s+'" >'+(armed?'Delete?':'Delete')+'</button>':mode==='title'?'<span class="btn sm" aria-hidden="true" style="visibility:hidden">Delete?</span>':'')+'</div>'}).join('')}
-// Local landscape illustrations shared by New Game and the legacy background chooser.
-function originArt(key){const id=Object.hasOwn(BGS,key)?key:'soldier';
-  return '<img class="origin-art" src="art/portrait/game/pasts/'+id+'.webp" width="720" height="267" alt="" draggable="false">'}
+// A past's picture, New Game's and the legacy background chooser's: your hero of that race in its place, taken of the 3D models (the owner,
+// 2027-01-01; gfx/pastscenes.js), else its painting.
+function originArt(key,race=G.race||'human'){const id=Object.hasOwn(BGS,key)?key:'soldier';
+  return '<img class="origin-art" src="'+Busts.pic(()=>PastScene.of(id,race),()=>'art/portrait/game/pasts/'+id+'.webp',false,'scene')+'" width="720" height="267" alt="" draggable="false">'}
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},

@@ -44,10 +44,13 @@ Saves.add({key:'pets',order:288,defaults:[],save:()=>Pets.save(),load:v=>Pets.re
 
 /* the Pets page (the frame rule: its header, your pets and the choices for each, Back and Return to world), from the quick bar's Pets
    button (ui/questtrack.js QuickBar) or the Nearby page */
+// (a bird's picture on its card: its model's (gfx/birds3d.js; the owner, 2027-01-01: "Recheck all portrait and fix to 3d models"), its sprite's if
+// none can be taken; no pictures taken of models: the feather)
+const petArt=sp=>Busts.on()?{pic:Busts.pic(()=>Birds3D.look(sp,false),()=>spritePic('pet:'+sp,()=>{const A=ambSpr();return A[sp]?A[sp][0][0]:A.air[sp][1]}))}:{ico:'feather'};
 function openPets(){if(G.mode==='petpage'){renderPets();return true}if(G.mode!=='world'&&G.mode!=='roadguide'||G.modal&&G.mode!=='roadguide')return false;
   const from=G.mode;if(from==='roadguide'){G.mode='petpage';G.petFrom='roadguide'}else{if(!openOver('petpage',''))return false;G.petFrom=null}renderPets();return true}
 function renderPets(){const L=Pets.list,h=Pets.near();
-  const cards=L.map(p=>{const S=PETS[p.sp];return{ico:'feather',name:htmlText(p.name),role:S.n+(p.out?' · flying with you':' · in its cage'),facts:[S.perk],note:S.d,
+  const cards=L.map(p=>{const S=PETS[p.sp];return{...petArt(p.sp),name:htmlText(p.name),role:S.n+(p.out?' · flying with you':' · in its cage'),facts:[S.perk],note:S.d,
     acts:[['pet-out',p.id,p.out?'Cage':'Fly with me',!p.out&&Pets.out().length>=PET_RULES.out?PET_RULES.out+' fly with you at most':''],['pet-free',p.id,'Let go']]}});
   PAGE_SCREEN.show({ico:'feather',title:'Pets',sub:L.length?L.length+' of '+PET_RULES.most+' · '+Pets.out().length+' of '+PET_RULES.out+' flying with you':'Birds you lure in the wild',body:
     (h?railRow('A '+PETS[h.sp].n.toLowerCase()+' nearby',Math.round(Pets.odds(h.sp)*100)+'% to lure it with '+GOODS[PETS[h.sp].bait].n.toLowerCase()+' (you have '+goodN(PETS[h.sp].bait)+')',railBtn('pet-lure',null,'Lure it',Pets.why(h.sp))):'')+

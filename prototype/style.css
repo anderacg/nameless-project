@@ -1197,9 +1197,9 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
    as a ladder (worn lit, the next pulsing, the rest dark); forged: a flash and the suit's name rising. Reduced motion: still */
 .acard{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--glow) 55%,transparent);border-radius:var(--r-md);padding:var(--sp-3) var(--sp-4);
   background:radial-gradient(110% 90% at 28% 18%,color-mix(in srgb,var(--glow) 20%,transparent),transparent 62%),var(--panel-2);box-shadow:inset 0 0 22px color-mix(in srgb,var(--glow) 24%,transparent)}
-.acard-top{display:flex;align-items:flex-end;gap:var(--sp-3)}
+.acard-top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--sp-3)}/* (two riders and no room beside them, an upright phone: the numbers under them) */
 .afig{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}.afig figcaption{font-size:var(--fs-sm);color:var(--muted);max-width:8.5em;text-align:center;line-height:1.2}
-.afig-in{position:relative;display:block;line-height:0}.afig img{image-rendering:pixelated;height:120px;width:auto}
+.afig-in{position:relative;display:block;line-height:0}.afig img{image-rendering:pixelated;height:120px;width:auto}.afig img.ride{height:144px}
 .afig.shiny figcaption{color:var(--glow)}.afig.shiny .afig-in{filter:drop-shadow(0 0 6px var(--glow))}
 .afig.shiny .afig-in::after,.cman.shiny .afig-in::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 38%,rgba(255,255,255,.9) 50%,transparent 62%);background-size:260% 100%;
   -webkit-mask:var(--pic) center/100% 100% no-repeat;mask:var(--pic) center/100% 100% no-repeat;mix-blend-mode:screen;animation:asheen 2.6s ease-in-out infinite}
@@ -1209,7 +1209,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .asp.a1{left:8%;top:12%}.asp.a2{right:4%;top:34%;animation-delay:.5s}.asp.a3{left:22%;bottom:22%;animation-delay:1s}.asp.a4{right:18%;top:6%;animation-delay:1.5s}
 @keyframes atwink{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 .aarrow{font-size:var(--fs-2xl);color:var(--glow);align-self:center}
-.astats{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.astats strong{color:var(--glow);font-size:var(--fs-lg)}.astats small{color:var(--muted);margin-bottom:4px}
+.astats{flex:1 1 7.5em;min-width:0;display:flex;flex-direction:column;gap:3px}.astats strong{color:var(--glow);font-size:var(--fs-lg)}.astats small{color:var(--muted);margin-bottom:4px}
 .ast{display:flex;justify-content:space-between;gap:var(--sp-2);border-bottom:1px dashed var(--line);padding:2px 0}.ast span{color:var(--muted)}.ast i{font-style:normal;color:var(--muted)}.ast em{font-style:normal;color:var(--glow)}
 .aladder{display:flex;gap:6px;margin:var(--sp-3) 0 var(--sp-2);flex-wrap:wrap}
 .apip{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:48px;height:64px;padding:2px;border:1px solid var(--line);border-radius:var(--r-sm);background:rgba(0,0,0,.22)}
@@ -1226,7 +1226,7 @@ body:has(.overlay:not([hidden])) .discover{visibility:hidden}
 .acard.forged .afig.shiny .afig-in{animation:apop .6s ease-out}
 @keyframes apop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.acard *,.acard::before{animation:none!important}.acard.forged::before,.aforged{display:none}}
-@container (max-height:520px){.afig img,.afig.wpn img{height:72px}.apip{width:38px;height:46px}.apip img{height:28px}.astats small{display:none}.aladder{margin-top:var(--sp-2)}}
+@container (max-height:520px){.afig img,.afig img.ride,.afig.wpn img{height:72px}.apip{width:38px;height:46px}.apip img{height:28px}.astats small{display:none}.aladder{margin-top:var(--sp-2)}}
 /* ---- the upgrade climb (ui/town.js climbCard): a group's path as pedestals climbing like stairs (--lv the step: its pedestal
    --h0 + --lv × --dh high); stone, then gold at the top with light behind; little stairs between, a gold arrow growing up each, longer and
    thicker step by step, one after the other (--lv its delay); the
@@ -1535,6 +1535,10 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 :is(.fb-unit,.fb-figure,.fb-person,.fb-character-stage)>img[src^="blob:"]{filter:none}
 .talk-pic[src^="blob:"]{width:88px;height:88px}
 @media(max-height:500px){.talk-pic[src^="blob:"]{width:52px;height:52px}}
+/* (all of a figure: the smithy's, the climb's, a unit card's View figure; a rider's picture wider (.ride), on the climb so much taller
+   that he is to the men's scale) */
+.cman img[src^="blob:"]{height:84px;width:56px}.cman img.ride[src^="blob:"]{height:101px;width:101px}
+.uc-full[src^="blob:"]{width:96px;height:132px;object-fit:contain!important}
 /* questreward.js: a quest's reward, in the middle of the screen over whatever is open: a small window, a card a quest (its title,
    then its rewards in a row, each an icon over its amount and what it is) */
 .qrw{z-index:30}
