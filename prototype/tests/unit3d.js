@@ -31,8 +31,8 @@ function run(r){
   for(let i=0;i<b0.near;i++){const o=(b0.start+32+i)*4,w=D[o+3],j=Math.floor(w/524288),c=Math.floor((w-j*524288)/16384);
     for(let k=0;k<3;k++)far=Math.max(far,Math.abs(D[o+k]-R0.points[i*3+k]),Math.abs(D[(b0.start+c)*4+k]-R0.colors[i*3+k]));if(j!==R0.joints[i*4])joints=false}
   r.ok(b0.near===R0.points.length/3&&joints&&far<.01,'a body reads back as it was built, off by '+far.toFixed(4));
-  r.ok(S.body(look('hum_guard'),0)===b0&&S.body(L0,UNIT_TORCH)!==b0&&S.body(L0,UNIT_UNARMED)!==b0,'like looks share a body; a torch in hand or a sword put by has its own');
-  {const L=look('hum_guard',{helm:'horned'});Q.make=0;S.tick();const none=S.body(L,0);Q.make=1;const one=S.body(L,0),two=S.body({...L,helm:'kettle'},0);r.ok(!none&&one&&!two,'new looks are made a few a frame, the rest wait as pictures');Q.make=1e3}
+  r.ok(S.body(look('hum_guard'),0)===b0&&S.body(L0,UNIT_TORCH)!==b0&&S.body(L0,UNIT_SHEATHED)!==b0,'like looks share a body; a torch in hand or a sword put by has its own');
+  {const L=look('hum_guard',{helm:'horned'});Q.make=0;S.tick();const none=S.body(L,0);Q.make=1;const one=S.body(L,0),two=S.body({...L,helm:'great',outer:'gilt'},0);r.ok(!none&&one&&!two,'new looks are made a few a frame; the rest, no one of their kind to stand in, wait as pictures');Q.make=1e3}
 
   // ---- stances
   const st=b0.stance,P=S.poses.image.data,N=RIG3D.joints,sound=[];

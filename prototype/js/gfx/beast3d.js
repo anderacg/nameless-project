@@ -140,7 +140,7 @@ class Beasts3D{
     MountedCombat3D.select(S,u,L,dir,moved);
     const pitch=this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run)+S.recoil*RIDING3D.horse;
     const lean=S.tip*.5+(S.lean||0)-S.recoil*RIDING3D.recoil;
-    if(!this.ride(L,0,x,y,z,k,dir,G.clip,G.t,pitch,S.clip,S.t,lean,cut,wash,G.balance))return false;
+    if(!this.ride(L,S.v||0,x,y,z,k,dir,G.clip,G.t,pitch,S.clip,S.t,lean,cut,wash,G.balance))return false;
     this.men.twist(S.twist);return true
   }
   // (knocked down, a rider keeps his saddle: his mount rears, he reels in it)
@@ -174,10 +174,10 @@ class Beasts3D{
     const w=MARCH_WHEELS.get(u),r=marchRise(w);if(!r)return null;
     const q=BEAST3D.gather*k;return{r,x:(Math.cos(dir)*q-Math.sin(w.from)*w.mid)*r,z:(Math.sin(dir)*q+Math.cos(w.from)*w.mid)*r}
   }
-  // A rider on the march (unit3d.js march): v what he holds, G what he carries.
-  march(u,L,v,G,x,y,z,k,dir,go,cut){
+  // A rider on the march (unit3d.js march): v what he holds, G what he carries, out how far his weapon is out of its sheath.
+  march(u,L,v,G,x,y,z,k,dir,go,cut,out=0){
     const W=Beasts3D.wheeling(u,dir,k);if(W){this.gait(u,BEASTS3D[mountKind(L)],x,z,k,false);return this.ride(L,v,x+W.x,y,z+W.z,k,dir,'rear',W.r,0,'seat',0,BEAST3D.crouch*W.r,cut)}
-    const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go,dir);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,0,cut,0,g.balance)
+    const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go,dir),d=out>0&&out<1;return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':d?'draw':'seat',d?out:G.bare||reducedMotion()?0:g.t,0,cut,0,g.balance)
   }
   // Feet leave the saddle at zero. The last part of the clip settles on the ground.
   static unseated(u,dir,death=null){

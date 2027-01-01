@@ -400,7 +400,7 @@ class Rig3D extends RigParts{
      your hero's own cut (his people's: rigOwn; his coat, collar and strap as they are drawn for him, in no armour that has a
      shape of its own: plain) */
   constructor(L,o={}){
-    super(L,o);this.own=!!o.own;
+    super(L,o);this.own=!!o.own;this.stows=!!o.stow;
     this.troop=this.detail>0&&!this.own&&L.race==='human';
     this.build=this.own?rigOwn(L.race):RIG3D.builds[L.race]||RIG3D.builds.human;
     // (a troll is broad as he is)
@@ -438,7 +438,7 @@ class Rig3D extends RigParts{
   }
 
   // (what unit3d.js keeps his stances by, his clips, and his places in each: his weapon's hand, his lamp, his shoulders)
-  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.tome?'book':this.off||'',this.weapon||'',this.L.mount?1:0].join()}
+  get stanceKey(){return [this.L.race,this.hold3,this.pole?1:0,this.shield?1:0,this.flame?1:0,this.tome?'book':this.off||'',this.weapon||this.stowed||'',this.L.mount?1:0].join()}
   get clips(){return RIG_CLIPS}
   marks(S,k){for(const b of [this.grip,this.lamp,this.cloak]){const e=b.matrixWorld.elements;S[k++]=e[12];S[k++]=e[13];S[k++]=e[14]}}
   /* What covers him, by region, from the doll's parts; what is on his head apart (crown: [the doll's part, its material], and for a
@@ -724,9 +724,10 @@ class Rig3D extends RigParts{
       this.form(h,L.offTorch?pal(L.offTorch)[1]:'#442028',[[y+3,.54,.54,x],[y+4,.91,.91,x]]);
       if(L.offTorch)this.box(h,'#37252a',x,y+4,0,.64,.52,.64)
     }
+    if(this.stows)Sheath3D.stow(this,L);
     if(empty)return;
     if(this.weapon)this.arm(L,this.weapon);
-    if(!(L.tome||L.offWeapon)||torch||this.shield||this.bow||this.weapon==='staff'||this.hold3==='heavy')return;
+    if(this.stowed&&!L.tome||!(L.tome||L.offWeapon)||torch||this.shield||this.bow||this.weapon==='staff'||this.hold3==='heavy')return;
     if(L.tome){this.tome=true;this.book(L.tome)}
     else if(L.offWeapon&&!RIG3D.long[L.offWeapon]&&!/bow$/.test(L.offWeapon)){
       this.off=L.offWeapon==='wand'?'wand':'blade';this.arm(L,L.offWeapon,this.hold)
@@ -1336,7 +1337,8 @@ class Rig3D extends RigParts{
     else if(what==='guard'){guard();const w=Math.sin(turn);this.hip.position.y+=.07*w;B.x+=.02*w;g.x+=.05*w}
     // (a blow: from his guard and back to it, gfx/blows3d.js)
     else if(what==='atk'){guard();Blow3D.act(this,how,t)
-    }else if(what==='aim'||what==='loose'){
+    }else if(what==='draw')Sheath3D.act(this,t,guard);// (his weapon drawn, or put away: gfx/sheath3d.js)
+    else if(what==='aim'||what==='loose'){
       const d=what==='aim'?t:0,snap=what==='loose'?1-E(0,.5):0;
       if(k==='wand')this.pointWand(p.draw,what==='loose'?t:0,0);
       else if(k==='xbow'){arm(1.05+.06*snap,-.12,.62,1.57-1.57);g.x=-.1*snap;this.reach(L,1.15,-.42,.5);this.head.rotation.x=.12}
@@ -1416,4 +1418,4 @@ const CARRY={
    loose and load: a shooter's; hit, reel and dodge: struck, thrown back on his feet, out of a blow's way, by the way it goes; fall: struck down, by
    the way he goes; rest, crouch, play, tend and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays,
    tends, lies) */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],draw:[12,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};

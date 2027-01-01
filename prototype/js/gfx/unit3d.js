@@ -18,8 +18,8 @@ const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,twist:20,bank:23,size:24};
 const FOOTING={twist:1.15,seat:1.35,back:[1.75,1.4],leave:.4,away:[1.75,1.2],least:2,ease:12,slip:40,look:1};
 // (each stance's own joints, for what is drawn or lit at them: his weapon's hand, his off hand's torch, his shoulders)
 const UNIT_SPOT={hand:0,flame:3,back:6,size:9};
-// (a body's options (UnitStore body): a torch in his off hand; his weapon left off; his weapon left off, held as if it were there)
-const UNIT_TORCH=1,UNIT_UNARMED=2,UNIT_EMPTY=4;
+// (a body's options (UnitStore body): a torch in his off hand; his weapon put away, sheath3d.js; his weapon left off, held as if it were there)
+const UNIT_TORCH=1,UNIT_SHEATHED=2,UNIT_EMPTY=4;
 // (figure px to a step of a man's walk as his sprite's frames count them: render.js WALK, a fight's walkPhase; four to a stride)
 const UNIT_STEP=WALK.foot*WALK.step*WALK.field;
 // (how he goes down: stagger.js ways, sprites.js deathOf fall; reel stays on his feet)
@@ -59,7 +59,7 @@ class UnitStore{
   static W=1024;
   // (Q: its rows, the 3D view's unless said: the bake's own are fewer, gfx/spritebake.js)
   constructor(V,Q=WORLD3D.units){
-    this.V=V;this.bold=Q.bold||null;this.looks=new WeakMap();this.bodies=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
+    this.V=V;this.bold=Q.bold||null;this.looks=new WeakMap();this.bodies=new Map();this.like=new Map();this.stances=new Map();this.clock=0;this.made=0;this.epoch=0;
     this.verts=UnitStore.sheet(Q.bodies);this.poses=UnitStore.sheet(Q.stances);
     this.rows=new Int32Array(Q.bodies).fill(-1);this.nPose=0;this.spots=new Float32Array(Math.floor(Q.stances*UnitStore.W/(RIG3D.joints*2))*UNIT_SPOT.size);
     this.U={unitV:{value:this.verts},unitP:{value:this.poses}}
@@ -70,23 +70,27 @@ class UnitStore{
   send(t,y,n){const r=this.V.r,W=UnitStore.W;if(!r?.copyTextureToTexture)return;const T=THREE,s=new T.DataTexture(t.image.data.subarray(y*W*4,(y+n)*W*4),W,n,T.RGBAFormat,T.FloatType);r.copyTextureToTexture(new T.Vector2(0,y),s,t)}
   // (a new frame of a scene: what it may still make)
   tick(){this.clock++;this.made=0}
-  /* a look's body with its options (UNIT_TORCH, UNIT_UNARMED, UNIT_EMPTY): kept by the look's own record, then by all that shapes it
-     (rigKey). null: not made yet (WORLD3D.units.make a frame), or no room */
+  /* a look's body with its options (UNIT_TORCH, UNIT_SHEATHED, UNIT_EMPTY): kept by the look's own record, then by all that shapes it
+     (rigKey). null: not made yet (WORLD3D.units.make a frame) and no one like him to stand in, or no room */
   body(L,o){
     let M=this.looks.get(L);if(!M)this.looks.set(L,M=[]);
     let b=M[o];if(b&&b.on){b.used=this.clock;return b}
     const key=(L.beast?beastKey(L):rigKey(L))+o;b=this.bodies.get(key);
-    if(!b){if(this.made>=WORLD3D.units.make)return null;this.made++;b=this.make(L,o,key);if(!b)return null}
+    if(!b){if(this.made>=WORLD3D.units.make)return this.standIn(L,o);this.made++;b=this.make(L,o,key);if(!b)return null}
     M[o]=b;b.used=this.clock;return b
   }
+  /* (till his own is made, a few frames: another's of his kind and dress, his weapon out or put away, rather than his flat picture:
+     a fight begun gives its men other faces than they marched in, and their weapons in hand; the owner, 2027-01-01) */
+  static kind(L){return [L.beast||L.race,L.helm,L.helmStyle,L.outer,L.armorStyle,L.weapon,L.shield,L.mount?1:0].join('|')+'|'}
+  standIn(L,o){const k=UnitStore.kind(L);for(const q of [o,o^UNIT_SHEATHED]){const b=this.like.get(k+q);if(b?.on){b.used=this.clock;return b}}return null}
   make(L,o,key){
-    const l=o&UNIT_UNARMED?{...L,weapon:null}:L,q={torch:!!(o&UNIT_TORCH),empty:!!(o&UNIT_EMPTY),bare:true,bold:this.bold},W=UnitStore.W;
-    const near=unitRig(l,{...q,detail:1}),far=unitRig(l,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
+    const q={torch:!!(o&UNIT_TORCH),stow:!!(o&UNIT_SHEATHED),empty:!!(o&UNIT_EMPTY),bare:true,bold:this.bold},W=UnitStore.W;
+    const near=unitRig(L,{...q,detail:1}),far=unitRig(L,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
     if(y<0)return null;
     const D=this.verts.image.data,at=y*W*4,ink=new Map();
     D.fill(0,at,at+h*W*4);this.lay(near,at,32,ink);this.lay(far,at,32+n,ink);
     this.rows.fill(y,y,y+h);this.send(this.verts,y,h);
-    const b={key,on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near),round:UnitStore.round(L,far.points)};this.bodies.set(key,b);return b
+    const b={key,on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near),round:UnitStore.round(L,far.points)};this.bodies.set(key,b);this.like.set(UnitStore.kind(L)+o,b);return b
   }
   // (the reach of the round dark under a body, along and across it: a man's his own (WORLD3D.shade.men.round), a beast's by its plain body's P)
   static round(L,P){
@@ -285,7 +289,8 @@ class Units3D{
   march(u,o,L,G,act,pose,cut,up=0){
     if(!this.on||!unitLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,go=marchWalks(u),w=heldWeapon(L),pole=!!w&&holdKind(w)==='pole'&&w!=='javelin',torch=G.torch>0;
-    const v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:u.drill?0:Units3D.sheathed(w));// (one at drill, world/drill.js: his weapon out)
+    // (one at drill, world/drill.js: his weapon out; one fresh from a fight puts his away: sheath3d.js back)
+    const out=u.drill||L.beast?1:Sheath3D.back(u,L),v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:0)|(out<SHEATH3D.draw.out?UNIT_SHEATHED:0);
     const t=(u.walk||0)/this.stride(L,v,k)+(u.id||0)*.25,arms=pole&&SHOULDER.on?'march':'walk';
     let low='idle',lt=Units3D.idle(u.id),high='idle',ht=lt,tip=0;
     const E=Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
@@ -298,9 +303,10 @@ class Units3D{
     // (one at drill: his blow, his shot or his guard, by the drill's own beat: world/drill.js clip)
     else if(u.drill&&!go&&!cut&&!L.beast&&!L.mount){const D=Drill.clip(u);low=high=D[0];lt=ht=D[1]}
     if(reducedMotion()&&!go)lt=ht=0;
+    if(out>0&&out<1&&!E)high='draw',ht=out;
     const dir=u.dir??marchFacing(o);
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);
-    if(L.mount){if(!this.beasts.march(u,L,v,G,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut))return false}
+    if(L.mount){if(!this.beasts.march(u,L,v,G,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,out))return false}
     else{if(!this.put(L,v,n.footX,n.up+act.dy,n.footZ,k,dir,low,lt,high,ht))return false;if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k))}
     if(torch)this.torch(u,G,k);
     return true
@@ -330,12 +336,12 @@ class Units3D{
   static idle(id){return reducedMotion()?0:(B?B.t:Time.t)/STAND.t+(id||0)*.37}
   // (and through a stance of the map's own, UNIT_LOOP: 0 to 1, round and round; one with no round: done)
   static loop(clip,id){const s=UNIT_LOOP[clip]||UNIT_LOOP[clip.split(':')[0]];if(!s)return 1;if(reducedMotion())return 0;const t=(B?B.t:Time.t)/s+(id||0)*.37;return t-Math.floor(t)}
-  // (a sword or an axe is not in his hand on the map: marchgear.js SHEATH)
-  static sheathed(w){return w&&SHEATH.on&&!SHEATH.show&&SHEATH.kinds.includes(w)?UNIT_UNARMED:0}
+  // (out of a fight what has a sheath is put away: sheath3d.js)
+  static sheathed(L){return Sheath3D.can(L)?UNIT_SHEATHED:0}
   // One of a holding's watch, on its walls or before its houses (world/wallwatch.js draw), at night with his torch.
   watch(m){
     const n=World3D.now,L=!m.inside&&n&&this.on?marchLook(m,m.army):null;if(!unitLooks(L))return false;
-    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,v=(tl?UNIT_TORCH:0)|Units3D.sheathed(w),t=(m.walk||0)/this.stride(L,v,k),low=m.walking?'walk':'idle',lt=m.walking?t:Units3D.idle(m.id);
+    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,v=(tl?UNIT_TORCH:0)|Units3D.sheathed(L),t=(m.walk||0)/this.stride(L,v,k),low=m.walking?'walk':'idle',lt=m.walking?t:Units3D.idle(m.id);
     if(!this.put(L,v,n.footX,n.up+(m.up??this.line(m.z||0)),n.footZ,k,this.turned(m,m.dir),low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
     if(tl){const P=this.spot(UNIT_SPOT.flame),F=World3D.fires;F.burn(P.x,P.y,P.z,m.id,tl,k*.55);F.light(P.x,P.y,P.z,m.id,T.light,tl*Math.min(T.glow,T.band/Math.max(1,m.w.torches)))}
     return true
@@ -351,6 +357,8 @@ class Units3D{
     if(moved&&Stagger.shoved(u))moved=false;// (thrown: his feet brace under him, they do not walk it)
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
     const four=!!(L.beast||L.mount),F=this.footing(u,moved,shoots,four),dir=F.l,fast=run&&!F.back,t=this.tread(F,u,this.stride(L,0,1,fast))+(u.v||0)*.25,hurt=Units3D.hurt(u,L.beast?dir:F.d,rl),pc=four?null:this.pace(u,moved,fast);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
+    // (his weapon on its way out of its sheath as the fight begins, or back into it when it is won: sheath3d.js drawn)
+    const out=L.beast?1:Sheath3D.drawn(u,L),v=out<SHEATH3D.draw.out?UNIT_SHEATHED:0;if(v)this.store.body(L,0);// (the one with it in hand made meanwhile)
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(fast?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
@@ -360,7 +368,8 @@ class Units3D{
     else if(!shoots&&!L.beast&&(bd=this.store.body(L,0))&&(bl=Blow3D.of(u,bd.stance.rig,L.size?'overhead':null)))high='atk:'+bl.id,ht=bl.t;
     else if(hurt)high=hurt.clip,ht=hurt.t;
     else if(shoots&&u.cd>0&&u.atkAt!=null&&!moved){high='load';ht=(age-ATK_ANIM)*1.1%1}
-    else if(!moved&&this.near(u))high='guard',ht=lt;
+    else if(out>0&&out<1)high='draw',ht=out;
+    else if(!v&&!moved&&this.near(u))high='guard',ht=lt;
     if(hurt&&high!==hurt.clip&&!L.beast)tip+=UNIT_HURT.jar*Math.sin(hurt.t*18.8)*(1-hurt.t);
     if(high===null){high=low;ht=lt}
     // (standing, his legs go with his arms: a blow's stride, a guard's; not while he pulls up, his legs his step's last)
@@ -369,8 +378,8 @@ class Units3D{
     if(rl){tip+=rl.lean*UNIT_HURT.lean;dx+=rl.dx}
     const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,wash=hit?UNIT_HIT:this.mood(u);
     if(L.beast){const A=this.beasts,D=A.doing(u,BEASTS3D[L.beast],hurt,run);return A.wild(u,L,x+Math.cos(dir)*dx*k,y,z+Math.sin(dir)*dx*k,k,dir,moved,D,A.jolt(hurt,run),cut,wash)}
-    if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t},rl,cut,wash)}
-    if(!this.put(L,0,x,y,z,k,dir,low,lt,high,ht))return false;
+    if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t,v},rl,cut,wash)}
+    if(!this.put(L,v,x,y,z,k,dir,low,lt,high,ht))return false;
     this.twist(F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
     this.wash(wash);return true
@@ -474,7 +483,8 @@ class Units3D{
      plays it); dir: the way he faces at it (rad on the map: a fire he sits at), else his picture's side */
   figure(s,X,Y,face,sc,cut,mx,my,id,act,dir){
     const L=s.who,n=World3D.now,T=ctx.__tape,m=T?.m;if(!L||!n||!this.on||!unitLooks(L)||m[1]||m[2])return false;
-    const b=this.store.body(L,0);if(!b||L.mount&&!this.store.body(mountLook(L),0))return false;
+    // (at a blow with it, or a workman with his tool, in his hand)
+    const v=L.beast||L.tool||act?.startsWith('atk')||(!act&&s.pose>=6&&s.pose<=14)?0:Units3D.sheathed(L),b=this.store.body(L,v);if(!b||L.mount&&!this.store.body(mountLook(L),0))return false;
     const k=figK()*sc*Math.abs(m[0]),dx=m[0]*X+m[4],dz=m[3]*Y+m[5],p=s.pose||0,walk=!act&&p>=2&&p<=5,blow=!act&&p>=6&&p<=14,yard=my!=null&&dz<-1.5,right=face*(m[0]<0?-1:1)>0,rise=this.V.rise,
       own=walk||blow?null:act||s.act||(L.weapon==='lute'&&!L.mount?'play':null),
       clip=walk?'walk':blow?['atk:swing','atk:thrust','atk:overhead'][(p-6)/3|0]:own||'idle',t=walk?(p-2)/4+.125:blow?(p-6)%3*.35+.1:own?Units3D.loop(own,id):Units3D.idle(id||X*.013+Y*.017),
@@ -483,11 +493,11 @@ class Units3D{
     // (a horse, or one riding: its stride by the ground it covers)
     if(L.mount||L.beast){
       const step=BEASTS3D[L.mount?mountKind(L):L.beast].step,f=this.crowd[this.nc-1],go=walk?f.pace>.5*k?['trot',f.go/(step[1]*k)]:['walk',f.go/(step[0]*k)]:[L.beast&&s.act||'idle',reducedMotion()?0:Time.t*.3+(id||0)*.37+mx*.11];
-      return L.mount?this.beasts.ride(L,0,x,y,z,k,dir,go[0],go[1],0,blow?clip:'seat',blow?t:go[1],0,cut):this.beasts.put(L,x,y,z,k,dir,go[0],go[1],0,cut)
+      return L.mount?this.beasts.ride(L,v,x,y,z,k,dir,go[0],go[1],0,blow?clip:'seat',blow?t:go[1],0,cut):this.beasts.put(L,x,y,z,k,dir,go[0],go[1],0,cut)
     }
     // (on foot: his stride by the ground he covers too, not his picture's four steps, so he walks as a marcher does)
     const go=walk?this.crowd[this.nc-1].go/(b.stance.rig.strides[0]*k)+(id||0)*.25:t;
-    if(!this.put(L,0,x,y,z,k,dir,clip,go,clip,go))return false;
+    if(!this.put(L,v,x,y,z,k,dir,clip,go,clip,go))return false;
     if(cut)this.wade(this.line(cut*k));return true
   }
   /* the way one of the map's people faces: the way he has walked since the last frame's nearest of his body (b); standing, to the side

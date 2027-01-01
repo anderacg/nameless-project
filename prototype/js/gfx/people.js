@@ -909,10 +909,10 @@ function followerLook(col,v,race,band){const R=RACE_LOOK[race]||RACE_LOOK.human,
   return{race,skin:R.skin[v%R.skin.length],hair:R.hair[v%R.hair.length],eye:R.eye,ears:R.ears,tusk:R.tusk,short:R.short,beard:R.beard?R.hair[v%R.hair.length]:null,
     helm:band?(v%3?'hood':'bare'):['kettle','cap','kettle','bare','kettle','cap'][v],hood:'leather',outer:band?['leather','fur','cloth'][v%3]:v%3===2?'leather':'steel',inner:'dark',team:col,
     weapon:band?['spear','axe','dagger','spear','sword','axe'][v]:arms,shield:!band&&(v===2||v===4)?'wood':null,shortHair:v%2===0}}
-// a worker in the fields: the trade's clothes and tool (economy.js JOBS), the home's race
+// a worker in the fields: the trade's clothes and tool (economy.js JOBS), the home's race (tool: in his hand in peace too, gfx/sheath3d.js)
 const WORK_LOOK={farmer:{helm:'straw',outer:'cloth',team:'linen',weapon:'hoe'},herder:{helm:'hood',hood:'leather',outer:'fur',team:'leather',weapon:'crook'},
-  woodcutter:{helm:'bare',outer:'forest',team:'leather',weapon:'axe'},miner:{helm:'cap',helmC:'iron',outer:'leather',team:'dark',weapon:'pick'},fisher:{helm:'bare',outer:'blue',team:'linen',weapon:'rod'},
-  builder:{helm:'cap',helmC:'leather',outer:'linen',team:'leather',weapon:'hammer'}};
+  woodcutter:{helm:'bare',outer:'forest',team:'leather',weapon:'axe',tool:true},miner:{helm:'cap',helmC:'iron',outer:'leather',team:'dark',weapon:'pick'},fisher:{helm:'bare',outer:'blue',team:'linen',weapon:'rod'},
+  builder:{helm:'cap',helmC:'leather',outer:'linen',team:'leather',weapon:'hammer',tool:true}};
 // (the peasants recruited from the estates wear their trade's clothes and carry its tool: data/units.js TRADES)
 for(const k in ST)if(ST[k].peasant){const {team,...L}=WORK_LOOK[ST[k].peasant]||{...WORK_LOOK.miner,weapon:'hammer'};PEOPLE_LOOK[k]=L}
 const workerLook=(job,race,v,carry)=>{const L=folkDress({...folkLook('folk',race,v*3+1),robe:false,...(WORK_LOOK[job]||WORK_LOOK.farmer)},DRESS.clim||'grass',v*3+1,true);if(carry){L.weapon=null;L.load=job}return L};// (loaded: his tool left behind)
@@ -925,7 +925,7 @@ function folkLook(look,race,v){
   const R=RACE_LOOK[race]||RACE_LOOK.human,n=v>>>0,o={race,skin:R.skin[n%R.skin.length],hair:R.hair[(n*5+1)%R.hair.length],eye:R.eye,ears:R.ears,tusk:R.tusk,short:R.short,
     beard:R.beard?R.hair[(n*5+1)%R.hair.length]:race==='human'&&n%4===1?R.hair[(n*5+1)%R.hair.length]:null,helm:'bare',outer:FOLK_CLOTH[n%FOLK_CLOTH.length],
     inner:'dark',team:FOLK_CLOTH[(n*3+2)%FOLK_CLOTH.length],shortHair:n%2===0,robe:look==='folk'&&n%3===0};
-  const T={smith:{outer:'leather',team:'dark',weapon:'hammer',beard:o.beard||R.hair[0]},innkeeper:{outer:'linen',team:'white'},merchant:{outer:'purple',team:'gold',helm:'hood',hood:'purple'},
+  const T={smith:{outer:'leather',team:'dark',weapon:'hammer',tool:true,beard:o.beard||R.hair[0]},innkeeper:{outer:'linen',team:'white'},merchant:{outer:'purple',team:'gold',helm:'hood',hood:'purple'},
     priest:{outer:'white',team:'gold',robe:true,helm:'hood',hood:'white',beard:null},steward:{outer:'blue',team:'gold',robe:true},noble:{outer:'red',team:'gold',robe:true,cape:'fur',beltC:'#dfaa4e'},groom:{outer:'cloth',team:'leather',helm:'kettle',helmC:'#d8c060'}}[look];
   return folkDress(T?{...o,...T}:o,DRESS.clim||'grass',n,!!T);
 }
