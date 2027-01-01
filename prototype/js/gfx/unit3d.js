@@ -327,7 +327,7 @@ class Units3D{
   // (the torch of the man last put, burning in his off hand: its flame and its light the scene's; the picture's is left out)
   torch(u,G,k){const W=World3D,P=this.spot(UNIT_SPOT.flame),M=MARCH_GEAR;W.fires.burn(P.x,P.y,P.z,u.id,G.torch,k*.55);W.fires.light(P.x,P.y,P.z,u.id,M.light,Math.min(M.glow,M.band/G.lit));G.torch=0}
   // (over an edge or on a slope, by his sprite's pose there (marchdraw.js marchAct): his stance, how far through it, his lean; null, on the level)
-  static edge(g){return 'ledge:'+(g.up?'up:':'down:')+Math.round(g.h)+':'+Math.round(g.r/2)*2}
+  static edge(g){return 'ledge:'+g.way+':'+Math.round(g.h)+':'+Math.round(g.r/2)*2}
   static steep(pose,t){
     return pose>=CRAWL_POSE&&pose<CRAWL_POSE+4?{clip:'climb',t,lean:.75}:pose===JUMP_POSE?{clip:'run',t:.25,lean:0}:pose>=CLIFF_POSE&&pose<CLIFF_POSE+4?{clip:'cliff',t,lean:0}:
       pose>=19&&pose<=22?{clip:'climb',t,lean:0}:pose>=23&&pose<=26?{clip:'down',t,lean:0}:null

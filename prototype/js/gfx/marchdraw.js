@@ -158,9 +158,9 @@ class MarchEdge{
     if(!A){if(marchGraded(u.x,u.y))return none;const x=g?g.x:0,y=g?g.y:0;return{pose:undefined,dx:x,dz:y,dy:land3(u.x+x,u.y+y)-L}}
     const q=Math.min(1,A.s/A.span);if(!A.man){A.y=marchActLift(A,q,MARCH_ACT);return{pose:undefined,dy:A.y-L}}
     // (from where he was drawn as it began to the move's own way, in its first steps)
-    const p=Ledge3D.path(A.h>0,A.H,q,A.at,A.R),w=Ledge3D.ease(0,.14,q);A.d=A.b*(1-w)+(p.z*k-(A.s-A.a))*w;A.ox=A.lx*(1-w);A.oy=A.ly*(1-w);
+    const p=Ledge3D.path(A.way,A.H,q,A.at,A.R),w=Ledge3D.ease(0,.14,q);A.d=A.b*(1-w)+(p.z*k-(A.s-A.a))*w;A.ox=A.lx*(1-w);A.oy=A.ly*(1-w);
     A.y=A.y0+(A.lo+p.y*k-A.y0)*w;
-    return{pose:undefined,dy:A.y-L,dx:A.hx*A.d+A.ox,dz:A.hy*A.d+A.oy,edge:{up:A.h>0,h:A.H,r:A.R,q,dir:A.dir}}
+    return{pose:undefined,dy:A.y-L,dx:A.hx*A.d+A.ox,dz:A.hy*A.d+A.oy,edge:{up:A.h>0,way:A.way,h:A.H,r:A.R,q,dir:A.dir}}
   }
   // (a move begun, going (hx, hy), m since his last: null, none: no edge near, or a bank he can walk up)
   static begin(u,hx,hy,m,S,A,g,k,L){
@@ -171,8 +171,8 @@ class MarchEdge{
     const up=f.h>0,F=MarchEdge.bank(u.x,u.y,hx,hy,up,f),h=F.hi-F.lo,H=h/k,R=F.run/k;if(h<J.up[0]||H<R*N.steep)return null;
     // (up, from a hand's breadth before its foot; down, at its edge)
     const start=up?F.lip-F.run-Ledge3D.hold(H,R)*k:F.lip-N.down.back*k;if(start>Math.max(.5,m))return null;
-    const sp=N.span[up?'up':'down'],end=(up?N.up.end:R+N.down.end)*k;
-    return{k:up?'climb':'jump',man:true,hx,hy,dir:Math.atan2(hy,hx),a:F.lip,s:0,h:up?h:-h,H,R,lo:F.lo,y0:A?A.y:land3(u.x+(g?g.x:0),u.y+(g?g.y:0)),b:0,d:0,
+    const way=up?'up':Ledge3D.way(H,Ledge3D.heavy(u.type,S)),sp=N.span[way],end=(up?N.up.end:R+N.down.end)*k;
+    return{k:up?'climb':way==='down'?'jump':'lower',way,man:true,hx,hy,dir:Math.atan2(hy,hx),a:F.lip,s:0,h:up?h:-h,H,R,lo:F.lo,y0:A?A.y:land3(u.x+(g?g.x:0),u.y+(g?g.y:0)),b:0,d:0,
       lx:A?A.hx*A.d+A.ox:g?g.x:0,ly:A?A.hy*A.d+A.oy:g?g.y:0,ox:0,oy:0,at:{},past:F.lip+(up?1:F.run),span:Math.max(sp[0]+sp[1]*h,F.lip+end*.6)}
   }
   // (the bank f's edge is drawn as, along his way: lip, how far off its edge is; run, how wide it is; lo, hi its heights)
