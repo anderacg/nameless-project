@@ -29,11 +29,12 @@ const marchArmour=(type,o)=>o===P&&type!=='hero'&&armourable(type)?Buffs.kindArm
 const marchTemper=(type,o)=>o===P&&type!=='hero'&&armable(type)?Buffs.kindStep(type,'weapon'):0;// (and their weapons)
 const marchBarding=(type,o)=>o===P&&type!=='hero'&&armourable(type)&&ST[type]?.mounted?Buffs.kindStep(type,'barding'):0;// (and their mounts' barding)
 // (your army's pictures made ahead in a frame's spare time (main.js paintIdle): standing and its four strides, armed and bare, one man
-// of each kind and look a call, in turn; each first built as he set off had cost a frame 25-50 ms (the owner, 2026-11-17: "lag/freeze"))
+// of each kind and look a call, in turn; each first built as he set off had cost a frame 25-50 ms (the owner, 2026-11-17: "lag/freeze"); in the 3D view his
+// standing one alone, which he is measured by: his strides are his model's)
 const MARCH_WARM={on:true,poses:[0,2,3,4,5],i:0};
-function marchWarm(ms){const Q=MARCH_WARM,A=Q.on&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!A||!A.units.length)return;const t0=performance.now(),U=A.units,seen=new Set();
+function marchWarm(ms){const Q=MARCH_WARM,A=Q.on&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P);if(!A||!A.units.length)return;const t0=performance.now(),U=A.units,seen=new Set(),poses=typeof World3D==='undefined'||World3D.plainMap?Q.poses:Q.poses.slice(0,1);
   for(let n=0;n<U.length&&performance.now()-t0<ms;n++){const u=U[(Q.i+n)%U.length],k=u.type+'|'+(u.row==='leader'||u.character?0:u.id%6);if(seen.has(k))continue;seen.add(k);
-    for(const p of Q.poses)for(const b of [false,true]){const a=performance.now();marchSprite(u,P,p,b);if(performance.now()-a>2){Q.i=(Q.i+n)%U.length;return}}}Q.i=(Q.i+1)%U.length}// (one new picture a call at most)
+    for(const p of poses)for(const b of [false,true]){const a=performance.now();marchSprite(u,P,p,b);if(performance.now()-a>2){Q.i=(Q.i+n)%U.length;return}}}Q.i=(Q.i+1)%U.length}// (one new picture a call at most)
 // Leaders are their character's figure (sprites.js CharFigure), as in battle and every window; cached cells also serve map picking and banner height.
 const MARCH_LEADERS=new WeakMap();
 function marchLeaderSprite(o,f){

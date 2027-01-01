@@ -27,7 +27,7 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,t=T,G=t.G,P=t.P,W=t.W,Bs=t.Bus
    // (the owner, 2027-01-01: "Recheck all portrait and fix to 3d models. If no models exist create new one for that")
    'a sergeant over his page':()=>t.KeeperSpeaker.portrait('recruit',town),'a man at the smithy (kitPicUrl)':()=>t.kitPicUrl('hum_levy',2,1,0),
    'a rider at the smithy':()=>t.kitPicUrl('hum_lancer',0,0,1),'a weapon at the smithy (weaponPicUrl)':()=>t.weaponPicUrl('hum_levy',2),
-   'a past on New Game (originArt)':()=>/src="([^"]*)"/.exec(t.originArt('exile','human'))[1]
+   'a past\'s scene (PastScene.pic, for the bake)':()=>t.PastScene.pic('exile','human')
   };
   const call=f=>{try{return f()}catch(e){return 'ERR '+e.message}};
 
@@ -85,7 +85,7 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,t=T,G=t.G,P=t.P,W=t.W,Bs=t.Bus
      const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height).data,set=new Set();let clear=0;
      for(let i=0;i<d.length;i+=4){if(d[i+3]<8)clear++;else set.add(d[i]>>3<<10|d[i+1]>>3<<5|d[i+2]>>3)}return{w:im.width,h:im.height,n:set.size,clear:clear/(d.length/4)}};
    const own=t.kitPicUrl('hum_levy',0,0,0),suit=t.kitPicUrl('hum_levy',4,0,0),ride=t.kitPicUrl('hum_lancer',0,0,0),arms=t.weaponPicUrl('hum_levy',0),fine=t.weaponPicUrl('hum_levy',6),
-     past=/src="([^"]*)"/.exec(t.originArt('soldier','human'))[1],elf=/src="([^"]*)"/.exec(t.originArt('soldier','elf'))[1],bird=t.petArt('owl').pic;
+     past=t.PastScene.pic('soldier','human'),elf=t.PastScene.pic('soldier','elf'),bird=t.petArt('owl').pic;
    ok(new Set([own,suit,ride,arms,fine,past,elf,bird]).size===8&&[own,suit,ride,arms,fine,past,elf,bird].every(u=>Bs.is(u)),'each suit, temper, past, race and bird a picture of its own');
    ok(/class="ride"/.test(t.kitClass('hum_lancer'))&&!t.kitClass('hum_levy'),'a rider\'s picture marked, for its wider box');
    const F=await made(own,60),R=await made(ride,60),A=await made(arms,60),B=await made(bird,40);

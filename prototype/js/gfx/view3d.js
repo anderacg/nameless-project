@@ -1,13 +1,14 @@
 'use strict';
 const WORLD3D={
-  // on with ?view=3d, and remembered, so the game opened from its icon (manifest start_url) draws in 3D too; ?view=2d forgets it.
-  // asked: ?view=3d itself (it alone begins the small world)
-  on:(()=>{if(typeof location==='undefined')return false;const q=location.search,k='ashmark.view3d';
-    try{if(/[?&]view=2d\b/.test(q))localStorage.removeItem(k);else if(/[?&]view=3d\b/.test(q))localStorage.setItem(k,'1');return localStorage.getItem(k)==='1'}catch(e){return /[?&]view=3d\b/.test(q)}})(),
+  // the game's one view (the owner, 2027-01-01: "completely pause 2d support from now on and focus in 3d"): on for everyone, no
+  // setting. The 2D map's painters are left as they are, for ?view=2d (to look at them) and the tests (?test=), and where a
+  // browser has no 3D at all (World3D fail). asked: ?view=3d (it begins the small world)
+  on:typeof location!=='undefined'&&(/[?&]view=3d\b/.test(location.search)||!/[?&](view=2d\b|test=)/.test(location.search)),
   asked:typeof location!=='undefined'&&/[?&]view=3d\b/.test(location.search),lib:'vendor/three/three.min.js',
-  // the view's context lost (a phone short of memory, the page put away: the browser takes the graphics chip back): the map drawn in 2D
-  // till the browser gives it back, then the view made again; if it has not after wait ms of the page in view, made again on a new one
-  lost:{wait:3000},
+  // the view's context lost (a phone short of memory, the page put away: the browser takes the graphics chip back): a dark screen that
+  // says so (World3D holds; hold: its ground, its ink, its words, after how many ms they show) till the browser gives it back, then the
+  // view made again; if it has not after wait ms of the page in view, made again on a new one
+  lost:{wait:3000},hold:{bg:'#0b0d14',ink:'#b9ad8f',say:'Drawing the land…',after:400},
   // the view: its own pitch (rad: the 2D map's picture, facing north) and how far it tilts, from that down (lower, the ground is
   // drawn less deep, tan pitch px a px, and more of it is seen: View3D aim); it turns all the way round (the owner, 2026-12-14, "Let
   // the camera turn 360 angle except underground"; yawIn); the step of a key, a tilt's this share of it; the margin round the 2D
@@ -81,10 +82,11 @@ const WORLD3D={
   hero:1.1,
   // everyone but your hero a model (gfx/unit3d.js): on false, the cards they were; mounts, beasts (gfx/beast3d.js): false, the riders
   // and the horses, or the wild ones, cards again. plain: under this many px of the screen
-  // tall, their plain bodies (fewer faces), cards: under this many, cards again; pace: plain on the pace's last step; make: new looks
-  // made a frame at most (a card till his is); keep: a look unseen this many frames may give up its room; bodies, stances: the rows
+  // tall, their plain bodies (fewer faces), however far off (the owner, 2027-01-01: no "2d sprites or units display" in the world);
+  // pace: plain on the pace's last step; make: new looks
+  // made a frame at most (till his is, another's like him: UnitStore standIn); keep: a look unseen this many frames may give up its room; bodies, stances: the rows
   // of 1024 texels kept for each; corners: the most a body has; turn: how fast a man turns in a fight (rad a second)
-  units:{on:true,mounts:true,beasts:true,birds:true,critters:true,plain:22,cards:8,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
+  units:{on:true,mounts:true,beasts:true,birds:true,critters:true,plain:22,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
   xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],loot:[1,.68,.14],a:.7,near:10,dim:.4},
@@ -292,8 +294,6 @@ const WORLD3D={
   // goblin camps, ruins, caves, crypts, shrines and outposts (checked 2026-12-13)
   small:{preset:'custom',w:320,h:224,holdings:12,sites:'many',mountains:'rugged',rivers:'wet',seed:'show1'},bg:'soldier'};
 
-// (the setting as the page found it: ?view=3d or ?view=2d written to its key after Settings read it, ui.js PREFS)
-if(typeof PREFS!=='undefined'&&PREFS.view3d)PREFS.view3d.v=WORLD3D.on;
 // (a turn of the view brought within half a turn of north, either way: it goes all the way round)
 const yawIn=a=>Math.atan2(Math.sin(a),Math.cos(a));
 

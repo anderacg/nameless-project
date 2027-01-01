@@ -32,7 +32,7 @@ try{
   for(const k in t.PAINTED_HEROES)add('painted heroes',t.NamedPortraits.path(t.PAINTED_HEROES[k][2]));
   for(const r in t.CIVILIAN_PORTRAITS)for(const g in t.CIVILIAN_PORTRAITS[r])for(const k in t.CIVILIAN_PORTRAITS[r][g])add('townsfolk',t.NamedPortraits.path(t.CIVILIAN_PORTRAITS[r][g][k]));
   add('townsfolk',t.NamedPortraits.path('salt-league-merchant'));
-  for(const k in t.BGS)add('pasts',P+'pasts/'+k+'.webp');
+  for(const k in t.BGS)for(const r in t.RACES)add('pasts',/src="([^"]*)"/.exec(t.originArt(k,r))[1]);
   for(const A of window.PAINTED_PORTRAIT_ASSETS)add('portrait atlases',new URL(A.web+'?v='+A.webSha.slice(0,8),window.PAINTED_PORTRAIT_BASE).href);
   add('painting workers',t.ArtKeep.url());add('painting workers',t.ArtKeep.url().replace('artkeepworker','paintworker'));add('the 3D library',t.WORLD3D.lib);
   add('the manifest',document.querySelector('link[rel="manifest"]')?.getAttribute('href')||'manifest.webmanifest');

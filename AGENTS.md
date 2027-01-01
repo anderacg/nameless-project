@@ -47,6 +47,10 @@ For any game-development task, load the `router` skill first and follow the skil
 - Story and content code draws from the named streams (`rngOf(name)`, `core/rng.js`); the simulation, AI and battles use `Math.random`.
 - **Saves:** no migration of old saves. New fields get defaults on load (`core/saves.js` `Saves.add` with `defaults`, or the envelope in `core/save.js`).
 
+## 3D only
+- **2D is paused** (the owner, 2027-01-01: "Can we completely pause 2d support from now on and focus in 3d?"). Build, fix and judge everything in the 3D view. Leave the 2D painters as they are; they will be made from the 3D models later. Some still feed the 3D view (walls, buildings and ground), so don't delete them.
+- In the world, in fights and on the minimap, units are 3D models or plain UI icons, never 2D sprites.
+
 ## UI
 - Every window follows the frame rule:
   - a header;

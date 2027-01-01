@@ -186,16 +186,17 @@ class Walls3D{
       seen.add(t);
       let o=this.rings.get(t);
       if(o&&o.A!==A){this.drop(t);o=null}
-      if(!o){if(made>=1)continue;made++;o=this.make(A);this.rings.set(t,o)}
+      if(!o){if(made>=1){for(const q of A)if(q.mod?.R)this.part.add(q);continue}made++;o=this.make(A);this.rings.set(t,o)}
       this.place(o,Walls3D.seen,steps);Walls3D.foot(t,r,A)
     }
     for(const t of this.rings.keys())if(!seen.has(t))this.drop(t)
     // (what no one has seen yet, in this frame's time left)
     if(steps)for(const o of this.rings.values())for(const b of o.batches)if(b.mesh===undefined&&!this.ready(b,false))return
   }
-  // (a moat's bridge is MoatDecks3D's model: its picture not stood up as a card; nor a cut corner's strips, found in part (part): it
-  //  stands whole once all of it is found)
-  has(q){return Portal3D.overlay(q)||q.part==='bridge'||this.laid.has(q)||this.part.has(q)}
+  // (a moat's bridge is MoatDecks3D's model: its picture not stood up as a card; nor its water's lap on the stone, flat on the
+  //  land, and a side gate's banner beside it: its gatehouse's model wears it (portals3d.js); nor a cut corner's strips, found in part (part): it
+  //  stands whole once all of it is found; nor a piece whose model is still to come (part too))
+  has(q){return Portal3D.overlay(q)||q.part==='bridge'||q.part==='lap'||q.part==='flag'||this.laid.has(q)||this.part.has(q)}
   drop(t){
     const o=this.rings.get(t);if(!o)return;
     for(const {mesh:g,list} of o.batches)if(g){
@@ -255,7 +256,7 @@ class Walls3D{
         const band=bands.get(q);
         if(band&&!band.every(seen)){for(const p of band)this.part.add(p);continue}
         if(!band&&!seen(q))continue;
-        if(!g){if(steps&&!this.ready(batch,true))break;g=batch.mesh=this.batch(batch.list,batch.made);if(!g)break}
+        if(!g){if(steps&&!this.ready(batch,true)){for(const p of batch.list)this.part.add(p);break}g=batch.mesh=this.batch(batch.list,batch.made);if(!g)break}
         if(band)for(const p of band)this.laid.add(p);
         else this.laid.add(q);
         const a=g.instanceMatrix.array,i=16*n+12,x=Math.fround(q.x-q.mod.dx/2),y=Math.fround(Walls3D.up(bands,q)),z=Math.fround(q.y-q.mod.dy/2);
@@ -559,11 +560,12 @@ class Stood3D{
   // (is picture cv's model standing with its corner at map px (x, y): drawn the frame before)
   has(cv,x,y,k){const o=this.at(cv,x,y,k);return !!o&&o.t>=this.tick-1}
   // (picture cv's model stood with its picture's corner at map px (x, y), k its size, up its ground's lift, a its share shown (a
-  //  cleared site's half): true once it stands, its picture not to be drawn then)
-  put(cv,x,y,k,up,a=1,rise=1){const p=this.proto(cv);if(!p)return false;let o=this.at(cv,x,y,k);
+  //  cleared site's half): true once it stands, its picture not to be drawn then, nor while it waits its
+  //  turn: nothing stands there till then. False: it can have no model)
+  put(cv,x,y,k,up,a=1,rise=1){const p=this.proto(cv);if(!p)return p===undefined;let o=this.at(cv,x,y,k);
     if(!o){const mesh=Detail3D.keep(stopsLight(new THREE.Mesh(p.geo,p.mat)));mesh.castShadow=mesh.receiveShadow=true;mesh.scale.setScalar(k);if(p.crown)mesh.add(Crowns3D.copy(p.crown));this.V.scene.add(mesh);p.n++;mesh.position.set(x+p.ox*k,up,y+p.oz*k);footDown(mesh,up,k);o={cv,x,y,k,mesh,p};this.list.push(o)}
     o.t=this.tick;o.mesh.visible=true;o.mesh.scale.y=k*rise;o.mesh.position.set(o.x+p.ox*k,up,o.y+p.oz*k);
-    o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true,opacity:a}))):p.mat;return true}
+    o.mesh.material=a<1?p.dim||(p.dim=this.V.veiled(Object.assign(p.mat.clone(),{transparent:true}))):p.mat;if(a<1)p.dim.opacity=a;return true}
   // (where picture px (px, py) of cv stands by its model, from its picture's corner: [east, up, south] px of the picture; null
   //  until its model is made)
   spot(cv,px,py){const p=this.protos.get(cv);if(!p)return null;const key=px+','+py;let q=p.spots.get(key);
@@ -624,6 +626,9 @@ class Lots3D{
   static footing(t,l,own){const N=l.n*TILE;if(own==='nook')return Market3D.footing(l.type,l.x*TILE+N/2,l.y*TILE+N/2,l.seed,N/16,l.yaw||0);return Shop3D.footing(t,l,own)}
   // (is its building laid in 3D: its entry on the map's list then draws only what is not the building: World3D figures)
   has(l){const o=this.lots.get(l);return this.small.has(l)||!!(o&&o.mesh&&o.mesh.visible)}
+  // (is its model still to come, or not known to you yet: nothing stands there till then, not its flat picture: the owner, 2027-01-01,
+  //  "focus in 3d". One that can have none keeps its picture)
+  waits(l){const o=this.lots.get(l);return !o||!!o.mesh}
   drop(l){const o=this.lots.get(l);if(o&&o.mesh){this.V.scene.remove(o.mesh);dropMesh(o.mesh)}this.lots.delete(l)}
   crew(ents,cam,t,l){
     const mesh=this.lots.get(l)?.mesh;

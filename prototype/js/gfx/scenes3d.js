@@ -132,7 +132,7 @@ class Field3D{
   constructor(V){const T=THREE,sc=ownScene(this,V,0x07090e);this.tape=new Tape();this.tape.k=WORLD3D.fine;this.key=null;this.on=false;
     this.tape.hero=new Hero3D(V,sc,this.U,(x,y)=>this.up(x,y));
     this.tape.units=new Units3D(V,sc,this.U,(x,y)=>this.up(x,y),this.cam);
-    this.trees=new Trees3D(V,sc,this.U);this.fires=new Fire3D(V,sc,this.U);// (an interior's fires burning: gfx/fire3d.js)
+    this.trees=new Trees3D(V,sc,this.U);this.shots=new Missiles3D(V,sc,this.U);this.fires=new Fire3D(V,sc,this.U);// (an interior's fires burning: gfx/fire3d.js)
     this.men=new Sheet3D(V,'fmen',{scene:sc,U:this.U,light:this.light,cast:true});this.waters=new Sheet3D(V,'fwaters',{scene:sc,U:this.U,light:this.light,soft:true});this.men.models=[this.tape.units];this.lists=new Arena3D(this);this.fcv=mkcv(1,1);this.ftex=V.tex(this.fcv);
     // (what lies flat: its sheet and its box (x, z, w, h), read by the ground's own material and the lists': View3D laid)
     this.laid={laidMap:{value:this.ftex},laidR:{value:new T.Vector4(0,0,1,1)}};
@@ -163,8 +163,8 @@ class Field3D{
       fieldBase();
       if(this.props){this.scene.remove(this.props);dropMesh(this.props)}
       const batch=new PropBatch3D();
-      // (what stands on a cave's floor taken off its picture, the last painted first: its chests models, the rest stood in things)
-      const S=this.art?this.art.stood:[];for(let i=S.length-1;i>=0;i--)g.drawImage(S[i].under,S[i].x0,S[i].y0);
+      // (what stands on a cave's floor, off its picture (InteriorArt drawView, bare), as models: gfx/cave3d.js, its chests)
+      for(const s of this.art?this.art.stood:[])if(s.m)Cave3D.add(batch,{...s.m,x:s.x,y:s.y,up:this.up(s.x,s.y)});
       for(const {x,y} of L?.chests||[])batch.chest(x,y);
       // (a keep's hall: its tables, seats, barrels, barricade, hearths and banners, each a model: gfx/hall.js)
       for(const f of B.interior?.stands?.()||[])Hall3D.add(batch,{...f,up:this.up(f.x,f.y)});
@@ -249,12 +249,7 @@ class Field3D{
       this.men.add({x:o.x,y:o.y,lift:up,tilt:this.hills?groundTilt(this.upF,o.x,o.y,up):null,box:b,ops:t.ops,marks:t.marks,sig:t.h+','+t.ops.length});if(t.washes)this.men.washes(this.waters,t,K)}}
     finally{ctx=was}
     const S=camView();for(const c of B.corpses||[])if(c.sp&&(c.bare||!c.baked)&&c.x>S.x-24&&c.x<S.x+S.w+24&&c.y>S.y-24&&c.y<S.y+S.h+24)t.units.falls(c,Math.min(1,(B.t-(c.td||0))/GORE.fall),c.x,this.up(c.x,c.y),c.y);
-    t.units.birds.field((x,y)=>this.up(x,y));this.lists.flags(this,t);warBanners3D(t.units.flags,(x,y)=>[x,this.up(x,y),y,1]);t.units.end();this.trees.end();this.fires.end();this.things(t);this.men.end();this.waters.end()}
-  // (what stands on a cave's floor (battle/interior.js InteriorArt stand: its stalagmites and stones, a cellar's crates, a camp's
-  //  stakes, tents and plunder), each its own picture on its foot, turned to the camera as a man is; its chests are models (base))
-  things(t){const S=this.art?this.art.stood:[],was=ctx;
-    try{S.forEach((s,i)=>{if(!s.pic)return;t.begin(s.x,s.y);ctx=t.ctx;ctx.drawImage(s.pic,s.x0,s.y0);ctx=was;if(t.box&&t.ops.length)this.men.add({x:s.x,y:s.y,lift:0,box:t.box,ops:t.ops,sig:'std'+i+','+s.x+','+s.y})})}
-    finally{ctx=was}}
+    t.units.birds.field((x,y)=>this.up(x,y));this.lists.flags(this,t);{const at=(x,y)=>[x,this.up(x,y),y,1];warBanners3D(t.units.flags,at);this.shots.sync(B,at)}t.units.end();this.trees.end();this.fires.end();this.men.end();this.waters.end()}
   // (the field's ground under a point of the screen, field px: the camera's ray onto it, onto a hill at its height)
   at(p){const T=THREE,V=bview(),r=new T.Raycaster();r.setFromCamera(new T.Vector2(2*p.x/V.w-1,1-2*p.y/V.h),this.cam);const h=new T.Vector3(),pl=new T.Plane(new T.Vector3(0,1,0),0);if(!r.ray.intersectPlane(pl,h))return null;
     for(let i=0;this.hills&&i<4;i++){pl.constant=-this.up(h.x,h.z);if(!r.ray.intersectPlane(pl,h))return null}return{x:h.x,y:h.z}}

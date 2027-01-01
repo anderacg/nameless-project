@@ -285,8 +285,8 @@ Open `Ashmark.html?view=3d`. A new game starts at once in the small world below 
 - **Keys:** `[` and `]` turn, `;` and `'` tilt, Home faces north. With a mouse, drag with the middle button.
 - **Names and marks** show at any angle, each at its place in 3D (`World3D.over`). A view let go near north snaps to north, its tilt left as it is (until 2026-12-17 only near the own pitch, and to it).
 - **A hint** says how to turn it on the first frame. If WebGL or the library fails, a line says so and the map is drawn in 2D.
-- **Remembered:** `?view=3d` is kept (`ashmark.view3d`), so the game opened from its home-screen icon draws in 3D too, but only `?view=3d` itself starts the small world. `?view=2d` forgets it.
-- **Setting:** Settings → Graphics → 3D view (`PREFS.view3d`, the same stored key). It switches at once, in any game: on loads Three.js the first time, off brings the 2D map back. Under it, **3D resolution** (Full, Half, Pixel art: "The 3D resolution, to test" below).
+- **On for everyone** (2027-01-01, the owner: "Can we completely pause 2d support from now on and focus in 3d?"): no setting and nothing remembered. `?view=3d` also starts the small world; `?view=2d` opens the flat map. While the library loads, or the context is lost, the screen is dark and says "Drawing the land…" (`WORLD3D.hold`, `World3D.holds`).
+- **Settings → Graphics** has **3D resolution** (Full, Half, Pixel art: "The 3D resolution, to test" below).
 - **Fights on the map** and **the towns you walk in** are drawn in 3D too, at the map's turn.
 - Pinch, zoom stops, a drag, a tap or a click work as they always do. A tap lands where the ray from the camera meets the ground.
 - Without `?view=3d` nothing changes: the script does nothing, and Three.js is not loaded.
@@ -449,7 +449,7 @@ A middle drag on the game canvas belongs to the active 3D camera. Panning and zo
 - `render.js` `frameDraw` tries `World3D.frame()` before `drawWorld()`. `drawBattle` records what it draws over a fight on the map while the view is live (`World3D.lay`, `unlay`) and lists its figures once (`fightEnts`, `drawFieldEnt`).
 - `worldbattle.js` `base` runs `World3D.frame()` in place of `drawWorld()` while the view is live.
 - `scenedraw.js` `drawScene` is split into `sceneEnts` and `sceneEnt`, and asks `World3D.town` first; `scene.js` `sceneClick` asks `World3D.tap`.
-- `ui.js` gains `PREFS.view3d` (Settings → Graphics → 3D view), which calls `World3D.set`.
+- `render.js` `frameDraw` paints the flat map only where there is no 3D view at all (`World3D.plainMap`).
 - `worldcamera.js` `MapCam.at` defers to `World3D.at` while it is live.
 - `structures.js` gives a building's entry its `lot` and `town`, so the 3D view can draw it as a model and still record its flag, fire and lights. While a building is laid in 3D, `drawLot`, `drawRotors` and `depthPic` are switched off for its entry.
 - `engine/model.js` gains `PX.faceTexel`.

@@ -70,8 +70,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
  // a fight on the map's figures: each with its foot on the map and how high it is drawn, for the 3D view to stand it there
  ok(typeof t.fightEnts==='function'&&typeof t.drawFieldEnt==='function','the fight\'s figures listed once for the 2D overdraw and the 3D view (render.js fightEnts)');
- // the setting (Settings, Graphics): the same stored key as ?view=3d
- ok(t.SETTINGS_SECTIONS.find(x=>x.id==='graphics').keys.includes('view3d')&&t.PREFS.view3d.v===t.WORLD3D.on,'Settings → Graphics → 3D view, read as the page found it ('+t.PREFS.view3d.v+')');
+ // no setting since 2027-01-01 (the owner: "completely pause 2d support"): on for everyone; tests/only3d.js
  // a mark over a head (layUp): stood its height over where its foot shows, so it stays over the man when the view turns
  {const tq=new t.Tape(),gq=tq.ctx;tq.begin(0,0);t.layUp(7,()=>gq.fillRect(0,0,2,2));gq.fillRect(0,0,2,2);ok(tq.ops[0][3].u===7&&tq.ops[1].length===3,'a call under layUp keeps its height over the foot (7), the next none');
   tq.begin(0,0);gq.fillRect(0,-20,4,20);t.layUp(18,()=>{gq.fillRect(0,-20,4,2);gq.fillRect(1,-18,3,2)});gq.fillRect(9,9,1,1);const mk=tq.marks;tq.begin(0,0);
@@ -83,12 +82,6 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
  // a height given in the units it is drawn in (a ring under the field's zoom): kept in the tape's
  {const tq=new t.Tape(),gq=tq.ctx,c0=t.ctx0;tq.begin(0,0);gq.scale(2,2);window.__w3d=gq;window.eval('ctx=window.__w3d');
   try{t.layUp(5,()=>gq.fillRect(0,0,1,1))}finally{window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}ok(tq.ops[0][3].u===10,'5 up drawn at twice the size: 10 on the tape ('+tq.ops[0][3].u+')')}
- // a missile's picture turned to its flight as the 3D view shows it (World3D heading): facing north as in 2D; the ground turned a
- // quarter, a flight east shows going down the screen, one straight up still up (the owner, 2026-12-14: "Can you also check for projectiles?")
- {const sc=document.createElement('canvas'),c0=t.ctx0,fp=W.fightP,deg=v=>Math.round(v*180/Math.PI);window.__w3d=sc.getContext('2d');window.eval('ctx=window.__w3d');
-  try{const was=W.lay();W.fightP=()=>(X,Y)=>[X,Y];const a=W.heading(10,20,5,3,-1,2);W.fightP=()=>(X,Y)=>[-Y,X];const e=W.heading(10,20,5,1,0,0),u=W.heading(10,20,5,0,0,1);W.fightP=fp;W.unlay(was);
-   ok(deg(a)===deg(Math.atan2(-1-2,3))&&deg(e)===90&&deg(u)===-90&&W.heading(0,0,0,1,0,0)===null,'its angle as the 2D one facing north ('+deg(a)+'), turned with the ground ('+deg(e)+'), up still up ('+deg(u)+'); none in 2D')}
-  finally{W.fightP=fp;window.__w3d=c0;window.eval('ctx=window.__w3d');delete window.__w3d}}
  // a mark of many calls (a bar, an icon) moved whole by its first point's move: it faces the screen as the HUD does, not squashed or
  // turned with the ground (the owner, 2026-12-14: "make them face to camera the same as hud")
  {const sc=document.createElement('canvas');sc.width=sc.height=40;const sg=sc.getContext('2d'),c0=t.ctx0;window.__w3d=sg;window.eval('ctx=window.__w3d');
@@ -240,16 +233,12 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
   ok(P.top.width===K.tile&&P.top.height===K.tile&&P.face.width===K.tile&&P.face.height===K.high&&row(P.face,0)>row(P.face,K.high-1)+20&&row(P.top,3)<row(P.face,K.high-1),'its pictures: a square of its top, darker than any face; a face '+K.high+' px tall, lit at its lip ('+Math.round(row(P.face,0))+') and dark at its foot ('+Math.round(row(P.face,K.high-1))+')');
   ok(t.InteriorArt.shade([[0,0,0],[100,100,100]],.5)[0]===50&&typeof t.Field3D.prototype.relief==='function','the rock\'s shades one ramp for the 2D picture and these')}
  // what stands on a cave's floor kept for the 3D view (InteriorArt stand): the floor under it as it was, it alone, the picture painted as before;
- // stood by Field3D things, a card on its foot; a chest (a model) among them in the order painted, with no picture
+ // each its model (gfx/cave3d.js, tests/only3d.js); a chest (a model too) among them in the order painted
  {const IA=t.InteriorArt,[MX,MY]=t.INTERIOR.margin,cs=t.mkcv(60+2*MX,40+2*MY),g=cs.getContext('2d'),px=(c,x,y)=>Array.from(c.getContext('2d').getImageData(x,y,1,1).data);g.fillStyle='#102030';g.fillRect(0,0,cs.width,cs.height);g.translate(MX,MY);
-  const A=new IA({},false),same=t.mkcv(cs.width,cs.height),sg=same.getContext('2d');sg.drawImage(cs,0,0);sg.translate(MX,MY);A.stone(sg,30,20,.2);A.stand(g,30,20,27,10,7,12,q=>A.stone(q,30,20,.2));A.chestAt(g,10,10);
+  const A=new IA({},false),same=t.mkcv(cs.width,cs.height),sg=same.getContext('2d');sg.drawImage(cs,0,0);sg.translate(MX,MY);A.stone(sg,30,20,.2);A.stand(g,30,20,27,10,7,12,{k:'spike',v:.2},q=>A.stone(q,30,20,.2));A.chestAt(g,10,10);
   const S=A.stood[0],eq=(()=>{const a=sg.getImageData(MX+20,MY,20,30).data,b=g.getImageData(MX+20,MY,20,30).data;for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true})();
-  ok(A.stood.length===2&&S.x===30&&S.y===20&&S.x0===27&&S.y0===10&&S.under.width===7&&S.under.height===12&&px(S.under,3,9).join()==='16,32,48,255'&&eq,'a stalagmite painted as it ever was, the floor under it kept ('+px(S.under,3,9)+')');
-  ok(px(S.pic,3,9)[3]===255&&px(S.pic,0,0)[3]===0&&px(S.pic,3,9).join()===px(cs,MX+30,MY+19).join(),'and it alone on a clear sheet, its own px');
-  ok(A.stood[1].pic===null&&A.stood[1].x0===3&&A.stood[1].under===A.chests[0].under,'a chest among them in the order painted, no picture of it (a model)');
-  const adds=[],tp=new t.Tape(),was=t.ctx;t.Field3D.prototype.things.call({art:A,men:{add:o=>adds.push(o)}},tp);
-  ok(adds.length===1&&adds[0].x===30&&adds[0].y===20&&adds[0].lift===0&&adds[0].ops.length>0&&Math.abs(adds[0].box[0]+3)<1e-6&&Math.abs(adds[0].box[3]-2)<1e-6&&t.ctx===was,'stood on its foot in the fight: one card, its box about its foot ('+adds[0].box.map(v=>+v.toFixed(1))+')');
-  t.Field3D.prototype.things.call({art:null,men:{add:o=>adds.push(o)}},tp);ok(adds.length===1,'nothing stood outside a cave')}
+  ok(A.stood.length===2&&S.x===30&&S.y===20&&S.x0===27&&S.y0===10&&S.under.width===7&&S.under.height===12&&px(S.under,3,9).join()==='16,32,48,255'&&eq,'a stalagmite painted as it ever was, the floor under it kept ('+px(S.under,3,9)+')');ok(S.m.k==='spike'&&S.m.v===.2,'and its model with it');
+  ok(!A.stood[1].m&&A.stood[1].x0===3&&A.stood[1].under===A.chests[0].under,'a chest among them in the order painted, a model of its own')}
  // rings on the walls (battlehud.js drawSelection): those up on a wall stood their height over their foot; 'flat' and 'up' each its own
  {const B0=window.eval('B'),sv={layUp:window.layUp},hs=[],us=[{x:10,y:20,s:{},grp:'g',hp:1},{x:30,y:40,s:{},lifted:true,z:6,grp:'g',hp:1}];
   window.__b={sel:'g',hov:null,groups:{g:{player:true}},units:us};window.eval('B=window.__b');window.layUp=(h,fn)=>{hs.push(h)};
@@ -1523,7 +1512,7 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     if(cv.flag){const Q=t.modelPoint(m,cv.flag[0],cv.flag[1]);ok(Q[2]>2,'its flag at its pole\'s top ('+Q[2].toFixed(1)+' px up)')}
     const SV={tex:()=>null,veiled:x=>x,scene:new T3.Scene()},S=new t.Stood3D(SV),other=t.siteSprite(t.W.sites.find(s=>t.siteSprite(s).mk&&t.siteSprite(s)!==cv)),none=t.mkc(8,8,()=>{});none.mk=()=>({px:{F:[]},cell:8});
     S.begin();const put=S.put(cv,400,300,1,12),o=S.list[0],late=S.put(other,500,300,1,0);S.end();
-    ok(put&&S.list.length===1&&SV.scene.children.length===1&&o.mesh.position.y===12&&Math.abs(o.mesh.position.x-(400+o.p.ox))<1e-9&&Math.abs(o.mesh.position.z-(300+o.p.oz))<1e-9&&!late,'its model stood by its picture\'s corner, at its lift; a second picture\'s waits its frame ('+t.WORLD3D.stood.make+' made a frame)');
+    ok(put&&S.list.length===1&&SV.scene.children.length===1&&o.mesh.position.y===12&&Math.abs(o.mesh.position.x-(400+o.p.ox))<1e-9&&Math.abs(o.mesh.position.z-(300+o.p.oz))<1e-9&&late&&!S.at(other,500,300,1),'its model stood by its picture\'s corner, at its lift; a second picture\'s waits its frame, nothing standing there till then ('+t.WORLD3D.stood.make+' made a frame)');
     ok(S.has(cv,400,300,1)&&!S.has(cv,440,300,1)&&!S.has(other,500,300,1),'standing: this one, here');
     S.begin();const two=S.put(other,500,300,2,0),dim=S.put(cv,400,300,1,12,.5);S.end();
     ok(two&&dim&&S.list.length===2&&S.list[1].mesh.scale.x===2&&o.mesh.material!==o.p.mat&&o.mesh.material.opacity===.5&&o.mesh.material.transparent,'the next frame the second, at its size; a cleared one half shown');
