@@ -6,8 +6,11 @@ Kit.suite(({ok})=>{
  t.FACES.art=true;t.FACES.on=false;
  const names=t.FIDS.flatMap(f=>t.FACS[f].lords),lords=names.map(name=>t.lordPic({name,fac:t.FIDS.find(f=>t.FACS[f].lords.includes(name))}));
  ok(lords.every(s=>s.startsWith('art/portrait/game/'))&&new Set(lords).size===20,'the twenty founding lords have distinct authored portraits');
- const comps=['brann','elske','tavi','ander'].map(id=>t.portrait(id));
- ok(comps.every(s=>s.startsWith('art/portrait/game/'))&&new Set(comps.concat(lords)).size===24,'all four named companions have their own faces, separate from lords');
+ // (a companion his painting where nothing is made, as on a device with no 3D pictures (FACES.art off, as shipped); with the art on and
+ // the faces off, his own figure, the one the map and the battle draw (sprites.js CharFigure, the owner, 2026-12-02))
+ const four=()=>['brann','elske','tavi','ander'].map(id=>t.portrait(id)),own=four();t.FACES.art=false;const comps=four();t.FACES.art=true;
+ ok(comps.every(s=>s.startsWith('art/portrait/game/characters/'))&&new Set(comps.concat(lords)).size===24,'all four named companions have their own paintings, separate from lords');
+ ok(own.every(s=>s.startsWith('data:image/png'))&&new Set(own).size===4,'with no painting asked for, each his own figure');
  const animals=['bear','wolf','boar','tiger','griffin','dragon'];
  for(const id of animals){const pic=t.portrait(id);ok(pic.startsWith('art/portrait/game/'+id+'.webp?v='),'the '+id+' uses its corrected animal-pose artwork in the game');ok(t.unitCard(id).includes('src="'+pic+'"'),'the '+id+' unit card displays that same corrected portrait')}
  const l={id:'vale0',name:'Lord Aldric',fac:'vale'},a=t.lordPic(l);l.fac='karn';
@@ -18,8 +21,10 @@ Kit.suite(({ok})=>{
  const extra={id:'vale8',name:'Lord Newface',fac:'vale'},fallback=t.lordPic(extra);
  ok(fallback.startsWith('data:image/')&&t.lordPic({...extra})===fallback,'extra generated lords have a stable sprite fallback, with no missing asset URL');
  // (the troops' painted portraits, the owner 2026-10-29: "change all unit icon to portrait"; the battle's own cards keep the sprite)
- {const types=Object.keys(t.ST),miss=types.filter(k=>!t.portrait(k).startsWith('art/portrait/game/'));
-  ok(!miss.length,'every one of the '+types.length+' unit types shows a painted portrait'+(miss.length?': not '+miss.slice(0,6).join(', '):''));
+ {const types=Object.keys(t.ST),painted=k=>t.portrait(k).startsWith('art/portrait/game/');
+  // (none was painted for the special units (data/specials.js) and the undead's troops (data/undead.js): these show their own figure)
+  const bare=types.filter(k=>k!=='necromancer'&&(t.SPECIALS.kinds[k]||t.ST[k].undead)),miss=types.filter(k=>!t.COMPS[k]&&!bare.includes(k)&&!painted(k)),no=bare.filter(k=>painted(k)||!t.portrait(k).startsWith('data:image/png'));
+  ok(bare.length===12&&!miss.length&&!no.length,'every one of the '+types.length+' unit types shows a painted portrait, the '+bare.length+' never painted their own figure'+(miss.length||no.length?': not '+miss.concat(no).slice(0,6).join(', '):''));
   ok(t.portrait('hum_sword').startsWith('art/portrait/game/hum_sword.webp?v=')&&t.portrait('hero',true).startsWith('data:image/'),'a troop\'s is its kind\'s painted portrait; the customizable player keeps the generated one');
   ok(t.hudPic('hum_sword').startsWith('data:image/')&&t.hudPic('brann')===t.portrait('brann'),'the battle\'s own cards keep the sprite for troops (a named face stays a face)')}
  // (the unit card: a button shows its sprite, standing, enlarged; again, the portrait)
@@ -40,9 +45,10 @@ Kit.suite(({ok})=>{
   ok(JSON.stringify(t.Faces.lord(l2).config)===f0&&t.TALK_PIC.lord(l2)===t.lordPic(l2)&&t.hudPic('brann')===t.portrait('brann'),'with faces: a lord keeps his face when his allegiance changes, dialogue and the battle\'s cards show the same faces')}
  // (2026-11-09, the owner: "change old unit portrait (unitcard) to generated sprite and please use most relevant armor for each unit";
  // "make sure all race or factions use the correct appearance and features on their portrait. Dont forget to have bald")
- {const F=t.Faces,ST=t.ST,types=Object.keys(ST),men=types.filter(k=>!ST[k].beast&&!t.COMPS[k]),beasts=types.filter(k=>ST[k].beast);
+ {const F=t.Faces,ST=t.ST,types=Object.keys(ST),men=types.filter(k=>!ST[k].beast&&!ST[k].undead&&!t.COMPS[k]),dead=types.filter(k=>ST[k].undead),beasts=types.filter(k=>ST[k].beast);
   const bad=men.filter(k=>!t.portrait(k).startsWith('data:image/png')||!F.unit(k));
   ok(!bad.length,'with faces: every one of the '+men.length+' troop kinds a generated face'+(bad.length?' (not '+bad.slice(0,6).join(', ')+')':''));
+  ok(dead.length===5&&dead.every(k=>!F.unit(k)&&t.portrait(k)),'the undead no living face: their own picture ('+dead.length+')');
   ok(beasts.every(k=>!F.unit(k)&&t.portrait(k).startsWith('art/portrait/game/')),'a beast keeps its painting ('+beasts.length+')');
   ok(t.unitCard('hum_knight').includes('src="'+t.portrait('hum_knight')+'"'),'the unit card shows the generated face');
   ok(F.unit('hum_knight')===F.unit('hum_knight')&&JSON.stringify(F.unit('hum_levy',0))!==JSON.stringify(F.unit('hum_levy',1)),'a kind\'s face kept; another of its figures (v) another face');
@@ -76,5 +82,5 @@ Kit.suite(({ok})=>{
   const mine=t.PortraitCharacters.recipe({config:F.random(5,'human','m').config,colors:{skin:'#123456',hair:'#654321'}});
   ok(F.kin(mine,'human').colors.skin==='#123456'&&F.kin(mine,'human').colors.hair==='#654321','a face\'s own chosen colours are kept');
   // (faces off: every kind its painting still, the outlaws the old bandits', the alpha a wolf's)
-  t.FACES.on=false;const miss=types.filter(k=>!t.portrait(k).startsWith('art/portrait/game/'));ok(!miss.length,'faces off: every kind its painting ('+miss.join(', ')+')');t.FACES.on=true;t.FACES.art=false}
+  t.FACES.on=false;const miss=types.filter(k=>!t.COMPS[k]&&(k==='necromancer'||!t.SPECIALS.kinds[k]&&!ST[k].undead)&&!t.portrait(k).startsWith('art/portrait/game/'));ok(!miss.length,'faces off: every painted kind its painting ('+miss.join(', ')+')');t.FACES.on=true;t.FACES.art=false}
 });

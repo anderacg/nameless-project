@@ -8,7 +8,11 @@ window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T,A=t.PortraitArtwork,E=t
   // (the atlases are PNG files beside painted-data.js, not data inside it: the owner, 2026-12-20, "move painted-data.js to normal image")
   ok(/\/engine\/face%20arts\/painted\/$/.test(t.PAINTED_PORTRAIT_BASE)&&!window.PAINTED_PORTRAIT_SHEETS&&A.loaded,'the painted atlases are read from their files beside painted-data.js (no data copy loaded on a served page)');
   // (as lossless WebP: the owner, 2026-12-20, "convert the sheets to webp"; the PNGs only where WebP cannot be read)
-  {const got=performance.getEntriesByType('resource').map(e=>e.name.replace(/.*\//,'').replace(/\?.*/,''));ok(t.PAINTED_PORTRAIT_ASSETS.every(a=>/\.webp$/.test(a.web)&&got.includes(a.web)&&!got.includes(a.file)),'the nine atlases fetched as WebP, none as PNG');}
+  // (the engine run once more with an eye on what it asks for: the browser's own list of downloads ends at 250, and the game has more files)
+  {const got=[],I=window.Image,d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+   window.Image=function(){const im=new I();Object.defineProperty(im,'src',{get(){return d.get.call(im)},set(v){got.push(v.replace(/.*\//,'').replace(/\?.*/,''));d.set.call(im,v)}});return im};
+   try{await new Promise((y,n)=>{const s=document.createElement('script');s.src='../engine/face arts/painted/painted-engine.js';s.onload=y;s.onerror=()=>n(Error('painted-engine.js'));document.head.append(s)});await window.PortraitArtwork.ready}finally{window.Image=I;window.PortraitArtwork=A}
+   ok(t.PAINTED_PORTRAIT_ASSETS.every(a=>/\.webp$/.test(a.web)&&got.includes(a.web)&&!got.includes(a.file)),'the nine atlases fetched as WebP, none as PNG');}
   const config={...E.startProfile('male'),race:'human',face:'strong-jaw',hair:'waves',eyes:'keen',nose:'broad',beard:'none',headwear:'none',age:'young',marks:'none',clothing:'steel-cuirass'},base=A.build(config),before=Object.fromEntries(E.order.map(s=>[s.id,signature(base.layers[s.id])])),same=A.build(config);
   ok(E.order.length===19&&E.order.every(s=>base.layers[s.id]?.width===256&&base.layers[s.id].height===256),'all nineteen dynamic parts are independently exported on matching 256px canvases');
   ok(JSON.stringify(base.config)===JSON.stringify(E.normalize(config))&&JSON.stringify(base.anchors)===JSON.stringify(E.geometry(config))&&base.coordinateScale===2,'painted art retains the existing normalized recipe, rig and coordinate mapping');
