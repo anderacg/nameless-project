@@ -174,14 +174,16 @@ function lotHouseholds(t,l){if(l._hh!=null)return l._hh;const s=lotSpec(t,l),q=s
 /* the land a lot stands in, for its model's make (env): its climate's (the desert's adobe, the swamp's mud and stilts, the frost's),
    else its holding's landscape (LAND_ENV; the Vale builds for each: the forest march, the highland, the coast): on the shore (open
    water, not a river, within shore tiles) or a port, coast; hills and mountains a hill share of the tiles within r, or its height
-   past high (WM.elev), highland; woods a wood share, forest; else the grass. The land as it lay before the estates' tracks (their
-   tiles as they were: EST_TRACKS), so a loaded game, its tracks laid again, reads the same. Kept on the holding (t._env) */
+   past high (WM.elev), highland; woods a wood share, forest; else the grass. The land as it lay before the estates' tracks and the
+   roads led round the walls (their tiles as they were: EST_TRACKS, RING_ROADS), so a loaded game, its ways laid again, reads the same
+   (2027-01-01: two hill tiles under a ring road, and Highmoor's highland castle came back from a save in the grassland's make). Kept
+   on the holding (t._env) */
 const LAND_ENV={r:6,shore:2,hill:.22,high:170,wood:.3};
 // (the tiles the estates' tracks were laid over, and what each was (EST_TRACKS): i -> its kind before; and a tile's kind as it was:
 // what a lot's land, its facing and a pasture's herd are reckoned by, the same whatever was laid after)
 const trackWas=()=>{const was=new Map();for(const q of EST_TRACKS.get(WM)||[])q.laid.forEach((i,j)=>{if(!was.has(i))was.set(i,q.was[j])});return was};
 const kindWas=(was,x,y)=>x>=0&&x<MW&&was.has(y*MW+x)?was.get(y*MW+x):tAt(x,y);
-function holdingEnv(t){if(t._env)return t._env;const E=LAND_ENV,r=E.r,was=trackWas();let n=0,hill=0,wood=0,sea=false;
+function holdingEnv(t){if(t._env)return t._env;const E=LAND_ENV,r=E.r,was=trackWas(),s=RING_ROADS.get(WM);if(s)for(let j=s.laid.length-1;j>=0;j--)was.set(s.laid[j],s.was[j]);let n=0,hill=0,wood=0,sea=false;
   for(let y=t.ty-r;y<=t.ty+r;y++)for(let x=t.tx-r;x<=t.tx+r;x++){if(x<0||y<0||x>=MW||y>=MH)continue;const k=was.has(y*MW+x)?was.get(y*MW+x):tiles[y*MW+x];n++;if(k===T_HILL||k===T_MOUNT)hill++;else if(k===T_FOREST)wood++;
     else if(k===T_WATER&&!(WM.river[y*MW+x]&3)&&Math.abs(x-t.tx)<=E.shore+1&&Math.abs(y-t.ty)<=E.shore+1)sea=true}
   return t._env=sea||t.style==='port'?'coast':hill>=n*E.hill||WM.elev[t.ty*MW+t.tx]>=E.high?'highland':wood>=n*E.wood?'forest':'grass'}

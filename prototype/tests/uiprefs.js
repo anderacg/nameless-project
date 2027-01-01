@@ -12,7 +12,7 @@ try{
  const sp=[.5,1,2,5],OLD={bpause:s=>s!=='0',grid:s=>s==='1',bspeed:s=>sp.includes(+s)?+s:1,hpbars:s=>s==='1',blood:s=>s!=='0',guide:s=>s!=='0',bdeploy:s=>s!=='0',autoskills:s=>s!=='0',bauto:s=>s==='1',bfog:s=>s!=='0',ambient:s=>s!=='0',bshake:s=>s!=='0',bfx:s=>s==='light'?'light':'full',opaths:s=>['all','sel','off'].includes(s)?s:'sel'};
  const DEF={bpause:true,grid:false,bspeed:1,hpbars:false,blood:true,guide:true,bdeploy:true,autoskills:true,bauto:false,bfog:true,ambient:true,bshake:true,bfx:'full',opaths:'sel'};
  const VIEW={grid:['GRID','on'],bspeed:['BSPEED','v'],hpbars:['HPBARS','on'],blood:['BLOOD','on'],guide:['GUIDE','on'],bdeploy:['BDEPLOY','on'],autoskills:['AUTOSK','on'],bauto:['BAUTO','on'],bfog:['FOG','on'],ambient:['AMBIENT','on'],bshake:['SHAKE','on']};
- ok(Object.keys(t.PREFS).sort().join()===[...Object.keys(OLD),'mute','volmaster','volmusic','volsfx','mapzoom','res','fps','keepform','gfx','dev','painters','paintahead','gpu'].sort().join(),'the battle and world settings (fog of war: battlefog.js; order paths: ui/orderpaths.js; ambient life: gfx/ambient.js), the four of sound (audio.js), the map zoom (tests/mapzoom.js), the resolution and frame rate (tests/render.js) the graphics level (tests/quality.js), the dev marks (ui/developer.js) and the map painting (tests/settingsui.js) in one table: '+Object.keys(t.PREFS).join(', '));
+ ok(Object.keys(t.PREFS).sort().join()===[...Object.keys(OLD),'mute','volmaster','volmusic','volsfx','mapzoom','res','fps','keepform','gfx','dev','painters','paintahead','gpu','casual','detail','men3d','rays3d','res3d','shadows3d','typewriter','view3d'].sort().join(),'the battle and world settings (fog of war: battlefog.js; order paths: ui/orderpaths.js; ambient life: gfx/ambient.js), the four of sound (audio.js), the map zoom (tests/mapzoom.js), the resolution and frame rate (tests/render.js) the graphics level (tests/quality.js), the dev marks (ui/developer.js), the map painting (tests/settingsui.js), the command style (casual), the dialogue’s typing and the 3D view’s own (gfx/view3d.js) in one table: '+Object.keys(t.PREFS).join(', '));
  const inputs=[null,'1','0','','junk','2','0.5','.5','5','7','true'];
  for(const k in OLD){const bad=inputs.filter(s=>{if(s==null)localStorage.removeItem('ashmark.'+k);else localStorage.setItem('ashmark.'+k,s);return t.prefLoad(k)!==OLD[k](s)});
    ok(!bad.length&&t.PREFS[k].def===DEF[k],k+' reads ashmark.'+k+' as before (default '+DEF[k]+')'+(bad.length?': differs for '+bad.join('|'):''))}
@@ -34,9 +34,9 @@ try{
    t.act(a,arg);const b=document.querySelector('#panel [data-act="'+a+'"][data-arg="'+arg+'"]');
    if(!(t.prefGet(a)===v&&key(a)===(typeof v==='boolean'?(v?'1':'0'):String(v))&&G.menu==='settings'&&b&&b.classList.contains('on')))bad.push(a+' '+arg)}
   ok(!bad.length,'each Settings button sets, stores and shows its setting'+(bad.length?': wrong for '+bad.join(', '):''))}
- ok(!document.querySelector('#panel [data-act="bpause"]')&&/Battle preparation.*Start Battle/.test(panel()),'battle preparation: no pause button, battles open paused for Start Battle (f8cfe32)');
+ t.settingAct('settings-tab','gameplay');ok(!document.querySelector('#panel [data-act="bpause"]')&&!!document.querySelector('#panel [data-act="bdeploy"]')&&/Place your army before a manual battle/.test(panel()),'battle preparation: no pause button (battles open for Start Battle: f8cfe32), Manual deployment and what it does under Gameplay');
  ok(!/Realm economy/.test(panel())&&!document.querySelector('#panel [data-act="econmode"]'),'no Realm economy in Settings (the owner, 2026-11-18: a dev console tool now, tests/devtools.js)');
- ok(t.settingAct('autoskills','on')===false&&t.settingAct('bauto','on')===false&&t.settingAct('tab','trade')===false,'actions that are no Settings button pass on');
+ ok(t.settingAct('autoskills','on')===true&&t.settingAct('bauto','on')===false&&t.settingAct('tab','trade')===false,'Automatic skills is a Settings button; actions that are none pass on');
  // storage blocked: the settings still change for this session; reading gives the defaults
  SP.setItem=function(){throw new Error('blocked')};SP.getItem=function(){throw new Error('blocked')};
  {let threw=null,blocked=false;try{localStorage.setItem('x','1')}catch(e){blocked=true}
@@ -59,10 +59,12 @@ try{
  {const n0=t.goodN('grain'),g0=P.gold;t.act('qty','5');t.act('deal','b:grain');const f=document.activeElement;t.act('deal-ok');ok(t.goodN('grain')===n0+5&&P.gold<g0,'buy: 5 grain for '+(g0-P.gold)+'g');
   ok(f&&f.dataset.act==='deal'&&f.dataset.arg==='b:grain','the window redraws with the focus on the button pressed');
   const g1=P.gold;t.act('deal','s:grain');t.act('deal-ok');ok(t.goodN('grain')===n0&&P.gold>g1,'sell: 5 grain for '+(P.gold-g1)+'g')}
+ // (sold here, it can be bought back a while: core/items.js BUYBACK)
+ const back=' You can buy it back here for '+t.BUYBACK.days+' days.';
  {const gid=t.gearId(Object.keys(t.BASES)[0],0);t.invAdd('gear',gid,1);const i=P.inv.findIndex(x=>x&&x.k==='gear'&&x.id===gid),g=t.itemPrice(gid),g0=P.gold;t.act('sell-item',String(i));
-  ok(P.gold===g0+g&&!P.inv[i]&&last()==='You sell the '+t.ITEMS[gid].n+' for '+g+' gold.','sell-item: '+last())}
- {const m=Object.keys(t.MATS)[0];t.invAdd('mat',m,2);const i=P.inv.findIndex(x=>x&&x.k==='mat'&&x.id===m),n=P.inv[i].n,g=t.matPrice(m)*n,g0=P.gold;t.act('sell-loot',String(i));
-  ok(P.gold===g0+g&&!P.inv[i]&&last()==='You sell '+n+' '+t.MATS[m].n.toLowerCase()+(n>1?'s':'')+' for '+g+' gold.','sell-loot: '+last())}
+  ok(P.gold===g0+g&&!P.inv[i]&&last()==='You sell the '+t.ITEMS[gid].n+' for '+g+' gold.'+back,'sell-item: '+last())}
+ {const m=Object.keys(t.MATS)[0];t.invAdd('mat',m,2);const i=P.inv.findIndex(x=>x&&x.k==='mat'&&x.id===m),n=P.inv[i].n,g=t.ITEM_KINDS.mat.fetches(P.inv[i],ash),g0=P.gold;t.act('sell-loot',String(i));
+  ok(P.gold===g0+g&&!P.inv[i]&&last()==='You sell '+n+' '+t.MATS[m].n.toLowerCase()+(n>1?'s':'')+' for '+g+' gold.'+back.replace(' it ',n>1?' them ':' it '),'sell-loot: '+last())}
  t.act('tab','smith');{t.act('buy-quiver','q_soldier');ok(last()==='You buy a soldier’s quiver, 40 iron arrows. Wear it in your inventory.','buy-quiver: '+last())}
  {const st=t.smithStock(ash),first=st[0],n0=st.length,c0=t.invCount('gear',first);t.act('buy-gear','0');ok(first&&st.length===n0-1&&t.invCount('gear',first)===c0+1&&last()==='You buy the '+t.ITEMS[first].n+'.','buy-gear: '+last())}
  t.act('tab','stable');{const id=t.stableStock(ash).find(k=>t.canBuyMount(ash,k));P.gear.mount=null;const g0=P.gold;t.act('buy-mount',id);

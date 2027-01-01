@@ -9,7 +9,7 @@
 // default) and the same randoms either way.
 // (Between slices main.js runs no simulation and render.js frame() draws nothing but the overlay's frame (loadingFrame); where it
 // does not yet, this suite stands in for it.)
-window.RUN=async()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,LD=t.LOADING;
+window.RUN=async()=>{const o=[],ok=(c,m)=>{o.push((c?'PASS ':'FAIL ')+m);Kit.progress((c?'PASS ':'FAIL ')+m.slice(0,90))},info=m=>o.push('INFO '+m),t=T,G=t.G,P=t.P,W=t.W,LD=t.LOADING;
 const r0=Math.random,pn=performance.now,frame0=window.frame,step0=window.loadingStep,stall0=LD.stall;
 const J=x=>JSON.stringify(x,(k,v)=>k[0]==='_'?undefined:v),sleep=ms=>new Promise(r=>setTimeout(r,ms)),busy=ms=>{const e=pn.call(performance)+ms;while(pn.call(performance)<e);};
 const key=k=>dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
