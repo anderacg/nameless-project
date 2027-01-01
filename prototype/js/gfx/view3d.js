@@ -264,7 +264,7 @@ const WORLD3D={
     // up px over the ground where it does not say, those within merge px one lamp (most: its strength at most); col its heart's
     // colour and rim its colour at its reach; gain its strength; face: how much of its light a face turned from it loses; cap:
     // the most light a picture standing takes
-    lamps:{n:24,reach:3,up:6,merge:8,most:1.5,col:[1,.8,.52],rim:[1,.42,.14],gain:1.5,face:.55,cap:1.2,fade:{in:.4,keep:1.5,key:8}},
+    lamps:{n:24,reach:3,up:6,merge:8,most:1.5,col:[1,.8,.52],rim:[1,.42,.14],gain:1.5,face:.55,cap:1.2,fade:{in:.4,keep:1.5,near:12}},
     // a structure's windows as lamps (the owner, 2026-12-16: "make light source from structure windows as well"; buildings3d.js
     // windowsOf, windowLamps): each window of a model (its glass that touches) a lamp out px before its wall, shining out and down
     // (dip) and not behind it (cone: the cosine from its way where its light begins and where it is whole); reach px far (those within
@@ -632,15 +632,17 @@ class View3D{
   // (f: a light's flicker, a share of its strength alone: where they stand, how far they reach and which are lit do not flicker, so
   //  what stops their light is not worked out again every frame (the owner, 2026-12-20: "Shall we enhance and optimize them?": the
   //  flicker in the reach did it each night frame). A lamp newly lit comes up over fade.in s; one lit keeps its place against the
-  //  others as fade.keep times as strong (no lamp blinking on and off at the edge of the n lit as the view moves); fade.key px a
-  //  lamp's place known by)
-  setLamps(U,list,mx=0,mz=0){const L=WORLD3D.light.lamps,m2=L.merge*L.merge,out=[],FD=L.fade,F=U.lampFade||(U.lampFade=new Map()),now=performance.now();
+  //  others as fade.keep times as strong (no lamp blinking on and off at the edge of the n lit as the view moves); a lamp
+  //  within fade.near px of one lit the frame before is that one, moved: a torch carried along (the owner, 2027-01-01: "I saw
+  //  torch light of hero keep flickering on/off": known by the 8 px of ground it stood on, it was a new lamp every 8 px walked,
+  //  dark and coming up again))
+  setLamps(U,list,mx=0,mz=0){const L=WORLD3D.light.lamps,m2=L.merge*L.merge,out=[],FD=L.fade,F=U.lampFade||(U.lampFade=[]),now=performance.now();
     for(const q of list){const D=q.d,f=q.f??1,o=out.find(o=>(o.x-q.x)**2+(o.y-q.y)**2+(o.z-q.z)**2<m2&&!o.d===!D&&(!D||o.d[0]*D[0]+o.d[1]*D[1]+o.d[2]*D[2]>.7));if(!o){out.push({x:q.x,y:q.y,z:q.z,r:q.r,s:q.s,f,c:q.c||L.col,d:D||null});continue}
       const w=q.s/(o.s+q.s);o.x+=(q.x-o.x)*w;o.y+=(q.y-o.y)*w;o.z+=(q.z-o.z)*w;o.f+=(f-o.f)*w;o.r=Math.max(o.r,q.r);o.s=Math.min(L.most,o.s+q.s)}
-    for(const o of out)o.k=Math.round(o.x/FD.key)+','+Math.round(o.z/FD.key);
-    const most=Math.min(L.n,World3D.pace.get('lamps'));if(out.length>most){const far=o=>1+((o.x-mx)**2+(o.z-mz)**2)/(o.r*o.r*16),sc=o=>o.s*o.r/far(o)*(F.has(o.k)?FD.keep:1);out.sort((a,b)=>sc(b)-sc(a));out.length=most}
-    const first=U.lampT==null,up=first?1:Math.min(.25,(now-U.lampT)/1000)/FD.in,lit=new Map();U.lampT=now;
-    for(const o of out){o.v=Math.min(1,(F.get(o.k)??0)+up);lit.set(o.k,o.v)}U.lampFade=lit;
+    for(const o of out){let d=FD.near*FD.near;o.was=null;for(const q of F){const e=(q.x-o.x)**2+(q.z-o.z)**2;if(e<=d){d=e;o.was=q}}}
+    const most=Math.min(L.n,World3D.pace.get('lamps'));if(out.length>most){const far=o=>1+((o.x-mx)**2+(o.z-mz)**2)/(o.r*o.r*16),sc=o=>o.s*o.r/far(o)*(o.was?FD.keep:1);out.sort((a,b)=>sc(b)-sc(a));out.length=most}
+    const first=U.lampT==null,up=first?1:Math.min(.25,(now-U.lampT)/1000)/FD.in;U.lampT=now;
+    U.lampFade=out.map(o=>({x:o.x,z:o.z,v:o.v=Math.min(1,(o.was?.v??0)+up)}));
     const P=U.lampP.value,C=U.lampC.value,D=U.lampD.value;
     out.forEach((o,i)=>{const p=4*i,q=3*i,g=o.s*o.f*o.v*L.gain,d=o.d;P[p]=o.x;P[p+1]=o.y;P[p+2]=o.z;P[p+3]=Math.max(1,o.r);C[q]=o.c[0]*g;C[q+1]=o.c[1]*g;C[q+2]=o.c[2]*g;D[q]=d?d[0]:0;D[q+1]=d?d[1]:0;D[q+2]=d?d[2]:0});U.lampN.value=out.length;return out.length}
   /* (the people's own shadows from the sun or the moon (WORLD3D.shade.men.map; the owner, 2026-12-16: "Fix all not done"): a

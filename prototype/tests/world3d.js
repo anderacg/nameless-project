@@ -602,6 +602,9 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P;
     {const U2=t.lampU(new T3.Color()),put=l=>VV.setLamps(U2,l,0,0),lamp={x:0,y:6,z:0,r:30,s:.6};put([{...lamp,f:1}]);const full=U2.lampC.value[0],at=Array.from(U2.lampP.value.slice(0,4));
      put([{...lamp,f:.5}]);const half=U2.lampC.value[0],at2=Array.from(U2.lampP.value.slice(0,4));put([lamp,{x:300,y:6,z:0,r:30,s:.6}]);const fresh=U2.lampC.value[3];
      ok(full>0&&Math.abs(half-full/2)<1e-6&&at.every((v,i)=>v===at2[i])&&fresh>=0&&fresh<U2.lampC.value[0]/2,'a light\'s flicker is its strength alone: where it stands and how far it reaches the same (what stops it not worked out again each night frame); the first lit at once, one newly lit comes up over '+Q.fade.in+' s')}
+    {const U2=t.lampU(new T3.Color()),put=l=>VV.setLamps(U2,l,0,0),torch=x=>({x,y:6,z:3,r:30,s:.6,f:1}),post={x:200,y:6,z:0,r:30,s:.6,f:1};put([torch(0),post]);const full=U2.lampC.value[0];let least=1e9;
+     for(let x=1;x<=40;x++){put([torch(x),post]);least=Math.min(least,U2.lampC.value[0],U2.lampC.value[3])}put([torch(40+Q.fade.near*3),post]);
+     ok(full>0&&Math.abs(least-full)<1e-6&&U2.lampC.value[0]<full/2,'a torch carried along stays lit all the way, known by where it was the frame before (the owner, 2027-01-01: "I saw torch light of hero keep flickering on/off"); one that turns up elsewhere comes up as a new lamp')}
     {const sheet={q:2,an:{array:new Float32Array(24)},uv:{array:new Float32Array(16)},fade:{array:new Float32Array(8)},tex:{version:1}},sig=()=>t.View3D.menSig(sheet,512,40,{id:3,version:1},null),a=sig(),b=sig();
      sheet.an.array[12]=5;const moved=sig();sheet.an.array[12]=0;sheet.tex.version=2;const drawn=sig();sheet.tex.version=1;
      ok(a===b&&moved!==a&&drawn!==a&&t.View3D.menSig(sheet,512,41,{id:3,version:1},null)!==a,'the people\'s shadow map drawn again only when a man moves, his picture changes or the view does (its signature)')}
