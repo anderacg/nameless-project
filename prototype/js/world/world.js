@@ -39,6 +39,8 @@ function walk(o,dx,dy,step,ok,foot){
   const inWall=TownWall.at(Math.floor(o.x/TILE),Math.floor(o.y/TILE));// (a town's ring of walls kept off, but by one standing in it: world/townwalls.js)
   // (rock: yours while you climb or fly (map.js rockOk), a winged beast's on the wing (living.js Living#flies, monsters.js beastFlies); over the ledges too)
   const fly=o!==P&&!!o.flies,up=fly||o===P&&(WAY_CLIMB||WAY_FLY),rock=(x,y)=>terrAt(x,y)===T_MOUNT&&(fly||o===P&&rockOk(Math.floor(y/TILE)*MW+Math.floor(x/TILE)));
+  // (a bridge's rail across his line: round its end first, router.js railRound)
+  if(!up&&dx*dx+dy*dy>2.25){const r=railRound(o.x,o.y,o.x+dx,o.y+dy);if(r){dx=r.x-o.x;dy=r.y-o.y;step=Math.min(step,Math.hypot(dx,dy))}}
   const far=!foot&&dx*dx+dy*dy>2.25,fw=foot!==false&&FootWalk.begin(o,foot?foot.x:far?o.x+dx:NaN,foot?foot.y:far?o.y+dy:NaN,ok,inWall,up),dx0=dx,dy0=dy,step0=step;
   if(fw&&FootWalk.lead){dx=FootWalk.lead.x-o.x;dy=FootWalk.lead.y-o.y;step=Math.min(step,Math.hypot(dx,dy))}let a0=Math.atan2(dy,dx);
   for(let i=0;i<WALK_TRY.length;i++){const a=a0+WALK_TRY[i];let nx=o.x+Math.cos(a)*step,ny=o.y+Math.sin(a)*step;
@@ -409,8 +411,9 @@ function heroRules(ask){const f0=WAY_FOOT,s0=WAY_NOSWIM,c0=WAY_CLIMB,y0=WAY_FLY;
 const heroGoal=(tx,ty)=>byRoadTo(tx,ty)?{x:tx,y:ty,road:ROAD_GO.keep}:{x:tx,y:ty};
 // (is it straight there for o: not by road, nor by a way of the router's he is on; not while on a ferry's water, its leg goes on by the router)
 const heroStraight=(o,g)=>!g.road&&!wayRouted(o,g.x,g.y)&&(passable(terrAt(o.x,o.y))||WAY_FLY)&&clearLine(o.x,o.y,g.x,g.y);
-function heroWay(o,tx,ty,step){return heroRules(()=>{const g=heroGoal(tx,ty);if(heroStraight(o,g))return walk(o,tx-o.x,ty-o.y,step)?1:0;
-  const x0=o.x,y0=o.y;if(!Router.travel(o,g,step))return -1;return o.x!==x0||o.y!==y0?2:0})}
+// (a step a rail took back, all but a hair of it, is none: a mark on a deck by its rail is reached as near as he can stand, and he stops there)
+function heroWay(o,tx,ty,step){return heroRules(()=>{const g=heroGoal(tx,ty),x0=o.x,y0=o.y,went=()=>Math.hypot(o.x-x0,o.y-y0)>step*.02;if(heroStraight(o,g))return walk(o,tx-o.x,ty-o.y,step)&&went()?1:0;
+  if(!Router.travel(o,g,step))return -1;return went()?2:0})}
 /* the way you will walk to (tx, ty), whole (router.js Router.course: {pts, ok, r}; straight there: r null); null: none the router
    knows. heroLeft: the px still to go by it */
 function heroCourse(tx,ty){return heroRules(()=>{const g=heroGoal(tx,ty);return heroStraight(P,g)?{pts:[[P.x,P.y],[tx,ty]],ok:true,r:null}:Router.course(P,g)})}

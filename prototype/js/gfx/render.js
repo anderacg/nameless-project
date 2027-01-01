@@ -634,7 +634,7 @@ function drawMiniMap(V){const M=MINIMAP,zk=MAPZOOM.k(),v=worldMiniView(),{x:mx,y
     const glyph=mapObjectGlyph(o);if(!glyph){dot(o.x,o.y,d[0],d[1]);return}
     const k=o.mapKind==='town'?(FULLMAP.kinds[o.kind]?o.kind:'village'):'site',boss=glyph==='boss';
     const size=boss?M.bossIcon:glyph==='encounter'?M.eventIcon:Math.max(M.landmarkIcon,FULLMAP.icon[k]*M.icon);
-    miniMapGlyph(g,glyph,boss?MAP_BOSS_COL:d[0],X(o.x),Y(o.y),Math.max(M.iconMin,size*u));
+    g.globalAlpha=heardOnly(o)?FULLMAP.heard:1;miniMapGlyph(g,glyph,boss?MAP_BOSS_COL:d[0],X(o.x),Y(o.y),Math.max(M.iconMin,size*u));g.globalAlpha=1;
   });
   drawQuestDots(dot,(x,y,on)=>questMiniMark(g,X(x),Y(y),u,on,M.ink));// (the quests' goals, the tracked one the strongest: world/quests.js)
   for(const m of rumourMarks()){const a=rumourFade(m);if(a<=0||!in_(m))continue;g.globalAlpha=a;miniMapGlyph(g,m.i?'search':'rumor',m.i?INTEL.col:RUMOUR_COL,X(m.x),Y(m.y),M.eventIcon*u);g.globalAlpha=1}

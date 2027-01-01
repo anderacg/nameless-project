@@ -3,6 +3,9 @@ Kit.suite(({ok})=>{const t=T;window.requestAnimationFrame=()=>0;Kit.begin('soldi
  const alpha=()=>{const c=t.MINI_FACE,d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let translucent=0,opaque=0;for(let i=3;i<d.length;i+=4){if(d[i]>80&&d[i]<240)translucent++;if(d[i]>240)opaque++}return{translucent,opaque,total:d.length/4}};
  let a=alpha();ok(a.translucent>a.total*.5,'most map terrain is translucent');ok(a.opaque>0,'map markers retain opaque pixels');
  const hud=window.campaignHud;ok(hud.presentMini(t.MINI_FACE)&&t.MINI_FACE.parentNode===hud.mobileMini,'the minimap uses the HTML GUI layer, the round one (one design, the owner 2026-12-13)');
+ // (its size is the screen's, whatever a zoom's glide does to the canvas: measured stretched, its hour ring stayed half as big again on the whole map)
+ {const c=t.cv,tr=c.style.transform,h=()=>{hud.miniAt=null;hud.presentMini(t.MINI_FACE);return parseFloat(hud.mobileMini.style.height)},a=h();let b;try{c.style.transform='scale(1.5)';b=h()}finally{c.style.transform=tr;h()}
+  ok(a>40&&Math.abs(a-b)<.5,'the canvas stretched by a glide, the round keeps its size ('+a.toFixed(0)+', '+b.toFixed(0)+' px)')}
  const di=t.ctx.drawImage;let copies=0;t.ctx.drawImage=function(pic,...args){if(pic===t.MINI_FACE)copies++;return di.call(this,pic,...args)};
  try{t.frame();ok(copies===0,'the HTML minimap is not also painted onto the world canvas')}finally{t.ctx.drawImage=di}
  t.SEAMLESS.on=true;const band=t.asParty({kind:'bandits',troops:['militia'],x:t.P.x+30,y:t.P.y,cool:0});t.bandits.push(band);t.startEncounter({kind:'party',ref:band,list:band.troops.slice(),mine:true});

@@ -163,7 +163,9 @@ class RestSite extends Site{
   get screen(){return PAGE_SCREEN}
   get scoutable(){return false}
   get empties(){return false}
-  known(){return true}
+  // (on the maps once you have seen its ground: every crypt and grave of the world stood on the minimap from the start, on land never
+  // seen (the owner, 2026-12-31: "Why minimap expose the icon of unexplored site"))
+  known(){return seenAt(this.x,this.y)}
   entry(){return null}// (its graves are walked among: no door, met where you reach it)
   // (its graves: the family's plot, a house's crypt, or one alone)
   members(){const L=Remains.list;return this.kind==='plot'?L.filter(o=>o.grave&&o.plot&&o.plot===this.ref):this.kind==='crypt'?L.filter(o=>o.crypt&&o.house===this.ref):L.filter(o=>o.grave&&!o.plot&&RestSite.keyOf(o)===this.ref)}

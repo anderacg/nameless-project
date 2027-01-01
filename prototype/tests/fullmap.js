@@ -118,10 +118,18 @@ Kit.suite(({ok,info})=>{
   const xs=(WM.crossings||[]).length;
   ok(qa('.fm-pic .fm-h').length===t.TOWNS.length&&qa('.fm-pic .fm-x').length===xs&&/100% explored/.test(q('.fm-head .muted').textContent),'everything seen: every holding marked ('+qa('.fm-pic .fm-h').length+') and every crossing ('+xs+')');
   {const imgs=qa('.fm-pic .fm-h img.fm-s');ok(imgs.length===t.TOWNS.length&&imgs.every((i,k)=>i.src===t.fmIcon(t.TOWNS[k]).url),'each holding uses a cached map glyph ('+imgs.length+' pictures)');
-   const pl=t.Discovery.places().filter(s=>s instanceof t.Site),was=pl.map(s=>s.seen),cnt=()=>qa('.fm-pic .fm-st img.fm-s').length,n0=cnt();
-   try{pl.forEach(s=>s.seen=true);t.fullMapShow(t.FULLMAP.ppt);ok(n0===pl.filter((s,i)=>!s.scoutable||was[i]).length&&cnt()===pl.length&&cnt()>0,'each place found uses its type glyph and stays hidden until discovered');
-    const cave=pl.find(s=>s.type==='cave');ok(cave&&qa('.fm-pic .fm-st img').some(i=>i.src===t.mapGlyphUrl(t.wuiArrow('cave',cave.mapDot()[0])))&&/>Cave</.test(t.fullMapLegend()),'known caves use the cave glyph and get a legend entry')}
-   finally{pl.forEach((s,i)=>s.seen=was[i]);t.fullMapShow(t.FULLMAP.ppt)}}
+   const pl=W.sites,was=pl.map(s=>s.seen),cnt=()=>qa('.fm-pic .fm-st img.fm-s').length,n0=cnt();
+   try{pl.forEach(s=>s.seen=true);t.fullMapShow(t.FULLMAP.ppt);ok(n0===pl.filter((s,i)=>!s.scoutable&&!(s instanceof t.Encampment)||was[i]).length&&cnt()===pl.length&&cnt()>0,'each place found uses its type glyph and stays hidden until you know of it ('+n0+', then '+cnt()+')');
+    const cave=pl.find(s=>s.type==='cave');ok(cave&&qa('.fm-pic .fm-st img').some(i=>i.src===t.mapGlyphUrl(t.wuiArrow('cave',cave.mapDot()[0])))&&/>Cave</.test(t.fullMapLegend()),'known caves use the cave glyph and get a legend entry');
+   // (the minimap and the full map by one rule, the owner, 2026-12-31: "Why minimap expose the icon of unexplored site but when open full
+   // map that location is gone")
+   const mini=()=>{const L=[];t.mapDots(t.vis(),o=>{if(o.mapKind==='site')L.push(o)});return L},full=()=>t.fullMapSites(),same=()=>{const a=mini(),b=full();return a.length===b.length&&a.every(o=>b.includes(o))},faint=()=>qa('.fm-pic .fm-st').filter(e=>e.style.opacity).length;
+   ok(same()&&!faint(),'all known and seen: the same '+full().length+' places on both maps, none faint');
+   S.fill(0);pl.forEach(s=>s.seen=false);t.fullMapShow(t.FULLMAP.ppt);ok(!mini().length&&!full().length&&!cnt(),'nothing seen or heard of: no place on either map');
+   const g=Object.assign(Object.create(t.RestSite.prototype),{type:'rest',x:pl[0].x,y:pl[0].y});ok(!g.known(),'a crypt or a grave on land you never saw: not known');
+   const h=pl.find(s=>s.type==='cave');h.seen=true;t.fullMapShow(t.FULLMAP.ppt);ok(same()&&mini()[0]===h&&cnt()===1&&faint()===1&&/Heard of, not seen yet/.test(t.fullMapLegend()),'a cave heard of, its land not seen: on both maps, faint, said in the legend');
+   S.fill(1);t.fullMapShow(t.FULLMAP.ppt);ok(same()&&faint()===0,'its land seen: at full strength')}
+   finally{S.fill(1);pl.forEach((s,i)=>s.seen=was[i]);t.fullMapShow(t.FULLMAP.ppt)}}
   {const named=qa('.fm-h b').map(b=>b.textContent),cities=t.TOWNS.filter(h=>h.T.tier>=3).map(h=>h.name);ok(cities.every(n=>named.includes(n)),'the towns, cities and castles named on it ('+named.length+' names)')}
   {const leg=q('.fm-leg').textContent,owners=[...new Set(t.TOWNS.map(h=>h.owner).filter(Boolean))];
     ok(owners.every(f=>leg.includes(t.FACS[f].n))&&/You/.test(leg)&&/Unexplored/.test(leg)&&/Road/.test(leg),'the legend: every realm holding land ('+owners.length+'), you, roads, the unexplored');

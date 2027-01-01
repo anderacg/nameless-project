@@ -29,6 +29,8 @@ const FULLMAP={zooms:[.5,1,2,3,4,6],wide:640,open:4,ppt:1,pics:{},drag:null,pinc
   paper:'#e2cfa3',sat:.55,wash:.62,coast:.68,ink:.55,
   // (the icons' sizes, px at 1 px a tile, by kind (a place's: site); × fmIconScale)
   icon:{city:30,town:26,castle:28,fort:22,village:22,hamlet:18,site:16},
+  // (a place only heard of: its icon's strength)
+  heard:.55,
   // (the holdings' marks by kind; another kind is marked as a village; names shown at FULLMAP.names px a tile, or from tier 3)
   kinds:{city:'City',town:'Town',castle:'Castle',fort:'Fort',village:'Village',hamlet:'Hamlet'},names:2,
   // (the realms' tint and borders smooth (the owner, 2026-11-12: "make the full map borders smooth too"): the picture at smooth px a
@@ -92,16 +94,19 @@ const fmImg=(ic,b)=>'<img class="fm-s" src="'+ic.url+'" alt="" style="--b:'+b+';
 function fmMarker(kind,col,cls,style='',title=''){
   return '<img class="'+cls+'" src="'+mapGlyphUrl(wuiArrow(kind,col))+'" alt="" style="'+style+'"'+(title?' title="'+htmlText(title)+'"':'')+'>';
 }
-const fullMapSites=()=>Discovery.places().filter(s=>s instanceof Site&&seenTile(Math.floor(s.x/TILE),Math.floor(s.y/TILE))&&(!s.scoutable||s.seen));
+/* the places on the maps, the minimap's and the full map's by one rule (the owner, 2026-12-31: "Why minimap expose the icon of unexplored
+   site but when open full map that location is gone"): each you know of (Site known), camps among them (CAMPS_DESIGN D12); one only heard
+   of (a traveller's word, a letter, a job), its land not seen yet, faint (FULLMAP.heard) */
+const fullMapSites=()=>W.sites.filter(s=>s.known());
+const heardOnly=o=>o.mapKind==='site'&&!seenAt(o.x,o.y);
 const FM_SITE_NAME={cave:'Cave',crypt:'Tomb or crypt',ruin:'Ruins',shrine:'Shrine',camp:'Camp',outpost:'Outpost',search:'Landmark'};
 function fullMapMarks(ppt){const F=FULLMAP,at=(x,y)=>'left:calc(var(--z) * '+x.toFixed(2)+'px);top:calc(var(--z) * '+y.toFixed(2)+'px)';let h='';
   for(const x of WM.crossings||[]){const tx=x.i%MW,ty=Math.floor(x.i/MW);if(seenTile(tx,ty))h+='<i class="fm-x '+x.kind+'" style="'+at(tx+.5,ty+.5)+'" title="'+cap1(x.kind)+'"></i>'}
   for(const t of TOWNS){if(!seenTile(t.tx,t.ty))continue;const k=F.kinds[t.kind]?t.kind:'village',T=HOLDING_TYPES[t.kind];
     const ic=fmIcon(t);h+='<span class="fm-h '+k+(T&&T.tier>=3?' big':'')+'" style="'+at(t.tx+.5,t.ty+.5)+'" title="'+htmlText(Discovery.nameOf(t)+(Discovery.named(t)?', '+t.label:'')+(t.owner?' of the '+FACS[t.owner].n:''))+'">'+
       fmImg(ic,F.icon[k])+'<b'+(Discovery.named(t)?'':' class="fm-unk"')+'>'+htmlText(Discovery.nameOf(t))+'</b></span>'}
-  // (the places you have seen (a cave, ruins, a shrine, a hideout, a goblin camp: world/discovery.js), each its sprite, its name or kind
-  // on hover; a hideout only once found)
-  for(const s of fullMapSites())h+='<span class="fm-st" style="'+at(s.x/TILE,s.y/TILE)+'" title="'+htmlText(Discovery.nameOf(s))+'">'+fmImg(fmIcon(s),F.icon.site)+'</span>';
+  // (the places you know of, each its glyph, its name or kind on hover)
+  for(const s of fullMapSites()){const far=heardOnly(s);h+='<span class="fm-st" style="'+at(s.x/TILE,s.y/TILE)+(far?';opacity:'+F.heard:'')+'" title="'+htmlText(Discovery.nameOf(s)+(far?', heard of, not seen yet':''))+'">'+fmImg(fmIcon(s),F.icon.site)+'</span>'}
   // (the provinces: at each seat (its name the holding's own, under it) its danger and a lock where it refuses you; the province's
   // name and what makes it so in its tooltip: world/provinces.js)
   if(PROVINCE.on)for(const p of Provinces.all()){const s=p.seat;if(!seenTile(s.tx,s.ty))continue;const d=Provinces.danger(p),lock=GATES.on&&!Gates.admits(s).ok;
@@ -117,7 +122,7 @@ function fullMapLegend(){const F=FULLMAP,cr=WM.crossings||[],it=(i,n)=>'<li>'+i+
   return '<aside class="fm-leg" aria-label="Legend">'+ '<div class="lab">Your region</div><div class="fm-danger"><strong>'+htmlText(area.name)+'</strong><span>Monsters Lv '+area.lo+'–'+area.hi+'</span><span class="danger-stars" style="--danger-col:#dfc47e" role="img" aria-label="'+(area.tier+1)+' of 4 area danger stars">'+stars+'</span><small>Enemy stars compare visible threats with your company.</small></div>' +sec('Realms',fs)+sec('Holdings',legendGlyphs(Object.keys(F.kinds).filter(k=>TOWNS.some(t=>(F.kinds[t.kind]?t.kind:'village')===k)),F.kinds))+sec('Sites',legendGlyphs(sites,FM_SITE_NAME))+
     sec('Rivers',WM.rivers&&WM.rivers.length?[1,2,3].map(w=>it(sw(F.river[w]),F.riverN[w])):[])+sec('Crossings',['bridge','ford','ferry'].filter(k=>cr.some(x=>x.kind===k)).map(k=>it('<i class="fm-x '+k+'"></i>',cap1(k))))+
     sec('Provinces',!PROVINCE.on?[]:PROVINCE.words.map((w,i)=>it('<span class="fm-prov lv'+i+'" style="position:static;transform:none;translate:none">'+w+'</span>',['nothing on its land your army need fear','something to watch','strong enough to beat you','far stronger than you'][i]))).concat(GATES.on?[it('<i class="fm-lock"></i>','Its seat refuses you')]:[])+
-    sec('Map',[it('<i class="fm-you"></i>','You'),...(P.quests.length?[it(fmMarker('quest',QUEST_MARK.col,'fm-q'),'Quest')]:[]),...(P.track?[it(fmMarker('quest',QUEST_MARK.on,'fm-q on'),'Tracked quest')]:[]),...(rumourMarks().some(m=>rumourFade(m)>0)?[it(fmMarker('rumor',RUMOUR_COL,'fm-r'),'Rumour')]:[]),it(sw(F.road),'Road'),it(sw(F.unknown),'Unexplored')])+'</aside>'}
+    sec('Map',[it('<i class="fm-you"></i>','You'),...(P.quests.length?[it(fmMarker('quest',QUEST_MARK.col,'fm-q'),'Quest')]:[]),...(P.track?[it(fmMarker('quest',QUEST_MARK.on,'fm-q on'),'Tracked quest')]:[]),...(rumourMarks().some(m=>rumourFade(m)>0)?[it(fmMarker('rumor',RUMOUR_COL,'fm-r'),'Rumour')]:[]),...(fullMapSites().some(heardOnly)?[it('<span style="opacity:'+F.heard+'">'+fmMarker('ruin',WUI_K.col.neutral,'fm-ls')+'</span>','Heard of, not seen yet')]:[]),it(sw(F.road),'Road'),it(sw(F.unknown),'Unexplored')])+'</aside>'}
 // the scale it opens at in a view of the room the window gives it (fullMapFit: the whole map filling it, never under 1 px a tile
 // (.5 over FULLMAP.wide tiles) or over FULLMAP.open), and the zoom a step of FULLMAP.zooms in or out (dir), about tile point at
 // (else the view's middle)

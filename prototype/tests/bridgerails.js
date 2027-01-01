@@ -31,7 +31,17 @@ Kit.suite(({ok,info})=>{
   ok(n>8&&!leaks.length,view+'D: the rails of '+n+' bridges shut to a band along all they are drawn (but where a road joins by the side)'+(leaks.length?': open '+leaks.join('; '):''));
   if(join.size)info(view+'D: a road joins them by their side, their rail open there: '+[...join].join(' '));ok(!shut.length,view+'D: their middles open end to end'+(shut.length?': shut '+shut.join('; '):''));
   ok(!stuck.length,view+'D: '+walks+' walks over them and round to their sides, all there'+(stuck.length?': not '+stuck.slice(0,5).join('; '):''));
-  ok(!through.length,view+'D: none through a rail'+(through.length?': '+through.join('; '):''))}
+  ok(!through.length,view+'D: none through a rail'+(through.length?': '+through.join('; '):''));
+  // (you, set off for a mark on a bridge or past it from beside its ends: there, or as near as its rails let you stand, and never held
+  // for good at a corner; the owner, 2026-12-31: "Character stuck at bridge corner")
+  const held=[];let marks=0;
+  for(const b of BR){if(!b.pr)continue;const p=view===3?t.BridgeSpan3D.profile(b):b.pr,lo=p.lo/p.r,hi=p.hi/p.r,at=(s,q)=>[b.mx+b.ux*s-b.uy*q,b.my+b.uy*s+b.ux*q];
+   for(const e of [-1,1]){const E=e<0?lo:hi;for(const [ds,q] of [[-6,9],[-6,-9],[4,8],[4,-8],[-3,14],[-3,-14]])for(const [gs,gq] of [[12,0],[25,2],[hi-lo+14,0]]){
+     const a=at(E-e*ds,q),z=at(E-e*gs,gq),k=Math.floor(a[1]/TL)*t.MW+Math.floor(a[0]/TL);if(!t.walkTile(k)||t.deckOut(a[0],a[1])||t.waterBand(k)>=1)continue;
+     P.x=a[0];P.y=a[1];t.ROUTES.delete(P);marks++;let i=0,still=0,d=0;
+     for(;i<700&&still<25;i++){d=Math.hypot(z[0]-P.x,z[1]-P.y);if(d<2)break;const x=P.x,y=P.y,ok=t.heroStep(z[0]-P.x,z[1]-P.y,d,Math.min(d,.6));still=Math.hypot(P.x-x,P.y-y)<.02?still+1:0;if(still&&!ok&&d<5)break}
+     if(i>=700||still>=25)held.push((b.mx|0)+','+(b.my|0)+' from '+[ds,q]+' to '+[gs,gq]+', '+d.toFixed(1)+' px short')}}}
+  ok(marks>300&&!held.length,view+'D: '+marks+' marks set on and past the bridges from beside their ends, none leaves you standing'+(held.length?': '+held.length+' do, '+held.slice(0,4).join('; '):''))}
  W3.on=on0;V.state=st0;t.holdShut(true);
  // ---- on a brook's small bridge one stands on its deck, wet water under it or not
  {const S=BR.filter(b=>b.small&&b.pr);let wade=0,on=0,c=0;for(const b of S)for(let s=b.pr.lo/b.pr.r+1;s<b.pr.hi/b.pr.r-1;s++){const g=t.WorldGround.at(b.mx+b.ux*s,b.my+b.uy*s,{});c++;if(g.onDeck)on++;if(t.wadeAt(b.mx+b.ux*s,b.my+b.uy*s,g))wade++}

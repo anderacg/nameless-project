@@ -312,6 +312,17 @@ function railKeep(x,y,x0,y0){const L=RAILS.at.size&&RAILS.m===WM?RAILS.at.get(Ma
     const to=a0<=(end?z.w+1.5:(z.h+z.w)/2)?Math.sign(q)*z.h:end?a<z.w?Math.sign(q)*z.w:q:q*q0<0?Math.sign(q0)*z.w:a<z.w?Math.sign(q)*z.w:q;if(to===q)continue;
     const d=q-to;DECK_AT[0]=x+z.ay*d;DECK_AT[1]=y-z.ax*d;return DECK_AT}
   return null}
+/* where one at (x, y) going to (gx, gy) heads first when a rail past a bridge's tiles lies across his line: along it to its end, then
+   round its post, in between the rails or out beside them; null: no rail in the way (a side a road joins by, a brook's low walls: none).
+   Held against the rail's side by railKeep alone, he stood there for good (the owner, 2026-12-31: "Character stuck at bridge corner") */
+const RAIL_ROUND={past:1.5,off:.6},RAIL_TO={x:0,y:0};
+function railRound(x,y,gx,gy){const L=RAILS.at.size&&RAILS.m===WM?RAILS.at.get(Math.floor(y/TILE)*MW+Math.floor(x/TILE)):null;if(!L)return null;
+  for(const z of L){if(z.small)continue;const X=x-z.x,Y=y-z.y,U=gx-z.x,V=gy-z.y,t0=X*z.ax+Y*z.ay,q0=Y*z.ax-X*z.ay,t1=U*z.ax+V*z.ay,q1=V*z.ax-U*z.ay;
+    const mid=(z.h+z.w)/2,s=Math.abs(q0)>mid?Math.sign(q0):Math.abs(q1)>mid?Math.sign(q1):0;if(!s||z.open[s>0?1:0]||(s*q0>mid)===(s*q1>mid))continue;
+    const c=t0+(t1-t0)*(s*mid-q0)/(q1-q0);if(c<=0||c>=z.len)continue;// (where his line passes the rail)
+    const out=s*q0>mid,round=t0>=z.len,t=z.len+RAIL_ROUND.past,q=out!==round?s*(z.w+RAIL_ROUND.off):round?s*z.h*.5:clamp(q0,-z.h,z.h),px=z.x+z.ax*t-z.ay*q,py=z.y+z.ay*t+z.ax*q;
+    if(!walkAt(px,py))continue;RAIL_TO.x=px;RAIL_TO.y=py;return RAIL_TO}
+  return null}
 const wayOpen=i=>walkTile(i)&&!(SHUT&&SHUT[i]);
 // (a node of the graph's at tile i the searches may step onto though its tile is shut: a gate, a crossing's end, a camp; never a
 // chunk border's portal under a holding's centre or beside a bridge (portalShut), where findPath finds none: a long trip through

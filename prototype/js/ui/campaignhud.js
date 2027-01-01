@@ -37,9 +37,11 @@ class CampaignHud{
   //  changed, else at least each second (measured each frame, after the HUD's writes, it made the browser lay the page out mid-frame))
   presentMini(face,r=worldMiniRect()){
     if(!this.mini)return false;this.shows=r;const target=this.mobileMini,key=innerWidth+'x'+innerHeight+'|'+VW+'x'+VH+'|'+r.x+','+r.y+','+r.w+','+r.h,now=performance.now(),P0=this.miniAt;
-    if(!(P0&&P0.k===key&&now-P0.t<1000)){this.miniAt={k:key,t:now};const c=cv.getBoundingClientRect(),host=target.parentNode.getBoundingClientRect(),k=c.width/VW;
+    if(!(P0&&P0.k===key&&now-P0.t<1000)){this.miniAt={k:key,t:now};// (the canvas's own box, not as a zoom's glide has it stretched: measured mid-glide, the round and its hour ring stood half as big
+      // again over your band's panel, and stayed so on the whole map, where the minimap is not drawn)
+      const host=target.parentNode,x0=cv.offsetLeft-host.offsetLeft,y0=cv.offsetTop-host.offsetTop,k=cv.offsetWidth/VW;
       const rim=Math.max(1,Math.min(Math.max(8,Math.ceil(UW_FRAME*k)),Math.floor(r.y*k),Math.floor((VW-r.x-r.w)*k)));
-      target.style.setProperty('--phone-map-rim',rim+'px');target.style.left=c.left-host.left+r.x*k-rim+'px';target.style.top=c.top-host.top+r.y*k-rim+'px';target.style.width=r.w*k+2*rim+'px';
+      target.style.setProperty('--phone-map-rim',rim+'px');target.style.left=x0+r.x*k-rim+'px';target.style.top=y0+r.y*k-rim+'px';target.style.width=r.w*k+2*rim+'px';
       // (its compass at its size, the pointer that far from its middle: --mini-half)
       const d=r.h*k+2*rim;target.style.height=this.compass.style.width=this.compass.style.height=d+'px';this.compass.style.setProperty('--mini-half',d/2+'px')}
     if(face.parentNode!==target){face.setAttribute('aria-hidden','true');target.replaceChildren(face)}
