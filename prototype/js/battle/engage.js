@@ -247,8 +247,8 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   alignReinforcements(e);
   if(seamless(e)){hidePanel();return startBattle({enemies:e.list,tournament:false,lv:e.lv||1,deploy:false})}Talk.clear();// (begun at once, no window: SEAMLESS; held and chosen Talk: its window, Talk)
   const inside=Interior.on(e)&&e.inside,mine=inside?Interior.list(inside):playerList();// (inside a cave: only those who went in, battle/interior.js)
-  const ratio=(power(e.list)*lvPow(e.lv)+power(lordTroops(e.foes)))/(power(mine)+power(lordTroops(e.allies))),threat=ratio<.6?'Easy':ratio<1?'Even':ratio<1.5?'Risky':'Deadly';
-  const vm=vitals(),hurt=reinfHtml(e)+(P.hp<vm[0]*.6?'<p class="bad">You are wounded: '+Math.round(P.hp)+' / '+vm[0]+' health. Rest at an inn or travel to recover.</p>':''),cls=ratio<.6?'good':ratio<1?'gold':'bad',vs='Your power <strong>'+(inside?rating(mine):partyPower())+'</strong> vs <strong>'+rating(e.list,e.lv)+'</strong>, threat <strong class="'+cls+'">'+threat+'</strong>',lord=e.kind==='lord'&&e.ref,f=lord&&FACS[lord.fac];
+  const O=encOdds(e),ratio=(O.them+O.foes)/(O.mine+O.allies),threat=ratio<.6?'Easy':ratio<1?'Even':ratio<1.5?'Risky':'Deadly';
+  const vm=vitals(),hurt=reinfHtml(e)+(P.hp<vm[0]*.6?'<p class="bad">You are wounded: '+Math.round(P.hp)+' / '+vm[0]+' health. Rest at an inn or travel to recover.</p>':''),cls=ratio<.6?'good':ratio<1?'gold':'bad',vs='Your power <strong>'+Math.round(O.mine)+'</strong> vs <strong>'+Math.round(O.them)+'</strong> (ranks counted), threat <strong class="'+cls+'">'+threat+'</strong>',lord=e.kind==='lord'&&e.ref,f=lord&&FACS[lord.fac];
   if(e.kind==='monster'||e.kind==='cave'){const M=monOf(e.ref),u=ST[M.unit],Y=M.mythic;
     const finds=[M.mat&&'Trophy: '+MATS[M.mat].n+'.',M.gear.length&&'Rare finds: '+M.gear.map(([it])=>'<span style="color:'+RARITY[ITEMS[it].r]+'">'+ITEMS[it].n+'</span>').join(', ')+'.',Y&&Y.hoard&&'It guards a hoard of about '+Y.hoard.gold+' gold.'].filter(Boolean).join(' ');
     return showPanel('<h2>'+(e.ref.campaignStage?htmlText(e.ref.name):Y?Y.title:(e.kind==='cave'?e.ref.name+': ':'')+M.n+'<span class="muted">, level '+e.lv+'</span>')+'</h2><p>'+(M.undead?(M.meet||UNDEAD.meet)+' ':'')+M.d+'</p>'+Bosses.say(e)+'<p>'+(e.ref.id==='wolf'&&e.list.includes(WOLF_ALPHA.unit)||M.mix?Object.entries(countsOf(e.list)).map(([k,n])=>n+' × '+ST[k].n+' ('+ST[k].hp+' hp)').join(', '):e.list.length+' × '+u.n+' ('+u.hp+' hp'+(e.lv>1?', stronger with level':'')+')')+'. '+vsLine(u)+(inside?'. You go in with <strong>'+(mine.length-1)+'</strong> of your band; the rest wait outside.</p>':'. You have <strong>'+P.fighters+'</strong> fighters.</p>')+ground+typeHtml(e)+
@@ -335,9 +335,12 @@ const ON_WIN={
   ruin:{place:true,tell:true,drop:()=>Math.random()<RUIN.drop?randomGear(0,gearTop()):null,won:e=>e.ref.occWon(e)}
 };
 const encLost=(e,slain)=>{const L=ON_WIN[e.kind]&&ON_WIN[e.kind].lost;const own=e.felled||slain||[];delete e.felled;if(L)L(e,own)};// (slain: those of theirs who fell, none of a helper's: resolution.js ownFallen)
+// (both sides' strength in an encounter, ranks and mastery counted (rankworth.js): mine, you (or those who went in); them, its own
+// fighters at its level; allies, foes, each side's helpers)
+function encOdds(e){const inside=Interior.on(e)&&e.inside;return{mine:RankWorth.mine(inside),them:RankWorth.army(e.ref||{},e.list)*lvPow(e.lv),allies:RankWorth.armies(e.allies||[]),foes:RankWorth.armies(e.foes||[])}}
 function autoResolve(){
   const e=G.enc;if(!e||e.ref?.campaignStage)return;e.auto=true;// (by the dice: what an assault leaves on the wall, world/scars.js storm)
-  const inside=Interior.on(e)&&e.inside,pl=inside?Interior.list(inside):playerList(),al=e.allies||[],fl=e.foes||[],pp=(power(pl)+power(lordTroops(al)))*(.8+Math.random()*.4)*(1+.05*skill('tact')),ep=(power(e.list)*lvPow(e.lv)+power(lordTroops(fl)))*(e.kind==='lord'?lordTac([e.ref,...fl]):lordTac(fl))*(.8+Math.random()*.4),win=pp>ep;
+  const inside=Interior.on(e)&&e.inside,O=encOdds(e),al=e.allies||[],fl=e.foes||[],pp=(O.mine+O.allies)*(.8+Math.random()*.4)*(1+.05*skill('tact')),ep=(O.them+O.foes)*(e.kind==='lord'?lordTac([e.ref,...fl]):lordTac(fl))*(.8+Math.random()*.4),win=pp>ep;
   const loser=win?ep/pp:pp/ep,frac=win?clamp(.1+.6*loser*loser,.05,.8):1,lost=inside?Interior.losses(inside,frac):partyRoster(P).losses(frac);e.fell=win?1:clamp(.1+.6*loser*loser,.05,.5);e.felled=win?e.list.slice():e.list.slice(0,Math.round(e.list.length*e.fell));// (their share fallen: a siege's walls, resolution.js)
   const helpers=e.kind==='field'&&win?lordTroops(fl).slice():[];
   al.forEach(l=>cull(l,Math.min(frac,.85)));fl.forEach(l=>cull(l,win?.6:clamp(.1+.6*loser*loser,.05,.5)));

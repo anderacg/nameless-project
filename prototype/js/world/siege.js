@@ -71,12 +71,12 @@ function showRaid(t){
 function approachHolding(t,k=HOLD_SPOTS.on?'keep':null){Discovery.meet(t);if(foeAt(t))openSiege(t);else if(closedNow(t))showBlockade(t);else{const g=Gates.admits(t);if(!g.ok)return Gates.showGate(t,g);if(Retinue.asks(t)&&!P.retinue)return Retinue.show(t,k,'gate');enterTown(t,k)}}// (a gate that will not have you yet: world/gates.js)
 function showSiege(msg){
   const t=G.bes;if(myRaid(t))return showRaid(t);if(KeepFight.of(t))return KeepFight.show(msg);// (its walls yours, its keep held: world/keepfight.js)
-  const f=FACS[t.owner],s=mySiege(t),village=!walled(t),def=siegeDefenders(t),lv=siegeLv(t),ep=rating(def.list,lv),pp=partyPower(),r=ep/Math.max(1,pp);
+  const f=FACS[t.owner],s=mySiege(t),village=!walled(t),def=siegeDefenders(t),lv=siegeLv(t),ep=rating(def.list,lv),pp=Math.round(RankWorth.mine()),r=ep/Math.max(1,pp);
   const threat=r<.6?'<span class="good">Easy</span>':r<1?'<span class="gold">Even</span>':r<1.5?'<span class="bad">Risky</span>':'<span class="bad">Deadly</span>';
   const btn=(act,label,why,primary)=>'<button class="btn'+(primary?' primary':'')+'" type="button" data-act="'+act+'"'+(why?' disabled title="'+why+'"':'')+'>'+label+(why?', '+why:'')+'</button>';
   const armies=ArmySiege.at(t);
   let body='<p class="muted">'+(f?'Held by the <span style="color:'+f.col+'">'+f.n+'</span>':'Held by no realm: its free folk')+'. '+(f?'Garrison ':'Militia ')+t.gar+(def.lords.length?', and '+def.lords.map(l=>lordName(l)).join(' and ')+' with '+def.lords.reduce((a,l)=>a+l.troops.length,0)+' soldiers':'')+'.'+
-    (wallOf(t)?' '+WALL_N[wallOf(t)]+' make every defender as strong as level '+lv+'.':' It has no walls.')+(Scars.line(t)?' <span class="gold">'+Scars.line(t)+'</span>':'')+'</p><p>Defenders\' power <strong>'+ep+'</strong> vs yours <strong>'+pp+'</strong>, threat <strong>'+threat+'</strong></p>'+(armies.length?'<p class="gold">'+armies.map(p=>ArmyOrders.name(p)+', '+ArmyOrders.men(p)).join('; ')+': before the walls, day '+armies[0].aim.sd+'. They storm beside you.</p>':''),btns='';
+    (wallOf(t)?' '+WALL_N[wallOf(t)]+' make every defender as strong as level '+lv+'.':' It has no walls.')+(Scars.line(t)?' <span class="gold">'+Scars.line(t)+'</span>':'')+'</p><p>Defenders\' power <strong>'+ep+'</strong> vs yours <strong>'+pp+'</strong> (ranks counted), threat <strong>'+threat+'</strong></p>'+(armies.length?'<p class="gold">'+armies.map(p=>ArmyOrders.name(p)+', '+ArmyOrders.men(p)).join('; ')+': before the walls, day '+armies[0].aim.sd+'. They storm beside you.</p>':''),btns='';
   if(!t.owner&&!foeAt(t)){
     body+='<p>The free folk of '+t.name+' are no one’s subjects. Attacking them costs '+FREE_FOE.honor+' honor with every realm, and they will not forget it.</p>';
     btns=btn('sg-declare','Attack '+t.name,'');

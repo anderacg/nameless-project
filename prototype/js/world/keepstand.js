@@ -90,7 +90,7 @@ class KeepStand{
     showPanel('<div class="top"><h2>Hold the '+KeepFight.name(t)+' of '+t.name+'</h2><span class="muted">up to '+max+' stand with you; the hall has room for no more</span></div>'+
       '<p>The door will not hold long. A barricade of tables bars the hall but for its gap: stand behind it. Riders fight on foot.</p>'+
       '<div class="in-list">'+(comps+men||'<p class="muted">None of your band is left to stand with you.</p>')+'</div>'+
-      '<p class="muted">Holding it: you and '+n+' of '+max+(g?', and '+g+' of the garrison':'')+'. Power '+rating(Interior.list(c).concat(KeepStand.kept(t)))+' vs '+rating(w.list)+'.</p>'+
+      '<p class="muted">Holding it: you and '+n+' of '+max+(g?', and '+g+' of the garrison':'')+'. Power '+Math.round(RankWorth.mine(c)+power(KeepStand.kept(t)))+' vs '+Math.round(RankWorth.army(w.l,w.list))+' (ranks counted).</p>'+
       nav(['ks-back',null,'Back'],['ks-go',null,'Hold the hall']));panel.classList.add('picker','inside')}
   // ---- the fight
   // (the encounter: his, as on the walls, in its hall (hall); c: who stands with you (Interior.pick); beside you those shut in: a part of
