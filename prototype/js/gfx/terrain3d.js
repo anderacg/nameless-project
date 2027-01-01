@@ -52,6 +52,26 @@ function stand3(x,y){
   return STAND3
 }
 const up3=(x,y)=>(typeof liftAt==='function'?liftAt(x,y):0)-bed3(x,y);
+// (its corners, remembered: n of them, each for keep s (a chunk painted meanwhile brings its water's bed); a marcher reads some every frame)
+class Land3{
+  static at(i,j){
+    const L=Land3,q=(i*73+j*179)&(L.n-1),k=i*65536+j,now=Time.t;
+    if(L.key[q]===k&&L.map===WM&&now-L.t[q]<L.keep&&now>=L.t[q])return L.h[q];
+    if(L.map!==WM){L.map=WM;L.key.fill(-1)}
+    const s=WORLD3D.step;L.key[q]=k;L.t[q]=now;return L.h[q]=up3(i*s,j*s)
+  }
+  // (level from (x, y) a px along (hx, hy), and a corner round it)
+  static level(x,y,hx,hy,a){
+    const s=WORLD3D.step,h=Land3.at(Math.floor(x/s),Math.floor(y/s));
+    for(let d=0;d<=a;d+=s){const i=Math.floor((x+hx*d)/s),j=Math.floor((y+hy*d)/s);if(Land3.at(i,j)!==h||Land3.at(i+1,j)!==h||Land3.at(i,j+1)!==h||Land3.at(i+1,j+1)!==h)return false}
+    return true
+  }
+}
+Land3.n=8192;Land3.keep=1;Land3.key=new Float64Array(Land3.n).fill(-1);Land3.t=new Float64Array(Land3.n);Land3.h=new Float64Array(Land3.n);Land3.map=null;
+// (the land's height at (x, y) as its mesh has it (reliefSteps): a ledge is a bank a step or so wide there, not a wall; who stands on it stands so, marchdraw.js MarchEdge)
+function land3(x,y){const s=WORLD3D.step,i=Math.floor(x/s),j=Math.floor(y/s),u=x/s-i,v=y/s-j,a=Land3.at(i,j),b=Land3.at(i+1,j),c=Land3.at(i,j+1),d=Land3.at(i+1,j+1);if(a===b&&a===c&&a===d)return a;
+  if(Math.abs(a-d)<Math.abs(b-c))return v>=u?a+(d-c)*u+(c-a)*v:a+(b-a)*u+(d-b)*v;
+  return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}
 // (how the entry the 3D view is drawing stands off where the 2D map has it, for a mark queued over it (the owner, 2026-12-15, of what was
 //  left: "do those remaining"): [east, up the screen, up its foot] px: its ground's lift, a bridge's deck, the water's bed (world3d.js
 //  figures). All 0 outside it: the 2D map puts these in its context's transform (liftDraw, drawMover))

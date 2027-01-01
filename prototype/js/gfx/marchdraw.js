@@ -80,7 +80,9 @@ function marchDraw(ents,o,cam){
 // drawUnitAt's climbState): 19-22 up, 23-26 down, CLIFF_POSE's four a cliff (gfx/dollfigs.js DOLL_CLIMB); none standing)
 function marchSlope(u,o){const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE);if(tx<0||ty<0||tx>=MW||ty>=MH)return null;const i=ty*MW+tx;if(WM.kind[i]===T_MOUNT)return 'cliff';
   const a=u.dir??marchFacing(o),r=riseAt(u.x,u.y,Math.cos(a),Math.sin(a));return r>=GRADE.show?'up':r<=-GRADE.show?'down':null}
-function marchClimbPose(u,o){if(!marchWalks(u)||(ST[u.type]||{}).fly)return undefined;const s=marchSlope(u,o);if(!s)return undefined;return (s==='up'?19:s==='down'?23:CLIFF_POSE)+marcherStep(u)}
+// (in the 3D view by the ground as it is drawn under him, only where it slopes there: past a ledge's edge the land is level again)
+const marchSlope3=u=>{const a=u.dir||0,c=Math.cos(a)*2,s=Math.sin(a)*2,d=land3(u.x+c,u.y+s)-land3(u.x-c,u.y-s);return d>=1?'up':d<=-1?'down':null};
+function marchClimbPose(u,o){if(!marchWalks(u)||(ST[u.type]||{}).fly)return undefined;const s=Ledge3D.on()?marchSlope3(u):marchSlope(u,o);if(!s)return undefined;return (s==='up'?19:s==='down'?23:CLIFF_POSE)+marcherStep(u)}
 /* a marcher's moment over a ledge, a bank or out of the water (the owner, 2026-11-17: "make jumping animation when ascending the hill
    edge (if can go down)", "add crawling up animation from shore, edge of land and water"; 2026-11-18: "The jumping and animations should
    be based on the height right? ... if the water is at foot level then there no need to jump down", "the distance to play animation
@@ -122,7 +124,7 @@ function marchWaterBehind(x,y,hx,hy,J=MARCH_ACT){if(typeof drawnWet!=='function'
 // (how far up each marcher is drawn by his move over an edge this frame (marchDraw): where effects on him are, MarchArmy body)
 const MARCH_UP=new WeakMap();
 function marchActLift(A,q,J=MARCH_ACT){const k=A.k,sm=q*q*(3-2*q);return A.from+A.h*(k==='hop'||k==='jump'?q*q:sm)+(J.arc[k]?J.arc[k]*4*q*(1-q):0)}
-function marchAct(u){const J=MARCH_ACT,now=performance.now()/1000,S=ST[u.type]||{},none={pose:undefined,dy:0};if(S.fly||typeof liftAt!=='function')return none;
+function marchAct(u){if(Ledge3D.on())return MarchEdge.of(u);const J=MARCH_ACT,now=performance.now()/1000,S=ST[u.type]||{},none={pose:undefined,dy:0};if(S.fly||typeof liftAt!=='function')return none;
   const walks=marchWalks(u),m=u._ax!=null?Math.hypot(u.x-u._ax,u.y-u._ay):0,hx=m>0?(u.x-u._ax)/m:0,hy=m>0?(u.y-u._ay)/m:0,L=liftAt(u.x,u.y),aL=u._aL;
   u._ax=u.x;u._ay=u.y;u._aL=L;let A=u._act;if(marchOnBridge(u.x,u.y)){u._act=null;return none}// (on a bridge's span: walked level on its deck)
   if(m>J.far){u._act=null;return none}
@@ -135,6 +137,59 @@ function marchAct(u){const J=MARCH_ACT,now=performance.now()/1000,S=ST[u.type]||
     if(k)u._act=A={k,t:now,go:0,from,h,past:end,span:Math.max(J.span[k]+J.per*Math.abs(h),end+1)}}
   if(!A)return none;const q=Math.min(1,A.go/A.span),dy=marchActLift(A,q,J)-L,k=A.k;if(S.beast)return{pose:undefined,dy};const st=marcherStep(u);
   return{pose:k==='step'?23+st:k==='stepup'?19+st:k==='climb'?CLIFF_POSE+st:k==='crawl'?CRAWL_POSE+Math.floor(q*8)%4:JUMP_POSE,dy}}
+/* the same in the 3D view: everyone stands on the land as it is drawn (terrain3d.js land3), and a man on foot over a steep bank keeps
+   to its face till he is up it, so he is drawn short of where he walks (dx, dz, dy: game px from there), and makes it up over the ground
+   after (gfx/ledge3d.js: his path and his stance by the height and the bank; the owner, 2027-01-01: "make sure the animation is not
+   weird climbing in the air"). A rider and a beast go up the bank on their feet; a graded way as ever (marchActLift).
+   edge: {up, h, r (its height, its run), q, dir}; u._edge his move: a, how far off its edge he began; s, how far he has gone; lx, ly
+   and y0, where he was drawn then; u._lag what he is behind by after. Stopped on the way, he goes on with it; turned back, he leaves it */
+class MarchEdge{
+  static of(u){
+    const J=MarchEdge.look,S=ST[u.type]||{},N=LEDGE3D,none=MarchEdge.none,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,n=World3D.now;if(S.fly)return none;
+    const first=u._ax==null,m=first?0:Math.hypot(u.x-u._ax,u.y-u._ay),hx=m>0?(u.x-u._ax)/m:0,hy=m>0?(u.y-u._ay)/m:0,dt=Math.max(0,Math.min(.1,Time.t-(u._et??Time.t)));
+    u._ax=u.x;u._ay=u.y;u._et=Time.t;const L=up3(u.x,u.y);
+    // (on a deck, a quay or a wall: not the land's)
+    if(first||m>J.far||marchOnBridge(u.x,u.y)||n&&Math.abs(n.up-L)>.05){u._edge=u._lag=null;return none}
+    const go=m>=.01?m:dt*N.idle;let A=u._edge,g=u._lag;
+    if(A&&m>=J.moved&&hx*A.hx+hy*A.hy<.2){g=u._lag=A.d?{x:A.hx*A.d+A.ox,y:A.hy*A.d+A.oy}:null;A=u._edge=null}
+    if(A){A.s+=go;if(A.s>=A.span){const d=A.man?A.d:0;A=u._edge=null;g=u._lag=Math.abs(d)>.05?{x:u._eh[0]*d,y:u._eh[1]*d}:null}}
+    else if(g){const d=Math.hypot(g.x,g.y),w=Math.max(0,d-(m>=.01?m*N.tail:dt*N.idle));if(w)g.x*=w/d,g.y*=w/d;else g=u._lag=null}
+    if(marchWalks(u)&&m>=J.moved&&(!A||A.s>=A.past)){const B=MarchEdge.begin(u,hx,hy,m,S,A,g,k,L);if(B){A=u._edge=B;g=u._lag=null;u._eh=[hx,hy]}}
+    if(!A){if(marchGraded(u.x,u.y))return none;const x=g?g.x:0,y=g?g.y:0;return{pose:undefined,dx:x,dz:y,dy:land3(u.x+x,u.y+y)-L}}
+    const q=Math.min(1,A.s/A.span);if(!A.man){A.y=marchActLift(A,q,MARCH_ACT);return{pose:undefined,dy:A.y-L}}
+    // (from where he was drawn as it began to the move's own way, in its first steps)
+    const p=Ledge3D.path(A.h>0,A.H,q,A.at,A.R),w=Ledge3D.ease(0,.14,q);A.d=A.b*(1-w)+(p.z*k-(A.s-A.a))*w;A.ox=A.lx*(1-w);A.oy=A.ly*(1-w);
+    A.y=A.y0+(A.lo+p.y*k-A.y0)*w;
+    return{pose:undefined,dy:A.y-L,dx:A.hx*A.d+A.ox,dz:A.hy*A.d+A.oy,edge:{up:A.h>0,h:A.H,r:A.R,q,dir:A.dir}}
+  }
+  // (a move begun, going (hx, hy), m since his last: null, none: no edge near, or a bank he can walk up)
+  static begin(u,hx,hy,m,S,A,g,k,L){
+    const J=MarchEdge.look,N=LEDGE3D;if(Land3.level(u.x,u.y,hx,hy,J.look))return null;const f=marchFace(u.x,u.y,hx,hy,J);if(!f)return null;
+    const graded=marchGraded(u.x,u.y)||marchGraded(u.x+hx*f.end,u.y+hy*f.end),kind=marchMove(f.h,0,S,graded,J);if(!kind)return null;
+    if(graded)return f.a>Math.max(MARCH_ACT.reach,m*1.5)?null:{k:kind,man:false,hx,hy,a:f.a,s:0,h:f.h,from:A?A.y:f.from,past:f.end,span:Math.max(J.span[kind]+J.per*Math.abs(f.h),f.end+1)};
+    if(S.beast||S.mounted)return null;
+    const up=f.h>0,F=MarchEdge.bank(u.x,u.y,hx,hy,up,f),h=F.hi-F.lo,H=h/k,R=F.run/k;if(h<J.up[0]||H<R*N.steep)return null;
+    // (up, from a hand's breadth before its foot; down, at its edge)
+    const start=up?F.lip-F.run-Ledge3D.hold(H,R)*k:F.lip-N.down.back*k;if(start>Math.max(.5,m))return null;
+    const sp=N.span[up?'up':'down'],end=(up?N.up.end:R+N.down.end)*k;
+    return{k:up?'climb':'jump',man:true,hx,hy,dir:Math.atan2(hy,hx),a:F.lip,s:0,h:up?h:-h,H,R,lo:F.lo,y0:A?A.y:land3(u.x+(g?g.x:0),u.y+(g?g.y:0)),b:0,d:0,
+      lx:A?A.hx*A.d+A.ox:g?g.x:0,ly:A?A.hy*A.d+A.oy:g?g.y:0,ox:0,oy:0,at:{},past:F.lip+(up?1:F.run),span:Math.max(sp[0]+sp[1]*h,F.lip+end*.6)}
+  }
+  // (the bank f's edge is drawn as, along his way: lip, how far off its edge is; run, how wide it is; lo, hi its heights)
+  static bank(x,y,hx,hy,up,f){
+    const at=s=>land3(x+hx*s,y+hy*s),e=f.end,lo=up?f.from-bed3(x,y):f.to-bed3(x+hx*(e+2),y+hy*(e+2)),hi=up?f.to:f.from,w=Math.max(.4,(hi-lo)*.06),g=up?1:-1;
+    let lip=null,foot=null,t=up?-7:14;for(let i=0;i<43;i++,t+=g*.5){const v=at(t);if(v<=lo+w)foot=t;else if(v>=hi-w&&foot!=null){lip=t;break}}
+    if(lip==null)return{lip:f.a,run:0,lo,hi};
+    return{lip,run:Math.max(0,Math.abs(lip-foot)-.5),lo,hi}
+  }
+  // (a man in a fight on the map, his feet on the same land: moved, he walks; u.edge3 his feet there, kept for it)
+  static fight(u,moved){
+    if(!B.world||u.lifted||!Ledge3D.on()||B.works?.high?.(u.x,u.y))return null;
+    const p=B.world.world(u),e=u.edge3||(u.edge3={type:u.type,id:u.id});e.x=p.x;e.y=p.y;e.walking=moved;
+    const a=MarchEdge.of(e);return a.edge||a.dx||a.dy?a:null
+  }
+}
+MarchEdge.none={pose:undefined,dy:0};MarchEdge.look={...MARCH_ACT,look:10};
 // (how far up a man the water stands at depth d (levels), figure px: WATER.cut's bands eased one into the next, full at each band's
 // middle (MARCH_WADE), so he sinks as he wades in and rises as he wades out, the drawn depth easing in from the bank; any water an ankle's,
 // a ford's and a brook's drawn over the land (their depth 0) too)
@@ -170,7 +225,7 @@ function drawMarcherAt(u,o,cam){
   const tx=Math.floor(u.x/TILE),ty=Math.floor(u.y/TILE),inn=!S.fly&&!fl.air&&!u.wall&&tx>=0&&ty>=0&&tx<MW&&ty<MH,ground=inn?WorldGround.at(u.x,u.y):null,deck=ground?.onDeck,cut=ground?wadeAt(u.x,u.y,ground):0;
   if(o===P&&u.type==='hero'&&ctx.__tape?.hero){
     const look=dressedIn(dressClimAt(o.x,o.y),()=>spriteLook('hero',0,true,0,o.look().col)),L=u.stance?easeLook(look):u.afoot?footLook(look):look;
-    if(ctx.__tape.hero.march(u,L,G,act.dy,act.pose,cut,fl.up)){
+    if(ctx.__tape.hero.march(u,L,G,act,cut,fl.up)){
       if(cut)washed(()=>drawWading(s,x,y,sx,k,bx,by,cut,u.id,marchWalks(u),cam.x+x,cam.y+y,true));return}
   }
   if(solid){

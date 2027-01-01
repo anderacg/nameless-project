@@ -149,7 +149,7 @@ window.RUN=()=>{
        try{ctx={__tape:{units:M}};prefSet('shadows3d',true);prefSet('men3d','long');
         const a=at(),j=a.j,A=a.a;r.ok(a.n===1&&A[j]===40&&A[j+2]===16&&Math.abs(A[j+3]-.5*WORLD3D.hero)<1e-6&&A[j+12]===2&&A[j+13]===0&&A[j-AT.size+12]===1&&!model.cast&&!model.twin&&!a.on,'his shadow is one of the men\'s, where he stands and as big as he is, seen by the shadows alone');
         prefSet('men3d','static');const b=at(),q=b.j-AT.size,B0=b.a;r.ok(b.n===1&&b.on&&B0[b.j+21]===B0[q+21]&&B0[b.j+22]===B0[q+22]&&B0[b.j+21]===WORLD3D.shade.men.round.man[0]&&World3D.rounds()&&!World3D.casts(),'People\'s shadows on Static: the same round under him as under a soldier ('+B0[b.j+21]+' by '+B0[b.j+22]+')');
-        const up=at({air:5}),far=at({},true);prefSet('men3d','long');const farL=at({},true);r.ok(up.a[up.j+19]===5&&far.n===0&&farL.n===1,'leaping, it stays on the ground under him; from as far off as men are pictures he keeps his long one, and has no round, as they have none');
+        const up=at({air:5}),far=at({},true);prefSet('men3d','long');const farL=at({},true);r.ok(up.a[up.j+19]===5&&far.n===1&&farL.n===1,'leaping, it stays on the ground under him; however far off he keeps his shadow, round or long, as the men keep theirs (models at any distance)');
         M.begin(1);const mounted={...mine,mount:'horse'},seat=M.beasts.under(mounted,null,4,3,5,1,.4,'run',.4,0,0,0);
         const pose={...idle,clip:'saddle:right',t:.4,twist:.6};
         if(seat)model.place(mounted,4,3,5,1,.4,pose,false,seat);

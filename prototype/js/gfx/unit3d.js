@@ -305,8 +305,9 @@ class Units3D{
     const out=u.drill||L.beast?1:Sheath3D.back(u,L),v=(torch?UNIT_TORCH:0)|(G.bare?UNIT_EMPTY:0)|(out<SHEATH3D.draw.out?UNIT_SHEATHED:0);
     const t=(u.walk||0)/this.stride(L,v,k)+(u.id||0)*.25,arms=pole&&SHOULDER.on?'march':'walk';
     let low='idle',lt=Units3D.idle(u.id),high='idle',ht=lt,tip=0;
-    const E=Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
-    if(E){low=E.clip;high=pole&&pose<=26?arms:low;lt=ht=E.t;tip=E.lean}
+    const g=act.edge,E=g&&!L.beast&&!L.mount?{clip:Units3D.edge(g),t:g.q,lean:0}:Units3D.steep(pose,t),pc=L.beast||L.mount?null:this.pace(u,go,false);
+    if(g&&E){low=high=E.clip;lt=ht=g.q}
+    else if(E){low=E.clip;high=pole&&pose<=26?arms:low;lt=ht=E.t;tip=E.lean}
     else if(pc){low=pc;high=arms==='walk'?pc:arms;lt=ht=t}
     // (a band at the fallen it came for, searching them (world/carcasses.js seek): two of three down at it, the third on his feet)
     else if(o.corpse&&o.idle&&!cut&&!L.beast&&!L.mount&&(u.id||0)%3){low=high='crouch:search';lt=ht=Units3D.loop(low,u.id)}
@@ -316,16 +317,17 @@ class Units3D{
     else if(u.drill&&!go&&!cut&&!L.beast&&!L.mount){const D=Drill.clip(u);low=high=D[0];lt=ht=D[1]}
     if(reducedMotion()&&!go)lt=ht=0;
     if(out>0&&out<1&&!E)high='draw',ht=out;
-    const dir=u.dir??marchFacing(o);
+    const dir=g?g.dir:u.dir??marchFacing(o),X=n.footX+(act.dx||0),Z=n.footZ+(act.dz||0);
     if(L.beast)return this.beasts.roam(u,L,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,up);
     if(L.mount){if(!this.beasts.march(u,L,v,G,n.footX,n.up+act.dy,n.footZ,k,dir,go,cut,out))return false}
-    else{if(!this.put(L,v,n.footX,n.up+act.dy,n.footZ,k,dir,low,lt,high,ht))return false;if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k))}
+    else{if(!this.put(L,v,X,n.up+act.dy,Z,k,dir,low,lt,high,ht))return false;if(tip)this.lean(tip);if(cut)this.wade(this.line(cut*k))}
     if(torch)this.torch(u,G,k);
     return true
   }
   // (the torch of the man last put, burning in his off hand: its flame and its light the scene's; the picture's is left out)
   torch(u,G,k){const W=World3D,P=this.spot(UNIT_SPOT.flame),M=MARCH_GEAR;W.fires.burn(P.x,P.y,P.z,u.id,G.torch,k*.55);W.fires.light(P.x,P.y,P.z,u.id,M.light,Math.min(M.glow,M.band/G.lit));G.torch=0}
   // (over an edge or on a slope, by his sprite's pose there (marchdraw.js marchAct): his stance, how far through it, his lean; null, on the level)
+  static edge(g){return 'ledge:'+(g.up?'up:':'down:')+Math.round(g.h)+':'+Math.round(g.r/2)*2}
   static steep(pose,t){
     return pose>=CRAWL_POSE&&pose<CRAWL_POSE+4?{clip:'climb',t,lean:.75}:pose===JUMP_POSE?{clip:'run',t:.25,lean:0}:pose>=CLIFF_POSE&&pose<CLIFF_POSE+4?{clip:'cliff',t,lean:0}:
       pose>=19&&pose<=22?{clip:'climb',t,lean:0}:pose>=23&&pose<=26?{clip:'down',t,lean:0}:null
@@ -372,6 +374,8 @@ class Units3D{
     // (his weapon on its way out of its sheath as the fight begins, or back into it when it is won: sheath3d.js drawn)
     const out=L.beast||dk==='parry'||dk==='block'?1:Sheath3D.drawn(u,L),v=out<SHEATH3D.draw.out?UNIT_SHEATHED:0;if(v)this.store.body(L,0);// (the one with it in hand made meanwhile)
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(fast?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
+    // (over an edge of the land, as on the march: marchdraw.js MarchEdge; a blow or a hit meanwhile plays over it)
+    const led=MarchEdge.fight(u,moved),g=four?null:led?.edge;if(g){low=Units3D.edge(g);lt=g.q}
     const defence=dk&&!L.beast&&!u.shot&&Guard3D.contact(u,dk,L);
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
@@ -389,14 +393,15 @@ class Units3D{
     else if(hurt)high=hurt.clip,ht=hurt.t;
     else if(shoots&&u.cd>0&&u.atkAt!=null&&!moved){high='load';ht=(age-ATK_ANIM)*1.1%1}
     else if(out>0&&out<1)high='draw',ht=out;
-    else if(!v&&!moved&&this.near(u))high='guard',ht=lt;
+    else if(!v&&!moved&&!g&&this.near(u))high='guard',ht=lt;
     if(hurt&&high!==hurt.clip&&!L.beast)tip+=UNIT_HURT.jar*Math.sin(hurt.t*18.8)*(1-hurt.t);
     if(high===null){high=low;ht=lt}
     // (standing, his legs go with his arms: a blow's stride, a guard's; not while he pulls up, his legs his step's last)
-    if(!moved&&!pc){low=high;lt=ht}
+    if(!moved&&!pc&&!g){low=high;lt=ht}
     // (thrown back, he is moved; it is his trunk that takes it, in his stance (hurt), not all of him tipped over: a beast's and a mount's too, beast3d.js takes)
     if(rl){tip+=rl.lean*UNIT_HURT.lean;dx+=rl.dx}
     let x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,wash=hit?UNIT_HIT:this.mood(u);
+    if(led){x+=led.dx||0;y+=led.dy;z+=led.dz||0}
     if(u.afoot&&u.horse&&!L.mount){
       const p=Beasts3D.mounting(u,F);
       if(p){
@@ -409,8 +414,8 @@ class Units3D{
     }
     if(L.beast){const A=this.beasts,D=A.doing(u,BEASTS3D[L.beast],hurt,run);return A.wild(u,L,x+Math.cos(dir)*dx*k,y,z+Math.sin(dir)*dx*k,k,dir,moved,D,A.jolt(hurt,run),cut,wash)}
     if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t,v},rl,cut,wash)}
-    if(!this.put(L,v,x,y,z,k,dir,low,lt,high,ht))return false;
-    this.twist(defence?Guard3D.turn(u,dir,F.t,FOOTING.twist,defence.t):F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
+    if(!this.put(L,v,x,y,z,k,g?g.dir:dir,low,lt,high,ht))return false;
+    if(!g)this.twist(defence?Guard3D.turn(u,dir,F.t,FOOTING.twist,defence.t):F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
     if(defence)this.contact(u,y-(u.lifted&&w?0:(u.z||0)*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
     if(!(v&UNIT_SHEATHED))UniqueFx.holds(u,this.data[this.j+1],i=>this.spot(i?UNIT_SPOT.tip:UNIT_SPOT.hand));this.wash(wash);return true

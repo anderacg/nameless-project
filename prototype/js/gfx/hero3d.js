@@ -109,11 +109,11 @@ class Hero3D{
     this.go=go+((p.move||0)-go)*k;if(Math.abs(this.go-(p.move||0))<.03)this.go=p.move||0;if(p.move)this.fast=fast+((p.run||0)-fast)*k;p.move=this.go;p.run=this.fast||0
   }
   // On the map (marchdraw.js drawMarcherAt): kit what he carries (marchgear.js), dy, pose, cut and up as everyone's (unit3d.js march).
-  march(u,L,kit,dy,pose,cut,up=0){
+  march(u,L,kit,act,cut,up=0){
     if(kit.flag||L.mount&&!mountLooks(L))return false;
     const W=World3D,n=W.now,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,m=marchWalks(u)?1:0;
-    const torch=kit.torch>0,far=this.stride(0)*k,E=Units3D.steep(pose,(u.walk||0)/far)||(u.stance&&!m&&!cut?{clip:u.stance,t:Units3D.loop(u.stance,u.id),lean:0}:null);
-    const dir=u.dir??marchFacing(P),y=n.up+dy,R=L.mount?Beasts3D.wheeling(u,dir,k):null,X=n.footX+(R?R.x:0),Z=n.footZ+(R?R.z:0),S=L.mount?this.mounted(u,L,X,y,Z,k,dir,!!m,R?R.r:null,cut,0,up):null;if(L.mount&&!S)return false;
+    const torch=kit.torch>0,far=this.stride(0)*k,g=L.mount?null:act.edge,E=g?{clip:Units3D.edge(g),t:g.q,lean:0}:Units3D.steep(act.pose,(u.walk||0)/far)||(u.stance&&!m&&!cut?{clip:u.stance,t:Units3D.loop(u.stance,u.id),lean:0}:null);
+    const dir=g?g.dir:u.dir??marchFacing(P),y=n.up+act.dy,R=L.mount?Beasts3D.wheeling(u,dir,k):null,X=n.footX+(R?R.x:0)+(act.dx||0),Z=n.footZ+(R?R.z:0)+(act.dz||0),S=L.mount?this.mounted(u,L,X,y,Z,k,dir,!!m,R?R.r:null,cut,0,up):null;if(L.mount&&!S)return false;
     const out=Sheath3D.back(u,L),stow=out<SHEATH3D.draw.out,sheath=out>0&&out<1?out:null;// (fresh from a fight, he puts it away)
     this.place(L,X,y,Z,k,dir,S?{stow,phase:0,attack:0,block:0,draw:0,hit:0,cut,clip:sheath==null?'seat':'draw',t:sheath??S.t,lean:R?BEAST3D.crouch*R.r:0}:{
       stow,sheath,move:m,run:0,phase:(u.walk||0)*2*Math.PI/far,time:reducedMotion()?0:Time.t,
@@ -146,9 +146,11 @@ class Hero3D{
     }
     if(H){hurt.kind=H.kind;hurt.way=H.way;hurt.how=H.how;hurt.t=H.t}else if(dodge){hurt.kind='dodge';hurt.way=hurt.how=Units3D.sways(u);hurt.t=(B.t-u.defAt)/DEFENCE.anim}
     const run=moved&&!F.back&&u.spdNow>u.s.spd*.75?1:0;
+    const led=MarchEdge.fight(u,moved),g=L.mount?null:led?.edge,busy=attack||blow||block||draw||defence||hurt;
     return this.stand(u,L,{
+      led,...(g&&!busy?{clip:Units3D.edge(g),t:g.q,lean:0}:{}),
       stow,sheath:out>0&&out<1?out:null,
-      move:moved?1:0,run,phase:F.men.tread(F,u,this.stride(run))*2*Math.PI,twist:defence&&!L.mount?Guard3D.turn(u,F.l,F.t,FOOTING.twist,defence.t):F.t,face:F.l,time:reducedMotion()?0:B.t,
+      move:moved?1:0,run,phase:F.men.tread(F,u,this.stride(run))*2*Math.PI,twist:g&&!busy?0:defence&&!L.mount?Guard3D.turn(u,F.l,F.t,FOOTING.twist,defence.t):F.t,face:g&&!busy?g.dir:F.l,time:reducedMotion()?0:B.t,
       // (at ease between fights: a while after his last blow)
       defence,attack,release,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,lowBlock:pose===DEF_LOW,draw,cut,hurt,rest:!attack&&!block&&!draw&&!hit&&(u.atkAt==null||B.t-u.atkAt>HERO_EASE)
     })
@@ -166,8 +168,8 @@ class Hero3D{
   // (where a man in a fight stands, back figure px off it the way he faces)
   stand(u,L,p,back=0){
     const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1;
-    const dir=p.face,y=w?n.up:World3D.F3.up(u.x,u.y);
-    const X=(w?n.footX:u.x)+(p.dx??Math.cos(dir)*back)*k,Z=(w?n.footZ:u.y)+(p.dz??Math.sin(dir)*back)*k;
+    const dir=p.face,g=p.led,y=w?n.up+(g?.dy||0):World3D.F3.up(u.x,u.y);
+    const X=(w?n.footX:u.x)+(g?.dx||0)+(p.dx??Math.cos(dir)*back)*k,Z=(w?n.footZ:u.y)+(g?.dz||0)+(p.dz??Math.sin(dir)*back)*k;
     const Y=y+(u.lifted&&w?0:(u.z||0)*k)+(p.lift||0)*k;
     if(p.defence){p.contact=Guard3D.pending(u);p.floor=y}
     if(!L.mount){p.air=Y-y;this.place(L,X,Y,Z,k,dir,p);return this.holds(u,p,Y)}
