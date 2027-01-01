@@ -350,16 +350,15 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 @media (prefers-reduced-motion:reduce){.lvup{animation:none}}
 .screen:not([data-mode="world"]) .lgroup{display:none}
 .screen[data-mode="world"] .hudlayer:has(.lgroup:not([hidden])) .toasts{left:calc(var(--e-l) + 68px)}
-/* the camera's buttons at the bottom left while the 3D view is on (ui/hud.js ViewPad): a row of square buttons, a name under each
-   icon; the messages over them */
-/* (over the world's controls' strip, .mobile-world-hud, as wide as the screen and empty at its left) */
+/* the camera's buttons while the 3D view is on (ui/hud.js ViewPad): a row of square buttons, a name under each icon; in a fight at the
+   bottom left, on the map in the drawer of the dock's Camera button (.mwh-cam, below) */
 .viewpad{position:absolute;left:var(--e-l);bottom:var(--e-b);display:flex;gap:6px;pointer-events:auto;z-index:16}
 .viewpad[hidden],.screen:not(:is([data-mode="world"],[data-mode="scene"],[data-mode="battle"])) .viewpad{display:none}
 .viewpad:not(.fight) :is([data-cam="fold"],[data-cam="whole"]),.viewpad.folded [data-cam]:not([data-cam="fold"]){display:none}
 .viewpad button{width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;background:var(--hud-face);border:1.5px solid var(--accent);
   border-radius:var(--r-md);box-shadow:var(--float);color:var(--fg);font:700 9px/1 Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 .viewpad button:active,.viewpad button:focus-visible{background:var(--accent);color:var(--accent-ink);outline:none}
-.screen:is([data-mode="world"],[data-mode="scene"]) .hudlayer:has(.viewpad:not([hidden])) .toasts{bottom:calc(var(--e-b) + 56px)}
+.screen[data-mode="scene"] .hudlayer:has(.viewpad:not([hidden])) .toasts{bottom:calc(var(--e-b) + 56px)}
 /* (in a fight: over the battle's bar, under its drawers and panels, which open over it) */
 .screen.mobile-battle .viewpad{bottom:calc(var(--e-b) + var(--mobile-battle-height,112px) + 8px);z-index:14}
 .pcard .bars{display:grid;gap:3px;margin:0 0 7px}
@@ -408,8 +407,7 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 .ab-btn.on{border-color:var(--trim-hi);color:#fff0c7;background:var(--button-on)}.ab-btn:disabled{opacity:.45;cursor:default}
 .screen.mobile-world .armybar{bottom:calc(var(--e-b) + var(--mobile-hud-height,56px) + 8px);left:var(--e-l);transform:none;max-width:calc(100% - var(--e-l) - var(--e-r) - 54px)}/* (beside the phone's own buttons; lying down, beside the lower row too) */
 @media (min-width:640px){.screen.mobile-world .armybar{bottom:var(--e-b)}}
-/* (the phone's toasts stand above it; the view's own buttons, in its place, are back when it closes) */
-.screen.mobile-world:has(.armybar:not([hidden])) .viewpad{display:none}
+/* (the phone's toasts stand above it) */
 .screen.mobile-world:has(.armybar:not([hidden])) .toasts{margin-bottom:100px}
 .armylist{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;overflow:auto}
 .armyrow{display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 10px;text-align:left;cursor:pointer}
@@ -1882,7 +1880,7 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 .mwh-status{display:flex;align-items:center;gap:8px;padding:3px 7px;min-height:40px}
 .mwh-status>[data-place="day"]{flex:1;min-width:0}.mwh-status .wday{width:auto;min-width:0;font-size:11px;gap:4px}.mwh-status .wday .gico{flex:none;width:13px;height:13px}.mwh-status .wday span{overflow:hidden;text-overflow:ellipsis}.mwh-status .wday b{display:none}
 .mwh-status button{display:flex;align-items:center;gap:4px;flex:none;max-width:65%;min-height:36px;padding:3px 5px;background:none;border:0;color:var(--fg);font:700 10px/1.3 Arial,sans-serif;text-align:right;cursor:pointer}.mwh-status button span{max-width:175px}.mwh-status button.warn{color:#ffb0a0}.mwh-status button[aria-expanded="true"] b{transform:rotate(180deg)}
-.mwh-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:5px}
+.mwh-dock{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding:5px}
 .mwh-dock>div{min-width:0;display:flex}.mwh-dock .dbtn,.mwh-dock .tbtn,#speedToggle{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;width:100%;min-height:48px;height:auto;padding:4px 2px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:var(--mwh-face);color:var(--fg);font:700 12px Arial,sans-serif;cursor:pointer}
 .mwh-dock .dbtn .dl{display:block;font-size:10px}.mwh-dock .dbtn kbd{display:none}.mwh-dock .tbtn .gico{width:21px;height:21px}#speedToggle small{font-size:10px;font-weight:normal;color:var(--fg-2)}#speedToggle[aria-expanded="true"]{border-color:var(--trim-hi)}
 .mwh-speeds{position:absolute;bottom:calc(100% + 8px);left:0;right:0;padding:8px}.mwh-speeds .wtime{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mwh-speeds .tbtn{min-height:48px;min-width:44px;height:auto}
@@ -1890,10 +1888,8 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 .screen.mobile-world #stats{display:none;top:auto;bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 8px);left:var(--e-l);right:var(--e-r);width:auto;max-height:calc(100% - var(--e-t) - var(--e-b) - var(--mobile-hud-height,108px) - 16px);overflow:auto;z-index:16}
 .screen.mobile-world.party-open #stats{display:block}
 .screen.mobile-world .toasts{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px);width:min(75%,380px)}
-.screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .viewpad{display:none}.screen.mobile-world.party-open .lgroup{display:none}
-.screen.mobile-world.party-open .toasts,.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) .toasts{display:none}
-/* (the camera's row steps aside too while the speeds or the map's drawer is open: on a phone held upright they open into its band; the owner, 2026-12-16, "Fix ui") */
-.screen.mobile-world:has(:is(#worldSpeedChoices,#worldMapChoices):not([hidden])) .viewpad{display:none}
+.screen.mobile-world .lgroup{bottom:calc(var(--e-b) + var(--mobile-hud-height,108px) + 12px)}.screen.mobile-world.party-open .lgroup{display:none}
+.screen.mobile-world.party-open .toasts,.screen.mobile-world:has(:is(#worldSpeedChoices,#worldCamChoices):not([hidden])) .toasts,.screen.mobile-world:has(#worldCamChoices:not([hidden])) .armybar{display:none}
 /* (the quick bar and the tracker's offer step aside while the speeds are open, the whole tracker too under the map's drawer, as wide as the screen, and the party's details: the owner, 2026-12-02, "Make sure all panel show in the menu ir screen are not colliding") */
 .screen.mobile-world.party-open :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldMapChoices:not([hidden])) :is(.quickbar,#qtrack),.screen.mobile-world:has(#worldSpeedChoices:not([hidden])) :is(.quickbar,#qtrack .qt-pop){display:none}
 .screen.mobile-controls .overlay:has(.fb-gm){align-items:flex-end;padding:0}
@@ -1906,6 +1902,10 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 .screen:has(#ov:not([hidden])) .hudlayer>*{display:none}
 
 /* Map view is an explicit popup, keeping zoom within thumb reach. */
+/* (the camera's drawer over its own button, as the speeds'; no Camera button in the 2D view: nothing to turn) */
+.mwh-dock>.mwh-cam-control{position:relative}.mwh-dock>.mwh-cam-control:has(.viewpad[hidden]){display:none}
+.mwh-cam{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:3;padding:4px 4px 8px;background:var(--hud-face);border:1px solid var(--trim-hi);border-radius:var(--r-md);box-shadow:var(--float)}
+.mwh-cam[hidden]{display:none}.mwh-cam .viewpad{position:static;gap:4px}
 .mwh-map{position:absolute;bottom:calc(100% + 8px);left:0;right:0;padding:10px;background:var(--hud-face);border:1px solid var(--trim-hi);border-radius:var(--r-md);box-shadow:var(--float)}
 .mwh-map>strong{display:block;font-size:12px;color:var(--fg-2);margin-bottom:8px}.mwh-map-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mwh-map-actions>div{display:flex;min-width:0}.mwh-map .dbtn{flex:1;min-width:44px;min-height:48px}.mwh-map .dbtn .dl{display:block;font-size:11px}.mwh-map .dbtn kbd{display:none}.mwh-map .dbtn:disabled{opacity:.4}
 .screen.mobile-world:has(#worldMapChoices:not([hidden])) .toasts{display:none}

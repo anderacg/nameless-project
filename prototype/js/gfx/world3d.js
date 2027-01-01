@@ -72,7 +72,7 @@ const World3D={
   },
   // (once, the first frame on the map: how to turn it)
   hint(){if(this.hinted||typeof toast!=='function')return;this.hinted=true;const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
-    toast(touch?'3D view: the camera buttons at the bottom left turn and tilt the map, as two fingers twisted or slid up and down do. The pointer on the minimap\'s ring shows which way you look; North faces north again.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north, or drag with the middle button, or the camera buttons at the bottom left. The pointer on the minimap\'s ring shows which way you look.')},
+    toast(touch?'3D view: Camera, beside Speed, turns and tilts the map; so do two fingers, twisted or slid up and down.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north, or use Camera, beside Speed.')},
   // (let go near north: exactly north, its tilt left as it is)
   snap(){const V=this.V;if(V&&Math.abs(V.yaw)<WORLD3D.snap)V.yaw=0},
   // (a part of the frame timed while the frame timings are on, its row there "3D ..." (ui/frameprof.js; the owner's phone, 2026-12-18:
