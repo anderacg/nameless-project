@@ -181,7 +181,7 @@ definePlace('trade',Market);
    day: world/worldlog.js intelBuy) and the talk of the realm */
 class Tavern extends Place{
   constructor(id){
-    super(id,{n:'Tavern',ico:'mug',verbs:{'ransom-pick':'ransomPick',ransom:'ransom','hire-comp':'hireComp','ander-job':'anderJob','ander-pay':'anderPay','intel-pick':'pickIntel','intel-buy':'buyIntel'}});
+    super(id,{n:'Tavern',ico:'mug',verbs:{'ransom-pick':'ransomPick',ransom:'ransom','hire-comp':'hireComp','ander-job':'anderJob','ander-pay':'anderPay','intel-pick':'pickIntel','intel-buy':'buyIntel','table-dice':'dice','table-arm':'arm'}});
   }
   body(t){
     const f=FACS[t.owner],here=P.stay&&P.stay.town===t.name,why=stayWhy(t),race=t.races[0];
@@ -196,12 +196,15 @@ class Tavern extends Place{
       ...Claims.cards(t),// (what of your line's a companion keeps, or a lord's steward sells, or hangs as a trophy: world/claims.js)
       ...Questbook.offers('tavern',Stories.ctx({town:t.name})).map(id=>Questbook.card(id,t)),// (the questbook's: story/questbook.js)
       ...compsHere(t).map(id=>{const c=COMPS[id],quote=recruitment.quoteCompanion(t,id);return {pic:portrait(id),name:c.n,role:'Companion, looking for work',note:c.d,acts:[['hire-comp',id,'Hire '+c.cost+'g',quote.ok?'':recruitmentWhy(quote)||'Not available']]}}),
+      ...KnackPlay.card(t,race)||[],// (dice and an arm to wrestle: ui/knackplay.js)
       Wanderer.card(t)].filter(Boolean))+
       // (the rumours: real news near here, two new a day (news.js), heard as you come in and kept while you stay: G.town.news;
       // then the standing talk of the realm: its wars, the camps, the most wanted, a mythic beast abroad)
       '<div class="lab">Rumours</div>'+rumourHtml(G.town.news||(G.town.news=rumourFrom(rumourSource('tavern',t.name,t,{from:'the tavern of '+t.name}))))+intelHtml(t)+
       '<div class="lab">Talk of the realm</div><p class="muted">'+(!f?'No realm rules '+t.name+': its free folk keep their own counsel.':enemiesOf(t.owner).length?'The '+f.n+' is at war with the '+enemiesOf(t.owner).map(g=>FACS[g].n).join(' and the ')+'.':'The '+f.n+' is at peace.')+'</p>'+'<p class="muted">Bandit camps sit near '+[...new Set(camps().filter(c=>!c.cleared).map(c=>Spatial.nearestHolding(c.x,c.y).name))].join(', ')+'.'+(mostWanted(1).map(w=>' The most wanted is '+chiefLabel(w.c)+(w.near?', last seen near '+w.near.name:'')+': '+bountyOf(w.c)+' gold on '+pr(w.c).his+' head.').join(''))+(mythicNews('was seen')?' '+mythicNews('was seen'):'')+'</p>';
   }
+  dice(arg,t){return KnackPlay.table('dice',arg,t)}
+  arm(arg,t){return KnackPlay.table('arm',arg,t)}
   // the ransom broker: which prisoners, in a picker first (window.js); then all of them, or kind:n,… from it
   ransomPick(arg,t){
     railPicker({title:'Ransom prisoners',sub:'The ransom broker of '+t.name,total:'The broker pays',unit:'g',confirm:['ransom','Ransom'],back:['tab','tavern','Back'],
@@ -296,7 +299,7 @@ function weaponPicUrl(type,w){if(Busts.on())return Busts.pic(()=>{const L=kitLoo
 function buffBuy(arg,t,place){const [id,b]=String(arg).split('|');if(Buffs.buy(t,place,id,b))log(armyGroupLabel(id)+': '+BUFFS[b].n+' at '+t.name+'.','gold')}
 class Smithy extends Place{
   constructor(id){
-    super(id,{n:'Smithy',ico:'anvil',verbs:{'commission-tier':'pickTier','commission-make':'commission','buy-gear':'buyGear','buy-equip':'buyEquip','preview-gear':'previewGear','preview-close':'closePreview','buy-quiver':'buyQuiver','buff-buy':'buyBuff','mend-gear':'mendGear','armour-open':'openArmour','armour-close':'closeArmour','armour-forge':'forgeArmour'}});
+    super(id,{n:'Smithy',ico:'anvil',verbs:{'commission-tier':'pickTier','commission-make':'commission','anvil-work':'anvil','buy-gear':'buyGear','buy-equip':'buyEquip','preview-gear':'previewGear','preview-close':'closePreview','buy-quiver':'buyQuiver','buff-buy':'buyBuff','mend-gear':'mendGear','armour-open':'openArmour','armour-close':'closeArmour','armour-forge':'forgeArmour'}});
   }
   // (the kit card open: one of your groups and a ladder (armour or weapon), at this holding (armourCard): its window that group's, Back to
   // the smithy; arg 'id|line', a bare id its armour)
@@ -326,7 +329,7 @@ class Smithy extends Place{
     return railCards([{pic:KeeperSpeaker.portrait('smith',t),name:'The smith',role:'At the forge of '+t.name,facts:[st.length?st.length+' pieces for sale':'Sold out','New stock in '+(7-Clock.daysSince(W.shops[t.name].day)%7)+' days'],
       note:forgeText(t)+' Bring copper and tin, steel, silver, gold, mithril or adamantite to its market and the smith will forge with them; leather and bowstaves for the strapped pieces and the bows. Its prices follow what its metal costs here.'}])+this.previewPane(t)+'<div class="lab">For sale</div>'+(st.length?st.map((id,i)=>{const I=ITEMS[id],p=smithPrice(id,t);
       return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+'</strong><small>'+SLOTS[I.slot]+', '+I.d+'</small><small class="diff">'+(gearDiff(id).join(', ')||'<span class="muted">No change from what you wear.</span>')+'</small></div><div class="acts">'+railBtn('preview-gear',i,'Preview')+railBtn('buy-gear',i,'Buy',P.gold<p?'Not enough gold':playerInventory.room('gear',id)<1?BAG_FULL:'')+'</div><span class="own gold">'+p+'g</span></div>'}).join('')
-      :'<p class="muted">Sold out until the next delivery.</p>')+this.commissionRows(t)+this.mendRows()+quiverRows(t,'smith','buy-quiver');
+      :'<p class="muted">Sold out until the next delivery.</p>')+this.commissionRows(t)+KnackPlay.anvilRow(t)+this.mendRows()+quiverRows(t,'smith','buy-quiver');
   }
   /* commissions (data/economy.js COMMISSION; the owner, 2026-12-04: "For Not done, do it"): a piece made of your own materials, the
      smith paid only for the work. A tier whose metal you carry (its button), then each kind of piece of it, what it takes from your
@@ -355,7 +358,8 @@ class Smithy extends Place{
     for(const g in n)playerInventory.take(MATS[g]&&!GOODS[g]?'mat':'good',g,n[g]);
     if(!invAdd('gear',id,1)){for(const g in n)invAdd(MATS[g]&&!GOODS[g]?'mat':'good',g,n[g]);log(BAG_FULL,'bad');return}
     ensureEcon(t);for(const g in m)t.stock[g]=(t.stock[g]||0)+(n[g]-m[g]);
-    P.gold-=f;addRep(t.name,gearPrice(id)*COMMISSION.work/120,true);log('The smith of '+t.name+' makes you '+ITEMS[id].n+' of your own materials, '+(f<0?'and pays you '+(-f)+' gold for the rest of your metal.':'for '+f+' gold.'),'gold');if(typeof updateHUD==='function')updateHUD(true)}
+    P.gold-=f;addRep(t.name,gearPrice(id)*COMMISSION.work/120,true);log('The smith of '+t.name+' makes you '+ITEMS[id].n+' of your own materials, '+(f<0?'and pays you '+(-f)+' gold for the rest of your metal.':'for '+f+' gold.'),'gold');if(typeof updateHUD==='function')updateHUD(true);return KnackPlay.forged(t,f)}
+  anvil(arg,t){return KnackPlay.anvil(t)}
   previewGear(arg,t){this.previewId=this.stock(t)[+arg]||null;this.previewAt=t.name}
   closePreview(){this.previewId=null;this.previewAt=null}
   focus(a){if(a!=='preview-gear')return false;const el=panel.querySelector('.equipment-buy-preview');if(!el)return false;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return true}

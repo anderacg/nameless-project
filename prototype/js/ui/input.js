@@ -15,6 +15,7 @@
 /* ---------- actions ---------- */
 function act(a,arg){
   if(typeof Dice!=='undefined'&&Dice.pending)return;
+  if(typeof Knack!=='undefined'&&Knack.now&&!a.startsWith('kn-'))return;// (a mini game up: its own buttons only, ui/knack.js)
   if(a==='begin')return begin(arg);
   if(settingAct(a,arg))return;// (the Settings buttons: ui.js)
   if(routeAct(a,arg)||menuAct(a,arg))return;
@@ -324,6 +325,7 @@ function keyOf(e){const c=e.code||'';
 window.addEventListener('keydown',e=>{
   if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   const k=keyOf(e);
+  if(typeof Knack!=='undefined'&&Knack.key(k,true,e)){e.preventDefault();e.stopPropagation();return}// (a mini game: ui/knack.js)
   if(typeof Dice!=='undefined'&&Dice.key(k)){e.preventDefault();e.stopPropagation();return}// (the dice up (ui/dice.js): the key is theirs, till you close them)
   if(e.key==='F6'){e.preventDefault();saveGame(false,'quick');return}
   if(k==='tab'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!G.modal&&['world','battle'].includes(G.mode)){e.preventDefault();if(!e.repeat)menuKey();return}// Tab: the Game Menu (hub.js; in a window, the menu too, Tab moves between its buttons)
@@ -387,7 +389,7 @@ window.addEventListener('keydown',e=>{
   else if(G.mode==='skills'&&(k==='k'||k==='c'))act('sk-map');
   else if(G.mode==='inv'&&k==='i')act('inv-close');
 });
-window.addEventListener('keyup',e=>{if(e.code==='Space'&&B&&B.draw)drawRelease();const k=keyOf(e);G.keys[k]=false;if(k==='shift'||!e.shiftKey)G.keys.shift=false});
+window.addEventListener('keyup',e=>{if(e.code==='Space'&&B&&B.draw)drawRelease();const k=keyOf(e);if(typeof Knack!=='undefined')Knack.key(k,false,e);G.keys[k]=false;if(k==='shift'||!e.shiftKey)G.keys.shift=false});
 window.addEventListener('blur',()=>{G.keys={}});
 
 

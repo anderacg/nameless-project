@@ -427,14 +427,14 @@ class Ruins extends Site{
   wokePage(r,m){return{body:this.about(r)+'<p class="bad">Its guardians are awake and about the ruins: '+monSay(monsterTroops(m))+', level '+m.lv+'. Beat them and the treasure is yours.</p>'+pageFacts(['Power '+monPower(m)+' vs your '+partyPower()])}}
   // searching: woken (unless you hear them first: stirs, or go unheard), the fight at once; else the chest or the old lore; its
   // guardians gone (free), the chest
-  search(done){const r=Math.random(),wake=!this.free&&(this.stirs||r<RUIN.wake);if(this.free)return this.loot(done,'Its guardians gone, the treasure lies unguarded: under a fallen slab you find a sealed chest.'+siteChest(this));
+  search(done){const r=Math.random(),wake=!this.free&&(this.stirs||r<RUIN.wake);if(this.free)return this.loot(done,'Its guardians gone, the treasure lies unguarded: under a fallen slab you find a sealed chest.',true);
     if(wake&&!this.stirs&&Math.random()<awareChance()){this.stirs=true;train('scout',3);return done('Something stirs below… Your scouts hear it first: whatever guards the treasure is waking. Search anyway, or leave.')}
     if(wake&&Math.random()>=stealthChance()){log('Stones shift in the dark. The guardians wake!','bad');return this.rouse(this.lore()||this.guardRoll())}
     if(wake)return this.loot(done,'Soft-footed, your people slip past the guardians and lift a sealed chest from under their noses.',true);
     if(r<RUIN.chest)return this.loot(done,'Under a fallen slab you find a sealed chest.',true);
     gainXp(30,'lore');P.renown+=2;this.loot(done,'No treasure, but the carvings tell of the old kings. You learn much. (+30 XP, +2 renown)')}
   // (searched: its treasure taken (chest: a chest found), the ruin empty a cooldown)
-  loot(done,say,chest){delete this.stirs;delete this.free;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn;done(chest?say+siteChest(this):say)}
+  loot(done,say,chest){delete this.stirs;delete this.free;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn;chest?KnackPlay.chest(this,say,done):done(say)}
   // the guardians beaten (engage.js ON_WIN.cave): their treasure, for sure; left or beaten by them, it remembers them
   lairWon(){delete this.guard;delete this.stirs;this.looted=true;const x=' Beyond them lies the treasure.'+siteChest(this);clearPlace(this,this.T.respawn);return x}
   lairLost(e){const M=MONSTERS[this.id];if(!this.looted)this.guard={id:this.id,n:Math.max(1,e.list.length),lv:e.lv,lead:!!M.lead&&e.list.includes(M.lead)}}
@@ -576,7 +576,7 @@ class Lair extends Site{
         '<ul class="tnotes"><li>Led by '+(ld?chiefLabel(ld)+', '+bountyOf(ld)+' gold on '+pr(ld).his+' head':'a chieftain')+'.</li><li>Talk of plunder piled in the tents.</li></ul>'),
       acts:[s.scoutDeed(),{icon:'attack',label:'Attack',act:'site-ask',facts:[y?'power '+pw+' vs '+partyPower():insight(['what waits inside: unknown',lk[0].replace('They look ',''),'power about '+pw+' vs '+partyPower()],'know their strength')],tip:'Storm it: its fighters, its chieftain and any band sheltering there. It asks you first.'},
         {icon:'truce',label:'Parley',act:'site-tab',arg:'parley',facts:['pay them off','or make them yield'],tip:'Talk: pay them to break camp, or, if they fear you, demand their surrender.'}]}}
-  act(a,arg,done){if(super.act(a,arg,done))return true;if(a==='site-hoard'&&this.cleared&&this.hoardNow){done(this.takeHoard());return true}if(this.cleared)return false;const s=this,y=s.spied();if(LairDeal.act(s,a,arg,done))return true;
+  act(a,arg,done){if(super.act(a,arg,done))return true;if(a==='site-hoard'&&this.cleared&&this.hoardNow){KnackPlay.stash((k,say)=>done(this.takeHoard(k)+say));return true}if(this.cleared)return false;const s=this,y=s.spied();if(LairDeal.act(s,a,arg,done))return true;
     if(a==='site-ask'&&INTERIOR.on&&s instanceof Hideout&&(s.tunnel||s.within)){Interior.show(s);return true}// (a bandit lair, or a den in ruins, is stormed inside: who goes in with you, battle/interior.js)
     if(a==='site-ask'){const g=s.guess(),all=y&&s.all(y.list);railConfirm({title:'Attack the '+s.T.n.toLowerCase()+'?',sub:s.name,text:'You storm it: '+(all?all.length+' fighters':roughly(g.n)+' of them, as far as you can tell')+', their chieftain at their head.',
       facts:[all?'Power '+s.power(all)+' vs your '+partyPower():insight([null,looks(g.pw/Math.max(1,partyPower()))[0],'Power about '+g.pw+' vs your '+partyPower()],'know their strength'),'You may still call it off before the first blow'],confirm:['site-attack',null,'Attack'],back:['site-tab','home','Back']});return true}
@@ -692,7 +692,7 @@ class Hideout extends Lair{
   // (what is in it, in words)
   hoardSay(h=this.hoardNow){return h.gold+' gold'+(h.gear?' and '+h.gear+' piece'+(h.gear>1?'s':'')+' of gear':'')}
   // (its hoard into your purse and your bag (your Looting's share, as a fight's spoils), the stash bare; a line)
-  takeHoard(){const h=this.hoardNow;if(!h||!h.gold&&!h.gear)return 'Their stash is bare.';const g=Math.round(h.gold*(1+tm('loot'))),got=[];let left=0;
+  takeHoard(k=1){const h=this.hoardNow;if(!h||!h.gold&&!h.gear)return 'Their stash is bare.';const g=Math.round(h.gold*(1+tm('loot'))*k),got=[];let left=0;
     P.gold+=g;for(let i=0;i<h.gear;i++){const id=randomGear(0,gearTop());if(invAdd('gear',id,1))got.push('<span style="color:'+RARITY[ITEMS[id].r]+'">'+ITEMS[id].n+'</span>');else left++}
     this.hoard={gold:0,gear:0};return 'You empty their stash: '+g+' gold'+(got.length?', '+got.join(', '):'')+'.'+(left?' '+BAG_FULL+': you leave '+left+' behind.':'')}
   // (they ride off with it: paid to go)
@@ -700,10 +700,10 @@ class Hideout extends Lair{
   /* (you at its stash (StashSpot met): empty, its hoard yours; while they are there, yours if none of them awake sees you (SiteLife
      detects: the night, your cover, a man up at the lookout), found gone by day and the camp roused (SiteLife.hour); seen, they come) */
   atStash(){const h=this.hoardNow;if(!h)return false;if(!h.gold&&!h.gear){log('Their stash is bare.');return true}
-    if(this.cleared){log(this.takeHoard(),'good');updateHUD(true);return true}
-    const eye=SiteLife.fighters(this).find(p=>SiteLife.detects(this,p,P));
-    if(eye){log('A shout goes up: you are seen at their stash! They come for you.','bad');SiteLife.alarm(this);this.fight(false,null,null,true);return true}
-    const m=this.takeHoard();this.residents.robbed=Clock.hours();log(m.replace('You empty','Unseen, you empty'),'good');updateHUD(true);return true}
+    if(this.cleared){KnackPlay.stash((k,say)=>{log(this.takeHoard(k)+say,'good');updateHUD(true)});return true}
+    const eye=()=>SiteLife.fighters(this).some(p=>SiteLife.detects(this,p,P)),seen=()=>{log('A shout goes up: you are seen at their stash! They come for you.','bad');SiteLife.alarm(this);this.fight(false,null,null,true)};
+    // (seen at its lock: the same)
+    if(eye())seen();else KnackPlay.stash((k,say)=>{const m=this.takeHoard(k)+say;this.residents.robbed=Clock.hours();log(m.replace('You empty','Unseen, you empty'),'good');updateHUD(true)},{holds:()=>!eye(),drop:()=>{if(G.mode==='world')seen()}});return true}
   // its places round its stockade (LAIR_SPREAD): [{k, tx, ty (the left of its two columns, the lower of its two rows), x, y (its point:
   // its foot 8 below)}], worked out from the land once (the same in a painter worker: no draw, nothing saved); none for a lair
   layout(){const SP=LAIR_SPREAD;if(!SP.on||!this.life||this.tunnel||this instanceof GoblinCamp)return [];let L=LAIR_LAYOUT.get(this);if(L)return L;L=[];
@@ -885,8 +885,9 @@ function siteDay(){for(const s of W.sites)s.day()}
 // (a chest's gold: its own, more each day (day a day, at most most), × its cave's size (a hollow's less, a great cave's more: interior.js
 // INTERIOR.sizes; the 2026-11-13 balance: a hollow of 4 men paid as a great cave of 12))
 const SITE_CHEST={day:2,most:120,size:{hollow:.6,small:.8,cave:1,great:1.5}};
-function siteChest(s){
-  const C=s.chest,top=Math.min(MATERIALS.length-1,1+Math.floor(G.day/20)),X=SITE_CHEST,sz=s instanceof Cave&&INTERIOR.on?X.size[Interior.sizeOf(s)]||1:1,gold=Math.round((rint(30,70)+Math.min(X.most,G.day*X.day)+C.gold)*sz);P.gold+=gold;
+// (k: times its gold: a lock well picked, ui/knackplay.js)
+function siteChest(s,k=1){
+  const C=s.chest,top=Math.min(MATERIALS.length-1,1+Math.floor(G.day/20)),X=SITE_CHEST,sz=s instanceof Cave&&INTERIOR.on?X.size[Interior.sizeOf(s)]||1:1,gold=Math.round((rint(30,70)+Math.min(X.most,G.day*X.day)+C.gold)*sz*k);P.gold+=gold;
   let x=' The chest holds <strong class="gold">'+gold+' gold</strong>';
   if(Math.random()<C.gear){const id=randomGear(Math.max(0,top-1),Math.min(MATERIALS.length-1,top+1));
     x+=invAdd('gear',id,1)?' and a <span style="color:'+RARITY[ITEMS[id].r]+'">'+ITEMS[id].n+'</span>':'. '+BAG_FULL+': you leave the '+ITEMS[id].n;}

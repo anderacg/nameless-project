@@ -33,7 +33,7 @@ class Captive{
     return{x:P.x,y:P.y}}
   static seat(c){if(!c.cell){const s=c.at&&Captivity.spot(c.at);c.cell=this.find(s)}P.x=c.cell.x;P.y=c.cell.y;P.tx=P.ty=null;P.stuck=0}
   // ---- a moment of it (before your march): true when it opened a talk
-  static step(d){const c=Captivity.held;if(!c)return false;
+  static step(d){const c=Captivity.held;if(!c)return false;if(Sneak.now)return Sneak.step(d);
     if(G.chase||P.tx!=null&&(P.tx!==this.own?.x||P.ty!==this.own?.y))this.no();
     this.own=null;G.chase=null;G.pitch=null;G.encCool=Math.max(G.encCool,.5);followStop();P.tx=P.ty=null;if(G.modal)return false;
     if(!c.prison&&!c.work){Captivity.open();return true}
@@ -53,11 +53,12 @@ class Captive{
     return t?watchArmy(t):this.men||(this.men={x:0,y:0,fac:null,faction:null,mapKind:'band',look:()=>({col:'#8a6a4a',dir:1}),banner:()=>null})}
   static pic(c){const k=climAt(c.x,c.y),key='heldcage'+k;if(spr[key])return spr[key];const mk=d=>PX.clusterModel({kind:'banditcage',seed:3,env:k,snow:k==='frost'?1:0,detail:d}),m=mk(1);return spr[key]=siteCanvas(m,m.cell/2,m.cell,mk)}
   static ents(ents,cam){const u=this.hero,c=Captivity.held,lie=!!Bide.now?.lie,S=CAPTIVE.stance;u.stance=lie?S.lie:c.work?S.work:S.cell;u.x=P.x;u.y=P.y;
-    if(!lie&&!c.work&&c.cell){const q=c.cell,G0=CAPTIVE.guard,g=this.guard,men=this.guardOf(c);if(!q.own)siteEnt(ents,cam,()=>this.pic(q),q.x,q.y,q.y+7,WORLD_VIEW.house,()=>false,()=>null,3);
-      u.x=q.x+CAPTIVE.cell.dx;u.y=q.y+CAPTIVE.cell.dy;g.x=q.x+G0.dx;g.y=q.y+G0.dy;ents.push(GateFile.figure(g,men,cam,1))}
+    if(!lie&&!c.work&&c.cell){const q=c.cell,G0=CAPTIVE.guard,g=this.guard,men=this.guardOf(c),s=Sneak.now;if(!q.own)siteEnt(ents,cam,()=>this.pic(q),q.x,q.y,q.y+7,WORLD_VIEW.house,()=>false,()=>null,3);
+      if(s){u.stance=undefined;u.walking=s.moved;u.dir=s.face??u.dir;Sneak.ents(ents,cam)}// (out of it, past its guards: sneak.js)
+      else{u.x=q.x+CAPTIVE.cell.dx;u.y=q.y+CAPTIVE.cell.dy;u.walking=false;g.x=q.x+G0.dx;g.y=q.y+G0.dy;ents.push(GateFile.figure(g,men,cam,1))}}
     ents.push(GateFile.figure(u,P,cam,1))}
   // a tap on the map while you are held: you, or the cage: the talk; anywhere else, a word why not
-  static tap(wx,wy){if(Bide.now?.lie){toast('You lie where you fell. You cannot move yet.');return true}
+  static tap(wx,wy){if(Bide.now?.lie){toast('You lie where you fell. You cannot move yet.');return true}if(Sneak.now)return Sneak.tap(wx,wy);
     if(Math.hypot(wx-P.x,wy-P.y)<CAPTIVE.tap){Captivity.open();return true}
     this.no();return true}
   static no(){const now=performance.now();if(now-(this.nag||-1e9)>2500){this.nag=now;toast('You are held by '+Captivity.held.name+'. Tap yourself to talk.')}}

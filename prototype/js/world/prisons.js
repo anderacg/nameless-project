@@ -125,9 +125,11 @@ class Prisons{
   static swapFor(r){return this.heldBy(r.fac,x=>x.k==='comp')||(P.fac?this.heldBy(r.fac,x=>x.k==='lord'&&x.fac===P.fac):null)}
   // (a crime at t: found out bribing, or breaking one out; the watch's fine)
   static crime(t,fine){if(!t.owner||t.owner==='player')return;const old=crimeAt(t);t.crime={until:G.day+PATROL.wanted,fine:(old?old.fine:0)+fine}}
+  // (a cell's lock picked, by hand or by the roll: ui/knack.js)
+  static pick(key,done){return Knack.ask('lock',{p:this.breakChance(key),label:'Break out',bonus:skill('athl')*PRISON.brk.athl,back(){}},done)}
   static act(a,arg,t){const key=t.name,list=this.of(key),r=list[+arg],mine=this.mine(t);
     if(a==='pz-quest'||a==='pz-qbreak'){const q=this.quests(t).find(q=>String(q.id)===String(arg));if(!q)return;if(a==='pz-quest')return void q.ransom();
-      if(mine||this.breakWhy(key))return;const won=Dice.check(this.breakChance(key),'Break out',undefined,skill('athl')*PRISON.brk.athl);return Dice.after(()=>{if(won){this.crimeOut(t);return void q.pay('freed','taken')}return void this.caught(t)})}
+      if(mine||this.breakWhy(key))return;return this.pick(key,won=>{if(won){this.crimeOut(t);return void q.pay('freed','taken')}return void this.caught(t)})}
     if(a==='pz-lock'){const c=captives()[+arg];if(!c||!mine||this.room(key)<1)return;captives().splice(+arg,1);
       this.put(key,c.k==='lord'?{k:'lord',id:c.id,name:c.name,fac:c.fac,lv:c.lv,keep:'player',since:G.day,offerDay:G.day+rint(...PRISON.offer)}:{k:'chief',ld:c.ld,keep:'player',since:G.day});
       const l=c.k==='lord'&&W.lords.find(x=>x.id===c.id);if(l)l.jail=key;return void log('You lock '+(c.k==='lord'?c.name:c.ld.name)+' in '+this.title(key)+'.','gold','war')}
@@ -144,7 +146,7 @@ class Prisons{
       const won=Dice.check(b.ch,'Bribe the gaoler',undefined,b.sk);return Dice.after(()=>{if(won){P.gold-=b.cost;log('The gaoler takes your '+b.cost+' gold and leaves a door unbarred: '+this.who(r)+' walks free.','gold','war');return void this.freedByYou(r,key)}
         if(Math.random()<PRISON.bribe.report){P.gold-=b.cost;this.crime(t,PRISON.bribe.fine);this.alarm(t);return void log('The gaoler takes your '+b.cost+' gold, and tells the watch. The guards are on alert.','bad','war')}
         return void log('The gaoler pushes your coin back. "Not for that one." He will not hear you again today.','','war')})}
-      if(a==='pz-break'){if(this.breakWhy(key))return;const won=Dice.check(this.breakChance(key),'Break out',undefined,skill('athl')*PRISON.brk.athl);return Dice.after(()=>{if(won){this.crimeOut(t);log('In the night you break '+this.who(r)+' out of '+this.title(key)+'.','gold','war');return void this.freedByYou(r,key,PRISON.brk.rel)}return void this.caught(t)})}
+      if(a==='pz-break'){if(this.breakWhy(key))return;return this.pick(key,won=>{if(won){this.crimeOut(t);log('In the night you break '+this.who(r)+' out of '+this.title(key)+'.','gold','war');return void this.freedByYou(r,key,PRISON.brk.rel)}return void this.caught(t)})}
       return}
     // yours
     if(a==='pz-out'){if(r.k==='men'){const m=Math.min(r.n,prisonCap()-prisonerCount());if(m<=0)return;P.prisoners[r.type]=(P.prisoners[r.type]||0)+m;r.n-=m;if(!r.n)this.drop(key,r);return}

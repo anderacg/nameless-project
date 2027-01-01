@@ -378,6 +378,7 @@ function worldMoment(d,dt){
 // behind is lifted; whatever you follow (your goal behind it: followStep) or chase, then your step toward where you go (true: you
 // reached what you chased and met it; following, at your goal you wait there)
 function marchStep(d){
+  if(Sneak.now)return false;// (past their guards, at your own creep: sneak.js)
   if(P.camp&&!campStep())return false;
   if(P.siege){const st=townBy(P.siege.town);if(!st||Math.hypot(P.x-st.x,P.y-st.y)>worldBattleReach(st)+WORLD_SCALE.war.siegeLeash){P.siege=null;log('You march away and the siege'+(st?' of '+st.name:'')+' is lifted.','bad','war')}}
   // (a chase ends when what you chase is gone or not worth it: WorldObject here, chaseable; reached, it is met, unless you just

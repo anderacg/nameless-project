@@ -344,6 +344,7 @@ class GaolerSpeaker extends CaptorSpeaker{
   art(){return Busts.on()?'':TALK_ART.captor(this.o)}
   greet(){return this.fill(DIALOGUE.captor.guard)}
   facts(){return Captivity.cellFacts(this.o)}
+  topics(){return [{id:'break',label:'Try to break out'}]}
   replies(){return Captivity.cellReplies(this.o)}
 }
 // let go: who held you, sending you off; out on your own (o.out), you

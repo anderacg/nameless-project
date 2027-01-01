@@ -461,6 +461,7 @@ class Marks3D{
   //  up by their ground's lift; null: none)
   static feetBox(k){const M=WORLD3D.marks;if(!M.on||!k||G.mode!=='world')return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const o of wuiFeetOf()){const b=wuiBox(o)||[o.x-8,o.y-16,o.x+8,o.y+4],l=wuiL(o.x,o.y);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]-l);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3]-l)}
+    if(Sneak.now){const b=Sneak.box();x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}// (and their guards' sight, sneaking out: world/sneak.js)
     if(x1<=x0)return null;const q=M.pad,X=Math.floor(x0-M.pad),Y=Math.floor(y0-M.pad);// (its size by pad px: made again seldom as they walk)
     return Marks3D.clip(X,Y,X+Math.ceil((x1+M.pad-X)/q)*q,Y+Math.ceil((y1+M.pad-Y)/q)*q,k)}
   // (k: the flat sheet's box. true: the marks are on it, and drawBattle lays none over the picture)
@@ -475,7 +476,7 @@ class Marks3D{
   // (the map's rings (feetBox), drawn again as often as the ground's life, or at once when they moved)
   feet(k){const R=Marks3D.feetBox(k),U=this.V.markR.value;
     if(!R){if(this.on){this.on=false;U.set(0,0,0,0)}return false}
-    const now=performance.now(),at=R.x+','+R.y+','+R.w+','+R.h;if(this.on&&at===this.at&&now-this.lt<World3D.pace.get('life'))return true;this.lt=now;this.at=at;
+    const now=performance.now(),at=R.x+','+R.y+','+R.w+','+R.h;if(this.on&&at===this.at&&now-this.lt<(Sneak.now?33:World3D.pace.get('life')))return true;this.lt=now;this.at=at;
     const r=WORLD3D.marks.res,W=R.w*r,H=R.h*r,c=this.cv,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
     const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,-R.x*r,-R.y*r);ctx=g;
     try{wuiFeet({x:0,y:0})}catch(e){console.warn('3D view: rings',e)}finally{ctx=was}

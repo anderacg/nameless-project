@@ -101,6 +101,6 @@ if(typeof document!=='undefined'){
       if(r.dataset.act!=='talk-topic')DialogueBox.picked={key:DialogueBox.state.key,label:htmlText(c.textContent.trim())};return}
     if(e.target.closest('.tbx-text'))DialogueBox.tap()},true);
   panel.addEventListener('scroll',e=>{if(e.target.classList?.contains('tbx-text'))DialogueBox.pages()},true);
-  addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(typeof Dice!=='undefined'&&Dice.el)return;if(DialogueBox.key(e)){e.preventDefault();e.stopPropagation()}},true);
+  addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(typeof Dice!=='undefined'&&Dice.el||typeof Knack!=='undefined'&&Knack.now)return;if(DialogueBox.key(e)){e.preventDefault();e.stopPropagation()}},true);
   addEventListener('resize',()=>{DialogueBox.lift=null;DialogueBox.pages()});
 }

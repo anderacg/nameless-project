@@ -53,7 +53,11 @@ const BUSTS={on:true,test:false,sizes:[64,128,256],near:1.12,dpr:3,box:48,fine:2
 class StillModel{
   constructor(){this.parts=[]}
   add(r,base,at,only){
-    const T=THREE,P=r.points,J=r.joints,n=P.length/3,pos=new Float32Array(n*3),nor=new Float32Array(n*3),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),
+    const n=r.points.length/3,pos=new Float32Array(n*3),nor=new Float32Array(n*3),p={pos,nor,col:Float32Array.from(r.colors),J:r.joints,n,on:StillModel.lay(r,base,at,only,pos,nor)};this.parts.push(p);return p
+  }
+  // (r's corners as it is posed, set down by base, and how each faces, into pos and nor; the joints shown)
+  static lay(r,base,at,only,pos,nor){
+    const T=THREE,P=r.points,J=r.joints,n=P.length/3,a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),
       M=r.bones.map(b=>at&&at(b)||new T.Matrix4().multiplyMatrices(base,b.matrixWorld).multiply(new T.Matrix4().makeTranslation(-b.userData.x,-b.userData.y,-b.userData.z))),on=only?r.bones.map(only):null;
     for(let i=0;i<n;i++){a.set(P[i*3],P[i*3+1],P[i*3+2]).applyMatrix4(M[J[i*4]]);if(on&&!on[J[i*4]])a.set(0,0,0);pos[i*3]=a.x;pos[i*3+1]=a.y;pos[i*3+2]=a.z}
     // (a face as its three corners lie, a rounded one as each corner was told to face: rig3d.js soft)
@@ -62,7 +66,7 @@ class StillModel{
       if(s){for(let k=0;k<3;k++){a.set(...s[k]).transformDirection(M[J[(t+k)*4]]);nor.set([a.x,a.y,a.z],(t+k)*3)}continue}
       a.fromArray(pos,t*3);b.fromArray(pos,t*3+3).sub(a);c.fromArray(pos,t*3+6).sub(a);b.cross(c).normalize();for(let k=0;k<3;k++)nor.set([b.x,b.y,b.z],(t+k)*3)
     }
-    const p={pos,nor,col:Float32Array.from(r.colors),J,n,on};this.parts.push(p);return p
+    return on
   }
   // (the box round the corners of part p whose joints test (none: all shown): [left, low, right, top, their middle toward you])
   box(p,test){

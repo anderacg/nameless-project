@@ -6,7 +6,9 @@
    button (off: why it cannot be pressed now, shown in its tooltip). ---------- */
 const UNDERWAY=[
   // (held, or hours spent on the map: world/captive.js, world/bide.js)
-  {k:'held',on:()=>Captivity.held,ico:'prisoners',cls:'uw-live',line:c=>'<b>'+(c.work?c.work.lead?'With them':'Working':'Captive')+'</b> <small>'+(c.work?hoursSay(c.work.until-Clock.hours())+' left':c.prison?'next guard '+hoursSay((c.prison.next||0)-Clock.hours()):'')+'</small>',
+  {k:'sneak',on:()=>Sneak.now,ico:'shoe',cls:'uw-live',line:()=>{const k=Sneak.state();return '<b'+(k==='seen'||k==='wary'?' class="bad"':'')+'>'+({seen:'Seen! Run',wary:'Careful',hidden:'Hidden'}[k]||'Unseen')+'</b>'},
+   title:()=>'Sneaking out. Tap where to go. Keep off the ground they look at; bushes, trees and the dark hide you. Run for it leaves the rest to a roll',btn:['uw-sneak','Run for it']},
+  {k:'held',on:()=>!Sneak.now&&Captivity.held,ico:'prisoners',cls:'uw-live',line:c=>'<b>'+(c.work?c.work.lead?'With them':'Working':'Captive')+'</b> <small>'+(c.work?hoursSay(c.work.until-Clock.hours())+' left':c.prison?'next guard '+hoursSay((c.prison.next||0)-Clock.hours()):'')+'</small>',
    title:c=>(c.work?cap1(Captivity.workSay(c)):'Held by '+c.name)+'. Time runs on while you wait; Talk shows what you can do',btn:['uw-held','Talk']},
   {k:'bide',on:()=>Bide.now,ico:'hourglass',cls:'uw-live',line:w=>'<b>'+w.label+'</b> <small>'+hoursSay(Bide.left())+' left</small>',title:w=>w.label+': the time passes on the map',btn:['uw-bide','Stop'],off:w=>w.lie&&'You cannot move yet'},
   {k:'stay',on:()=>stayTown(),ico:'house',line:t=>'<b>'+t.name+'</b>, '+(stayFree(t)?'free':stayCost()+'g/day')+(siegeLordsAt(t).length?', <span class="bad">besieged</span>':''),
@@ -46,6 +48,7 @@ function underwayHUD(){
 onAct('uw-',a=>{
   if(a==='uw-camp')breakCamp();
   else if(a==='uw-held'){if(Captivity.held&&G.mode==='world')Captivity.open()}
+  else if(a==='uw-sneak')Sneak.run();
   else if(a==='uw-bide')Bide.stop();
   else if(a==='uw-pack')cancelCampPack();
   else if(a==='uw-pitch'){G.pitch=null;P.tx=P.ty=null}

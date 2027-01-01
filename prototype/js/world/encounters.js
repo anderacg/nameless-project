@@ -237,8 +237,8 @@ defineKinds('encounter',{trigger:'travelHour'},{
     text:()=>'Off-duty soldiers wave you over to a game of bones. Pick your stake.',
     facts:e=>[statRead('dice',{vague:'they seem to win a fair share',rough:p=>p<.5?'the dice favour them a little':'you can read their game',what:'to win a hand',more:'know the odds'}),statHelps('dice'),diceLeft(e)+(diceLeft(e)===1?' hand':' hands')+' left in them'],
     left:()=>'You leave them to it.',
-    acts:[10,20,50].map(s=>({icon:'gold',label:'Play for '+s,facts:()=>[s+' gold a hand'],again:true,odds:'dice',need:()=>P.gold<s&&'Not enough gold.',
-      run:(e,c)=>{const w=c.roll(),o={gold:w?s:-s};e.hands=(e.hands||0)+1;e.net=(e.net||0)+(w?s:-s);const m=w?'You win '+s+' gold. They grumble.':'You lose '+s+' gold. They laugh.';
+    acts:[10,20,50].map(s=>({icon:'gold',label:'Play for '+s,facts:()=>[s+' gold a hand'],again:true,odds:'dice',knack:'dice',need:()=>P.gold<s&&'Not enough gold.',
+      run:(e,c)=>{const w=c.roll(),g=w===null?0:w?s:-s,o={gold:g};e.hands=(e.hands||0)+1;e.net=(e.net||0)+g;const m=w===null?'Level. The stakes go back.':w?'You win '+s+' gold. They grumble.':'You lose '+s+' gold. They laugh.';
         if(e.net>=ENC_GAMBLE.quit)return{...o,end:true,say:m+' "Enough! You have had enough of our coin." They sweep up the bones.'};
         if(diceLeft(e)<=0)return{...o,end:true,say:m+' "That is the last hand," they say, and pack up the bones.'};return{...o,say:m}}}))},
   mine:{n:'Collapsed mine',ico:'pick',w:2,ok:(c=storyCtx())=>c.terrain===T_HILL||c.byMountains,on:'hill',beh:'stay',ends:'unseen',tip:'An old shaft in the hillside',
@@ -367,7 +367,7 @@ defineKinds('encounter',{trigger:'travelHour'},{
     text:e=>'A saddled '+(e.mk==='horse'?'horse':MOUNTS[e.mk].n.toLowerCase())+' with no rider, its reins trailing, '+(e.calm?'grazing by the way. It keeps one eye on you.':'wild-eyed.'),
     facts:e=>[statRead('horse',{vague:'skittish',what:'to catch it'}),statHelps('horse'),P.gear.mount?'you have a mount: it is worth '+itemPrice('m_'+e.mk)+' gold':'a '+MOUNTS[e.mk].n],
     left:()=>'You leave it to its grazing.',
-    acts:[{icon:'shoe',label:'Catch it',facts:e=>[P.gear.mount?'+'+itemPrice('m_'+e.mk)+' gold':'a '+MOUNTS[e.mk].n],tip:'Walk up slowly and take the reins. Fail and it bolts.',run:e=>roadCatchHorse(e)}]},
+    acts:[{icon:'shoe',label:'Catch it',facts:e=>[P.gear.mount?'+'+itemPrice('m_'+e.mk)+' gold':'a '+MOUNTS[e.mk].n],tip:'Walk up slowly and take the reins. Fail and it bolts.',run:e=>KnackPlay.horse(e,won=>roadCatchHorse(e,won))}]},
   beggar:{n:'Beggar',ico:'gold',w:1.2,wf:()=>P.gold>=200?1.5:1,ok:(c=storyCtx())=>!!c.nearHold,on:'road',beh:'approach',leave:'Ignore',call:'Alms, my {you.lord}?',hear:'An old man calls to you from the road to the {d}.',tip:'An old man with a bowl',
     setup:e=>{const t=Spatial.nearestHolding(e.x,e.y);e.race=t.races[0];e.fac=roadFac(t)},
     scene:()=>[['walk','beggar',0,0]],
@@ -534,8 +534,8 @@ function roadChaseRead(e){const h=catchHours(e.fromYou(),e),H=ENC_CATCH.hours;
 // Chase: off his page and after him on the map (G.chase: you follow him) until you have him or he is away (Behaviours.chase)
 function roadChase(e){e.chase=roadNow()+ENC_CATCH.hours;e.hx=e.hy=null;G.road=null;G.mode='world';hidePanel();G.chase=e;P.tx=e.x;P.ty=e.y;P.stuck=0;const m='You run after the thief!';log(m);return m}
 // Catch it: a Riding check (and Agility); caught, the mount is yours (its worth in gold if you have one); missed, it bolts
-function roadCatchHorse(e){const id='m_'+e.mk;train('ride',4);
-  if(roadRng().chance(catchOdds())){e.gone=1;e.finish('caught');if(!P.gear.mount){P.gear.mount=id;fitInv();return'You take the reins and swing into the saddle: the '+ITEMS[id].n+' is yours.'}
+function roadCatchHorse(e,won){const id='m_'+e.mk;train('ride',4);
+  if(won??roadRng().chance(catchOdds())){e.gone=1;e.finish('caught');if(!P.gear.mount){P.gear.mount=id;fitInv();return'You take the reins and swing into the saddle: the '+ITEMS[id].n+' is yours.'}
     const g=itemPrice(id);P.gold+=g;return'You take the reins, and sell the '+ITEMS[id].n+' on for '+g+' gold.'}
   e.beh='bolt';e.finish('escaped');return'It shies, rears and bolts. Gone.'}
 /* a caravan saved (Join the fight, won): the merchant's thanks, gold and the good word of the nearest holding not against you

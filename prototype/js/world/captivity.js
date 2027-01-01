@@ -55,6 +55,10 @@ const CAPTIVITY={escape:{base:.25,agi:.03,skill:.02,mounted:.15,night:.1,cover:.
   ransom:{base:40,renown:.4,level:15,lord:1.5,harsh:1.25},persuade:{base:.2,cha:.04,pers:.04,renown:.001,honor:.004,regard:.004,war:.15,min:.05,max:.85,fine:.1},
   serve:{band:[24,36],lord:[30,48],folk:[18,30],rep:6,honor:4},realm:{honor:20,hours:[18,30],watch:.25},prison:{watches:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:11,far:12,cool:24,near:14,loose:{tiles:60,near:16},clear:10},sold:{watch:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[18,30],watches:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,folk:.25,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
   beast:{hp:.25}};
+// the ways out of a cage by your own hand (ui/knackgames.js): what you choose, and how it ends when it goes wrong
+const BREAK_WAYS={lock:{label:'Pick the lock',note:'Feel for the right spot, and do not force it',lost:'Your last pick snaps in the lock. They hear it, and beat you for it.'},
+  bars:{label:'File through a bar',note:'While the guard looks away',lost:'The guard hears the file, and they beat you for it.'},
+  keys:{label:'Lift the guard’s keys',note:'As he walks by',lost:'The guard catches your hand at his belt, and they beat you for it.'}};
 class Captivity{
   static held=null;static scattered=[];
   // who would take you: a band, a lord, a realm's men; null: beasts (or no one)
@@ -135,7 +139,7 @@ class Captivity{
       !tried('persuade')&&{act:'held-persuade',why:goblinTongueWhy(c.band==='goblins',true),label:'Persuade them to let you go'+andRead(insight([null,odds>=.5?'they may well listen':'they might listen','about '+Math.round(odds*100)+'%'],'know the odds'))},
       this.serves(c)&&{act:'held-serve',label:(c.k==='band'?'Ride with the band':c.k==='broker'?'Work off your price':c.k==='folk'?'Work their fields':'Serve '+c.name)+', about '+span},
       this.realmPays(c)&&{act:'held-realm',label:'Wait in their cage for the '+FACS[P.fac].n+' to pay for you'}].filter(Boolean)}
-  static act(a){const c=this.held;if(!c)return;if(c.prison)return this.cellAct(a);
+  static act(a,arg){const c=this.held;if(!c)return;if(c.prison)return this.cellAct(a,arg);
     if(a==='held-pay'){if(c.took||P.gold<c.ransom)return;P.gold-=c.ransom;return this.free('light','You pay '+c.ransom+' gold, and they let you go.',c.ransom)}
     if(a==='held-persuade'&&!c.tried.includes('persuade')&&!goblinTongueWhy(c.band==='goblins',true)){const won=Dice.check(this.persuadeChance(c),'Persuade them',undefined,skill('pers')*CAPTIVITY.persuade.pers);return Dice.after(()=>{c.tried.push('persuade');train('pers',4);if(won){const fine=c.took?0:Math.floor(P.gold*CAPTIVITY.persuade.fine*(has('oldsoldier')?CAPTIVITY.traits.oldsoldier.cost:1));P.gold-=fine;return this.free('light','Your words carry: they let you go'+(fine?' for a fine of '+fine+' gold':'')+'.',fine)}
       c.ransom=this.ransomOf(c,true);if(c.took){log('Your words fail: '+c.name+' will hear no more of it.','bad','war');return this.open()}
@@ -157,6 +161,18 @@ class Captivity{
   // your realm's money come (c.paid: when)
   static paidFor(){return this.free('light','After '+this.since(this.held)+' the '+(FACS[P.fac]?.n||'money')+' pay for you, and you are let go.',0)}
   // ---- prison: the talk with your guard (the frame: its bar's way out is to wait, the map running on)
+  /* out of their cage (the owner, 2027-01-01: "Add mini game for breaking the prison"): by a way of your own (BREAK_WAYS: ui/knack.js, the map
+     running on behind it), and then past their guards on the map (world/sneak.js), each as easy as half the break-out's chance is
+     (its root: both together are about the chance itself); or all of it left to one roll, as it was. One try a watch, from your first touch */
+  static breakOut(way){const c=this.held,q=c.prison,p=this.breakChance(q);if(this.breakWhy(q)||q.tried)return;
+    const o={p,ease:Math.sqrt(p),label:'Break out',bonus:skill('athl')*CAPTIVITY.prison.break.athl,begin:()=>{q.tried=true},holds:()=>this.held===c,back:()=>this.cell()};
+    if(!way)return Knack.chance(o,won=>won?this.broke():this.breakFailed(null));
+    closeDialog();Captive.seat(c);MapCam.home();Captive.guardOf(c);const w=BREAK_WAYS[way];
+    return Knack.ask(way,{...o,look:{guard:lookOf(Captive.guard.type,1,false,Captive.guard.id)}},(won,by)=>{if(this.held!==c)return;if(!won)return this.breakFailed(by==='hand'?w.lost:null);if(by==='chance')return this.broke();
+      return void Sneak.begin(Math.sqrt(p),{won:t=>{const h=c.at&&this.spot(c.at)?.town;c.slipped=!(h&&wallOf(h)>0);/* (inside a wall: out over it, as it was) */this.broke(t)},fail:t=>this.breakFailed(t)})})}
+  static broke(text){return this.free('broke',text||'In the dark you slip your bonds and get over the wall.')}
+  static breakFailed(text){const c=this.held,q=c.prison,X=CAPTIVITY.prison;
+    q.guard++;q.fails=(q.fails||0)+1;P.hp=Math.max(1,Math.round(P.hp-vitals()[0]*X.beat*(this.prisonOf(c)?.beat||1)));q.help=0;q.event=(text||'They catch you at the wall and beat you for it.')+' '+(q.fails>=X.break.fails?'They put you in chains.':'They watch you closer now.');return this.cell()}
   static breakChance(q){const X=CAPTIVITY.prison.break;return clamp(X.base+skill('athl')*X.athl+q.help-q.guard*X.guard+(this.prisonOf(this.held)?.brk||0)+(has('slippery')?CAPTIVITY.traits.slippery.break:0)-(this.held?.k==='broker'?CAPTIVITY.sold.harder:0),X.min,X.max)}
   // (a guard's price: his own, more as they watch you, and a share of what they ask for you (a guard knows what you are worth); his
   // odds by your Persuasion and Trade, less as they watch you, less still for a prisoner of war)
@@ -172,15 +188,15 @@ class Captivity{
   static cellFacts(c){const q=c.prison,pk=this.prisonOf(c);return '<p><b>'+(pk?pk.title:'In their cage')+'.</b> Held '+this.since(c)+(c.war?', a prisoner of war':', about '+this.limitSay(c,q.n||1)+' more at most')+'. '+['They watch you as they watch anyone','They watch you closely','They never take their eyes off you'][Math.min(2,q.guard)]+'. '+(q.hidden?q.hidden+'g hidden on you.':'')+(c.paid?' The '+(FACS[P.fac]?.n||'realm')+'’s money is on its way, about '+hoursSay(c.paid-Clock.hours())+'.':'')+'</p>'}
   static cellTerms(c){const realm=this.realmPays(c)&&FACS[P.fac].n;return 'The guard changes every '+CAPTIVE.watch+' hours: one try at breaking out or a bribe in each. '+(c.war?'No prisoner of war is let go while the war lasts: peace frees you'+(realm?'; the '+realm+' may pay your war price':'')+(this.paroleChance(c)?'; '+c.name+' might take your word':'')+'.':c.took?'They have your purse already and ask no ransom: they may sell you on, or tire of you'+(realm?'; the '+realm+' may pay for you':'')+'.':'Their ransom comes down a little with each guard'+(realm?'; the '+realm+' may pay for you':'')+'.')}
   static cellReplies(c){const q=c.prison,br=this.breakChance(q),bb=this.bribe(q),eyes=q.tried?'Their eyes are on you: wait for the guard to change':'';
-    return [{act:'held-break',label:'Try to break out'+andRead(insight([null,br>=.3?'you might make it':'it is a long chance','about '+Math.round(br*100)+'%'],'know the odds')),why:this.breakWhy(q)||eyes,primary:true},
+    const odds=andRead(insight([null,br>=.3?'you might make it':'it is a long chance','about '+Math.round(br*100)+'%'],'know the odds')),why=this.breakWhy(q)||eyes,ways=Knack.can()?Object.entries(BREAK_WAYS):[];
+    return [...(ways.length?[...ways.map(([k,w],i)=>({act:'held-break',arg:k,topic:'break',label:w.label,note:w.note,why,primary:!i})),{act:'held-break',topic:'break',label:'Leave it to chance'+odds,why}]:[{act:'held-break',label:'Try to break out'+odds,why,primary:true}]),
       {act:'held-bribe',label:'Bribe the guard, '+bb.cost+'g',why:q.hidden<bb.cost?'You hid '+q.hidden+'g':eyes},
       {act:'held-talk',label:'Talk with the other prisoners',why:!this.fellows(c)?'No one else is held here':q.talked?'Not again in this watch':''},
       !c.took&&{act:'held-pay',label:(c.war?'Pay the war price, ':'Pay what they ask now, ')+q.offer+'g',why:P.gold<q.offer?'You have '+P.gold+'g':''}].filter(Boolean)}
-  static cellAct(a){const c=this.held,q=c.prison,X=CAPTIVITY.prison;
+  static cellAct(a,way){const c=this.held,q=c.prison,X=CAPTIVITY.prison;
     if(a==='held-pay'){if(c.took||P.gold<q.offer)return;P.gold-=q.offer;return this.free('light','You pay '+q.offer+' gold, and they let you out.',q.offer)}
     if(a==='held-talk'){if(q.talked||!this.fellows(c))return;q.talked=true;train('pers',1);q.event=this.news()||'The others have nothing new to tell.';return this.cell()}
-    if(a==='held-break'){if(this.breakWhy(q)||q.tried)return;q.tried=true;const won=Dice.check(this.breakChance(q),'Break out',undefined,skill('athl')*CAPTIVITY.prison.break.athl);return Dice.after(()=>{if(won)return this.free('broke','In the dark you slip your bonds and get over the wall.');
-      q.guard++;q.fails=(q.fails||0)+1;P.hp=Math.max(1,Math.round(P.hp-vitals()[0]*X.beat*(this.prisonOf(c)?.beat||1)));q.help=0;q.event='They catch you at the wall and beat you for it. '+(q.fails>=X.break.fails?'They put you in chains.':'They watch you closer now.');return this.cell()})}
+    if(a==='held-break')return this.breakOut(BREAK_WAYS[way]?way:null);
     // (a guard: takes it and unbars the door; else tells his captain (your coin gone, they watch you closer) or will not (your coin kept))
     if(a==='held-bribe'){const b=this.bribe(q);if(q.hidden<b.cost||q.tried)return;q.tried=true;const won=Dice.check(b.ch,'Bribe a guard',undefined,b.sk);return Dice.after(()=>{if(won){q.hidden-=b.cost;P.gold=Math.max(0,P.gold-b.cost);return this.free('broke','The guard takes your '+b.cost+' gold and leaves the door unbarred.')}
       if(Math.random()<CAPTIVITY.prison.bribe.report){q.hidden-=b.cost;P.gold=Math.max(0,P.gold-b.cost);q.guard++;q.event='The guard takes your '+b.cost+' gold, and tells his captain. They watch you closer now.';return this.cell()}
@@ -265,7 +281,7 @@ class Captivity{
   // from its gate (far tiles: clear of its watch and its caravans); any other way, at their gate; with them on the road, or their
   // place gone (or none), where you are: never carried off to another holding
   static release(c,how){const s=c.work?.lead?null:c.at&&this.spot(c.at),X=CAPTIVITY.release,war=!!P.fac&&!!c.fac&&atWar(P.fac,c.fac),out=how==='broke'||how==='rescued'?X.out:0;
-    if(s)this.put(s,war?X.far:out);else if(out)this.put({x:P.x,y:P.y},out);
+    if(c.slipped);/* (out on your own feet: where you are, sneak.js) */else if(s)this.put(s,war?X.far:out);else if(out)this.put({x:P.x,y:P.y},out);
     this.loosen();if(s&&s.site)this.offFooting(s.site);this.unbind();G.lastTown=Spatial.nearestHolding(P.x,P.y);G.encCool=4;return s||G.lastTown}
   // (can one walk off (x, y): the tiles one could step onto from it by findPath's own rules (world/router.js: a ledge, a bridge's
   //  sides, a holding's walls, deep water for one who cannot swim), at least loose.tiles of them. A tile passable in itself (unstick)
@@ -343,7 +359,7 @@ onAct('held-',(a,arg)=>{if(a==='held-fence'){const q=P.quests.find(q=>q.id===+ar
   // (what your bag takes, at its share of the price: the rest the fence keeps for you. A full bag paid the whole and lost it all)
   const left=[];let k=0,sum=0;for(const id of Q.gear){if(invAdd('gear',id,1)){k++;sum+=gearPrice(id)*CAPTIVITY.stash.fence}else left.push(id)}
   if(!k){log('Your bag is full: the fence keeps your gear for you.','bad','story',Q.journalKey);return}const paid=left.length?Math.min(p,Math.max(5,Math.round(sum/5)*5)):p;P.gold-=paid;Q.gear=left;
-  log('You buy back '+k+' piece'+(k>1?'s':'')+' of your gear from a fence for '+paid+' gold'+(left.length?': '+left.length+' more wait there, your bag is full.':'.'),'gold','story',Q.journalKey);if(!Q.gold&&!left.length)Q.over('bought','bought');if(G.town){updateHUD(true);renderTown()}return}Captivity.act(a)});
+  log('You buy back '+k+' piece'+(k>1?'s':'')+' of your gear from a fence for '+paid+' gold'+(left.length?': '+left.length+' more wait there, your bag is full.':'.'),'gold','story',Q.journalKey);if(!Q.gold&&!left.length)Q.over('bought','bought');if(G.town){updateHUD(true);renderTown()}return}Captivity.act(a,arg)});
 onWorld(()=>{Captivity.held=null;Captivity.scattered=[];Captivity.cv=null});
 Systems.add({name:'captivity',order:{hour:160},hour:()=>Captivity.hour()});
 Saves.add({key:'captivity',order:330,defaults:null,save:()=>Captivity.save(),load:v=>Captivity.load(v)});

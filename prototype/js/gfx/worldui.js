@@ -278,7 +278,7 @@ function wuiTgtRing(o,cam,now,rm){const T=wuiTargetAt(o,cam),col=WUI_K.col[wuiKi
 // (what they are round: what you chase, then what the pointer is on, each on its feet and in view)
 function wuiFeetOf(){if(G.mode!=='world')return [];const V=vis(),t=WUI.tgt?.o,h=WUI.hov&&WUI.hov.unit?WUI.hp.o:null,L=[];
   if(t&&wuiUnit(t)&&t.inView(V))L.push(t);if(h&&h!==t&&wuiUnit(h)&&h.inView(V))L.push(h);return L}
-function wuiFeet(cam){const L=wuiFeetOf();if(!L.length)return;const now=WUI.now||performance.now(),rm=reducedMotion();
+function wuiFeet(cam){if(Sneak.now)Sneak.sights(cam);const L=wuiFeetOf();if(!L.length)return;const now=WUI.now||performance.now(),rm=reducedMotion();
   for(const o of L){if(o===WUI.tgt?.o){wuiTgtRing(o,cam,now,rm);continue}
     wuiFootRing(o,cam,WUI_K.col[WUI.hov.kind],.6+.4*(rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2))}}
 // (the ring round what the pointer is on, in col at alpha a: its army's outline, else a ring at its feet)

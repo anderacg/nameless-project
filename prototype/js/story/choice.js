@@ -64,6 +64,8 @@ class Choice{
   }
   // done: its outcome applied (out's, or the one run returned), and the result's line
   perform(s){
+    // (by your own hand, where its kind has a game: ui/knack.js; level, nobody's: rolled null)
+    if(this.knack&&Knack.can())return Knack.ask(this.knack,{p:this.chance(),label:this.labelFor(s),draw:()=>rngOf('road').next(),bonus:statPart(this.odds),roll:()=>rngOf('road').int(1,6),back(){}},won=>{this.rolled=won;try{return this.apply(s)}finally{delete this.rolled}});
     if(this.odds&&DICE.on){const won=Dice.check(this.chance(),this.labelFor(s),()=>rngOf('road').next(),statPart(this.odds));return Dice.after(()=>{this.rolled=won;try{return this.apply(s)}finally{delete this.rolled}})}
     return this.apply(s);
   }
