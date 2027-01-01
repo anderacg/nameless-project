@@ -72,6 +72,15 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
   {const B=lab([Gp('hum_knight',1)],[Gp('hum_pike',1)]),u=mine(B).units[0],p=theirs(B).units[0];tame(B,u,14);D.brace=1;u.vel=60;
    t.physBraced(u,p,1);ok(u.afoot&&u.down>0,'braced spears: a knight at the gallop thrown from the saddle');D.brace=keep.brace}
   {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0];tame(B,u,500);t.physThrow(u,0,5,true);ok(!u.afoot,'a light throw (5 px/s) leaves him in the saddle')}
+  {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0];
+   mine(B).useAbility('dismount');const h=u.horse;h.dir=0;u.y=h.y+20;
+   const p=h.approach(20);ok(p.y>h.y&&Math.hypot(p.x-h.x,p.y-h.y)<D.reach,'approach the nearer side within reach');
+   B.obs=[{x:p.x,y:p.y,r:4}];ok(h.approach(20)===h,'a blocked flank falls back to the horse');B.obs=[];
+   u.remount='order';u.y=h.y+2;const a=t.Actor.of(u);
+   t.Dismount.going(a,D.mountT/2);
+   ok(u.afoot&&h.side===-1&&h.offAt==null&&B.horses.includes(h),'halfway through mounting the horse still stands separately');
+   u.y=h.y-1;t.Dismount.going(a,D.mountT/2);
+   ok(!u.afoot&&h.side===-1&&!B.horses.includes(h),'keeps the same stirrup through small pushes and mounts once')}
   // Characters share the impact rules, never the troop orders.
   for(const role of ['leader','comp']){
     const B=lab([Gp('hum_knight',1)],[Gp('militia',1)]),u=mine(B).units[0],s=u.s;

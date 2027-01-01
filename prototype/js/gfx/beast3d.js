@@ -197,9 +197,9 @@ class Beasts3D{
       dx:seat*Math.cos(dir)+slide*Math.cos(f.a),dz:seat*Math.sin(dir)+slide*Math.sin(f.a)}
   }
   static lift(height,t,quiet){return height*(1-t*t)+(quiet?0:RIDING3D.arc*t*(1-t))}
-  dropped(L,p,x,y,z,k){
+  dropped(L,p,x,y,z,k,v=0){
     const M=this.men,X=x+p.dx*k,Z=z+p.dz*k,lift=p.lift*k;
-    if(!M.put(L,0,X,y+M.up(X,Z)-M.up(x,z)+lift,Z,k,p.face,p.clip,p.t,p.clip,p.t))return false;
+    if(!M.put(L,v,X,y+M.up(X,Z)-M.up(x,z)+lift,Z,k,p.face,p.clip,p.t,p.clip,p.t))return false;
     if(M.rec)M.move(p.dx*k,(p.dz-p.lift)*k);
     M.data[M.j+19]=lift;return true
   }
@@ -217,12 +217,47 @@ class Beasts3D{
     if(!M.put(L,0,X,y+(M.up(X,Z)-M.up(x,z))*e+lift,Z,k,dir+W[2]*s*e,clip,t,clip,t))return false;
     M.data[M.j+19]=lift;return true
   }
+  // A voluntary step down runs the same clip backwards. Falls and stairs have their own rules.
+  static crossing(u){
+    if(!u?.afoot||u.hp<=0||u.high||u.rout||u.down>0||u.stun>0||!u.horse||u.horse.dead)return 0;
+    if(u.remount&&u.mountT>0&&!(u.spdNow>0))return Math.min(1,u.mountT/DISMOUNT.mountT);
+    const at=u.horse.offAt;
+    return at==null||u.shot||(u.atkAt!=null&&u.atkAt>=at)?0:Math.max(0,1-(B.t-at)/RIDING3D.stepOff)
+  }
+  static weight(h,t){
+    return t&&!reducedMotion()?-h.side*RIDING3D.weight*Math.sin(Math.PI*t)**2:0
+  }
+  static mounting(u,F){
+    const t=this.crossing(u),h=u.horse;if(!t||!mountLooks(h.look))return null;
+    const [height,seat]=BEASTS3D[mountKind(h.look)].seat;
+    const d=h.dir,c=Math.cos(d),s=Math.sin(d),side=h.side,k=B.world?WORLD_BATTLE.sprite:1;
+    const ease=(a,b)=>Motion3D.ease.io(Math.max(0,Math.min(1,(t-a)/(b-a))));
+    const inPlace=ease(0,.24),up=ease(.36,.73),across=ease(.47,.86);
+    const lift=height*up;
+    const out=side*RIDING3D.flank*(1-across)-height*this.weight(h,t)*up;
+    const dx=(h.x-u.x)/k+c*seat+s*out,dz=(h.y-u.y)/k+s*seat-c*out;
+    const face=d+side*RIDING3D.turn*(1-ease(.32,.74));
+    const turn=face-F.l;
+    F.l+=Math.atan2(Math.sin(turn),Math.cos(turn))*inPlace;
+    F.d=F.l;F.r=F.t=0;
+    const gap=this.clearance(u,k)*(1-inPlace);
+    return {clip:side>0?'mount:left':'mount:right',t,dx:dx*inPlace+s*gap,dz:dz*inPlace-c*gap,lift,face:F.l}
+  }
+  // The order leaves both at one field position. Keep the standing rider clear until he walks away.
+  static clearance(u,k){
+    const h=u.horse;
+    if((h.offAt==null&&!u.mountT)||u.high||h.dead||h.way)return 0;
+    return h.side*Math.max(0,RIDING3D.flank-Math.hypot(h.x-u.x,h.y-u.y)/k)
+  }
   /* a mount no one rides (battle/dismount.js Horse draw): standing saddled, bolting, or biting in a warg's fight */
   loose(h){
     const M=this.men,L=h.look;if(!M.on||!L?.mount||!mountLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1,x=w?n.footX:h.x,z=w?n.footZ:h.y,y=w?n.up:M.up(h.x,h.y),G=this.gait(h,BEASTS3D[mountKind(L)],x,z,k,!!h.mv);
-    const d=this.heading(h,x,z,k,!!h.mv,h.face);
-    return this.put(mountLook(L),x,y,z,k,d,G.clip,G.t,this.tilt(h,x,z,k,d))
+    const t=Beasts3D.crossing(h.rider),d=(h.mv&&!t||h.dir==null)?this.heading(h,x,z,k,!!h.mv,h.face):h.dir;
+    this.going.get(h).d=d;
+    if(!this.put(mountLook(L),x,y,z,k,d,G.clip,G.t,this.tilt(h,x,z,k,d)))return false;
+    if(t&&!M.rec)M.bank(Beasts3D.weight(h,t));
+    return true
   }
   // (one on the map, led or tied: gfx/marchdraw.js drawMountAt)
   led(m,L,cut){

@@ -376,7 +376,17 @@ class Units3D{
     if(!moved&&!pc){low=high;lt=ht}
     // (thrown back, he is moved; it is his trunk that takes it, in his stance (hurt), not all of him tipped over: a beast's and a mount's too, beast3d.js takes)
     if(rl){tip+=rl.lean*UNIT_HURT.lean;dx+=rl.dx}
-    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,wash=hit?UNIT_HIT:this.mood(u);
+    let x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,wash=hit?UNIT_HIT:this.mood(u);
+    if(u.afoot&&u.horse&&!L.mount){
+      const p=Beasts3D.mounting(u,F);
+      if(p){
+        if(!this.beasts.dropped(L,p,x,y,z,k,v))return false;
+        if(cut)this.wade(this.line(cut*k)-p.lift*k);
+        this.wash(wash);return true
+      }
+      const gap=Beasts3D.clearance(u,w?WORLD_BATTLE.sprite:1)*k;
+      if(gap){x+=Math.sin(u.horse.dir)*gap;z-=Math.cos(u.horse.dir)*gap}
+    }
     if(L.beast){const A=this.beasts,D=A.doing(u,BEASTS3D[L.beast],hurt,run);return A.wild(u,L,x+Math.cos(dir)*dx*k,y,z+Math.sin(dir)*dx*k,k,dir,moved,D,A.jolt(hurt,run),cut,wash)}
     if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t,v},rl,cut,wash)}
     if(!this.put(L,v,x,y,z,k,dir,low,lt,high,ht))return false;

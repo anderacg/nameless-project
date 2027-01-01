@@ -124,6 +124,7 @@ class Blow3D{
 
 // Saddle motions use the same keys as foot blows. Positive yaw reaches over the shield side.
 const RIDING3D={
+  stepOff:.94,flank:5.6,weight:.048,turn:1.12,seat:14,
   impact:.38,horse:.085,recoil:.32,shift:1.24,contact:.75,arc:4,slide:5.5,roll:.48,
   couch:{back:1,k:[
     [1,'io',{rx:.32,ry:-.55,rz:.36,wt:1.29,wh:.08,by:-.08,bx:.32,bz:.06,lx:-.2,ly:-.49,lz:.66}]]},

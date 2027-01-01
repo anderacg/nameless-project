@@ -85,6 +85,24 @@ function run(r){
     r.ok(!out.length,'two bodies, he in the saddle whatever it does, his shadow from its ground: '+(out.join()||'all'))}
   {M.begin(1);A.ride(kn,0,0,0,0,1,0,'idle',0,0,'seat',0,0,6);const dry=M.data[M.j+11],wet=M.data[M.j-UNIT_AT.size+11];r.ok(wet>0&&dry<wet-10,'the water up his horse\'s legs is that much further down on him')}
 
+  {const old=B,u={id:43,team:0,x:20,y:20,hp:10,face:1,type:'hum_knight',look:kn,s:{spd:36},afoot:true,remount:'order'};
+    const h=u.horse={rider:u,x:20,y:20,look:kn,dir:0,side:1},height=BEASTS3D[mountKind(kn)].seat[0];
+    B={t:2,over:true};try{
+      const pose=t=>{u.mountT=t*DISMOUNT.mountT;return Beasts3D.mounting(u,{l:0})};
+      const end=pose(1),half=pose(.55);
+      r.ok(end.lift===height&&Math.abs(end.dz)<.001&&half.lift>0&&half.lift<height&&half.dz<0,'climbs from the flank to the saddle');
+      M.begin(1);
+      r.ok(M.fight(u,false,null,false,0)&&A.loose(h)&&M.n===2&&M.data[M.j-UNIT_AT.size+19]>0,'one rider, one horse and the shadow on the ground during the climb');
+      h.side=-1;const other=pose(.55);
+      r.ok(other.clip!==half.clip&&Math.abs(other.dz+half.dz)<.001&&other.lift===half.lift,'mirrored approach from the other flank');
+      u.remount=null;h.offAt=B.t-RIDING3D.stepOff*.45;
+      const off=Beasts3D.mounting(u,{l:0});
+      r.ok(off.clip===other.clip&&Math.abs(off.lift-other.lift)<.001,'the step down reverses the same motion');
+      B.t+=1;r.ok(!Beasts3D.crossing(u)&&Beasts3D.clearance(u,1)<0,'lands clear when ordered to hold');
+      u.remount='auto';h.dead=true;r.ok(!pose(.5),'no climb on a dead mount')
+    }finally{B=old}
+  }
+
   // ---- how it goes: its gait by its pace
   {const K=BEASTS3D.horse,go=v=>{const who={id:1},keep=performance.now;let t=1e6,x=0,g;performance.now=()=>t;try{for(let i=0;i<60;i++){t+=16;x+=v*.016;g=A.gait(who,K,x,0,1,true).clip}}finally{performance.now=keep}return g};
     const p=[K.from[0]*.5,(K.from[0]+K.from[1])/2,K.from[1]*1.5].map(go);r.ok(p.join()==='walk,trot,run','it walks, trots and gallops by the ground it covers: '+p);
@@ -171,7 +189,7 @@ function run(r){
       const up=fall(0),air=fall(.45),ground=fall(1);
       r.ok(Math.abs(up[1]-BEASTS3D[mountKind(kn)].seat[0])<.01&&air[1]>3&&Math.abs(air[2])>2&&ground[1]<.01&&ground[19]<.01,'the rider leaves saddle height, travels sideways and lands beside the horse');
       const stance=S.body(kn,0).stance;
-      const clips=['saddle:left','saddle:right','saddle:chop','saddle:heavy','saddle:thrust','unseat:side','rise:side'];
+      const clips=['saddle:left','saddle:right','saddle:chop','saddle:heavy','saddle:thrust','unseat:side','rise:side','mount:left','mount:right'];
       const at=clips.map(c=>S.pose(stance,c,.4)),n=S.nPose;
       r.ok(clips.every((c,i)=>S.pose(stance,c,.4)===at[i])&&n===S.nPose,'mounted attacks and falls reuse the same baked frames')
     }finally{B=old}

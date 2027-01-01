@@ -1282,12 +1282,52 @@ class Rig3D extends RigParts{
     h.normalize().applyQuaternion(q.invert());
     this.grip.quaternion.multiply(e.setFromUnitVectors(up,h))
   }
+  // The near boot takes the weight first. The free leg clears the rump before he sits.
+  mount(side,t,E){
+    this.act('idle',0);
+    const hand=E(.04,.31),step=E(.12,.39),push=E(.36,.73),over=E(.46,.68)-E(.68,.9),sit=E(.75,1);
+    const turn=side*RIDING3D.turn*(1-E(.32,.74)),c=Math.cos(turn),sn=Math.sin(turn);
+    const out=side*RIDING3D.flank*(1-E(.47,.86));
+    const load=step*(1-push),H=this.hip;
+    if(hand<1)this.waiting=this.keep(this.waiting);
+    H.position.y=H.userData.y*(1-push)-.52*load+1.32*over;
+    const seat=RIDING3D.seat*(1-push)-H.position.y;
+    this.body.rotation.set(.23*hand+.32*over,-side*.24*hand,side*(.16*hand+.26*over));
+    this.head.rotation.set(.24*hand-.49*push,side*(.44*push-.18*hand),-side*.18*over);
+    this.cloak.rotation.x+=.38*over;this.hem.rotation.z+=side*.29*over;
+    const {m,h}=this.tools;
+    this.trunk(m).invert();
+    for(const a of this.arms){
+      const x=side*1.45-out,z=a.s===side?1.84:-1.35;
+      h.set(c*x+sn*z,seat+H.position.y+.52,c*z-sn*x).applyMatrix4(m).sub(a.upper.position);
+      this.limbOut(a.upper,a.elbow,a.hand,h.x,h.y,h.z,a.s,-1,-.3);
+      Motion3D.level(a)
+    }
+    this.grip.position.set(0,0,0);this.grip.rotation.set(.1,0,.23);
+    for(const {s,thigh,shin,foot} of this.legs){
+      if(s===side){
+        const x=s*3.68-out,z=1.25,ground=foot.userData.y-H.position.y;
+        this.limbOut(thigh,shin,foot,(c*x+sn*z-thigh.position.x)*step,ground+(seat-5.68-ground)*step,(c*z-sn*x)*step,s*.42,.18,1);
+        foot.quaternion.copy(thigh.quaternion).multiply(shin.quaternion).invert()
+      }else{
+        thigh.rotation.set(-.42*load+1.31*over,0,s*(.16*push+1.13*over));
+        shin.rotation.set(.85*load+.32*over,0,0);
+        foot.rotation.set(-.43*load+.62*over,0,0)
+      }
+    }
+    if(hand<1)this.mix(this.waiting,1-hand);
+    if(sit>0){
+      this.crossing=this.keep(this.crossing);
+      this.act('seat',0);this.straddle();this.mix(this.crossing,1-sit)
+    }
+  }
   /* a soldier's stance (unit3d.js bakes them): clip, what he does (RIG_CLIPS), t how far through it (0 to 1; round and round for a
      step). His weapon held by its kind (holdKind), leaning as his sprite holds it (RIG3D.rest) */
   act(clip,t){
     const [R,L]=this.arms,k=this.hold3;
     const turn=2*Math.PI*t,p={phase:0,time:0,move:0,run:0,attack:0,style:'',block:0,hit:0,draw:0},[what,how]=clip.split(':');
     const pole=k==='pole'||k==='lance',two=k==='heavy'||pole&&!this.shield&&!this.flame&&!this.tome&&!this.off,twice=this.twice,E=(a,b,v=t)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
+    if(what==='mount')return this.mount(how==='left'?1:-1,t,E);
     if(what==='unseat')return this.unseat(how,t,E);
     if(what==='rise')return this.rise(how,t,E);
     // (on his way: 'walk:1', a share of a step, setting off or pulling up, GAIT.ease)
@@ -1418,4 +1458,4 @@ const CARRY={
    loose and load: a shooter's; hit, reel and dodge: struck, thrown back on his feet, out of a blow's way, by the way it goes; fall: struck down, by
    the way he goes; rest, crouch, play, tend and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays,
    tends, lies) */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],draw:[12,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],draw:[12,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],mount:[24,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};

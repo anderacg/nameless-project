@@ -133,6 +133,10 @@ class Hero3D{
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
     const F=this.footing(u,L,moved,!!(attack||blow||block||draw||L.mount&&(release||u.shot||B.draw))),dodge=!L.mount&&Defence.now(u)==='dodge',H=dodge?null:Units3D.hurt(u,F.d),hurt=H||dodge?(this.hurt||(this.hurt={})):null;
+    if(u.afoot&&u.horse&&!L.mount){
+      const p=Beasts3D.mounting(u,F);
+      if(p){p.stow=stow;p.hit=hit?1:0;p.cut=cut;return this.stand(u,L,p)}
+    }
     if(H){hurt.kind=H.kind;hurt.way=H.way;hurt.how=H.how;hurt.t=H.t}else if(dodge){hurt.kind='dodge';hurt.way=hurt.how=Units3D.sways(u);hurt.t=(B.t-u.defAt)/DEFENCE.anim}
     const run=moved&&!F.back&&u.spdNow>u.s.spd*.75?1:0;
     return this.stand(u,L,{

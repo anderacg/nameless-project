@@ -155,11 +155,15 @@ window.RUN=()=>{
         if(seat)model.place(mounted,4,3,5,1,.4,pose,false,seat);
         r.ok(seat&&M.n===2&&M.data.slice(M.j+16,M.j+19).every(Number.isFinite)&&Math.abs(M.data[M.j+20]-.6)<.001&&model.rig.hip.position.length()===0,'a mounted swing keeps its saddle and casts a turned shadow on the horse ground');
         {const prev=B,now=World3D.now,u={id:5,hero:true,hp:10,x:4,y:5,face:1,look:mounted,horse:{look:mounted},s:{spd:36},afoot:true,down:DISMOUNT.stun,downFor:DISMOUNT.stun};
-          B={t:0,world:{scale:6}};World3D.now={footX:4,footZ:5,up:3};
+          B={t:0,opts:{},world:{scale:6}};World3D.now={footX:4,footZ:5,up:3};
           try{
             Dismount.drop(u,0);M.begin(1);model.down(u);const high=model.mesh.position.y;
             u.down-=DISMOUNT.fall;B.t+=DISMOUNT.fall;model.down(u);
-            r.ok(high>8&&model.mesh.position.y===3&&model.mesh.position.x>4&&M.data[M.j+19]===0,'the hero drops from the saddle onto the world battle ground and the shadow follows')
+            r.ok(high>8&&model.mesh.position.y===3&&model.mesh.position.x>4&&M.data[M.j+19]===0,'the hero drops from the saddle onto the world battle ground and the shadow follows');
+            u.down=0;u.remount='auto';u.mountT=DISMOUNT.mountT*.6;
+            Object.assign(u.horse,{rider:u,dir:0,x:u.x,y:u.y,side:1});
+            M.begin(1);model.fight(u,false,null,false,0);
+            r.ok(model.mesh.position.z<5&&model.mesh.position.y>3&&Math.abs(M.data[M.j+19]-(model.mesh.position.y-3))<.001,'the hero climbs back from the flank with his shadow below him')
           }finally{B=prev;World3D.now=now}
         }
         prefSet('shadows3d',false);const off=at();r.ok(off.n===0&&!off.on&&!World3D.casts()&&!World3D.rounds(),'the shadows off: neither, whichever is chosen')
