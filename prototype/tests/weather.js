@@ -76,7 +76,8 @@ Kit.suite(({ok,info})=>{
    ok(s0<.05&&s1>.4&&s1<.6&&s2===1,'a new front builds: '+s0.toFixed(2)+' as it comes, '+s1.toFixed(2)+' half way, '+s2+' after '+WX.build+' hours');
    Wx.set(P.x,P.y,'rain');ok(Wx.strength(P.x,P.y)===1,'one put there (a story’s, the tests’) is whole at once')}
   // ---- under the fog of war: on the map drawn before the fog, in a battle before its fog
-  {const w=String(t.drawWorld),b=String(t.drawBattle);
+  // (the map's: render.js WorldFrame#veil)
+  {const w=String(t.WorldFrame.prototype.veil),b=String(t.drawBattle);
    ok(w.indexOf('WeatherArt.draw')>0&&w.indexOf('WeatherArt.draw')<w.indexOf('drawWorldFog,cam,V')&&b.indexOf('WeatherArt.draw')<b.indexOf('fogDraw()'),'the weather is drawn under the fog of war, on the map and on a battle’s field')}
   // ---- in a battle
   {const env={c:'grass',t:t.T_OPEN},s=t.ST.hum_bow,a=t.envStats(s,'human',env),b=t.envStats(s,'human',{...env,w:'storm'}),W=WX.kinds.storm.battle;

@@ -26,9 +26,10 @@ try{
    const w=p.map(i=>Rv[i]&3);for(let k=1;k<p.length;k++)if(w[k]<w[k-1]&&w[k-1]<=r.width&&!(Rv[p[k]]&128)){bad.narrow.push(tag(r.name));break}
    const fl=Math.max(...p.map(i=>m.flow[i]&31));if(!delta&&(fl<8||r.width>=2&&fl<10))bad.flow.push(tag(r.name+' '+fl));
    if(r.width===3&&r.order<4)bad.great.push(tag(r.name));
-   // navigable: from where it is 2 wide to its end, every tile but its rapids' (a wider river's it runs into its own)
+   // navigable: from where it is 2 wide to its end, every tile but its rapids' (a wider river's it runs into its own); the rapids
+   // laid as wide as the river: at a bend they reach up to 3 tiles of its line off their own
    if(r.width>=2&&!delta){nav++;rap+=r.rapids.length;const inR=(k,e)=>r.rapids.some(([a,b])=>k>=a-e&&k<=b+e),k0=w.findIndex(v=>v>=2);
-    if(!r.nav||p.some((i,k)=>k>=k0&&!(Rv[i]&128)&&(Rv[i]&3)<=r.width&&(Rv[i]&4?inR(k,0):!inR(k,1))))bad.nav.push(tag(r.name))}
+    if(!r.nav||p.some((i,k)=>k>=k0&&!(Rv[i]&128)&&(Rv[i]&3)<=r.width&&(Rv[i]&4?inR(k,0):!inR(k,3))))bad.nav.push(tag(r.name))}
    if(r.width<2&&!delta&&p.some(i=>Rv[i]&4&&(Rv[i]&3)<2))bad.nav.push(tag(r.name+' (a stream)'))}
   // deltas: the main channel and its side channels (the same name), their mouths fanning over 8-16 tiles
   for(const r of m.rivers.filter(r=>r.width===3&&Rv[r.path[r.path.length-1]]&128)){const ch=m.rivers.filter(c=>c!==r&&c.name===r.name&&Rv[c.path[0]]&128),ms=[r.mouth,...ch.map(c=>c.mouth)];

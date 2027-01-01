@@ -1270,10 +1270,11 @@ class TerrainRoutes{
      knocks, jostling and the field's clamp): each soldier's move since the frame began (was: where each stood) is refused, or slid
      along (his x move alone, else his y move alone), if it would. Down a one-way cliff only by his own step (ownStep: where his own
      feet took him this frame, over it), running, withdrawing, or your hero under your hands: one jostled over a one-way top's edge is not let fall, to walk
-     all the way round to its ramp again. A flyer on the wing (world/flight.js BattleFlight: aloft) passes over all of it, the rock
+     all the way round to its ramp again, nor one who only steps aside out of a press (actors.js sideT; 2027-01-01: a line placed by
+     such an edge lost a man over it every few seconds, and was never whole). A flyer on the wing (world/flight.js BattleFlight: aloft) passes over all of it, the rock
      of a mountain beside the field too; come down on a cell no one may stand in, he steps off it to the nearest open cell (openNear;
      the owner, 2026-12-08: flyers cross the mountains, no one stands on them) */
-  ownStep(u){u.oX=u.x;u.oY=u.y;u.oT=B.t}
+  ownStep(u){if(PATHS.slide&&u.sideAt===B.t)return;u.oX=u.x;u.oY=u.y;u.oT=B.t}
   holdOk(u,ax,ay,x,y){
     const T=this.T;
     if(T.wet&&deepShy(u.s)&&!u.rout&&!withdrawing(u)&&!T.wet[tIx(T,ax,ay)]&&!routeWalk(T.stepDry,ax,ay,x,y,255)&&T.solid[tIx(T,ax,ay)]!==1)return false;// (a heavy man at the water's edge: deepShy)
@@ -1302,9 +1303,15 @@ class TerrainRoutes{
   clearTo(u,g,x,y,k){const key=routeIx(g,u.x,u.y)*g.cost.length+routeIx(g,x,y),c=u.lc||(u.lc=[-1,0,0,false,-1,0,0,false]),o=k*4;
     if(c[o]===key&&c[o+1]===g.v&&B.t<c[o+2])return c[o+3];c[o]=key;c[o+1]=g.v;c[o+2]=B.t+ROUTE_UNIT.clear;return c[o+3]=lineClear(g,u.x,u.y,x,y,g.wcap||255,routeBody(u))}
   // (the point to make for on way p, from his place on it (o[k], a waypoint index): one within reach is passed, and one skipped while
-  // the one after it lies in a clear line (looked at when he changes cell, or every ROUTE_UNIT.clear s: o[k+'C'], o[k+'T']))
+  // the one after it lies in a clear line (looked at when he changes cell, or every ROUTE_UNIT.clear s: o[k+'C'], o[k+'T']);
+  // PATHS.turn (2027-01-01: a man turned for the next one from 10 px short of it, into the corner of the rock it goes round, the wall's
+  // room pushing him back each step: he stood there for good, his battle with no end): within reach passed only once the next lies in
+  // a clear line from where he stands, or he is as near it as that, or has tried to be for turnT s and a comrade stands there: held)
   wayNext(u,g,p,o,k){if(!p.length)return null;let i=o[k]||0;const c=routeIx(g,u.x,u.y),look=c!==o[k+'C']||B.t>=(o[k+'T']||0);if(look){o[k+'C']=c;o[k+'T']=B.t+ROUTE_UNIT.clear}
-    while(i<p.length-1&&(Math.hypot(p[i][0]-u.x,p[i][1]-u.y)<ROUTE_UNIT.reach||look&&lineClear(g,u.x,u.y,p[i+1][0],p[i+1][1],g.wcap||255,routeBody(u))))i++;o[k]=i;return p[i]}
+    const on=i=>lineClear(g,u.x,u.y,p[i+1][0],p[i+1][1],g.wcap||255,routeBody(u));
+    while(i<p.length-1){const q=p[i],d=Math.hypot(q[0]-u.x,q[1]-u.y),by=d<ROUTE_UNIT.reach;if(by&&o[k+'P']!==q){o[k+'P']=q;o[k+'B']=B.t}if(by&&!(PATHS.turn&&d>PATHS.turn&&!(B.t-o[k+'B']>PATHS.turnT&&this.held(u,q)))||(by||look)&&on(i))i++;else break}o[k]=i;return p[i]}
+  // (one of his own group nearer the point q than he is, and by it: in a press a man may never come to it)
+  held(u,q){const g=B.groups[u.grp],d=Math.hypot(q[0]-u.x,q[1]-u.y);return !!g&&g.units.some(v=>v!==u&&v.hp>0&&!v.left&&Math.hypot(q[0]-v.x,q[1]-v.y)<d)}
   /* the point a soldier going to (x,y) on grid g makes for: null (straight there) while the straight way is clear; else the next
      point of his own way there (route.js routePath, kept in u.wy: taken again when the grid's version moves, every ROUTE_UNIT.every
      s (staggered by his id), or when the goal changes cell (after ROUTE_UNIT.min s); neighbours going alike share the path cache).

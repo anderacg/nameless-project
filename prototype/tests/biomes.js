@@ -13,7 +13,8 @@ try{
  const at=(s,fn)=>{P.x=s.x;P.y=s.y;return fn()};
  t.act('race','human');t.act('begin','soldier');
  ok(at(spot.grass,()=>t.speedAt(P.x,P.y,'human'))>at(spot.grass,()=>t.speedAt(P.x,P.y,'dwarf')),'humans faster on grassland');
- ok(at(spot.forest,()=>t.speedAt(P.x,P.y,'elf'))>at(spot.forest,()=>t.speedAt(P.x,P.y,'human'))*1.5,'elves ignore forest');
+ // (a wood slows a man a little since the lab's walking speed, 2026-11-15 (map.js SPEEDMUL: .85, was under .67); an elf not at all)
+ {const e=at(spot.forest,()=>t.speedAt(P.x,P.y,'elf')),h=at(spot.forest,()=>t.speedAt(P.x,P.y,'human')),F=t.SPEEDMUL[t.T_FOREST];ok(F<1&&Math.abs(h/e-F)<1e-6,'elves ignore forest: '+e.toFixed(2)+' of the pace there, a man '+h.toFixed(2))}
  ok(at(spot.frost,()=>t.speedAt(P.x,P.y,'dwarf'))>at(spot.frost,()=>t.speedAt(P.x,P.y,'human')),'dwarves ignore frost');
  ok(at(spot.swamp,()=>t.speedAt(P.x,P.y,'orc'))>at(spot.swamp,()=>t.speedAt(P.x,P.y,'human')),'orcs ignore swamp');
  ok(at(spot.forest,()=>t.vis())<at(spot.grass,()=>t.vis())&&at(spot.hill,()=>t.vis())>at(spot.grass,()=>t.vis()),'vision: forest shorter, hills longer');

@@ -28,8 +28,11 @@ try{
  // the screen (BVW and the HUD's measured field); this runner gives cbc8ada4, 8e44c86d, 7924f5cb, 16f3f128 at bc300c1 (where it was
  // recorded) in 800 x 600, 1024 x 768, 1366 x 768 and 1920 x 1080 windows. Now pinned as battlesetup pins it (measureField 40..560,
  // BVW 1000): bc300c1 and a56d001 give 190fa4f7 alike, in 800 x 600 and 1280 x 720. Was f1fcd063)
+ // (re-recorded 2027-01-01, on purpose, for the battle's rules since: one table of speeds and the battle's own pace, real seconds and
+ // every blow, shot, wound, morale and stamina on BATTLE_RHYTHM (data/units.js, data/speed.js; the owner, 2026-11-16: "the speed between
+ // battle and world seems weird"), the men's blows and guards since; no rule of the ground (terrain is off here). Was 190fa4f7)
  const m0=t.measureField,v0=[t.BVW,t.BVH];window.__tm0=m0;let first;try{ev('measureField=()=>({top:40,bot:560});BVW=1000;BVH=BH');first=run('none',false)}finally{ev('measureField=window.__tm0;BVW='+v0[0]+';BVH='+v0[1]);delete window.__tm0}
- {const HEAD_FP='190fa4f7';ok(first===HEAD_FP||t.BW!==960,'terrain off: the page’s first lab battle plays as at HEAD (fingerprint '+first+(t.BW!==960?'; field '+t.BW+' px wide, HEAD’s was taken at 960':'')+')')}
+ {const HEAD_FP='7e6275b4';ok(first===HEAD_FP||t.BW!==960,'terrain off: the page’s first lab battle plays as at HEAD (fingerprint '+first+(t.BW!==960?'; field '+t.BW+' px wide, HEAD’s was taken at 960':'')+')')}
  ev('TERRAIN.on=true');
  const gridHash=T=>{let h=2166136261;const mix=v=>{h=Math.imul(h^(v&255),16777619)>>>0};for(const a of [T.kind,T.lvl,T.up])for(const v of a)mix(v);return h.toString(16)};
  // ---- generation: same place, same field; never Math.random
@@ -79,10 +82,11 @@ try{
  const R0=t.ST.hum_bow.range,rangeAt=p=>{at(bow,p);t.terrainStep();return bow.s.range};
  ok(near(rangeAt(open0),R0)&&near(rangeAt(top1),R0*(1+H.range))&&near(rangeAt(top2),R0*(1+2*H.range))&&near(rangeAt(open0),R0),'range by level: '+[0,1,2].map(n=>Math.round(R0*(1+n*H.range))).join(', ')+' (+7.5% a level), back to '+R0+' off the hill');
  {at(bow,top2);t.terrainStep();const s=bow.s;t.terrainStep();ok(bow.s===s&&s!==t.ST.hum_bow,'the stats are copied once, then rewritten in place only on a change of level')}
- {const T2=B.terrain,i=T2.C*Math.floor(top2.y/cs)+Math.floor(top2.x/cs),k0=T2.kind[i];T2.kind[i]=K.wood;at(bow,top2);t.terrainStep();const r2=bow.s.range,w2=t.groundMul(knight.x===0?knight:at(knight,top2),1,0);T2.kind[i]=k0;
+ {const T2=B.terrain,i=T2.C*Math.floor(top2.y/cs)+Math.floor(top2.x/cs),k0=T2.kind[i];T2.kind[i]=K.wood;at(bow,top2);t.terrainStep();const r2=bow.s.range,w2=t.groundMul(knight.x===0?knight:at(knight,top2),1,0)/t.Speed.field();T2.kind[i]=k0;
   ok(near(r2,R0*(1+2*H.range))&&near(w2,TG.wood.spd.mounted),'woods on a hilltop: the range from its height and the woods’ slow together')}
  // speed: woods and marsh by foot/mounted/big, the race exemptions (D7), slopes
- const gm=(u,p,mx=1,my=0)=>{at(u,p);return t.groundMul(u,mx,my)};
+ // (the ground's own share: groundMul also carries the one speed table's field px a point of speed, core/speed.js Speed.field)
+ const gm=(u,p,mx=1,my=0)=>{at(u,p);return t.groundMul(u,mx,my)/t.Speed.field()};
  ok(near(gm(foot,wood),TG.wood.spd.foot)&&near(gm(knight,wood),TG.wood.spd.mounted)&&near(gm(troll,wood),TG.wood.spd.big)&&near(gm(elf,wood),1),'woods: foot ×'+TG.wood.spd.foot+', riders and big ×'+TG.wood.spd.mounted+', elves ×1');
  // Woodcraft (a character's skill): your hero, a companion or a lord who has it is slowed less in the woods; troops never
  {const WC=t.WOODCRAFT,f=TG.wood.spd.foot,lv=P.sk.wood.lv;P.sk.wood.lv=5*PROF.per;const h={...foot,hero:true},c={...foot,unit:{isChar:true,skill:k=>k==='wood'?10:0}};
@@ -145,7 +149,7 @@ try{
   g.shieldWall=true;g.walk=true;g.run=false;const sw=t.wallReady(foot);at(foot,wood);const sww=t.wallReady(foot);g.shieldWall=false;
   ok(sw&&!sww,'no shield wall in woods (ready on open ground)')}
  L.exit();G.mode='world';G.modal=false;
- {const cav=lab([{type:'hum_knight',count:8,form:'wedge'}],[{type:'hum_foot',count:1}],{woods:[{x:.3,y:.5,r:50}],seed:2},{distance:500});const g=Object.keys(cav.groups).find(id=>cav.groups[id].form==='wedge'),m=t.grpUnits(g);
+ {const cav=lab([{type:'hum_knight',count:8,form:'wedge'}],[{type:'hum_foot',count:1}],{woods:[{x:.5,y:.15,r:50}],seed:2},{distance:500});const g=Object.keys(cav.groups).find(id=>cav.groups[id].form==='wedge'),m=t.grpUnits(g);
   const n0=t.wedgeMembers(g).length,WT=cav.terrain;let ix=-1;for(let i=0;i<WT.C*WT.R;i++)if(WT.kind[i]===K.wood){ix=i;break}
   const wx=(ix%WT.C+.5)*WT.cs,wy=((ix/WT.C|0)+.5)*WT.cs,d=wx-m[0].x,e=wy-m[0].y;for(const u of m){u.x+=d;u.y+=e}const inWood=m.filter(u=>t.inWood(u)).length;
   ok(n0===8&&inWood>0&&t.wedgeMembers(g).length<=8-inWood,'riders in woods do not count toward the wedge ('+n0+' formed on open ground; '+inWood+' of them moved into the wood)')}
@@ -234,7 +238,7 @@ try{
   const RT=RB.terrain,[cF,cB]=RT.ai.crossings,mid=(cF.x0+cF.x1)/2,dp={x:mid,y:t.BH*.36},fd={x:mid,y:cF.y},bg={x:(cB.x0+cB.x1)/2,y:cB.y},dry={x:cF.x0-120,y:t.BH*.36};
   ok(RT.has.water&&cellK(RT,dp.x,dp.y)===K.deep&&cellK(RT,fd.x,fd.y)===K.ford&&cellK(RT,bg.x,bg.y)===K.bridge&&cF.kind==='ford'&&cB.kind==='bridge','a lab river ({rivers:[…]}): deep water, a ford and a bridge');
   const W0=RB.units.filter(u=>u.hp>0),one=(ty,tm=0)=>W0.find(u=>u.type===ty&&u.team===tm&&t.grpUnits(u.grp).length===1),foot=one('hum_foot'),kn=one('hum_knight'),orc=one('orc_grunt'),bow=one('hum_bow'),foe=one('hum_foot',1),troll=W0.find(u=>u.type==='troll');
-  const put=(u,p,dx=0,dy=0)=>{u.x=p.x+dx;u.y=p.y+dy;return u},gm=(u,p)=>{put(u,p);return t.groundMul(u,1,0)},DG=t.TERRAIN_GROUND.deep,FG=t.TERRAIN_GROUND.ford;
+  const put=(u,p,dx=0,dy=0)=>{u.x=p.x+dx;u.y=p.y+dy;return u},gm=(u,p)=>{put(u,p);return t.groundMul(u,1,0)/t.Speed.field()},DG=t.TERRAIN_GROUND.deep,FG=t.TERRAIN_GROUND.ford;
   ok(near(gm(foot,dp),DG.spd.foot)&&near(gm(kn,dp),DG.spd.mounted)&&near(gm(troll,dp),DG.spd.big)&&near(gm(orc,dp),DG.spd.foot),'deep water: ×'+DG.spd.foot+' for foot and riders, ×'+DG.spd.big+' for big units, orcs too');
   ok(near(gm(foot,fd),FG.spd.foot)&&near(gm(kn,fd),FG.spd.mounted)&&near(gm(troll,fd),FG.spd.big)&&near(gm(orc,fd),1),'a ford: foot ×'+FG.spd.foot+', riders ×'+FG.spd.mounted+', big ×'+FG.spd.big+', orcs ×1');
   ok([foot,kn,troll,orc].every(u=>near(gm(u,bg),1)),'a bridge: open ground (×1)');
@@ -244,7 +248,7 @@ try{
   {const gr=(u,p)=>{put(u,p);u.run=0;return t.groundRun(u,1,0,1)};ok(gr(kn,dp)===0&&near(gr(kn,fd),FG.run)&&near(gr(orc,fd),1)&&near(gr(kn,bg),1),'charge momentum: none builds in deep water, ×'+FG.run+' in a ford (orcs ×1), ×1 on a bridge');
    put(kn,dp);kn.run=60;t.terrainStep();const lost=kn.run;put(kn,bg);kn.run=60;t.terrainStep();ok(lost===0&&kn.run===60,'deep water takes a rider’s momentum away (a bridge does not)')}
   {const FA=t.FATIGUE,drain=(u,p,walk)=>{put(u,p);u.dir=0;u.sta=80;t.fatigueStep(u,1,true,walk,false,false);return 80-u.sta},flat=drain(foot,dry,false);
-   ok(near(drain(foot,dp,false),flat*DG.sta,1e-9)&&near(drain(foot,fd,false),flat*FG.sta,1e-9)&&near(drain(orc,fd,false),drain(orc,dry,false),1e-9)&&drain(foot,dry,true)===0&&near(drain(foot,dp,true),FA.run*DG.wade/(foot.vig||1),1e-9),'stamina: running in deep water ×'+DG.sta+', in a ford ×'+FG.sta+' (orcs ×1); wading at a walk spends '+FA.run+'/s (walking on dry ground none)')}
+   ok(near(drain(foot,dp,false),flat*DG.sta,1e-9)&&near(drain(foot,fd,false),flat*FG.sta,1e-9)&&near(drain(orc,fd,false),drain(orc,dry,false),1e-9)&&drain(foot,dry,true)===0&&near(drain(foot,dp,true),FA.run*DG.wade*t.BATTLE_RHYTHM.tire/(foot.vig||1),1e-9),'stamina: running in deep water ×'+DG.sta+', in a ford ×'+FG.sta+' (orcs ×1); wading at a walk spends '+(FA.run*DG.wade*t.BATTLE_RHYTHM.tire).toFixed(2)+'/s (walking on dry ground none)')}
   {const ex=(p,q,a=foot)=>{put(foe,q);const v={x:p.x,y:p.y,s:a.s,unit:a.unit};return t.groundHit(v,foe)};
    ok(near(ex(dp,dry),DG.hit)&&near(ex(dry,dp),DG.hurt)&&near(ex(dp,{x:dp.x+8,y:dp.y}),DG.hit*DG.hurt)&&near(ex(fd,dry),FG.hit)&&near(ex(fd,dry,orc),1)&&near(ex(bg,dry),1),'melee: blows from deep water ×'+DG.hit+', at a foe in it ×'+DG.hurt+'; from a ford ×'+FG.hit+' (orcs ×1); a bridge ×1')}
   {for(const u of RB.units)if(u.hp>0&&u!==bow&&u!==foe){u.x=40;u.y=40}const shots=p=>{put(bow,p);put(foe,p,180,0);bow.shot=null;bow.cd=0;bow.tgt=null;bow.rt=0;RB.groups[bow.grp].order='hold';RB.groups[bow.grp].ax=bow.x;RB.groups[bow.grp].ay=bow.y;bow.sx=bow.sy=0;let drew=0;

@@ -29,7 +29,8 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,W=t.W,S=t.SPEED,Sp=t.Speed,Tm=t.Ti
  for(const map of [false,true]){t.WORLD_BATTLE.on=map;P.troops={hum_levy:6};const e=t.asParty({kind:'bandits',troops:Array(6).fill('militia'),x:P.x+90,y:P.y,cool:0});W.parties.push(e);G.mode='world';G.modal=false;G.enc={kind:'party',ref:e,list:e.troops.slice(),allies:[],foes:[],mine:true};
   t.startBattle({enemies:G.enc.list,tournament:false,deploy:false});const B=t.B,u=B&&B.units.find(m=>m.team===0&&m.type==='hum_levy');
   if(!u||!!B.world!==map){ok(false,(map?'a fight on the map':'the battle screen')+' begins');continue}
-  const k=Sp.scale(),run=u.s.spd*t.groundMul(u,1,0)/k,walk=run*t.MARCH.walk;
+  // (the ground's own share taken out: on the map he may stand on a road, a tenth quicker)
+  const k=Sp.scale(),run=u.s.spd*t.groundMul(u,1,0)/(B.terrain?B.terrain.speedFor(u,1,0):1)/k,walk=run*t.MARCH.walk;
   ok(near(k,map?S.body*t.WORLD_BATTLE.sprite:S.body)&&(!map||near(k,B.world.scale)),(map?'a fight on the map':'the battle screen')+': '+k+' field px a map px');
   ok(near(run,g.run*u.s.spd/S.man)&&near(walk,g.walk*u.s.spd/S.man),(map?'a fight on the map':'the battle screen')+': a levy (speed '+u.s.spd+') runs '+run.toFixed(2)+' and walks '+walk.toFixed(2)+' map px a second: the ladder\'s, by his speed');
   t.BattleSetup.undo();G.mode='world';G.enc=null;const ix=W.parties.indexOf(e);if(ix>=0)W.parties.splice(ix,1)}

@@ -139,7 +139,12 @@ function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,b
   const at=(gx,gy)=>(gy-gy0)*GW+gx-gx0,lfAt=(jx,jy)=>{const fx=jx-X*r,fy=jy-Y*r;return fx>=0&&fy>=0&&fx<W2&&fy<HE2?LFF[fy*W2+fx]:LF[at(Math.floor(jx/r),Math.floor(jy/r))]};
   const vis=(jx,jy)=>{const L=lfAt(jx,jy),sy=jy-Y*r-L,sx=jx-X*r;return sy<0?-2:sy>=H2||sx<0||sx>=W2?-3:DEPF[sy*W2+sx]===jy-Y*r&&TOP[sy*W2+sx]?sy:-1};
   const inW=(gx,gy)=>gx>=gx0&&gy>=gy0&&gx<gx0+GW&&gy<gy0+GH;
-  yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,wetAt:(gx,gy)=>inW(gx,gy)&&WET[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL:new Uint8Array(W2*HE2)});}
+  // (PL: the swamp's still water where lily pads float: shore px off its edge, in patches (WORLD_FLORA's pool.water))
+  const PL=new Uint8Array(W2*HE2),PW=WORLD_FLORA.chance.swamp.pool.water;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x,d=rec.shd[k];if(rec.wet[k]!==1||d<PW.shore[0]||d>PW.shore[1]||CLIMS[terClimate(X+x,Y+y)]!=='swamp'||wnoise2((X+x)/PW.patch,(Y+y)/PW.patch,420)<PW.from)continue;
+    for(let b=0;b<r;b++)PL.fill(1,(y*r+b)*W2+x*r,(y*r+b)*W2+x*r+r)}
+  yield;
+  yield* terrainProps(rec,P,F,G,KP,X,Y,w,h,x0,y0,ww,r,vis,Lv,St,at,{RF,DF,seaT:ow,wetAt:(gx,gy)=>inW(gx,gy)&&WET[at(gx,gy)]===1,dw:(gx,gy)=>inW(gx,gy)?DW[at(gx,gy)]:99,bankF,LF,lfAt,DEPF,W2,H2,PL});}
 // (the stored strips: a face's look by its kind (0 earth, 1 rock, 2 sand, 3 a fall's white water, 4 a revetment's dressed stone:
 //  WORLD_TERRAIN.face.revet) in a climate, P wide (along the face, seamless), 64 rows (its depth under the lip's level, by the level
 //  it stands at: strata and courses run level))

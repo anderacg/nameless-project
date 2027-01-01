@@ -1464,7 +1464,10 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  places after 600 frames, and the save after them. W1-W6, B2 and the sums held; the ways remembered (router.js FoundWays) move none)
 // (W7 re-recorded 2026-12-31 (5e27dd71 to d0c231a8), on purpose: no way cuts a bridge's deck corner aslant (map.js ledgeOk; the owner:
 // "Character stuck at bridge corner"), so the movers that did take the end's own tile. With that one rule out, 5e27dd71 again)
-const EXPECT={W1:'4237f172',W2:'4a7a3193',W3:'965311a4',W4:'5baf0f19',W5:'4041c7fa',W6:'366d61d0',W7:'d0c231a8',W8:'ab6ba688',B2:'0d3eb171'};
+// (W5 re-recorded 2027-01-01 (4041c7fa to 92193a1c), on purpose, drawn only: lily pads and reeds are back on the swamps' still water
+//  (gfx/tileground.js, data/world.js pool.water; that alone 13da5185), and a brook's drawn end reaches the river it joins (gfx/worldways.js
+//  joinRiver; that alone 2aa87ed3). W1-W4, W6-W8, B2 and the sums held)
+const EXPECT={W1:'4237f172',W2:'4a7a3193',W3:'965311a4',W4:'5baf0f19',W5:'92193a1c',W6:'366d61d0',W7:'d0c231a8',W8:'ab6ba688',B2:'0d3eb171'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water
