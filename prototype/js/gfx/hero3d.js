@@ -85,6 +85,12 @@ class Hero3D{
     if(p.clip)this.rig.act(p.clip,p.t);else{this.pace(p);this.rig.pose(p);if(!S&&!p.attack&&!p.block&&!p.draw&&this.rig.twice)this.bear(p);this.calm(p,!b&&!S);if(p.defence)Guard3D.play(this.rig,p.defence.clip,p.defence.t,!p.move);else if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from);else if(p.hurt)Motion3D.play(this.rig,MOTION3D[p.hurt.kind][p.hurt.how],p.hurt.t,!p.move&&!S);else if(p.sheath!=null)Sheath3D.act(this.rig,p.sheath)}if(S)this.rig.straddle();
     // (his trunk turned on his hips to his foe while his legs go their way: unit3d.js footing)
     if(p.twist){this.rig.body.quaternion.premultiply(this.twistQ.setFromAxisAngle(HERO_UP,-p.twist));this.turnedBy=p.twist}
+    if(p.contact){
+      const shield=p.defence.clip.startsWith('cover:');
+      (shield?this.rig.hold:this.rig.grip).updateWorldMatrix(true,false);
+      Guard3D.point(this.rig,shield,this.point);
+      Guard3D.anchor(p.contact,this.point,p.floor)
+    }
     this.shadow(L,torch,x,y,z,k,dir,p,S,S?y-foot:air);
     return true
   }
@@ -126,12 +132,11 @@ class Hero3D{
   // In a fight (render.js drawUnitAt), cut the water up him.
   fight(u,moved,pose,hit,cut){
     if(moved&&Stagger.shoved(u))moved=false;
-    const L=u.inMelee?sidearmLook(u):unitLook(u),out=B.blocking||B.draw?1:Sheath3D.drawn(u,L),stow=out<SHEATH3D.draw.out;if(this.rig)this.dress(L,false,stow);
+    const L=u.inMelee?sidearmLook(u):unitLook(u),dk=Defence.now(u),defence=Guard3D.contact(u,dk,L),out=B.blocking||B.draw||defence?1:Sheath3D.drawn(u,L),stow=out<SHEATH3D.draw.out;if(this.rig)this.dress(L,false,stow);
     // (a shot loosed, his arm's as ever; a blow struck or wound up, its own motion: blows3d.js)
     const shoots=!!u.s.range&&!u.inMelee,age=u.atkAt==null?Infinity:B.t-u.atkAt;
     const release=shoots&&age>=0&&age<ATK_ANIM,attack=!shoots||u.atkAt==null||L.mount&&!release?0:Math.max(0,Math.min(1,age/ATK_ANIM));
     const blow=!shoots&&this.rig?Blow3D.of(u,this.rig):null;
-    const dk=Defence.now(u),defence=Guard3D.contact(u,dk,L);
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW||defence?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
     const F=this.footing(u,L,moved,!!(attack||blow||block||draw||L.mount&&(release||u.shot||B.draw))),dodge=!L.mount&&dk==='dodge',H=dodge||defence?null:Units3D.hurt(u,F.d),hurt=H||dodge?(this.hurt||(this.hurt={})):null;
@@ -164,6 +169,7 @@ class Hero3D{
     const dir=p.face,y=w?n.up:World3D.F3.up(u.x,u.y);
     const X=(w?n.footX:u.x)+(p.dx??Math.cos(dir)*back)*k,Z=(w?n.footZ:u.y)+(p.dz??Math.sin(dir)*back)*k;
     const Y=y+(u.lifted&&w?0:(u.z||0)*k)+(p.lift||0)*k;
+    if(p.defence){p.contact=Guard3D.pending(u);p.floor=y}
     if(!L.mount){p.air=Y-y;this.place(L,X,Y,Z,k,dir,p);return this.holds(u,p,Y)}
     if(!p.clip){
       if(p.defence){p.clip=p.defence.clip;p.t=p.defence.t}

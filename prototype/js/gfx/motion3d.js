@@ -184,6 +184,28 @@ class Guard3D{
     p.clip=clip;p.t=reducedMotion()?.22:Math.min(1,(B.t-at)/DEFENCE.anim);
     return p
   }
+  // Project the first raised guard once. Each spark keeps flying from that point.
+  static pending(u){
+    const p=Clash.contact.get(u);
+    if(p&&p.h==null&&B.t-p.at>=.05&&B.t-p.at<.16)return p
+  }
+  static anchor(p,P,floor){
+    const w=B.world,k=w?w.scale:1;
+    p.dx=(P.x-(w?w.x0:0))*k-p.x;p.dy=(P.z-(w?w.y0:0))*k-p.y;
+    p.h=Math.max(0,(P.y-floor)*k)
+  }
+  static point(r,shield,out){
+    const joint=shield?r.hold:r.grip;
+    out.set(0,shield?.5:Motion3D.tip(r)*.46,shield?.78:0).applyMatrix4(joint.matrixWorld)
+  }
+  static spark(c,x,y,vx,vy,life){
+    const speed=Math.hypot(vx,vy)||1,dx=vx/speed,dy=vy/speed;
+    const len=.8+Math.min(1.7,speed*.045);
+    c.globalAlpha=Math.min(1,life*5);
+    c.beginPath();c.moveTo(x+dx*.55,y+dy*.55);
+    c.lineTo(x-dy*.35,y+dx*.35);c.lineTo(x-dx*len,y-dy*len);c.lineTo(x+dy*.35,y-dx*.35);
+    c.closePath();c.fill()
+  }
   static turn(u,dir,twist,limit,t){
     const from=Defence.bearing.get(u);
     if(from==null)return twist;

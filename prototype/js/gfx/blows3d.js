@@ -101,6 +101,46 @@ const BLOW3D={
     tool:{swing:['pound','hswing'],low:'hswing',overhead:'pound',thrust:'pound',high:'pound',hard:'pound'}
   }
 };
+class Clash3D{
+  static moves=new Map();
+  static special(id){return /^(rebound|deflect|answer)/.test(id)}
+  static id(u,r){
+    const stopped=Clash.stopped.get(u);
+    if(stopped&&stopped.at===u.atkAt){
+      const parry=stopped.kind==='parry';
+      return (parry?'deflect':'rebound')+(stopped.low?'Low':'')+(stopped.heavy||r.hold3==='heavy'?'+':'')
+    }
+    const reply=Clash.returns.get(u);
+    if(reply&&reply.swing===u.atkAt)return reply.kind==='block'?'answerShield':'answerBlade';
+    return null
+  }
+  static motion(id){
+    let d=this.moves.get(id);if(d)return d;
+    const heavy=id.endsWith('+'),low=id.includes('Low'),side=id.startsWith('deflect');
+    const step={fl:.24,hf:.06,hd:.09,bx:.08};
+    const meet={rx:.19,ry:low?-.46:.02,rz:.59,wt:low?1.66:side?1.26:1.52,wh:side?.39:.83,by:-.11};
+    if(id.startsWith('answer')){
+      const shield=id==='answerShield';
+      const ready=shield?{lx:-.19,ly:-.12,lz:.74,rx:.26,ry:-.3,rz:.35,by:-.35}:
+        {rx:.54,ry:-.05,rz:.52,wt:.88,wh:.54,by:-.46};
+      d={s:.42,back:.61,k:[[.1,'out',ready,{hd:.12}],[.27,'in',step,meet,{rz:.98,hf:.28,fl:.48,by:.28,wh:-.22}],
+        [.43,'out',step,meet,{rz:.81,by:.32,wh:-.26}],[.61,'io',{rx:.21,ry:-.34,rz:.52,wt:1.18,hd:.1,fl:.22}]]}
+    }else{
+      const recoil=side?{rx:.73,ry:low?-.49:.04,rz:.4,wh:-1.03,wt:low?1.62:1.14,by:-.54,bz:.1}:
+        {rx:.32,ry:low?-.34:.15,rz:.39,wt:low?1.14:.62,wh:-.38,by:-.35};
+      const peak=heavy?.12:.17;
+      d={s:heavy?.58:.41,back:.68,k:[[peak,'out',step,meet],[peak+.055,'lin',step,meet,{rz:.56}],
+        [.42,'out',recoil,{fl:.33,hd:heavy?.17:.11,hf:heavy?-.15:-.04,bx:heavy?-.22:-.07,nod:.13}],
+        [.68,'io',{rx:.39,ry:-.21,rz:.47,wt:.94,wh:side?-.67:-.09,by:-.42,hd:.11,fl:.23}]]}
+    }
+    this.moves.set(id,d);return d
+  }
+  static play(r,id,t,legs,from){
+    Motion3D.play(r,this.motion(id),t,legs&&!r.L.mount,from);
+    if(r.twice)r.both(CARRY[r.twice].guard[6])
+  }
+}
+
 class Blow3D{
   // (the moveset a body's blows are from: his weapon's own for his hold, else his hold's)
   static set(r){const B=BLOW3D,h=Motion3D.hold(r),a=B.arms[h];return a&&a[r.weapon]||B.holds[h]}
@@ -115,11 +155,23 @@ class Blow3D{
     const N=Blow3D.now||(Blow3D.now={}),W=u.wind;
     if(W){const id=N.id=Blow3D.id(r,look||Blow3D.hard(u));N.at=-1;N.t=BLOW3D.blows[id].k[0][0]*Math.min(1,(W.H.wind-W.t)/BLOW3D.ready);return N}
     if(u.atkAt==null)return null;
-    const m=Blows.now(u),id=Blow3D.id(r,look||(m?BLOW3D.sets[m.id]?.[m.step]||m.id:u.atkLook||u.atkStyle||'swing'),Math.round(u.atkAt*BLOW3D.turn)),D=BLOW3D.blows[id],w=m&&m.wound?D.k[0][0]:0,t=w+(B.t-u.atkAt)/D.s*(1-w);
+    const m=Blows.now(u);
+    if(!m?.wound&&r.weapon){
+      const clash=Clash3D.id(u,r);
+      if(clash&&!reducedMotion()){
+        const age=B.t-u.atkAt,duration=Clash3D.motion(clash).s;
+        if(age<0||age>=duration||u.hitAt>u.atkAt||u.reelAt>u.atkAt)return null;
+        N.at=u.atkAt;N.id=clash;N.t=age/duration;return N
+      }
+    }
+    const id=Blow3D.id(r,look||(m?BLOW3D.sets[m.id]?.[m.step]||m.id:u.atkLook||u.atkStyle||'swing'),Math.round(u.atkAt*BLOW3D.turn)),D=BLOW3D.blows[id],w=m&&m.wound?D.k[0][0]:0,t=w+(B.t-u.atkAt)/D.s*(1-w);
     if(t>=1)return null;N.id=id;N.t=t;N.at=u.atkAt;return N
   }
   // (a body's blow how (a blow's name or a look) at t (0 to 1); legs and from as any motion's: motion3d.js play)
-  static act(r,how,t,legs=true,from=null){Motion3D.play(r,BLOW3D.blows[Blow3D.id(r,how)],t,legs,from)}
+  static act(r,how,t,legs=true,from=null){
+    if(Clash3D.special(how))return Clash3D.play(r,how,t,legs,from);
+    Motion3D.play(r,BLOW3D.blows[Blow3D.id(r,how)],t,legs,from)
+  }
 }
 
 // Saddle motions use the same keys as foot blows. Positive yaw reaches over the shield side.
@@ -177,6 +229,8 @@ class MountedCombat3D{
     if(p.clip.startsWith('cover:')||p.clip.startsWith('parry:')||p.clip.startsWith('block:')&&Defence.now(u)){
       p.twist=Guard3D.turn(u,dir,p.twist,FOOTING.seat,p.t);
       if(p.clip.endsWith('+'))p.recoil+=this.recoil((p.t-.16)/.84,.58)
+    }else if(attack&&Clash3D.special(p.clip.slice(4))){
+      if(p.clip.endsWith('+'))p.recoil+=this.recoil((p.t-.12)/.88,.45)
     }else if(hit&&age>=0&&hit.at>=(u.atkAt??-1)&&POLE(w)&&(attack||age<1&&(p.clip==='seat'||p.clip==='guard'))){
       p.clip='saddle:couch';p.t=Math.max(0,Math.min(1,(1-age)*1.8))
     }else if(attack)p.clip=this.strike(u,w,p.twist)||p.clip;

@@ -96,6 +96,42 @@ function run(r){
     sol.atkAt=20;Blows.as(sol,'hard',null,true);const hh=Blow3D.of(sol,rigs.hammer),hid=hh.id,ht=hh.t;
     r.ok(hid==='crush'&&ht===D.blows.crush.k[0][0]&&Blow3D.of(sol,rigs.heavy).id==='whirl'&&Blow3D.of(sol,rigs.pole).id==='drive'&&Blow3D.of(sol,rigs.heavy,'overhead').id==='hcleave','a soldier\'s hard attack is his moveset\'s finisher, from its wind-up\'s end; a big one\'s his overhead blow')}
 
+  {
+    const u={atkAt:25,atkStyle:'swing',s:{}},R=rigs.blade,at=(id,t)=>{
+      R.act('atk:'+id,t);R.hip.updateMatrixWorld(true);return R.grip.matrixWorld.elements.slice()
+    };
+    B.t=25.1;
+    Clash.stopped.set(u,{at:25,kind:'block'});
+    const shield=Blow3D.of(u,R).id,heavy=Blow3D.of(u,rigs.heavy).id;
+    Clash.stopped.set(u,{at:25,kind:'parry'});
+    const side=Blow3D.of(u,R).id,meet=at(shield,.17),back=at(shield,.42),aside=at(side,.42);
+    r.ok(shield==='rebound'&&side==='deflect'&&back[14]<meet[14]-1&&Math.abs(aside[4]-back[4])>.25,'a shield repels the weapon and a parry turns its edge aside');
+    r.ok(heavy==='rebound+'&&Clash3D.motion(heavy).s>Clash3D.motion(shield).s,'a heavy blow takes longer to recover');
+    const cover=rigs.shield;
+    cover.act('cover:high',.2);cover.hip.updateMatrixWorld(true);Guard3D.point(cover,true,v);
+    const reach=14-v.z,edge=meet[13]+(reach-meet[14])*meet[5]/meet[6];
+    r.ok(reach>meet[14]&&reach<meet[14]+Motion3D.tip(R)*meet[6]&&Math.abs(edge-v.y)<1,'the sword meets the face of a raised shield at guard range');
+    const rider={clip:'atk:'+heavy,t:.38,twist:.4};
+    MountedCombat3D.select(rider,u,{weapon:'sword'},0,false);
+    r.ok(rider.clip==='atk:rebound+'&&rider.recoil>0,'a blocked mounted attack keeps its recoil instead of swinging through');
+    B.t=25.5;r.ok(!Blow3D.of(u,R),'a short rebound does not restart the interrupted swing');
+    B.t=u.atkAt=26;Clash.returns.set(u,{swing:26,kind:'parry'});
+    r.ok(Blow3D.of(u,R).id==='answerBlade','a marked return begins from the parry');
+    B.t=u.atkAt=27;r.ok(Blow3D.of(u,R).id!=='answerBlade','the following swing has its own motion');
+    let sound=true;
+    for(const rig of [R,rigs.heavy,rigs.pole2,rigs.shield])for(const id of ['rebound','deflect','reboundLow+','deflectLow+','answerShield','answerBlade']){
+      for(const t of [0,.14,.4,.7,1]){
+        rig.act('atk:'+id,t);rig.hip.updateMatrixWorld(true);
+        if(!rig.bones.every(j=>j.matrixWorld.elements.every(Number.isFinite)))sound=false
+      }
+    }
+    r.ok(sound,'contact clips keep every joint finite for swords, shields, two-handers and spears');
+    const p={at:B.t,x:13,y:18};Clash.contact.set(u,p);B.t+=.06;
+    B.world={scale:2,x0:100,y0:50};
+    Guard3D.anchor(Guard3D.pending(u),{x:108,y:17,z:60},5);
+    r.ok(p.dx===3&&p.dy===2&&p.h===24&&!Guard3D.pending(u),'the world contact projects above the ground and stays there after the guard moves');
+    delete B.world
+  }
   // ---- unit types: each its weapon's moveset; shots that are no bow's
   {const U=k=>new Rig3D(riderLook({type:k,team:0,s:ST[k],v:0}),{bare:true,detail:1}),want={militia:'one',hum_guard:'one',gob_stab:'axe',dw_axe:'axe',dw_hammer:'axe',dw_thane:'hammer',orc_brute:'heavy',orc_ironjaw:'axe',elf_blade:'heavy',
       hum_pike:'thrust',hum_spear:'phalanx',hum_knight:'phalanx',dw_ramlord:'axe',hum_mage:'staff',hum_miner:'tool',hum_farmer:'tool',hum_herder:'staff',ghoul:'fists'},got=k=>Blow3D.set(U(k)),miss=Object.keys(want).filter(k=>got(k)!==want[k]);

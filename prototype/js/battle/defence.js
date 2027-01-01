@@ -17,6 +17,29 @@ const DEFENCE={on:true,base:.27,// (.22 till 2026-12-31: melee had come down to 
   beast:.12,charge:1.05,anim:.3,
   // (the auto-resolve's reckoning (engage.js power): his chance from the front against a first-tier man, × this for the sides)
   expect:.8};
+// Visual records only. A sweep may meet several defenders but rebounds just once.
+class Clash{
+  static stopped=new WeakMap();
+  static returns=new WeakMap();
+  static contact=new WeakMap();
+  static sparks=new WeakMap();
+  static record(att,t,kind,heavy,n,low=t.defH==='low'){
+    const at=B.t,parts=B.parts;
+    if(att.atkAt===at&&this.stopped.get(att)?.at!==at)
+      this.stopped.set(att,{at,kind,heavy,low});
+    if(!parts||parts.length<n)return;
+    const last=parts[parts.length-1],p={at,x:last.x,y:last.y};
+    this.contact.set(t,p);
+    for(let i=parts.length-n;i<parts.length;i++)this.sparks.set(parts[i],p)
+  }
+  static answer(u,t){
+    const p=this.returns.get(u);
+    if(!p||p.at!==u.defAt||p.at>=B.t||B.t-p.at>DUEL.riposte+.08||p.swing!=null)return;
+    if(u.atkAt===B.t&&p.foe===t&&u.duel===t&&t.duel===u)p.swing=B.t;
+    else this.returns.delete(u)
+  }
+}
+
 const Defence={
   bearing:new WeakMap(),heavy:new WeakSet(),manual:new WeakMap(),
   // A stamina block is already resolved. Record only the contact for the model.
@@ -45,7 +68,9 @@ const Defence={
     }
     const mx=(att.x+t.x)/2,my=Math.min(att.y,t.y)-7;
     if(k==='dodge')fx(t.x,t.y,'#a89a78',2);else fx(mx,my,k==='block'?'#e8d8b0':'#fff2c0',3);
-    if(k!=='dodge'&&sfxOn()){const q=k==='block'?'block':'clash';if(sndTurn(q))sfxAt(q,t.x,t.y)}Duel.shown(att,t,k)},
+    if(k!=='dodge'&&sfxOn()){const q=k==='block'?'block':'clash';if(sndTurn(q))sfxAt(q,t.x,t.y)}Duel.shown(att,t,k);
+    if(k!=='dodge')Clash.record(att,t,k,this.heavy.has(t),3)
+  },
   // (meeting a blow now: its kind, else null)
   now(u){return u.defAt!=null&&B.t-u.defAt<DEFENCE.anim?u.defK:null},
   // (his expected share of blows stopped, for the auto-resolve: engage.js power)

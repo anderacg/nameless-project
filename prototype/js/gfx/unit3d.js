@@ -17,7 +17,7 @@ const UNIT_AT={place:0,face:4,body:8,show:12,tilt:16,twist:20,bank:23,size:24};
    still looks where he last aimed */
 const FOOTING={twist:1.15,seat:1.35,back:[1.75,1.4],leave:.4,away:[1.75,1.2],least:2,ease:12,slip:40,look:1};
 // (each stance's own joints, for what is drawn or lit at them: his weapon's hand, his off hand's torch, his shoulders)
-const UNIT_SPOT={hand:0,flame:3,back:6,tip:9,size:12};
+const UNIT_SPOT={hand:0,flame:3,back:6,tip:9,contact:12,size:15};
 // (a body's options (UnitStore body): a torch in his off hand; his weapon put away, sheath3d.js; his weapon left off, held as if it were there)
 const UNIT_TORCH=1,UNIT_SHEATHED=2,UNIT_EMPTY=4;
 // (figure px to a step of a man's walk as his sprite's frames count them: render.js WALK, a fight's walkPhase; four to a stride)
@@ -139,7 +139,11 @@ class UnitStore{
       let o=(at+f)*N*8;
       r.bones.forEach((b,i)=>{const u=b.userData;K.m.copy(b.matrixWorld).multiply(K.b.makeTranslation(-u.x,-u.y,-u.z));if(!i)K.h.copy(K.m).invert();else if(i>=RIG3D.legs)K.m.premultiply(K.h);
         K.m.decompose(K.p,K.q,K.s);D[o++]=K.q.x;D[o++]=K.q.y;D[o++]=K.q.z;D[o++]=K.q.w;D[o++]=K.p.x;D[o++]=K.p.y;D[o++]=K.p.z;o++});
-      r.marks(S,(at+f)*UNIT_SPOT.size)
+      r.marks(S,(at+f)*UNIT_SPOT.size);
+      if(clip.startsWith('cover:')||clip.startsWith('parry:')){
+        Guard3D.point(r,clip.startsWith('cover:'),K.p);
+        K.p.toArray(S,(at+f)*UNIT_SPOT.size+UNIT_SPOT.contact)
+      }
     }
     const y=Math.floor(at*N*2/W),z=Math.ceil((at+n)*N*2/W);this.send(this.poses,y,z-y);
     const c={at,n,round:!!round};s.clips.set(clip,c);return c
@@ -199,6 +203,10 @@ class Units3D{
   // (his trunk turned on his hips, rad: what he holds and carries goes with it)
   twist(v){if(!v)return;const j=this.j,d=Math.atan2(this.data[j+5],this.data[j+4])+v;this.data[j+20]=v;this.s=Math.cos(d);this.c=Math.sin(d);this.sig+=Math.round(v*8)*(this.i%83+1)}
   wash(w){this.data[this.j+15]=w}
+  contact(u,floor){
+    const p=Guard3D.pending(u);
+    if(p)Guard3D.anchor(p,this.spot(UNIT_SPOT.contact),floor)
+  }
   move(x,z){this.data[this.j]+=x;this.data[this.j+2]+=z}
   // (where a joint of his is in the scene, UNIT_SPOT: x, y, z of P; sits: his hips are his place, a rider's, that far under where they stand)
   spot(w,P=this.at||(this.at={x:0,y:0,z:0})){
@@ -358,7 +366,7 @@ class Units3D{
     const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),age=u.atkAt==null?1e9:B.t-u.atkAt,run=moved&&u.spdNow>u.s.spd*.75,shoots=!!u.s.range&&!u.inMelee,dk=Defence.now(u),rl=Stagger.reel(u);
     const four=!!(L.beast||L.mount),F=this.footing(u,moved,shoots,four),dir=F.l,fast=run&&!F.back,t=this.tread(F,u,this.stride(L,0,1,fast))+(u.v||0)*.25,hurt=Units3D.hurt(u,L.beast?dir:F.d,rl),pc=four?null:this.pace(u,moved,fast);let low,lt=t,high=null,ht=0,tip=this.bend(u),dx=0,side=0,bd,bl;
     // (his weapon on its way out of its sheath as the fight begins, or back into it when it is won: sheath3d.js drawn)
-    const out=L.beast?1:Sheath3D.drawn(u,L),v=out<SHEATH3D.draw.out?UNIT_SHEATHED:0;if(v)this.store.body(L,0);// (the one with it in hand made meanwhile)
+    const out=L.beast||dk==='parry'||dk==='block'?1:Sheath3D.drawn(u,L),v=out<SHEATH3D.draw.out?UNIT_SHEATHED:0;if(v)this.store.body(L,0);// (the one with it in hand made meanwhile)
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(fast?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
     const defence=dk&&!L.beast&&!u.shot&&Guard3D.contact(u,dk,L);
     if(u.stun>0)high='stun',ht=B.t*.8;
@@ -399,6 +407,7 @@ class Units3D{
     if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t,v},rl,cut,wash)}
     if(!this.put(L,v,x,y,z,k,dir,low,lt,high,ht))return false;
     this.twist(defence?Guard3D.turn(u,dir,F.t,FOOTING.twist,defence.t):F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
+    if(defence)this.contact(u,y-(u.lifted&&w?0:(u.z||0)*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
     if(!(v&UNIT_SHEATHED))UniqueFx.holds(u,this.data[this.j+1],i=>this.spot(i?UNIT_SPOT.tip:UNIT_SPOT.hand));this.wash(wash);return true
   }

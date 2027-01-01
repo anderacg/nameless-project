@@ -991,7 +991,21 @@ function drawBattle(){
   if(h&&h.hp>0&&B.blocking){ctx.strokeStyle='#9fc0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y-6-fieldLift(h.x,h.y),13,B.aim-.9,B.aim+.9);ctx.stroke()}
   {const plain=B.slashes.filter(s=>!s.kind);for(const s of B.slashes)if(s.kind)drawSlash(s);fxEach(plain,s=>{ctx.strokeStyle='rgba('+(s.col||'255,255,255')+','+Math.min(1,s.life*7).toFixed(2)+')';ctx.lineWidth=(s.w||3)*worldEffectScale();ctx.beginPath();ctx.arc(s.x,s.y,s.r||B.hero.s.reach,s.a-(s.arc||1.1),s.a+(s.arc||1.1));ctx.stroke()})}
   fxEach(B.rings,r=>{const p=1-r.life/r.max;ctx.strokeStyle='rgba('+r.col+','+(r.life/r.max).toFixed(2)+')';ctx.lineWidth=3*worldEffectScale();ctx.beginPath();ctx.arc(r.x,r.y,r.r*(.5+.5*p),0,6.283);ctx.stroke()})
-  for(const p of B.parts){ctx.save();effectTransform(p.x,p.y);if(p.stuck){const x=Math.round(p.x),y=Math.round(p.y);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle='#c9b48a';ctx.fillRect(x-p.stuck,y-3,1,2);ctx.fillRect(x-2*p.stuck,y-5,1,2);ctx.fillStyle='#e8e4d0';ctx.fillRect(x-3*p.stuck,y-6,1,1);ctx.globalAlpha=1;ctx.restore();continue}
+  for(const p of B.parts){
+    const contact=ctx.__tape&&Clash.sparks.get(p);
+    if(contact){
+      if(contact.h==null&&B.t-contact.at<.05)continue;
+      if(contact.h!=null){
+        const k=Math.max(0,1-.05/Math.max(.05,.35-p.life));
+        const x=contact.x+contact.dx+(p.x-contact.x)*k,y=contact.y+contact.dy+(p.y-contact.y)*k;
+        layUp(contact.h,()=>{
+          ctx.save();effectTransform(x,y,worldEffectScale(),0,contact.h);
+          ctx.fillStyle=p.c;Guard3D.spark(ctx,x,y,p.vx,p.vy,p.life);ctx.restore()
+        });
+        continue
+      }
+    }
+    ctx.save();effectTransform(p.x,p.y);if(p.stuck){const x=Math.round(p.x),y=Math.round(p.y);ctx.globalAlpha=Math.min(1,p.life*2);ctx.fillStyle='#c9b48a';ctx.fillRect(x-p.stuck,y-3,1,2);ctx.fillRect(x-2*p.stuck,y-5,1,2);ctx.fillStyle='#e8e4d0';ctx.fillRect(x-3*p.stuck,y-6,1,1);ctx.globalAlpha=1;ctx.restore();continue}
     if(BREATH_EMBERS.has(p)){ctx.globalCompositeOperation='lighter';ctx.fillStyle=fireAge(Math.min(1,p.life*2.2));fxDot(p.x,p.y,p.life>.25?1:.6)}// (a dragon's sparks, embers: fire.js)
     else{ctx.fillStyle=p.c;ctx.globalAlpha=Math.min(1,p.life*5);fxChip(p.x,p.y,1.1,p.vx+p.life*16,'rgba(255,255,255,.3)')}ctx.restore()}
   vfxAir();stateFxAir();heroFxAir();UniqueFx.air();skillFxAir();bossFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)

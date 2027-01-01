@@ -44,6 +44,19 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,L=t.BattleLab,D=t.DUEL,ev=s=>(0,eval)(s)
   {const {B,u,f}=pair('hum_spear','hum_guard');let low=0,high=0;for(let i=0;i<300;i++){f.defAt=null;t.attack(u,f);if(f.defAt===B.t){if(f.defH==='low')low++;else high++}B.t+=1}
    ok(low>high,'a spearman\'s thrusts are met low ('+low+' low, '+high+' high)')}
   {const {f}=pair('hum_sword','hum_sword');f.max=100;f.hp=100;t.Actor.of(f).wound(30,1,'cut',null,false);ok(f.stagAt===t.B.t,'a heavy wound staggers him')}
+  {
+    const {B,u,f}=pair('hum_sword','hum_guard');
+    t.Duel.meet(u,f);u.atkAt=B.t;u.atkLook='thrust';
+    t.Defence.show(u,f,'block');
+    const c=t.Clash.stopped.get(u),p=t.Clash.contact.get(f);
+    ok(c.at===u.atkAt&&c.low&&c.kind==='block'&&B.parts.slice(-3).every(b=>t.Clash.sparks.get(b)===p),'a stopped thrust shares one contact with its three sparks');
+    t.Defence.show(u,f,'parry');
+    ok(t.Clash.stopped.get(u)===c,'one rebound for a sweep');
+    B.t+=.2;f.atkAt=B.t;t.Duel.meet(f,u);
+    ok(t.Clash.returns.get(f).swing===B.t,'an actual strike back at the same partner is a riposte');
+    B.t+=.1;u.atkAt=B.t;t.Defence.show(u,f,'dodge');
+    ok(t.Clash.stopped.get(u).at!==B.t,'a dodge lets the weapon follow through')
+  }
   // ======== the measure: melee to the last man, the same dice: neither, blocks and parries alone, duels too
   const fight=(a,b,n,def,duel,seed)=>{ev('DEFENCE.on='+def+';DUEL.on='+duel);Math.random=t.seeded(seed);const B=lab([Gp(a,n)],[Gp(b,n)],{seed});mine(B).attack(theirs(B).units[0]);theirs(B).attack(mine(B).units[0]);
    const t0=B.t;let first=null;while(B.t-t0<400){t.updateBattle(1/30);if(first==null&&B.units.some(u=>u.hp<u.max))first=B.t;const l=B.units.filter(u=>u.team===0&&u.hp>0&&!u.hero).length,r=B.units.filter(u=>u.team===1&&u.hp>0).length;if(!l||!r)break}

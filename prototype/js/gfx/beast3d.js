@@ -142,7 +142,9 @@ class Beasts3D{
     const pitch=this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run)+S.recoil*RIDING3D.horse;
     const lean=S.tip*.5+(S.lean||0)-S.recoil*RIDING3D.recoil;
     if(!this.ride(L,S.v||0,x,y,z,k,dir,G.clip,G.t,pitch,S.clip,S.t,lean,cut,wash,G.balance))return false;
-    this.men.twist(S.twist);return true
+    this.men.twist(S.twist);
+    if(S.clip.startsWith('cover:')||S.clip.startsWith('parry:'))this.men.contact(u,y-(u.lifted&&B.world?0:(u.z||0)*k));
+    return true
   }
   // (knocked down, a rider keeps his saddle: his mount rears, he reels in it)
   down(u,L,x,y,z,k,dir,F){return this.ride(L,0,x,y,z,k,dir,'rear',F.t,0,'stun',B.t*.8,0)}

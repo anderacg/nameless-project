@@ -27,7 +27,9 @@ const Duel={
   // (who may duel: any man with a weapon in his hand, your hero and the characters too; never a shooter with his bow, a beast)
   can(u){return !u.s.beast&&!u.s.big&&!(u.s.range&&!u.empty&&!u.inMelee)},
   // (a blow from u at t: paired when both are free)
-  meet(u,t){if(!DUEL.on||!this.can(u)||!this.can(t))return;if(!this.of(u)&&!this.of(t)){u.duel=t;t.duel=u}},
+  meet(u,t){if(!DUEL.on||!this.can(u)||!this.can(t))return;
+    Clash.answer(u,t);
+    if(!this.of(u)&&!this.of(t)){u.duel=t;t.duel=u}},
   // (his chance to meet att's blow, p as defence.js reckons it: his partner's better, another's on his blind side)
   mod(att,t,p){if(!DUEL.on)return p;const d=this.of(t);return d===att?p+DUEL.def:d?p*DUEL.busy:p},
   cap(att,t){return DUEL.on&&t.duel===att?DUEL.cap:DEFENCE.cap},
@@ -38,7 +40,11 @@ const Duel={
     let r=Math.random()*tot;for(const x of ks){r-=M[x];if(r<0)return u.atkLook=x}return u.atkLook=ks[0]},
   // (a defence shown: its height by the blow, a dodge back or aside, a heavy blow's push; a block or parry in a duel answered at once)
   shown(att,t,k){if(!DUEL.on)return;t.defH=DUEL.low.includes(att.atkLook)?'low':'high';t.defV=k==='dodge'?(Math.random()<.5?'side':'back'):k==='block'&&att.s.dmg>=DUEL.push?'push':null;
-    if(k!=='dodge'&&this.of(t)===att)t.cd=Math.min(t.cd,DUEL.riposte)},
+    if(k!=='dodge'&&this.of(t)===att){
+      t.cd=Math.min(t.cd,DUEL.riposte);
+      Clash.returns.set(t,{at:B.t,foe:att,kind:k})
+    }
+  },
   // (a wound of amt: a heavy one staggers him)
   struck(t,amt){if(DUEL.on&&amt>=t.max*DUEL.stagger)t.stagAt=B.t}
 };
