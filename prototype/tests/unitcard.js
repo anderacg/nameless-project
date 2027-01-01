@@ -35,6 +35,8 @@ try{
    for(const e of d.querySelectorAll('.uc-ab'))if(/^[A-Z], |\([A-Z]\)/.test(e.textContent)||/\b[A-Z] (toggles|key)\b|\([QWEZXCVB]\)/.test(e.title))bad.push(k+': '+e.textContent);
    const names=[...d.querySelectorAll('.uc-ab')].map(e=>e.textContent);if(new Set(names).size<names.length)bad.push(k+' twice: '+names.join(', '))}
   ok(!bad.length&&/uc-ab st">Shield wall/.test(t.unitCard('hum_guard').replace(/ title="[^"]*" tabindex="0"/g,'')),'no shortcut key on any unit\'s card, its stances and skills by name'+(bad.length?': '+bad.slice(0,5).join('; '):''))}
+ // (nor on its Rank and path page: the owner, 2027-01-01, "Yes please")
+ {const bad=Object.keys(ST).filter(k=>t.raceOf(ST[k].race)&&!ST[k].beast&&/<kbd|\b[A-Z] toggles\b|\([QWEZXCVB]\)/.test(t.troopPath(k,'none')));ok(!bad.length&&/Rally/.test(t.troopPath('hum_guard','none')),'nor on any unit\'s Rank and path page'+(bad.length?': '+bad.slice(0,6).join(', '):''))}
  // in a holding: click a troop for its card
  const ash=t.townBy('Ashford');P.troops={hum_levy:3};P.gold=500;P.rep[ash.name]=90;ash.vol=5;G.mode='world';G.modal=false;t.hidePanel();G.lastTown=null;t.enterTown(ash);t.act('tab','recruit');
  ok(document.getElementById('panel').classList.contains('wide'),'a town’s window is the larger one');

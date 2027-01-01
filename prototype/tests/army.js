@@ -71,8 +71,8 @@ Kit.suite(({ok})=>{
   t.act('sk-close');ok(G.mode==='char'&&G.char==='roster'&&t.partyView().sel==='hero'&&q('.fb-hero-detail'),'and Back returns to the hero’s card');
   t.act('party-select','comp_brann');t.act('cm-tree');ok(G.mode==='skills'&&G.skWho==='brann'&&navBack().textContent==='Back to Brann','a companion’s Skills: its own tree');
   t.act('sk-close');ok(G.mode==='char'&&t.compShown()&&G.compSel==='brann','and Back returns to its card');
-  t.act('party-select',foot.id);t.act('party-path',foot.id);{const d=q('.fb-inspector').textContent;ok(t.partyView().path&&/Rank and path/.test(d)&&d.includes(t.ST[t.UP.hum_foot[0]].n)&&/Skills \(1 \/ 5\)/.test(d)&&/Z Rally/.test(d)&&/Traits/.test(d)&&sub(),'a troop group’s Skills: its rank and path, its kit (Rally in slot Z: doc/UNIT_KITS_DESIGN.md §7b) and traits')}
-  t.act('party-path',foot.id);t.act('party-select',knight.id);t.act('party-path',knight.id);{const d=q('.fb-inspector').textContent;ok(/Z Spur/.test(d)&&/upgrades no further/.test(d),'a rider’s: Spur, and the top of its path')}
+  t.act('party-select',foot.id);t.act('party-path',foot.id);{const d=q('.fb-inspector').textContent;ok(t.partyView().path&&/Rank and path/.test(d)&&d.includes(t.ST[t.UP.hum_foot[0]].n)&&/Skills \(1 \/ 5\)/.test(d)&&/Rally/.test(d)&&!q('.fb-inspector kbd')&&/Traits/.test(d)&&sub(),'a troop group’s Skills: its rank and path, its kit (Rally, no key beside it) and traits')}
+  t.act('party-path',foot.id);t.act('party-select',knight.id);t.act('party-path',knight.id);{const d=q('.fb-inspector').textContent;ok(/Spur/.test(d)&&!q('.fb-inspector kbd')&&/upgrades no further/.test(d),'a rider’s: Spur, and the top of its path')}
   t.act('party-back');ok(!t.partyView().path&&q('.fb-inspector .ucard-x'),'Back leaves the path');
   // ---- Army skills
   P.sk.trade.lv=3*PROF.per;t.act('char-tab','skills');

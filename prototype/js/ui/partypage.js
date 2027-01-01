@@ -132,11 +132,11 @@ function masteryHtml(g,L){const r=rankOf(g),picks=g.picks||[],K=kitMenu()&&UnitK
   if(K)return has+'<section class="fb-mastery" aria-label="Mastery: choose one"><div class="lab">'+htmlText(masteryWord(picks.length+1))+': choose one ('+masteryPending(g)+' to choose)</div>'+
     K.menu.map(id=>{const M=MASTERY[id],ok=opts.includes(id),n=(K.count[id]||0);return '<button type="button" class="fb-mpick'+(ok?'':' off')+'" data-act="party-master" data-arg="'+g.id+':'+id+'"'+(ok?'':' disabled')+'><strong>'+htmlText(K.pickName(id))+(n&&M.again?' <small>×'+n+'</small>':'')+'</strong><small>'+htmlText(M.d)+(ok?'':M.sk&&!n?' (no room: five skills)':' (taken)')+'</small></button>'}).join('')+'</section>';
   return has+'<div class="lab">Mastery: improve one</div><div class="btns fb-train-btns">'+opts.map(id=>fbBtn('party-master',g.id+':'+id,htmlText(name(id))+' +')).join('')+'</div>'}
-// (its kit, step 2 (RANKS.statsOnly): its stances in their slots, its skills in theirs (their keys), its perks earned, its picks kept
+// (its kit, step 2 (RANKS.statsOnly): its stances in their slots, its skills in theirs (no keys, as on its card: unitcard.js kitChips), its perks earned, its picks kept
 // from a kind it was (idle: not on its menu now))
-function troopKitHtml(g,row){const K=UnitKit.of(g),SK=skillKeys(),SS=KITS.keys2?KIT_KEYS.now.stance:[],from={kind:'its kind\u2019s',mastery:'its mastery\u2019s',tech:'bought'};
-  return '<div class="lab">Stances</div>'+(K.slots.length?K.slots.map((id,i)=>row((SS[i]?'<kbd>'+SS[i]+'</kbd> ':'')+htmlText(STANCES[id].n),htmlText(STANCES[id].ch.map(c=>c.d||c.n).join(' / ')))).join(''):'<p class="muted">Only Pace and Discipline.</p>')+
-    '<div class="lab">Skills ('+K.skills.length+' / '+KITS.max+')</div>'+(K.skills.length?K.skills.map((x,i)=>{const A=UNIT_SKILLS[x.id];return row((SK[i]?'<kbd>'+SK[i]+'</kbd> ':'')+htmlText(A.n)+' <small>('+from[x.from]+')</small>',htmlText(A.d)+(x.idle?' <i>(idle: not for their kind)</i>':''),x.idle?' off':' on')}).join(''):'<p class="muted">None.</p>')+
+function troopKitHtml(g,row){const K=UnitKit.of(g),from={kind:'its kind\u2019s',mastery:'its mastery\u2019s',tech:'bought'};
+  return '<div class="lab">Stances</div>'+(K.slots.length?K.slots.map(id=>row(htmlText(STANCES[id].n),htmlText(STANCES[id].ch.map(c=>c.d||c.n).join(' / ')))).join(''):'<p class="muted">Only Pace and Discipline.</p>')+
+    '<div class="lab">Skills ('+K.skills.length+' / '+KITS.max+')</div>'+(K.skills.length?K.skills.map(x=>{const A=UNIT_SKILLS[x.id];return row(htmlText(A.n)+' <small>('+from[x.from]+')</small>',htmlText(A.d)+(x.idle?' <i>(idle: not for their kind)</i>':''),x.idle?' off':' on')}).join(''):'<p class="muted">None.</p>')+
     (K.perks.length?'<div class="lab">Perks (earned)</div>'+K.perks.map(p=>row('★ '+htmlText(p.n),htmlText(p.d),' on')).join(''):'')+
     (K.idle.length?'<div class="lab">Kept from its past</div>'+K.idle.map(id=>row(htmlText(MASTERY[id].n),htmlText(MASTERY[id].d)+' <i>(idle: not on its menu now)</i>',' off')).join(''):'')}
 // (yours to drill it: your hero with Drillmaster, a companion as Trainer, in your camp (world/trainers.js))
