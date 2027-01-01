@@ -334,6 +334,29 @@ class CaptorSpeaker extends Speaker{
   facts(){return Captivity.facts(this.o)}
   replies(){return Captivity.replies(this.o)}
 }
+// in their cage: the guard at its door (world/captivity.js cell)
+class GaolerSpeaker extends CaptorSpeaker{
+  get key(){return 'gaoler:'+(this.o.id??this.o.town??this.o.fac??this.o.k)}
+  who(){return null}
+  name(){return 'Your guard'}
+  sub(){return 'Holds you for '+this.o.name}
+  pic(){return TALK_PIC.captor(this.o)}
+  art(){return Busts.on()?'':TALK_ART.captor(this.o)}
+  greet(){return this.fill(DIALOGUE.captor.guard)}
+  facts(){return Captivity.cellFacts(this.o)}
+  replies(){return Captivity.cellReplies(this.o)}
+}
+// let go: who held you, sending you off; out on your own (o.out), you
+class FreedSpeaker extends CaptorSpeaker{
+  get key(){return 'freed'}
+  name(){return this.o.out?heroName()||'You':super.name()}
+  sub(){return 'Free, near '+this.o.near}
+  pic(){return this.o.out?portrait('hero',true):super.pic()}
+  art(){return this.o.out?'':super.art()}
+  greet(){return this.o.out?'':this.fill(DIALOGUE.captor.free)}
+  facts(){return '<p>'+this.o.say+'</p>'}
+  replies(){return []}
+}
 class Conversation{
   // (a new talk: its greeting first, by what they remember of you, and what else they remember (remarks); then they remember you)
   constructor(sp){this.sp=sp;sp.cv=this;this.lines=[];const g=sp.greet(TalkMemory.mine(sp.key));if(g)this.say(g);for(const r of sp.remarks?.()||[])this.say(r);TalkMemory.meet(sp.key)}

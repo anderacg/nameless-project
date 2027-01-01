@@ -324,7 +324,7 @@ const HERD_MIND={think(c,d,hide){
     return false},
   // (between its flights (WILD_LIFE): anyone within wary × its shy reach and it stops, its head up, facing him; in the dark it beds
   //  down where it stands. true while it holds so)
-  between(c,D,d){const L=WILD_LIFE,r=D.shy*L.wary,P0=!P.stay&&!P.inside?P:null;let w=P0&&Math.hypot(P0.x-c.x,P0.y-c.y)<r?P0:null;
+  between(c,D,d){const L=WILD_LIFE,r=D.shy*L.wary,P0=!P.stay&&!P.inside&&!heroKept()?P:null;let w=P0&&Math.hypot(P0.x-c.x,P0.y-c.y)<r?P0:null;
     if(!w)for(const o of WildlifeThreats.indexFor(c).within(c.x,c.y,r))if(WildlifeThreats.present(o)){w=o;break}
     if(w){c.st='wary';c.idle=true;c.drink=null;if(Math.abs(w.x-c.x)>1)c.dir=w.x>c.x?1:-1;return true}
     if(darkness()>=L.night){c.st='bed';c.idle=true;c.drink=null;return true}

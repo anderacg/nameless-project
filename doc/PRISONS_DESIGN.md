@@ -84,3 +84,7 @@ Lords and chieftains you take ride with you first (as today, `P.captives`): take
 2. **Names:** the place is **Prison**; inside, by kind: **Lock-up**, **Jail**, **Prison**, **Dungeon**, **Cage**, **The pit**.
 3. **Your captives (§6):** taken, a captive travels with you; only once you bring him to a holding of yours or of the realm you serve can you lock him in its prison.
 4. **More (2026-10-28):** lords beaten by other realms are taken half the time; companions held apart when you break out alone; your own prisoners: ransom, mercy, exchange, execution; soldier prisoners locked up too.
+
+## Lived in real time (2027-01-01, built)
+
+Held in any of these, you are in a cage on the map and the clock runs; what this page says of "a day" in your own captivity is now a watch of the guard (4 hours). Exchanges between realms and your companions' captivity still go by the day. See CAPTIVITY_DESIGN.md, "Lived in real time".

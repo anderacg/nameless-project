@@ -133,6 +133,8 @@ Named faces (2026-10-30): TALK_PIC.lord resolves the speaker record through lord
 
 The owner (2026-12-04): "Research and design the new dialogue system when you interact with lords, npc such as town folk etc. i want it to be like rpg game where the dialogue is show in below box with selectable choice alongside at its right".
 
+Captors too (2027-01-01, the owner: "the text choices should use the same dialogue system"): whoever takes you, the guard of your cage and whoever lets you go speak in it (`CaptorSpeaker`, `GaolerSpeaker`, `FreedSpeaker`; CAPTIVITY_DESIGN.md, "Lived in real time").
+
 What is said stays as built (§1–§10: speakers, topics, checks, memory). This is how it is shown: a box along the bottom of the screen, the speaker on its left, your choices on its right, the world still in sight above.
 
 ![The box on a phone (844×390): a lord's topics, a way to sway him with odds, a townsperson, the lord's facts card](concepts/dialogue-box-phone-2026-12-04.png)

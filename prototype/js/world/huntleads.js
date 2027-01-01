@@ -58,7 +58,7 @@ class HuntLeadRule{
     P.tx=s.x;P.ty=s.y;P.stuck=0;this.tx=P.tx;this.ty=P.ty;return true}
   /* each frame of the world (d game s): the herd in sight, found; else on along the trail; the quiet after a find running down */
   frame(d){if(this.quiet>0&&(this.quiet=Math.max(0,this.quiet-d))===0&&!this.tr)this.prey=null;const tr=this.tr;if(!tr||G.mode!=='world')return;
-    if(P.stay||P.inside||P.camp||B||G.chase||G.follow){this.stop();return}
+    if(P.stay||P.inside||P.camp||B||heroKept()||G.chase||G.follow){this.stop();return}
     if(P.tx!=null&&(P.tx!==this.tx||P.ty!==this.ty)){this.stop();return}// (your own order: yours)
     const c=this.herdOf(tr);if(!c||tr.gone){this.stop('The trail goes cold.');return}
     if(c.inView(vis())&&Math.hypot(c.x-P.x,c.y-P.y)<HUNT_LEADS.far){this.found(c);return}

@@ -36,7 +36,7 @@ class Waylay{
     for(const p of this.passing(o)){if(this.notices(X.sees[p.mapKind]||0,dt)){w.met.push(uidOf(p));continue}if(Math.hypot(p.x-o.x,p.y-o.y)>=X.meet)continue;w.met.push(uidOf(p));delete o.waylay;const f=startFight([o],[p]);if(f)f.amb={side:0,until:f.dur*X.fightFor};return false}
     return true}
   // (you alongside, free to be met, a foe it would fall on)
-  static springs(o){if(P.stay||G.modal||G.encCool>0||o.cool>0||Math.hypot(P.x-o.x,P.y-o.y)>=Math.min(WAYLAY.spring,worldBattleReach(o)))return false;
+  static springs(o){if(P.stay||heroKept()||G.modal||G.encCool>0||o.cool>0||Math.hypot(P.x-o.x,P.y-o.y)>=Math.min(WAYLAY.spring,worldBattleReach(o)))return false;
     return (o.mapKind!=='lord'||hostileTo(o.fac)&&!lordSpares(o))&&stance(o.power(),o)!=='afraid'}// (a lord too only on one he can beat: he sprang on any army, and there is no leaving an ambush)
   static onYou(o){log((o.mapKind==='lord'?lordName(o)+'’s men':o.label())+' burst from the trees!','bad','war');
     if(o.mapKind==='lord')startEncounter({kind:'lord',ref:o,list:o.troops.slice(),btype:{kind:'ambush',hid:1}});else startEncounter({kind:'party',ref:o,n:o.troops.length,list:o.troops.slice(),band:o.kind||'bandits',btype:{kind:'ambush',hid:1}})}

@@ -23,7 +23,7 @@ const spotted=(o,V)=>{if(Waylay.hidden(o))return false;const S=yourSight(V);if(s
   const a=SIGHT_EYES.armies&&o!==P&&marchMen(o);return !!a&&S.sees(o.x,o.y,1,MarchArmy.spread(o))&&a.units.some(u=>!u.dead&&manSpotted(S,u))};
 // Travel perception uses the brains' distance/cover thresholds and each observer's suspicion.
 function travelDetection(o){
-  if(!o||o===P||B||P.stay||o.dead||o.gone||o.inside||o.fight||!Number.isFinite(o.x)||!Number.isFinite(o.y))return null;
+  if(!o||o===P||B||P.stay||heroKept()||o.dead||o.gone||o.inside||o.fight||!Number.isFinite(o.x)||!Number.isFinite(o.y))return null;
   const k=o.mapKind,cover=hiddenAt(P.x,P.y);let range=0,danger=false;
   if(k==='lord'){const relief=hostileTo(o.fac)&&!lordSpares(o)&&o.state==='relieve'&&P.siege?.town===o.tgt;range=o.brain.sight(WORLD_SCALE.sight.lord)*(relief?2:1);danger=hostileTo(o.fac)&&!lordSpares(o)}
   else if(k==='band'){range=o.brain.sight(WORLD_SCALE.sight.band);danger=true}
@@ -83,7 +83,7 @@ class TravelAwareness{
   static power(o){if(!WORLD_BATTLE.on)return partyPower();return [...(this.records.get(o)?.values()||[])].reduce((n,r)=>n+(r.last!=null&&this.time-r.last<=TRAVEL_GROUPS.memory?r.power:0),0)}
   static reset(){this.gen++;this.states=new WeakMap();this.records=new WeakMap();this.live.clear();this.snapshot=null;this.time=0;TravelSearch.reset()}
   static step(rt){
-    if(G.paused||G.modal||G.mode!=='world'||B)return;if(P.stay){this.reset();return}const dt=rt*G.speed;this.time+=dt;this.snapshot=TravelGroups.groups();Waylay.sight(dt);
+    if(G.paused||G.modal||G.mode!=='world'||B)return;if(P.stay||heroKept()){this.reset();return}const dt=rt*G.speed;this.time+=dt;this.snapshot=TravelGroups.groups();Waylay.sight(dt);
     for(const o of this.observers()){const d=travelDetection(o);if(!d){this.states.delete(o);this.records.delete(o);this.live.delete(o);continue}const records=this.rows(o),ids=new Set(d.rows.map(r=>r.group.id));let exposure=0;
       for(const v of d.rows){const g=v.group,r=records.get(g.id)||{q:0,last:null,power:0};
         if(v.within){const speed=(v.distance<v.range*.35?TRAVEL_AWARE.close:1)*(g.moving?TRAVEL_GROUPS.moving:1);r.q=v.distance<Math.min(TRAVEL_AWARE.contact,v.range*.15)?1:Math.min(1,r.q+dt*speed/(g.cover?TRAVEL_AWARE.forest:TRAVEL_AWARE.open));if(r.q>=1){r.last=this.time;r.power=g.power}}

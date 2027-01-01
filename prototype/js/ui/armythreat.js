@@ -24,7 +24,7 @@ class ArmyThreat{
     const k=1-Math.exp(-FIGHT_GAUGE.ease*clamp((now-t.t)/1000,0,.1));t.t=now;t.v+=(t.fill-t.v)*k;t.h+=(t.heat-t.h)*k;if(!t.fill&&t.v<.02)t.v=0;
     t.s=t.parts?t.s==null?t.parts.own:t.s+(t.parts.own-t.s)*k:null;return t}
   // (yours, from afar: the gauge's own, stepped here since nothing is over your hero then)
-  static yours(now){const F=FightGauge;if(!ARMY_THREAT.on||!FIGHT_GAUGE.on||P.stay)return THREAT_NONE;F.step(now);return{...THREAT_NONE,v:F.v,h:F.h,n:F.n,L:[...F.pts].filter(([o])=>!o.last).map(([o,q])=>({o,k:q.k,c:q.c}))}}
+  static yours(now){const F=FightGauge;if(!ARMY_THREAT.on||!FIGHT_GAUGE.on||P.stay||heroKept())return THREAT_NONE;F.step(now);return{...THREAT_NONE,v:F.v,h:F.h,n:F.n,L:[...F.pts].filter(([o])=>!o.last).map(([o,q])=>({o,k:q.k,c:q.c}))}}
   static look(p){
     const f=p.fight&&fightOf(p);if(f)return{...THREAT_NONE,parts:this.parts(p,f),n:fightOpponents(f,this.side(p,f)).length};
     if(p.inside||p.gone||p.dead||!p.troops.length)return THREAT_NONE;

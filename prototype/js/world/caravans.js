@@ -110,7 +110,7 @@ class CaravanParty extends Party{
        system"): its colours and cargo over his words, the news along its road said; its trade and your deeds under them. Drawn again
        after each deed (meet again), the same talk while it is open */
     const sp=new PieceSpeaker({role:'merchant',o:c,key:'caravan:'+c.from+'>'+c.to,name:mine?'Your caravan':'Caravan of '+c.from,sub:mine&&c.leg==='back'?'Heading home to '+c.home:'Bound for '+c.to,
-      facts:'<p class="muted">Flying the colors of the <span style="color:'+f.col+'">'+f.n+'</span>. '+c.guards+' guards walk beside the carts.</p><p>Carrying '+cargoText(c)+(c.purse?', and '+c.purse+' gold from its sales':'')+'.</p>'}),
+      facts:'<p class="muted">'+(f?'Flying the colors of the <span style="color:'+f.col+'">'+f.n+'</span>':'Flying no realm’s colors')+'. '+c.guards+' guards walk beside the carts.</p><p>Carrying '+cargoText(c)+(c.purse?', and '+c.purse+' gold from its sales':'')+'.</p>'}),
       old=Conversation.now,cv=old&&!ov.hidden&&old.sp.o===c?Object.assign(old,{sp}):new Conversation(sp);sp.cv=cv;
     if(cv!==old)cv.say(rum||(mine?'The carts are yours, and so is the road.':hostile?'Keep your distance. We know your colours.':'Well met. Have a look at what we carry.'));
     cv.show({close:['cv-leave',null,'Leave'],body:
@@ -118,7 +118,7 @@ class CaravanParty extends Party{
         Object.keys(c.goods).map(g=>{const p=c.price(g),n=Math.min(5,c.goods[g]);return '<div class="row"><div class="info"><strong>Buy '+GOODS[g].n.toLowerCase()+'</strong><small>'+p+'g each, '+c.goods[g]+' aboard, you have '+goodN(g)+'</small></div><div class="acts">'+
           btn('cv-buy',g,'Buy '+n+' for '+p*n+'g',P.gold<p*n?'Not enough gold':goodRoom(g)<n?'No room in your bag':'')+'</div></div>'}).join('')+
         wants.map(g=>{const p=c.pays(g),n=Math.min(5,goodN(g));return '<div class="row"><div class="info"><strong>Sell '+GOODS[g].n.toLowerCase()+'</strong><small>'+c.to+' is short of it, '+p+'g each</small></div><div class="acts">'+btn('cv-sell',g,'Sell '+n+' for '+p*n+'g')+'</div></div>'}).join(''))+
-      '<div class="btns">'+c.demands(hostile)+(mine?btn('cv-repeat',null,c.repeat?'End the standing route':'Make it a standing route')+btn('cv-disband',null,'Disband here'):'<button class="btn" type="button" data-act="cv-attack"'+(P.fac===c.fac?' disabled title="Your employer"':'')+'>Attack'+(hostile?'':' (the '+f.n+' turns hostile)')+'</button>')+'</div>'+
+      '<div class="btns">'+c.demands(hostile)+(mine?btn('cv-repeat',null,c.repeat?'End the standing route':'Make it a standing route')+btn('cv-disband',null,'Disband here'):'<button class="btn" type="button" data-act="cv-attack"'+(P.fac===c.fac?' disabled title="Your employer"':'')+'>Attack'+(hostile||!f?'':' (the '+f.n+' turns hostile)')+'</button>')+'</div>'+
       (mine||hostile?'':'<p class="muted">Attacking a caravan makes its owner hostile for '+HOSTILITY.caravan.days+' days and costs '+HOSTILITY.caravan.honor+' honor with them.</p>')});
   }
   // a button in its window (cv-…: onAct below)

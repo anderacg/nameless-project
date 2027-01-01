@@ -349,7 +349,7 @@ function woundedPanel(){
    faster (SUPPLY.rest.camp), the wounded mend faster (SUPPLY.camp.heal: world.js woundedDay); fast forward stops when anything
    hostile comes into sight; any travel order breaks it; a hostile band that finds you in it catches you unready ---------- */
 // why you cannot make camp here ('' if you can)
-const campWhy=()=>G.mode!=='world'||G.modal?'Not now':P.stay?'You are staying in a holding':P.siege?'You are besieging a holding':P.raid?'You are raiding':'';
+const campWhy=()=>G.mode!=='world'||G.modal?'Not now':heroKept()?'You are not free to':P.stay?'You are staying in a holding':P.siege?'You are besieging a holding':P.raid?'You are raiding':'';
 /* where the band pitches (the owner, 2026-10-22: on clear ground, never over trees): the camp's picture at a spot (x, y): its
    sprite, its corner (X, Y) and its pixels' box on the map, its feet the box's bottom (bandCampEnt draws it there, in your place) */
 function campAt(x,y){const s=campSprite(5,'travelers'),b=opaqueBox(s),X=x-s.ax,Y=y-4-s.ay;return{s,X,Y,box:[X+b[0],Y+b[1],X+b[2],Y+b[3]]}}

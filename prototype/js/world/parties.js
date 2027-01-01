@@ -159,7 +159,7 @@ class PlayerParty extends Party{
   get list(){return expandCounts(this.troops)}
   get brain(){return null}
   get inside(){return this.stay?this.stay.town:null}
-  onMap(){return !this.stay}
+  onMap(){return !this.stay&&!heroKept()}
   shelterWhy(t){return !t?'Nowhere':yourShelterWhy(t,stayDue(t))}// (no room for your army: it camps by the gate, stay.js STAY_CAMP)
   enter(t){return startStay(t)}
   leave(why,cls){if(this.stay)leaveStay(why,cls)}

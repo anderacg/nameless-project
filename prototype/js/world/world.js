@@ -455,6 +455,7 @@ function roadGo(wx,wy){if(P.byRoad)return setByRoad(false);setByRoad(true);world
 // (the day bar's mark while it is on: render.js updateHUD)
 // a holding you reach opens (true), unless you only pass it
 function arriveStep(){
+  if(heroKept()||Bide.now)return false;// (held, or hours spent with one who walks on: no holding opens to you on the way)
   if(Retinue.halt())return true;// (stopped at a ring's gate: one that refuses you, or to ask who comes in; your band camps there as you walk in: world/retinue.js)
   for(const t of TOWNS){
     const dd=Math.hypot(P.x-t.x,P.y-t.y);

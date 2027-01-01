@@ -194,7 +194,7 @@ class TravelStyle{
   // (a foe it has detected: your army, hostile to it, that it sees or fears (engage.js fearSeen); any other its men see (menSight:
   // marched man by man, its march), else within alert px)
   // (al: the px a foe is seen at, alert; steady, one seen gone only past alert × clear)
-  static threat(o,al=TRAVEL_STYLES.alert){if(o!==P&&!P.stay&&armyRelation(o,P)<0&&(TravelAwareness.sees(o)||fearSeen(o)))return true;
+  static threat(o,al=TRAVEL_STYLES.alert){if(o!==P&&!P.stay&&!heroKept()&&armyRelation(o,P)<0&&(TravelAwareness.sees(o)||fearSeen(o)))return true;
     const a=TRAVEL_STYLES.menSight?marchMen(o):null;
     return this.foeIn(o,W.lords,a,al)||this.foeIn(o,bandits,a,al)||this.foeIn(o,W.patrols,a,al)||this.foeIn(o,W.caravans,a,al)||this.foeIn(o,W.monsters,a,al)||this.foeIn(o,cparties(),a,al)}
   // (one of list hostile to o that it can see: to yours, in your sight (worldobject.js spotted); to any other, none lying in wait

@@ -445,12 +445,19 @@ class Site3D extends Portal3D{
     if(type==='banditcage'){
       const {w,d,z}=this.bounds('rf');
       this.removed.add('rf');
-      for(let i=0;i<8;i++){
-        const u=w*(i/8-.5);
-        this.box(u,u+w/8-.28,-d/2,d/2,z,z+2,'plank')
+      // (bars over it, not boards: whoever is held in it is seen from above; the owner, 2027-01-01, "in the prison you should in the prison")
+      for(let i=0;i<6;i++){
+        const u=w*(i/5-.5)*.9,r=w*.022;
+        this.box(u-r,u+r,-d/2,d/2,z,z+1.4,'timber')
+      }
+      // (its front of thin iron, a post at each corner)
+      for(const name of this.parts.keys())if(/^b-?[135]4$/.test(name)&&name!=='b54')this.removed.add(name);
+      for(let i=1;i<7;i++){
+        const u=w*(i/7-.5)*.8;
+        this.box(u-.45,u+.45,d*.375-.45,d*.375+.45,1,z,'iron')
       }
       for(const s of [-1,1]){
-        this.box(-w/2,w/2,s*d*.4-1,s*d*.4+1,z-3,z,'iron');
+        this.box(-w/2,w/2,s*d*.4-.7,s*d*.4+.7,z-1.2,z,'iron');
         this.box(s*w*.38-1,s*w*.38+1,-d/2,d/2,z,z+3,'timber')
       }
       this.box(-5,5,d/2-2,d/2,6,8,'iron');

@@ -18,14 +18,14 @@ const fearSeen=o=>{const r=TravelAwareness.records.get(o);if(r)for(const v of r.
 // (an army's middle: its men's (march.js MarchArmy mid) while they are formed round it, else where it stands)
 const armyMid=o=>{const m=WORLD_BATTLE.on&&MARCH_ARMIES.get(o)?.mid;return m&&Math.hypot(m.x-o.x,m.y-o.y)<marchOuter(o)?m:o};
 // the army o flees (your army's middle) while it is afraid of it (st: its stance) and remembers it; null for none
-const fearOf=(o,st)=>st==='afraid'&&!P.stay&&fearSeen(o)?armyMid(P):null;
+const fearOf=(o,st)=>st==='afraid'&&!P.stay&&!heroKept()&&fearSeen(o)?armyMid(P):null;
 // whether place is a safe refuge for o as far as it knows (f: the army it fears, fearOf; none: any is): that army not at it (within
 // the reach to meet o there, and refugeAt), nor across its way there (ahead of it, within its ring and refugeLane of the line)
 function safeRefuge(o,place,f){if(!f)return true;const A=WORLD_SCALE.ai,dx=place.x-o.x,dy=place.y-o.y,k=((f.x-o.x)*dx+(f.y-o.y)*dy)/(dx*dx+dy*dy||1);
   return Math.hypot(f.x-place.x,f.y-place.y)>=worldBattleReach(o)+A.refugeAt&&(k<=0||segDist(f,o,place)>=(WORLD_BATTLE.on?marchOuter(P):0)+A.refugeLane)}
 // move a party for one frame by its stance: hunt, keep its distance, or run
 function stanceMove(o,st,dist,dx,dy,see,sp,canHunt){
-  if(P.stay)return false;
+  if(P.stay||heroKept())return false;
   if(st==='attack'&&canHunt&&dist<see){TravelSearch.seen(o);const s=G.encCool>0?Math.min(dist,sp,dist-GRACE_GAP):Math.min(dist,sp);if(s>0)walk(o,dx,dy,s);return true}// (the grace after a fight: they keep a few steps off, no step into the gap)
   if(st==='attack'&&canHunt&&TravelSearch.step(o,sp))return true;// (lost sight of you: where it saw you last, a look about, then back: TravelSearch)
   if(st==='afraid'&&(dist<see||fearSeen(o))){Router.flee(o,armyMid(P),sp*.85);o.fled=true;return true}// (out of sight too, while it remembers you: fearSeen)

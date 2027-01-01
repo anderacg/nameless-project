@@ -34,7 +34,7 @@ Kit.suite(({ok})=>{
    const q=t.Escort.start({who:'traveller',to:{town:T2.name},prize:{gold:10}}),food=t.FOODS[0];t.invAdd('good',food,30);const horse=Object.keys(t.ITEMS).find(k=>t.ITEMS[k].slot==='mount');P.gear.mount=horse;
    const m=wolves(),day=G.day,h0=t.Clock.hours(),x=P.x,y=P.y,f0=t.foodN(),dmg0=P.heroStats().dmg;fell=null;
    roll(.1);try{lose(enc(m))}finally{window.Math.random=rnd}
-   ok(/tear through/.test(panel())&&Math.abs(t.Clock.hours()-h0-X.wake)<.01&&G.day>=day+1,'you fall among your dead, and wake a day later (+'+Math.round(t.Clock.hours()-h0)+' h)');
+   ok(/tear through/.test(panel())&&Math.abs(t.Clock.hours()-h0-X.wake)<.01,'you fall among your dead, and wake hours later (+'+Math.round(t.Clock.hours()-h0)+' h)');
    ok(P.hp===Math.max(1,Math.round(t.vitals()[0]*X.hp))&&P.x===x&&P.y===y&&D.weak()&&P.heroStats().dmg<dmg0,'badly hurt ('+P.hp+' / '+t.vitals()[0]+'), where you fell, and weak for days (damage '+Math.round(dmg0)+' → '+Math.round(P.heroStats().dmg)+')');
    ok(!t.troopCount()&&!(P.woundedGroups||[]).length&&/Your army is gone/.test(panel()),'your army gone for good');
    const lost=['brann','elske'].map(id=>P.comps[id]);

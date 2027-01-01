@@ -125,7 +125,7 @@ cv.addEventListener('pointerdown',e=>{
   if(G.modal)return;
   if(G.mode==='world'&&!G.place&&e.button===0&&fullMapHit(p)){if(fullMapOpen())eatClick();return}// (a click or a tap on the minimap: the full map, map.js; the click its letting go still sends goes nowhere)
   if(e.pointerType==='touch'&&touchDown(e,p))return;// (a finger in battle or on the map: below; it acts when it lifts)
-  if(G.mode==='world'){const {x:wx,y:wy}=MapCam.at(p);if(G.place){if(e.button===2){G.place=null;toast('You stop placing.')}else placeClick(wx,wy);return}if(P.stay)return HighCommand.tap(wx,wy)||stayClick(wx,wy);
+  if(G.mode==='world'){const {x:wx,y:wy}=MapCam.at(p);if(G.place){if(e.button===2){G.place=null;toast('You stop placing.')}else placeClick(wx,wy);return}if(P.stay)return HighCommand.tap(wx,wy)||stayClick(wx,wy);if(heroKept())return MapCam.afar||HighCommand.tap(wx,wy)||Captive.tap(wx,wy);// (held, or lying where you fell: no order of yours moves you: world/captive.js)
     if(e.button===0)ringPress(e,wx,wy);else if(HighCommand.army()!==P&&HighCommand.army()&&HighCommand.tap(wx,wy)){}else if(MapCam.afar)FarView.tap(wx,wy);else worldMove(wx,wy)}// (the left button: nothing yet; let go, you travel (on a party, its ring: worldGo); held still, the action ring: ring.js. The right one travels, or chases, at once)
   // battle: RTS command (commands.js): left-click or drag to select, right-click to move or attack (a touch: select, then a
   // second touch sends them)
@@ -166,6 +166,7 @@ function battleTap(x,y){if(!B||G.mode!=='battle'||G.modal||B.over)return false;
 // the map's click or tap (ring.js ringUp, touchUp): on another party, its ring (partyRing); else worldMove
 function worldGo(wx,wy){
   if(G.mode!=='world'||G.modal)return;
+  if(heroKept()&&!MapCam.afar)return HighCommand.tap(wx,wy)||Captive.tap(wx,wy);
   if(HighCommand.tap(wx,wy))return;// (an army of yours chosen, or told where to go: ui/highcommand.js)
   if(MapCam.afar)return FarView.tap(wx,wy);// (the map from afar: a holding's mark, or the land there, known or not: gfx/farview.js)
   // (seamless: a foe clicked or tapped is attacked at once; held, its ring: Attack, Talk, Follow, Look: ring.js ringOpen)
@@ -233,7 +234,7 @@ const touchHold=l=>l.mode==='world'?RING.hold:TOUCH.hold;
 // to do there: the lift still travels)
 function touchTick(now){const l=TOUCH.lp;if(!l||l.armed||l.box||l.pan||l.off||now-l.t0<touchHold(l))return false;
   if(l.mode==='battle'){if(B!==l.B||G.mode!=='battle'){touchDrop();return false}l.armed=true;B.box=null;B.rdrag={x0:l.q.x,y0:l.q.y,x1:l.q.x,y1:l.q.y,shift:false}}
-  else{if(!(G.mode==='world'&&!G.modal&&ringOpen(l.cx,l.cy,l.wx,l.wy))){l.off=true;return false}l.armed=true}
+  else{if(!(G.mode==='world'&&!G.modal&&!heroKept()&&ringOpen(l.cx,l.cy,l.wx,l.wy))){l.off=true;return false}l.armed=true}
   try{if(navigator.vibrate)navigator.vibrate(12)}catch(err){}return true}
 function touchMove(e,p){const T=TOUCH,pt=T.pts.get(e.pointerId);if(!pt)return;pt.x=p.x;pt.y=p.y;pt.cx=e.clientX;pt.cy=e.clientY;
   // (two fingers in the 3D view: sliding up or down together they tilt it, and it neither pans nor zooms; else it does, from where they

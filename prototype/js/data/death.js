@@ -48,7 +48,7 @@
    this near (tiles) guards a body */
 const DEATH={on:true,die:true,live:.3,min:.1,max:.6,
   shift:{med:.03,armor:{leather:.03,mail:.06,plate:.1},day:.05,night:-.05,near:.08,road:.04,lv:.02,big:.08,mythic:.2,frost:.06,alone:.05},near:12,
-  wake:24,hp:.2,weak:{days:3,dmg:.85,spd:.9},food:.6,horse:.5,
+  wake:6,hp:.2,weak:{days:3,dmg:.85,spd:.9},food:.6,horse:.5,
   comps:{n:3,hurt:2,wander:7,far:[8,30],left:2,talk:{base:.35,pers:.05,ap:.04,min:.1,max:.9},pay:{base:40,lv:12}},
   heir:{ap:5,follow:0,men:4},
   /* kin (the owner, 2026-11-10: "you cannot start as someone who is already old, you should be a new one that just born and grow";

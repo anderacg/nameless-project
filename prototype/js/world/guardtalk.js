@@ -130,7 +130,7 @@ class GuardTalk{
   // (turned on: hostile, and fought where they stand)
   static attack(f){if(!f.yours&&this.foes(f.t)&&!this.beyond(f))return this.fight(f,true)}
   // (whether t's guards come at you now: you its foe (foeAt), out on the map and free to be met, no siege nor raid of yours on)
-  static roused(t){return GUARD_TALK.on&&GUARD_TALK.chase.on&&G.mode==='world'&&!G.modal&&!G.dead&&!B&&!P.stay&&!(G.encCool>0)&&t.owner!=='player'&&foeAt(t)&&!besieged(t)&&!mySiege(t)&&!myRaid(t)&&!t.ruined()}
+  static roused(t){return GUARD_TALK.on&&GUARD_TALK.chase.on&&G.mode==='world'&&!G.modal&&!G.dead&&!B&&!P.stay&&!heroKept()&&!(G.encCool>0)&&t.owner!=='player'&&foeAt(t)&&!besieged(t)&&!mySiege(t)&&!myRaid(t)&&!t.ruined()}
   /* (you the foe of watch w's holding (WallWatch or TownWatch), out near it (roused): who of its men on the ground comes at you now,
      {L: one of its men sees you, up on a wall or not: all on the ground whose posts are near enough to you, dare: they are a match
      for you (engage.js stance), else only one you come close to, and none (yield) when you make for its hall: they fight there with

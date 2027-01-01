@@ -159,7 +159,8 @@ const Outcome={
       },
       text:v=>Outcome.signed(v)+' stamina',
     },
-    // hours: time spent (the clock on, a new day rolling over as on the map: clock.js passHours)
+    // hours: time spent: a choice's are lived on the map before the rest of it (story/choice.js, world/bide.js); this is for what has
+    // no map to live them on (the clock on, a new day rolling over as on the map: clock.js passHours)
     hours:{
       apply(v){
         Clock.passHours(v);

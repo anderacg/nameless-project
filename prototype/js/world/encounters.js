@@ -216,7 +216,7 @@ defineKinds('encounter',{trigger:'travelHour'},{
     facts:e=>[e.n+' pilgrims',e.to&&'they will speak of you in '+e.to],
     left:e=>roadPraying(e)?'You leave them to their prayers.':'They walk on, singing.',
     acts:[{icon:'morale',label:'Pray with them',when:e=>roadPraying(e),out:e=>roadPray(e)},
-      {icon:'morale',label:'Walk and pray with them',when:e=>!roadPraying(e),facts:e=>Outcome.facts({hours:ENC_TUNE.pilgrims.walk,...roadPray(e)}),run:e=>{roadHours(ENC_TUNE.pilgrims.walk);return roadPray(e)}},
+      {icon:'morale',label:'Walk and pray with them',when:e=>!roadPraying(e),facts:e=>Outcome.facts({hours:ENC_TUNE.pilgrims.walk,...roadPray(e)}),along:true,out:e=>({hours:ENC_TUNE.pilgrims.walk,...roadPray(e)})},
       {icon:'gold',label:'Give alms',need:()=>P.gold<ENC_TUNE.pilgrims.alms&&'Not enough gold.',
         out:()=>{const x=ENC_TUNE.pilgrims;return{gold:-x.alms,morale:x.almsMorale,xp:x.xp,say:'You feel watched over. (+'+x.xp+' XP)'}}},
       {icon:'sack',label:'Take the coins',ask:()=>'Take the offerings from the pilgrims’ bowl? Nobody will sleep well.',

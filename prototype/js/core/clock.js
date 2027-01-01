@@ -4,7 +4,7 @@
    core.js DAY, DAY_SECONDS, NIGHT_AT). Clock reads it in the very arithmetic the old helpers used, so every number comes out
    the same to the last bit; advance (world.js updateWorld's step) and passHours (the road's wait) move it on, running dayTick
    on a new day and then Systems.hour on each new hour (core/systems.js). The old helpers stay as aliases of it: timeOfDay and
-   darkness (render.js), worldTime (stay.js), roadNow, roadDay and roadHours (road.js), dayPart (folk.js), watchNow
+   darkness (render.js), worldTime (stay.js), roadNow and roadDay (road.js), dayPart (folk.js), watchNow
    (patrols.js).
    The units:
    - frac: the share of today gone, 0 to 1 (the first NIGHT_AT of it daylight);
@@ -97,7 +97,7 @@ const Clock={
     }
     this.hoursFrom(h0);
   },
-  // the clock on by h hours at once (waiting on the road: road.js roadHours), each new day's tick run, then each new hour's
+  // the clock on by h hours at once (what has no map to live it on, and the older suites; on the map no choice skips time: world/bide.js), each new day's tick run, then each new hour's
   passHours(h){
     const h0=this.hourCount();
     G.clock+=h*DAY/24;

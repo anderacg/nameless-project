@@ -65,7 +65,7 @@ function ringReach(o){const r=o.reachRadius?o.reachRadius():REACH;if(r==null||!N
 function chaseReach(o){const d=o.entry&&o.entry(),dg=d?LotDoors.gap(d):null;return dg!=null?Math.hypot(o.x-P.x,o.y-P.y)-dg:worldBattleReach(o)}
 // (an army marched man by man now: its MarchArmy with men, not left behind by a leap, yours not in camp or a holding; null with
 // MARCH_RING.meet off: the circles. Its men stand where they did, carried by how far its middle went since it last stepped)
-function marchLive(o){const a=MARCH_RING.meet&&MARCH_ARMIES.get(o);return a&&a.units.length&&Math.hypot(o.x-a.x,o.y-a.y)<=MARCH_MOVE.teleport&&!(o===P&&(P.stay||P.camp))?a:null}
+function marchLive(o){const a=MARCH_RING.meet&&MARCH_ARMIES.get(o);return a&&a.units.length&&Math.hypot(o.x-a.x,o.y-a.y)<=MARCH_MOVE.teleport&&!(o===P&&(P.stay||P.camp||heroStill()))?a:null}
 // (an army whose men march round it now: its MarchArmy stepping (in range, not idle), its point within its ring of where they put
 // it, yours not in camp or a holding; null: not marched man by man (world.js armyGround: its ground by its point))
 // (where an army stands, as one following it reads it (world.js followStep, hosts.js Host's trail): its point, where its men are
@@ -73,7 +73,7 @@ function marchLive(o){const a=MARCH_RING.meet&&MARCH_ARMIES.get(o);return a&&a.u
 // TRAVEL_STYLES.on false: o, as before. One answer, written afresh each time)
 const MARCH_POINT={x:0,y:0};
 function marchPoint(o){const a=TRAVEL_STYLES.on&&MARCH_ARMIES.get(o);if(!(a&&a.lent))return o;MARCH_POINT.x=a.wx;MARCH_POINT.y=a.wy;return MARCH_POINT}
-function marchMen(o){const a=WORLD_BATTLE.on&&MARCH_ARMIES.get(o);return a&&a.units.length&&!a.idle&&Math.hypot(o.x-a.x,o.y-a.y)<=marchOuter(o)&&!(o===P&&(P.stay||P.camp))?a:null}
+function marchMen(o){const a=WORLD_BATTLE.on&&MARCH_ARMIES.get(o);return a&&a.units.length&&!a.idle&&Math.hypot(o.x-a.x,o.y-a.y)<=marchOuter(o)&&!(o===P&&(P.stay||P.camp||heroStill()))?a:null}
 // (px between your army's outline and o's (army b): the nearest two men, each less his disc (marchDisc), less WORLD_BATTLE.interaction;
 // their boxes first: apart, no nearer than they are. Asked again in a frame with both where they were: the last answer)
 function marchGap(o,b){const a=marchLive(P);if(!a)return null;const K=b.gapAt||(b.gapAt={n:-1}),n=WORLD_LOD.n;if(K.n===n&&K.ox===o.x&&K.oy===o.y&&K.px===P.x&&K.py===P.y)return K.v;
@@ -1904,7 +1904,7 @@ const MARCH_FILL={men:[],ix:[],of:[],cur:[]};
 const MARCH_FIGS=new WeakMap();
 // (an army picked by its men: marched man by man now (world battles on, a man of it standing, not left behind by a leap; yours not
 // in camp or a holding); null: by its old circle)
-function marchPicked(o){const a=WORLD_BATTLE.on&&MARCH_ARMIES.get(o);return a&&a.units.some(u=>!u.dead)&&Math.hypot(o.x-a.x,o.y-a.y)<=MARCH_MOVE.teleport&&!(o===P&&(P.stay||P.camp))?a:null}
+function marchPicked(o){const a=WORLD_BATTLE.on&&MARCH_ARMIES.get(o);return a&&a.units.some(u=>!u.dead)&&Math.hypot(o.x-a.x,o.y-a.y)<=MARCH_MOVE.teleport&&!(o===P&&(P.stay||P.camp||heroStill()))?a:null}
 onWorld(()=>{MARCH_ARMIES=new WeakMap()});
 // (every army that marches man by man, near you: yours, the parties, the caravans, the beasts)
 const marchOwners=()=>[P,...W.parties,...W.caravans,...W.monsters.map(asMonster),...W.refugees.map(asRefugees)];// (refugees marched as an army: refugees.js)
@@ -1916,5 +1916,5 @@ Systems.add({name:'march guides',order:{frame:48},frame:()=>{
 }});
 Systems.add({name:'march formations',order:{frame:145},frame:d=>{
   if(!WORLD_BATTLE.on)return;const range=vis()+MARCH_MOVE.active;
-  for(const o of marchOwners()){if(fightHolds(o))continue;if(o===P?(P.stay||P.camp):o.dead||o.gone||o.inside||o.fight||Math.hypot(o.x-P.x,o.y-P.y)>range){const a=MARCH_ARMIES.get(o);if(a)a.idle=true;continue}MarchArmy.of(o).step(d)}
+  for(const o of marchOwners()){if(fightHolds(o))continue;if(o===P?(P.stay||P.camp||heroStill()):o.dead||o.gone||o.inside||o.fight||Math.hypot(o.x-P.x,o.y-P.y)>range){const a=MARCH_ARMIES.get(o);if(a)a.idle=true;continue}MarchArmy.of(o).step(d)}
 }});

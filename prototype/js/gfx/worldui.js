@@ -142,7 +142,7 @@ function wuiAlong(w){let j=w.i,bd=1e9;for(let k=w.i,e=Math.min(w.n-1,w.i+80);k<=
 function wuiSync(now){WUI.now=now;WUI.fx=WUI.fx.filter(f=>(now-f.t)/1000<(f.k==='ripple'?WUI_K.ripple:WUI_K.poof));
   const fo=!G.chase&&G.follow&&objKind(G.follow.o)?G.follow.o:null,ch=G.chase&&objKind(G.chase)?G.chase:fo;
   if(ch){if(!WUI.tgt||WUI.tgt.o!==ch||WUI.tgt.f!==!!fo){WUI.tgt={o:ch,t:now,f:!!fo};WUI.way=null}WUI.dest=null}
-  else{WUI.tgt=null;if(P.tx!=null&&!P.stay){const d=WUI.dest,m=UnknownLand.mark();if(!d||Math.abs(d.x-m.x)>.5||Math.abs(d.y-m.y)>.5||Math.abs(d.tx-P.tx)>.5||Math.abs(d.ty-P.ty)>.5){WUI.dest={x:m.x,y:m.y,tx:P.tx,ty:P.ty,t:now};WUI.way=null}}// (marked where you tapped, on land never seen: world/unknown.js)
+  else{WUI.tgt=null;if(P.tx!=null&&!P.stay&&!heroKept()){const d=WUI.dest,m=UnknownLand.mark();if(!d||Math.abs(d.x-m.x)>.5||Math.abs(d.y-m.y)>.5||Math.abs(d.tx-P.tx)>.5||Math.abs(d.ty-P.ty)>.5){WUI.dest={x:m.x,y:m.y,tx:P.tx,ty:P.ty,t:now};WUI.way=null}}// (marked where you tapped, on land never seen: world/unknown.js)
     else{const d=WUI.dest;if(d&&marchNear(d.x,d.y)<6&&!reducedMotion())WUI.fx.push({k:'poof',x:Math.round(d.x),y:Math.round(d.y),t:now,col:WUI_K.col.gold});WUI.dest=null}}
   if(!WUI.dest&&!WUI.tgt)WUI.way=null;
   // (the way: laid again for a new goal, a chased party gone on (at most every WUI_K.rebuild ms), the router's ways changed, or you
@@ -179,7 +179,7 @@ function wuiBox(o,px,py){let b=null,f=null,inb=null,gate=null;const u=(x0,y0,x1,
 // (a badge, or a building with one (holding.js pickBadged): that badge lit instead (encampments.js MapBadges.hot), no brackets; open ground: none (the
 //  owner, 2026-12-21: "In pc, make buttons more focus than the building ... remove square grid as well"))
 function wuiHover(now,dt){const H=WUI.hp,M=G.mouse;
-  if(!(G.mode==='world'&&!G.modal&&M.in&&M.type==='mouse'&&!G.place&&!P.stay)){WUI.hov=null;MapBadges.hot=null;return}
+  if(!(G.mode==='world'&&!G.modal&&M.in&&M.type==='mouse'&&!G.place&&!P.stay&&!heroKept())){WUI.hov=null;MapBadges.hot=null;return}
   const {x:wx,y:wy}=MapCam.at(M);// (the map point whose ground shows under it, as a click: input.js)
   if(H.x!==wx||H.y!==wy||now-H.t>WUI_K.repick){H.x=wx;H.y=wy;H.t=now;H.o=pickAt(wx,wy);H.hot=MapBadges.isBadge(H.o)?H.o:null}
   MapBadges.hot=H.hot?.box?H.hot:null;

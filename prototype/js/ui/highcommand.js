@@ -86,7 +86,7 @@ class HighCommandView{
   list(){RegionView.tab='armies';if(!openOver('armies',this.listHtml()))return false;panel.classList.add('armies');return true}
   listHtml(){const page=RegionView.pageHtml();if(page)return page;// (its other pages, The realm and Seen: ui/regionview.js)
     const O=ArmyOrders,all=[P,...O.all()],lords=LordOrders.all(),row=p=>{const h=p===P?null:this.cmd(p).eta(p);return '<button type="button" class="card armyrow" data-act="hc-pick" data-arg="'+this.keyOf(p)+'"><img src="'+flagUrl(p.banner())+'" alt=""><span><strong>'+
-      htmlText(p===P?heroName()||'You':p.mapKind==='lord'?p.name:COMPS[p.cid].short)+'</strong><small>'+O.men(p)+'. '+htmlText(p===P?(P.stay?'Staying in '+P.stay.town:P.tx!=null?'On the march':'Your own band'):this.cmd(p).status(p))+'</small></span><b>'+(h!=null?O.long(h):'')+'</b></button>'};
+      htmlText(p===P?heroName()||'You':p.mapKind==='lord'?p.name:COMPS[p.cid].short)+'</strong><small>'+O.men(p)+'. '+htmlText(p===P?(Captivity.held?'Held by '+Captivity.held.name:P.stay?'Staying in '+P.stay.town:P.tx!=null?'On the march':'Your own band'):this.cmd(p).status(p))+'</small></span><b>'+(h!=null?O.long(h):'')+'</b></button>'};
     const free=Object.keys(P.comps).filter(id=>compInBand(id)),lead=free.find(canLead),id=lead||free[0];
     const more=lead?'<p>'+COMPS[id].short+' can lead an army too: hand over some soldiers.</p>'+qwBtn('hc-new',id,'Give '+COMPS[id].short+' soldiers'):
       all.length>1?'':id?'<p>You have one army, your own. A companion of level '+COMP_LEAD.lv+' who trusts you (approval '+COMP_LEAD.ap+') can lead another.</p>'+qwBtn('hc-new',id,'See '+COMPS[id].short):'<p>You have one army, your own. A companion can lead another: hire one in a tavern.</p>';

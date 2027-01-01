@@ -127,7 +127,7 @@ const Tracks={
   tipAt(s,x,y){const T=s.tip,n=T.length,lx=n?T[n-2]:s.hx??s.x,ly=n?T[n-1]:s.hy??s.y;if(n<2*TRACKS.tipMost&&(x-lx)**2+(y-ly)**2>=TRACKS.tip*TRACKS.tip)T.push(x,y)},
   // each frame: every band on the map (no list made: the frame's own), then the cap
   frame(){if(!TRACKS.on||!W.tracks)return;const now=trackNow();
-    this.step(P,'you',!!P.stay,now);
+    this.step(P,'you',!!P.stay||heroStill(),now);
     for(const l of W.lords)this.step(l,'lord',!l.onMap(),now);
     for(const b of bandits)this.step(b,'band:'+(b.kind||'bandits'),!b.onMap(),now);
     for(const p of W.patrols)this.step(p,'patrol',!p.onMap(),now);

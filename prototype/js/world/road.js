@@ -34,7 +34,6 @@ const roadRng=()=>rngOf('road');
 const roadNow=()=>Clock.hours();// (the world's clock, in hours: clock.js)
 const roadDay=()=>Clock.isDay;// (by day: the kinds that walk the roads in daylight)
 // (time spent with them: h hours on the clock, a new day rolling over as it does on the map)
-const roadHours=h=>Clock.passHours(h);
 const roadSt=()=>W.road||(W.road={on:[],c:0,h:0,day:G.day,n:0,cd:{},id:0});
 const roadList=()=>W.road?W.road.on:[];
 // the land under a point, for the chance: a road (on one or a tile by), a holding's land, the wild (its story place's: the chance

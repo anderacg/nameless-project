@@ -3,7 +3,7 @@
    to them (no one of yours, nor an ally, still standing or fled: beastLoss), you roll to live (odds: DEATH.live, shifted by Medicine,
    armour, daylight, a holding or road near, the beast's strength, a frost night, being alone). A lost roll kills you (DEATH.die;
    phase 2: died, the Slain page, your Remains below). Living (phase 1: fall, then after, as the fight's report is up):
-   - you lie there a day (DEATH.wake), the world going on; you wake badly hurt and weak for days (Timed 'weak': world/parties.js
+   - you lie there some hours (DEATH.wake), the world going on; you wake badly hurt and weak for days (Timed 'weak': world/parties.js
      heroStats);
    - your army is gone for good (its dead and wounded with it); your prisoners escaped as ever (resolution.js);
    - each companion wakes wounded in the tavern of a holding near, a quest marks it (ReunionQuest); left there over DEATH.comps.wander
@@ -48,7 +48,7 @@ class Death{
     const o=this.odds(e),m=e.kind==='monster'&&e.ref instanceof Monster?e.ref:null;
     const won=!DEATH.die||Dice.check(o.ch,'The roll to live',undefined,(o.why.find(w=>w[0]==='Medicine')||[0,0])[1]);return Dice.after(()=>{
     if(DEATH.die&&!won)return this.died(e,o,m);
-    const say=['The '+this.beastName(e)+' tear through the last of you, and you fall among your dead. A day later you wake, badly hurt.'];
+    const say=['The '+this.beastName(e)+' tear through the last of you, and you fall among your dead. You lie there for hours, badly hurt.'];
     if(DEATH.die)say[0]+=' ('+Math.round(o.ch*100)+'% chance to live)';
     say.push(this.dismiss());
     const comps=this.scatter();if(comps)say.push(comps);
@@ -130,9 +130,9 @@ class Death{
   // the report shown: the day passes, you wake, the beast is gone; quests told
   static after(){
     const p=this.pending;if(!p)return;this.pending=null;const m=p.m;this.home(p);if(p.slain)return;
-    Clock.passHours(DEATH.wake);if(G.dead)return;// (dead of cold or thirst as you lay: supply.js heroDies)
-    const [max]=vitals();P.hp=Math.max(1,Math.round(max*DEATH.hp));Timed.of(P).set('weak',DEATH.weak.days);
-    worldEmit('hero:fell',{lived:true,monster:m});updateHUD(true)}
+    // (the hours lived, you lying there: world/bide.js; badly hurt and weak from the first of them, so a save made meanwhile is right)
+    const [max]=vitals(),hurt=()=>{P.hp=Math.max(1,Math.round(max*DEATH.hp));Timed.of(P).set('weak',DEATH.weak.days)},up=()=>{if(G.dead)return;hurt();worldEmit('hero:fell',{lived:true,monster:m});updateHUD(true)};// (dead of cold or thirst as you lay: supply.js heroDies)
+    const q=Bide.spend(DEATH.wake,{label:'Left for dead',lie:true,mode:'world',road:null});if(!q)return up();hurt();q.then(()=>{up();log('You come round, badly hurt.','bad','story')})}
   // (the beast gone home: its lair, or away from it when it fought you there)
   static home(p){const m=p.m;
     if(m&&W.monsters.includes(m)){if(p.hx!=null){m.hx=p.hx;m.hy=p.hy}

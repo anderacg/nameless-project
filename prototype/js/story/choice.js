@@ -69,7 +69,11 @@ class Choice{
   }
   apply(s){
     const r=this.out?this.out(s):this.run(s,this);
-    return Outcome.is(r)?Outcome.apply(r,{e:s}).say:r;
+    if(!Outcome.is(r))return r;
+    // (hours: lived on the map first, then the rest of it: world/bide.js; along: with who you walk with)
+    if(!(r.hours>0&&BIDE.on))return Outcome.apply(r,{e:s}).say;
+    const {hours,...rest}=r;
+    return Bide.spend(hours,{label:this.labelFor(s),with:this.along?s:null}).then(()=>Outcome.apply(rest,{e:s}).say);
   }
   // its words (plain, or of s)
   labelFor(s){

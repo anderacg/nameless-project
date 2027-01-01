@@ -15,7 +15,7 @@ const PetFlock={
   arrive(p,x,y,alt){if(p.out)this.m.set(p.id,this.make(p,x,y,Math.max(alt,4)))},
   release(p){const e=this.m.get(p.id);this.m.delete(p.id);if(e)this.gone.push(Object.assign(e,{st:'off',h0:Math.atan2(e.y-P.y,e.x-P.x)||0,go:0}))},
   // (on the map, a window over it too; not in a fight, a holding or its rooms; none out and none flying off: nothing)
-  shown(){return !B&&!P.inside&&!P.stay&&(Pets.list.length>0||this.gone.length>0)},
+  shown(){return !B&&!P.inside&&!P.stay&&!heroKept()&&(Pets.list.length>0||this.gone.length>0)},
   // one step on real time: your band moving or still, each pet to its place
   step(){const now=performance.now()/1000,dt=this.t?Math.min(.1,Math.max(0,now-this.t)):0;this.t=now;if(this.ver!==Pets.ver)this.sync();// (a load or a change since: world/pets.js ver)
     const moved=Math.hypot(P.x-this.px,P.y-this.py);this.still=moved>.3||!(moved>=0)?0:this.still+dt;this.px=P.x;this.py=P.y;

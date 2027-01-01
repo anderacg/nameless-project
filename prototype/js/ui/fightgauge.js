@@ -40,7 +40,7 @@ class FightGauge{
   // the foes, the nearest to a fight with you first, then those that have an eye on you or are near, then the others in sight, nearest
   // first; none: where you last saw one: {o, fill, warn: an eye on you, or near}
   static all(){
-    if(B||P.stay||P.inside||G.dead||G.mode!=='world')return [];const L=[],V=vis(),near=(o,fill,warn)=>L.push({o,fill,warn,D:Math.hypot(P.x-o.x,P.y-o.y)}),by=(a,b)=>b.fill+(b.warn?.001:0)-a.fill-(a.warn?.001:0)||a.D-b.D;
+    if(B||heroKept()||P.stay||P.inside||G.dead||G.mode!=='world')return [];const L=[],V=vis(),near=(o,fill,warn)=>L.push({o,fill,warn,D:Math.hypot(P.x-o.x,P.y-o.y)}),by=(a,b)=>b.fill+(b.warn?.001:0)-a.fill-(a.warn?.001:0)||a.D-b.D;
     for(const d of travelDetectionState().rows)if(d.danger||d.o.mapKind==='monster'){const q=d.o;if(!q.inView(V))continue;if(this.foe(q,d))this.known.set(q,{x:q.x,y:q.y,t:Clock.hours(),last:true});
       const c=this.close(this.gap(q)),e=d.exposure,w=e>0||c>0;
       if(this.fights(q,d.sees))near(q,Math.max((e+c)/2,G.chase===q?c:0),w);else if(this.foe(q,d)||w&&d.danger&&q.mapKind==='monster')near(q,0,w)}
@@ -84,7 +84,7 @@ class FightGauge{
   static count(n){const d=dprOf(),D=FIGHT_GAUGE.count*d;return devPic('foes:'+Math.min(n,10),D,D,(g,W)=>{g.fillStyle='#1a120b';g.beginPath();g.arc(W/2,W/2,W/2,0,Math.PI*2);g.fill();g.fillStyle='#fff3d2';g.font='700 '+W*.72+'px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(n>9?'9+':n,W/2,W*.54,W*.9)})}
   // over your hero: over the eye watching you, or in its place while you cannot read it (render.js heroTagAt, detectSkill)
   static draw(cam,now=performance.now()){
-    if(!FIGHT_GAUGE.on||B||P.stay){this.v=this.to=this.a=this.b=this.h=this.n=0;this.pts.clear();this.warn=false;this.who=null;return null}const v=this.step(now);if(this.a<=0)return null;
+    if(!FIGHT_GAUGE.on||B||P.stay||heroKept()){this.v=this.to=this.a=this.b=this.h=this.n=0;this.pts.clear();this.warn=false;this.who=null;return null}const v=this.step(now);if(this.a<=0)return null;
     const X=FIGHT_GAUGE,e=heroTagAt(cam),s=this.pic(v,this.h),w=s.width/VS,h=s.height/VS,x=(e.x+e.right)/2-w/2,y=(detectSkill().seen?e.y:e.bottom)-h-X.gap*e.k;
     ctx.save();ctx.globalAlpha*=this.a*(X.faint+(1-X.faint)*this.b);if(v>=X.near&&!reducedMotion()&&!G.paused)ctx.globalAlpha*=.86+.14*Math.cos(now/150);layAt(e.fx,e.fy,()=>{putDev(s,x,y);this.tips(ctx,x+w/2,y+h/2,w/2,w/X.size,this.pts.values());if(this.n>1){const c=this.count(this.n),q=c.width/VS,a=this.spot([...this.pts.values()]);putDev(c,x+w/2+Math.cos(a)*w*.52-q/2,y+h/2+Math.sin(a)*h*.52-q/2)}});ctx.restore();return{x,y,w,h,v}}
 }

@@ -76,7 +76,7 @@ class WallWalk{
   static cost(R,f,x=P.x,y=P.y){return R.D.get(f)+Math.hypot(f.x-x,f.y-y)}
   static start(){const q=this.want,h=this.hero();this.want=null;if(!h)return;this.now=new WallWalk(q.t,q.W,h);this.now.plan([q.foot,...WallWays.path(q.W.reach([[q.foot,0]]),q.goal).slice(1)]);
     if(!this.told){this.told=true;toast('You climb up onto the walls. Tap along them to walk on, or the ground to come down.')}}
-  static step(d){const q=this.want;if(B||P.stay||P.siege||G.dead){this.now=this.want=null;return}if(P.camp)this.now=null;
+  static step(d){const q=this.want;if(B||P.stay||P.siege||G.dead||heroKept()){this.now=this.want=null;return}if(P.camp)this.now=null;
     if(q){if(P.tx!=null){if(P.tx!==q.x||P.ty!==q.y||G.chase||G.follow)this.want=null}else if(WallWatch.of.get(q.t)?.ways!==q.W||Math.hypot(P.x-q.foot.x,P.y-q.foot.y)>WALL_WALK.near)this.want=null;else this.start()}
     const N=this.now;if(N&&!N.step(d)){this.now=null;N.over()}}
   // (what the view follows while you are up: the ground that shows where you are drawn; in 3D the ground behind you your height hides)

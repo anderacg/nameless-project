@@ -256,6 +256,7 @@ class Encounter extends Happening{
       this.beh='flee';
       this.spooked=1;
     }
+    if(heroKept()){this.behaviour.step(this,m);return false}// (held: it goes its way, you are not its to meet)
     if(D.far&&G.chase===this&&!this.met&&!G.modal&&see){
       roadMeet(this);
       return true;

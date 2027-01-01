@@ -33,7 +33,7 @@ const LandDefence={
   },
   // (a threat after you: hostile to you, within DEFEND.withYou of you, you out on the map; the watch weighs your army with its own)
   afterYou(o){
-    return !!o&&!P.stay&&!P.inside&&!B&&armyRelation(o,P)<0&&Math.hypot(o.x-P.x,o.y-P.y)<DEFEND.withYou;
+    return !!o&&!P.stay&&!heroKept()&&!P.inside&&!B&&armyRelation(o,P)<0&&Math.hypot(o.x-P.x,o.y-P.y)<DEFEND.withYou;
   },
   // (a defender's strength against o: its own, and yours with it when o is after you)
   sidePower(pw,o){
@@ -158,7 +158,7 @@ const LandDefence={
     if(t.owner)this.told.set(t,worldTime()+GUARD_TALK.run.alarm);
   },
   atYou(t){
-    return !!t.owner&&t.owner!=='player'&&!P.stay&&hostileTo(t.owner)&&Math.hypot(t.x-P.x,t.y-P.y)<DEFEND.leash*3&&((this.told.get(t)||0)>worldTime()||this.homeDist(t,P.x,P.y)<DEFEND.see*(hiddenAt(P.x,P.y)?.55:1));
+    return !!t.owner&&t.owner!=='player'&&!P.stay&&!heroKept()&&hostileTo(t.owner)&&Math.hypot(t.x-P.x,t.y-P.y)<DEFEND.leash*3&&((this.told.get(t)||0)>worldTime()||this.homeDist(t,P.x,P.y)<DEFEND.see*(hiddenAt(P.x,P.y)?.55:1));
   },
   /* (a sortie of t's garrison after o (SALLY): none while one is out, nor while its watch out can beat it; the fewest men of its
      garrison who can, out of its gate as its watch goes, set on o (p.hunt); home when o is beaten or gone, its men back in the

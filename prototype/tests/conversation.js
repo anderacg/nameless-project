@@ -85,7 +85,7 @@ Kit.suite(({ok})=>{
   ok(said.length===n0+1&&said[n0].includes(t.DIALOGUE.banter[0].lines[0]),'banter on the road: a line each, once a day');
   P.comps={};t.hidePanel();G.mode='world'}
  // ---- phase 4: your captor speaks; a story's page names who speaks on it
- {const C=t.Captivity;C.held={k:'band',name:'the bandits',since:G.day,ransom:100,tried:[],away:[]};C.cv=null;C.open();
+ {const C=t.Captivity;P.gold=Math.max(P.gold,400);C.held={k:'band',name:'the bandits',since:G.day,ransom:100,tried:[],away:[]};C.cv=null;C.open();
   ok(q('.talk-head h2').textContent==='Their chief'&&/Taken captive/.test(Kit.text())&&qa('.talk-line')[0].innerHTML.includes(t.DIALOGUE.captor.band)&&q('.talk-replies [data-act="held-pay"][data-key="1"]')&&q('.nav [data-act="held-refuse"]'),'your captor: their chief speaks; pay, persuade, serve as replies; Refuse in the bar');
   const R=Math.random;window.Math.random=()=>.99;try{t.act('held-persuade')}finally{window.Math.random=R}
   ok(qa('.talk-line.you').length===1&&qa('.talk-line').some(e=>e.innerHTML.includes(t.DIALOGUE.captor.no))&&!q('[data-act="held-persuade"]'),'your words fail: you, then them, and the price goes up');

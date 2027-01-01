@@ -11,7 +11,7 @@ class Brain{
   // you, from where it stands
   look(o){const p=TravelAwareness.target(o)||P,dx=p.x-o.x,dy=p.y-o.y;return{dx,dy,d:Math.hypot(dx,dy)}}
   // how far it sees you: its eyes, less when you are hidden, nothing while you stay inside a holding
-  sight(base){return P.stay?0:base*(hiddenAt(P.x,P.y)?.55:1)}
+  sight(base){return P.stay||heroKept()?0:base*(hiddenAt(P.x,P.y)?.55:1)}
   // close enough to meet you, and free to (in the grace after a fight, G.encCool, nothing meets you: hunters keep GRACE_GAP off)
   // (told: it knows where you are without seeing you itself)
   canMeet(o,dist,told){return dist<(WORLD_BATTLE.on?worldBattleReach(o):10)&&o.cool<=0&&G.encCool<=0&&!G.modal&&(told||G.chase===o||TravelAwareness.sees(o))}
@@ -106,7 +106,7 @@ class BandBrain extends Brain{
   }
   // (the holding whose homes you are near, on its land, that b is shy of: not ruined nor besieged, its watch more than a match for b
   // (BAND_SHY dare); null: none, or b a quest's or a wave's)
-  shy(b){const X=BAND_SHY;if(!X.on||b.qid||b.wave||P.stay||P.inside)return null;const t=landHold(P.x,P.y);
+  shy(b){const X=BAND_SHY;if(!X.on||b.qid||b.wave||P.stay||P.inside||heroKept())return null;const t=landHold(P.x,P.y);
     if(!t||!t.owner||ruined(t)||besieged(t)||LandDefence.homeDist(t,P.x,P.y)>X.near)return null;return b.power()*(b.nerve||1)>=Watches.of(t).power()*X.dare?null:t}
   // (the nearest lord or watch within ROAD_FOES.bandSee more than bandDare times as strong as b; null: none, or b a quest's, a
   // wave's or lying in wait)

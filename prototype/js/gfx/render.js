@@ -98,7 +98,7 @@ function putDev(c,x,y){ctx.drawImage(c,snapV(x),snapV(y),c.width/VS,c.height/VS)
 // Travel cover reduces detection distance; this is the same closed-eye badge used by battle concealment.
 const TRAVEL_HIDE={size:14,gap:4,s:null};
 function drawTravelConcealment(cam){
-  if(B||P.stay||!hiddenAt(P.x,P.y))return null;
+  if(B||P.stay||heroKept()||!hiddenAt(P.x,P.y))return null;
   const e=heroTagAt(cam),k=e.k,size=TRAVEL_HIDE.size*k,x=e.right+TRAVEL_HIDE.gap*k,y=e.bottom-size;
   const D=TRAVEL_HIDE.size*dprOf();layAt(e.fx,e.fy,()=>putDev(TRAVEL_HIDE.s=devPic('hide',D,D,(g,w,h)=>uiIndicator(g,'eye',0,0,w,h,'#b8c7a1',0)),x,y));return{x,y,w:size,h:size};
 }
@@ -132,7 +132,7 @@ function travelDetectionShown(s){const S=detectSkill();if(S.near)return s;if(!S.
   const rows=s.rows.filter(d=>d.sees);return{rows,seen:s.seen,exposure:Math.max(0,...rows.map(d=>d.exposure)),danger:s.danger}}
 const travelDetectionColor=state=>state.seen.length?state.danger?'#ef8c73':'#dbca91':state.exposure?'#d9ad57':'#82c6b3';
 function drawTravelDetection(cam){
-  if(B||P.stay)return null;const state=travelDetectionShown(travelDetectionState());if(state.none)return state;const k=dprOf()/VS,V=vis(),markers=new Map(BANNERQ.filter(q=>q.marker).map(q=>[q.o,bandMarkerAt(q.o,q.marker,cam)])),labels=new Map(BANNERQ.map(q=>[q.o,q.label]));ctx.save();ctx.imageSmoothingEnabled=false;
+  if(B||P.stay||heroKept())return null;const state=travelDetectionShown(travelDetectionState());if(state.none)return state;const k=dprOf()/VS,V=vis(),markers=new Map(BANNERQ.filter(q=>q.marker).map(q=>[q.o,bandMarkerAt(q.o,q.marker,cam)])),labels=new Map(BANNERQ.map(q=>[q.o,q.label]));ctx.save();ctx.imageSmoothingEnabled=false;
   // (each eye up by the lift o's ground is drawn at: its marker and label are reckoned on the flat, as drawBanners lifts them)
   for(const d of state.rows){const o=d.o;if(!inSight(o.x,o.y)||!o.inView(V))continue;const m=markers.get(o)||o instanceof Party&&armyTagAt(o,labels.get(o),cam),w=STEALTH_EYE.size*k,h=w*2/3,Lo=liftAt(o.x,o.y),x=m?m.right+STEALTH_EYE.gap*k:o.x-cam.x-w/2,y=(m?m.top:o.y-cam.y-18-h)-Lo;
     {const f=m&&m.c||o;layAt(f.x-cam.x,f.y-cam.y-Lo,()=>drawStealthEye(d.exposure,d.sees?d.danger?'#ef8c73':'#dbca91':d.exposure?'#d9ad57':'#8f9e94',x,y,STEALTH_EYE.size))}// (one mark with its tag over its feet: sprites3d.js layAt)
@@ -167,7 +167,7 @@ class AlertMarks{
     g.fillStyle=spot?'#d8382c':'#f0cf4e';g.fill();g.strokeStyle='#2a1a14';g.lineWidth=W2*.07;g.stroke();bang(cx,cy-H*.24,cy+H*.06,W2*.12,spot?'#fff4d6':'#3a2414')})}
   // (each over its head and over the strength stars a foe shows (worldui.js EnemyDifficulty: its anchor, the stars stars px over it
   //  at the screen's own scale), up by the lift its ground is drawn at)
-  static draw(cam){if(B||P.stay){this.list.length=0;return}const now=performance.now()/1000,A=ALERT_MARK;this.watch(now);if(!this.list.length)return;const V=vis();
+  static draw(cam){if(B||P.stay||heroKept()){this.list.length=0;return}const now=performance.now()/1000,A=ALERT_MARK;this.watch(now);if(!this.list.length)return;const V=vis();
     this.list=this.list.filter(m=>now-m.t<A[m.kind].hold+A.fade&&!m.o.dead&&!m.o.gone&&!m.o.inside);
     ctx.save();ctx.imageSmoothingEnabled=false;for(const m of this.list){const o=m.o;if(!inSight(o.x,o.y)||o.inView&&!o.inView(V))continue;const e=now-m.t,H0=A[m.kind].hold,
       q=e/A.pop,s=q<1?.4+.75*q:q<2?1.15-.15*(q-1):1,a=e<H0?1:1-(e-H0)/A.fade,c=this.pic(m.kind),w=c.width/VS*s,h=c.height/VS*s,
@@ -468,7 +468,9 @@ class WorldFrame{
     // (you, not while you camp: on foot, a step each WALK.foot px you walk; mounted, your horse on the same feet, a step each WALK.ride px; your host behind, as a lord's: drawParties)
     // (marching: you are one of your army, in your own place in it: march.js)
     // (pitching camp: your men stand by while the tents go up, world/campsite.js)
-    if(!P.stay&&(!P.camp||WORLD_BATTLE.on&&CampSite.pitching('you',partySize()))&&!B?.world){if(WORLD_BATTLE.on){marchDraw(ents,P,cam)}
+    // (held in one place, or lying where you fell: you alone there, your guard by you: world/captive.js)
+    if(heroStill()){if(!B?.world)Captive.ents(ents,cam)}
+    else if(!P.stay&&(!P.camp||WORLD_BATTLE.on&&CampSite.pitching('you',partySize()))&&!B?.world){if(WORLD_BATTLE.on){marchDraw(ents,P,cam)}
       else{ents.push({x:P.x,y:P.y,own:1,id:P,f:()=>{subT(P);const sx=Math.round(P.x-cam.x),sy=Math.round(P.y-cam.y),m=mountDef(),go=mapStepping(P,atGoal()),s=marchLeaderSprite(P,go?frameOf(P,m?WALK.ride:WALK.foot,WALK.n):0);
       ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(sx-(m?6:3),sy-1,m?12:6,2);drawHost(partySize(),'#3d74d6',sx-(m?P.dir*4:0),sy+2,P.dir,go?WALKED.get(P)||0:null,5,P.race);ctx.save();ctx.translate(sx,sy-10);ctx.scale(P.dir,1);ctx.drawImage(s,-(s.width>>1),13-s.height);ctx.restore()}})} }
     GateFile.draw(ents,cam);GateFile.camps(ents,cam,V);// (armies filing in at a gate, camps by a gate with no room: world/gatefile.js)

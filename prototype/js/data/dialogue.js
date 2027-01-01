@@ -125,7 +125,8 @@ const DIALOGUE={
   // (phase 4: your captor's words (world/captivity.js): first, by who holds you; persuaded and refused: you, then theirs)
   captor:{band:'Well, well. What is a fine captain worth, I wonder?',robbed:'Your purse is ours already, and your pack with it. Now, what shall we do with you?',lord:'You are my prisoner, {you}. Let us speak of your ransom.',
     realm:'You will be held until someone pays for you.',broker:'I paid good silver for you. Now you will pay me back, with a little on top.',folk:'You bleed on our street and we have to wash it. What will you pay for that?',
-    you:'Let me go. You will gain nothing by holding me.',no:'You talk too much. The price just went up.'}
+    you:'Let me go. You will gain nothing by holding me.',no:'You talk too much. The price just went up.',
+    guard:'Sit down, and keep your hands where I can see them. What is it?',free:'Off with you, then, before we think better of it.'}
 };
 /* a building's keeper (story/conversation.js KeeperSpeaker; the owner, 2026-12-04: "Make sure the dialogue is apply every where, like
    people in building as well", then "Shop first, Talk button"): who keeps each of a holding's places, by its place (ui/town.js

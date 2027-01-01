@@ -162,7 +162,7 @@ class SiteLife{
     this.clash(s,out)}
   // (one of a hostile site's people you can see sees you: the mark over him, and at the next look they come, if you are still in his sight)
   static spots(s,out){const sight=yourSight(),residents=out.filter(p=>sight.sees(p.x,p.y,1.2)),army=MARCH_ARMIES.get(P),targets=army&&!army.idle?army.units.filter(u=>!u.dead):[P];
-    const eye=this.hostile(s)&&!P.stay&&!P.inside&&residents.find(p=>targets.some(o=>this.detects(s,p,o)));
+    const eye=this.hostile(s)&&!heroKept()&&!P.stay&&!P.inside&&residents.find(p=>targets.some(o=>this.detects(s,p,o)));
     if(!eye){this.shouts.delete(s);return false}
     if(this.shouts.delete(s)){this.engage(s);return true}
     this.shouts.add(s);this.alarm(s);AlertMarks.note(new ResidentFigure(s,eye),'spot',performance.now()/1000);log('The watch of the '+s.name+' has seen you!','bad');return true}

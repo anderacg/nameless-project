@@ -16,7 +16,7 @@ class PetRoster{
   /* the wild bird by (wx, wy) you could lure now: an ambient pecking flock on the ground (its species, gfx/ambient.js) or an owl gliding,
      within near px of the point and PET_RULES.reach of your band: {e, sp, d} (d its distance from you), else null; anywhere in reach with
      no point (the Nearby page); none while Settings → Ambient life is off (its birds not drawn) */
-  near(wx,wy,near=18){if(G.mode!=='world'||P.stay||P.inside||typeof AMBV==='undefined'||!AMBIENT.on)return null;// (Ambient life off: none drawn, none to lure)
+  near(wx,wy,near=18){if(G.mode!=='world'||P.stay||P.inside||heroKept()||typeof AMBV==='undefined'||!AMBIENT.on)return null;// (Ambient life off: none drawn, none to lure)
 let best=null;
     for(const e of AMBV.list){const sp=e.k==='peck'&&e.st==='peck'?e.species:e.k==='owl'?'owl':null;if(!sp||!PETS[sp]||!PETS[sp].ambient.includes(e.k))continue;
       const d=Math.hypot(e.x-P.x,e.y-P.y);if(d>PET_RULES.reach||wx!=null&&Math.hypot(e.x-wx,e.y-(wy+(e.alt||0)))>near)continue;if(!best||d<best.d)best={e,sp,d}}

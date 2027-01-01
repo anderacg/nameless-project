@@ -9,6 +9,11 @@ Kit.suite(({ok,info})=>{
  const setup=()=>{Kit.world();C.held=null;C.scattered=[];P.quests=[];P.troops={hum_foot:8};P.gold=400;P.hp=t.vitals()[0];P.fac=null;P.gear.mount=null;const gid=Object.keys(t.ITEMS).find(k=>t.ITEMS[k].slot==='weapon');t.invAdd('gear',gid,1);t.invAdd('gear',gid,1);t.invAdd('gear',gid,1)};
  const lose=e=>{t.startEncounter(e);t.concludeEncounter(false,{},0,true,[],null,{})};
  const gearN=()=>P.inv.filter(s=>s&&s.k==='gear').reduce((n,s)=>n+(s.n||1),0);
+ // (the guard changes: a watch at once, as the map's hours bring it, then the talk with him; your service, or the wait for your realm's
+ // money, lived to its end: world/captive.js, checked on its own in tests/heldlive.js)
+ const wait=()=>{if(!C.held?.prison)return;C.watch();if(C.held?.prison)C.cell()},later=h=>{G.clock+=h*t.DAY/24;t.Captive.step(.03)};
+ const serve=()=>{t.act('held-serve');const w=C.held?.work;if(!w)return 0;const h=w.until-t.Clock.hours();later(h+.01);return h};
+ const off=a=>{const b=document.querySelector('[data-act="'+a+'"]');return !b||b.disabled};// (a choice you cannot take now: told with its reason, no button)
  const sells=C.sells;C.sells=()=>false;// (no sale but where it is tested: below)
  // (a band stripping you as it takes you, band.strip: off for the checks written before it, a captor's ways as they were, with a band
  // as the captor at hand; on for its own, at the end)
@@ -35,7 +40,7 @@ Kit.suite(({ok,info})=>{
   // ---- now and then they do not bargain: straight into their prison, their ask on its page
   {setup();const l=W.sites.find(s=>s instanceof t.Lair&&!s.cleared&&!s.within);P.x=l.x+3*t.TILE;P.y=l.y;const b=band(),ch=C.straight({k:'band'});let k=0;const seq=[.99,0];window.Math.random=()=>seq[k++]??.99;lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;
    ok(C.held&&C.held.prison&&/They do not bargain: straight into/.test(panel()),'taken by the bandits, who do not bargain ('+Math.round(ch*100)+'% of the time): straight into their prison');
-   t.act('cont');ok(G.mode==='dialog'&&/<h2>In (their Cage|the pit)<\/h2>/.test(panel())&&/No talk of ransom/.test(panel())&&!document.querySelector('[data-act="held-persuade"]')&&document.querySelector('[data-act="held-pay"]')&&document.querySelector('[data-act="held-break"]'),'its page: no persuading, no riding with them; pay their ask, break out, bribe, or wait');
+   t.act('cont');ok(G.mode==='dialog'&&/<b>In (their cage|the pit)\.?<\/b>/i.test(panel())&&/No talk of ransom/.test(panel())&&!document.querySelector('[data-act="held-persuade"]')&&document.querySelector('[data-act="held-pay"]')&&document.querySelector('[data-act="held-break"]'),'its page: no persuading, no riding with them; pay their ask, break out, bribe, or wait');
    const lv=W.lords[0],r=t.Relations.withYou(lv);ok(C.straight({k:'lord',id:lv.id})<=X.straight.lord+.001,'a lord '+Math.round(C.straight({k:'lord',id:lv.id})*100)+'%, a realm\u2019s men '+Math.round(C.straight({k:'realm'})*100)+'%, a broker never ('+C.straight({k:'broker'})+')');C.held=null;t.hidePanel()}
   // ---- persuaded: a fine
   setup();b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');roll(0);t.act('held-persuade');window.Math.random=rnd;ok(!C.held&&P.gold===400-Math.floor(400*X.persuade.fine),'persuaded: let go for a fine');t.act('dlg-ok');
@@ -55,12 +60,12 @@ Kit.suite(({ok,info})=>{
      bl.x=rl.x+(X.stash.near+40)*t.TILE;const none=C.placeOf(cb);
      ok(a&&a.i===bl.i&&r&&r.i===rl.i&&none===null&&t.armyRelation(t.asParty({kind:'bandits',troops:['militia'],x:0,y:0}),t.SiteLife.force(rl))<0,'bandits pass the raiders\' '+rl.name+' a step off for their own '+bl.name+' 8 tiles on; raiders keep you at theirs; no lair of their own kind within '+X.stash.near+' tiles: no place, held where you fell (the two kinds are foes in a fight)')}
     finally{far.forEach((x,i)=>x.within=was[i]);rl.x=r0[0];rl.y=r0[1];bl.x=b0[0];bl.y=b0[1];P.x=p0[0];P.y=p0[1]}}else info('no raiders\' and bandits\' lairs both in this world: not checked')}
-  // ---- serving the band: days pass, their raids are yours
-  setup();b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');window.Math.random=rnd;{t.addHonor(t.FIDS[0],30,true);const d0=G.day,h0=t.honorWith(t.FIDS[0]),g0=gearN();t.act('held-serve');
-   ok(!C.held&&G.day-d0>=X.serve.band[0]&&t.honorWith(t.FIDS[0])<h0&&P.gold===400&&gearN()===g0,'riding with the band: days pass, honour lost with every realm, your gold and gear kept (and no wages while you are held)');t.act('dlg-ok')}
+  // ---- serving the band: hours of it, their raids are yours
+  setup();b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');window.Math.random=rnd;{t.addHonor(t.FIDS[0],30,true);const h0=t.honorWith(t.FIDS[0]),g0=gearN(),h=serve();
+   ok(!C.held&&h>=X.serve.band[0]-.1&&h<=X.serve.band[1]&&t.honorWith(t.FIDS[0])<h0&&P.gold===400&&gearN()===g0,'riding with the band for '+Math.round(h)+' hours: honour lost with every realm, your gold and gear kept (and no wages while you are held)');t.act('dlg-ok')}
   // ---- your realm pays
   setup();{const f=t.FIDS[0],lord=W.lords.find(l=>l.fac!==f&&!t.atWar(l.fac,f));P.fac=f;t.addHonor(f,40-t.honorWith(f),true);lord.dead=false;lord.inside=null;lord.fight=null;roll(.99);lose({kind:'lord',ref:lord,list:lord.troops.slice()});window.Math.random=rnd;
-   {t.act('cont');ok(document.querySelector('[data-act="held-realm"]')&&!document.querySelector('[data-act="held-serve"]'),'held by a lord: your realm may pay for you; you serve no other while you serve it');const d0=G.day;t.act('held-realm');ok(!C.held&&G.day-d0>=X.realm.days[0]&&P.gold>=400,'after some days your realm pays: free, none of your gold taken');t.act('dlg-ok')}
+   {t.act('cont');ok(document.querySelector('[data-act="held-realm"]')&&!document.querySelector('[data-act="held-serve"]'),'held by a lord: your realm may pay for you; you serve no other while you serve it');t.act('held-realm');const h=C.held.paid-t.Clock.hours();ok(C.held.prison&&h>=X.realm.hours[0]-.1&&/money is on its way/.test(panel()),'you wait for it in their cage, '+Math.round(h)+' hours');t.act('held-wait');later(h+.01);ok(!C.held&&P.gold>=400,'then your realm pays: free, none of your gold taken');t.act('dlg-ok')}
    P.fac=null}
   // ---- prisons by kind (data/prisons.js; doc/PRISONS_DESIGN.md phase 1): each its name; a lock-up easier than a dungeon, walls harder
   {const tw=['village','town','city','castle'].map(k=>t.TOWNS.find(x=>x.kind===k)).filter(Boolean),pk=x=>C.prisonOf({k:'realm',at:{k:'holding',town:x.name}}),ps=tw.map(pk);
@@ -75,43 +80,43 @@ Kit.suite(({ok,info})=>{
     ok(h&&h.war&&h.prison&&town&&town.owner===g&&/a prisoner of war/.test(panel()),'taken by '+lord.name+' at war: a prisoner of war, to '+(town&&town.name)+' (walls '+(town&&t.wallOf(town))+')');
     ok(Math.abs(h.ransom-C.ransomOf({k:'lord'})*X.war.price)<=5,'the war price: '+h.ransom+'g, '+X.war.price+' times a lord’s ransom');
     t.act('cont');ok(/In the .+ of /.test(panel())&&/war price/.test(panel())&&!document.querySelector('[data-act="held-persuade"]')&&!document.querySelector('[data-act="held-serve"]'),'straight to the prison: no persuading, no serving; pay the war price');
-    roll(.99);for(let i=0;i<X.prison.days+10&&C.held;i++){war('war');t.act('held-wait')}window.Math.random=rnd;ok(C.held&&C.held.prison.offer===h.ransom,'no release by time: still held after '+(X.prison.days+10)+' days, the price as dear');
-    const pay=window.payRealm;let paid=null;window.payRealm=(r,gold,...a)=>r===f&&gold===h.ransom?(paid=[r,gold],true):pay(r,gold,...a);try{war('war');roll(0);t.act('held-wait')}finally{window.payRealm=pay;window.Math.random=rnd}
-    ok(!C.held&&/your war price/.test(panel())&&paid&&paid[0]===f&&paid[1]===h.ransom&&t.fiefsOf(f).includes(t.Spatial.nearestHolding(P.x,P.y)),'your realm pays the war price from its treasury: free at a holding of yours');t.act('dlg-ok');
-    pow(0);t.act('cont');ok(C.paroleChance(C.held)===0,'a lord who thought little of you gives no parole');C.held.rel=60;const g0=gearN(),p=C.paroleChance(C.held);war('war');roll(0);t.act('held-wait');window.Math.random=rnd;
-    ok(!C.held&&/on your word/.test(panel())&&gearN()===g0,'a lord who thought well of you ('+Math.round(p*100)+'% a day) lets you go on your word, your bag untouched');t.act('dlg-ok');
-    pow(0);t.act('cont');war('peace');roll(.99);t.act('held-wait');window.Math.random=rnd;ok(!C.held&&/peace/.test(panel()),'peace: their prisoners are let go');t.act('dlg-ok')
+    roll(.99);for(let i=0;i<X.prison.watches+10&&C.held;i++){war('war');wait()}window.Math.random=rnd;ok(C.held&&C.held.prison.offer===h.ransom,'no release by time: still held after '+(X.prison.watches+10)+' watches, the price as dear');
+    const pay=window.payRealm;let paid=null;window.payRealm=(r,gold,...a)=>r===f&&gold===h.ransom?(paid=[r,gold],true):pay(r,gold,...a);try{war('war');roll(0);wait()}finally{window.payRealm=pay;window.Math.random=rnd}
+    ok(!C.held&&/your war price/.test(panel())&&paid&&paid[0]===f&&paid[1]===h.ransom,'your realm pays the war price from its treasury: free');t.act('dlg-ok');
+    pow(0);t.act('cont');ok(C.paroleChance(C.held)===0,'a lord who thought little of you gives no parole');C.held.rel=60;const g0=gearN(),p=C.paroleChance(C.held);war('war');roll(0);wait();window.Math.random=rnd;
+    ok(!C.held&&/on your word/.test(panel())&&gearN()===g0,'a lord who thought well of you ('+Math.round(p*100)+'% a watch) lets you go on your word, your bag untouched');t.act('dlg-ok');
+    pow(0);t.act('cont');war('peace');roll(.99);wait();window.Math.random=rnd;ok(!C.held&&/peace/.test(panel()),'peace: their prisoners are let go');t.act('dlg-ok')
    }finally{war('peace');P.fac=null;window.Math.random=rnd}}
   // ---- refusing: their cage, a day at a time (phase 2)
   const caged=(seq)=>{setup();const b=band();let k=0;window.Math.random=()=>seq?seq[k++]??.99:.99;lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');t.act('held-refuse');return C.held&&C.held.prison};
-  {const q=caged();ok(q&&q.day===1&&q.hidden===Math.floor(400*X.prison.hidden)&&/In their cage/i.test(panel())&&document.querySelector('.nav [data-act="held-wait"]')&&document.querySelector('[data-act="held-break"]')&&document.querySelector('[data-act="held-bribe"]')&&document.querySelector('[data-act="held-talk"]'),'refused: their cage, day 1, '+q.hidden+'g hidden on you; break out, bribe, talk, pay, or wait a day');
-   const o0=q.offer,d0=G.day;t.act('held-wait');ok(q.day===2&&G.day>d0&&q.offer<o0,'a day passes, and what they ask comes down ('+o0+' → '+q.offer+'g)');
-   {const key=C.held.at&&t.Prisons.keyOf(C.held.at),alone=!C.fellows(C.held);t.act('held-talk');ok(alone&&!q.talked&&q.day===2&&document.querySelector('[data-act="held-talk"]').disabled&&/No one else is held here/.test(panel()),'no one else held there: no one to talk with');
+  {const q=caged();ok(q&&q.n===1&&q.hidden===Math.floor(400*X.prison.hidden)&&/In their cage/i.test(panel())&&document.querySelector('.nav [data-act="held-wait"]')&&document.querySelector('[data-act="held-break"]')&&document.querySelector('[data-act="held-bribe"]')&&/Talk with the other prisoners/.test(panel()),'refused: their cage, '+q.hidden+'g hidden on you; break out, bribe, talk, pay, or wait');
+   const o0=q.offer;wait();ok(q.n===2&&q.offer<o0,'the guard changes, and what they ask comes down ('+o0+' → '+q.offer+'g)');
+   {const key=C.held.at&&t.Prisons.keyOf(C.held.at),alone=!C.fellows(C.held);t.act('held-talk');ok(alone&&!q.talked&&q.n===2&&off('held-talk')&&/No one else is held here/.test(panel()),'no one else held there: no one to talk with');
     if(key){t.Prisons.put(key,{k:'men',type:'militia',n:3,keep:'band'});C.cell()}}
-   t.act('held-talk');const told=/A prisoner tells you of/.test(panel());t.act('held-talk');ok(told&&q.talked&&q.day===2&&document.querySelector('[data-act="held-talk"]').disabled,'others held there: talking with them, news of a lord (he is known now), once a day, and the day goes on');
-   P.hp=t.vitals()[0];const hp=P.hp;t.act('held-break');ok(q.guard===1&&P.hp<hp&&q.day===3,'caught breaking out: beaten, and watched closer');
-   for(let i=0;i<40&&C.held;i++)t.act('held-wait');window.Math.random=rnd;ok(!C.held&&P.gold===q.hidden&&gearN()===0&&!t.troopCount()&&!C.scattered.length&&/turn you out/.test(panel()),'after '+X.prison.days+' days they turn you out: only the gold you hid, no gear in your bag, no soldiers');t.act('dlg-ok')}
+   t.act('held-talk');const told=/A prisoner tells you of/.test(panel());t.act('held-talk');ok(told&&q.talked&&q.n===2&&off('held-talk'),'others held there: talking with them, news of a lord (he is known now), once a watch');
+   P.hp=t.vitals()[0];const hp=P.hp;t.act('held-break');ok(q.guard===1&&P.hp<hp&&q.n===2&&q.tried&&off('held-break'),'caught breaking out: beaten, watched closer, and no second try till the guard changes');
+   for(let i=0;i<40&&C.held;i++)wait();window.Math.random=rnd;ok(!C.held&&P.gold===q.hidden&&gearN()===0&&!t.troopCount()&&!C.scattered.length&&/turn you out/.test(panel()),'after '+X.prison.watches+' watches they turn you out: only the gold you hid, no gear in your bag, no soldiers');t.act('dlg-ok')}
   {const q=caged();window.Math.random=()=>0;t.act('held-break');window.Math.random=rnd;ok(!C.held&&P.gold===q.hidden&&/over the wall/.test(panel()),'breaking out: free, with only the gold you hid');t.act('dlg-ok')}
   {const q=caged(),cost=C.bribe(q).cost,hid=q.hidden;window.Math.random=()=>0;t.act('held-bribe');window.Math.random=rnd;ok(!C.held&&P.gold===hid-cost&&/unbarred/.test(panel()),'a bribed guard ('+cost+'g of what you hid) leaves the door unbarred');t.act('dlg-ok')}
   {const q=caged(),cost=C.bribe(q).cost,hid=q.hidden,g0=q.guard;ok(C.bribe({...q,offer:q.offer*4}).cost>cost,'a guard asks the more, the more you are worth to them');
-   window.Math.random=()=>.99;t.act('held-bribe');window.Math.random=rnd;ok(C.held&&q.hidden===hid&&q.guard===g0&&/shakes his head/.test(panel()),'a guard who will not take it: you keep your coin, and the day goes by');
+   window.Math.random=()=>.99;t.act('held-bribe');window.Math.random=rnd;ok(C.held&&q.hidden===hid&&q.guard===g0&&/shakes his head/.test(panel()),'a guard who will not take it: you keep your coin');q.tried=false;
    let k=0;window.Math.random=()=>[.99,0][k++]??.99;t.act('held-bribe');window.Math.random=rnd;ok(C.held&&q.hidden===hid-cost&&q.guard===g0+1&&/tells his captain/.test(panel()),'one who tells his captain: your coin gone, and they watch you closer');
-   for(let i=0;i<40&&C.held;i++)t.act('held-wait');window.Math.random=rnd;t.act('dlg-ok')}
+   for(let i=0;i<40&&C.held;i++)wait();window.Math.random=rnd;t.act('dlg-ok')}
   {const q=caged(),o=q.offer;t.act('held-pay');window.Math.random=rnd;ok(!C.held&&P.gold===400-o,'or pay what they ask, and they let you out');t.act('dlg-ok')}
   // (your companions: each tries to get away as you are taken; those who do may break you out)
   {P.comps={brann:{ap:5,role:''}};t.compInit('brann');const q=caged([.99,0]);ok(C.held.away.includes('brann'),'Brann got away as you were taken');
-   window.Math.random=()=>0;t.act('held-wait');window.Math.random=rnd;ok(!C.held&&/come for you in the night/.test(panel())&&/who got away, finds you/.test(panel()),'and comes for you in the night: broken out');t.act('dlg-ok');P.comps={}}
+   window.Math.random=()=>0;wait();window.Math.random=rnd;ok(!C.held&&/come for you in the night/.test(panel())&&/who got away, finds you/.test(panel()),'and comes for you in the night: broken out');t.act('dlg-ok');P.comps={}}
   // (your realm may pay while you wait)
-  {const f=t.FIDS[0];P.fac=f;t.addHonor(f,40-t.honorWith(f),true);const q=caged();P.fac=f;window.Math.random=()=>0;t.act('held-wait');window.Math.random=rnd;ok(!C.held&&/pay for you/.test(panel()),'your realm pays for you while you wait');t.act('dlg-ok');P.fac=null}
+  {const f=t.FIDS[0];P.fac=f;t.addHonor(f,40-t.honorWith(f),true);const q=caged();P.fac=f;window.Math.random=()=>0;wait();window.Math.random=rnd;ok(!C.held&&/pay for you/.test(panel()),'your realm pays for you while you wait');t.act('dlg-ok');P.fac=null}
   // (a save made in the cage keeps the cage)
-  {caged();window.Math.random=rnd;const s=JSON.stringify(C.save());C.held=null;C.load(JSON.parse(s));ok(C.held?.prison?.day===1,'a save in the cage keeps the cage');t.hidePanel();G.mode='world';G.modal=false;C.hour();ok(/<h2>In (their cage|the pit)<\/h2>/i.test(panel()),'loaded: back in their cage (a camp\'s or a hideout\'s pit, by the band\'s nearest site)');C.held=null;t.hidePanel()}
+  {caged();window.Math.random=rnd;const s=JSON.stringify(C.save());C.held=null;C.load(JSON.parse(s));ok(C.held?.prison?.n===1,'a save in the cage keeps the cage');t.hidePanel();G.mode='world';G.modal=false;C.open();ok(/<b>In (their cage|the pit)\.?<\/b>/i.test(panel()),'loaded: back in their cage (a camp\'s or a hideout\'s pit, by the band\'s nearest site)');C.held=null;t.hidePanel()}
   // ---- the traits (phase 4): Slippery, Silver Tongue, Old Soldier
   setup();{const e={list:Array(6).fill('militia')},c={k:'band',name:'the bandits'},TR=X.traits,ch=C.escapeChance(e),pc=C.persuadeChance(c),rs=C.ransomOf(c),q={help:0,guard:0},bc=C.breakChance(q);
    P.perks=['slippery'];ok(Math.abs(C.escapeChance(e)-ch-TR.slippery.escape)<1e-9&&C.breakChance(q)>bc,'Slippery: +'+Math.round(TR.slippery.escape*100)+'% to get away, an easier break-out');
    P.perks=['silver'];ok(Math.abs(C.persuadeChance(c)-pc-TR.silver)<1e-9,'Silver Tongue: easier to talk round');
    P.perks=['oldsoldier'];ok(C.ransomOf(c)<rs,'Old Soldier: a smaller ransom ('+rs+' → '+C.ransomOf(c)+'g)');
-   const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;t.act('cont');const g0=gearN(),d0=G.day;roll(.99);t.act('held-serve');window.Math.random=rnd;
-   ok(G.day-d0<=Math.ceil(X.serve.band[1]*TR.oldsoldier.serve),'and half the service ('+(G.day-d0)+' days)');t.act('dlg-ok');
+   const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;t.act('cont');const g0=gearN();roll(.99);const sh=serve();window.Math.random=rnd;
+   ok(sh<=Math.ceil(X.serve.band[1]*TR.oldsoldier.serve),'and half the service ('+Math.round(sh)+' hours)');t.act('dlg-ok');
    setup();P.perks=['oldsoldier'];const b2=band();roll(.99);lose({kind:'party',ref:b2,n:6,list:b2.troops.slice(),band:'bandits'});t.act('cont');const g1=gearN();t.act('held-pay');window.Math.random=rnd;
    ok(g1-gearN()===X.light[1]-1,'and a piece fewer from your bag ('+(g1-gearN())+')');t.act('dlg-ok');P.perks=[]}
   {P.perks=[];const N=['slippery','silver','oldsoldier'].map(k=>Object.values(t.TREE).find(n=>n.m&&n.m.perk===k));ok(N.every(n=>n&&n.prof&&t.PROF_TREE[n.prof]),'each trait is a node of a proficiency\'s tree: '+N.map(n=>n&&n.n+' ('+t.SKILLS[n.prof].n+')').join(', '))}
@@ -120,31 +125,31 @@ Kit.suite(({ok,info})=>{
   {setup();const l=W.sites.find(s=>s instanceof t.Lair&&!s.cleared&&!s.within);P.x=l.x+3*t.TILE;P.y=l.y;const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;
    const d=Math.hypot(P.x-l.x,P.y-l.y)/t.TILE;ok(C.held.at?.i===l.i&&d<4&&/to (the|their) .+ at the /.test(panel()),'taken: carried to the '+l.name+' ('+d.toFixed(1)+' tiles off it)');t.act('cont');
    t.act('held-refuse');const q=C.held.prison;
-   // (too hurt to try, a day heals; in chains after two tries)
-   P.hp=Math.round(t.vitals()[0]*.2);C.cell();ok(document.querySelector('[data-act="held-break"]').disabled&&/Too hurt/.test(panel()),'too hurt to break out');const h0=P.hp;t.act('held-break');ok(q.day===1&&P.hp===h0,'and trying does nothing');
-   t.act('held-wait');ok(P.hp>h0,'a day in the cage heals a little ('+h0+' → '+P.hp+', food '+t.supplyNow().foodDays+'d)');
-   P.hp=t.vitals()[0];roll(.99);t.act('held-break');P.hp=t.vitals()[0];t.act('held-break');window.Math.random=rnd;ok(q.fails===2&&document.querySelector('[data-act="held-break"]').disabled&&/in chains/i.test(panel()),'two tries caught: in chains, no more break-outs');
-   q.fails=0;P.hp=t.vitals()[0];roll(0);t.act('held-break');window.Math.random=rnd;const o=Math.hypot(P.x-l.x,P.y-l.y)/t.TILE;ok(!C.held&&o>=X.release.out-1.5,'broken out: a way off their camp, alone ('+o.toFixed(1)+' tiles)');t.act('dlg-ok')}
+   // (too hurt to try, a watch heals; in chains after two tries)
+   P.hp=Math.round(t.vitals()[0]*.2);C.cell();ok(off('held-break')&&/Too hurt/.test(panel()),'too hurt to break out');const h0=P.hp;t.act('held-break');ok(!q.tried&&P.hp===h0,'and trying does nothing');
+   wait();ok(P.hp>h0,'a watch in the cage heals a little ('+h0+' → '+P.hp+', food '+t.supplyNow().foodDays+'d)');
+   P.hp=t.vitals()[0];roll(.99);t.act('held-break');P.hp=t.vitals()[0];q.tried=false;t.act('held-break');window.Math.random=rnd;ok(q.fails===2&&off('held-break')&&/in chains/i.test(panel()),'two tries caught: in chains, no more break-outs');
+   q.fails=0;q.tried=false;P.hp=t.vitals()[0];roll(0);t.act('held-break');window.Math.random=rnd;const o=Math.hypot(P.x-l.x,P.y-l.y)/t.TILE;ok(!C.held&&o>=X.release.out-1.5,'broken out: a way off their camp, alone ('+o.toFixed(1)+' tiles)');t.act('dlg-ok')}
   {setup();const l=W.sites.find(s=>s instanceof t.Lair&&!s.cleared&&!s.within);P.x=l.x+3*t.TILE;P.y=l.y;const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;t.act('cont');
    t.act('held-pay');const o=Math.hypot(P.x-l.x,P.y-l.y)/t.TILE;ok(!C.held&&o<4,'ransomed: let go at their camp ('+o.toFixed(1)+' tiles)');t.act('dlg-ok')}
-  {setup();const f=t.FIDS[0],home=t.TOWNS.find(x=>x.owner===f);C.held={k:'realm',fac:t.FIDS[1],name:'the men of the '+t.FACS[t.FIDS[1]].n,at:{k:'holding',town:t.TOWNS.find(x=>x.owner===t.FIDS[1]).name},away:[]};P.fac=f;C.free('light','Paid.',0,true);
-   const n=t.Spatial.nearest(t.fiefsOf(f),P.x,P.y);ok(n&&n.owner===f&&Math.hypot(P.x-n.x,P.y-n.y)<6*t.TILE,'your realm pays: freed at a holding of your realm ('+n.name+')');t.act('dlg-ok');P.fac=null}
+  {setup();const f=t.FIDS[0],home=t.TOWNS.find(x=>x.owner===f);C.held={k:'realm',fac:t.FIDS[1],name:'the men of the '+t.FACS[t.FIDS[1]].n,at:{k:'holding',town:t.TOWNS.find(x=>x.owner===t.FIDS[1]).name},away:[]};P.fac=f;const held=t.townBy(C.held.at.town);C.free('light','Paid.');
+   const o=Math.hypot(P.x-held.x,P.y-held.y)/t.TILE;ok(o<X.release.far+6,'your realm pays: let go where they held you, by '+held.name+' ('+o.toFixed(1)+' tiles), not carried home');t.act('dlg-ok');P.fac=null}
   // ---- sold on to a ransom broker: far off, all but your hidden gold kept by the band, a dearer price, his shorter cage
   {setup();P.comps={brann:{ap:5,role:''}};t.compInit('brann');const l=W.sites.find(s=>s instanceof t.Lair&&!s.cleared&&!s.within);P.x=l.x+3*t.TILE;P.y=l.y;const b=band();
    let k=0;const seq=[.99,0];window.Math.random=()=>seq[k++]??.99;lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});t.act('cont');t.act('held-refuse');const q=C.held.prison,base=C.ransomOf({k:'band'});ok(C.held.away.includes('brann'),'Brann got away as you were taken');
-   C.sells=()=>true;window.Math.random=()=>.99;t.act('held-wait');window.Math.random=rnd;C.sells=()=>false;const h=C.held,town=h&&t.townBy(h.town),far=town&&Math.hypot(town.x-l.x,town.y-l.y)/t.TILE;
+   C.sells=()=>true;window.Math.random=()=>.99;wait();window.Math.random=rnd;C.sells=()=>false;const h=C.held,town=h&&t.townBy(h.town),far=town&&Math.hypot(town.x-l.x,town.y-l.y)/t.TILE;
    ok(h&&h.k==='broker'&&town.T.broker&&Math.hypot(P.x-town.x,P.y-town.y)<8*t.TILE&&/Sold/.test(panel()),'sold to the ransom broker of '+(town&&town.name)+', carried there ('+(far|0)+' tiles from their camp)');
    ok(P.gold===q.hidden&&!t.troopCount()&&P.quests.some(x=>x.type==='stash'&&x.holder.k==='site'&&x.holder.i===l.i),'the band keeps all but the '+q.hidden+'g you hid, in its stash (a quest marks it)');
    ok(h.ransom===Math.round(base*X.sold.price/5)*5&&!h.away.length&&/lose[s]? track/.test(panel()),'his price is dearer ('+h.ransom+'g); Brann loses track of you');
    ok(document.querySelector('[data-act="held-serve"]')?.textContent.includes('Work off')&&Math.abs(C.persuadeChance(h)-C.persuadeChance({k:'band'})*X.sold.persuade)<.2,'his page: work off your price; harder to talk round');
-   t.act('held-refuse');ok(C.held.prison.hidden===q.hidden&&C.limit(C.held)===X.sold.days&&C.breakChance(C.held.prison)<C.breakChance({help:0,guard:0})+.001,'his cage: your hidden gold still on you, '+X.sold.days+' days, better kept');
+   t.act('held-refuse');ok(C.held.prison.hidden===q.hidden&&C.limit(C.held)===X.sold.watches&&C.breakChance(C.held.prison)<C.breakChance({help:0,guard:0})+.001,'his cage: your hidden gold still on you, '+X.sold.watches+' watches, better kept');
    P.quests=[];P.gold=2000;t.act('held-pay');ok(!C.held&&Math.hypot(P.x-town.x,P.y-town.y)<8*t.TILE&&!P.quests.some(x=>x.type==='stash'),'paid: let go at his town; no stash for what a merchant takes');t.act('dlg-ok');P.comps={}}
   {const c={k:'band',ransom:100},q={offer:100,hidden:0};let r=.11;window.Math.random=()=>r;const a=sells.call(C,c,q);q.offer=50;const b2=sells.call(C,c,q);window.Math.random=rnd;ok(!a&&b2,'more likely sold once their ask is at its floor')}
   // ---- let go by a realm (served, ransomed, fined): the score settled; broken out: not
   {const f=t.FIDS[0],town=t.TOWNS.find(x=>x.owner===f),h=t.Timed.of(P,'hostile'),wrong=()=>{h.set(f,20);town.crime={until:G.day+10,fine:50}};
-   setup();wrong();C.held={k:'realm',fac:f,name:'the men of the '+t.FACS[f].n,since:G.day,ransom:100,tried:[],away:[]};C.cv=null;const hon=t.honorWith(f);t.act('held-serve');
+   setup();wrong();C.held={k:'realm',fac:f,name:'the men of the '+t.FACS[f].n,since:G.day,ransom:100,tried:[],away:[]};C.cv=null;const hon=t.honorWith(f);serve();
    ok(!C.held&&!h.has(f)&&!t.crimeAt(town)&&/hold nothing against you/.test(panel()),'served them: the '+t.FACS[f].n+' hostile no more, your crime at '+town.name+' forgiven');ok(t.honorWith(f)===hon,'and no honour won back for it: a debt paid earns no praise');t.act('dlg-ok');
-   setup();wrong();C.held={k:'realm',fac:f,name:'the men',since:G.day,ransom:100,tried:[],away:[],prison:{day:2,guard:0,hidden:0,offer:100,talked:false,help:0,event:''}};C.free('broke','Out.');
+   setup();wrong();C.held={k:'realm',fac:f,name:'the men',since:G.day,ransom:100,tried:[],away:[],prison:{n:2,guard:0,hidden:0,offer:100,talked:false,help:0,event:''}};C.free('broke','Out.');
    ok(h.has(f)&&t.crimeAt(town),'broken out: they still want you');t.act('dlg-ok');h.clear(f);town.crime=null}
   // ---- let go by a realm at war with yours: far from its gate
   {const f=t.FIDS[0],g=t.FIDS.find(x=>x!==f),town=t.TOWNS.find(x=>x.owner===f),w0=t.W.rel[t.rk(f,g)];setup();P.fac=g;t.W.rel[t.rk(f,g)]={s:'war',since:G.day};
@@ -188,7 +193,7 @@ Kit.suite(({ok,info})=>{
     ok(!C.held&&P.gold===hid&&sq&&sq.gold===400-hid&&sq.gear.length===n&&sq.since===G.day,'broken out: only what you hid; all they took in their stash, a quest marks it');t.act('dlg-ok')}
    {const {n}=taken();t.act('cont');roll(0);t.act('held-persuade');window.Math.random=rnd;const sq=t.Quest.as(stashOf());
     ok(!C.held&&P.gold===hid&&gearN()===0&&sq&&sq.gold===400-hid&&sq.gear.length===n,'talked round: let go with no fine, but what they took stays theirs (their stash)');t.act('dlg-ok')}
-   {const {l,n}=taken();t.act('cont');roll(.99);t.act('held-serve');window.Math.random=rnd;const sq=t.Quest.as(stashOf());
+   {const {l,n}=taken();t.act('cont');roll(.99);serve();window.Math.random=rnd;const sq=t.Quest.as(stashOf());
     ok(!C.held&&gearN()===n&&P.gold===hid&&sq&&sq.gold===400-hid&&!sq.gear.length&&/give you back your gear/.test(panel()),'rode with them: your gear given back ('+n+'), your gold theirs still (their stash)');t.act('dlg-ok');
     const g=P.gold;t.worldEmit('site:cleared',{site:l});ok(!stashOf()&&P.gold>g&&P.gold<=g+(400-hid),'their camp cleared days later: most of your gold back ('+(P.gold-g)+' of '+(400-hid)+')')}
    // (a lord is no robber: his page as ever)
@@ -200,7 +205,7 @@ Kit.suite(({ok,info})=>{
  {const walks=()=>{const x0=P.x,y0=P.y;let best=0;for(const [dx,dy] of [[60,0],[-60,0],[0,60],[0,-60]]){P.x=x0;P.y=y0;P.tx=P.ty=null;t.worldMove(x0+dx,y0+dy);for(let i=0;i<150&&G.mode==='world';i++)t.updateWorld(1/30);best=Math.max(best,Math.hypot(P.x-x0,P.y-y0))}P.x=x0;P.y=y0;P.tx=P.ty=null;return best};
   const out=how=>{setup();const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;t.act('cont');if(!C.held)return 'not taken';
    G.chase=b;G.follow={o:b,crumbs:[]};P.camp={at:0};
-   if(how==='serve')t.act('held-serve');else{t.act('held-refuse');if(how==='time')C.held.prison.day=X.prison.days+1;else roll(.01);let n=0;while(C.held&&n++<40){const a=[...document.querySelectorAll('#panel [data-act]')].map(e=>e.dataset.act);t.act(a.find(k=>how==='time'?/wait/.test(k):/break/.test(k))||a[a.length-1])}window.Math.random=rnd}
+   if(how==='serve')serve();else{t.act('held-refuse');if(how==='time')C.held.prison.n=X.prison.watches+1;else roll(.01);let n=0;while(C.held&&n++<40){const a=[...document.querySelectorAll('#panel [data-act]')].map(e=>e.dataset.act);if(how==='time')wait();else{C.held.prison.tried=false;t.act(a.find(k=>/break/.test(k))||a[a.length-1])}}window.Math.random=rnd}
    const why=C.held?'still held':!C.loose(P.x,P.y)?'boxed in':G.chase||G.follow||P.camp||P.tx!=null?'still bound':'';t.act('dlg-ok');G.encCool=99;return why||(walks()>15?'':'does not walk')};
   for(const how of ['serve','time','broke']){const r=out(how);ok(!r,'freed ('+how+'): on open ground, nothing of before holding you, and you walk'+(r?' ('+r+')':''))}
   // (a spot boxed in, the river beside a bridge (router.js bridgeSide): left for the open ground near, which you walk off)
@@ -209,7 +214,7 @@ Kit.suite(({ok,info})=>{
     ok(!was&&C.loose(P.x,P.y)&&Math.hypot(P.x-x0,P.y-y0)<=X.release.loose.near*t.TILE*1.5&&walks()>15,'a spot boxed in (the river by a bridge): moved '+(Math.hypot(P.x-x0,P.y-y0)|0)+' px to open ground, and you walk')}}
   // (saved while held: on load their page at once, not the map to walk while you are theirs)
   {setup();const b=band();roll(.99);lose({kind:'party',ref:b,n:6,list:b.troops.slice(),band:'bandits'});window.Math.random=rnd;t.act('cont');if(C.held){const d=JSON.parse(JSON.stringify(t.saveRecord()));t.applySave(d);
-    ok(C.held&&G.mode==='dialog'&&/held-/.test(panel()),'saved while held: loaded, their page at once (mode '+G.mode+')');t.act('held-serve');t.act('dlg-ok')}}}
+    ok(C.held&&G.mode==='dialog'&&/held-/.test(panel()),'saved while held: loaded, their page at once (mode '+G.mode+')');serve();t.act('dlg-ok')}}}
  }finally{window.Math.random=rnd;C.held=null;C.scattered=[];C.sells=sells;X.band.strip=strip0}
  // ---- freed at their hideout, you can march off it (the owner, 2026-11-30: "I tapped and it seems my unit cannot move to that
  //      location", captured and released at a hideout): set down clear of its picture's footing (Captivity.offFooting; march.js
@@ -233,7 +238,7 @@ Kit.suite(({ok,info})=>{
   const w=take();ok(w.how==='taken'&&C.held?.at?.town===z.name&&/taken by the folk of/.test(w.text),'held in '+z.name+' itself: '+w.text);
   C.open();ok(/in their own streets/.test(panel())&&/Work their fields/.test(panel())&&/held-pay/.test(panel()),'their page: the ransom, a word, their fields');
   ok(C.held.ransom>0&&C.held.ransom<C.ransomOf({...C.held,k:'realm'}),'they ask '+C.held.ransom+' gold, less than a realm');
-  t.act('held-serve');ok(!C.held&&!t.foeAt(z)&&/fields of/.test(panel())&&/hold nothing against you/.test(panel()),'worked off: let go, and they are your foes no more');t.act('dlg-ok');
+  serve();ok(!C.held&&!t.foeAt(z)&&/fields of/.test(panel())&&/hold nothing against you/.test(panel()),'worked off: let go, and they are your foes no more');t.act('dlg-ok');
   take();t.act('held-refuse');C.open();ok(!!C.held.prison&&/Lock-up|Jail/.test(panel()),'refused: their '+C.prisonOf(C.held)?.name);
   const d=JSON.parse(JSON.stringify(t.saveRecord()));t.applySave(d);ok(C.held?.k==='folk'&&C.held.town===z.name,'kept in the save');C.held=null;Kit.world()}
  ok(!ERR.length,'no runtime errors');

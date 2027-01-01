@@ -60,7 +60,7 @@ Kit.suite(({ok})=>{
   // ---- at war, your realm trades a lord it holds for you (world/captivity.js)
   reset();{const C=t.Captivity,a=lordOf(g),cap=lordOf(g);P.fac=f;t.addHonor(f,-t.honorWith(f),true);Kit.stub(0,()=>S.take(a,f,a.x,a.y));
    Kit.stub(.99,()=>{t.startEncounter({kind:'lord',ref:cap,list:cap.troops.slice()});t.concludeEncounter(false,{},0,true,[],null,{})});t.act('cont');
-   ok(C.held?.war,'taken at war');Kit.stub(0,()=>t.act('held-wait'));ok(!C.held&&!a.held&&/trade .* for you/.test(panel()),'your realm trades '+a.name+' for you');t.act('dlg-ok');P.fac=null}
+   ok(C.held?.war,'taken at war');Kit.stub(0,()=>C.watch());ok(!C.held&&!a.held&&/trade .* for you/.test(panel()),'your realm trades '+a.name+' for you');t.act('dlg-ok');P.fac=null}
   // ---- phase 4: your own prison (a holding of yours or your realm's)
   reset();{const x=t.TOWNS.find(x=>x.owner===f&&!t.Timed.of(x).has('sacked')),o=x.owner;P.fac=f;const l=lordOf(g);t.captureLord(l);P.prisoners={militia:5};
    try{enter(x);ok(has('pz-lock')&&has('pz-lockmen')&&/Lock them up/.test(panel()),'a holding of your realm: lock up the captives and prisoners you carry');

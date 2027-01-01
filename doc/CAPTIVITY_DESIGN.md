@@ -136,3 +136,24 @@ The owner: "When fallen, how many scenarios can happen to my party? Because i fo
 - **What they ask:** a ransom without a lord's half more; or work their fields 3 to 5 days, whoever you serve; your words count by your standing in that holding.
 - **After:** let go any way but breaking out, the holding holds nothing against you (its anger and your crime there cleared).
 - **Also set right:** an outpost's garrison takes you for its realm (or as the band that holds it), and a party of a realm's soldiers for that realm, not as bandits.
+
+## Lived in real time (2027-01-01, built)
+
+The owner: "When you in the prison you should in the prison and the game run in real time, the text choices should use the same dialogue system. Same goes for walk with some days etc. there should be no skipping time."
+
+This replaces the day-at-a-time page of §5 and the skipped days of §4. Code: `world/captive.js` (on the map), `world/captivity.js` (the terms), `world/bide.js` (hours of any choice), `story/conversation.js` (`CaptorSpeaker`, `GaolerSpeaker`, `FreedSpeaker`). Test: `tests/heldlive.js`.
+
+| What | Before | Now |
+|---|---|---|
+| In their cage | a page; Wait skipped 24 h | you sit in the cage on the map; the guard changes every 4 h (`CAPTIVE.watch`) |
+| Longest in a cage | 21 days; a broker's 10 | 21 watches (3 days 12 h); a broker's 10 (1 day 16 h) |
+| Chances, and how fast the ask falls | a day | the same numbers, a watch |
+| A try to break out, or a bribe | each took a day | one in each watch |
+| Serving a band, a lord, folk | 4–6, 5–8, 3–5 days skipped | 24–36, 30–48, 18–30 h, walked behind them or worked at their place |
+| Waiting for your realm's money | 3–5 days skipped | 18–30 h in the cage |
+| Let go | your realm's ransom: at its nearest holding | where you were held, or where you are on the road |
+| Left for dead | 24 h skipped | 6 h, lying where you fell |
+
+- A day is about 5 minutes at 1x (`DAY_SECONDS`), so the longest cage is about 17 minutes at 1x and 4 at 4x.
+- While held: no order moves you, nobody hunts you, no meeting on the road is yours (`heroKept`). Your captors' fights are not yours.
+- Still at once: being carried to their prison after the defeat, being carried to the broker's town when sold, and being set down a little way off after a break-out.

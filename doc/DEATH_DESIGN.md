@@ -8,7 +8,7 @@ Status: **design** (2026-11-09); every question answered (round 5). **Phase 1, l
 
 - **Only when your whole side falls.** If anyone on your side is still standing (a companion, a soldier, an ally), they carry you off and the loss works as today.
 - **Usually death.** Surviving is the lucky case (about 30%, `DEATH.live`).
-- **Surviving:** you wake about a day later, wounded. Your army is dismissed and gone for good. Your companions are scattered, and a reunion quest finds them again.
+- **Surviving:** you lie where you fell about 6 hours, lived on the map (2027-01-01; it was a day, skipped), then wake, wounded. Your army is dismissed and gone for good. Your companions are scattered, and a reunion quest finds them again.
 - **Similar cases, kept:** man-eater legends, beasts raiding your food, your horse lost, people you escort put at risk.
 - **Dying:** your loot drops as remains where you fell. You go on as a **new person in the same world**, in the same save.
 - **Remains:** anyone may take them first; bandits who find them carry them off.
@@ -76,7 +76,7 @@ Status: **design** (2026-11-09); every question answered (round 5). **Phase 1, l
 
 ## 3. Surviving
 
-- **Time:** you wake about a day later (`DEATH.wake`, in hours) where you fell, or a little away (dragged into cover). The clock runs on: hours and days pass, and the rest of the world moves.
+- **Time:** you lie where you fell, or a little away (dragged into cover), for `DEATH.wake` (6) hours, lived on the map at your speed (2027-01-01, the owner: "there should be no skipping time"; `world/bide.js`): the rest of the world moves, and nobody hunts you.
 - **Your body:** you wake at `DEATH.hp` of your health, with no stamina, and are weak for some days (a `Timed` state: slower, less damage).
 - **Your army:** dismissed, gone for good (dead, or fled home). Prisoners you held run away.
 - **Your companions:** each wakes wounded at a holding near (the nearest few by `Spatial`). They are known to be "somewhere near" and come back through a **reunion quest**:
