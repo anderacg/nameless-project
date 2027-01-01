@@ -29,7 +29,8 @@ class HighCommandView{
   show(p){this.select(p);if(!MapCam.live())return;const S=MapCam.stops(),s=MapCam.afar?MapCam.nearest(MapCam.s):S.find(q=>q<MAPZOOM.far-1e-6)??MapCam.end;MapCam.pin=null;MapCam.wheelAt=0;MapCam.glideOn(s,()=>p)}
 
   // ---- a tap or a click at map point (wx, wy) (input.js worldGo): true if it was an army's, or an order
-  tap(wx,wy){if(!this.on())return false;const p=this.army(),m=this.hit(wx,wy);
+  tap(wx,wy){if(!this.on())return false;const p=this.army(),m=this.hit(wx,wy),e=m&&this.marks.find(q=>q.p===m);
+    if(e?.edge){this.show(m);uiSfx('click');return true}// (one at the screen's edge: shown, ui/armythreat.js)
     if(m){if(m===P&&p&&p!==P)this.order(p.mapKind==='lord'?'join':'return');else this.select(m===p?null:m);uiSfx('click');return true}
     if(RegionView.tap(wx,wy,p))return true;// (a holding's plate, a host's mark: ui/regionview.js)
     if(!p||p===P)return false;
@@ -97,15 +98,16 @@ class HighCommandView{
     const Y=liftY(x,y),q=World3D.live()&&World3D.scr(x,Y)||{x:x-G.cam.x,y:Y-G.cam.y};return{x:q.x*VS/d,y:q.y*VS/d}}
   // (once a frame, the map drawn: render.js frameDraw)
   draw(){this.marks.length=0;if(G.mode==='title'||G.mode==='loading'||!P||!P.comps)return;this.bar();const band=MapCam.band(),mine=ArmyOrders.all(),sel=this.army();
-    const all=this.armies(),L=band==='street'?sel&&sel!==P?[sel]:[]:band==='march'&&all.length<2?[]:all;if(!L.length)return;
-    const K=HIGH_COMMAND,d=dprOf(),W=cv.width/d,H=cv.height/d,g=ctx;g.save();
+    const all=this.armies(),L=band==='street'?sel&&sel!==P?[sel]:[]:band==='march'&&all.length<2?[]:all,off=!this.on()||P.stay&&!MapCam.afar?[]:MapCam.afar?all:mine;if(!L.length&&!off.length)return;
+    const K=HIGH_COMMAND,d=dprOf(),W=cv.width/d,H=cv.height/d,g=ctx,now=performance.now();g.save();
     try{g.setTransform(d,0,0,d,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.lineJoin=g.lineCap='round';g.textAlign='center';g.textBaseline='middle';
       if(!MapCam.afar){const r=worldMiniRect(),k=VS/d;g.beginPath();g.rect(0,0,W,H);g.arc((r.x+r.w/2)*k,(r.y+r.h/2)*k,r.w/2*k+8,0,Math.PI*2);g.clip('evenodd')}// (never over the minimap)
       if(MapCam.afar){RegionView.under(g,W,H);this.scouted(g,mine)}// (the region view under the markers: ui/regionview.js)
       SupplyView.draw(g,this);// (the siege camps' supply lines, under the ways: ui/supplyview.js)
       const rows=L.filter(p=>p!==P).map(p=>({p,w:this.cmd(p).way(p)}));for(const r of rows)if(r.w)this.way(g,r.p,r.w,r.p===sel);
       if(sel&&sel!==P)this.prey(g,sel);
-      for(const m of this.lay(L,sel,W,H))this.mark(g,m,m.p===sel);
+      for(const m of this.lay(L,sel,W,H))this.mark(g,m,m.p===sel,now);
+      for(const m of ArmyThreat.edges(off,W,H,this.marks)){this.marks.push(m);ArmyThreat.edge(g,m,now)}
       for(const r of rows)if(r.w)this.when(g,r.p,r.w,W,H);
       if(MapCam.afar)RegionView.over(g,this.marks,W,H)}
     finally{g.restore()}}
@@ -119,13 +121,14 @@ class HighCommandView{
       for(const [i,j] of put){const X=f.x+i*sx,Y=f.y-K.stem+j*sy;if(out.every(m=>Math.abs(m.x-X)>=sx-4||Math.abs(m.y-Y)>=sy-2)){x=X;y=Y;break}}
       out.push({p,x,y,fx:f.x,fy:f.y})}return out}
   // (yours, from afar: short of the map's own mark where you stand, gfx/farview.js)
-  mark(g,m,on){const K=HIGH_COMMAND,p=m.p,you=p===P&&MapCam.afar,r=on?K.on:K.r,col=p.fight?K.fight:FACS[p.mapKind==='lord'?p.fac:'player'].col,b=bannerSprite(p.banner(),0),[x0,y0,x1,y1]=opaqueBox(b),bw=x1-x0+1,bh=y1-y0+1,h=K.flag*(on?1.2:1),w=h*bw/bh;
+  // (its edge: how near a fight is, or who is winning it: ui/armythreat.js; your own, from afar, the gauge over your hero)
+  mark(g,m,on,now){const K=HIGH_COMMAND,p=m.p,T=p!==P||MapCam.afar?ArmyThreat.of(p,now):THREAT_NONE,you=p===P&&MapCam.afar,r=on?K.on:K.r,col=p.fight?K.fight:FACS[p.mapKind==='lord'?p.fac:'player'].col,b=bannerSprite(p.banner(),0),[x0,y0,x1,y1]=opaqueBox(b),bw=x1-x0+1,bh=y1-y0+1,h=K.flag*(on?1.2:1),w=h*bw/bh;
     g.lineWidth=4;g.strokeStyle=K.halo;g.beginPath();g.moveTo(m.x,m.y);g.lineTo(m.fx,m.fy-(you?8:0));g.stroke();g.lineWidth=1.75;g.strokeStyle=on?K.gold:col;g.stroke();
     if(!you){g.beginPath();g.arc(m.fx,m.fy,2.5,0,Math.PI*2);g.fillStyle=on?K.gold:col;g.fill()}
     g.beginPath();g.arc(m.x,m.y,r+(on?4:2),0,Math.PI*2);g.fillStyle=on?K.gold:K.ink;g.fill();if(on){g.beginPath();g.arc(m.x,m.y,r+1.5,0,Math.PI*2);g.fillStyle=K.ink;g.fill()}
-    g.beginPath();g.arc(m.x,m.y,r-1.25,0,Math.PI*2);g.fillStyle=K.face;g.fill();g.lineWidth=2.5;g.strokeStyle=col;g.stroke();
+    g.beginPath();g.arc(m.x,m.y,r-1.25,0,Math.PI*2);g.fillStyle=K.face;g.fill();ArmyThreat.ring(g,m.x,m.y,r-1.25,2.5,T,col,now);ArmyThreat.marks(g,p,m.x,m.y,r+(on?4:2),T);
     g.imageSmoothingEnabled=false;g.drawImage(b,x0,y0,bw,bh,m.x-w/2,m.y-h/2,w,h);
-    this.text(g,this.short(p)+' '+p.fighters,m.x,m.y-r-(on?12:10),on?K.gold:K.text)}
+    this.text(g,this.short(p)+' '+p.fighters,m.x,m.y-r-(on?12:10)-(T.L.length?6:0),on?K.gold:K.text)}
   text(g,s,x,y,col){const K=HIGH_COMMAND;g.font='700 '+K.font+'px Arial,sans-serif';g.lineWidth=3.5;g.strokeStyle=K.halo;g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y)}
   // (its way: a dark line under a dashed one, creeping the way it goes, an arrow at its end; on: the chosen army's, stronger)
   way(g,p,w,on){const K=HIGH_COMMAND.way,O=this.cmd(p),col=O.col(p),pend=O.pending(p),Q=[];for(const [x,y] of w.pts){const q=this.at(x,y),l=Q[Q.length-1];if(!l||Math.hypot(q.x-l.x,q.y-l.y)>=3)Q.push(q)}

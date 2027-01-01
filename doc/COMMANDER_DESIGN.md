@@ -37,6 +37,7 @@ The mind is `CompanionBrain` (`world/brains.js`), as before; it hands each momen
 ### Seen from above (`ui/highcommand.js` `HighCommand`)
 
 - **Markers**: a ring in your colour with the flag, the leader and the men; the chosen one is bigger, with a gold rim. In the country and the realm always (your own band too); in the march once you have a second army; in the street only for the one chosen. Those standing together are set side by side. Each is 48 CSS px to hit.
+- **The marker's ring tells of fights** (the owner, 2027-01-01: "Yes, build it for my hero and all armies"; `ui/armythreat.js` `ArmyThreat`, `ARMY_THREAT`; `tests/armythreat.js`). It fills from gold to red for the foe the army will meet first; a pointer to each foe its scouts see, bigger for a stronger one, and their number; redder when together they outmatch it. In a fight: who is winning, your side's share in gold, each enemy side's in its colour. Off the screen with a fight on it or near: a small marker at the edge, a tap shows the army.
 - **Ways**: a dashed line with an arrow and "about 6 h", along the way the army will really walk (`Router.plan`). Red for an attack, green for an escort. Dotted while the order is on its way.
 - **Foes and friends your far armies see** and you do not: a dot each, and you can tap them.
 - **A tap** with no army chosen, or your own band, travels as it always did. A drag moves the map. Esc lets go of the army first.
