@@ -82,7 +82,7 @@ function physAct(u,g,t,dt,mv,mx,my,spd,arr,o){
   physFeel(u,dt)}
 // knocked down: he lies till he gets up (no blow, no move but his slide; up again, upAt: movesets.js grace); true while he is down
 // (actors.js aiUnit)
-function physDown(u,dt){if(!(u.down>0))return false;u.down-=dt;if(!(u.down>0))u.upAt=B.t;u.shot=null;u.vel=0;u.acl=0;u.pstep=0;u.pf=B.t;u.spdNow=0;return true}
+function physDown(u,dt){if(!(u.down>0)||!PHYSICS.on&&!Dismount.drops.has(u))return false;u.down-=dt;if(!(u.down>0)){u.upAt=B.t;Dismount.drops.delete(u)}u.shot=null;u.vel=0;u.acl=0;u.pstep=0;u.pf=B.t;u.spdNow=0;return true}
 // a router's wandering, stumbling way (morale.js routStep, physics on): (mx, my) his way off, top his speed
 function physRout(u,dt,mx,my,top){
   const R=PHYSICS.rout,r=physRng();u.wob=clamp(((u.wob||0)+(r()-.5)*2*R.jit*dt)*(1-R.back*dt),-R.wob,R.wob);if(r()<R.trip*dt)u.vel=(u.vel||0)*R.tripK;
@@ -99,7 +99,7 @@ function physBacked(t,a){
    what fells him) and it is hard enough (physFells); a rider, out of the saddle (battle/dismount.js Dismount.throws) */
 function physThrow(t,a,dv,down){
   if(!(dv>0)||t.hp<=0)return;t.kx=(t.kx||0)+Math.cos(a)*dv;t.ky=(t.ky||0)+Math.sin(a)*dv;physReel(t,a,dv);if(!down)return;const res=down===true?1:down;
-  if(physFells(t,dv,res))physFall(t,dv);else if(Dismount.throws(t,dv,res))Dismount.down(t,'thrown')}
+  if(physFells(t,dv,res))physFall(t,dv);else if(Dismount.throws(t,dv,res))Dismount.down(t,'thrown',a)}
 // (a throw hard enough to rock him (STAGGER.reel.min of what fells him, as heavy as STAGGER.reel.cap at most: a rider, a monster): when, how hard (0-1), which way; drawn only: gfx/stagger.js)
 function physReel(t,a,dv){const k=dv/(PHYSICS.hit.down*Math.min(physMass(t),STAGGER.reel.cap));if(k>=STAGGER.reel.min){t.reelAt=B.t;t.reelK=Math.min(1,k);t.reelA=a}}
 /* the one rule for going down: thrown hard enough for his weight (dv over PHYSICS.hit.down × his mass, × res: his footing; heavy
@@ -123,7 +123,7 @@ function physImpact(u,t,m){
 // now and then (DISMOUNT.brace × the momentum, the battle's own stream) out of the saddle (battle/dismount.js)
 function physBraced(u,t,m){
   const H=PHYSICS.hit,a=Math.atan2(u.y-t.y,u.x-t.x),v=u.vel||0;u.vel=0;u.kx=(u.kx||0)+Math.cos(a)*v*H.braceBack;u.ky=(u.ky||0)+Math.sin(a)*v*H.braceBack;physReel(u,a,v*H.braceBack);stun(u,H.braceStun);if(!steady(u))shake(u,H.braceShock*m);
-  hit(t,u,meleeDmgOf(t.s)*H.braceHurt*m);fx(t.x,t.y-6,'#cfe0ff',4);if(Dismount.rider(u)&&u.s.mounted&&u.hp>0&&physRng()()<DISMOUNT.brace*m)Dismount.down(u,'thrown')}
+  hit(t,u,meleeDmgOf(t.s)*H.braceHurt*m);fx(t.x,t.y-6,'#cfe0ff',4);if(Dismount.mounted(u)&&u.hp>0&&physRng()()<DISMOUNT.brace*m)Dismount.down(u,'thrown',a)}
 /* a blow's throw (attacks.js, physics on). A normal one, from one as heavy as blowMass (a big beast, a rider): the one it hits
    thrown by push of its weight's share (MOVESETS.push), never down (old movesets: in full, and down if hard enough). A hard
    attack (Hd: movesets.js) from anyone: by its kb, against his ranks and shield wall behind him (physBacked), and down if that
@@ -161,6 +161,6 @@ function physLean(u){const F=PHYSICS.feel;if(!PHYSICS.on||u.down>0||u.s.beast||u
 const PHYS_LEAN=new WeakMap();
 function physLeanDrawn(u,h){const F=PHYSICS.feel,want=physLean(u);if(!F.leanStep)return want;let L=PHYS_LEAN.get(u);if(!L){L={v:want,t:B.t,px:Math.round(want*h)};PHYS_LEAN.set(u,L)}
   const dt=Math.max(0,B.t-L.t);L.t=B.t;L.v+=(want-L.v)*Math.min(1,dt/F.leanEase);const p=L.v*h;if(Math.abs(p-L.px)>F.leanHold)L.px=Math.round(p);return L.px/h}
-function physDownPose(u){if(!PHYSICS.on||!(u.down>0))return null;const F=PHYSICS.feel,since=(u.downFor||u.down)-u.down;return Math.min(1,since/F.downFall,u.down/F.downRise)}
+function physDownPose(u){if(!(u.down>0)||!PHYSICS.on&&!Dismount.drops.has(u))return null;const F=PHYSICS.feel,since=(u.downFor||u.down)-u.down;return Math.min(1,since/F.downFall,u.down/F.downRise)}
 // (a breed: its mass its kind's, data/monsters.js)
 breedsInto(PHYSICS.mass.kinds);

@@ -117,7 +117,7 @@ const p=b.world.world(c),M=Object.keys(MONSTERS).find(k=>MONSTERS[k].unit===u.ty
       out.push({x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10,type:u.type,wild:u.wildlife||null,mon:M||null,bst:!!ST[u.type]?.beast,face:c.face||1,corpse:c,as:this.asFell(u,c),bandit:this.isBandit(u),...(battleEnemy(0,u)?{}:{ours:true})})}
     return out}
   // (how it lay, kept for a load: the number it died by, its variant, the way it lay (gfx/unit3d.js falls), a boss's size and coat)
-  static asFell(u,c){const R=u.boss?.R;return {id:u.id|0,v:u.v||0,...(c.dir!=null?{dir:Math.round(c.dir*100)/100}:{}),...(u.bossK?{bossK:u.bossK}:{}),...(R?.tint?{tint:R.tint}:{})}}
+  static asFell(u,c){const R=u.boss?.R;return {id:u.id|0,v:u.v||0,...(u.afoot?{afoot:true}:{}),...(c.dir!=null?{dir:Math.round(c.dir*100)/100}:{}),...(u.bossK?{bossK:u.bossK}:{}),...(R?.tint?{tint:R.tint}:{})}}
   lying(){return this.cache?null:{type:this.wild?wildTroop(this.wild):this.type,team:this.ours?0:1,v:Math.abs(Math.round(this.x+this.y))%6,id:Math.abs(Math.round(this.x*3+this.y*7)),...this.as}}
   static isBandit(u){const o=armySource(u.sourceArmy),s=u.residentSite;return !!(o?.mapKind==='band'&&(o.kind||o===G.enc?.ref||bandits.includes(o))||s instanceof Lair||s?.band||!o&&u.team!==0&&['party','camp','outpost'].includes(G.enc?.kind)&&(G.enc.ref?.mapKind==='band'||G.enc.ref instanceof Lair||G.enc.ref?.band))}
   static provision(cs){for(const c of cs)if(c.bandit&&!c.ours&&!c.beast&&c.empty())c.gold=rint(...CARCASS.banditGold)}

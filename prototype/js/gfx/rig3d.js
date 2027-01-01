@@ -1188,12 +1188,107 @@ class Rig3D extends RigParts{
     l.thigh.rotation.x=-.55-.08*w;l.shin.rotation.x=1+.12*w;r.shin.rotation.x=.12;
     this.reach(R,.5+.03*breath,-.35,1.5);this.reach(L,.12,.4,.3);this.grip.rotation.set(1.6,0,.6)
   }
+  // The shoulders take the hit first. The boots trail, then swing past the hips as the rider lands.
+  unseat(how,t,E){
+    const side=how==='side'?1:how==='side~'?-1:0,front=how==='face',way=side?0:front?1:-1;
+    const hit=RIDING3D.contact,H=this.hip,[R,L]=this.arms;
+    const turn=E(0,hit),release=E(0,.33),flail=E(.03,.42)-E(.45,.9);
+    const tuck=E(.12,.51)-E(.53,1),give=E(.63,hit)-E(hit,1);
+    this.act('seat',0);this.straddle();
+    if(!t)return;
+    if(release<1)this.seated=this.keep(this.seated);
+    H.position.set(0,(side?2.35:1.98)*this.build.body[2]*turn-.16*give,way*1.6*turn);
+    H.rotation.set(way*Math.PI/2*turn,side?.25*tuck:.32*tuck,side*Math.PI/2*turn);
+    this.body.rotation.set(way*(.43*flail-.25*give),(side?.12:.32)*flail+(front?0:.1)*turn,side*(.37*flail-.15*give)-(side?0:.17)*tuck);
+    this.head.rotation.set(-.23*way*flail+.26*give,.35*turn-.24*tuck,-.22*side*flail);
+    const cloth=E(.36,.67);
+    this.cloak.rotation.x+=.44*tuck*(1-cloth)-(front?0:.18)*cloth;
+    this.hem.rotation.x+=.35*flail*(1-cloth)-.14*cloth;
+    this.hem.rotation.z=side*.54*cloth;
+    for(const {s,thigh,shin,foot} of this.legs){
+      const high=side?s===side:s>0,bend=high?1.05:.38;
+      const kick=high?E(.12,.49)-E(.69,1):E(0,.32)-E(.45,.83);
+      const knee=front?.1:side?.38:high?.44:.13;
+      thigh.rotation.set(-knee*turn+(front?.32:-bend)*kick,0,s*(side?.025:.14)*turn+s*.32*flail);
+      shin.rotation.set((front?.42:knee*1.8)*turn+bend*1.25*kick+.38*give,0,0);
+      foot.rotation.set((front?.72:-.22)*turn-.42*kick,s*.16,0)
+    }
+    for(const a of this.arms){
+      const high=side&&a.s===side,up=side?(high?.4:2.5):front?-.17*give:.06;
+      const swing=front?flail*(1-E(.46,.68)):flail;
+      const out=side?(high?-.23:-.08):.81,bend=front?.05:a===R?1:.68;
+      this.reach(a,up*turn+(a===L?1.43:.88)*swing,out*turn+.55*flail,.14+bend*tuck);
+      a.hand.rotation.set(.34*tuck,0,0)
+    }
+    this.grip.rotation.set(.31+.48*tuck,0,.39+(front?-.49:.76)*turn);
+    if(release<1){
+      this.mix(this.seated,1-release);
+      const snap=.28*Math.sin(Math.PI*t/.33);
+      this.body.rotation.x+=way*snap;this.body.rotation.z+=side*snap
+    }
+    if(t>.5)this.clearWeapon()
+  }
+  // Gather the feet under the body, push off one knee, then straighten the back.
+  rise(how,t,E){
+    if(t<=0)return this.act('unseat:'+how,1);
+    const gather=E(0,.54),stand=E(.46,1),push=E(.08,.51)-E(.6,1);
+    const H=this.hip,k=H.userData.y-.74,low=1-stand;
+    if(gather<1){
+      this.act('unseat:'+how,1);this.prone=this.keep(this.prone);
+      for(const l of this.legs){
+        const v=l.landed||(l.landed=new THREE.Vector3());
+        v.copy(l.foot.position).applyQuaternion(l.shin.quaternion).add(l.shin.position).applyQuaternion(l.thigh.quaternion).add(l.thigh.position).applyQuaternion(H.quaternion).add(H.position)
+      }
+    }
+    this.act('idle',0);
+    if(t>=1)return;
+    H.position.y-=k*.46*low;H.position.z=-.7*low;
+    this.body.rotation.x+=.1*low+.8*push;this.body.rotation.y+=.25*low;this.body.rotation.z-=.2*push;
+    this.head.rotation.x+=.28*low-.32*push;
+    const a=this.arms[1];
+    a.upper.rotation.x-=.91*push;a.upper.rotation.z+=.12*low;a.elbow.rotation.x-=.1*low;
+    this.cloak.rotation.x+=.28*push;
+    if(gather<1)this.mix(this.prone,1-gather);
+    this.hem.rotation.x+=.76*push;
+    if(how==='back')this.hem.rotation.x-=1.65*Math.sin(Math.PI*gather);
+    else if(how.startsWith('side'))this.hem.rotation.z+=(how==='side'?1:-1)*.38*Math.sin(Math.PI*gather);
+    this.clearWeapon();
+    const {h,q}=this.tools;
+    q.copy(H.quaternion).invert();
+    for(const l of this.legs){
+      const lead=l.s>0,heel=(lead?0:.86*low);
+      h.set(l.thigh.position.x,.74+heel,H.position.z+(lead?.55:-.52)*k*low);
+      if(gather<1){
+        h.lerp(l.landed,1-gather);
+        if(how==='face')h.y+=1.5*Math.sin(Math.PI*gather)
+      }
+      h.sub(H.position).applyQuaternion(q).sub(l.thigh.position);
+      this.limb(l.thigh,l.shin,l.foot,h.x,h.y,h.z,-1);
+      l.foot.rotation.set(-l.thigh.rotation.x-l.shin.rotation.x+heel,l.s*.12,0);
+      if(gather<1)l.foot.quaternion.slerp(this.prone[l.foot.userData.i],1-gather)
+    }
+  }
+  // Keep the blade above the ground even when the weapon arm lands underneath.
+  clearWeapon(){
+    if(!this.weapon)return;
+    const {q,d,h,up,e}=this.tools;
+    q.identity();
+    for(let b=this.grip;b;b=b===this.hip?null:b.parent)q.premultiply(b.quaternion);
+    d.copy(up).applyQuaternion(q);
+    if(d.y>=0)return;
+    h.set(d.x,0,d.z);
+    if(h.lengthSq()<.001)h.set(0,0,1);
+    h.normalize().applyQuaternion(q.invert());
+    this.grip.quaternion.multiply(e.setFromUnitVectors(up,h))
+  }
   /* a soldier's stance (unit3d.js bakes them): clip, what he does (RIG_CLIPS), t how far through it (0 to 1; round and round for a
      step). His weapon held by its kind (holdKind), leaning as his sprite holds it (RIG3D.rest) */
   act(clip,t){
     const [R,L]=this.arms,k=this.hold3;
     const turn=2*Math.PI*t,p={phase:0,time:0,move:0,run:0,attack:0,style:'',block:0,hit:0,draw:0},[what,how]=clip.split(':');
     const pole=k==='pole'||k==='lance',two=k==='heavy'||pole&&!this.shield&&!this.flame&&!this.tome&&!this.off,twice=this.twice,E=(a,b,v=t)=>{const u=Math.max(0,Math.min(1,(v-a)/(b-a)));return u*u*(3-2*u)};
+    if(what==='unseat')return this.unseat(how,t,E);
+    if(what==='rise')return this.rise(how,t,E);
     // (on his way: 'walk:1', a share of a step, setting off or pulling up, GAIT.ease)
     if(/^(walk|run|climb|down|march)$/.test(what)){p.phase=turn;p.move=how&&(what==='walk'||what==='run')?+how/GAIT.ease.n:1;p.run=what==='run'?1:0}
     else if(what==='idle'||what==='guard')p.time=turn*(what==='idle'?2:1)/2.7;
@@ -1245,7 +1340,12 @@ class Rig3D extends RigParts{
       const d=what==='aim'?t:0,snap=what==='loose'?1-E(0,.5):0;
       if(k==='wand')this.pointWand(p.draw,what==='loose'?t:0,0);
       else if(k==='xbow'){arm(1.05+.06*snap,-.12,.62,1.57-1.57);g.x=-.1*snap;this.reach(L,1.15,-.42,.5);this.head.rotation.x=.12}
-      else if(k==='bow'){B.y=.9;this.head.rotation.y=-.8;arm(1.5,.9,.05,0,-.9);this.reach(L,1.45,-.75+.4*d,.3+1.75*d)}
+      else if(k==='bow'&&this.L.mount){
+        const pull=what==='aim'?d:snap;
+        B.y=.94;B.x=-.07*pull;this.head.rotation.y=-.91;
+        this.reach(R,1.49,1,.12);Motion3D.level(R);g.set(0,-.94,.08);
+        this.reach(L,1.48,-.64+.42*pull,.25+1.95*pull)
+      }else if(k==='bow'){B.y=.9;this.head.rotation.y=-.8;arm(1.5,.9,.05,0,-.9);this.reach(L,1.45,-.75+.4*d,.3+1.75*d)}
       else if(k==='low'){B.y=.4;arm(2.6-1.4*(what==='loose'?t:0),.3,.5,.2)}
       else Motion3D.play(this,(MOTION3D.shots[this.weapon]||MOTION3D.shots.throw)[what],t)// (a spell cast, a javelin thrown: motion3d.js)
     }else if(what==='load'){
@@ -1255,7 +1355,10 @@ class Rig3D extends RigParts{
       else arm(.5+1.6*u,.3,1.2,1.3)
     }else if(what==='block'){
       const low=how==='low';B.x+=.06;
-      if(this.shield)this.reach(L,low?.55:1.25,-.35,low?.75:.95);
+      if(this.L.mount&&this.shield){
+        B.x+=.09;B.y=-.16;this.reach(L,low?.72:1.44,-.43,.72);
+        Motion3D.level(L);this.guard.rotation.set(low?.16:-.22,.16,0)
+      }else if(this.shield)this.reach(L,low?.55:1.25,-.35,low?.75:.95);
       if(k!=='none'&&!/bow$/.test(k))arm(low?.55:1.25,-.35,low?.6:1,low?2:.5,0,low?.3:1.15);else if(k==='none'){this.reach(R,1.3,-.3,1.7);this.reach(L,1.3,-.3,1.7)}
       if(twice)this.both(-Math.abs(CARRY[twice].guard[6]))
     // (struck, thrown back on his feet, or dodging: from his guard and back to it, by the way it goes, motion3d.js MOTION3D.hit, reel, dodge)
@@ -1269,10 +1372,11 @@ class Rig3D extends RigParts{
       this.reach(R,2.5+.45*w,.15,.5-.35*w);this.reach(L,2.5-.45*w,.15,.5+.35*w);g.set(-2.6,0,0);
       for(const l of this.legs){const u=.6+.5*l.s*w;l.thigh.rotation.set(-u-.2,0,0);l.shin.rotation.x=u+.5;l.foot.rotation.x=-.2;l.foot.rotation.y=0}
     }else if(what==='ride')this.straddle();
-    else if(what==='seat'){
+    else if(what==='seat'||what==='saddle'){
       // (in the saddle: his weapon as he bears it on the march, his other hand at the reins)
       B.x+=.06;if(pole)arm(.55,.5,1.45,-.12);if(!this.shield&&!this.flame)this.reach(L,.78+.05*Math.sin(turn*2),-.12,.62);
-      if(k==='none')this.reach(R,.78+.05*Math.sin(turn*2),-.12,.62)
+      if(k==='none')this.reach(R,.78+.05*Math.sin(turn*2),-.12,.62);
+      if(what==='saddle')Motion3D.play(this,RIDING3D[how||'right'],t,false)
     }else if(what==='kneel'||what==='sit'){
       const u=E(0,1),[r,l]=this.legs,sit=what==='sit';this.hip.position.y+=(sit?1.3-this.hip.userData.y:-3.2*(this.hip.userData.y-r.foot.userData.y)/7.46)*u;
       if(sit)for(const q of this.legs){q.thigh.rotation.x=-1.5*u;q.shin.rotation.x=.25*u;q.foot.rotation.x=0}
@@ -1312,4 +1416,4 @@ const CARRY={
    loose and load: a shooter's; hit, reel and dodge: struck, thrown back on his feet, out of a blow's way, by the way it goes; fall: struck down, by
    the way he goes; rest, crouch, play, tend and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays,
    tends, lies) */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};

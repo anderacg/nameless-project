@@ -150,6 +150,63 @@ function run(r){
     let t=1e6;const keep=performance.now;performance.now=()=>t;try{const turn=face=>{for(let i=0;i<120;i++){t+=16;put({go:false,how:'graze'},face)}return Math.cos(A.going.get(who).d)};const l=turn(-1),q=turn(1),s=A.going.get(who);r.ok(l<-.2&&q>.2&&s.low===1,'standing it turns to the side it looks to, and its head goes down to graze')}finally{performance.now=keep}
     r.ok(penBeast(P,2)===penBeast(P,2)&&penBeast(P,1)!==penBeast(P,2),'a pasture\'s animals each keep their going')}finally{ctx.__tape=tape;World3D.now=now}}
 
+  {const old=B,u={id:32,x:0,y:0,run:60,vel:68,spdNow:68,s:{mounted:true,charge:true,spd:68},tgt:{x:27,y:0,hp:2}};
+    const lance={...kn,weapon:'lance'},pose=(L,clip,twist=0)=>{const p={clip,twist,t:.35};MountedCombat3D.select(p,u,L,0,true);return p};
+    B={t:2};try{
+      const ready=pose(lance,'seat');u.tgt.x=-27;
+      r.ok(ready.clip==='saddle:couch'&&ready.t===1&&pose(lance,'seat').clip==='seat'&&u.run===60,'lower a lance only towards a live target ahead without spending the run');
+      const R=S.body(lance,0).stance.rig,point=t=>{R.act(ready.clip,t);R.straddle();R.hip.updateMatrixWorld(true);return R.grip.matrixWorld.elements.slice(4,7)};
+      const start=point(0),end=point(1);
+      r.ok(start[1]>.9&&end[2]>.95&&Math.abs(end[1])<.15&&R.body.rotation.x>.25,'a lance goes from upright to level as the rider crouches');
+      const blade={...kn,weapon:'sword'};u.atkAt=B.t;
+      const a=pose(blade,'atk:slash',-.7),b=pose(blade,'atk:slash',.7);u.atkAt=++B.t;
+      r.ok(a.clip==='saddle:left'&&a.clip===b.clip&&pose(blade,'atk:slash',.7).clip==='saddle:right','a cut stays on one side until the next swing');
+      r.ok(['axe','hammer','spear'].map(weapon=>pose({...kn,weapon},'atk:slash').clip).join()==='saddle:chop,saddle:heavy,saddle:thrust'&&pose(blade,'atk:bash').clip==='atk:bash','distinct mounted blows keep the shield bash');
+      const fire=pose(hb,'aim',.8);u.defAt=B.t;u.defK='parry';Defence.bearing.set(u,-.7);
+      r.ok(Math.abs(pose(kn,'block:high').twist+.7)<1e-6&&fire.twist===.8&&fire.clip==='aim','guard towards the attacker and shoot across the saddle');
+      MountedCombat3D.impact(u,1);B.t+=.12;
+      const hit=pose(lance,'atk:pike');B.t+=1;
+      r.ok(hit.recoil>.65&&hit.clip==='saddle:couch'&&!pose(lance,'seat').recoil,'only a landed charge jolts the mount and the recoil expires');
+      const fall=q=>{M.begin(1);A.falls(u,kn,{fall:'back',ride:'clear'},q,0,0,0,1,0);return M.data.slice(M.j,M.j+UNIT_AT.size)};
+      const up=fall(0),air=fall(.45),ground=fall(1);
+      r.ok(Math.abs(up[1]-BEASTS3D[mountKind(kn)].seat[0])<.01&&air[1]>3&&Math.abs(air[2])>2&&ground[1]<.01&&ground[19]<.01,'the rider leaves saddle height, travels sideways and lands beside the horse');
+      const stance=S.body(kn,0).stance;
+      const clips=['saddle:left','saddle:right','saddle:chop','saddle:heavy','saddle:thrust','unseat:side','rise:side'];
+      const at=clips.map(c=>S.pose(stance,c,.4)),n=S.nPose;
+      r.ok(clips.every((c,i)=>S.pose(stance,c,.4)===at[i])&&n===S.nPose,'mounted attacks and falls reuse the same baked frames')
+    }finally{B=old}
+  }
+
+  {const old=B,u={id:41,team:0,v:0,x:10,y:20,dir:0,face:1,hp:4,type:'hum_knight',s:{mounted:false,spd:36},look:kn,afoot:true,horse:{look:kn},down:DISMOUNT.stun,downFor:DISMOUNT.stun};
+    B={t:1};try{
+      Dismount.drop(u,Math.PI/2);
+      const sample=elapsed=>{
+        u.down=DISMOUNT.stun-elapsed;B.t=1+elapsed;M.begin(1);
+        if(!M.down(u)||M.n!==1)throw Error('expected just the rider');
+        return M.data.slice(M.j,M.j+UNIT_AT.size)
+      };
+      const start=sample(0),half=sample(DISMOUNT.fall*.5),land=sample(DISMOUNT.fall),rise=sample(DISMOUNT.stun-.001);
+      r.ok(Math.abs(start[1]-BEASTS3D[mountKind(kn)].seat[0])<.01&&half[1]<start[1]&&half[1]>0&&half[19]===half[1],'live rider falls from saddle height with the shadow at ground level');
+      r.ok(land[1]===0&&land[2]>u.y+4&&Math.hypot(rise[0]-u.x,rise[2]-u.y)<.01&&rise[1]===0,'side impact lands sideways and the rider gets up on foot without rising to the saddle');
+      const R=S.body(footLook(kn),0).stance.rig;
+      const joints=(clip,t)=>{
+        R.act(clip,t);R.hip.updateMatrixWorld(true);
+        return [R.head,...R.legs.map(l=>l.shin),...R.legs.map(l=>l.foot)].map(b=>b.matrixWorld.elements[13])
+      };
+      const left=joints('unseat:side',1),right=joints('unseat:side~',1);
+      r.ok(left[1]<left[2]&&right[1]>right[2]&&half[1]>start[1]*.7,'gravity accelerates the drop and opposite hits land on opposite sides');
+      const ways=['face','back','side','side~'];
+      r.ok(ways.every(w=>{
+        const end=joints('unseat:'+w,1),begin=joints('rise:'+w,0),knee=joints('rise:'+w,.54),up=joints('rise:'+w,1);
+        return end.every((v,i)=>Math.abs(v-begin[i])<.001)&&knee[1]<knee[2]-1&&knee[0]>end[0]&&up[0]>knee[0]&&knee[3]>0&&knee[4]>0
+      }),'each landing leads continuously into a one-knee recovery with both boots above ground');
+      u.down=DISMOUNT.rise/2;
+      r.ok(Beasts3D.unseated(u,0).clip==='rise:side'&&Beasts3D.unseated(u,0,1).clip==='unseat:side','only living riders get up');
+      const body={x:u.x,y:u.y,face:1,sp:corpseOf(u)};u.hp=0;DEATH_OF.set(body,u);
+      M.begin(1);const ok=M.falls(body,.2,u.x,0,u.y),lift=M.data[M.j+1];
+      r.ok(ok&&M.n===1&&lift>0&&M.falls(body,1,u.x,0,u.y)&&M.n===2&&M.data[M.j+1]===0,'a fallen rider has one body while the live mount is drawn separately')
+    }finally{B=old}
+  }
   // ---- struck, down and dead
   S.clock+=Q.keep*2;
   {const c={x:0,y:0,face:1};M.begin(1);r.ok(A.falls({id:3},kn,{fall:'back',ride:'clear'},1,0,0,0,1,0)&&M.n===2,'a rider and his mount fall together');

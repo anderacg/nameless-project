@@ -98,7 +98,7 @@ class Beasts3D{
   seat(tip=0,bank=0){
     const M=this.men,S=M.store.spots,o=M.q*UNIT_SPOT.size,j=M.j,a=M.data,c=Math.cos(tip),d=Math.sin(tip),P=this.at;
     const u=Math.cos(bank),v=Math.sin(bank),x=S[o]*u-S[o+1]*v,h=S[o]*v+S[o+1]*u,y=h*c-S[o+2]*d,z=h*d+S[o+2]*c;
-    P.bank=bank+(reducedMotion()||M.rec?0:S[o+7]*.55);
+    P.bank=bank*RIDING3D.shift+(reducedMotion()||M.rec?0:S[o+7]*.55);
     P.x=a[j]+(z*M.s+x*M.c)*M.k;P.z=a[j+2]+(z*M.c-x*M.s)*M.k;P.lift=y*M.k;P.y=a[j+1]+P.lift;P.pitch=S[o+6]+tip;P.j=j;return P
   }
   // (his seat on his mount, put under him: null while either has no body yet)
@@ -135,9 +135,13 @@ class Beasts3D{
   /* a rider in a fight (unit3d.js fight): (x, y, z) his place, S what a man on foot would do there (hurt: how he is struck; run: at a
      run); his mount takes the blow with him (takes), his lance comes down as he nears his foe */
   fight(u,L,x,y,z,k,dir,moved,S,rl,cut,wash){
-    const K=BEASTS3D[mountKind(L)],G=this.takes(S.hurt,S.run,rl)||this.gait(u,K,x,z,k,moved,dir),g=u.tgt;let high=Beasts3D.arms(S.high),ht=S.ht;
-    if(high==='seat'){ht=reducedMotion()?0:G.t;const w=heldWeapon(L);if(moved&&w&&holdKind(w)==='pole'&&g&&g.hp>0&&Math.hypot(g.x-u.x,g.y-u.y)<BEAST3D.charge)high='guard'}
-    return this.ride(L,0,x,y,z,k,dir,G.clip,G.t,this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run),high,ht,S.tip*.5,cut,wash,G.balance)
+    const K=BEASTS3D[mountKind(L)],G=this.takes(S.hurt,S.run,rl)||this.gait(u,K,x,z,k,moved,dir);
+    S.clip=Beasts3D.arms(S.high);S.t=S.clip==='seat'?reducedMotion()?0:G.t:S.ht;
+    MountedCombat3D.select(S,u,L,dir,moved);
+    const pitch=this.tilt(u,x,z,k,dir)+this.jolt(S.hurt,S.run)+S.recoil*RIDING3D.horse;
+    const lean=S.tip*.5+(S.lean||0)-S.recoil*RIDING3D.recoil;
+    if(!this.ride(L,0,x,y,z,k,dir,G.clip,G.t,pitch,S.clip,S.t,lean,cut,wash,G.balance))return false;
+    this.men.twist(S.twist);return true
   }
   // (knocked down, a rider keeps his saddle: his mount rears, he reels in it)
   down(u,L,x,y,z,k,dir,F){return this.ride(L,0,x,y,z,k,dir,'rear',F.t,0,'stun',B.t*.8,0)}
@@ -175,12 +179,43 @@ class Beasts3D{
     const W=Beasts3D.wheeling(u,dir,k);if(W){this.gait(u,BEASTS3D[mountKind(L)],x,z,k,false);return this.ride(L,v,x+W.x,y,z+W.z,k,dir,'rear',W.r,0,'seat',0,BEAST3D.crouch*W.r,cut)}
     const g=this.gait(u,BEASTS3D[mountKind(L)],x,z,k,go,dir);return this.ride(L,v,x,y,z,k,dir,g.clip,g.t,this.tilt(u,x,z,k,dir),G.bare?'march':'seat',G.bare||reducedMotion()?0:g.t,0,cut,0,g.balance)
   }
+  // Feet leave the saddle at zero. The last part of the clip settles on the ground.
+  static unseated(u,dir,death=null){
+    const f=Dismount.drops.get(u);if(!f)return null;
+    const K=BEASTS3D[mountKind(u.horse.look)];if(!K)return null;
+    const R=RIDING3D,quiet=reducedMotion(),alive=death==null;
+    const time=alive?u.downFor-u.down:f.progress*DISMOUNT.fall+death*GORE.fall;
+    const air=alive?Dismount.progress(u):Math.min(1,time/DISMOUNT.fall);
+    const getUp=alive?Math.max(0,1-u.down/DISMOUNT.rise):0;
+    const hit=!alive&&f.progress===1?1:Math.min(1,time*R.contact/DISMOUNT.fall);
+    const along=Math.cos(f.a-dir),side=Math.sin(f.a-dir);
+    const way=Math.abs(along)<.55?(side<0?'side~':'side'):along>0?'face':'back';
+    const out=Motion3D.ease.out(air),rise=Motion3D.ease.io(getUp);
+    const seat=K.seat[1]*(1-out),slide=R.slide*out*(1-rise);
+    return {clip:(getUp?'rise:':'unseat:')+way,t:getUp||hit,lean:0,back:0,
+      face:dir+(quiet?0:side*R.roll*out*(1-rise)),lift:this.lift(K.seat[0]+f.up,air,quiet),
+      dx:seat*Math.cos(dir)+slide*Math.cos(f.a),dz:seat*Math.sin(dir)+slide*Math.sin(f.a)}
+  }
+  static lift(height,t,quiet){return height*(1-t*t)+(quiet?0:RIDING3D.arc*t*(1-t))}
+  dropped(L,p,x,y,z,k){
+    const M=this.men,X=x+p.dx*k,Z=z+p.dz*k,lift=p.lift*k;
+    if(!M.put(L,0,X,y+M.up(X,Z)-M.up(x,z)+lift,Z,k,p.face,p.clip,p.t,p.clip,p.t))return false;
+    if(M.rec)M.move(p.dx*k,(p.dz-p.lift)*k);
+    M.data[M.j+19]=lift;return true
+  }
   /* a rider fallen with his mount (sprites.js deathOf): it goes down on its side or its belly, he out of the saddle beside it, flung
      clear, across it or half under it (V.ride), on the side its legs are not: on its side, yours, where his blood is painted */
   falls(u,L,V,q,x,y,z,k,dir){
     const m=mountLook(L),K=BEASTS3D[mountKind(L)],M=this.men;if(!M.store.body(m,0)||!M.store.body(L,0))return false;
-    const lie=deathPick(u.id|0,DEATHS.mount,3)==='belly'?'slump':'side',away=Math.cos(dir)<0,s=lie==='side'?away?-1:1:u.id&1?-1:1,e=q*q*(3-2*q),W=V.ride==='clear'?[4,8.5,.7]:V.ride==='across'?[1,5.6,1.3]:[-1.5,4.9,.25],c=Math.cos(dir),d=Math.sin(dir),f=W[0]*e*k,r=W[1]*e*k*s,X=x+c*f-d*r,Z=z+d*f+c*r,clip=UNIT_FALL[V.fall]||'fall:back';
-    return this.put(m,x,y,z,k,dir,'fall:'+lie+(lie==='side'&&away?'~':''),q)&&M.put(L,0,X,Math.max(y+K.seat[0]*k*.5*(1-e),M.up(X,Z)-M.up(x,z)+y),Z,k,dir+W[2]*s*e,clip,q,clip,q)
+    const lie=deathPick(u.id|0,DEATHS.mount,3)==='belly'?'slump':'side',away=Math.cos(dir)<0,s=lie==='side'?away?-1:1:u.id&1?-1:1;
+    if(!this.put(m,x,y,z,k,dir,'fall:'+lie+(lie==='side'&&away?'~':''),q))return false;
+    const W=V.ride==='clear'?[4,8.5,.7]:V.ride==='across'?[1,5.6,1.3]:[-1.5,4.9,.25];
+    const t=Math.max(0,(q-.06)/.94),e=t*t*(3-2*t),c=Math.cos(dir),d=Math.sin(dir);
+    const f=(K.seat[1]*(1-e)+W[0]*e)*k,r=W[1]*e*k*s,X=x+c*f-d*r,Z=z+d*f+c*r;
+    const air=Math.min(1,t/RIDING3D.contact),lift=Beasts3D.lift(K.seat[0],air,reducedMotion())*k;
+    const clip='unseat:'+(UNIT_FALL[V.fall]||'fall:back').slice(5);
+    if(!M.put(L,0,X,y+(M.up(X,Z)-M.up(x,z))*e+lift,Z,k,dir+W[2]*s*e,clip,t,clip,t))return false;
+    M.data[M.j+19]=lift;return true
   }
   /* a mount no one rides (battle/dismount.js Horse draw): standing saddled, bolting, or biting in a warg's fight */
   loose(h){

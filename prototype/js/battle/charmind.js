@@ -55,7 +55,7 @@ class CharacterMind{
   static of(u){let m=CHAR_MINDS.get(u);if(!m)CHAR_MINDS.set(u,m=u.hero?new HeroMind(u):new ChampionMind(u));return m}
   // one moment of a character: their timers, a move under way, a moment's move or skill if one fits, else as their group goes
   // (knocked down: they lie as a soldier does, nothing else, their timers aside; a wind-up holds them to their step: actors.js)
-  auto(dt){const u=this.u;if(u.hp<=0)return;this.timers(dt);if(PHYSICS.on&&u.down>0){physDown(u,dt);return}
+  auto(dt){const u=this.u;if(u.hp<=0)return;this.timers(dt);if(physDown(u,dt))return;
     if(!this.own(dt)){const S=this.state;if(S.fallBack&&!withdrawing(u)&&!u.wind)this.fallStep(S,dt);else aiUnit(u,dt,charStrike)}}
   // (after a move under way: withdrawing, no skills, just away (morale.js); a skill or a move just used on his commander's call or
   // your Auto skills (command) owns this moment)

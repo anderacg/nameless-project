@@ -633,10 +633,13 @@ class BeastRig3D extends BeastBody{
     }
     const f=how.endsWith('~')?-1:1;if(f<0)how=how.slice(0,-1);
     const w=how==='wing'?.05:1.35,g=how==='wing'?.4:1.7;f<0?this.sprawl(v,w,1.45,g):this.sprawl(v,1.45,w,g);const back=how==='back',r=(back?2.75:Math.PI/2)*v,low=back?K.lie+.6:K.side,sag=Math.sin(Math.PI*u);
-    h.position.set(0,y0+(low-y0)*v-sag*.8*S*(1-v),h.userData.z);h.rotation.set(0,0,r*f);
-    this.look(.3*v+.1*sag,-.1*v,0);this.swish(.5*v,-.4*v);
+    // The forelegs fold on impact. The hindquarters and neck follow.
+    const fold=K.horseTack&&!back?E(0,.36)-E(.36,.74):0,trail=K.horseTack&&!back?E(.3,.63)-E(.63,1):0;
+    h.position.set(0,y0+(low-y0)*v-sag*.8*S*(1-v)-fold*S,h.userData.z);
+    h.rotation.set(.16*fold,0,r*f);
+    this.look(.3*v+.1*sag-.23*fold+.17*trail,-.1*v+.2*fold,.15*f*trail);this.swish(.5*v+.25*trail,-.4*v);
     const a=back?.9:.22;
-    this.limb(0,(-.25-a*.5)*v,.5*sag+a*v*1.1,.35*v,back?.35*v:-.05*v);this.limb(1,(.15-a*.4)*v,.8*sag+a*v*.7,.3*v,back?.35*v:.06*v);
-    this.limb(2,(.1-a*.6)*v,(.5*sag+a*.9*v),-.2*v,back?.4*v:-.04*v);this.limb(3,(-.3-a*.4)*v,(.7*sag+a*.8*v),-.2*v,back?.4*v:.05*v);return false
+    this.limb(0,(-.25-a*.5)*v-.53*fold,.5*sag+a*v*1.1+1.12*fold,.35*v,back?.35*v:-.05*v);this.limb(1,(.15-a*.4)*v-.27*fold,.8*sag+a*v*.7+.76*fold,.3*v,back?.35*v:.06*v);
+    this.limb(2,(.1-a*.6)*v+.27*trail,.5*sag+a*.9*v-.32*trail,-.2*v,back?.4*v:-.04*v);this.limb(3,(-.3-a*.4)*v,(.7*sag+a*.8*v),-.2*v,back?.4*v:.05*v);return false
   }
 }

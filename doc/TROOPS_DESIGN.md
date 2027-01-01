@@ -109,7 +109,8 @@ Peasant Levy 20; then `UNIT_SIZE`: foot 15, ranged 10, mounted 6 (a kind's own `
    - The holding's work lost while they serve.
 4. **Dismount.** Built (2026-10-31; `battle/dismount.js`, `data/dismount.js` `DISMOUNT`; prototype/README.md "The dismount").
    - Dismount and Mount orders in battle (unit abilities, J and P): the men step down where they stand, their horses left there; at Mount each walks back to his own and mounts, enemies near or not.
-   - A charge, a hard blow or braced spears throw a rider: down a moment, then back up on his own unless an enemy is near.
+   - A charge, a hard blow or braced spears can throw any mounted soldier, hero, companion or lord. The rider lands, gets up and fights on foot until safe to retrieve the mount. Group orders still apply only to soldiers.
+   - A slain rider falls alone if the mount survives. A slain mount leaves its rider on foot for the fight. Named characters keep their equipped gear after the fight.
    - A horse has its own health and takes a share of the hits (missiles and spears more); killed, its rider fights on foot to the end.
    - Skills on foot or mounted: on foot a rider's stats are his kind's on foot, so his foot drills work again.
    - Horses lost in battle stay lost: the men without one start the next fight on foot; refills come without; a stable sells them (Horses for your riders). Lords' armies keep no count.

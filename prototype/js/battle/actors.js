@@ -165,7 +165,7 @@ class Actor extends Fighter{
   faceFoe(g,gt,s){}
   step(dt,strike){
     const u=this.u;
-    if(PHYSICS.on&&physDown(u,dt))return;// (knocked down: he lies a moment, physics.js)
+    if(physDown(u,dt))return;// (knocked down: he lies a moment, physics.js)
     if(u.stun>0){u.stun-=dt;u.spdNow=0;u.shot=null;return}
     if(u.boss&&u.boss.holds(u,dt))return;// (a boss's move under way: it stands, battle/bosses.js)
     if(u.wind&&this.winding(dt))return;// (a hard attack wound up: he stands till it lands, attacks.js)
@@ -315,10 +315,12 @@ class HeroActor extends CharActor{
     const h=B.hero;B.blocking=!!(G.keys.b||B.touchBlock);
     if(!h||h.hp<=0){B.blocking=false;return}
     h.cd-=dt;h.swing=Math.max(0,h.swing-dt);h.spdNow=0;
+    if(physDown(h,dt)){B.blocking=false;return}
     if(HeroHands.of().actions(dt))return;
     const k=G.keys;let dx=(k.d||k.arrowright?1:0)-(k.a||k.arrowleft?1:0),dy=(k.s||k.arrowdown?1:0)-(k.w||k.arrowup?1:0);
     if(dx||dy)B.mt=null;else if(B.mt){const ex=B.mt.x-h.x,ey=B.mt.y-h.y,ed=Math.hypot(ex,ey);if(ed<3)B.mt=null;else{dx=ex/ed;dy=ey/ed}}
     const l=Math.hypot(dx,dy);
+    if(h.remount&&!l&&Dismount.going(Actor.of(h),dt))return;
     const X=HeroHands.of(),run=l>0&&G.keys.shift&&!B.blocking&&X.sp>0;if(run){X.sp=Math.max(0,X.sp-STAM.sprint*dt);X.spT=0}
     if(l>0){dx/=l;dy/=l;const sp=h.s.spd*(B.blocking?.55:1)*(B.draw?.6:1)*(run?Speed.ratio('sprint','run'):1)*(h.slow>0?.5:1)*groundMul(h,dx,dy)*dt;h.x+=dx*sp;h.y+=dy*sp;h.face=dx>=0?1:-1;h.spdNow=h.s.spd;if(run)train('athl',dt*.4)}
     if(G.mouse.in&&G.mouse.type==='mouse')B.aim=Math.atan2(G.mouse.y-(h.y-6),G.mouse.x-h.x);

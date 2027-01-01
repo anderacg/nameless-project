@@ -20,7 +20,10 @@ const fxA=p=>FX_AT.get(p)||p;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 // a blow lands on t from src (a unit, or a missile's point): its direction, how hard, what kind of hit
 function vfxHit(src,t,dm,o){
-  if(!B||!t||!src)return;return vfxOn(t,()=>vfxHitOn(src,t,dm,o),t.y-7-bodyY(t,FX_BODY.hit),bodyZ(t,FX_BODY.hit)/7)}
+  if(!B||!t||!src)return;
+  if(src.hero&&src.s?.mounted&&!o?.arrow&&!o?.magic&&src.spdNow>src.s.spd*.75&&src.atkAt===B.t)
+    MountedCombat3D.impact(src,Math.min(1,src.spdNow/src.s.spd));
+  return vfxOn(t,()=>vfxHitOn(src,t,dm,o),t.y-7-bodyY(t,FX_BODY.hit),bodyZ(t,FX_BODY.hit)/7)}
 function vfxHitOn(src,t,dm,o){
   o=o||{};const a=Math.atan2(t.y-src.y,t.x-src.x),x=t.x,y=t.y-7,big=dm>=14||o.crit,beast=!!(t.s&&(t.s.beast||t.s.big));
   if(o.magic){vfx({k:'glow',x,y,r:10+dm*.4,life:.25,col:o.col||'#8fb8ff'});for(let i=0;i<8;i++){const b=rnd(0,6.283),v=rnd(30,90);vfx({k:'ember',x,y,vx:Math.cos(b)*v,vy:Math.sin(b)*v-30,life:rnd(.3,.6),col:o.col||'#8fb8ff'})}return}
@@ -35,7 +38,8 @@ function vfxHitOn(src,t,dm,o){
 }
 // a charge strikes home: a ring of dust on the ground, dust thrown out, a jolt, a moment of slow motion
 function vfxCharge(u,t,m){
-  if(!B)return;const x=(u.x+t.x)/2,y=(u.y+t.y)/2;vfx({k:'shock',x,y,r:14+22*m,life:.45,col:'220,200,160'});
+  if(!B)return;MountedCombat3D.impact(u,m);
+  const x=(u.x+t.x)/2,y=(u.y+t.y)/2;vfx({k:'shock',x,y,r:14+22*m,life:.45,col:'220,200,160'});
   for(let i=0;i<10;i++){const b=rnd(0,6.283),v=rnd(40,110)*m;vfx({k:'dust',x,y,vx:Math.cos(b)*v,vy:Math.sin(b)*v*.45,r:rnd(3,5),grow:14,life:rnd(.5,.9),col:'196,180,140'})}
   B.slow=Math.max(B.slow||0,.08+.14*m);shakeIt(2+3*m)}
 /* screen shake, drawn only: a jolt of the whole view (frame, render.js) when a strong charge strikes home (a rider or a big beast,

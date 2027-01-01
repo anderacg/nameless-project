@@ -52,7 +52,8 @@ class Fighter{
     B.sides?.damage(t,effective,source);
     if(t.hp<=0){
       if(wasHp>0&&B.opts.sandbox&&BattleLab.active)BattleLab.kill(t,source);
-      t.hp=0;const cp={x:t.x,y:t.y,team:t.team,face:t.face,hero:t.hero,wait:true};if(t.high)cp.on=t.z*WORLD_BATTLE.sprite;B.corpses.push(cp);vfxDeath(t,cp);if(wasHp>0)moraleDeath(t,source);if(wasHp>0&&B.sides&&!B.sides.active)B.sides.kill(t,source,false);// (it falls first, then lies: vfx.js)
+      t.hp=0;if(wasHp>0)Dismount.slain(t,source);
+      const cp={x:t.x,y:t.y,team:t.team,face:t.face,hero:t.hero,wait:true};if(t.high)cp.on=t.z*WORLD_BATTLE.sprite;B.corpses.push(cp);vfxDeath(t,cp);if(wasHp>0)moraleDeath(t,source);if(wasHp>0&&B.sides&&!B.sides.active)B.sides.kill(t,source,false);// (it falls first, then lies: vfx.js)
       if(B.sides?.active){if(wasHp>0)B.sides.kill(t,source);if(t.team===0)this.fell()}else if(t.team===1){B.kills++;B.slain.push(t.type);if(wasHp>0&&source&&source.grp){const K=B.grpKills||(B.grpKills={});K[source.grp]=(K[source.grp]||0)+1}}// (and by whose group: the unit of the battle, resolution.js)
       else this.fell();
       if(t.lord&&!t.leader){if(t.sourceArmy===t.lord&&t.sourceGroupId)partyRoster(t.sourceArmy).remove(t.type,1,t.sourceGroupId);else t.lord.remove(t.type,1)}

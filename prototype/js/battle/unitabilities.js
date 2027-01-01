@@ -203,7 +203,7 @@ function stormMark(g){const p=g.targetPoint&&g.targetPoint();if(p)return p;const
   let e=null,d=R;for(const f of B.units)if(f.hp>0&&!f.rout&&battleEnemy(g.team,f)&&seenBy(g.team,f)){const k=Math.hypot(f.x-C.x,f.y-C.y);if(k<d){d=k;e=f}}return e&&{x:e.x,y:e.y}}
 // (a charge met by braced spears (morale.js chargeMul, KITS.brace): Brace+ throws more riders (DISMOUNT.brace × the momentum × its
 // unhorse, the battle's own dice); under Pike push it is thrown back out of reach, staggered)
-function braceCounter(u,t,m){const g=B.groups[t.grp],k=g?rankUp(g,'brace','unhorse'):0;if(k&&PHYSICS.on&&Dismount.rider(u)&&u.s.mounted&&u.hp>0&&Math.random()<DISMOUNT.brace*m*k)Dismount.down(u,'thrown');
+function braceCounter(u,t,m){const g=B.groups[t.grp],k=g?rankUp(g,'brace','unhorse'):0;if(k&&PHYSICS.on&&Dismount.mounted(u)&&u.hp>0&&Math.random()<DISMOUNT.brace*m*k)Dismount.down(u,'thrown',Dismount.away(u,t));
   if(!unitAbility(t,'pikePush'))return;const A=UNIT_SKILLS.pikePush;knock(u,t.x,t.y,A.throw*Math.max(.3,m));stun(u,A.stun)}
 // (a rider's charge perks (Heavy charge: shock; Heavy charge, Wedge drill in a wedge: its bonus), each a multiplier: morale.js chargeMul)
 const NO_PERK={shock:1,bonus:1};

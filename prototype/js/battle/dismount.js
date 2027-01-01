@@ -1,6 +1,5 @@
 'use strict';
-/* ---------- the dismount (doc/TROOPS_DESIGN.md step 4; its numbers: data/dismount.js DISMOUNT). A troop rider (a mounted kind's
-   soldier; characters ride as they ever did) steps down where he stands at his group's Dismount (unitabilities.js), his horse left
+/* ---------- the dismount (doc/TROOPS_DESIGN.md step 4; its numbers: data/dismount.js DISMOUNT). A troop rider steps down where he stands at his group's Dismount (unitabilities.js), his horse left
    standing there; at Mount he walks back to it and climbs up, enemies near or not. A charge or a hard blow may throw him
    (physics.js physThrow, physBraced): down a moment, then he goes back to his horse on his own while no enemy is near, else
    fights on foot. His horse has its own health (Horse): a share of every hit on him lands on it (Dismount.share); killed, he falls
@@ -18,7 +17,7 @@ const isRider=u=>!!u&&!u.hero&&!u.comp&&!u.leader&&!!ST[u.type]?.mounted;
    no one rides it (B.horses: drawn with the living, render.js battleEnts; never in B.units, so nothing counts or strikes it; no kind,
    which the drawing reads as an obstacle's) */
 class Horse{
-  constructor(u){this.rider=u;this.team=u.team;this.breed=horseOf(u.type)||'m_horse';this.max=this.hp=DISMOUNT.hp[this.breed]??DISMOUNT.hp.m_horse;this.look=unitLook(u);this.mount=this.look.mount||'horse';this.x=u.x;this.y=u.y;this.face=u.face||1;this.dead=false;this.way=null}
+  constructor(u){this.rider=u;this.team=u.team;this.look=unitLook(u);this.breed=this.look.mountModel||horseOf(u.type)||'m_horse';this.max=this.hp=DISMOUNT.hp[this.breed]??DISMOUNT.hp.m_horse;this.mount=this.look.mount||'horse';this.x=u.x;this.y=u.y;this.face=u.face||1;this.dead=false;this.way=null}
   // (his horse, made when first needed; null: none, a man who began on foot)
   static of(u){return u.horse===undefined?(u.horse=new Horse(u)):u.horse}
   // (those standing riderless)
@@ -29,12 +28,13 @@ class Horse{
   // left standing where its rider stepped down or was thrown
   stand(){const u=this.rider,L=Horse.standing;this.x=u.x;this.y=u.y;this.face=u.face||1;this.way=null;this.mv=false;if(!L.includes(this))L.push(this)}
   /* its rider thrown: it stands loose there, then a fighter turns on the enemy (way 'fight'), any other bolts (way 'bolt') away from
-     the nearest enemy (else the way its rider faced) to (tx, ty), far off on open ground within the field (a map battle's ring);
+     the nearest enemy (else the way its rider faced) to (tx, ty), far off on open ground within the field limits;
      no such ground that way or to either side, it stays */
-  loose(){this.stand();if(this.fights){this.way='fight';this.bite=0;return}const u=this.rider,e=nearest(u),F=DISMOUNT.bolt,d=rnd(F.far[0],F.far[1]);
-    const a=(e?Math.atan2(u.y-e.y,u.x-e.x):(u.face||1)>0?0:Math.PI)+rnd(-.5,.5);
-    for(const o of F.turn){const p=Horse.inside({x:u.x+Math.cos(a+o)*d,y:u.y+Math.sin(a+o)*d},12);if(Horse.open(p)){this.way='bolt';this.tx=p.x;this.ty=p.y;this.stall=0;return}}}
-  // (p kept within the field, or a map battle's ring, by pad px)
+  loose(){this.stand();if(this.fights&&this.rider.hp>0){this.way='fight';this.bite=0;return}this.bolt()}
+  bolt(){this.way=null;this.mv=false;const u=this.rider,e=nearest(u),F=DISMOUNT.bolt,d=rnd(F.far[0],F.far[1]);
+    const a=(e?Math.atan2(this.y-e.y,this.x-e.x):(this.face||1)>0?0:Math.PI)+rnd(-.5,.5);
+    for(const o of F.turn){const p=Horse.inside({x:this.x+Math.cos(a+o)*d,y:this.y+Math.sin(a+o)*d},12);if(Horse.open(p)){this.way='bolt';this.tx=p.x;this.ty=p.y;this.stall=0;return}}}
+  // (p kept inside the field limits by pad px)
   static inside(p,pad=8){return B.world?B.world.constrain(p,pad):{x:clamp(p.x,pad,BW-pad),y:clamp(p.y,fieldTop(),fieldBot())}}
   // (open ground at p for a mount: a cell riders may enter (terrain.js), clear of the rocks and trees)
   static open(p){const g=B.terrain?.route?.mounted;if(g&&!g.cost[routeIx(g,p.x,p.y)])return false;return !(B.obs||[]).some(o=>Math.hypot(p.x-o.x,p.y-o.y)<o.r+OBSTACLE.pad)}
@@ -65,7 +65,7 @@ class Horse{
   // its share of a blow on its rider: true when that fells it (its rider then down with it: Dismount.down)
   hurt(n){if(this.dead)return false;this.hp-=n;return this.hp<=0}
   // it falls under its rider and lies there (vfx.js drawCorpses: a mount's body, no man in it)
-  die(){const u=this.rider,c=corpseOf(u),loose=Horse.standing.includes(this),x=loose?this.x:u.x,y=loose?this.y:u.y;this.dead=true;this.hp=0;this.ride();
+  die(){const u=this.rider,c=corpseOf(u.afoot?{...u,afoot:false}:u),loose=Horse.standing.includes(this),x=loose?this.x:u.x,y=loose?this.y:u.y;this.dead=true;this.hp=0;this.ride();
     B.corpses.push({x,y,team:u.team,face:loose?this.face:u.face||1,sp:{mount:c.mount,down:c.down,horse:true},td:B.t,dry:false,pool:rnd(8,11),seed:Math.random()*4|0})}
   /* standing saddled in its side's colour (sprites.js horseSprite), on the camera's pixels as the living are; running, it bounds
      (a hop a stride), and a bite lunges it forward */
@@ -78,25 +78,53 @@ class Horse{
 // (his stats on foot, and back in the saddle: by the stats he has now, so a quiver run dry, his rank and upgrades stay his)
 const FOOT=new WeakMap(),RIDE=new WeakMap();
 class Dismount{
-  // (does the dismount hold for him: on, and a troop rider)
+  // Group orders and roster losses stay with troop riders. Impacts also affect mounted characters.
+  static drops=new WeakMap();
+  static mounted(u){return DISMOUNT.on&&!u.afoot&&!!u.s?.mounted&&(isRider(u)||isChar(u))}
+  static drop(u,angle){
+    const dir=u.hd??u.dir??(u.face<0?Math.PI:0);
+    const a=angle??(u.kx||u.ky?Math.atan2(u.ky,u.kx):dir+(u.id&1?1:-1)*Math.PI/2);
+    const up=u.hero&&!u.lifted?u.z||0:0;
+    this.drops.set(u,{dir,a,up,progress:0});
+    if(up)u.z=0;
+    if(u.hero){B.draw=null;B.blocking=false}
+    u.side=null
+  }
+  // A lethal follow-up continues the fall from where the live rider was struck.
+  static slain(u,source){
+    if(this.mounted(u)){
+      const h=Horse.of(u);
+      this.drop(u,this.away(u,source));u.afoot=true;
+      if(h&&!h.dead)h.loose()
+    }else if(this.drops.has(u)){
+      this.drops.get(u).progress=this.progress(u);
+      if(u.horse?.way==='fight')u.horse.bolt()
+    }
+    if(u.remount)u.remount=null
+  }
+  static away(u,source){return source&&Number.isFinite(source.x)&&Number.isFinite(source.y)?Math.atan2(u.y-source.y,u.x-source.x):null}
+  static progress(u){return u.down<=u.downFor-DISMOUNT.fall?1:Math.max(0,(u.downFor-u.down)/DISMOUNT.fall)}
+
   static rider(u){return DISMOUNT.on&&isRider(u)}
   // his stats on foot: no charge, a man's pace by his armour (× his own speed against his kind's: upgrades and the ground kept); how
   // he rode kept beside them (ride)
   static footOf(u){const s=u.s;let f=FOOT.get(s);if(f)return f;const D=DISMOUNT.spd,k=ST[u.type];
-    f={...s,mounted:false,charge:false,spd:s.spd*(D[armorOf(s)]??D.none)/(k?.spd||s.spd),ride:{spd:s.spd,charge:s.charge}};FOOT.set(s,f);RIDE.set(f,s);return f}
+    f={...s,mounted:false,charge:false,spd:u.hero?s.spd*HERO_SPEED.foot/HERO_SPEED.ride:s.spd*(D[armorOf(s)]??D.none)/(k?.spd||s.spd),ride:{spd:s.spd,charge:s.charge}};FOOT.set(s,f);RIDE.set(f,s);return f}
   // his stats in the saddle again: the very ones he stepped down with, else (changed on foot) these with his ride's
   static rideOf(u){const s=u.s;if(RIDE.has(s))return RIDE.get(s);if(!s.ride)return s;const {ride,...r}=s;return{...r,mounted:true,spd:ride.spd,charge:ride.charge}}
   /* he steps down (how: 'order', his group's Dismount; 'thrown', by a charge or a hard blow; 'killed', his horse down under him; 'none', a
      man with no horse from the start): his horse left standing (or lying), he on foot; thrown or his horse killed, he falls */
-  static down(u,how){if(u.afoot)return;const h=how==='none'?(u.horse=null):Horse.of(u);if(how==='killed'){if(!h.dead)h.die()}else if(how==='thrown')h.loose();else if(h)h.stand();
-    u.s=Dismount.footOf(u);u.afoot=true;u.remount=how==='thrown'?'auto':null;u.mountT=0;u.run=0;u.vel=0;u.wind=null;u.shot=null;
+  static down(u,how,angle){if(u.afoot)return;const h=how==='none'?(u.horse=null):Horse.of(u);
+    if(how==='thrown'||how==='killed')this.drop(u,angle);
+    if(how==='killed'){if(!h.dead)h.die()}else if(how==='thrown')h.loose();else if(h)h.stand();
+    u.s=Dismount.footOf(u);u.afoot=true;u.side=null;u.remount=how==='thrown'?'auto':null;u.mountT=0;u.mlook=0;u.run=0;u.vel=0;u.wind=null;u.shot=null;
     if(how==='thrown'||how==='killed')Dismount.fall(u,how==='killed'?'Horse down':'Unhorsed');Dismount.role(u)}
-  // thrown: down a moment (stunned with physics off), his unit shaken, what befell him over him (say) and a puff of dust
-  static fall(u,say){const D=DISMOUNT;if(PHYSICS.on){u.down=u.downFor=D.stun;u.acl=0}else stun(u,D.stun);if(!steady(u))shake(u,PHYSICS.hit.downShock);
+  // thrown: down a moment, his unit shaken, what befell him over him (say) and a puff of dust
+  static fall(u,say){const D=DISMOUNT;u.down=u.downFor=D.stun;u.acl=0;if(!steady(u))shake(u,PHYSICS.hit.downShock);
     B.floats.push({x:u.x,y:u.y-fxUp(20),t:say,life:1,c:'#ffc070'});
     for(let i=0;i<6;i++){const a=rnd(0,6.283),v=rnd(10,35);vfx({k:'dust',x:u.x,y:u.y-1,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.4,r:rnd(2,3),grow:8,life:rnd(.4,.7),col:dustCol()})}}
   // (your hero where no one rides, a cave or a hold: on foot for the fight, his mount left outside)
-  static hero(u){if(u.hero&&u.s.mounted&&!u.afoot){u.s={...u.s,mounted:false,spd:u.s.spd*HERO_SPEED.foot/HERO_SPEED.ride};u.afoot=true;u.look=null}}
+  static hero(u){if(u.hero&&u.s.mounted&&!u.afoot){u.s={...u.s,mounted:false,spd:u.s.spd*HERO_SPEED.foot/HERO_SPEED.ride};u.afoot=true;u.side=null;u.look=null}}
   /* no horse goes up a stair or a ladder, nor in at a door (the owner, 2026-12-27: "Make sure horse cannot access buildings or
      structure such as steep stair"): whoever rides, a soldier, a lord, a companion or your hero, on foot (how: down's). units: each,
      his mount left outside: an assault on walls, those who ride in later too (ringworks.js muster, worldbattle.js join), a hold or a
@@ -106,23 +134,23 @@ class Dismount{
   // (at a stair or a ladder: down at its foot p, his horse left standing there)
   static foot(u,p){const rode=u.s.mounted;Dismount.off(u,'order');if(rode&&u.horse){u.horse.x=p.x;u.horse.y=p.y}}
   // he climbs back into the saddle
-  static up(u){const h=u.horse;if(!u.afoot||!h||h.dead)return;h.ride();u.x=h.x;u.y=h.y;u.s=Dismount.rideOf(u);u.afoot=false;u.remount=null;u.mountT=0;Dismount.role(u)}
+  static up(u){const h=u.horse;if(!u.afoot||!h||h.dead)return;h.ride();u.x=h.x;u.y=h.y;u.s=Dismount.rideOf(u);u.afoot=false;u.side=null;this.drops.delete(u);u.remount=null;u.mountT=0;Dismount.role(u)}
   // (his group's role, as most of its men go now: commander.js reads it)
   static role(u){const g=u.grp&&B.groups[u.grp];if(!g||g.role==='hero')return;const m=g.units,on=m.filter(x=>x.s.mounted).length*2>=m.length,rep=m.find(x=>!!x.s.mounted===on);if(rep)g.role=grpOf(rep.s)}
   /* a man on foot going back to his horse (u.remount: 'order', at Mount; 'auto', thrown, while no enemy is within near): there he
      mounts in mountT s. True while it takes his moment (actors.js step); false, he fights on foot as ever */
   static going(a,dt){const u=a.u,h=u.horse,D=DISMOUNT;if(!h||h.dead){u.remount=null;return false}
-    if(u.remount==='auto'){if((u.mlook=(u.mlook||0)-dt)<=0){u.mlook=D.look;const e=nearest(u);u.mnear=!!e&&Math.hypot(e.x-u.x,e.y-u.y)<D.near}if(u.mnear)return false}
+    if(u.remount==='auto'){if((u.mlook=(u.mlook||0)-dt)<=0){u.mlook=D.look;const e=nearest(u);u.mnear=!!e&&Math.hypot(e.x-u.x,e.y-u.y)<D.near}if(u.mnear){u.mountT=0;return false}}
     u.tgt=null;u.shot=null;u.inSlot=false;
     if(Math.hypot(h.x-u.x,h.y-u.y)>D.reach){u.mountT=0;a.march(B.groups[u.grp],u.s,h.x,h.y,D.reach/2,dt);return true}
     u.spdNow=0;u.face=h.x>=u.x?1:-1;if((u.mountT+=dt)>=D.mountT)Dismount.up(u);return true}
   // a hit of amt on t (attacks.js wound): his horse takes its share (by what struck him), he the rest; his horse falling, he falls too
   // (its share at the battle's pace, as his is after it: BATTLE_RHYTHM.dmg; taken whole, his horse died half as soon again)
-  static share(t,amt,source,missile,dt){if(!Dismount.rider(t)||!t.s.mounted)return amt;const S=DISMOUNT.share,
-    k=isMagical(dt)?S.magic:missile?S.missile:source?.s&&unitClass(source.s)==='spear'?S.spear:S.blow;if(Horse.of(t).hurt(amt*k*BATTLE_RHYTHM.dmg))Dismount.down(t,'killed');return amt*(1-k)}
+  static share(t,amt,source,missile,dt){if(!Dismount.mounted(t)||t.hp<=0)return amt;const S=DISMOUNT.share,
+    k=isMagical(dt)?S.magic:missile?S.missile:source?.s&&unitClass(source.s)==='spear'?S.spear:S.blow;if(Horse.of(t).hurt(amt*k*BATTLE_RHYTHM.dmg))Dismount.down(t,'killed',this.away(t,source));return amt*(1-k)}
   // a throw of dv px/s (res: the footing it must beat: movesets.js) unhorses him? Hard enough for his own weight in the saddle (seat),
   // and not again within the grace of getting up (physics.js physThrow)
-  static throws(t,dv,res){if(!Dismount.rider(t)||!t.s.mounted||t.hp<=0)return false;const man=physMass(t)-PHYSICS.mass.horse;
+  static throws(t,dv,res){if(!Dismount.mounted(t)||t.hp<=0)return false;const man=physMass(t)-PHYSICS.mass.horse;
     return dv>DISMOUNT.seat*man*res&&(MOVESETS.old||!(B.t-(t.upAt??-Infinity)<MOVESETS.grace))}
   // his group's men in the saddle, of its riders ({on, of}; none: no riders)
   static tally(m){const r=m.filter(isRider);return r.length?{on:r.filter(u=>u.s.mounted).length,of:r.length}:null}

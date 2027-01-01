@@ -72,6 +72,28 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
   {const B=lab([Gp('hum_knight',1)],[Gp('hum_pike',1)]),u=mine(B).units[0],p=theirs(B).units[0];tame(B,u,14);D.brace=1;u.vel=60;
    t.physBraced(u,p,1);ok(u.afoot&&u.down>0,'braced spears: a knight at the gallop thrown from the saddle');D.brace=keep.brace}
   {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0];tame(B,u,500);t.physThrow(u,0,5,true);ok(!u.afoot,'a light throw (5 px/s) leaves him in the saddle')}
+  // Characters share the impact rules, never the troop orders.
+  for(const role of ['leader','comp']){
+    const B=lab([Gp('hum_knight',1)],[Gp('militia',1)]),u=mine(B).units[0],s=u.s;
+    tame(B,u,500);u[role]=true;t.sidearmLook(u);
+    t.physThrow(u,Math.PI/2,200,true);
+    ok(u.afoot&&!u.s.mounted&&u.down===D.stun&&!t.sidearmLook(u).mount&&!t.Dismount.rider(u)&&t.Dismount.drops.get(u).a===Math.PI/2,role+' thrown sideways, on foot with no phantom mount');
+    t.physDown(u,D.stun);const h=u.horse;h.x=u.x;h.y=u.y;h.way=null;
+    t.Dismount.going(t.Actor.of(u),D.mountT);
+    ok(u.s===s&&t.sidearmLook(u).mount&&!B.horses.includes(h)&&!t.Dismount.drops.has(u),role+' recovers and mounts the same horse')
+  }
+  {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,40);
+   u.hp=1;t.applyDmg(u,10,1,'slash',f,false);
+   const c=B.corpses.find(c=>t.DEATH_OF.get(c)===u);
+   ok(!u.hp&&c&&!c.sp.mount&&u.horse.hp>0&&B.horses.length===1&&u.horse.way==='bolt','a fatal blow leaves one rider body and a live horse');
+   const x=u.horse.x;t.Horse.step(.1);
+   ok(u.horse.x<x&&t.Carcass.asFell(u,c).afoot,'the riderless horse escapes and the saved body stays on foot')}
+  {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,40);
+   u.hp=1;t.Horse.of(u).hp=1;t.applyDmg(u,10,1,'slash',f,false);
+   ok(u.horse.dead&&!B.horses.length&&B.corpses.length===2&&B.corpses.filter(c=>c.sp.horse).length===1&&B.corpses.filter(c=>!c.sp.mount).length===1,'one fatal hit can fell both bodies exactly once')}
+  {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,40);
+   t.physThrow(u,0,120,true);t.physDown(u,D.fall*.5);u.hp=1;t.applyDmg(u,10,1,'slash',f,false);
+   ok(Math.abs(t.Dismount.drops.get(u).progress-.5)<.001&&B.horses.length===1,'a lethal follow-up keeps the fall in progress and releases no second mount')}
   ev('PHYSICS.on=false');
   // ---- his horse's health: a share of the hits; killed, he fights on foot to the end
   {const B=lab([Gp('hum_lancer',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,500),hp=u.hp;

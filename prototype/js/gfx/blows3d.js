@@ -121,3 +121,76 @@ class Blow3D{
   // (a body's blow how (a blow's name or a look) at t (0 to 1); legs and from as any motion's: motion3d.js play)
   static act(r,how,t,legs=true,from=null){Motion3D.play(r,BLOW3D.blows[Blow3D.id(r,how)],t,legs,from)}
 }
+
+// Saddle motions use the same keys as foot blows. Positive yaw reaches over the shield side.
+const RIDING3D={
+  impact:.38,horse:.085,recoil:.32,shift:1.24,contact:.75,arc:4,slide:5.5,roll:.48,
+  couch:{back:1,k:[
+    [1,'io',{rx:.32,ry:-.55,rz:.36,wt:1.29,wh:.08,by:-.08,bx:.32,bz:.06,lx:-.2,ly:-.49,lz:.66}]]},
+  thrust:{k:[
+    [.09,'out',{rx:.3,ry:-.46,rz:.08,wt:1.47,wh:.24,by:-.24,bx:.1}],
+    [.28,'in',{rx:.2,ry:-.46,rz:.84,wt:1.62,wh:-.18,by:.19,bx:.31}],
+    [.53,'out',{rx:.22,ry:-.52,rz:.69,wt:1.6,wh:-.14,by:.14,bx:.24}]]},
+  right:{k:[
+    [.1,'out',{rx:-.45,ry:.27,rz:.56,wt:.96,wh:1.6,by:.39,bx:.08}],
+    [.27,'in',{rx:.11,ry:-.36,rz:.9,wt:1.75,wh:.05,by:-.08,bx:.24,bz:.14}],
+    [.54,'out',{rx:.68,ry:-.44,rz:.48,wt:1.78,wh:-1.14,by:-.48,bx:.2,bz:.24}]]},
+  left:{k:[
+    [.1,'out',{rx:.56,ry:.36,rz:.23,wt:1.1,wh:-1.6,by:-.41,bx:.05}],
+    [.27,'in',{rx:-.19,ry:-.27,rz:.92,wt:1.78,wh:-.19,by:.2,bx:.26,bz:-.14}],
+    [.54,'out',{rx:-.63,ry:-.4,rz:.61,wt:1.7,wh:.91,by:.59,bx:.21,bz:-.22}]]},
+  chop:{k:[
+    [.13,'out',{rx:.48,ry:.64,rz:-.06,wt:.5,wh:-2.1,by:-.33,bx:-.09}],
+    [.33,'in',{rx:.24,ry:-.42,rz:.86,wt:1.84,wh:-.11,by:.14,bx:.31}],
+    [.55,'out',{rx:.1,ry:-.69,rz:.65,wt:1.99,wh:.19,by:.24,bx:.31}]]},
+  heavy:{back:.64,k:[
+    [.15,'out',{rx:.24,ry:.77,rz:-.19,wt:.91,wh:-2.38,by:-.5,bx:-.15}],
+    [.34,'in',{rx:.15,ry:-.2,rz:.95,wt:1.69,wh:-.07,by:.08,bx:.33}],
+    [.6,'out',{rx:-.41,ry:-.61,rz:.65,wt:1.94,wh:.56,by:.51,bx:.36}]]}
+};
+
+class MountedCombat3D{
+  static impacts=new WeakMap();
+  static sides=new WeakMap();
+  static impact(u,m){this.impacts.set(u,{at:B.t,m})}
+  static recoil(t,m){
+    return t>=0&&t<1&&!reducedMotion()?m*Math.sin(t*Math.PI)*(1-t)*1.65:0
+  }
+  static strike(u,w,twist){
+    if(POLE(w))return 'saddle:thrust';
+    if(holdKind(w)==='heavy')return 'saddle:heavy';
+    if(w==='axe')return 'saddle:chop';
+    if(!/^(sword|cleaver|dagger)$/.test(w))return null;
+    // Keep the cut on its starting side while the horse passes the target.
+    let side=this.sides.get(u);
+    if(!side||side.at!==u.atkAt||side.wind!==!!u.wind){
+      side={at:u.atkAt,wind:!!u.wind,clip:twist<-.08?'saddle:left':'saddle:right'};
+      this.sides.set(u,side)
+    }
+    return side.clip
+  }
+  static select(p,u,L,dir,moved){
+    const w=heldWeapon(L),g=u.tgt,attack=p.clip.startsWith('atk:')&&p.clip!=='atk:bash';
+    const hit=this.impacts.get(u),age=hit?(B.t-hit.at)/RIDING3D.impact:1;
+    p.recoil=hit?this.recoil(age,hit.m):0;
+    if(p.clip.startsWith('block:')){
+      const from=Defence.now(u)?Defence.bearing.get(u):null;
+      if(from!=null){
+        const a=from-dir;
+        p.twist=Math.max(-FOOTING.seat,Math.min(FOOTING.seat,Math.atan2(Math.sin(a),Math.cos(a))))
+      }
+    }else if(hit&&age>=0&&hit.at>=(u.atkAt??-1)&&POLE(w)&&(attack||age<1&&(p.clip==='seat'||p.clip==='guard'))){
+      p.clip='saddle:couch';p.t=Math.max(0,Math.min(1,(1-age)*1.8))
+    }else if(attack)p.clip=this.strike(u,w,p.twist)||p.clip;
+    else if(p.clip==='seat'&&moved&&(u.s.charge||u.hero)&&!u.s.range){
+      let level=0;
+      if(g?.hp>0){
+        const dx=g.x-u.x,dy=g.y-u.y,d=Math.hypot(dx,dy);
+        if(d<BEAST3D.charge&&dx*Math.cos(dir)+dy*Math.sin(dir)>.45*d)
+          level=Math.min(1,2*(u.hero?(u.spdNow||0)/u.s.spd:momentum(u)),2*(1-d/BEAST3D.charge))
+      }else if(u.hero&&Math.cos(B.aim-dir)>.7)level=Math.min(1,Math.max(0,(u.spdNow/u.s.spd-.55)*2.5));
+      if(POLE(w)&&level>0){p.clip='saddle:couch';p.t=level}
+      else if(level>0)p.lean=(p.lean||0)+level*.2
+    }
+  }
+}

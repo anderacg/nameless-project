@@ -369,7 +369,7 @@ class Units3D{
     if(rl){tip+=rl.lean*UNIT_HURT.lean;dx+=rl.dx}
     const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y,wash=hit?UNIT_HIT:this.mood(u);
     if(L.beast){const A=this.beasts,D=A.doing(u,BEASTS3D[L.beast],hurt,run);return A.wild(u,L,x+Math.cos(dir)*dx*k,y,z+Math.sin(dir)*dx*k,k,dir,moved,D,A.jolt(hurt,run),cut,wash)}
-    if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;if(!this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run},rl,cut,wash))return false;this.twist(F.t);return true}
+    if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t},rl,cut,wash)}
     if(!this.put(L,0,x,y,z,k,dir,low,lt,high,ht))return false;
     this.twist(F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
@@ -430,8 +430,12 @@ class Units3D{
   // Knocked down, the way he goes (stagger.js), and up again.
   down(u){
     const L=this.wears(u,true);if(!this.on||!unitLooks(L)||!STAGGER.on)return false;
-    const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),F=Units3D.floored(u),dir=this.footing(u,false,false).l;
-    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y;if(L.mount)return this.beasts.down(u,L,x,y,z,k,dir,F);
+    const w=B.world,n=w&&World3D.now,k=(w?WORLD_BATTLE.sprite/w.scale:1)*(u.bossK||1),dir=this.footing(u,false,false).l;
+    const x=w?n.footX:u.x,y=(w?n.up:this.up(u.x,u.y))+(u.lifted&&w?0:(u.z||0)*k),z=w?n.footZ:u.y;
+    const drop=Beasts3D.unseated(u,dir);
+    if(drop)return this.beasts.dropped(L,drop,x,y,z,k);
+    const F=Units3D.floored(u);
+    if(L.mount)return this.beasts.down(u,L,x,y,z,k,dir,F);
     if(L.beast){const f=this.store.body(L,0)?.stance.rig.falls;return !!f&&this.beasts.put(L,x,y,z,k,dir,F.lean?UNIT_HURT.clips.hit.front:Beasts3D.fall(f[0],dir),F.lean?BEAST_HURT.hit.peak:F.t)}
     if(!this.put(L,0,x,y,z,k,dir,F.clip,F.t,F.clip,F.t))return false;
     if(F.lean)this.lean(F.lean);const d=F.back*k;this.move(this.s*d,this.c*d);return true
@@ -440,11 +444,13 @@ class Units3D{
      that fought on. A skeleton come apart: the picture's still (lies) */
   lies(c){if(!DEATHS.on)return null;const h=c.sp?.horse&&DOWN_LOOK.get(c.sp.down);if(h)return mountLooks(h)?mountLook(h):null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V||V.bones)return null;const L=V.beast?beastLook(u.type,u.worldSide??spriteTeam(u),u.v):deathLook(u);return unitLooks(L)?L:null}
   falls(c,q,x,y,z){
-    const L=this.lies(c);if(!L)return false;const u=DEATH_OF.get(c),s=this.way.get(u),k=(!B||B.world?WORLD_BATTLE.sprite/WORLD_BATTLE.scale:1)*(u?.bossK||1),d=c.dir??(c.dir=s?s.d:c.face<0?Math.PI-.4:.4);
+    const L=this.lies(c);if(!L)return false;const u=DEATH_OF.get(c),s=this.way.get(u),k=(!B||B.world?WORLD_BATTLE.sprite/WORLD_BATTLE.scale:1)*(u?.bossK||1),d=c.dir??(c.dir=Dismount.drops.get(u)?.dir??(s?s.d:c.face<0?Math.PI-.4:.4));
     if(!this.laid(c,L,u,q,x,y,z,k,d))return false;const t=u?.boss?.R.tint||u?.tint;if(t)this.wash(UnitStore.wash(t[0]/255,t[1]/255,t[2]/255,Math.min(.49,t[3])));return true
   }
   laid(c,L,u,q,x,y,z,k,d){
     if(L.beast&&!u)return this.beasts.put(L,x,y,z,k,d,Beasts3D.fall(horseDeathOf(c)?.name==='belly'?'slump':'side',d),q);
+    const drop=Beasts3D.unseated(u,d,q);
+    if(drop)return this.beasts.dropped(L,drop,x,y,z,k);
     const V=deathFor(c);if(L.beast)return this.beasts.put(L,x,y,z,k,d,Beasts3D.fall(V.name||'side',d),q);if(L.mount)return this.beasts.falls(u,L,V,q,x,y,z,k,d);
     const clip=UNIT_FALL[V.beast?V.name==='over'?'over':'back':V.fall]||'fall:back';return this.put(L,0,x,y,z,k,d,clip,q,clip,q)
   }

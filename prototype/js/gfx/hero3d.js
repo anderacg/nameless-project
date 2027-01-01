@@ -37,7 +37,7 @@ class Hero3D{
      he stands, seen in no picture but the shadows', in the soldier's stance nearest his own (stance). off: px over the ground */
   shadow(L,torch,x,y,z,k,dir,p,S,off){
     const M=ctx?.__tape?.units;if(!M)return;const a=Hero3D.stance(p,!!S,this.eased);
-    if(M.shadow(L,torch?UNIT_TORCH:0,x,y,z,k*WORLD3D.hero,dir,a[0],a[1],a[2],a[3],off,!!S)){if(p.twist)M.twist(p.twist);const v=(p.lean||0)+(S?S.pitch*.7+S.lean:0);if(v)M.lean(v);if(S?.bank)M.bank(S.bank)}
+    if(M.shadow(L,torch?UNIT_TORCH:0,x,y,z,k*WORLD3D.hero,dir,a[0],a[1],a[2],a[3],off,S)){if(p.twist)M.twist(p.twist);const v=(p.lean||0)+(S?S.pitch*.7+S.lean:0);if(v)M.lean(v);if(S?.bank)M.bank(S.bank)}
   }
   // (a moment of his (place p) as a soldier's stances: his legs' clip and how far through it, his arms': rig3d.js RIG_CLIPS)
   static stance(p,rides,eased=0){
@@ -125,16 +125,18 @@ class Hero3D{
     if(moved&&Stagger.shoved(u))moved=false;
     const L=u.inMelee?sidearmLook(u):unitLook(u);
     // (a shot loosed, his arm's as ever; a blow struck or wound up, its own motion: blows3d.js)
-    const shoots=!!u.s.range&&!u.inMelee,attack=!shoots||u.atkAt==null?0:Math.max(0,Math.min(1,(B.t-u.atkAt)/ATK_ANIM)),blow=!shoots&&this.rig?Blow3D.of(u,this.rig):null;
+    const shoots=!!u.s.range&&!u.inMelee,age=u.atkAt==null?Infinity:B.t-u.atkAt;
+    const release=shoots&&age>=0&&age<ATK_ANIM,attack=!shoots||u.atkAt==null||L.mount&&!release?0:Math.max(0,Math.min(1,age/ATK_ANIM));
+    const blow=!shoots&&this.rig?Blow3D.of(u,this.rig):null;
     const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
-    const F=this.footing(u,L,moved,!!(attack||blow||block||draw)),dodge=!L.mount&&Defence.now(u)==='dodge',H=dodge?null:Units3D.hurt(u,F.d),hurt=H||dodge?(this.hurt||(this.hurt={})):null;
+    const F=this.footing(u,L,moved,!!(attack||blow||block||draw||L.mount&&(release||u.shot||B.draw))),dodge=!L.mount&&Defence.now(u)==='dodge',H=dodge?null:Units3D.hurt(u,F.d),hurt=H||dodge?(this.hurt||(this.hurt={})):null;
     if(H){hurt.kind=H.kind;hurt.way=H.way;hurt.how=H.how;hurt.t=H.t}else if(dodge){hurt.kind='dodge';hurt.way=hurt.how=Units3D.sways(u);hurt.t=(B.t-u.defAt)/DEFENCE.anim}
     const run=moved&&!F.back&&u.spdNow>u.s.spd*.75?1:0;
     return this.stand(u,L,{
       move:moved?1:0,run,phase:F.men.tread(F,u,this.stride(run))*2*Math.PI,twist:F.t,face:F.l,time:reducedMotion()?0:B.t,
       // (at ease between fights: a while after his last blow)
-      attack,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,draw,cut,hurt,rest:!attack&&!block&&!draw&&!hit&&(u.atkAt==null||B.t-u.atkAt>HERO_EASE)
+      attack,release,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,lowBlock:pose===DEF_LOW,draw,cut,hurt,rest:!attack&&!block&&!draw&&!hit&&(u.atkAt==null||B.t-u.atkAt>HERO_EASE)
     })
   }
   /* how he stands to where he aims (unit3d.js footing): B.aim while he strikes, guards or draws there, stands by a foe or has just
@@ -143,23 +145,36 @@ class Hero3D{
   // Knocked down, the way he goes (stagger.js), and up again.
   down(u){
     const L=unitLook(u);if(!STAGGER.on)return false;
-    const F=Units3D.floored(u),p={phase:0,attack:0,block:0,draw:0,hit:0,face:this.footing(u,L,false).l,...F};return L.mount?this.stand(u,L,{...p,clip:'stun',t:B.t*.8,lean:0,rear:F.t}):this.stand(u,L,p,F.back)
+    const dir=this.footing(u,L,false).l,F=Beasts3D.unseated(u,dir)||Units3D.floored(u);
+    const p={phase:0,attack:0,block:0,draw:0,hit:0,face:dir,...F};
+    return L.mount?this.stand(u,L,{...p,clip:'stun',t:B.t*.8,lean:0,rear:F.t}):this.stand(u,L,p,F.back)
   }
   // (where a man in a fight stands, back figure px off it the way he faces)
   stand(u,L,p,back=0){
     const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1;
     const dir=p.face,y=w?n.up:World3D.F3.up(u.x,u.y);
-    const X=(w?n.footX:u.x)+Math.cos(dir)*back*k,Y=y+(u.lifted&&w?0:(u.z||0)*k),Z=(w?n.footZ:u.y)+Math.sin(dir)*back*k;
+    const X=(w?n.footX:u.x)+(p.dx??Math.cos(dir)*back)*k,Z=(w?n.footZ:u.y)+(p.dz??Math.sin(dir)*back)*k;
+    const Y=y+(u.lifted&&w?0:(u.z||0)*k)+(p.lift||0)*k;
     if(!L.mount){p.air=Y-y;return this.place(L,X,Y,Z,k,dir,p)}
-    const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k,p.hurt,!!p.run);if(!S)return false;
-    // (in the saddle, his arms at the reins but when he strikes, guards or draws)
-    return this.place(L,X,Y,Z,k,dir,p.clip||p.attack||p.blow||p.block||p.draw||p.hurt?{...p,move:0,run:0,phase:0}:{...p,clip:'seat',t:S.t},false,S)
+    if(!p.clip){
+      if(p.block){p.clip=p.lowBlock?'block:low':'block:high';p.t=0}
+      else if(p.draw||u.shot||B.draw){p.clip='aim';p.t=p.draw}
+      else if(p.blow){p.clip='atk:'+p.blow.id;p.t=p.blow.t}
+      else if(p.release){p.clip='loose';p.t=p.attack}
+      else if(p.hurt){p.clip=p.hurt.kind+':'+p.hurt.how;p.t=p.hurt.t}
+      else p.clip='seat'
+    }
+    MountedCombat3D.select(p,u,L,dir,!!p.move);
+    const z=u.lifted?0:u.z||0,S=this.mounted(u,L,X,Y-(u.lifted?0:z*k),Z,k,dir,!!p.move,p.rear,p.cut,p.hit,z*k,p.hurt,!!p.run,p.recoil);if(!S)return false;
+    if(p.clip==='seat')p.t=reducedMotion()?0:S.t;
+    p.lean=(p.lean||0)-p.recoil*RIDING3D.recoil;
+    return this.place(L,X,Y,Z,k,dir,p,false,S)
   }
   // (his mount put under him among the men (beast3d.js), rear: how far up it rears; up: px over the ground (x, y, z), a winged one's
   //  flown there (world/flight.js), another's leapt; hurt, run: how he is struck, at a run: it takes the blow with him (beast3d.js
   //  takes); his seat on it, t how far through its stride; null: none)
-  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0,hurt=null,run=false){
-    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved,dir),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run),cut,hit?UNIT_HIT:0,G.balance);
+  mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0,hurt=null,run=false,recoil=0){
+    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved,dir),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run)+recoil*RIDING3D.horse,cut,hit?UNIT_HIT:0,G.balance);
     if(S){S.t=t;S.up=h;if(h)M.men.data[S.j+19]=h}return S
   }
 }

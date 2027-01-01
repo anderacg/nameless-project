@@ -38,6 +38,18 @@ Kit.suite(({ok,info})=>{
   // (your own blows, a shove and a dodge from the saddle)
   {let e2='';try{for(const act of ['swing','shove','swing']){h.cd=0;B.hx[act]();for(let i=0;i<14;i++){t.updateBattle(.05);t.drawBattle()}}B.hx.dodge(1,0);for(let i=0;i<14;i++){t.updateBattle(.05);t.drawBattle()}}catch(e){e2=e.message+' '+(e.stack||'').split('\n')[1]}
    ok(!e2,'you strike, shove and dodge from the saddle, drawn each frame'+(e2?' ('+e2+')':''))}
+  const on=t.DISMOUNT.on,phys=t.PHYSICS.on,stats=h.s;
+  try{
+    t.DISMOUNT.on=t.PHYSICS.on=true;h.z=4;
+    t.physThrow(h,0,3,true);
+    ok(!h.afoot&&!h.down,'a small impact leaves the hero seated');
+    t.physThrow(h,Math.PI,180,true);
+    ok(h.afoot&&h.down>0&&h.z===0&&!t.unitLook(h).mount&&h.horse.look.mount==='horse'&&h.s.spd<stats.spd,'a hard impact separates the hero and drops them to foot speed');
+    t.CharacterMind.of(h).auto(t.DISMOUNT.stun+.01);
+    ok(!(h.down>0)&&!t.Dismount.drops.has(h),'hero recovery clears the fall');
+    h.horse.x=h.x;h.horse.y=h.y;h.remount='order';t.Dismount.going(t.Actor.of(h),t.DISMOUNT.mountT);
+    ok(h.s===stats&&!h.afoot&&t.unitLook(h).mount==='horse'&&!B.horses.includes(h.horse),'remount restores the original equipped mount and speed')
+  }finally{t.DISMOUNT.on=on;t.PHYSICS.on=phys}
   t.Dismount.hero(h);ok(h.afoot&&!h.s.mounted&&!t.unitLook(h).mount,'where no one rides (a cave, a hold) your hero fights on foot');}
  // ---- off: as before
  {Kit.world({town:null});P.gear.mount='m_horse';t.HERO_RIDES.on=false;try{ok(!t.lookOf('hero',0,true,0).mount&&!t.heroStats().mounted,'HERO_RIDES off: your mount only its numbers, your hero on foot')}finally{t.HERO_RIDES.on=true}}
