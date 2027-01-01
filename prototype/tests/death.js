@@ -115,7 +115,7 @@ Kit.suite(({ok})=>{
    setup();tidy();t.Remains.list=[];P.xpEarned=400;P.renown=X.grave.tiers.cairn;const mg=wolves();dieNow(mg);const fx=P.x,fy=P.y;t.act('death-new');t.act('death-past',k);settle();
    const g=t.Remains.list.find(o=>o.grave);
    ok(g instanceof t.Grave&&g.xp===200&&g.kind==='stone'&&g.at&&g.holds()&&/grave of/i.test(g.tip()),'known, near people: someone buries you, a headstone at '+g.at+', holding half the experience that hero gained ('+g.xp+' of 400)');
-   {const D0=t.DISCOVER.on;t.DISCOVER.on=true;try{const site=W.sites.find(o=>o.type==='rest'&&o.members().includes(g)),known0=site&&t.Discovery.named(site);if(site)t.Discovery.discover(site,true);
+   {const D0=t.DISCOVER.on;t.DISCOVER.on=true;try{const site=W.sites.find(o=>o.type==='rest'&&o.members().includes(g)),known0=site&&t.Discovery.named(site);if(site){t.seenArr()[Math.floor(site.y/t.TILE)*t.MW+Math.floor(site.x/t.TILE)]=1;t.Discovery.discover(site,true)}
     ok(site instanceof t.RestSite&&t.Discovery.places().includes(site)&&!known0&&t.Discovery.named(site)&&site.mapDot(t.vis())&&t.fmIcon(site),'an actual place: "'+(site&&site.name)+'", a site of its own, found as a place is, on the minimap and the full map')}finally{t.DISCOVER.on=D0}}
    roll(0);try{t.Grave.hour()}finally{window.Math.random=rnd}ok(t.newsW().items.some(it=>it.k==='grave'&&it.detail.who===g.who),'folk talk of it (the news: "'+(t.newsW().items.find(it=>it.k==='grave')?'a cairn …':'')+'")');
    const ents=[],cam={x:P.x-200,y:P.y-120};g.x=P.x+30;g.y=P.y;g.draw(ents,cam,t.vis());let threw=null;try{for(const e of ents)e.f()}catch(err){threw=err}ok(ents.length&&!threw,'drawn with its light rising ('+(threw?threw.message:ents.length+' to draw')+')');

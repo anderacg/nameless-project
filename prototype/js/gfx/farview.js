@@ -147,7 +147,7 @@ class FarMap{
     g.textAlign='center';g.textBaseline='top';
     for(const t of TOWNS){const px=TX(t),py=TY(t);if(!on(px,py,90*d)||!seenTile(t.tx,t.ty))continue;const kd=F.kinds[t.kind]?t.kind:'village',big=HOLDING_TYPES[t.kind]?.tier>=3;
       const h=shown(t.x,t.y)?F.icon[kd]*zs*.6:this.glyph(g,mapObjectGlyph(t),t._memCol||facCol(t),px,py,F.icon[kd]*zs);if(names||big)this.name(g,Discovery.nameOf(t),px,py+h/2+d,Discovery.named(t),big)}
-    g.globalAlpha=.92;for(const o of fullMapSites()){const px=X(o.x),py=Y(o.y);if(on(px,py,30*d))this.glyph(g,mapObjectGlyph(o),o.mapDot()?.[0]||WUI_K.col.neutral,px,py,F.icon.site*zs)}g.globalAlpha=1;
+    for(const o of fullMapSites()){const px=X(o.x),py=Y(o.y);g.globalAlpha=heardOnly(o)?F.heard:.92;if(on(px,py,30*d))this.glyph(g,mapObjectGlyph(o),o.mapDot()?.[0]||WUI_K.col.neutral,px,py,F.icon.site*zs)}g.globalAlpha=1;
     // the provinces' danger over their seats, once the names show
     if(names){g.font='700 '+10*d+'px Arial,sans-serif';g.textBaseline='middle';
       for(const p of this.provinces()){const px=TX(p.s),py=TY(p.s)-26*zs;if(!on(px,py,60*d))continue;const w=g.measureText(p.word).width+(p.lock?17:8)*d,h=13*d;
