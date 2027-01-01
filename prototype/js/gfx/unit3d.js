@@ -42,7 +42,7 @@ const unitRig=(L,o)=>L.beast?beastRig(L,o):new Rig3D(L,o);
    face (uN), its colour (uC) and how high up him it is (uUp). plain: his plain body (far off, in a shadow, behind a wood) */
 const UNIT_GLSL=(()=>{const W=1024,B=RIG3D.joints*2;return UnitAtlas.project+'attribute vec4 unitA,unitB,unitC,unitD,unitE,unitF;uniform highp sampler2D unitV,unitP;uniform float plain,unitPixels;\n'+
   'vec4 uGet(highp sampler2D t,float i){int k=int(i+.5);return texelFetch(t,ivec2(k%'+W+',k/'+W+'),0);}vec3 uTurn(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}\n'+
-  'vec3 uAt,uN,uC;float uUp;vec4 uSurface;void unitPut(){uSurface=vec4(0.);uAt=unitA.xyz;uN=vec3(0.,1.,0.);uC=vec3(0.);uUp=0.;float i=position.x,o=unitB.z+32.;if(plain>.5){if(i>=unitC.z)return;o+=unitB.w;}else if(i>=unitB.w)return;'+
+  'vec3 uAt,uN,uC;float uUp;vec4 uSurface;void unitPut(){uSurface=vec4(0.);uAt=unitA.xyz;uN=vec3(0.,1.,0.);uC=vec3(0.);uUp=0.;float i=position.x,o=unitB.z+32.;if(plain>.5||unitB.w<0.){if(i>=unitC.z)return;o+=abs(unitB.w);}else if(i>=unitB.w)return;'+
   `vec4 v=uGet(unitV,o+i);
     uint bits=floatBitsToUint(v.w);
     float b=float((bits>>19u)&31u),slot=float((bits>>14u)&31u);
@@ -182,10 +182,12 @@ class Units3D{
   get flags(){return this._flags||(this._flags=new Flags3D(this.V,this.scene,this.U,this.cam))}
   // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
-    const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
+    const Q=WORLD3D.units,C=this.cam,P=World3D.pace,density=C?.isOrthographicCamera?this.V.cv.height*(C.zoom||1)/(C.top-C.bottom):0;
+    const height=density*this.V.rise*24,px=height?height*size:99;
     this._flags?.begin();this.n=0;this.sig=0;{const now=performance.now()/1000;this.dt=Math.min(.1,now-(this.clock||now));this.clock=now}this.most=this.least=0;this.tris=0;this.able=Q.on&&!!this.V.r?.capabilities?.vertexTextures;this.on=this.able&&px>0;if(World3D.rounds())this.lit=true;this.distant=px<Q.plain;this.plain=this.distant||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
     this.surfaces=0;
-    this.texels.value=Q.atlas&&!this.plain&&C?.top?this.V.cv.height*(C.zoom||1)/(C.top-C.bottom):0;
+    this.small=!this.plain&&height>0?Q.plain/height:0;
+    this.texels.value=Q.atlas&&!this.plain?density:0;
     if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
@@ -199,11 +201,13 @@ class Units3D{
     if(S.epoch!==e)p=S.pose(b.stance,low,lt);
     if(this.n>=this.cap)this.grow();
     const i=this.n++,a=this.data,j=i*UNIT_AT.size,n=World3D.now,T=ctx.__tape,s=Math.cos(dir),c=Math.sin(dir),t=this.lit?footTilt(this.up,x,z,y):null;
-    a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
+    // A negative near count selects this body's plain cut within a mixed batch.
+    const small=k<this.small;
+    a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=small?-b.near:b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
     a[j+12]=T?.fade??1;a[j+13]=this.spoil?3:n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];a[j+UNIT_AT.bank]=0;
     this.i=i;this.j=j;this.q=q;this.sits=0;this.k=k;this.c=c;this.s=s;
-    if(b.surface&&this.texels.value*k>UnitAtlas.minPixels)this.surfaces++;
-    const m=this.plain?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
+    if(!small&&b.surface&&this.texels.value*k>UnitAtlas.minPixels)this.surfaces++;
+    const m=this.plain||small?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
     this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
     return true
   }
@@ -273,7 +277,7 @@ class Units3D{
   //  is under it seen through it, so all of it blends)
   lit3(){
     const V=this.V,K=WORLD3D.known,f=v=>v.toFixed(4),m=manLit(V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true}),this.U,true,true)),was=m.onBeforeCompile,key=m.customProgramCacheKey(),known=!!this.U?.known;
-    m.onBeforeCompile=s=>{was(s);Object.assign(s.uniforms,this.store.U,{plain:this.plains,unitAtlas:this.surfaceMap,unitPixels:this.texels});
+    m.onBeforeCompile=s=>{was(s);UnitAtlas.lightShader(s);Object.assign(s.uniforms,this.store.U,{plain:this.plains,unitAtlas:this.surfaceMap,unitPixels:this.texels});
       s.vertexShader='varying vec4 vSurface;\n'+UNIT_GLSL+(known?'uniform sampler2D known;uniform vec4 knownR;\n':'')+'varying float vFade,vDeep;varying vec4 vWash;\n'+s.vertexShader.replace('#include <color_vertex>','vColor=uC;')
         .replace('void main() {','void main() {\nunitPut();vSurface=uSurface;vFade=unitD.x>1.5?0.:unitD.x;vDeep=uUp-unitC.w;{float w=unitD.w,k=floor(w/32768.);w-=k*32768.;float r=floor(w/1024.);w-=r*1024.;float g=floor(w/32.);vWash=vec4(vec3(r,g,w-g*32.)/31.,k/255.);}\n'+
           (known?'vFade*=1.-smoothstep('+f(K[0])+','+f(K[1])+',texture2D(known,(vec2(unitA.x,unitA.z-unitA.y+unitE.w)-knownR.xy)/knownR.zw).r);\n':'')+'if(vFade<=0.)uAt=unitA.xyz;')

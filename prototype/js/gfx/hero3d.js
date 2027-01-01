@@ -24,7 +24,7 @@ class Hero3D{
   wades(m){
     const was=m.onBeforeCompile,key=m.customProgramCacheKey(),deep=this.deep={value:-1e6};
     m.onBeforeCompile=s=>{
-      was(s);Object.assign(s.uniforms,{deep,unitAtlas:this.surfaceMap,unitPixels:this.texels});
+      was(s);UnitAtlas.lightShader(s);Object.assign(s.uniforms,{deep,unitAtlas:this.surfaceMap,unitPixels:this.texels});
       s.vertexShader=UnitAtlas.project+'attribute float unitTile;uniform float unitPixels;varying vec4 vSurface;varying float vDeep;uniform float deep;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvSurface=unitSurface(position,normal,unitTile,unitPixels);\nvDeep=(modelMatrix*vec4(transformed,1.)).y-deep;');
       s.fragmentShader='uniform sampler2D unitAtlas;varying vec4 vSurface;varying float vDeep;\n'+s.fragmentShader.replace('#include <color_fragment>',UnitAtlas.paint).replace('#include <map_fragment>','if(vDeep<0.)diffuseColor.a*='+WATER.draw.under.toFixed(4)+';')
     };
@@ -62,6 +62,7 @@ class Hero3D{
       const Q=WORLD3D.units;
       this.texels.value=Q.atlas&&cam.isOrthographicCamera&&!(Q.pace&&World3D.pace.lv>=WORLD3D.pace.steps.length)
         ?renderer.domElement.height*cam.zoom*mesh.scale.x/(cam.top-cam.bottom):0;
+      if(this.texels.value*this.V.rise*24<Q.plain)this.texels.value=0;
       if(this.texels.value>UnitAtlas.minPixels&&!this.surfaceMap.value)this.surfaceMap.value=UnitAtlas.texture()
     };
     mesh.add(r.hip);mesh.bind(new T.Skeleton(r.bones));mesh.frustumCulled=false;

@@ -305,7 +305,7 @@ class RigParts{
   tri(b,c,a,d,e,n){
     const B=Array.isArray(b)?b:null,C=Array.isArray(c)?c:null;let p=C||this.tint.set(c);
     // Before packing, the second joint slot travels with each vertex through gear edits.
-    const tile=this.detail<2?this.tile:0;
+    const tile=this.detail>=2?0:c===RIG_GOLD?UnitAtlas.gold:this.tile;
     if(tile)this.textured=true;
     if(n)this.soft.set(this.points.length/9,n);this.points.push(...a,...d,...e);
     for(let i=0;i<3;i++){if(C)p=this.tint.set(C[i]);this.colors.push(p.r,p.g,p.b);this.joints.push((B?B[i]:b).userData.i,tile,0,0)}

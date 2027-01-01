@@ -27,7 +27,7 @@ function run(r){
     if(!b.surface)bad.push(k+' missing texture');
     for(let i=0;i<b.near+b.far;i++){
       const slot=(b.start+32+i)*4+3,tile=S.bits[slot]>>>24&31;
-      if(tile!==(i<b.near?R.joints[i*4+1]:0)||tile>16){bad.push(k+' surface at '+i);break}
+      if(tile!==(i<b.near?R.joints[i*4+1]:0)||tile>UnitAtlas.gold){bad.push(k+' surface at '+i);break}
     }
     if(models.includes(k))monsters.push(b);
     info.push(k+' '+b.near/3+'/'+b.far/3);if(!(b.far<=b.near&&b.near<=Q.corners&&R.bones.length<=RIG3D.joints&&R.points.every(Number.isFinite)))bad.push(k+' body');

@@ -17,6 +17,7 @@ class UnitAtlas{
   static quilt=14;
   static shortCoat=15;
   static rough=16;
+  static gold=17; // Shares steel's grain.
 
   static minPixels=.31*2.5;
   static texture(){
@@ -103,7 +104,8 @@ class UnitAtlas{
     if(!m||m===(L.skin||'skin'))return this.skin(L);
     switch(m){
       case 'leather':case 'hide':return this.hide;
-      case 'iron':case 'steel':case 'gilt':case 'gold':case 'bronze':return this.steel;
+      case 'gilt':case 'gold':return this.gold;
+      case 'iron':case 'steel':case 'bronze':return this.steel;
       case 'fur':case 'fleece':return this.fur;
       case 'bone':return this.bone;
       case 'wood':return this.wood;
@@ -144,19 +146,62 @@ class UnitAtlas{
   static project=`
     vec4 unitSurface(vec3 p,vec3 n,float tile,float pixels){
       if(tile<.5||pixels<=0.)return vec4(0.);
+      float d=tile==1.?3.:tile==2.?2.5:(tile==3.||tile==4.||tile==7.||tile==17.)?5.:3.5;
+      if(pixels<=.31*d)return vec4(0.);
       vec3 axis=abs(n);
       vec2 st=axis.y>max(axis.x,axis.z)?p.zx:axis.x>axis.z?p.zy:p.xy;
-      float d=tile==1.?3.:tile==2.?2.5:(tile==3.||tile==4.||tile==7.)?5.:3.5;
       return vec4(st*d,tile,smoothstep(.31,1.15,pixels/d));
     }
   `;
   static paint=`
     #include <color_fragment>
+    float unitShade=1.;
+    int surface=int(vSurface.z+.5);
     if(vSurface.w>0.){
-      int tile=int(vSurface.z+.5)-1;
+      int tile=surface==17?2:surface-1;
       ivec2 texel=(ivec2(floor(vSurface.xy))&ivec2(63))+ivec2(tile&3,tile>>2)*64;
-      float shade=texelFetch(unitAtlas,texel,0).r*(255./128.);
-      diffuseColor.rgb*=mix(1.,shade,vSurface.w);
+      unitShade=texelFetch(unitAtlas,texel,0).r*(255./128.);
+      diffuseColor.rgb*=mix(1.,unitShade,vSurface.w);
     }
+  `;
+
+  // Orthographic view. Keep the sun's existing shadow and attenuation on the highlights.
+  static glints={get value(){return WORLD3D.units.glints?1:0}};
+  static lightShader(s){
+    s.uniforms.unitGlints=this.glints;
+    s.fragmentShader='uniform float unitGlints;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',this.light)
+  }
+  static light=`
+    #include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+      if(unitGlints>0. && vSurface.w>0.){
+        bool metal=surface==3||surface==7||surface==17;
+        bool scale=surface==2||surface==9;
+        if(metal||scale||surface==10||surface==5){
+          vec3 halfSun=normalize(directionalLights[0].direction+vec3(0.,0.,1.0001));
+          float h=dot(normal,halfSun);
+          float broad=smoothstep(.81,.995,h);
+          float peak=smoothstep(.958,.999,h);
+          vec3 tint=vec3(1.);
+          float shine;
+          if(metal){
+            if(surface==17)tint=vec3(1.,.72,.28);
+            shine=(.17*broad+.37*peak)*unitShade;
+            if(surface==7)shine*=.53;
+          }else if(scale){
+            shine=(.05*broad+.22*peak)*smoothstep(.8,1.24,unitShade);
+          }else if(surface==10){
+            shine=.09*broad+.72*smoothstep(.978,.999,h);
+          }else{
+            shine=.038*broad*unitShade;
+          }
+          vec3 sun=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.055));
+          reflectedLight.directDiffuse+=sun*tint*(shine*vSurface.w);
+        }else if(surface==1||surface==11||surface==15){
+          float rim=1.-clamp(normal.z,0.,1.);
+          reflectedLight.directDiffuse*=1.+vSurface.w*(.24*rim*rim-.05);
+        }
+      }
+    #endif
   `;
 }

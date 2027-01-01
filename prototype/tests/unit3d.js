@@ -129,6 +129,19 @@ function run(r){
     r.ok(M.surfaces===1&&on.calls===off.calls&&on.tris===off.tris&&on.pixels.some((v,i)=>v!==off.pixels[i]),'near textures change the picture within the same draw and triangle counts');
     const a=draw(false,1e4),b=draw(true,1e4);
     r.ok(!M.surfaces&&a.pixels.every((v,i)=>v===b.pixels[i]),'distant bodies look identical with the atlas enabled');
+    const sun=new T.DirectionalLight(0xffffff,2);
+    sun.position.set(.3,.7,1);scene.add(sun);
+    Q.glints=false;const matte=draw(true,0);
+    Q.glints=true;const shiny=draw(true,0);
+    r.ok(matte.pixels.some((v,i)=>v!==shiny.pixels[i])&&matte.calls===shiny.calls&&matte.tris===shiny.tris,'sunlit metal changes within the existing draw');
+    scene.remove(sun);
+    const small=plain=>{
+      Q.plain=plain;M.begin(1);put(knight,{k:.4});M.end();shot();return px.slice()
+    };
+    const far=small(1e4),tiny=small(22),body=S.body(knight,0);
+    r.ok(!M.plain&&!M.surfaces&&M.tris===body.far/3&&tiny.every((v,i)=>v===far[i]),'a tiny model uses the same geometry as the distant batch');
+    M.begin(1);put(knight,{k:.4,x:-12});put(knight,{k:1.5,x:12});M.end();shot();
+    r.ok(M.surfaces===1&&M.tris===(body.far+body.near)/3&&gl.info.render.calls===shiny.calls,'mixed sizes keep one batch and only texture the larger model');
     Q.plain=0
   }
 
