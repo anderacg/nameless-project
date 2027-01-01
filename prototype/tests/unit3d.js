@@ -32,7 +32,7 @@ function run(r){
     for(let k=0;k<3;k++)far=Math.max(far,Math.abs(D[o+k]-R0.points[i*3+k]),Math.abs(D[(b0.start+c)*4+k]-R0.colors[i*3+k]));if(j!==R0.joints[i*4])joints=false}
   r.ok(b0.near===R0.points.length/3&&joints&&far<.01,'a body reads back as it was built, off by '+far.toFixed(4));
   r.ok(S.body(look('hum_guard'),0)===b0&&S.body(L0,UNIT_TORCH)!==b0&&S.body(L0,UNIT_SHEATHED)!==b0,'like looks share a body; a torch in hand or a sword put by has its own');
-  {const L=look('hum_guard',{helm:'horned'});Q.make=0;S.tick();const none=S.body(L,0);Q.make=1;const one=S.body(L,0),two=S.body({...L,helm:'great',outer:'gilt'},0);r.ok(!none&&one&&!two,'new looks are made a few a frame; the rest, no one of their kind to stand in, wait as pictures');Q.make=1e3}
+  {const L=look('hum_guard',{helm:'horned'});Q.make=0;S.tick();const none=S.body(L,0);Q.make=1;const one=S.body(L,0),two=S.body({...L,helm:'great',outer:'gilt'},0);r.ok(none&&one&&two&&none!==one&&S.made===1,'new looks are made a few a frame; till then another of his people stands in, never a picture');Q.make=1e3}
 
   // ---- stances
   const st=b0.stance,P=S.poses.image.data,N=RIG3D.joints,sound=[];
@@ -74,7 +74,6 @@ function run(r){
   // ---- who stays a picture, and the off switch
   M.begin(1);r.ok(!put({...L0,mount:'none such'})&&!put(null)&&!put({})&&M.n===0,'a rider on a mount with no body, or one of no look, stays a picture');
   Q.on=false;M.begin(1);const off=!M.on&&!put(L0);M.end();r.ok(off&&!M.mesh.visible,'WORLD3D.units.on false: everyone a picture again');Q.on=true;
-  Q.cards=1e4;M.begin(1);r.ok(!put(L0),'so far off that a man is a few px, a picture');Q.cards=0;
   {const pic=unitSprite('hum_guard',0,false,0,0,false,true,'#3a6ac0');World3D.now={x:0,y:0,up:0,L:0,footX:0,footZ:0,mine:false,foe:false};
     const tp=new Tape();tp.units=M;tp.begin(0,0);ctx=tp.ctx;M.begin(1);const a=M.figure(pic,0,0,1,1,0),b=M.figure({width:3},0,0,1,1,0);
     r.ok(a&&!b&&M.n===1,'one of the map\'s people by his picture\'s own look; a picture of no one stays one');

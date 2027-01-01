@@ -2,6 +2,8 @@
 
 Status: **built** (2026-12-10). The owner: "Can you design the strategic map zoom out and zoom in seamlessly?", then "Go with your recommendations": §9's five answers are the recommended ones. Built: step 0 (measured, below), step 1 (`world/worldcamera.js` `WorldCamera`: the camera behind one class), step 2 (the march: §11), step 3 (the realm: §11), step 4 (the country: §11) and step 5 (`tests/strategiczoom.js`, `prototype/README.md`). Every fingerprint held (worldprint seed 1, the battle suites and aishare, rts seeds 1, 2 and 44).
 
+**In 3D** (2027-01-01, the owner: no "2d sprites or units display" in the world): Country's painted pictures, with their people and houses drawn in, are not made or shown. The 3D land fades straight to the paper map, its banners, names and icons (`gfx/farview.js`).
+
 ## 1. Today
 
 - **One scale.** The map is drawn at the lab's scale (`data/world.js` `WORLD_VIEW`, `core/core.js` `labScale`, `MAPZOOM`). A phone in landscape shows 211 × 98 game px: 13 tiles across. You can zoom in to twice that; you cannot zoom out (2026-11-15).

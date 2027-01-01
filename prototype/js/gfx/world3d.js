@@ -25,7 +25,10 @@ const World3D={
   //  → Graphics "People's shadows", PREFS men3d)
   casts(){return this.shadows()&&WORLD3D.shade.men.on&&prefGet('men3d')!=='static'},
   rounds(){return this.shadows()&&WORLD3D.shade.men.on&&prefGet('men3d')==='static'},
-  live(){return this.state==='ready'&&!MapCam.afar},
+  // (drawing the map; near: still drawn though the camera is going afar, its picture fading into the paper map: farview.js frame)
+  live(){return this.state==='ready'&&(this.near||!MapCam.afar)},near:false,
+  // (the flat map's painters at work: the 2D view, or a browser with no 3D)
+  get plainMap(){return !WORLD3D.on||this.state==='off'||this.state==='idle'},
   // (the view the camera's buttons turn: the map, a fight on the map or off it drawn in 3D; all one camera
   //  (View3D yaw and pitch); the owner, 2026-12-14, of the buttons in fights: "yes")
   turns(){if(!this.live())return false;const m=G.mode;
@@ -67,12 +70,24 @@ const World3D={
     this.state='off';
     this.V?.r.dispose();this.V=null;document.getElementById('world3d')?.remove();
     if(!WORLD3D.on)return;
-    const say=()=>WORLD3D.on&&this.state==='off'&&typeof toast==='function'&&toast('The 3D view could not start ('+why+'): the map is drawn in 2D.');
+    const say=()=>WORLD3D.on&&this.state==='off'&&typeof toast==='function'&&toast('This browser could not start the game\'s 3D view ('+why+'), so a plain flat map is shown. Closing other tabs or updating the browser may help.');
     if(typeof G!=='undefined'&&G.mode==='world')say();else setTimeout(say,8000)
   },
+  // (the view on its way: its library loading, or its context lost and not yet back. Nothing is drawn in its place but a dark screen
+  //  that says so (WORLD3D.hold), never the flat map: render.js frameDraw, drawBattle; the title, its own picture over it, waits for none)
+  coming(){return WORLD3D.on&&(this.state==='wait'||this.state==='loading'||this.state==='lost')},
+  holds(){
+    this.retry();if(!this.coming()){this.heldAt=0;return false}
+    const H=WORLD3D.hold,now=performance.now(),d=dprOf();this.heldAt=this.heldAt||now;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=H.bg;ctx.fillRect(0,0,cv.width,cv.height);
+    if(now-this.heldAt>H.after){ctx.fillStyle=H.ink;ctx.font='600 '+15*d+'px Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(H.say,cv.width/2,cv.height/2)}
+    ctx.restore();return true
+  },
+  // (resolves once it is up, or cannot be: a loading screen's step, ui/loading.js; nothing to wait for: undefined)
+  ready(){if(!WORLD3D.on||this.state!=='wait'&&this.state!=='loading')return;if(this.state==='wait')this.boot();
+    return new Promise(r=>{const t=setInterval(()=>{if(this.state!=='loading'){clearInterval(t);r()}},30)})},
   // (once, the first frame on the map: how to turn it)
   hint(){if(this.hinted||typeof toast!=='function')return;this.hinted=true;const touch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
-    toast(touch?'3D view: Camera, beside Speed, turns and tilts the map; so do two fingers, twisted or slid up and down.':'3D view: [ and ] turn the map, ; and \' tilt it, Home faces north, or use Camera, beside Speed.')},
+    toast(touch?'Camera, beside Speed, turns and tilts the map; so do two fingers, twisted or slid up and down.':'[ and ] turn the map, ; and \' tilt it, Home faces north, or use Camera, beside Speed.')},
   // (let go near north: exactly north, its tilt left as it is)
   snap(){const V=this.V;if(V&&Math.abs(V.yaw)<WORLD3D.snap)V.yaw=0},
   // (a part of the frame timed while the frame timings are on, its row there "3D ..." (ui/frameprof.js; the owner's phone, 2026-12-18:
@@ -81,18 +96,19 @@ const World3D={
   timed(name,f){return typeof FRAMEPROF!=='undefined'&&FRAMEPROF.on?FrameProf.time('3D '+name,f):f()},
   meter(gl){for(const k of ['texSubImage2D','texImage2D']){const f=gl[k];gl[k]=function(){return World3D.timed('pictures sent',()=>f.apply(gl,arguments))}}},
   /* (its context lost (WORLD3D.lost; the review of 2026-12-20: nothing listened, and the view stood black till the page was loaded
-     again): the map in 2D (live false), the view's canvas hidden; given back, or not after a while of the page in view (frame), all
+     again): a dark screen that says so (live false, holds), the view's canvas hidden; given back, or not after a while of the page in view (frame), all
      of it made again on a new canvas, as it was first (make), what a fight on a field of its own drew made again when next asked.
      A canvas no longer the view's is not listened to) */
   watch(c){c.addEventListener('webglcontextlost',e=>{e.preventDefault();this.lose(c)});c.addEventListener('webglcontextrestored',()=>{if(this.V&&c===this.V.cv)this.again()})},
   // (told before the browser's event: a frame drawn on a lost context fails in the library (a shader's log read as null))
   gone(){const V=this.V;if(this.state==='ready'&&V&&V.r.getContext().isContextLost())this.lose(V.cv);return this.state==='lost'},
-  lose(c){if(!this.V||c!==this.V.cv||this.state!=='ready'&&this.state!=='idle')return;this.state='lost';this.lostAt=performance.now();c.style.display='none';console.warn('3D view: context lost, drawn in 2D till it is back')},
+  lose(c){if(!this.V||c!==this.V.cv||this.state!=='ready'&&this.state!=='idle')return;this.state='lost';this.lostAt=performance.now();c.style.display='none';console.warn('3D view: context lost')},
+  retry(){if(this.gone()&&WORLD3D.on&&document.visibilityState==='visible'&&performance.now()-this.lostAt>WORLD3D.lost.wait)this.again()},
   again(){if(this.state!=='lost')return;const old=this.V;this.V=null;this.F3=null;this.stds=null;this.lampQ=null;this.holesF=null;try{old.r.dispose()}catch(e){}old.cv.remove();
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
   make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
-    this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V);this.loot=new LootLight3D(V)},
+    this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V);this.loot=new LootLight3D(V);this.shots=new Missiles3D(V)},
   // (what it made and no longer shows given up: core/letgo.js)
   tidy(now){this.walls?.tidy(now)},
   // (a step of the view by by rad, the keys' and the camera's buttons' (ui/hud.js ViewPad): turned left or right, from higher or
@@ -158,16 +174,11 @@ const World3D={
   fieldTo(p){const P=!this.laying&&this.fightP();if(!P)return null;const c=bcam(),q=P((p.x-c.x)*c.z,(p.y-c.y)*c.z);return{x:q[0],y:q[1]}},
   // (where a mark drawn at (X, Y) of the fight's screen, u over its foot, shows in 3D (layUp): for what is clicked; null in 2D)
   shown(X,Y,u=0){const P=this.fightP();if(!P)return null;const q=P(X,Y+u);return{x:q[0],y:q[1]-u}},
-  // (the screen's angle of what flies at field point (x, y), u over it, moving (vx, vy) over the ground and vz up, as the 3D fight
-  //  shows it: a missile's picture turned to its flight; null in 2D, its own angle then)
-  heading(x,y,u,vx,vy,vz){const T=this.laying&&ctx.__tape,P=T&&this.fightP();if(!P)return null;const m=T.m,d=8/(Math.hypot(vx,vy,vz)||1),
-    S=(x,y,u)=>{const q=P(m[0]*x+m[2]*y+m[4],m[1]*x+m[3]*y+m[5]);return[q[0],q[1]-u*m[3]]},a=S(x,y,u),b=S(x+vx*d,y+vy*d,u+vz*d);
-    return Math.atan2(b[1]-a[1],b[0]-a[0])},
   fightP(){if(!this.live()||!B||G.mode!=='battle')return null;if(B.world)return(X,Y)=>this.V.P(X+G.cam.x,Y+G.cam.y);return this.F3&&this.F3.on?this.F3.P:null},
   // (north at the view's own pitch, a height shown a px a px (WORLD3D.real 0): the 2D map's labels and marks lie where the 3D
   //  map's things are; with a height shown less, not on raised ground, so each is put through the camera then)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01&&this.V.rise>.99},
-  frame(){if(this.state==='wait')this.boot();if(this.gone()&&WORLD3D.on&&document.visibilityState==='visible'&&performance.now()-this.lostAt>WORLD3D.lost.wait)this.again();if(!this.live())return false;this.hint();this.paced('map');
+  frame(){if(this.state==='wait')this.boot();this.retry();if(!this.live())return false;this.hint();this.paced('map');
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
     // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
     const sk=real?V.sky(V,Clock.frac,darkness()):V.night(0);V.place();
@@ -245,14 +256,14 @@ const World3D={
     const works=RingWorks.live();
     if(works&&B.world===works.a){this.siege.fight(works,B.t);this.outposts.court(works)}
     try{bridgeEnts(ents,cam);F.everyone(this.harbor,this.outposts);estateEnts(ents,cam,F.V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;
-      if(B?.world)this.fight(ents,cam)}catch(e){console.warn('3D view: entries',e)}
+      if(B?.world)this.fight(ents,cam);else this.shots.hide()}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
     // (one up on a wall (wallwatch.js: py, dz) stands where his feet are in plan, dz px on to the middle of its walk, not on
     //  his depth line at the wall's foot: the owner, 2026-12-16, "Fix all still not right")
     // (the ground's lean under a mover's foot read only while its shadow is laid: cast, the shadows on (Cards3D end))
     // (each as high as its ground lifts it (liftDraw's lift): its picture stood there, its names and lights queued up by it; one on a
     //  bridge on its deck, one in water down with it: stand3; the marks over his head told so while he draws: STOOD3)
-    const one=e=>{if(e.wp&&this.walls.has(e.wp))return;const sx=e.x-cam.x,sy=(e.py??e.y)-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
+    const one=e=>{if(e.wp&&this.walls.has(e.wp)||e.lot&&!this.lots.has(e.lot)&&this.lots.waits(e.lot))return;const sx=e.x-cam.x,sy=(e.py??e.y)-cam.y,lx=e.lx??e.x,ly=e.ly??e.y,L=(e.lift??(e.wall&&typeof TownWall!=='undefined'?TownWall.liftOn(lx,ly):liftAt(lx,ly)))||0,Ld=e.fight?0:L;t.begin(sx,sy-L+Ld);const laid=e.lot&&this.lots.has(e.lot);
       if(laid){drawLot=()=>{};drawRotors=()=>{};depthPic=()=>{}}
       const lw=LIFT_NOW,nl=LIGHTQ.length,nb=BANNERQ.length,nq=NP.length,nt=TXTQ.length,s3=e.wall||e.top?null:stand3(lx,ly),se=s3?s3[0]:0,sz=s3?s3[2]:0,su=s3?this.harbor.stand(lx,ly,L,s3[1]):0;LIFT_NOW=Ld;STOOD3[0]=se;STOOD3[1]=Ld+su-sz;STOOD3[2]=su;this.now={x:e.x,y:e.y-L+Ld,up:L+su,L,footX:e.x+se,footZ:(e.py!=null?e.py+(e.dz||0):e.y)+sz,mine:e.fight?!!e.mine:!!e.own,foe:!!e.foe};
       ctx=t.ctx;try{e.f()}catch(x){}finally{ctx=was;this.now=null;LIFT_NOW=lw;STOOD3[0]=STOOD3[1]=STOOD3[2]=0;if(laid){drawLot=lot;drawRotors=rot;depthPic=dp}}
@@ -270,8 +281,8 @@ const World3D={
   lootAt(o,r){const n=this.now;return !!(n&&ctx.__tape&&this.loot?.mark(o,n.footX,n.up,n.footZ,r))},
   // (a picture with a model of its own (its maker on it, mk), about to be drawn at (X, Y) by the entry the figures are drawing, k
   //  its size, a its share shown: its model stood in its place (Stood3D), true: its picture is not to be drawn then. false in 2D,
-  //  off the figures, while it fades in or out, and until its model is made)
-  model(cv,X,Y,k=1,a=1,rise=1){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!cv||!cv.mk||m[1]||m[2]||m[0]!==m[3]||ctx.globalAlpha<.99||T.fade<.99)return false;return this.stood.put(cv,n.x+m[0]*X+m[4],n.y+m[3]*Y+m[5],k*m[0],n.up,a,rise)},
+  //  off the figures, and where it can have no model. Fading in or out, the model fades)
+  model(cv,X,Y,k=1,a=1,rise=1){const n=this.now,T=n&&ctx.__tape,m=T&&T.m;if(!m||!cv||!cv.mk||m[1]||m[2]||m[0]!==m[3])return false;const f=ctx.globalAlpha*T.fade;return this.stood.put(cv,n.x+m[0]*X+m[4],n.y+m[3]*Y+m[5],k*m[0],n.up,f<.99?a*f:a,rise)},
   // (a flag about to be drawn by that entry, its pole's foot at (x, y), in sizes Q and pole px tall (structures.js drawFlag,
   //  render.js drawPoleBanner): a pole and its cloth stood in the scene instead (gfx/flags3d.js), true; across the picture's card is
   //  along the camera's right, up it a height)
@@ -324,7 +335,9 @@ const World3D={
     else if(T){const x=p.x-T.ox,y=p.y-T.oy,ux=T.C.x-x,uy=T.C.y-y,n=Math.hypot(ux,uy)||1,Wd=w.wardOf(i),h=T.C.w+(w.towerAt(i).z-(Wd?Wd.z:w.z))*WORLD_BATTLE.sprite/W.scale;
       q=Walls3D.clear({at:Walls3D.topCut(T.R,T.aslant,T.C,h)},x,y,r,ux/n,uy/n,null,true);if(q){q.x+=T.ox;q.y+=T.oy}}
     if(q){c.dx=q.x-p.x;c.dy=q.y-p.y}return c},
-  fight(ents,cam){const w=B.world,G=this.tape.units.flags;warBanners3D(G,(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,worldEffectScale()/w.scale]});
+  fight(ents,cam){const w=B.world,G=this.tape.units.flags,at=(x,y)=>{const p=w.world({x,y});return[p.x,up3(p.x,p.y),p.y,1/w.scale]};warBanners3D(G,(x,y)=>{const p=at(x,y);p[3]*=worldEffectScale();return p});this.shots.sync(B,at);
+    // (those walking in to join it, as they march: marchdraw.js, in their own army's colours; a foe's only in your sight)
+    for(const a of w.arrivals){const u=a.mini;if(a.u.team&&!w.visible(w.field(u)))continue;ents.push({x:u.x,y:u.y,own:true,top:MapFlight.up(u),foe:!!a.u.team,f:()=>drawMarcher(u,a.army.owner,cam)})}
     const k=this.tape.k,z=1/w.scale,T=new DOMMatrix([z*k,0,0,z*k,(w.x0-cam.x)*k,(w.y0-cam.y)*k]);
     for(const e of fightEnts(T)){const o=e.id,man=!!o&&!o.kind&&!o.dk&&!o.isHorse,q=this.room(e,man);ents.push({x:q.x,y:q.y,py:q.py,lift:e.up,own:true,top:man&&!!o.high,fight:true,mine:man&&e.own,foe:man&&!e.own,f:e.f})}}
 };

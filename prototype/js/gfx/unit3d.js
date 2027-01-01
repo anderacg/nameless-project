@@ -71,26 +71,30 @@ class UnitStore{
   // (a new frame of a scene: what it may still make)
   tick(){this.clock++;this.made=0}
   /* a look's body with its options (UNIT_TORCH, UNIT_SHEATHED, UNIT_EMPTY): kept by the look's own record, then by all that shapes it
-     (rigKey). null: not made yet (WORLD3D.units.make a frame) and no one like him to stand in, or no room */
+     (rigKey). Past WORLD3D.units.make new ones a frame, and with no room, another stands in for him; with none to, he is made all the
+     same, room made from those out of view. null: no room even so */
   body(L,o){
     let M=this.looks.get(L);if(!M)this.looks.set(L,M=[]);
     let b=M[o];if(b&&b.on){b.used=this.clock;return b}
     const key=(L.beast?beastKey(L):rigKey(L))+o;b=this.bodies.get(key);
-    if(!b){if(this.made>=WORLD3D.units.make)return this.standIn(L,o);this.made++;b=this.make(L,o,key);if(!b)return null}
+    if(!b){if(this.made>=WORLD3D.units.make&&(b=this.standIn(L,o)))return b;this.made++;b=this.make(L,o,key);if(!b)return this.standIn(L,o)||this.make(L,o,key,2)}
     M[o]=b;b.used=this.clock;return b
   }
   /* (till his own is made, a few frames: another's of his kind and dress, his weapon out or put away, rather than his flat picture:
-     a fight begun gives its men other faces than they marched in, and their weapons in hand; the owner, 2027-01-01) */
+     a fight begun gives its men other faces than they marched in, and their weapons in hand; the owner, 2027-01-01; else one of his
+     people who holds the same, else any of them, so no one is ever a flat picture: "dont use 2d sprites or units display", the same day) */
   static kind(L){return [L.beast||L.race,L.helm,L.helmStyle,L.outer,L.armorStyle,L.weapon,L.shield,L.mount?1:0].join('|')+'|'}
-  standIn(L,o){const k=UnitStore.kind(L);for(const q of [o,o^UNIT_SHEATHED]){const b=this.like.get(k+q);if(b?.on){b.used=this.clock;return b}}return null}
-  make(L,o,key){
+  static broad(L,armed){return (L.beast||L.race)+(L.mount?'+':'')+(armed?':'+L.weapon:'')+'|'}
+  standIn(L,o){for(const k of [UnitStore.kind(L),UnitStore.broad(L,true),UnitStore.broad(L)])for(const q of [o,o^UNIT_SHEATHED]){const b=this.like.get(k+q);if(b?.on){b.used=this.clock;return b}}
+    const k=UnitStore.broad(L);for(const b of this.bodies.values())if(b.broad===k){b.used=this.clock;return b}return null}
+  make(L,o,key,keep){
     const q={torch:!!(o&UNIT_TORCH),stow:!!(o&UNIT_SHEATHED),empty:!!(o&UNIT_EMPTY),bare:true,bold:this.bold},W=UnitStore.W;
-    const near=unitRig(L,{...q,detail:1}),far=unitRig(L,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h);
+    const near=unitRig(L,{...q,detail:1}),far=unitRig(L,{...q,detail:2}),n=near.points.length/3,m=far.points.length/3,h=Math.ceil((32+n+m)/W),y=this.room(h,keep);
     if(y<0)return null;
     const D=this.verts.image.data,at=y*W*4,ink=new Map();
     D.fill(0,at,at+h*W*4);this.lay(near,at,32,ink);this.lay(far,at,32+n,ink);
     this.rows.fill(y,y,y+h);this.send(this.verts,y,h);
-    const b={key,on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near),round:UnitStore.round(L,far.points)};this.bodies.set(key,b);this.like.set(UnitStore.kind(L)+o,b);return b
+    const b={key,broad:UnitStore.broad(L),on:true,used:this.clock,row:y,rows:h,start:y*W,near:n,far:m,stance:this.stance(near),round:UnitStore.round(L,far.points)};this.bodies.set(key,b);for(const k of [UnitStore.kind(L),UnitStore.broad(L,true),UnitStore.broad(L)])this.like.set(k+o,b);return b
   }
   // (the reach of the round dark under a body, along and across it: a man's his own (WORLD3D.shade.men.round), a beast's by its plain body's P)
   static round(L,P){
@@ -112,11 +116,11 @@ class UnitStore{
       for(let k=0;k<3;k++,at+=4){D[at]=P[t+k*3];D[at+1]=P[t+k*3+1];D[at+2]=P[t+k*3+2];D[at+3]=J[(t/3+k)*4]*524288+tint(t+k*3)*16384+(n?way(...n[k]):flat)}
     }
   }
-  // (the first of h free rows in a run; none: the bodies longest unseen go, those of the last frames never; -1: no room)
-  room(h){
+  // (the first of h free rows in a run; none: the bodies longest unseen go, those of the last keep frames never; -1: no room)
+  room(h,keep=WORLD3D.units.keep){
     for(let go=0;go<2;go++){
       let n=0;for(let y=0;y<this.rows.length;y++){n=this.rows[y]<0?n+1:0;if(n===h)return y-h+1}
-      if(!go){const old=[...this.bodies.values()].filter(b=>this.clock-b.used>WORLD3D.units.keep).sort((a,b)=>a.used-b.used);for(const b of old.slice(0,Math.max(8,old.length>>1)))this.drop(b)}
+      if(!go){const old=[...this.bodies.values()].filter(b=>this.clock-b.used>keep).sort((a,b)=>a.used-b.used);for(const b of old.slice(0,Math.max(8,old.length>>1)))this.drop(b)}
     }
     return -1
   }
@@ -165,10 +169,10 @@ class Units3D{
   }
   // (this scene's flags, its men's and those planted in it: gfx/flags3d.js; made when the first is asked for)
   get flags(){return this._flags||(this._flags=new Flags3D(this.V,this.scene,this.U,this.cam))}
-  // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies, or so far that they are cards again (WORLD3D.units))
+  // (none this frame yet; size: a man's here (1 on a field of its own, less on the map): far enough off for the plain bodies (WORLD3D.units))
   begin(size=WORLD_BATTLE.sprite/WORLD_BATTLE.scale){
     const Q=WORLD3D.units,C=this.cam,P=World3D.pace,px=C?.top?this.V.cv.height/(C.top-C.bottom)*this.V.rise*24*size:99;
-    this._flags?.begin();this.n=0;this.sig=0;{const now=performance.now()/1000;this.dt=Math.min(.1,now-(this.clock||now));this.clock=now}this.most=this.least=0;this.tris=0;this.able=Q.on&&!!this.V.r?.capabilities?.vertexTextures;this.on=this.able&&px>=Q.cards;if(World3D.rounds())this.lit=true;this.distant=px<Q.plain;this.plain=this.distant||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
+    this._flags?.begin();this.n=0;this.sig=0;{const now=performance.now()/1000;this.dt=Math.min(.1,now-(this.clock||now));this.clock=now}this.most=this.least=0;this.tris=0;this.able=Q.on&&!!this.V.r?.capabilities?.vertexTextures;this.on=this.able&&px>0;if(World3D.rounds())this.lit=true;this.distant=px<Q.plain;this.plain=this.distant||Q.pace&&P.lv>=WORLD3D.pace.steps.length;
     if(this.on)this.store.tick();this.birds.begin();
     // (the last frame's people, to tell which way each has gone: goes)
     const f=this.folk;this.folk=this.crowd;this.crowd=f;this.nf=this.nc||0;this.nc=0
@@ -477,8 +481,8 @@ class Units3D{
     if(F.lean)this.lean(F.lean);const d=F.back*k;this.move(this.s*d,this.c*d);return true
   }
   /* one of the fallen (vfx.js corpseEnts), q through his fall, then lying as he fell: a rider with his mount, a horse killed under one
-     that fought on. A skeleton come apart: the picture's still (lies) */
-  lies(c){if(!DEATHS.on)return null;const h=c.sp?.horse&&DOWN_LOOK.get(c.sp.down);if(h)return mountLooks(h)?mountLook(h):null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V||V.bones)return null;const L=V.beast?beastLook(u.type,u.worldSide??spriteTeam(u),u.v):deathLook(u);return unitLooks(L)?L:null}
+     that fought on. A skeleton goes down and lies come apart (apart of his fall: bones3d.js) */
+  lies(c){if(!DEATHS.on)return null;const h=c.sp?.horse&&DOWN_LOOK.get(c.sp.down);if(h)return mountLooks(h)?mountLook(h):null;const u=DEATH_OF.get(c),V=u&&deathFor(c);if(!V)return null;const L=V.beast?beastLook(u.type,u.worldSide??spriteTeam(u),u.v):deathLook(u);return unitLooks(L)?L:null}
   falls(c,q,x,y,z){
     const L=this.lies(c);if(!L)return false;const u=DEATH_OF.get(c),s=this.way.get(u),k=(!B||B.world?WORLD_BATTLE.sprite/WORLD_BATTLE.scale:1)*(u?.bossK||1),d=c.dir??(c.dir=Dismount.drops.get(u)?.dir??(s?s.d:c.face<0?Math.PI-.4:.4));
     if(!this.laid(c,L,u,q,x,y,z,k,d))return false;const t=u?.boss?.R.tint||u?.tint;if(t)this.wash(UnitStore.wash(t[0]/255,t[1]/255,t[2]/255,Math.min(.49,t[3])));return true
@@ -488,6 +492,7 @@ class Units3D{
     const drop=Beasts3D.unseated(u,d,q);
     if(drop)return this.beasts.dropped(L,drop,x,y,z,k);
     const V=deathFor(c);if(L.beast)return this.beasts.put(L,x,y,z,k,d,Beasts3D.fall(V.name||'side',d),q);if(L.mount)return this.beasts.falls(u,L,V,q,x,y,z,k,d);
+    if(V.bones&&q>=UNIT_APART)return this.put(BoneRig3D.look(false,d),0,x,y,z,k*(L.size||1),d,'lie',0,'lie',0);if(V.bones)q/=UNIT_APART;
     const clip=UNIT_FALL[V.beast?V.name==='over'?'over':'back':V.fall]||'fall:back';return this.put(L,0,x,y,z,k,d,clip,q,clip,q)
   }
   /* one lying on the map after its fight (world/carcasses.js BodyRot): the body that fell there, else (a hunter's kill, a load) one of
@@ -545,4 +550,5 @@ class Units3D{
     C[1]+=h*this.V.rise;return C
   }
 }
-const UNIT_INK=new Map(),UNIT_HIT=UnitStore.wash(1,1,1,.72),UNIT_BROKEN=UnitStore.wash(.6,.62,.68,.42),UNIT_FLED=UnitStore.wash(.75,.77,.8,.26),UNIT_ROT=UnitStore.wash(58/255,72/255,30/255,.45),LAIN=new WeakMap();
+// (apart: the share of a skeleton's fall after which he is a heap of bones)
+const UNIT_APART=.7,UNIT_INK=new Map(),UNIT_HIT=UnitStore.wash(1,1,1,.72),UNIT_BROKEN=UnitStore.wash(.6,.62,.68,.42),UNIT_FLED=UnitStore.wash(.75,.77,.8,.26),UNIT_ROT=UnitStore.wash(58/255,72/255,30/255,.45),LAIN=new WeakMap();

@@ -92,9 +92,11 @@ function loadingAct(k){const L=LOADING;
 // Esc and every other key: theirs while it is open
 addEventListener('keydown',e=>{const L=LOADING;if(!L.on)return;e.stopImmediatePropagation();if(e.key!=='Escape')return;e.preventDefault();
   if(L.view==='stall')loadingAct('wait');else if(L.view==='error')loadingAct('back')},true);
-function runSteps(title,steps,opt){const L=LOADING,list=typeof steps==='function'?[{id:'work',label:'',w:1,run:steps}]:steps,iter=v=>v&&typeof v.next==='function',later=v=>v&&typeof v.then==='function';
+function runSteps(title,steps,opt){const L=LOADING,list=typeof steps==='function'?[{id:'work',label:'',w:1,run:steps}]:[...steps],iter=v=>v&&typeof v.next==='function',later=v=>v&&typeof v.then==='function';
   if(L.sync){let v;for(const s of list){v=s.run?s.run():undefined;if(later(v))throw new Error('A step that waits cannot run at once: '+s.id);if(iter(v)){let n;while(!(n=v.next()).done);v=n.value}}return L.task=Promise.resolve(v)}
   if(L.on&&L.run)return L.task;
+  // (the 3D view still on its way: waited for first, so the game never opens on an empty screen: gfx/world3d.js ready)
+  if(typeof World3D!=='undefined'&&World3D.coming())list.unshift({id:'view3d',label:'Opening the view',w:20,run:()=>World3D.ready()});
   const back=opt&&opt.back||['Back to the title',()=>showTitle()];loadingShow(title,list);L.back=back;
   return L.task=new Promise((res,rej)=>{const run=L.run={};let i=0,it=null,v;
     const away=()=>{L.keep={mode:G.mode,modal:G.modal};G.mode='loading';G.modal=true},home=()=>{if(L.keep){G.mode=L.keep.mode;G.modal=L.keep.modal;L.keep=null}};

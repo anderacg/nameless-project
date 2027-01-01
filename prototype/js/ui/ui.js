@@ -121,7 +121,6 @@ const PREFS={
   paintahead:prefOnOff(true,v=>{ART_PACE.ahead=v?ART_PACE.lead:0}),
   gpu:prefOnOff(false),
   // the map, the fights on it and the walked towns in 3D (gfx/world3d.js; ?view=3d and ?view=2d set it too: the same stored key)
-  view3d:prefOnOff(false,v=>{if(typeof World3D!=='undefined')World3D.set(v)}),
   res3d:{def:'full',read:s=>['full','half','pixel'].includes(s)?s:'full',write:String},// the 3D picture's px: Full, Half, or the pixel art's own (gfx/view3d.js WORLD3D.res, World3D scale)
   shadows3d:prefOnOff(true),// the 3D view's shadows (the owner, 2026-12-17: "add ability to disable shadow in settings"; gfx/world3d.js World3D shadows)
   // the 3D view's people's shadows: long ones that turn with the sun, or a round dark under each that stays (World3D casts, rounds; the
@@ -167,7 +166,7 @@ function settingAct(a,arg){
   if(a==='dev-perf'){toast(FrameProf.toggle());settingsRefresh();return true}// (the frame timings, ui/frameprof.js)// (Settings → Developer tools: what the old DEV tab opened, developer.js)
   // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
   if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&settingArg(a)!==String(arg))prefSet('gfx','custom');
-  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',arg==='auto'?arg:+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','view3d','shadows3d','rays3d'].includes(a))prefSet(a,arg==='on');
+  if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',arg==='auto'?arg:+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','shadows3d','rays3d'].includes(a))prefSet(a,arg==='on');
   else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='men3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
@@ -199,14 +198,14 @@ function slotRows(mode){return SAVE_SLOTS.filter(s=>mode==='save'?s!=='auto':tru
   const main=mode==='save'?'<button class="card menu save-slot" type="button" data-act="esc-save" data-arg="'+s+'"><span class="mi">'+icon('save',24)+'</span><span class="mt"><strong>'+slotName(s)+(d?(over?', click again to overwrite':''):', empty')+'</strong><span>'+(d?htmlText(saveLine(d)):'Save here')+'</span></span></button>'
     :'<button class="card menu save-slot" type="button" data-act="'+(mode==='esc'?'esc-load':'load')+'" data-arg="'+s+'"'+(d?'':' disabled')+'><span class="mi">'+icon(d?'load':'save',24)+'</span><span class="mt"><strong>'+slotName(s)+'</strong><span>'+(d?htmlText(saveLine(d)):old?'Made by an older version: start a new game':'Empty')+'</span></span></button>';
   return '<div class="slotrow">'+main+(mode==='title'&&(d||old)?'<button class="btn sm" type="button" data-act="'+(armed?'wipe':'wipe-ask')+'" data-arg="'+s+'" >'+(armed?'Delete?':'Delete')+'</button>':mode==='title'?'<span class="btn sm" aria-hidden="true" style="visibility:hidden">Delete?</span>':'')+'</div>'}).join('')}
-// A past's picture, New Game's and the legacy background chooser's: your hero of that race in its place, taken of the 3D models (the owner,
-// 2027-01-01; gfx/pastscenes.js), else its painting.
+// A past's picture, New Game's and the legacy background chooser's: your hero of that race in its place, a picture taken beforehand of its
+// 3D scene (the owner, 2027-01-01: "Why this slow load?"; gfx/pastscenes.js, scripts/bake-pasts.cjs): there at once, nothing made for it.
 function originArt(key,race=G.race||'human'){const id=Object.hasOwn(BGS,key)?key:'soldier';
-  return '<img class="origin-art" src="'+Busts.pic(()=>PastScene.of(id,race),()=>'art/portrait/game/pasts/'+id+'.webp',false,'scene')+'" width="720" height="267" alt="" draggable="false">'}
+  return '<img class="origin-art" src="art/portrait/game/pasts/'+(Object.hasOwn(RACES,race)?race:'human')+'-'+id+'.webp" width="720" height="267" alt="" draggable="false">'}
 /* Settings share one layout on the title and Game Menu; changes apply and save at once. */
 const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
-  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','shadows3d','men3d','rays3d','detail','bfx','view3d','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
+  {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','shadows3d','men3d','rays3d','detail','bfx','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
   {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
@@ -235,13 +234,12 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     '<div class="settings-set" role="group" aria-label="Set by Graphics quality"><p class="settings-set-cap">Set by Graphics quality</p>'+
     choice('res','Render scale','How sharply the whole screen is drawn, text and buttons too. Lower is faster.',[['full','Full'],['bal','Balanced'],['fast','Performance']])+
     choice('fps','Frame rate','Adaptive runs at 60 and holds an even 30 while a scene is too heavy for it. 60 FPS never holds 30. 30 FPS uses less power.',[[30,'30 FPS'],[60,'60 FPS'],['auto','Adaptive']])+
-    choice('res3d','3D resolution','Only the 3D view\'s picture; text and buttons stay sharp. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
-    settingsToggle('shadows3d','Shadows','The 3D view\'s shadows from the sun, the moon and lamps. Off is faster.')+
+    choice('res3d','3D resolution','Only the land, its people and fights; text and buttons stay sharp. Half is faster and looks nearly the same. Pixel art draws it at the sprites\' own pixel size: fastest, and blocky like the sprites.',[['full','Full'],['half','Half'],['pixel','Pixel art']])+
+    settingsToggle('shadows3d','Shadows','Shadows from the sun, the moon and lamps. Off is faster.')+
     choice('men3d','People\'s shadows','How your hero, soldiers, horses and beasts are shaded on the ground. Long shadows turn with the sun and the lamps. Static is a soft round one under the feet that stays the same: faster. Needs Shadows on.',[['long','Long'],['static','Static']])+
     settingsToggle('rays3d','Sun rays','Shafts of sunlight between trees and houses on a clear day, strongest morning and evening. Needs Shadows on. Off is faster.')+
     choice('detail','Effects detail','How many particles and ambient creatures, and how fine the mist. The land, trees and grass look the same at every level.',[['low','Low'],['medium','Medium'],['high','High']])+
     choice('bfx','Combat effects','Reduced has no particles in battle, only the rings and marks you need to read a fight.',[['full','Full'],['light','Reduced']])+'</div>'+
-    settingsToggle('view3d','3D view','Draws the map, its battles and the towns you walk in 3D. Turn it with two fingers or the [ and ] keys. Uses more power.')+
     settingsToggle('ambient','Ambient wildlife','Decorative birds, insects and small creatures. Does not affect huntable wildlife.');
   if(id==='audio')return settingsChoice('sound','Sound','Turn all audio on or off. Shortcut: Shift + M.',[['off','Off'],['on','On']],prefGet('mute')?'off':'on')+
     (prefGet('mute')?'<p class="settings-notice" role="status">Sound is off. Your volume levels are kept for when you turn it on.</p>':'')+

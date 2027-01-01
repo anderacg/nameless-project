@@ -3,7 +3,8 @@
    create new one for that"). New Game and a new life show eight pasts, each a painting till now; here each is a small place made of the
    map's own models (its houses, trees, carts, crates, fires) and a few of its own (a broken wall, an arch, standing stones, torn
    banners), with your hero in it: the race you chose, the body the map shows, the past's own weapon in hand. Its picture is a portrait
-   like any other (gfx/busts.js, the shot 'scene'), taken once a past and race; the painting stands in whenever one cannot be.
+   like any other (gfx/busts.js, the shot 'scene'), taken once a past and race, beforehand, and kept as a file (scripts/bake-pasts.cjs: run it again after
+   a change here, to a race's look or to a past's gear); the eight paintings are in archive/pasts.
    Measured as the map's models are: a man is 8.2 high. The camera looks from +z toward -z, x to the right; the sun is where its light
    comes from, in the sky as well when it is in the frame. Looks only ---------- */
 /* PAST3D, the one table.
@@ -278,6 +279,8 @@ class PastScene{
   // (your hero as he will be: of race, the face drafted for him (ui/faces.js) or one of his people's, the past's weapon in hand, the rest as the
   //  map dresses him; kept, for Busts knows a look by its object)
   static looks=new Map();
+  // (its picture taken now: scripts/bake-pasts.cjs and the suites; New Game shows the ones baked, ui/ui.js originArt)
+  static pic(past,race){return Busts.pic(()=>PastScene.of(past,race),()=>'',false,'scene')}
   static of(past,race){
     const b=BGS[past],was=[P.race,P.gear,Faces.R],D=Faces.draft;let who;
     try{P.race=race;P.gear={weapon:b.weapon?gearId(b.weapon,0):null,...b.gear};if(Faces.ok()){let f=D?.race===race?D.rec:null;if(!f){f=Faces.random(Rng.seedOf('face:past:'+race),race,'m',true);if(race!=='dwarf')f={...f,config:{...f.config,beard:'none'}}}Faces.R={player:f}}who=lookOf('hero',0,true,0)}

@@ -88,14 +88,16 @@ class FarMap{
   /* a frame of the map with the camera afar, in the painter's place (render.js frameDraw; false: not afar). While the painted land
      still has a share it is drawn first as it is at far, kept (keep), and laid back shrunk on the paper by that share (over) */
   frame(){const C=MapCam;if(!C.afar)return false;const a=C.land;
-    if(a>0){drawWorld();this.keep()}else{reveal();C.place()}// (no painter: what you see is still learned, the view still placed)
+    if(a>0){if(World3D.plainMap)drawWorld();else{World3D.near=true;try{World3D.frame()||World3D.holds()}finally{World3D.near=false}}this.keep()}else{reveal();C.place()}// (no painter: what you see is still learned, the view still placed)
     this.draw();if(a>0)this.over(a);return true}
   keep(){const w=cv.width,h=cv.height;if(!this.snap||this.snap.width!==w||this.snap.height!==h)this.snap=mkc(w,h,()=>{});
-    const g=this.snap.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';g.drawImage(cv,0,0);g.globalCompositeOperation='source-over'}
+    const g=this.snap.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='copy';if(World3D.state==='ready'){g.imageSmoothingEnabled=false;g.drawImage(World3D.V.cv,0,0,w,h);g.globalCompositeOperation='source-over'}g.drawImage(cv,0,0);g.globalCompositeOperation='source-over'}
   over(a){const k=MapCam.s/VS,w=cv.width,h=cv.height;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=a;ctx.imageSmoothingEnabled=true;ctx.drawImage(this.snap,(w-w*k)/2,(h-h*k)/2,w*k,h*k);ctx.restore()}
   // ---- the country's pictures
+  // (none in the 3D game: they are flat pictures of trees and houses; its country is the paper map, marks and icons alone: the owner,
+  //  2027-01-01, "dont use 2d sprites or units display. But can use ui icons")
   // (the share they are drawn with at scale s: whole in the country, fading out down to country.fade past it; 0 off)
-  landA(s){const K=STRATEGIC_ZOOM.country;return !K.on?0:s>=1?1:Math.max(0,(s-K.fade)/(1-K.fade))}
+  landA(s){const K=STRATEGIC_ZOOM.country;return !K.on||!World3D.plainMap?0:s>=1?1:Math.max(0,(s-K.fade)/(1-K.fade))}
   // (the chunks the view shows, ring wider each way, nearest its middle first)
   inView(ring){const C=MapCam,WA=WorldArt,s=C.s,hw=cv.width/2/s,hh=cv.height/2/s,a=[];
     const c0=Math.max(0,Math.floor((C.cx-hw)/CHUNK)-ring),c1=Math.min(WA.cols-1,Math.floor((C.cx+hw)/CHUNK)+ring),r0=Math.max(0,Math.floor((C.cy-hh)/CHUNK)-ring),r1=Math.min(WA.rows-1,Math.floor((C.cy+hh)/CHUNK)+ring);
@@ -103,7 +105,7 @@ class FarMap{
   /* the frame's spare time (main.js paintIdle): while the view rests in the country, a window of the chunk most wanted made (those in
      view first, the nearest to the middle, then a ring round; none where you know no land), or what it waits for asked for; one
      chunk at a time; the farthest let go past the cap */
-  idle(ms){const K=STRATEGIC_ZOOM.country,C=MapCam;if(!K.on||!STRATEGIC_ZOOM.realm||!C.afar||C.moving()||C.s<1||!(ms>=K.min)||!WM)return 0;
+  idle(ms){const K=STRATEGIC_ZOOM.country,C=MapCam;if(!K.on||!World3D.plainMap||!STRATEGIC_ZOOM.realm||!C.afar||C.moving()||C.s<1||!(ms>=K.min)||!WM)return 0;
     const t0=performance.now(),WA=WorldArt,ph=WA.cap<32,win=ph?K.phoneWin:K.win,cap=ph?K.phoneCap:K.cap,r=sceneRes(),now=t0;
     for(const [,cx,cy] of this.inView(1)){const k=cy*WA.cols+cx;let c=this.chunks.get(k);const [X,Y,w,h]=WA.rect(cx,cy);
       if(c&&!c.stale(now)&&!c.nc||!seenAny(X,Y,X+w,Y+h))continue;if(!c)this.chunks.set(k,c=new FarChunk(cx,cy));
