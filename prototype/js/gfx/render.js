@@ -569,6 +569,7 @@ class WorldFrame{
     drawTravelConcealment(cam);
     drawTravelPace(cam);
     drawTravelDetection(cam);
+    FightGauge.draw(cam);// (how near a fight is: ui/fightgauge.js)
   }
   /* labels. Every name and number, sharp at the screen's own px: the parties' tags (BANNERQ), the holdings' bars (PLAQUEQ), the icons of
      the camps', holdings' and hideouts' places, then the queued texts (TXTQ: txt called while an entry drew; the first nPlace are

@@ -21,7 +21,11 @@ const masteryEnds=()=>RANKS.mastery5?RANKS.levels.ends:RANKS.mastery1.xp.reduce(
 const masteryOf=g=>masteryEnds().filter(e=>masteryXp(g)>=e).length;
 const masteryWord=m=>RANKS.mastery.n[m-1]||'';
 const masteryNeed=g=>{const e=masteryEnds(),m=masteryOf(g);return m>=e.length?0:e[m]-masteryXp(g)};
-const masteryPending=g=>masteryOf(g)-(g.picks||[]).length;
+// (its picks that do something for its kind (MASTERY needs): one that cannot is off its menu, and one made before that rule is given
+// back to choose again)
+const masteryFits=(type,id)=>{const f=MASTERY[id]?.needs;return !f||!!f(ST[type]||{})};
+const masteryPicks=g=>(g.picks||[]).filter(id=>masteryFits(g.type,id));
+const masteryPending=g=>masteryOf(g)-masteryPicks(g).length;
 // n experience to a group: its ranks gained (a peasants' group: none, its xp up to its upgrade's; at the last rank, mastery's)
 function rankGain(g,n){if(!(n>0))return 0;if(rankPeasant(g.type)){g.xp=Math.min(rankXp(g)+n,RANKS.peasant);return 0}
   let r=rankOf(g),x=rankXp(g)+n,up=0;

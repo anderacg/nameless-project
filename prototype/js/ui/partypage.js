@@ -126,11 +126,11 @@ function troopUpRow(g,to,row){const s=ST[to],at=rankPeasant(g.type)?'its experie
 // or a drill (core/ranks.js masteryPick))
 const kitMenu=()=>RANKS.statsOnly&&RANKS.mastery5;
 const masteryOpts=g=>{if(kitMenu())return UnitKit.of(g).opts();const L=RANK_SKILLS[rankRole({s:ST[g.type],type:g.type,team:0})];return [...(L||[]).slice(0,rankOf(g)).filter(k=>k.up).map(k=>k.id||k.ab),'drill']};
-function masteryHtml(g,L){const r=rankOf(g),picks=g.picks||[],K=kitMenu()&&UnitKit.of(g),name=id=>{if(K)return K.pickName(kitPickId(id));const k=L&&L.find(x=>(x.id||x.ab)===id);return id==='drill'?RANKS.drill.n:k?(k.ab?UNIT_ABILITIES[k.ab].n:k.n):id};
+function masteryHtml(g,L){const r=rankOf(g),picks=masteryPicks(g),K=kitMenu()&&UnitKit.of(g),name=id=>{if(K)return K.pickName(kitPickId(id));const k=L&&L.find(x=>(x.id||x.ab)===id);return id==='drill'?RANKS.drill.n:k?(k.ab?UNIT_ABILITIES[k.ab].n:k.n):id};
   const has=picks.length?'<p class="fb-note">Mastery: '+picks.map(name).map(htmlText).join(', ')+'.</p>':'';if(masteryPending(g)<1||!g.id)return has;
   const opts=masteryOpts(g);
   if(K)return has+'<section class="fb-mastery" aria-label="Mastery: choose one"><div class="lab">'+htmlText(masteryWord(picks.length+1))+': choose one ('+masteryPending(g)+' to choose)</div>'+
-    K.menu.map(id=>{const M=MASTERY[id],ok=opts.includes(id),n=(K.count[id]||0);return '<button type="button" class="fb-mpick'+(ok?'':' off')+'" data-act="party-master" data-arg="'+g.id+':'+id+'"'+(ok?'':' disabled')+'><strong>'+htmlText(K.pickName(id))+(n&&M.again?' <small>×'+n+'</small>':'')+'</strong><small>'+htmlText(M.d)+(ok?'':M.sk&&!n?' (no room: five skills)':' (taken)')+'</small></button>'}).join('')+'</section>';
+    K.menu.map(id=>{const M=MASTERY[id],ok=opts.includes(id),n=(K.count[id]||0);return '<button type="button" class="fb-mpick'+(ok?'':' off')+'" data-act="party-master" data-arg="'+g.id+':'+id+'"'+(ok?'':' disabled')+'><strong>'+htmlText(K.pickName(id))+(n&&M.again?' <small>×'+n+'</small>':'')+'</strong><small>'+htmlText(M.d)+(ok?'':n?' (taken)':M.after?' (first: '+UNIT_SKILLS[M.after].n+')':M.sk?' (no room: five skills)':' (taken)')+'</small></button>'}).join('')+'</section>';
   return has+'<div class="lab">Mastery: improve one</div><div class="btns fb-train-btns">'+opts.map(id=>fbBtn('party-master',g.id+':'+id,htmlText(name(id))+' +')).join('')+'</div>'}
 // (its kit, step 2 (RANKS.statsOnly): its stances in their slots, its skills in theirs (no keys, as on its card: unitcard.js kitChips), its perks earned, its picks kept
 // from a kind it was (idle: not on its menu now))

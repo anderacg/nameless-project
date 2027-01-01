@@ -62,7 +62,7 @@ const TRAITS={
   shock:{kind:'trait',n:'Shock troops',has:s=>tagsOf(s).includes('shock'),d:'+40% against archers and casters.'},
   mobile:{kind:'trait',n:'Shoots on the move',has:s=>!!s.range&&!s.magic&&(tagsOf(s).includes('mobile')||s.race==='elf'),d:'Draws and looses while moving, skirmishing or marching; other shooters must stand still to shoot.'},
   ward:{kind:'trait',n:'Warded',has:s=>tagsOf(s).includes('ward'),d:'Takes 40% less from magic.'},
-  bolts:{kind:'trait',n:'Magic bolts',has:s=>!!s.magic,d:'Slow bolts that splash, ignore armour (+25% against heavy), fly through trees and are only half blocked.'},
+  bolts:{kind:'trait',n:'Magic bolts',has:s=>!!s.magic,d:'Slow bolts that splash, ignore armour, fly through trees and are only half blocked.'},
   elvenaim:{kind:'trait',n:'Elven aim',has:s=>!!s.bow&&s.race==='elf',d:'Outranges everyone, and its arrows scatter half as much.'},
   longshot:{kind:'trait',n:'Longshot',has:s=>!!s.bow&&s.race!=='elf',d:'Bows outrange every other weapon: arrows lob over the lines.'},
   direct:{kind:'trait',n:'Direct fire',has:s=>!!s.flat,d:'Bolts fly flat and fast instead of lobbing: they hit the first in their way.'},

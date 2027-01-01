@@ -30,8 +30,8 @@ class UnitKit{
     this.role=rankRole(u);this.ladders=rankLadders(rec);this.prof=rankProf(rec);
     if(!RANKS.statsOnly){this.ladder(rec,u);this.stats={dmg:this.prof,hp:this.prof,aim:this.prof,mor:0,vig:0};return}
     // (its kinds, their menu; its picks: yours, or an AI's by its kinds' order; kept: an upgrade's its menu still has, the rest idle)
-    this.kinds=kitKinds(u);this.menu=[...new Set(this.kinds.flatMap(k=>KITS.kinds[k].menu))];
-    const own=this.ai?this.aiPicks(rec):(rec.picks||[]).map(kitPickId).filter(id=>MASTERY[id]),kept=(rec.keptPicks||[]).map(kitPickId).filter(id=>MASTERY[id]);
+    this.kinds=kitKinds(u);this.menu=[...new Set(this.kinds.flatMap(k=>KITS.kinds[k].menu))].filter(id=>masteryFits(t,id));
+    const own=this.ai?this.aiPicks(rec):(rec.picks||[]).map(kitPickId).filter(id=>MASTERY[id]&&masteryFits(t,id)),kept=(rec.keptPicks||[]).map(kitPickId).filter(id=>MASTERY[id]);
     this.picks=own;this.kept=kept.filter(id=>this.menu.includes(id));this.idle=kept.filter(id=>!this.menu.includes(id));
     const all=[...own,...this.kept];this.count={};for(const x of all)this.count[x]=(this.count[x]||0)+1;
     this.perks=[...new Set(all)].filter(id=>MASTERY[id].perk).map(id=>({id,...MASTERY[id]}));this.foot=this.perks;this.ride=this.perks.filter(r=>!r.foot);
@@ -74,9 +74,9 @@ class UnitKit{
   // (a pick's name in its menu (a kind's own word for it: kn))
   pickName(id){const M=MASTERY[id];return M?(this.kinds||[]).map(k=>M.kn?.[k]).find(Boolean)||M.n:id}
   // what it may pick next (§7): its menu's options, a skill only while it has room (KITS.max) and one it lacks, the rest once
-  // unless again (a step each time)
+  // unless again (a step each time), one that betters a skill (after) once it has it
   opts(){if(!RANKS.statsOnly||!RANKS.mastery5)return [];const room=this.skills.length<KITS.max||!KITS.cap,all=[...this.picks,...this.kept];
-    return this.menu.filter(id=>{const M=MASTERY[id];return M.again||!all.includes(id)&&(!M.sk||room&&!this.has(M.sk))})}
+    return this.menu.filter(id=>{const M=MASTERY[id];return M.again||!all.includes(id)&&(!M.sk||room&&!this.has(M.sk))&&(!M.after||this.has(M.after))})}
 }
 // a battle group's kit (none for characters or beasts: on no kit)
 function groupKit(g){const u=g&&abilityTroops(g)[0],rec=u&&battleRec(g);return rec&&!ladderless(u)?UnitKit.of(rec):null}

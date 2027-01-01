@@ -215,9 +215,10 @@ const WARDED=new WeakMap();
 function kitGuard(t,src,side){const g=t.grp&&B.groups[t.grp];if(!g)return 1;const w=WARDED.get(g);let k=w&&B.t<w?1-UNIT_SKILLS.ward.cut:1;
   if(side==='front'&&src&&src.arrow&&KITS.brace&&unitPost(t,'pavise'))k*=KITS.pavise.cover;return k}
 // what a blow does beyond its wound (morale.js moraleHurt; amt: what it took, source: who struck, missile: a shot): a fire arrow's
-// fear (KITS.cap), a volley's shock, a cleave's second foe (Cleave, its perk; never a cleave of a cleave)
+// fear (KITS.cap), a volley's shock, a cleave's second foe, half of what the first took
+// (Cleave, its perk; amt is past the battle's pace, BATTLE_RHYTHM.dmg, which wound puts on every blow: taken off first, not twice; never a cleave of a cleave)
 let CLEAVING=false;
 function kitStruck(t,amt,source,missile){if(!source||!source.grp||!B.groups[source.grp])return;
   if(missile){if(KITS.cap&&unitAbility(source,'fire')&&!steady(t))shake(t,KITS.fire.fear);if(unitAbility(source,'volley')&&!steady(t))shake(t,UNIT_SKILLS.volley.shock+rankUp(B.groups[source.grp],'volley','shock'));return}
   if(CLEAVING||!RANKS.mastery5||!rankSkill(source,'cleave'))return;const o=(spatialOn()?SG.near(t.x,t.y,14,source.team,true):B.units).find(e=>e!==t&&e.hp>0&&battleEnemy(source,e)&&Math.hypot(e.x-t.x,e.y-t.y)<12);
-  if(!o)return;CLEAVING=true;try{Actor.of(o).wound(amt*.5,1,dtOf(source.s),source,false)}finally{CLEAVING=false}}
+  if(!o)return;CLEAVING=true;try{Actor.of(o).wound(amt*.5/BATTLE_RHYTHM.dmg,1,dtOf(source.s),source,false)}finally{CLEAVING=false}}

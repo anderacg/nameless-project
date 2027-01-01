@@ -238,6 +238,10 @@ Its weakness comes from the shape: few men face any one side, and it is packed a
    `braceAt` 180 px, about `braceT` 1.9 s off, holding it `braceKeep` 120 px once the riders turn away; Pikemen now beat Knights head-on.
    The battle lab counts a rank's morale (`lab.js` `unitMoraleOf` plus `rankMor`), as a battle does. `aishare` re-recorded with both, proof
    by reverting each.
+   **Every promise measured (2027-01-01, the owner: "Ok recheck all"):** `tests/promises.js` holds each rank, pick, skill and trait to
+   its words in a running fight. Fixed: Cleave gave 30%, now half; picks that do nothing for a unit are off its menu and given back
+   (`MASTERY` `needs`), Hot coals waits for Fire arrows (`after`); words made true: Heavy bolt 40%, Heavy charge's bonus, Rapid shot 43%,
+   Magic bolts (no extra against heavy armour). Not counted yet: ranks and mastery in a fight settled by Auto (`engage.js` `power`).
    **Upgrades never lose men (2026-11-01):** a group trains up by whole units of its new kind. 7 levies into Lancers (a unit of 6) make
    6 Lancers, the last levy kept, if a unit slot is free (`ArmyRoster#upgradeCount`, `upgradeSplits`); with no free slot, only a kind
    whose unit takes them all. A lord over his unit slots trains none (`realms.js` `lordRecruit`; it lost the men before).

@@ -65,9 +65,11 @@ const SKILL_KEYS=KIT_KEYS.was.skill;
        Rally's gain, Volley's shock, Brace's push (less of a push still moves them) and unhorse (more riders thrown));
      perk: a passive (its numbers multiplied on the soldier: reach, range, aim (his aim's error), cd (his swing or shot time), dmg,
        spd, sight; a flag read where it acts: hedge, ironWall, holdLine, cleave, heavyCharge, wedgeDrill, rideDown, ap (armour
-       stops this share of what it stopped: data/matchups.js typeMul));
+       -piercing: this share of what armour stopped gets through, a pierce tag's half before: data/matchups.js typeMul));
      drill: RANKS.drill.
-   again: can be taken again, a step each time; foot: not on a horse. kn: its name in a kind's menu */
+   again: can be taken again, a step each time; foot: not on a horse. kn: its name in a kind's menu;
+   needs(s): what a unit must have for it to do anything (none on the menu of one without: core/ranks.js masteryFits); after: the
+   skill it betters, bought, to be had first (battle/unitkit.js opts) (the owner, 2027-01-01: "Ok recheck all", every promise of a card) */
 const MASTERY={
   // spear
   lungeUp:{n:'Lunge+',up:'lunge',by:{dur:1,dmg:.05,reach:.05},again:true,d:'Lunge lasts 1 s longer and hits 5% harder, 5% further.'},
@@ -78,29 +80,29 @@ const MASTERY={
   braceUp:{n:'Brace+',up:'brace',by:{push:.2,unhorse:.25},again:true,foot:true,d:'Braced, pushes move them 20% less and 25% more riders are unhorsed.'},
   rallyUp:{n:'Rally+',up:'rally',by:{gain:5},again:true,d:'Rally gives 5 more morale.'},
   // sword and shield
-  ironWall:{n:'Iron wall',perk:true,ironWall:true,d:'Their shield wall moves at a walking pace, not slowed.'},
+  ironWall:{n:'Iron wall',perk:true,ironWall:true,needs:s=>shieldEligible({s}),d:'Their shield wall moves at a walking pace, not slowed.'},
   counterstroke:{n:'Counterstroke',sk:'counter',d:'A skill: they strike back as one, at once and 25% harder for 3 s.'},
   holdLine:{n:'Hold the line',perk:true,holdLine:true,d:'Pushes barely move them, braced or not.'},
   cleave:{n:'Cleave',perk:true,cleave:true,d:'Their blows hit a second foe beside the first, for half.'},
   // bow, crossbow, scouts, horse archers
-  steadyAim:{n:'Steady aim',perk:true,aim:.9,d:'Their shots 10% truer.'},
+  steadyAim:{n:'Steady aim',perk:true,aim:.9,needs:s=>s.range>0,d:'Their shots 10% truer.'},
   marksmen:{n:'Marksmen',perk:true,range:1.1,d:'+10% range, on top of their bows\' own.'},
-  hotCoals:{n:'Hot coals',up:'fire',by:{coals:1},d:'Fire arrows without the aim cost: lit, their shots as true as ever.'},
+  hotCoals:{n:'Hot coals',up:'fire',by:{coals:1},after:'fire',d:'Fire arrows without the aim cost: lit, their shots as true as ever.'},
   arrowStorm:{n:'Arrow storm',sk:'storm',d:'A skill: every bow looses at once, arrows falling all over their mark\'s ground.'},
   rapidUp:{n:'Rapid shot+',up:'rapid',by:{dur:2},again:true,d:'Rapid shot lasts 2 s longer.'},
-  heavyBolt:{n:'Heavy bolt',perk:true,ap:.7,d:'Armour stops 30% less of their bolts than before.'},
+  heavyBolt:{n:'Heavy bolt',perk:true,ap:.7,d:'Armour stops 40% less of their bolts than before.'},
   quickReload:{n:'Quick reload',perk:true,cd:.85,d:'They reload 15% faster.'},
   fireSkill:{n:'Fire arrows',sk:'fire',kn:{xbow:'Fire bolts'},d:'A skill: Fire arrows (bolts), lit for 12 s.'},
   volleyUp:{n:'Volley+',up:'volley',by:{shock:4},again:true,d:'Their volley shakes those it hits 4 more.'},
   // cavalry, horse archers
-  heavyCharge:{n:'Heavy charge',perk:true,heavyCharge:1.25,d:'Their charge shakes those it hits 25% more and hits 10% harder.'},
+  heavyCharge:{n:'Heavy charge',perk:true,heavyCharge:1.25,d:'Their charge shakes those it hits 25% more, and their charge bonus is 10% more.'},
   wedgeDrill:{n:'Wedge drill',perk:true,wedgeDrill:1.15,d:'In a wedge, their charge bonus 15% more.'},
   rideDown:{n:'Ride down',perk:true,rideDown:1.3,d:'+30% damage against routers.'},
   outriders:{n:'Outriders',perk:true,spd:1.08,d:'8% faster.'},
   spurUp:{n:'Spur+',up:'spur',by:{dur:1,spd:.05},again:true,d:'Spur lasts 1 s longer, 5% faster.'},
   rallySkill:{n:'Rally',sk:'rally',d:'A skill: Rally, +15 morale at once.'},
   parthian:{n:'Parthian shot',sk:'parthian',d:'A skill: they ride away shooting, 20% faster, skirmishing for 8 s.'},
-  rapidSkill:{n:'Rapid shot',sk:'rapid',d:'A skill: Rapid shot, 30% faster shots for 8 s.'},
+  rapidSkill:{n:'Rapid shot',sk:'rapid',d:'A skill: Rapid shot, 43% faster shots for 8 s.'},
   // mage
   strongerSpell:{n:'Stronger spell',perk:true,dmg:1.15,d:'Their bolts hit 15% harder.'},
   ward:{n:'Ward',sk:'ward',d:'A skill: shield the nearest friendly unit, which takes 30% less damage for 8 s.'},

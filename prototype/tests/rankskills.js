@@ -22,18 +22,20 @@ Kit.suite(({ok})=>Kit.kits(false,()=>{
  ok(has(cav,'spur'),'riders (a role not yet on a ladder): Spur at rank 1, as before');
  {const ai=Object.values(b.groups).find(g=>!g.player&&g.units.some(u=>u.type==='hum_spear'));ok(ai&&t.battleRank(ai)===R.ai&&t.groupHasAbility(ai,'brace')&&!t.groupHasAbility(ai,'rally'),'an AI army\'s spearmen: rank '+R.ai+', Brace and no Rally')}
  // ======== the passives
+ // (a shooter's range on level ground: on a hill, or under one, his own is longer or shorter: terrain.js)
+ const level=u=>u.r0??u.s.range;
  {const a=unit(sp1),c=unit(sp5);ok(Math.abs(c.s.reach/a.s.reach-t.RANK_SKILLS.spear[2].reach)<1e-9,'Long reach at rank 3 and up: +'+Math.round((t.RANK_SKILLS.spear[2].reach-1)*100)+'% ('+c.s.reach.toFixed(1)+' against '+a.s.reach+')');
   ok(t.rankSkill(c,'hedge')&&!t.rankSkill(a,'hedge'),'Braced flanks at rank 5');
   const e=b.units.find(u=>u.team===1),sx=c.x,sy=c.y;c.face=1;e.x=c.x;e.y=c.y-20;ok(t.sideOf(c,e)!=='back'&&(t.sideOf(c,e)!=='flank'||t.spearBraced(c,e)),'hedged: braced against a charge from the flank, no Brace ordered ('+t.sideOf(c,e)+')');c.x=sx;c.y=sy}
  {const a=unit(bw1),c=unit(bw4),k=t.RANK_SKILLS.bow[2].aim;ok(Math.abs(t.aimErr(c).a/t.aimErr(a).a-k*(1-3*t.RANKS.prof))<1e-9,'Steady aim at rank 3: their shots '+Math.round((1-k)*100)+'% truer (and 3% more for rank 4\'s proficiency)');
-  ok(c.s.range===a.s.range,'Marksmen only at rank 5: the rank-4 bowmen\'s range as a rank 1\'s');
+  ok(Math.abs(level(c)-level(a))<1e-9,'Marksmen only at rank 5: the rank-4 bowmen\'s range as a rank 1\'s');
   const t0=t.Actor.of(c).shotTime();b.deploy=false;b.paused=false;ok(t.useGroupAbility(bg(bw4),'rapid')&&Math.abs(t.Actor.of(c).shotTime()/t0-t.UNIT_ABILITIES.rapid.mul)<1e-9,'Rapid shot: they shoot '+Math.round((1/t.UNIT_ABILITIES.rapid.mul-1)*100)+'% faster while it lasts')}
  for(const u of b.units)if(u.team===1)u.hp=0;t.checkBattleOver();b.endT=0;t.updateBattle(.01);if(t.B)t.finishBattle();t.act('cont');t.hidePanel();
  // ======== a rank-5 bowmen: Marksmen
  {Kit.world({encCool:0});t.rankGain(bw4,1e6);const f2=t.asParty({kind:'bandits',troops:['militia'],x:P.x+30,y:P.y,cool:0});t.bandits.length=0;t.bandits.push(f2);
   G.enc={kind:'party',ref:f2,list:f2.troops.slice(),allies:[],foes:[],mine:true};t.startBattle({enemies:G.enc.list,tournament:false});Kit.engage();t.updateBattle(.01);
   const b2=t.B,u4=b2.units.find(u=>b2.groups[u.grp]?.sourceGroupId===bw4.id),u1=b2.units.find(u=>b2.groups[u.grp]?.sourceGroupId===bw1.id);
-  ok(Math.abs(u4.s.range/u1.s.range-t.RANK_SKILLS.bow[4].range)<1e-9,'Marksmen at rank 5: +'+Math.round((t.RANK_SKILLS.bow[4].range-1)*100)+'% range');for(const u of b2.units)if(u.team===1)u.hp=0;t.checkBattleOver();b2.endT=0;t.updateBattle(.01);if(t.B)t.finishBattle();t.act('cont');t.hidePanel()}
+  ok(Math.abs(level(u4)/level(u1)-t.RANK_SKILLS.bow[4].range)<1e-9,'Marksmen at rank 5: +'+Math.round((t.RANK_SKILLS.bow[4].range-1)*100)+'% range');for(const u of b2.units)if(u.team===1)u.hp=0;t.checkBattleOver();b2.endT=0;t.updateBattle(.01);if(t.B)t.finishBattle();t.act('cont');t.hidePanel()}
  // ======== the Army window: the ladder
  {Kit.world();t.openChar();t.act('party-select',sp1.id);t.act('party-path',sp1.id);const d=document.querySelector('.fb-inspector');
   ok(/Rank skills/.test(d.textContent)&&d.querySelectorAll('.fb-path-step.off').length===4&&/Brace flanks \(G\)/.test(d.textContent),'a spearmen\'s path: its five rungs, four still to reach');

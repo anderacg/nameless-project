@@ -1948,6 +1948,7 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 
 /* Battle preparation stays centered over the field on every screen. */
 .battle-start{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:20;pointer-events:auto;min-height:44px;padding:8px 22px;font-weight:700;white-space:nowrap;box-shadow:var(--float)}
+.battle-start.forming::after{content:'';position:absolute;left:0;bottom:0;width:var(--formed,0%);height:2px;background:#e8483a;transition:width .2s}/* (the armies forming up, full when they stand ready: ui/fightgauge.js) */
 .battle-start:active:not(:disabled){transform:translate(-50%,-50%)}
 .screen.mobile-battle .battle-ready>.battle-start{max-width:calc(100% - var(--e-l) - var(--e-r))}
 .cmdh{max-width:90px;text-align:center;line-height:1.3}

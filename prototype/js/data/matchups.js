@@ -7,7 +7,7 @@
 //   ward   - warded: takes 40% less from magic
 //   shield - carries a shield: 30% less from missiles that hit its front; only shielded infantry can form a shield wall
 // Core triangle: cavalry > ranged > foot > spear > cavalry. Spears also stop charges and punish large monsters.
-// Magic (casters): slow bolts that splash, ignore armor (+25% against heavy), fly through trees and are only half blocked; casters are fragile, so cavalry and shock troops punish them.
+// Magic (casters): slow bolts that splash, ignore armor, fly through trees and are only half blocked; casters are fragile, so cavalry and shock troops punish them.
 const TAGS={
   spearman:['spear','shield'],chief:['heavy'],brann:['shock'],tavi:['pierce','mobile'],
   hum_levy:['spear'],hum_spear:['spear','shield'],hum_guard:['heavy','shield'],hum_pike:['spear'],hum_long:['pierce'],hum_knight:['heavy'],
