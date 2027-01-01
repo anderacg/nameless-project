@@ -197,7 +197,9 @@ class BeastBody extends RigParts{
 // (from 0 to 1 between a and b of t, eased)
 const beastEase=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
 
+const MOUNT_CLIPS={...BEAST_CLIPS,brake:[11,0]};
 class BeastRig3D extends BeastBody{
+  get clips(){return this.K.seat?MOUNT_CLIPS:BEAST_CLIPS}
   build(K,L){
     this.motion=MOUNT_GAITS[L.beast];
     this.feet=[0,1,2,3].map(()=>({y:0,z:0,toe:0}));
@@ -531,6 +533,21 @@ class BeastRig3D extends BeastBody{
     this.hip.rotation.z=roll*Math.sin(turn-.38);
     this.swish(M.tail*(g===2?.94+.14*beat:g===1?.4+.09*nod:.1+.035*nod),.13*Math.sin(turn-.55),M.tail*(.1*g+.085*Math.sin(turn-.92)))
   }
+  // Keep the stride under a startled mount. Only the neck, ears and tail change.
+  startle(){
+    this.neck.rotation.x-=.43;this.head.rotation.x+=.19;
+    this.tail.rotation.x+=.32;
+    if(this.ears)for(const e of this.ears)e.rotation.x=-.6
+  }
+  brake(E,S,F){
+    const check=E(0,.26)-E(.3,.88),sit=E(0,.38)-E(.42,1),nod=E(.28,.56)-E(.56,.94);
+    this.set(-S*(.1+1.32*sit),S*(1.15*check-.72*sit),-.14*sit+.05*nod);
+    this.look(.06-.32*check+.22*nod,.12*check-.18*nod);
+    this.swish(.56*check+.18*sit,.29*nod,.24*check);
+    F[0].z=S*2.15*check;F[1].z=S*1.25*check;
+    F[2].z=S*2.36*sit;F[3].z=S*1.74*sit;
+    F[0].y=.74*S*nod;F[0].toe=.4*nod
+  }
   waitMount(turn){
     const s=Math.sin(turn),shift=Math.sin(turn-.4),glance=Math.max(0,Math.sin(turn-1.8))**4;
     this.set(-.11+.06*s,0,.008*s);
@@ -552,13 +569,15 @@ class BeastRig3D extends BeastBody{
       else if(what==='walk'){this.set(-.25+.15*Math.cos(2*turn),0,.012*Math.sin(2*turn));this.look(.05+.07*Math.sin(2*turn+.6),-.05*Math.sin(2*turn+.6));this.swish(.12,.1*Math.sin(turn))}
       else if(what==='trot'){this.set(-.35+.45*Math.cos(2*turn+.9),0,0);this.look(-.03+.03*Math.cos(2*turn),.03);this.swish(.45,.08*Math.sin(turn),.1)}
       else{this.raise(.25);this.set(-.25+.75*Math.cos(turn-1.2)*S,0,.09*Math.sin(turn-.3));this.look(.24+.13*Math.sin(turn+.5),-.2-.08*Math.sin(turn+.5));this.swish(.95+.15*Math.sin(turn),.05*Math.sin(turn),.25)}
+      if(how==='bolt')this.startle();
       F.forEach((f,i)=>{
         const u=(t+lag[i])%1,mid=i<2?.04:-.04;
         if(u<down){f.z=reach*(.5-u/down)+mid*step;f.toe=u>down*.8?(u/down-.8)*1.6:0;f.y=f.toe*.8*S}
         else{const v=(u-down)/(1-down),e=v*v*(3-2*v);f.z=reach*(e-.5)+mid*step;f.y=high*S*(this.motion?.lift||1)*Math.sin(Math.PI*Math.min(1,v*1.05))**.9;f.toe=1.1*Math.sin(Math.PI*v)*(1-v*.6)-.25*v*v*Math.sin(Math.PI*v)}
         if(!(f.y>=0))f.y=0
       })
-    }else if(what==='idle'&&this.motion)this.waitMount(turn);
+    }else if(what==='brake')this.brake(E,S,F);
+    else if(what==='idle'&&this.motion)this.waitMount(turn);
     else if(what==='idle'){
       const s=Math.sin(turn);this.set(-.06+.05*s,0,0);this.look(.06+.05*s,.02-.04*s,.12*Math.sin(turn+1));this.swish(.03,.22*Math.sin(2*turn));this.tipped()
     }else if(what==='graze'||what==='bow'){

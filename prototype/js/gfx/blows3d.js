@@ -174,12 +174,9 @@ class MountedCombat3D{
     const w=heldWeapon(L),g=u.tgt,attack=p.clip.startsWith('atk:')&&p.clip!=='atk:bash';
     const hit=this.impacts.get(u),age=hit?(B.t-hit.at)/RIDING3D.impact:1;
     p.recoil=hit?this.recoil(age,hit.m):0;
-    if(p.clip.startsWith('block:')){
-      const from=Defence.now(u)?Defence.bearing.get(u):null;
-      if(from!=null){
-        const a=from-dir;
-        p.twist=Math.max(-FOOTING.seat,Math.min(FOOTING.seat,Math.atan2(Math.sin(a),Math.cos(a))))
-      }
+    if(p.clip.startsWith('cover:')||p.clip.startsWith('parry:')||p.clip.startsWith('block:')&&Defence.now(u)){
+      p.twist=Guard3D.turn(u,dir,p.twist,FOOTING.seat,p.t);
+      if(p.clip.endsWith('+'))p.recoil+=this.recoil((p.t-.16)/.84,.58)
     }else if(hit&&age>=0&&hit.at>=(u.atkAt??-1)&&POLE(w)&&(attack||age<1&&(p.clip==='seat'||p.clip==='guard'))){
       p.clip='saddle:couch';p.t=Math.max(0,Math.min(1,(1-age)*1.8))
     }else if(attack)p.clip=this.strike(u,w,p.twist)||p.clip;

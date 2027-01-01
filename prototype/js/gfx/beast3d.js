@@ -31,6 +31,7 @@ const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u)
    pitches from the blow, its stride kept; gather: px of a figure a mount's hind legs come under it as it rears to wheel, crouch: rad its rider leans in to its neck then */
 const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5,bank:.145,bankRate:2.6,settle:9};
 
+const LOOSE3D={alarm:.42,brake:.48,bite:.32,hit:.36,rest:5,cycle:14,graze:2.5};
 class Beasts3D{
   constructor(men){this.men=men;this.going=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
   /* how one goes: its gait by its pace over the ground it covers, and how far through its stride it is, so its feet keep to the ground
@@ -77,7 +78,7 @@ class Beasts3D{
   }
   stand(who){return this.as('idle',reducedMotion()?0:(B?B.t:Time.t)*.3+Beasts3D.beat(who)*.37)}
   // (its own beat, so no two go alike: by its number, a herd's animal by its own hash)
-  static beat(who){return typeof who.id==='number'?who.id:(who.h||0)*97+(who.v||0)}
+  static beat(who){return typeof who.id==='number'?who.id:who.rider?.id??((who.h||0)*97+(who.v||0))}
   // (which way one no one guides faces: the way it goes, coming round to it; standing, to the side it looks to (face), none: as it stood)
   heading(who,x,z,k,moved,face){
     const s=this.going.get(who),v=s.px==null?0:Math.hypot(x-s.px,z-s.pz),far=v>.2*k,q=Math.PI*2;let to=null;s.d??=face<0?Math.PI-.4:.4;
@@ -249,13 +250,41 @@ class Beasts3D{
     if((h.offAt==null&&!u.mountT)||u.high||h.dead||h.way)return 0;
     return h.side*Math.max(0,RIDING3D.flank-Math.hypot(h.x-u.x,h.y-u.y)/k)
   }
+  // A bite and the counterblow can land on the same tick. Show contact before recoil.
+  loosePose(h,g,crossing){
+    if(crossing)return g;
+    const Q=LOOSE3D,now=B.t,bite=now-(h.biteAt??-Infinity),quiet=reducedMotion();
+    if(bite>=0&&bite<Q.bite)return this.as('atk',.3+.7*bite/Q.bite);
+    const hurt=now-(h.hurtAt??-Infinity)-(h.biteAt!=null&&h.hurtAt===h.biteAt?Q.bite:0);
+    if(hurt>=0&&hurt<Q.hit&&!h.mv)return this.as('hit:front',hurt/Q.hit);
+    if(quiet)return g;
+    if(h.mv){
+      if(h.way==='bolt'&&now-h.boltAt<Q.alarm)return this.as(g.clip+':bolt',g.t);
+      return g
+    }
+    const stop=now-(h.brakeAt??-Infinity);
+    if(stop>=0&&stop<Q.brake)return this.as('brake',stop/Q.brake);
+    if(h.way||h.stoodAt==null||h.rider.remount||h.fights)return g;
+    const wait=now-h.stoodAt-Q.rest-(Beasts3D.beat(h)*.73%5);
+    if(wait<0)return g;
+    const v=wait%Q.cycle,bow=1/BEAST3D.bow;
+    if(v>=2*bow+Q.graze||!BEASTS3D[mountKind(h.look)].horseTack)return g;
+    if(B.world?unitWade(h):B.terrain&&groundAt(h.x,h.y)>=TKIND.ford)return g;
+    if(v<bow)return this.as('bow',v/bow);
+    if(v<bow+Q.graze)return this.as('graze',(v-bow)/Q.graze);
+    return this.as('bow',(2*bow+Q.graze-v)/bow)
+  }
   /* a mount no one rides (battle/dismount.js Horse draw): standing saddled, bolting, or biting in a warg's fight */
   loose(h){
     const M=this.men,L=h.look;if(!M.on||!L?.mount||!mountLooks(L))return false;
     const w=B.world,n=w&&World3D.now,k=w?WORLD_BATTLE.sprite/w.scale:1,x=w?n.footX:h.x,z=w?n.footZ:h.y,y=w?n.up:M.up(h.x,h.y),G=this.gait(h,BEASTS3D[mountKind(L)],x,z,k,!!h.mv);
-    const t=Beasts3D.crossing(h.rider),d=(h.mv&&!t||h.dir==null)?this.heading(h,x,z,k,!!h.mv,h.face):h.dir;
+    const t=Beasts3D.crossing(h.rider),p=this.loosePose(h,G,t);
+    let d=h.dir;
+    if(p.clip==='atk')d=h.biteDir;
+    else if(h.mv&&!t||d==null)d=this.heading(h,x,z,k,!!h.mv,h.face);
+    else if(!t&&h.way==='fight'&&h.biteAt!=null)d=this.going.get(h).d??h.biteDir;
     this.going.get(h).d=d;
-    if(!this.put(mountLook(L),x,y,z,k,d,G.clip,G.t,this.tilt(h,x,z,k,d)))return false;
+    if(!this.put(mountLook(L),x,y,z,k,d,p.clip,p.t,this.tilt(h,x,z,k,d)))return false;
     if(t&&!M.rec)M.bank(Beasts3D.weight(h,t));
     return true
   }

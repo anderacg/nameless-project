@@ -27,12 +27,13 @@ class Horse{
   get fights(){return DISMOUNT.temper[this.mount]==='fight'}
   // left standing where its rider stepped down or was thrown
   stand(){const u=this.rider,L=Horse.standing;this.dir=u.hd??u.dir??(u.face<0?Math.PI-.4:.4);this.offAt=null;this.side=1;
+    this.stoodAt=B.t;this.boltAt=this.brakeAt=this.biteAt=this.hurtAt=null;
     this.x=u.x;this.y=u.y;this.face=u.face||1;this.way=null;this.mv=false;if(!L.includes(this))L.push(this)}
   /* its rider thrown: it stands loose there, then a fighter turns on the enemy (way 'fight'), any other bolts (way 'bolt') away from
      the nearest enemy (else the way its rider faced) to (tx, ty), far off on open ground within the field limits;
      no such ground that way or to either side, it stays */
   loose(){this.stand();if(this.fights&&this.rider.hp>0){this.way='fight';this.bite=0;return}this.bolt()}
-  bolt(){this.way=null;this.mv=false;const u=this.rider,e=nearest(u),F=DISMOUNT.bolt,d=rnd(F.far[0],F.far[1]);
+  bolt(){this.way=null;this.mv=false;this.boltAt=B.t;this.biteAt=null;const u=this.rider,e=nearest(u),F=DISMOUNT.bolt,d=rnd(F.far[0],F.far[1]);
     const a=(e?Math.atan2(this.y-e.y,this.x-e.x):(this.face||1)>0?0:Math.PI)+rnd(-.5,.5);
     for(const o of F.turn){const p=Horse.inside({x:this.x+Math.cos(a+o)*d,y:this.y+Math.sin(a+o)*d},12);if(Horse.open(p)){this.way='bolt';this.tx=p.x;this.ty=p.y;this.stall=0;return}}}
   // (p kept inside the field limits by pad px)
@@ -62,17 +63,19 @@ class Horse{
     for(const o of B.obs||[])obstaclePush(this,o,[ax,ay]);const p=Horse.inside(this);this.x=p.x;this.y=p.y}
   // a frame of a loose mount (Horse.step): bolting till it stands far off; fighting the enemies near its rider, else at his side
   step(dt){if(this.dead||!this.way)return;if(this.lunge>0)this.lunge-=dt;
-    if(this.way==='bolt'){if(this.toward(this.tx,this.ty,DISMOUNT.bolt.spd,2,dt)||this.stall>DISMOUNT.bolt.stall){this.way=null;this.mv=false}return}
+    if(this.way==='bolt'){if(this.toward(this.tx,this.ty,DISMOUNT.bolt.spd,2,dt)||this.stall>DISMOUNT.bolt.stall){this.way=null;this.mv=false;this.brakeAt=this.stoodAt=B.t}return}
     const F=DISMOUNT.fight,u=this.rider,ox=u.hp>0?u.x:this.x,oy=u.hp>0?u.y:this.y;let e=null,bd=DISMOUNT.near;
     for(const o of B.units){if(o.hp<=0||o.left||!battleEnemy(o,this))continue;const d=Math.hypot(o.x-ox,o.y-oy);if(d<bd){bd=d;e=o}}
     if(!e){if(u.hp>0)this.toward(u.x+(u.face||1)*-6,u.y,F.spd,3,dt);else this.mv=false;return}
     const r=F.reach+(e.s.big?12:0);if(!this.toward(e.x,e.y,F.spd,r,dt))return;this.face=e.x>=this.x?1:-1;
-    if((this.bite-=dt)>0)return;this.bite=F.cd;this.lunge=.15;applyDmg(e,F.dmg[this.mount]??F.dmg.wolf,1,'pierce',u,false);
+    if((this.bite-=dt)>0)return;this.bite=F.cd;this.lunge=.15;
+    this.biteAt=B.t;this.biteDir=Math.atan2(e.y-this.y,e.x-this.x);
+    applyDmg(e,F.dmg[this.mount]??F.dmg.wolf,1,'pierce',u,false);
     if(e.hp>0&&!e.s.range&&!(e.stun>0)&&this.hurt(meleeDmgOf(e.s)*F.back))this.die()}
   // (every loose mount's frame: battle.js battleStep)
   static step(dt){for(const h of Horse.standing.slice())h.step(dt)}
   // its share of a blow on its rider: true when that fells it (its rider then down with it: Dismount.down)
-  hurt(n){if(this.dead)return false;this.hp-=n;return this.hp<=0}
+  hurt(n){if(this.dead)return false;if(n>0&&this.rider.afoot)this.hurtAt=B.t;this.hp-=n;return this.hp<=0}
   // it falls under its rider and lies there (vfx.js drawCorpses: a mount's body, no man in it)
   die(){const u=this.rider,c=corpseOf(u.afoot?{...u,afoot:false}:u),loose=Horse.standing.includes(this),x=loose?this.x:u.x,y=loose?this.y:u.y;this.dead=true;this.hp=0;this.ride();
     B.corpses.push({x,y,team:u.team,face:loose?this.face:u.face||1,sp:{mount:c.mount,down:c.down,horse:true},td:B.t,dry:false,pool:rnd(8,11),seed:Math.random()*4|0})}

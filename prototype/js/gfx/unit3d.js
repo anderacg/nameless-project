@@ -360,9 +360,17 @@ class Units3D{
     // (his weapon on its way out of its sheath as the fight begins, or back into it when it is won: sheath3d.js drawn)
     const out=L.beast?1:Sheath3D.drawn(u,L),v=out<SHEATH3D.draw.out?UNIT_SHEATHED:0;if(v)this.store.body(L,0);// (the one with it in hand made meanwhile)
     if(moved)low=cl==='up'?'climb':cl==='down'?'down':pc||(fast?'run':'walk');else if(pc)low=pc;else{low='idle';lt=Units3D.idle(u.id)}
+    const defence=dk&&!L.beast&&!u.shot&&Guard3D.contact(u,dk,L);
     if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
-    else if(dk){const s=(B.t-u.defAt)/DEFENCE.anim,w=Math.sin(s*Math.PI);high=dk==='dodge'?UNIT_HURT.dodge[Units3D.sways(u)]:u.defH==='low'?'block:low':'block:high';if(dk==='dodge')ht=s;if(dk==='dodge'?u.defV!=='side':u.defV==='push')dx-=2*w;else if(dk==='dodge')side=(u.id&1?2:-2)*w}
+    else if(dk==='dodge'){
+      ht=(B.t-u.defAt)/DEFENCE.anim;high=UNIT_HURT.dodge[Units3D.sways(u)];
+      const w=2*Math.sin(ht*Math.PI);
+      if(u.defV==='side')side=(u.id&1?1:-1)*w;else dx-=w
+    }
+    else if(defence){
+      high=defence.clip;ht=defence.t
+    }
     else if(shoots&&age<ATK_ANIM)high='loose',ht=age/ATK_ANIM;
     // (a blow struck or wound up: its own clip, as long as it lasts, blows3d.js; a big one's an overhead one)
     else if(!shoots&&!L.beast&&(bd=this.store.body(L,0))&&(bl=Blow3D.of(u,bd.stance.rig,L.size?'overhead':null)))high='atk:'+bl.id,ht=bl.t;
@@ -390,7 +398,7 @@ class Units3D{
     if(L.beast){const A=this.beasts,D=A.doing(u,BEASTS3D[L.beast],hurt,run);return A.wild(u,L,x+Math.cos(dir)*dx*k,y,z+Math.sin(dir)*dx*k,k,dir,moved,D,A.jolt(hurt,run),cut,wash)}
     if(L.mount){const c=Math.cos(dir)*dx*k,s=Math.sin(dir)*dx*k;return this.beasts.fight(u,L,x+c,y,z+s,k,dir,moved,{high,ht,tip,hurt,run,twist:F.t,v},rl,cut,wash)}
     if(!this.put(L,v,x,y,z,k,dir,low,lt,high,ht))return false;
-    this.twist(F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
+    this.twist(defence?Guard3D.turn(u,dir,F.t,FOOTING.twist,defence.t):F.t);if(tip)this.lean(F.back?-tip:tip);if(cut)this.wade(this.line(cut*k));
     if(dx||side)this.move((this.s*dx-this.c*side)*k,(this.c*dx+this.s*side)*k);
     if(!(v&UNIT_SHEATHED))UniqueFx.holds(u,this.data[this.j+1],i=>this.spot(i?UNIT_SPOT.tip:UNIT_SPOT.hand));this.wash(wash);return true
   }

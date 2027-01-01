@@ -30,6 +30,10 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,L=t.BattleLab,D=t.DEFENCE,ev=s=>(0,eval)
   {const {B,u,f}=pair('hum_levy','hum_guard');f.hp=f.max=1e5;let met=0,hits=0;const k={};
    for(let i=0;i<300;i++){const hp=f.hp,fl=B.floats.length;f.defAt=null;u.hardAt=1e9;t.attack(u,f);if(f.defAt===B.t){met++;k[f.defK]=(k[f.defK]||0)+1;if(f.hp!==hp||B.floats.length!==fl)hits=1e9}else if(f.hp<hp)hits++;B.t+=1}
    ok(met>40&&hits>100&&met+hits===300,'300 blows at a Shield Guard: '+met+' met, '+hits+' landed; a met one takes nothing and floats no word');
+   const dm=u.s.dmg;u.s={...u.s,dmg:18};t.Defence.show(u,f,'parry');
+   ok(t.Defence.heavy.has(f)&&Math.abs(t.Defence.bearing.get(f))===Math.PI,'a heavy parry records the incoming direction');
+   u.s={...u.s,dmg:1};t.Defence.show(u,f,'block');u.s.dmg=dm;
+   ok(!t.Defence.heavy.has(f),'a light block replaces the heavy contact');
    ok(k.block>0,'met from the front with a shield: blocked ('+JSON.stringify(k)+')');
    B.t+=.05;f.defAt=B.t-.05;f.defK='block';ok(t.procPose(f,false)===t.DEF_POSE,'blocking: his shield up (its pose)');
    const sp=t.unitSprite(f.type,1,false,0,t.DEF_POSE,true),st=t.unitSprite(f.type,1,false,0,0,true);ok(sp&&st&&sp!==st,'its own picture, the shield raised');

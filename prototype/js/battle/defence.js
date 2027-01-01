@@ -18,7 +18,11 @@ const DEFENCE={on:true,base:.27,// (.22 till 2026-12-31: melee had come down to 
   // (the auto-resolve's reckoning (engage.js power): his chance from the front against a first-tier man, × this for the sides)
   expect:.8};
 const Defence={
-  bearing:new WeakMap(),
+  bearing:new WeakMap(),heavy:new WeakSet(),manual:new WeakMap(),
+  // A stamina block is already resolved. Record only the contact for the model.
+  guarded(u,a,dm){
+    this.bearing.set(u,a);this.manual.set(u,{at:B.t,heavy:dm>=DUEL.push})
+  },
   // (a soldier's tier is his kind's; a character's, your hero's, a veteran's)
   tier(u){return u.s.tier||(u.hero||isFighter(u)?3:1)},
   shieldOf(s){return tagsOf(s).includes('shield')&&!s.mounted},
@@ -35,7 +39,10 @@ const Defence={
     this.show(att,t,k);return k},
   // (his look while it lasts: defAt, defK, the way he turns to meet it (defFace: drawn only); a spark or dust where it met, its sound)
   show(att,t,k){t.defAt=B.t;t.defK=k;t.defFace=att.x>=t.x?1:-1;
-    if(t.s?.mounted)this.bearing.set(t,Math.atan2(att.y-t.y,att.x-t.x));
+    if(k!=='dodge'){
+      this.bearing.set(t,Math.atan2(att.y-t.y,att.x-t.x));
+      if(att.s.dmg>=DUEL.push)this.heavy.add(t);else this.heavy.delete(t)
+    }
     const mx=(att.x+t.x)/2,my=Math.min(att.y,t.y)-7;
     if(k==='dodge')fx(t.x,t.y,'#a89a78',2);else fx(mx,my,k==='block'?'#e8d8b0':'#fff2c0',3);
     if(k!=='dodge'&&sfxOn()){const q=k==='block'?'block':'clash';if(sndTurn(q))sfxAt(q,t.x,t.y)}Duel.shown(att,t,k)},

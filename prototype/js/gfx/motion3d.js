@@ -168,3 +168,50 @@ class Motion3D{
     if(t<t0)r.mix(from||base,1-io(t/t0));else if(t>back)r.mix(base,io((t-back)/(1-back)))
   }
 }
+
+// The same keys drive the hero and the baked troop poses. A rider keeps the saddle.
+class Guard3D{
+  static moves=new Map();
+  static contact(u,kind,L){
+    const held=u.hero&&Defence.manual.get(u),manual=held&&held.at>=(u.defAt??-1)&&B.t-held.at<DEFENCE.anim;
+    if(u.stun>0||!manual&&kind!=='block'&&kind!=='parry')return null;
+    const at=manual?held.at:u.defAt;
+    if(at==null||at>B.t||u.atkAt>at||u.hitAt>at||u.reelAt>at)return null;
+    const heavy=manual?held.heavy:u.defV==='push'||Defence.heavy.has(u);
+    const low=!manual&&u.defH==='low',shield=shieldLook(L)&&(manual||kind==='block');
+    const clip=(shield?'cover:':'parry:')+(low?'low':'high')+(heavy&&!reducedMotion()?'+':'');
+    const p=this.now||(this.now={});
+    p.clip=clip;p.t=reducedMotion()?.22:Math.min(1,(B.t-at)/DEFENCE.anim);
+    return p
+  }
+  static turn(u,dir,twist,limit,t){
+    const from=Defence.bearing.get(u);
+    if(from==null)return twist;
+    const a=from-dir,target=Math.max(-limit,Math.min(limit,Math.atan2(Math.sin(a),Math.cos(a))));
+    const w=Math.max(0,Math.min(1,t/.16,(1-t)/.28));
+    return twist+(target-twist)*w*w*(3-2*w)
+  }
+  static motion(clip){
+    let m=this.moves.get(clip);if(m)return m;
+    const shield=clip.startsWith('cover:'),low=clip.includes(':low'),heavy=clip.endsWith('+');
+    const meet=shield?
+      {lx:-.29,ly:low?-.5:.04,lz:.88,vt:low?.19:-.13,vh:.08,by:-.21,rx:.26,ry:-.42,rz:.32,wt:.5}:
+      {rx:-.09,ry:low?-.53:.12,rz:.81,wt:low?1.88:1.14,wh:1.19,by:.24,bz:-.08};
+    const give=shield?
+      {lz:heavy?.44:.62,ly:meet.ly-.07,vt:meet.vt-.15,by:-.38}:
+      {rx:.17,rz:heavy?.44:.61,wt:meet.wt-.32,wh:1.49,by:-.08};
+    const clear=shield?
+      {lx:-.17,lz:.72,by:-.31}:
+      {rx:.59,ry:low?-.35:.03,rz:.48,wt:low?1.46:.83,wh:.46,by:-.51,bz:.11};
+    const plant={hd:.1,hf:.05,fl:.24,fr:-.22,fw:1.46,bx:.19,nod:.12};
+    const rock=heavy?{hd:.19,hf:-.21,bx:-.23,fr:-.39,ur:.13,nod:.23}:{hd:.12,hf:-.06,bx:.01};
+    const catchStep=heavy?{hd:.22,hf:-.27,fl:.11,fr:-.57,bx:.04,nod:.2}:{hd:.11,hf:-.04,bx:.1};
+    m={back:.72,k:[[.16,'out',plant,meet],[.36,'out',plant,meet,give,rock],
+      [.57,'io',plant,meet,clear,catchStep],[.72,'io',plant,meet,clear,{hd:.13,hf:-.08,fr:heavy?-.39:-.22,ur:heavy?.08:0}]]};
+    this.moves.set(clip,m);return m
+  }
+  static play(r,clip,t,legs){
+    Motion3D.play(r,this.motion(clip),t,legs);
+    if(r.twice)r.both(CARRY[r.twice].guard[6])
+  }
+}

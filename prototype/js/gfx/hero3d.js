@@ -45,7 +45,8 @@ class Hero3D{
     if(p.clip){low=p.clip;lt=p.t||0}
     else{
       if(p.move>.5){low=p.run>.5?'run':'walk';lt=(p.phase||0)/(2*Math.PI)}else if(eased<.5)low='guard';
-      if(p.blow)high='atk:'+p.blow.id,ht=p.blow.t;else if(p.hurt)high=UNIT_HURT.clips[p.hurt.kind]?.[p.hurt.how]||UNIT_HURT.dodge[p.hurt.how]||null,ht=p.hurt.t;
+      if(p.defence)high=p.defence.clip,ht=p.defence.t;
+      else if(p.blow)high='atk:'+p.blow.id,ht=p.blow.t;else if(p.hurt)high=UNIT_HURT.clips[p.hurt.kind]?.[p.hurt.how]||UNIT_HURT.dodge[p.hurt.how]||null,ht=p.hurt.t;
       else if(p.block)high='block:high';else if(p.draw)high='aim',ht=p.draw;else if(p.attack)high='loose',ht=p.attack;else if(p.sheath!=null)high='draw',ht=p.sheath;
       if(high&&p.move<=.5)low=high,lt=ht
     }
@@ -79,9 +80,9 @@ class Hero3D{
     this.mat.emissive.setScalar(p.hit*.69);
     // (a blow from how he stood as it began, and back to how he stands; his legs his step's when he walks, his seat's when he rides)
     if(this.turnedBy){this.rig.body.quaternion.premultiply(this.twistQ.setFromAxisAngle(HERO_UP,this.turnedBy));this.turnedBy=0}
-    const b=p.clip?null:p.blow;if(b&&b.at!==this.blowAt){this.blowAt=b.at;this.from=this.rig.keep(this.from)}
+    const b=p.clip||p.defence?null:p.blow;if(b&&b.at!==this.blowAt){this.blowAt=b.at;this.from=this.rig.keep(this.from)}
     // (struck, or thrown back on his feet: his trunk and arms take it, and his feet if he stands: motion3d.js MOTION3D.hit, reel)
-    if(p.clip)this.rig.act(p.clip,p.t);else{this.pace(p);this.rig.pose(p);if(!S&&!p.attack&&!p.block&&!p.draw&&this.rig.twice)this.bear(p);this.calm(p,!b&&!S);if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from);else if(p.hurt)Motion3D.play(this.rig,MOTION3D[p.hurt.kind][p.hurt.how],p.hurt.t,!p.move&&!S);else if(p.sheath!=null)Sheath3D.act(this.rig,p.sheath)}if(S)this.rig.straddle();
+    if(p.clip)this.rig.act(p.clip,p.t);else{this.pace(p);this.rig.pose(p);if(!S&&!p.attack&&!p.block&&!p.draw&&this.rig.twice)this.bear(p);this.calm(p,!b&&!S);if(p.defence)Guard3D.play(this.rig,p.defence.clip,p.defence.t,!p.move);else if(b)Blow3D.act(this.rig,b.id,b.t,!p.move&&!S,this.from);else if(p.hurt)Motion3D.play(this.rig,MOTION3D[p.hurt.kind][p.hurt.how],p.hurt.t,!p.move&&!S);else if(p.sheath!=null)Sheath3D.act(this.rig,p.sheath)}if(S)this.rig.straddle();
     // (his trunk turned on his hips to his foe while his legs go their way: unit3d.js footing)
     if(p.twist){this.rig.body.quaternion.premultiply(this.twistQ.setFromAxisAngle(HERO_UP,-p.twist));this.turnedBy=p.twist}
     this.shadow(L,torch,x,y,z,k,dir,p,S,S?y-foot:air);
@@ -130,9 +131,10 @@ class Hero3D{
     const shoots=!!u.s.range&&!u.inMelee,age=u.atkAt==null?Infinity:B.t-u.atkAt;
     const release=shoots&&age>=0&&age<ATK_ANIM,attack=!shoots||u.atkAt==null||L.mount&&!release?0:Math.max(0,Math.min(1,age/ATK_ANIM));
     const blow=!shoots&&this.rig?Blow3D.of(u,this.rig):null;
-    const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW?1:0;
+    const dk=Defence.now(u),defence=Guard3D.contact(u,dk,L);
+    const block=B.blocking||pose===DEF_POSE||pose===DEF_LOW||defence?1:0;
     const draw=u.shot?Math.min(1,u.shot.t/(u.shot.aim||1)):B.draw?Math.min(1,B.draw.t/DRAW_TIME):0;
-    const F=this.footing(u,L,moved,!!(attack||blow||block||draw||L.mount&&(release||u.shot||B.draw))),dodge=!L.mount&&Defence.now(u)==='dodge',H=dodge?null:Units3D.hurt(u,F.d),hurt=H||dodge?(this.hurt||(this.hurt={})):null;
+    const F=this.footing(u,L,moved,!!(attack||blow||block||draw||L.mount&&(release||u.shot||B.draw))),dodge=!L.mount&&dk==='dodge',H=dodge||defence?null:Units3D.hurt(u,F.d),hurt=H||dodge?(this.hurt||(this.hurt={})):null;
     if(u.afoot&&u.horse&&!L.mount){
       const p=Beasts3D.mounting(u,F);
       if(p){p.stow=stow;p.hit=hit?1:0;p.cut=cut;return this.stand(u,L,p)}
@@ -141,9 +143,9 @@ class Hero3D{
     const run=moved&&!F.back&&u.spdNow>u.s.spd*.75?1:0;
     return this.stand(u,L,{
       stow,sheath:out>0&&out<1?out:null,
-      move:moved?1:0,run,phase:F.men.tread(F,u,this.stride(run))*2*Math.PI,twist:F.t,face:F.l,time:reducedMotion()?0:B.t,
+      move:moved?1:0,run,phase:F.men.tread(F,u,this.stride(run))*2*Math.PI,twist:defence&&!L.mount?Guard3D.turn(u,F.l,F.t,FOOTING.twist,defence.t):F.t,face:F.l,time:reducedMotion()?0:B.t,
       // (at ease between fights: a while after his last blow)
-      attack,release,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,lowBlock:pose===DEF_LOW,draw,cut,hurt,rest:!attack&&!block&&!draw&&!hit&&(u.atkAt==null||B.t-u.atkAt>HERO_EASE)
+      defence,attack,release,blow,style:u.atkLook||u.atkStyle,hit:hit?1:0,block,lowBlock:pose===DEF_LOW,draw,cut,hurt,rest:!attack&&!block&&!draw&&!hit&&(u.atkAt==null||B.t-u.atkAt>HERO_EASE)
     })
   }
   /* how he stands to where he aims (unit3d.js footing): B.aim while he strikes, guards or draws there, stands by a foe or has just
@@ -164,7 +166,8 @@ class Hero3D{
     const Y=y+(u.lifted&&w?0:(u.z||0)*k)+(p.lift||0)*k;
     if(!L.mount){p.air=Y-y;this.place(L,X,Y,Z,k,dir,p);return this.holds(u,p,Y)}
     if(!p.clip){
-      if(p.block){p.clip=p.lowBlock?'block:low':'block:high';p.t=0}
+      if(p.defence){p.clip=p.defence.clip;p.t=p.defence.t}
+      else if(p.block){p.clip=p.lowBlock?'block:low':'block:high';p.t=0}
       else if(p.draw||u.shot||B.draw){p.clip='aim';p.t=p.draw}
       else if(p.blow){p.clip='atk:'+p.blow.id;p.t=p.blow.t}
       else if(p.release){p.clip='loose';p.t=p.attack}

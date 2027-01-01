@@ -103,6 +103,30 @@ function run(r){
     }finally{B=old}
   }
 
+  // ---- riderless mounts
+  {const old=B,Q=LOOSE3D,h={rider:{id:0,hp:10},x:20,y:20,look:kn,dir:0,side:1,way:'bolt',mv:true,boltAt:0};
+    B={t:0};try{
+      const pose=(at,cross=0)=>{B.t=at;return A.loosePose(h,A.as(h.mv?'trot':'idle',.43),cross).clip};
+      const R=rigs.horse,neck=c=>{R.act(c,.43);return R.neck.rotation.x};
+      r.ok(pose(.1)==='trot:bolt'&&pose(Q.alarm+.1)==='trot'&&neck('trot:bolt')<neck('trot')-.3,'startled, raises the neck without losing the stride');
+      Object.assign(h,{way:null,mv:false,stoodAt:2,brakeAt:2});
+      R.act('brake',.4);R.hip.updateMatrixWorld(true);
+      const back=R.legs[2];
+      r.ok(pose(2.2)==='brake'&&pose(3)==='idle'&&back.low.matrixWorld.elements[14]>back.P.low[1]+1&&Math.abs(back.low.matrixWorld.elements[13]-back.P.low[0])<.2,'brakes on a planted hind hoof under the body, then settles');
+      const rest=2+Q.rest;
+      r.ok(pose(rest+.1)==='bow'&&pose(rest+1)==='graze'&&pose(rest+1,.4)==='idle'&&pose(rest+4)==='idle','bows to graze and lifts the head again, yielding to a remount');
+      const stance=S.body(mountLook(kn),0).stance;
+      for(const c of ['trot:bolt','brake'])S.pose(stance,c,.4);
+      const frames=S.nPose;
+      for(const c of ['trot:bolt','brake'])S.pose(stance,c,.6);
+      r.ok(S.nPose===frames,'reuses the startled stride and braking frames');
+      Object.assign(h,{way:'fight',fights:true,look:{...kn,mount:'warg',coat:'warg',barded:false},biteAt:10,hurtAt:10,biteDir:Math.PI/2});
+      const show=at=>{B.t=at;M.begin(1);return A.loose(h)&&M.n===1&&Math.abs(M.data[M.j+5]-1)<.001};
+      r.ok(pose(10.1)==='atk'&&show(10.1)&&pose(10+Q.bite+.1)==='hit:front'&&show(10+Q.bite+.1)&&pose(11)==='idle'&&show(11),'bites towards the foe, recoils after contact and holds its facing');
+      h.hurtAt=null;r.ok(pose(10.5)==='idle'&&pose(18)==='idle','no phantom counterblow or grazing in combat')
+    }finally{B=old}
+  }
+
   // ---- how it goes: its gait by its pace
   {const K=BEASTS3D.horse,go=v=>{const who={id:1},keep=performance.now;let t=1e6,x=0,g;performance.now=()=>t;try{for(let i=0;i<60;i++){t+=16;x+=v*.016;g=A.gait(who,K,x,0,1,true).clip}}finally{performance.now=keep}return g};
     const p=[K.from[0]*.5,(K.from[0]+K.from[1])/2,K.from[1]*1.5].map(go);r.ok(p.join()==='walk,trot,run','it walks, trots and gallops by the ground it covers: '+p);
@@ -182,6 +206,8 @@ function run(r){
       r.ok(['axe','hammer','spear'].map(weapon=>pose({...kn,weapon},'atk:slash').clip).join()==='saddle:chop,saddle:heavy,saddle:thrust'&&pose(blade,'atk:bash').clip==='atk:bash','distinct mounted blows keep the shield bash');
       const fire=pose(hb,'aim',.8);u.defAt=B.t;u.defK='parry';Defence.bearing.set(u,-.7);
       r.ok(Math.abs(pose(kn,'block:high').twist+.7)<1e-6&&fire.twist===.8&&fire.clip==='aim','guard towards the attacker and shoot across the saddle');
+      const brace=pose(kn,'parry:low+');
+      r.ok(Math.abs(brace.twist+.7)<1e-6&&brace.recoil>0&&pose(kn,'parry:low').recoil===0,'only a heavy parry rocks the saddle');
       MountedCombat3D.impact(u,1);B.t+=.12;
       const hit=pose(lance,'atk:pike');B.t+=1;
       r.ok(hit.recoil>.65&&hit.clip==='saddle:couch'&&!pose(lance,'seat').recoil,'only a landed charge jolts the mount and the recoil expires');

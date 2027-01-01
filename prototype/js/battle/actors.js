@@ -304,7 +304,11 @@ class HeroActor extends CharActor{
   dodging(){return B.hx&&B.hx.inv}
   taken(amt){amt*=1-tm('dr');if(this.u.wardT>0)amt*=.75;return amt}
   fell(){const t=this.u;B.heroDown=true;B.floats.push({x:t.x,y:t.y-fxUp(22),t:'You are down!',life:1.6,c:'#fff'});log('You are knocked down. Your troops fight on.','bad')}
-  guards(a,dm){return B.blocking&&angGap(a,B.aim)<1.25&&HeroHands.of().guard(dm)}
+  guards(a,dm){
+    const held=B.blocking&&angGap(a,B.aim)<1.25&&HeroHands.of().guard(dm);
+    if(held)Defence.guarded(this.u,a,dm);
+    return held
+  }
   flatShot(){return heroShot().flat}
   race(){return P.race}
   shotSkill(){return skill(this.u.s.magic?'spell':'archery')}

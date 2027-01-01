@@ -1399,6 +1399,8 @@ class Rig3D extends RigParts{
       if(k==='xbow'){B.x=.35*u;arm(.35,-.05,.9,.7*u+.12);this.reach(L,.5+.5*u,-.35,.9-.5*u)}
       else if(k==='bow'){arm(.8,.05,.6,.2,.4);this.reach(L,1.2+1.5*u,.25,1.1+.9*u)}
       else arm(.5+1.6*u,.3,1.2,1.3)
+    }else if(what==='cover'||what==='parry'){
+      guard();Guard3D.play(this,clip,t,!this.L.mount)
     }else if(what==='block'){
       const low=how==='low';B.x+=.06;
       if(this.L.mount&&this.shield){
@@ -1462,4 +1464,4 @@ const CARRY={
    loose and load: a shooter's; hit, reel and dodge: struck, thrown back on his feet, out of a blow's way, by the way it goes; fall: struck down, by
    the way he goes; rest, crouch, play, tend and lie: the map's people at their rest and their work (Rig3D rests, crouches, plays,
    tends, lies) */
-const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],draw:[12,0],load:[8,0],block:[1,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],mount:[24,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};
+const RIG_CLIPS={idle:[32,1],guard:[8,1],walk:[16,1],run:[16,1],march:[16,1],climb:[16,1],down:[16,1],cliff:[8,1],atk:[16,0],aim:[6,0],loose:[4,0],draw:[12,0],load:[8,0],block:[1,0],cover:[11,0],parry:[11,0],hit:[12,0],reel:[8,0],dodge:[8,0],stun:[6,1],kneel:[5,0],sit:[5,0],ride:[1,0],seat:[8,1],saddle:[14,0],mount:[24,0],unseat:[19,0],rise:[15,0],fall:[10,0],rest:[32,1],crouch:[16,1],play:[16,1],tend:[24,1],lie:[12,1]};

@@ -168,6 +168,18 @@ window.RUN=()=>{
         }
         prefSet('shadows3d',false);const off=at();r.ok(off.n===0&&!off.on&&!World3D.casts()&&!World3D.rounds(),'the shadows off: neither, whichever is chosen')
        }finally{ctx=was;prefSet('shadows3d',s0);prefSet('men3d',m0)}
+       {
+         const old=B;B={t:1};
+         try{
+           const h={hero:true,defAt:1,defH:'low',defK:'parry'},L={weapon:'sword',shield:'wood'};
+           r.ok(Guard3D.contact(h,Defence.now(h),L).clip==='parry:low','automatic parries follow the incoming height');
+           B.t+=.02;Defence.guarded(h,.5,DUEL.push+1);B.t+=.12;
+           const defence=Guard3D.contact(h,null,L),p=Hero3D.stance({defence,move:1},false);
+           r.ok(p[0]==='walk'&&p[2]==='cover:high+'&&p[3]===defence.t,'a manual shield impact keeps the walking stride');
+           r.ok(Guard3D.turn(h,0,0,1,0)===0&&Guard3D.turn(h,0,0,1,.4)===.5&&Guard3D.turn(h,0,0,1,1)===0,'turn to the blow then return to guard');
+           B.t+=1;r.ok(!Guard3D.contact(h,Defence.now(h),L),'the contact expires')
+         }finally{B=old}
+       }
        const C=(p,rides,e)=>Hero3D.stance({...idle,...p},rides,e).join(),has=c=>!!RIG_CLIPS[c.split(':')[0]];
        r.ok(C({},false,1).startsWith('idle,')&&C({},false,0).startsWith('guard,')&&C({move:1,phase:Math.PI},false)==='walk,0.5,walk,0.5'&&C({move:1,run:1,phase:Math.PI},false)==='run,0.5,run,0.5'&&C({move:1,phase:0,block:1},false)==='walk,0,block:high,0'&&C({draw:.5},false,0)==='aim,0.5,aim,0.5'&&C({clip:'seat',t:.2},true)==='ride,0,seat,0.2'&&C({clip:'cliff',t:.25},false)==='cliff,0.25,cliff,0.25'&&['idle','guard','walk','run','block:high','aim','loose','ride','cliff'].every(has),'its stance is a soldier\'s, the nearest to his own: at ease, on guard, going, guarding, drawing, riding, climbing')}
       // in water, on a climb and knocked down he is the same body: the water's line up him, his stance, and back to himself after

@@ -35,6 +35,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
    ok(u.afoot&&u.down>0&&t.physDownPose(u)!=null&&u.remount==='auto'&&B.floats.some(x=>x.t==='Unhorsed')&&t.B.horses.length===1&&h.way==='bolt','a throw hard enough: out of the saddle, down a moment, "Unhorsed" over him, his horse loose and bolting');
    go(B,.6*K);const ran=Math.hypot(h.x-x0,h.y-y0);ok(ran>20&&Math.hypot(f.x-h.x,f.y-h.y)>d0&&h.mv,'the horse bolts, away from the enemy ('+Math.round(ran)+' px in '+(.6*K).toFixed(1)+' s)');
    go(B,3*K,()=>!h.way);ok(!h.way&&Math.hypot(h.x-x0,h.y-y0)>=D.bolt.far[0]-4&&Math.hypot(h.x-x0,h.y-y0)<=D.bolt.far[1]+4,'and stands, '+Math.round(Math.hypot(h.x-x0,h.y-y0))+' px off ('+D.bolt.far.join('-')+')');
+   ok(h.boltAt!=null&&h.brakeAt>h.boltAt&&h.stoodAt===h.brakeAt,'a loose horse records the start of the bolt and the stop');
    const up=go(B,14*K,()=>!u.afoot);ok(up&&!u.horse.dead&&!t.B.horses.length,'no enemy near: he walks after it and into the saddle on his own ('+B.t.toFixed(1)+' s)');
    go(B,2);f.x=u.x+16;f.y=u.y;t.physThrow(u,0,200,true);ok(u.afoot,'thrown again with an enemy at his side');
    go(B,4);ok(u.afoot&&u.remount==='auto'&&u.tgt===f,'an enemy near: he fights him on foot, his horse waiting');
@@ -46,6 +47,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
   {const B=lab([Gp('orc_wolf',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,16);f.cd=0;f.hp=f.max=200;const hp=f.hp;
    t.physThrow(u,0,200,true);const h=u.horse;ok(u.afoot&&h.mount==='wolf'&&h.fights&&h.way==='fight','an orc wolf rider thrown: his wolf loose, to fight');
    go(B,3);ok(f.hp<hp&&Math.hypot(h.x-f.x,h.y-f.y)<=D.fight.reach+2&&h.hp<h.max,'it goes for the man beside him and bites ('+(hp-f.hp)+' hurt), and takes blows back ('+Math.round(h.max-h.hp)+')');
+   ok(h.biteAt>0&&Number.isFinite(h.biteDir)&&h.hurtAt===h.biteAt,'the bite and the answering blow share a battle tick');
    f.x=u.x+600;const back=go(B,16*K,()=>!u.afoot);ok(back&&!h.dead&&!t.B.horses.length,'the enemy gone: it comes back to his side and he mounts it')}
   {const B=lab([Gp('orc_warg',1)],[Gp('militia',1)]),u=mine(B).units[0],f=tame(B,u,16);f.cd=0;t.physThrow(u,0,200,true);const h=u.horse;h.hp=1;go(B,4,()=>h.dead);
    ok(h.mount==='warg'&&h.dead&&B.corpses.some(c=>c.sp?.horse&&c.x===h.x&&c.y===h.y),'a warg fights too, and killed it lies where it fought')}
@@ -76,6 +78,7 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,L=t.BattleLab,D=t.DISMOUNT,ev=s=>(
    mine(B).useAbility('dismount');const h=u.horse;h.dir=0;u.y=h.y+20;
    const p=h.approach(20);ok(p.y>h.y&&Math.hypot(p.x-h.x,p.y-h.y)<D.reach,'approach the nearer side within reach');
    B.obs=[{x:p.x,y:p.y,r:4}];ok(h.approach(20)===h,'a blocked flank falls back to the horse');B.obs=[];
+   ok(h.stoodAt===B.t&&h.boltAt==null&&h.brakeAt==null,'a voluntary dismount starts quiet');
    u.remount='order';u.y=h.y+2;const a=t.Actor.of(u);
    t.Dismount.going(a,D.mountT/2);
    ok(u.afoot&&h.side===-1&&h.offAt==null&&B.horses.includes(h),'halfway through mounting the horse still stands separately');

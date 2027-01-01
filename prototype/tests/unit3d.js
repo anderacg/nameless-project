@@ -36,9 +36,20 @@ function run(r){
 
   // ---- stances
   const st=b0.stance,P=S.poses.image.data,N=RIG3D.joints,sound=[];
-  for(const c of ['idle','guard','walk','run','march','climb','down','cliff',...Object.keys(BLOW3D.blows).map(k=>'atk:'+k),'atk:swing','atk:thrust','atk:overhead','aim','loose','load','block:high','block:low','hit','stun',...Object.values(UNIT_DOWN),...Object.values(UNIT_FALL)])
+  for(const c of ['idle','guard','walk','run','march','climb','down','cliff',...Object.keys(BLOW3D.blows).map(k=>'atk:'+k),'atk:swing','atk:thrust','atk:overhead','aim','loose','load','block:high','block:low','cover:high','cover:low+','parry:high+','parry:low','hit','stun',...Object.values(UNIT_DOWN),...Object.values(UNIT_FALL)])
     for(const t of [0,.5,.99]){const p=S.pose(st,c,t),d=P.subarray(p*N*8,(p+1)*N*8);if(!(p>=0&&p<S.nPose&&d.every(Number.isFinite)&&d.some(v=>v)))sound.push(c+t)}
   r.ok(!sound.length,'every clip a fight or a march asks for is baked: '+(sound.join()||st.clips.size+' clips'));
+  {
+    const rig=new Rig3D({...L0,shield:'wood',weapon:'sword'},{bare:true}),sample=(clip,t)=>{
+      rig.act(clip,t);rig.hip.updateMatrixWorld(true);
+      const shield=rig.hold.matrixWorld.elements;
+      return {y:shield[13],z:shield[14],blade:rig.grip.matrixWorld.elements[12],hip:rig.hip.position.y,foot:rig.legs[0].foot.matrixWorld.elements[14]}
+    };
+    const meet=sample('cover:high',.16),rock=sample('cover:high+',.36),step=sample('cover:high+',.57);
+    r.ok(meet.y>sample('cover:low',.16).y+1&&meet.z>rock.z,'raise the shield to meet the blow and yield at contact');
+    r.ok(step.hip<meet.hip&&step.foot<meet.foot,'a heavy block bends the knees and steps back');
+    r.ok(Math.abs(sample('parry:high',.16).blade-sample('parry:high',.57).blade)>1,'sweep the weapon aside after the parry')
+  }
   const nP=S.nPose;S.pose(st,'walk',.3);r.ok(S.nPose===nP&&S.pose(st,'walk',0)!==S.pose(st,'walk',.5)&&S.pose(st,'walk',1.25)===S.pose(st,'walk',.25)&&S.pose(st,'fall:back',2)===S.pose(st,'fall:back',1),'baked once; a stride comes round, a fall stays down');
   {const at=c=>{M.begin(1);put(L0,{low:c,t:1});const p=M.spot(UNIT_SPOT.back);return p.y};r.ok(at('fall:back')<at('idle')*.4&&at('fall:face')<at('idle')*.4,'the fallen lie on the ground')}
   {M.begin(1);S.nPose=Math.floor(S.poses.image.width*S.poses.image.height/(N*2))-2;st.clips.delete('run');const e=S.epoch,p=S.pose(st,'run',0);r.ok(S.epoch===e+1&&p===0,'a full sheet of stances begins again')}
@@ -72,7 +83,7 @@ function run(r){
       r.ok(sat&&has('rest:cross')&&f.d===1.2&&f.w===1.2,'asked to sit, he sits, turned the way asked (a fire)');r.ok(kn&&has('crouch:pray'),'a kneeling pilgrim\'s picture: a model at his prayer');r.ok(lain&&has('lie')&&!no,'one lying: a model on his back; a picture of one standing is not taken for him');
       const P=UNIT_LOOP,l0=Units3D.loop('rest',0);Time.t+=P.rest/4;const l1=Units3D.loop('rest',0),d=((l1-l0)%1+1)%1;Time.t=was;
       r.ok(Math.abs(d-.25)<1e-6&&l0>=0&&l0<1&&Units3D.loop('rest:cross',2)>=0&&Units3D.loop('kneel',0)===1&&Units3D.loop('atk:overhead',1)<1,'each goes round in its own time ('+P.rest+' s seated, '+P.atk+' s a blow); a stance with no round is its last picture')}
-    M.begin(1);const o={look:()=>({col:'#3a6ac0'})},m={id:3,z:9,dir:0,walk:0,walking:false,torch:false,type:'hum_guard',row:'g1',army:o,w:{o,torches:1}};const g=M.watch(m),up=M.data[1],i=M.watch({...m,inside:true});
+    M.begin(1);const o={x:-1,y:-1,look:()=>({col:'#3a6ac0'})},m={id:3,z:9,dir:0,walk:0,walking:false,torch:false,type:'hum_guard',row:'g1',army:o,w:{o,torches:1}};const g=M.watch(m),up=M.data[1],i=M.watch({...m,inside:true});
     r.ok(g&&up>9&&!i,'a wall\'s guard stands up on it, one at a slit stays a shape in it')}
 
   // Each instance in the draw pays for the largest body, including the horse.
