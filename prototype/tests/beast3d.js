@@ -76,6 +76,29 @@ function run(r){
       r.ok(pose('atk',.4).every((n,i)=>Math.abs(n-hit[i])<1e-6),'the idle leaves no rotation on the next strike')
     }
   }
+  {
+    const {wolf,warg,bear,tiger,boar,griffin,dragon}=rigs;
+    const at=(R,t,c='atk')=>{R.act(c,t);R.hip.updateMatrixWorld(true);return R.head.matrixWorld.elements.slice(12,15)};
+    const paw=(R,i)=>R.legs[i].low.matrixWorld.elements.slice(12,15);
+    const lowHead=at(wolf,.3)[1],open=wolf.jaw.rotation.x;
+    r.ok(lowHead<wolf.head.userData.y&&at(wolf,.55)[2]>wolf.head.userData.z&&wolf.jaw.rotation.x<open*.1,'wolf lunges low and closes its jaws');
+    at(wolf,.73);at(warg,.73);
+    r.ok(warg.hip.position.z-warg.hip.userData.z>wolf.hip.position.z-wolf.hip.userData.z+1,'warg holds its weight forward longer');
+    at(bear,.3);const raised=paw(bear,0);at(bear,.65);
+    r.ok(raised[1]>bear.K.fore.up[0]&&paw(bear,0)[0]>raised[0]+1&&paw(bear,0)[2]>raised[2],'bear rises then sweeps a paw across');
+    r.ok(Array.from({length:12},(_,i)=>low(skin(boar,'atk:plain',i/11))).every(y=>y>-.3),'the distant boar keeps its snout above ground');
+    const dip=at(boar,.3)[1];r.ok(at(boar,.65)[1]>dip+1,'boar tosses its tusks up');
+    at(tiger,.5);const left=paw(tiger,0)[2]-paw(tiger,1)[2];at(tiger,.5,'atk:right');
+    r.ok(left>1&&Math.abs(left+paw(tiger,0)[2]-paw(tiger,1)[2])<1e-5,'the two pounces exchange leading paws');
+    at(griffin,.36);const wing=griffin.wings[1].arm.rotation.z;at(griffin,.55);
+    r.ok(wing>griffin.wings[1].arm.rotation.z+.5&&paw(griffin,1)[2]>griffin.K.fore.low[1]+2,'griffin drives both talons forward on a downstroke');
+    const cocked=at(dragon,.3),bite=at(dragon,.55);
+    r.ok(bite[2]>cocked[2]+4&&bite[1]<cocked[1]-4&&dragon.jaw.rotation.x<.1&&at(dragon,.69)[0]>cocked[0]+1,'dragon sweeps its neck and snaps its jaws');
+    const u={wind:{}},first=A.tigerPaw(u);u.wind=null;u.atkAt=1;
+    r.ok(A.tigerPaw(u)===first&&A.tigerPaw(u)===first,'one leading paw from windup through recovery');
+    u.wind={};const next=A.tigerPaw(u);u.wind=null;u.atkAt=2;
+    r.ok(next!==first&&A.tigerPaw(u)===next,'next attack uses the other paw');
+  }
   // ---- feet on the ground they tread
   const sunk=[],float=[],slide=[];
   for(const k of kinds){

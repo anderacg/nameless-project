@@ -34,7 +34,7 @@ const BEAST3D={idle:3.6,contact:.5,slip:60,ease:6,hold:.8,slope:{most:.32,look:7
 const LOOSE3D={alarm:.42,brake:.48,bite:.32,hit:.36,rest:5,cycle:14,graze:2.5};
 const BEAST_MOVE={push:.19,brake:.42,recover:.24,heave:.38,turn:4.3,roll:.26};
 class Beasts3D{
-  constructor(men){this.men=men;this.going=new WeakMap();this.flying=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
+  constructor(men){this.men=men;this.going=new WeakMap();this.flying=new WeakMap();this.paws=new WeakMap();this.at={x:0,y:0,z:0,pitch:0,lift:0}}
   /* how one goes: its gait by its pace over the ground it covers, and how far through its stride it is, so its feet keep to the ground
      they tread: {clip, t}. who: it, by which its going is kept; moved: whether it goes (paused, it is held mid stride) */
   gait(who,K,x,z,k,moved,dir){
@@ -157,9 +157,19 @@ class Beasts3D{
     const Q=BEAST3D.slope,s=this.going.get(who),r=Q.look*k,c=Math.cos(dir)*r,d=Math.sin(dir)*r,up=this.men.up,v=Math.max(-Q.most,Math.min(Q.most,-Math.atan2(up(x+c,z+d)-up(x-c,z-d),2*r)));
     if(!s)return v;return s.tip+=(v-s.tip)*Math.min(1,(s.dt||0)*Q.ease+.02)
   }
+  // Reserve the next paw during windup. Only a new attack timestamp commits the change.
+  tigerPaw(u){
+    let p=this.paws.get(u);
+    if(!p){p={at:null,right:true};this.paws.set(u,p)}
+    if(u.wind)return p.right?'atk':'atk:right';
+    if(u.atkAt!=null&&p.at!==u.atkAt){p.at=u.atkAt;p.right=!p.right}
+    return p.right?'atk:right':'atk'
+  }
   // One beast put, m its look: true if it stands. tip its lean (rad, head down +), lt the water up it (px of a figure).
   put(m,x,y,z,k,dir,clip,t,tip=0,cut=0,wash=0){
-    const M=this.men;if(!M.put(m,0,x,y,z,k,dir,clip,t,clip,t))return false;
+    const M=this.men;
+    if((clip==='atk'||clip==='atk:right')&&BEASTS3D[m.beast]?.strike&&!this.detail(k))clip='atk:plain';
+    if(!M.put(m,0,x,y,z,k,dir,clip,t,clip,t))return false;
     if(tip)M.lean(tip);if(cut)M.wade(M.line(cut*k));if(wash)M.wash(wash);return true
   }
   // (where the back of the one last put is: its place in the scene (swayed to a side with it, struck), its pitch, how far over the ground it stands on)
@@ -224,6 +234,7 @@ class Beasts3D{
     if(K.wing&&h&&(g.clip==='fly'||g.clip==='flyfire'))this.flight(u,K,k,dir,u.z*k,g,BattleFlight.phase(u));
     else if(S){
       this.going.delete(u);
+      if(K.strike==='tiger'&&g.clip==='atk')g.clip=this.tigerPaw(u);
       if(K.wing&&g.clip==='atk'&&this.detail(k)){
         const s=this.flying.get(u);
         if(s?.diving&&B.t-s.time<.3&&BattleFlight.phase(u)==='ground'){

@@ -11,7 +11,7 @@
    trunk's; head.nose: the row its muzzle begins at, in noseC. jaw: its lower one; fangs; horns: whatever stands on it (on: which
    joint, the head's), a path of points [up, forward, across], w thick at its root and its end, a pair unless one; stripes, crest
    (bristles down its back); wing: where a wing joins [up, forward, across], its two bones, how deep it is, its feathers or its skin.
-   blow: how it strikes (bite, gore, claw). step: a stride's length at a walk, a trot and a gallop (px of a figure; left out: by its
+   strike: close attack. blow: basic bite, gore or claw. step: a stride's length at a walk, a trot and a gallop (px of a figure; left out: by its
    legs), from: the pace it breaks into the last two (px of a figure a second) */
 const BEASTS3D={
   horse:{horseTack:true,coat:'horse',seat:[null,-.9],root:[10,0],lie:4.1,side:3,step:[15,25,44],from:[30,58],
@@ -30,7 +30,7 @@ const BEASTS3D={
     fore:{x:2.3,up:[6,4.9],mid:[3.2,4.9],low:[1.05,4.9],upper:[[6.6,4.9,2.6,3.4],[4.6,4.9,2.4,2.6],[3.2,4.9,1.8,1.9]],lower:[[3.5,4.9,1.8,1.9],[1,4.9,1.3,1.5]],end:'hoof'},
     hind:{x:2.4,up:[6.4,-5.6],mid:[3.2,-6.8],low:[1.05,-6],upper:[[7,-5.4,2.8,4.4],[5,-5.6,2.6,3.6],[3.2,-6.8,1.8,2.2]],lower:[[3.5,-6.8,1.8,2.1],[1,-6,1.3,1.5]],end:'hoof'},
     ears:[9.6,9.2,2,.4],eye:[9.7,11.3,1.55],horns:[{c:'#c8b48a',w:[1.9,.7],pts:[[10.9,9.8,1],[11.6,8.2,2.4],[10,6.8,3.4],[7.7,7.2,3.8],[6.6,9.2,3.9],[7.6,10.8,4]]}],blow:'gore'},
-  wolf:{ruff:'wolf',coat:'#8a8e98',coats:[['#b9b9ae','#92958d','#696f6b','#414a48'],['#c6c4b8','#a2a297','#787c74','#4c524c'],['#a4a8a2','#7e847e','#585f5c','#363e3d']],hide:[2.4,.9,'#d6d0bc'],blow:'bite',
+  wolf:{strike:'wolf',ruff:'wolf',coat:'#8a8e98',coats:[['#b9b9ae','#92958d','#696f6b','#414a48'],['#c6c4b8','#a2a297','#787c74','#4c524c'],['#a4a8a2','#7e847e','#585f5c','#363e3d']],hide:[2.4,.9,'#d6d0bc'],blow:'bite',
     trunk:[[8.8,-7.8,1.6,2.2],[8.7,-6.5,3.72,4.4],[8.4,-3,3.4,4.1],[8.2,1.4,4,4.9],[8.44,4.8,4.76,6.22],[8.7,7.2,3.52,4.92]],
     neck:{at:[9.4,5.8],ink:[2.2,1.1,'#cfccc0'],rows:[[8.66,4.2,4.2,5.52],[10.36,6.6,4.59,5.72],[11,8.9,3.16,3.61]]},head:{at:[10.8,8.4],ink:[1.8,.96,'#e5dfcf'],nose:3,noseC:'#211f24',rows:[[11.4,8.4,3.1,3.4],[11.6,10,4.12,4.12],[10.85,11.85,3.08,2.68],[10.56,14.04,1.84,1.48],[10.68,14.88,1.57,1.29]]},
     jaw:{at:[10.2,10.6],rows:[[9.78,10.8,2.38,1.03],[9.6,14.14,1.34,.64]]},fangs:[[10,14.3,.45,.9]],
@@ -38,7 +38,7 @@ const BEASTS3D={
     fore:{x:1.35,up:[7.4,5.1],mid:[3.9,4.8],low:[.95,5.1],upper:[[8.2,4.8,2.18,3.32],[5.8,4.53,1.66,2.1],[3.9,4.8,1.1,1.2]],lower:[[4.1,4.8,1.05,1.15],[.9,5.1,.9,1]],end:'paw'},
     hind:{x:1.35,up:[8,-5.2],mid:[3.7,-7.2],low:[.95,-6.2],upper:[[8.9,-5.1,2.12,3.92],[6.2,-4.7,2.08,3.26],[3.7,-7.2,1.05,1.4]],lower:[[3.9,-7.3,1,1.3],[.9,-6.2,.9,1]],end:'paw'},
     legC:1.4,shinC:'#a9a79e',pawC:'#c4bfb2',ears:[12.64,9.6,1.25,2.24,1.64],earC:'#554f4a',eye:[11.86,11.46,1.52],brow:.72,eyeC:'#ffbc39'},
-  boar:{coat:'#5e4636',hide:[1.8,1,2.2],blow:'gore',
+  boar:{strike:'boar',coat:'#5e4636',hide:[1.8,1,2.2],blow:'gore',
     trunk:[[5,-6.4,1.6,2],[4.9,-5.2,3.6,3.9],[5,-2.2,4.4,4.6],[5.79,1.2,5.56,6.12],[6.12,3.6,5.66,6.34],[5.61,5.2,4.08,4.86]],
     neck:{at:[5.8,3.8],ink:[1.8,1,2.2],rows:[[5.85,3.35,5.18,5.98],[5.24,5.8,3.71,4.48]]},head:{at:[5.4,5.2],nose:3,noseC:'#ad7762',rows:[[5.5,5,3.85,4.62],[4.9,6.8,3.58,3.62],[3.93,8.24,2.36,2.11],[3.68,9.54,1.91,1.62],[3.78,10.02,2.33,2.08]]},
     jaw:{at:[4,6],rows:[[3.4,6.4,1.8,.9],[2.3,9,1.2,.6]]},tail:{at:[5.8,-6.2],rows:[[5.9,-6.1,.6,.6],[4.6,-7.3,.5,.5],[3.6,-7.4,.6,.6]]},
@@ -46,14 +46,14 @@ const BEASTS3D={
     hind:{x:1.4,up:[4.4,-3.6],mid:[2.4,-4.5],low:[.8,-4],upper:[[5,-3.5,1.9,3.2],[2.4,-4.5,1.1,1.4]],lower:[[2.6,-4.5,1.1,1.3],[.8,-4,.8,.9]],end:'hoof'},
     ears:[6.72,5.62,1.44,1.61,1.47],earBack:.8,eye:[5.51,7.1,1.52],brow:.61,eyeC:'#ffa640',crest:{c:'#2c201c',h:1.56},
     horns:[{c:'#f6e5be',w:[1.34,.09],pts:[[3.14,7.88,.92],[3.02,9.02,2.08],[4.18,9.71,2.65],[5.94,9.26,2.46]]}]},
-  bear:{muzzle:'bear',coat:'#7a4a2c',hide:[.8,1.1,2.1],blow:'claw',
+  bear:{strike:'bear',muzzle:'bear',coat:'#7a4a2c',hide:[.8,1.1,2.1],blow:'claw',
     trunk:[[8,-10.6,3,3.4],[8,-9,7,6.6],[8.2,-5,8.34,7.86],[8.4,0,8.6,8.2],[9.76,4.2,9.65,10.04],[8.62,7.6,7.67,7.74]],
     neck:{at:[8.6,6.8],rows:[[9.12,5.87,8.1,9.02],[8.77,8.87,6.64,7.3],[8.58,10.88,5.26,5.42]]},head:{at:[8.2,9.2],nose:3,noseC:'#251d1a',rows:[[8.8,9.07,5.54,5.48],[8.7,10.9,6.24,5.87],[7.9,12.68,4.26,3.98],[7.75,14.9,3.06,2.19],[7.91,15.68,2.54,1.71]]},
     jaw:{at:[7,11.4],rows:[[6.28,12,3.25,1.61],[6,15,2.03,.94]]},fangs:[[6.2,14.8,.6,.9]],tail:{at:[9.6,-10.4],rows:[[9.6,-10.3,1.6,1.6],[8.6,-11.5,.9,.9]]},
     fore:{x:2.5,up:[6.8,5.4],mid:[3.6,5],low:[1.1,5.3],upper:[[8,5.2,4.58,5.98],[5.6,4.71,3.72,4.19],[3.6,5,2.9,3.1]],lower:[[3.9,5,2.9,3.1],[1,5.3,2.7,2.9]],end:'paw',claws:1},
     hind:{x:2.4,up:[7,-6.4],mid:[3.5,-7.4],low:[1.1,-6.6],upper:[[8.4,-6.2,3.8,6],[5.8,-5.82,3.69,4.89],[3.5,-7.4,2.7,3.1]],lower:[[3.8,-7.4,2.7,3],[1,-6.6,2.5,2.8]],end:'paw',claws:1},
     legC:1.46,shinC:1.91,pawC:2.07,ears:[10.67,10.62,2.33,1.82,1.73],eye:[9.42,12.47,2.02],brow:.82,eyeC:'#7f4c29'},
-  tiger:{muzzle:'tiger',coat:'#d4782e',hide:[.1,.7,'#ece2c8'],blow:'claw',
+  tiger:{strike:'tiger',muzzle:'tiger',coat:'#d4782e',hide:[.1,.7,'#ece2c8'],blow:'claw',
     trunk:[[8.2,-7.8,2,2.4],[8,-6.4,4.68,5.16],[7.8,-3,4.36,4.92],[7.8,1.5,5.24,5.78],[8,5,5.63,6.44],[8.4,7.2,3.4,4.4]],
     neck:{at:[8.8,5.8],ink:[.7,1,'#ece2c8'],rows:[[8.64,5.4,4.76,5.62],[9.8,8.2,3.86,4.36]]},head:{at:[9.8,8],ink:[.6,1,'#f0e8d6'],nose:3,noseC:'#39221f',rows:[[10.4,7.8,4.12,3.95],[10.4,9.4,5.29,4.98],[9.8,10.9,4.51,4.16],[9.29,12.57,2.88,2.12],[9.47,13.16,1.68,1.07]]},
     jaw:{at:[9,10],rows:[[8.4,10.4,2.4,.9],[7.9,12.8,1.4,.6]]},fangs:[[8.4,12.6,.6,1.1]],
@@ -61,7 +61,7 @@ const BEASTS3D={
     fore:{x:1.6,up:[7.2,5],mid:[3.8,4.7],low:[1,5],upper:[[8.2,4.8,2.2,3.6],[5.8,4.41,1.93,2.46],[3.8,4.7,1.7,1.8]],lower:[[4,4.7,1.7,1.8],[.95,5,1.6,1.7]],end:'paw',claws:1},
     hind:{x:1.6,up:[7.6,-4.8],mid:[3.8,-6.8],low:[1,-5.8],upper:[[8.6,-4.7,2.3,4.4],[6,-4.21,2.26,3.48],[3.8,-6.8,1.4,1.8]],lower:[[4,-6.8,1.4,1.7],[.95,-5.8,1.4,1.6]],end:'paw',claws:1},
     legC:1,shinC:.9,pawC:'#e8dcc0',ears:[11.77,8.79,1.88,1.39,1.36],earC:'#38241d',eye:[10.58,11.23,1.93],brow:.77,eyeC:'#ffd754',stripes:{c:'#2a1e1a',at:[-6.04,-4.48,-2.96,-.94,.8,2.6,4.53]}},
-  griffin:{coat:'#b8905a',seat:[null,-1.6],hide:[.6,1.1,2.2],blow:'claw',
+  griffin:{strike:'griffin',coat:'#b8905a',seat:[null,-1.6],hide:[.6,1.1,2.2],blow:'claw',
     trunk:[[9.3,-8.2,1.8,2.2],[9,-6.9,3.7,4.3],[8.9,-3,4,4.4],[9,1,4.4,4.9],[9.4,4,4.6,5.8],[10,6.2,3.4,4.4]],
     neck:{at:[10.6,4.4],ink:['#f0ebe0','#e2dacb','#cdbfb4'],rows:[[10.3,4.2,4.4,6],[13.18,6.47,4.09,5.48],[15.2,8.6,2.72,3.52]]},head:{at:[15.4,8.8],ink:['#f4efe6','#e6decf','#d2c8b8'],nose:2,noseC:'#dc9631',rows:[[16.2,8.3,2.98,3.35],[16.5,10,3.82,3.92],[16,11.6,2.84,2.8],[16.07,13.38,1.74,1.84],[14.17,13.69,.18,.21]]},
     jaw:{at:[15.2,10.6],ink:'#b08a3c',rows:[[14.9,11,1.4,.7],[14.7,12.9,.7,.4]]},
@@ -73,7 +73,7 @@ const BEASTS3D={
       {c:'#c5b49d',near:1,w:[1.52,.1],pts:[[16.08,9.94,1.06],[15.4,6.32,2.2]]},
       {on:'neck',c:'#efe5ce',near:1,w:[2.14,.12],pts:[[13.92,7.78,1.08],[10.44,7.26,2.24]]}],
     wing:{at:[11.2,3.4,1.9],arm:7.5,hand:10.5,deep:7.5,feathers:['#8a6a48','#7a5e44','#6a6058'],rest:[.64,.42,1.04,.14],beat:2}},
-  dragon:{coat:'#9a3e36',hide:[1.6,1,'#d4b07a'],blow:'bite',
+  dragon:{strike:'dragon',coat:'#9a3e36',hide:[1.6,1,'#d4b07a'],blow:'bite',
     trunk:[[15,-16,4,5],[14.8,-13.4,8,9],[14.6,-8.6,9.4,10.4],[14.8,-2,9.4,10],[15.2,5,10,11.2],[16,10,9,11],[17,13.4,5.6,7.8]],
     neck:{at:[18,10],throat:2,ink:[1.6,1,'#d4b07a'],rows:[[17.2,9,8,11],[21.81,12.21,6.79,8.67],[25.6,14.8,5.2,6.6],[29.54,15.68,4.24,5.28],[32.6,18.2,4,4.8]]},
     head:{at:[32.4,18],ink:[1.6,1,1.8],rows:[[34,17,5.46,5.38],[34.6,19.6,7.88,7.24],[34,22.6,6.55,5.5],[33.2,25.6,4.48,3.68],[32.82,28.4,3.82,2.93]]},
@@ -132,7 +132,7 @@ Object.assign(BEASTS3D,{
 });
 const BEAST_WOLF=beastGrown(BEASTS3D.wolf,1.3,{seat:[null,-1.4],lie:3.74}),BEAST_DRAKE=beastGrown(BEASTS3D.dragon,.52,{seat:[null,-.9]});
 Object.assign(BEASTS3D,{
-  mount_wolf:{...BEAST_WOLF,coat:'wolf',hide:[1.6,1,'#e4e0d6']},warg:{...BEAST_WOLF,coat:'warg',ruff:'warg',hide:[1.95,1,'#938590'],shinC:'#443840',pawC:'#342a30',eyeC:'#ff6527',
+  mount_wolf:{...BEAST_WOLF,coat:'wolf',hide:[1.6,1,'#e4e0d6']},warg:{...BEAST_WOLF,strike:'warg',coat:'warg',ruff:'warg',hide:[1.95,1,'#938590'],shinC:'#443840',pawC:'#342a30',eyeC:'#ff6527',
     head:{...BEAST_WOLF.head,ink:[1.8,1.2,'#907e79'],rows:BEAST_WOLF.head.rows.map(([y,z,w,h])=>[y,z,1.16*w,1.08*h])},
     jaw:{...BEAST_WOLF.jaw,rows:[[12.66,14.04,3.86,1.67],[12.24,18.46,2.42,1.22]]},
     eye:[15.48,14.9,2.28],brow:1.06,fangs:[[13.62,17.3,1.27,1.93]]},
@@ -142,7 +142,7 @@ Object.assign(BEASTS3D,{
     head:{...BEAST_DRAKE.head,rows:BEAST_DRAKE.head.rows.map(([y,z,w,d])=>[y,z,w*1.1,d*1.1])}}
 });
 // (a bog's strider: the drake's body, green, no wings)
-BEASTS3D.strider={...BEASTS3D.drake,coat:'#5a8a5a',wing:null,
+BEASTS3D.strider={...BEASTS3D.drake,strike:null,coat:'#5a8a5a',wing:null,
   horns:[{c:'#a7bd69',w:[1.5,.12],pts:[[18.68,10.06,1.16],[20.89,8.24,1.98]]},...BEAST_DRAKE.horns.slice(2)]};
 // (what a kind leaves out, by what it gives: its middle, how it lies, its strides by its legs)
 const beastWhole=K=>{
@@ -228,7 +228,7 @@ class BeastRig3D extends BeastBody{
   }
   build(K,L){
     this.motion=MOUNT_GAITS[L.beast];
-    this.feet=[0,1,2,3].map(()=>({y:0,z:0,toe:0}));
+    this.feet=[0,1,2,3].map(()=>({y:0,z:0,toe:0,out:0}));
     this.armouredNeck=K.horseTack&&L.barded&&L.bard?.kind!=='cloth'&&this.detail>0;
     this.skeleton(K);this.flesh(K);
     if(L.barded)this.bard(K,L.bard||BARD_DEFAULT);else if(L.saddled)this.saddle(K);
@@ -649,7 +649,7 @@ class BeastRig3D extends BeastBody{
       ty=l.P.low[0]+f.y-ay,tz=l.P.low[1]+f.z-az,d=Math.max(Math.abs(l.l1-l.l2)+.05,Math.min(l.l1+l.l2-.02,Math.hypot(ty,tz))),a=Math.atan2(tz,-ty),
       b1=a+l.knee*Math.acos(Math.max(-1,Math.min(1,(l.l1*l.l1+d*d-l.l2*l.l2)/(2*l.l1*d)))),ky=ay-l.l1*Math.cos(b1),kz=az+l.l1*Math.sin(b1),
       b2=Math.atan2(az+d*Math.sin(a)-kz,-(ay-d*Math.cos(a)-ky)),w1=l.a1-b1,w2=l.a2-b2;
-    l.up.rotation.set(w1-p,0,0);l.mid.rotation.x=w2-w1;l.low.rotation.x=f.toe-w2
+    l.up.rotation.set(w1-p,f.out,0);l.mid.rotation.x=w2-w1;l.low.rotation.x=f.toe-w2
   }
   // (a leg set by its joints alone: of one lying, or flung)
   limb(i,up,mid,low,out=0){const l=this.legs[i];l.up.rotation.set(up,0,l.s*out);l.mid.rotation.x=mid;l.low.rotation.x=low}
@@ -780,7 +780,7 @@ class BeastRig3D extends BeastBody{
   }
   act(clip,t){
     const [what,how]=clip.split(':'),K=this.K,turn=2*Math.PI*t,E=(a,b)=>beastEase(t,a,b),F=this.feet,S=K.hind.up[0]/10;
-    for(const f of F)f.y=f.z=f.toe=0;this.fold();this.crane(0,0);
+    for(const f of F)f.y=f.z=f.toe=f.out=0;this.fold();this.crane(0,0);
     if(this.ears)for(let i=0;i<2;i++){
       const flick=what==='idle'?Math.max(0,Math.sin(turn+i*2.5))**6:0;
       this.ears[i].rotation.set((what==='run'?-.38:0)-.44*flick,0,(i?-1:1)*(K.ruff?.52:.28)*flick)
@@ -815,7 +815,7 @@ class BeastRig3D extends BeastBody{
     }else if(what==='rest'||what==='sink'){
       const k=what==='sink'?E(0,1):1,s=k<1?0:Math.sin(turn);this.set((K.lie-K.root[0]+.03*s)*k,0,0);this.look(.12+.04*s,.05);this.swish(-.35*k,.3*k);F[0].z=2*S*k;F[1].z=1.2*S*k;F[2].z=3*S*k;F[3].z=2.4*S*k;for(const f of F)f.toe=.9*k
     }else if(what==='atk'){
-      this.strike(K.blow,E,S,F);
+      this.attack(how,E,S,F);
       if(how==='land'){
         const hit=(E(.36,.54)-E(.58,.97))*(K.wing.feathers?.72:1.22);
         this.hip.position.y-=hit*S;this.neck.rotation.x+=.06*hit;
@@ -872,6 +872,86 @@ class BeastRig3D extends BeastBody{
   crane(down,on){const n=this.neck,u=n.userData,p=n.parent.userData;n.position.set(0,u.y-p.y-down,u.z-p.z+on)}
   // (how its head gets to the grass: its neck's turn, its head's back; a short neck's then down and out past its chest)
   reach(K){const [y,z]=K.neck.at,h=K.head.at,m=K.head.rows.at(-1),R=K.trunk.at(-1),low=(a,e)=>y+(h[0]-y)*Math.cos(a)-(h[1]-z)*Math.sin(a)+(m[0]-h[0])*Math.cos(a-e)-(m[1]-h[1])*Math.sin(a-e);let a=.5,e=.42;const g=K.horns?2.2:.9,most=Math.hypot(h[0]-y,h[1]-z)>4.5?1.8:1.25;while(a<most&&low(a,e)>g)a+=.05;while(e>-.35&&low(a,e)>g)e-=.05;const f=z+(h[0]-y)*Math.sin(a)+(h[1]-z)*Math.cos(a)+(m[0]-h[0])*Math.sin(a-e)+(m[1]-h[1])*Math.cos(a-e),k=K.trunk.at(-2)[3];return[a,e,Math.max(0,Math.min(k*.45,low(a,e)-1.2)),Math.max(0,Math.min(k*.4,R[1]+1-f))]}
+  // The windup holds at .3 and the hit lands at .5.
+  attack(how,E,S,F){
+    const K=this.K;
+    if(!K.strike||how==='plain')return this.strike(K.blow,E,S,F);
+    const wind=E(0,.29)-E(.29,.5),hit=E(.29,.5)-E(.56,.94);
+    switch(K.strike){
+      case 'wolf':case 'warg':return this.snap(E,S,F,wind);
+      case 'bear':return this.swipe(E,S,F,hit);
+      case 'tiger':return this.pounce(E,S,F,wind,hit,how);
+      case 'boar':return this.toss(E,S,F,wind,hit);
+      case 'griffin':return this.talons(E,S,F,wind,hit);
+      case 'dragon':return this.dragonBite(E,S,F,wind,hit)
+    }
+  }
+  snap(E,S,F,wind){
+    const l=this.K.long,heavy=this.K.strike==='warg',reach=E(.3,.49)-E(.55,heavy?.94:.78);
+    const pull=E(.55,.72)-E(.72,1);
+    this.set(-S*((heavy?.35:1.22)*wind+(heavy?1.17:.72)*reach),S*((heavy?3.35:2.45)*reach-1.25*wind-.46*pull),
+      (heavy?-.12:.08)*wind+(heavy?.115:.058)*reach);
+    this.look((heavy?-.19:.24)*wind+(heavy?.05:.36)*reach-.17*pull,-.21*wind-(heavy?.21:.15)*reach,
+      heavy?-.28*wind+.36*pull:.1*pull);
+    this.jaw.rotation.x=(heavy?.82:.64)*(E(.12,.37)-E(.43,.55));
+    this.swish(.27*wind+.65*reach,.18*pull,.12*reach);
+    F[0].z=l*(heavy?.68:.54)*reach;F[1].z=l*(heavy?.48:.32)*reach;
+    F[0].y=l*(heavy?.45:.24)*(E(.23,.39)-E(.42,.6));F[2].z=l*.15*reach;
+    if(heavy)F[1].y=.32*l*(E(.2,.34)-E(.38,.54));
+    for(const ear of this.ears)ear.rotation.x=-.54*(wind+reach)
+  }
+  swipe(E,S,F,hit){
+    const l=this.K.long,rise=E(0,.3)-E(.31,.58),sweep=E(.31,.55)-E(.58,.86);
+    this.set(S*(1.32*rise-.56*hit),S*(2.17*hit-1.12*rise),-.43*rise+.045*hit);
+    this.look(.18*rise+.06*hit,-.1*rise,-.2*rise+.34*sweep);
+    this.jaw.rotation.x=.52*(E(.04,.27)-E(.55,.83));this.swish(.09*rise,0);
+    F[0].y=l*(1.52*rise+.61*sweep);F[0].z=l*(.71*rise+1.21*sweep);
+    F[0].out=-1.04*rise+.56*(E(.45,.63)-E(.66,.88));F[0].toe=-.32*rise+.29*sweep;
+    F[1].y=l*.88*rise;F[1].z=l*(.23*rise+.34*hit)
+  }
+  pounce(E,S,F,wind,hit,how){
+    const l=this.K.long,side=how==='right'?1:0,paw=F[side],other=F[1-side],spring=E(.25,.43)-E(.45,.66);
+    this.set(S*(-1.28*wind+.69*spring-.58*hit),S*(3*hit-1.48*wind),.09*wind-.16*spring+.1*hit);
+    this.look(.13*wind+.06*hit,-.16*wind,(side?1:-1)*.15*wind);
+    this.jaw.rotation.x=.38*(E(.12,.42)-E(.54,.76));
+    paw.y=l*(.46*spring+.28*hit);paw.z=l*(.3*spring+.88*hit);
+    paw.out=(side?1:-1)*(.45*spring-.36*hit);paw.toe=-.48*spring;
+    other.y=.29*l*spring;other.z=.45*l*hit;
+    const tuck=E(.31,.42)-E(.44,.54);
+    F[2].y=F[3].y=.2*l*tuck;F[2].z=F[3].z=l*(.16*hit-.23*tuck);
+    this.swish(.34*wind+.82*hit,0,.4*spring);
+    this.tail.rotation.y=(side?1:-1)*(.56*wind-.35*hit)
+  }
+  toss(E,S,F,wind,hit){
+    const l=this.K.long,toss=E(.44,.64)-E(.68,1);
+    this.set(-S*(.54*wind+.3*hit),S*(2.85*hit-1.15*wind),.04*wind-.09*toss);
+    this.look(.28*wind+.14*hit-.48*toss,.12*wind-.21*toss);
+    this.swish(.24*hit,.13*toss);
+    F[0].z=.42*l*hit;F[1].z=.32*l*hit;F[2].z=F[3].z=.14*l*hit
+  }
+  talons(E,S,F,wind,hit){
+    const l=this.K.long,lift=E(.1,.37)-E(.42,.64),spread=E(.04,.34)-E(.52,.96);
+    this.set(S*(1.12*lift-.72*wind-.44*hit),S*(2*hit-.73*wind),-.25*lift+.12*hit);
+    this.look(.2*lift+.25*hit,-.14*lift-.1*hit);
+    this.jaw.rotation.x=.34*(wind+hit);this.swish(.54*lift+.24*hit,0);
+    F[2].y=F[3].y=.17*l*(E(.22,.36)-E(.4,.52));
+    this.raise(spread);
+    for(const {arm,hand,s} of this.wings){
+      arm.rotation.z-=s*.83*hit;hand.rotation.z+=s*.22*lift
+    }
+    for(let i=0;i<2;i++){
+      F[i].y=l*(.72*lift+.09*hit);F[i].z=l*(.43*lift+(i?.64:.83)*hit);
+      F[i].toe=-.68*lift;F[i].out=(i?1:-1)*.24*lift
+    }
+  }
+  dragonBite(E,S,F,wind,hit){
+    const l=this.K.long,sweep=E(.5,.69)-E(.69,1);
+    this.set(-S*.43*hit,S*(1.42*hit-.72*wind),-.07*wind+.092*hit);
+    this.look(-.28*wind+.84*hit,.12*wind-.44*hit,-.48*wind+.38*sweep);
+    this.jaw.rotation.x=.8*(E(.06,.33)-E(.44,.56));
+    this.raise(.52*wind+.34*hit);this.swish(.26*hit,.13*wind-.18*sweep,.1*hit);
+    F[0].z=.28*l*hit;F[1].z=.18*l*hit
+  }
   /* a blow: bite, its jaws at him; gore, its head down and tossed up; claw, a forepaw up and down on him. Wound up, struck by the
      middle of it, back as it stood */
   strike(blow,E,S,F){
@@ -880,7 +960,9 @@ class BeastRig3D extends BeastBody{
       this.set((.5*wind-.2*go)*S,(-.6*wind+1.6*go)*S,-.16*w*(1-b)+.07*go);this.look(-.12*wind+.1*go,.05*go);this.jaw.rotation.x=.45*(w-r);
       F[0].y=l*(.75*w*(1-b)+.35*Math.sin(Math.PI*b)*(b<1?1:0));F[0].z=l*(.35*wind+.75*go);F[0].toe=-.5*wind;F[1].z=.15*l*go;this.raise(w-r)
     }else if(blow==='gore'){
-      this.set(-.3*S*wind,(-1.2*wind+2.6*go)*S,.1*wind-.06*go);this.look(.5*wind-.35*go,.35*wind-.3*go);F[0].z=.35*l*go;F[1].z=.2*l*go;F[2].z=.2*l*go;F[3].z=.1*l*go
+      const dip=this.K.strike==='boar'?.42:1;
+      this.set(-.3*S*wind,(-1.2*wind+2.6*go)*S,.1*wind-.06*go);
+      this.look(.5*wind*dip-.35*go,.35*wind*dip-.3*go);F[0].z=.35*l*go;F[1].z=.2*l*go;F[2].z=.2*l*go;F[3].z=.1*l*go
     }else{
       this.set(-.25*S*(wind+go),(-1.3*wind+2.4*go)*S,-.04*wind+.08*go);this.look(-.3*wind+.34*go,.12*wind-.24*go);this.jaw.rotation.x=.65*(E(.08,.34)-E(.46,.56));F[0].z=.4*l*go;F[1].z=.15*l*go;F[2].z=.2*l*go;this.raise(w-r)
     }
