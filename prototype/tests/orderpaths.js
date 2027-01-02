@@ -21,10 +21,11 @@ try{
   place(gf,mt.x-mt.r-70,mt.y);place(gk,mt.x-mt.r-70,mt.y+mt.r+90);const goal=[mt.x+mt.r+70,mt.y];gf.moveTo(goal[0],goal[1]);step(2);
   const Wy=gf.way,P=t.orderPath(gf.id),c=mid(gf);
   ok(T.blocky&&Wy&&Wy.p.length>1&&!t.lineClear(gr,c[0],c[1],goal[0],goal[1]),'a move through the mountain: its group lays a way round it ('+(Wy?Wy.p.length:0)+' waypoints)');
-  ok(P&&P.kind==='move'&&near(P.pts[0],c)&&P.pts.length===Wy.p.length+1&&Wy.p.every((q,i)=>i===Wy.p.length-1?near(P.pts[i+1],[gf.ax,gf.ay]):near(P.pts[i+1],q))&&near(P.end,[gf.ax,gf.ay]),'its path runs from the group\'s middle through every point of its way (g.way.p) to its place');
+const seg=(q,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,k=l?Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/l)):0;return Math.hypot(q[0]-a[0]-dx*k,q[1]-a[1]-dy*k)},off=(p,q)=>Math.min(...p.slice(1).map((b,i)=>seg(q,p[i],b)));
+  ok(P&&P.kind==='move'&&near(P.pts[0],c)&&P.pts.length>2&&P.pts.every(q=>off([Wy.from,...Wy.p],q)<40)&&near(P.end,[gf.ax,gf.ay]),'its path runs from the group\'s middle along its way (g.way.p), its corners cut as its men cut them, to its place')
   ok(P&&clear(gr,P.pts)&&P.pts.some(q=>Math.abs(q[1]-mt.y)>mt.r*.8),'every leg of it clears the rock ('+(P?P.pts.map(q=>q.map(Math.round).join(',')).join(' → '):'')+')');
   // ---- trimmed as it walks: the men moved past the way's first point, toward its second
-  {const p0=Wy.p[0],p1=Wy.p[1],to=[p0[0]+(p1[0]-p0[0])*.3,p0[1]+(p1[1]-p0[1])*.3],c0=mid(gf),keep=gf.units.map(u=>[u.x,u.y]);gf.units.forEach(u=>{u.x+=to[0]-c0[0];u.y+=to[1]-c0[1]});
+  {const p0=P.pts[1],p1=P.pts[2],to=[p0[0]+(p1[0]-p0[0])*.3,p0[1]+(p1[1]-p0[1])*.3],c0=mid(gf),keep=gf.units.map(u=>[u.x,u.y]);gf.units.forEach(u=>{u.x+=to[0]-c0[0];u.y+=to[1]-c0[1]});
    const Q=t.orderPath(gf.id);gf.units.forEach((u,i)=>{u.x=keep[i][0];u.y=keep[i][1]});
    ok(Q&&near(Q.pts[0],to)&&!Q.pts.some(q=>near(q,p0))&&Q.pts.length===P.pts.length-1&&near(Q.end,P.end),'cut as the group walks: from its middle on, the waypoint passed is gone ('+(Q?Q.pts.length:0)+' points, were '+P.pts.length+')')}
   // ---- queued legs: back west through the mountain, then north; each leg on its own way
@@ -35,6 +36,15 @@ try{
   {place(foe,mt.x+mt.r+60,mt.y+5);t.sightStep(true);const sn=foe.units.filter(u=>t.seenBy(0,u)),fc=[sn.reduce((a,u)=>a+u.x,0)/sn.length,sn.reduce((a,u)=>a+u.y,0)/sn.length];gf.attack(foe);const A=t.orderPath(gf.id);
    ok(A&&A.kind==='attack'&&!A.lost&&near(A.end,fc)&&A.pts.length>2&&clear(gr,A.pts),'an attack on a foe behind the mountain: to the middle of those of him your side sees ('+sn.length+' of '+foe.units.length+': the rock hides the rest), routed round the rock ('+(A?A.pts.length:0)+' points)');
    gf.moveTo(goal[0],goal[1]);place(foe,W()-40,t.fieldBot()-30)}
+  // ---- drawn before the battle's next step (an order given paused): laid already, and the way then walked (the owner, 2027-01-02: "For
+  // path preview it still not match with unit path finding?"): a lone man on it, a group's middle within its own width
+  {const walked=(g,x,y)=>{g.moveTo(x,y);const D=t.orderPath(g.id);let m=0;step(1);const D1=t.orderPath(g.id),first=D1?Math.max(...D1.pts.map(q=>off(D.pts,q))):0;for(let i=0;i<500&&!(i>9&&Math.hypot(mid(g)[0]-g.ax,mid(g)[1]-g.ay)<2);i++){step(6);m=Math.max(m,off(D.pts,mid(g)))}return{D,first,m,left:Math.hypot(mid(g)[0]-g.ax,mid(g)[1]-g.ay)}};
+   place(gk,40,t.fieldBot()-30);place(gf,mt.x-mt.r-70,mt.y);const all=walked(gf,goal[0],goal[1]);
+   ok(all.D.pts.length>2&&clear(gr,all.D.pts)&&all.first<3,'an order given while the battle is paused: its way drawn at once, round the rock, and the same once it steps (within '+all.first.toFixed(1)+' px)');
+   ok(all.m<30&&all.left<12,'the group walks it: its middle within '+all.m.toFixed(1)+' px of the way drawn, to its place');
+   const keep=gf.units.slice(1).map(u=>[u,u.hp]);keep.forEach(([u])=>u.hp=0);place(gf,mt.x-mt.r-70,mt.y+4);const one=walked(gf,goal[0],goal[1]);keep.forEach(([u,h])=>{u.hp=h});t.layForm(gf.id);
+   ok(one.D.pts.length>2&&one.m<5&&one.left<12,'a man alone walks the very line drawn: within '+one.m.toFixed(1)+' px of it all the way');
+   place(gk,mt.x-mt.r-70,mt.y+mt.r+90);place(gf,mt.x-mt.r-70,mt.y);gf.moveTo(goal[0],goal[1])}
   // ---- the enemy's paths: never
   {foe.moveTo(mt.x,t.fieldTop()+20);step(2);t.prefSet('opaths','all');B.iconHov=foe.id;OP.card=foe.id;t.drawOrderPaths();const drawn=OS.drawn.slice();B.iconHov=null;OP.card=null;
    ok(t.orderPath(foe.id)===null&&!drawn.includes(foe.id)&&drawn.includes(gf.id)&&t.orderPathAlpha(foe.id,[foe.id],clk)===0,'the enemy\'s path is never drawn: not shown always, nor pointed at, nor selected (drawn: '+drawn.join(', ')+')')}

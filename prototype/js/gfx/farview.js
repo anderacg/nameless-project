@@ -165,9 +165,10 @@ class FarMap{
         const gl=mapObjectGlyph(o);if(gl){this.glyph(g,gl,gl==='boss'?MAP_BOSS_COL:q[0],px,py,D.glyph*d);return}
         if(la>=.5){this.banner(g,o,q[0],px,py,d);g.lineWidth=d;g.strokeStyle=D.ink;return}// (in the country a banner)
         g.beginPath();g.arc(px,py,Math.max(D.min,q[1]*D.u)*d,0,Math.PI*2);g.fillStyle=q[0];g.fill();g.stroke()})}
-    // where you are going, and you
+    // where you are going, by the way you will walk there (gfx/worldui.js WUI.way, as the map's footprints; it was a straight line: the
+    // owner, 2027-01-02, "For path preview it still not match with unit path finding?"), and you
     {const U=K.you,px=X(P.x),py=Y(P.y),r=U.d*d/2;
-      if(P.tx!=null){const G0=K.goal,M=UnknownLand.mark(),qx=X(M.x),qy=Y(M.y);g.strokeStyle=G0.ink;g.lineWidth=1.5*d;g.setLineDash([4*d,4*d]);g.beginPath();g.moveTo(px,py);g.lineTo(qx,qy);g.stroke();g.setLineDash([]);
+      if(P.tx!=null){const G0=K.goal,M=UnknownLand.mark(),qx=X(M.x),qy=Y(M.y);g.strokeStyle=G0.ink;g.lineWidth=1.5*d;this.way(g,X,Y,px,py,d);
         g.beginPath();g.arc(qx,qy,G0.r*d,0,Math.PI*2);g.stroke();g.beginPath();g.arc(qx,qy,1.5*d,0,Math.PI*2);g.fillStyle=G0.ink;g.fill()}
       g.beginPath();g.arc(px,py,r,0,Math.PI*2);g.fillStyle=U.fill;g.fill();g.lineWidth=2*d;g.strokeStyle=U.ring;g.stroke();
       g.beginPath();g.arc(px,py,r+1.5*d,0,Math.PI*2);g.lineWidth=d;g.strokeStyle=U.ink;g.globalAlpha=performance.now()/1000%U.pulse<U.pulse/2?1:.35;g.stroke()}
@@ -175,6 +176,9 @@ class FarMap{
   // (a map glyph w px wide, its middle at (x, y): its height; a pin h px tall standing on (x, y); a name under (x, y))
   glyph(g,kind,col,x,y,w){const c=wuiArrow(kind,col),h=w*c.height/c.width;g.drawImage(c,x-w/2,y-h/2,w,h);return h}
   pin(g,kind,col,x,y,h){const c=wuiArrow(kind,col),w=h*c.width/c.height;g.drawImage(c,x-w/2,y-h*.85,w,h)}
+  // (your way from (px, py) on, dashed: its points from where you are along it, one every few px)
+  way(g,X,Y,px,py,d){wuiSync(performance.now());const w=WUI.way;if(!w)return;let lx=px,ly=py;g.setLineDash([4*d,4*d]);g.beginPath();g.moveTo(px,py);
+    for(let i=w.i+1;i<w.n;i++){const x=X(w.X[i]),y=Y(w.Y[i]);if(i<w.n-1&&Math.hypot(x-lx,y-ly)<3*d)continue;g.lineTo(x,y);lx=x;ly=y}g.stroke();g.setLineDash([])}
   name(g,txt,x,y,known,big){const N=STRATEGIC_ZOOM.paper.name,d=dprOf();g.font='italic '+(known?700:400)+' '+(big?N.big:N.px)*d+'px Georgia,"Times New Roman",serif';
     g.lineWidth=3*d;g.strokeStyle=N.halo;g.strokeText(txt,x,y);g.fillStyle=known?N.ink:N.unk;g.fillText(txt,x,y)}
   /* a tap or a click afar at map point (wx, wy) (ui/input.js worldGo): within STRATEGIC_ZOOM.tap CSS px of a holding's or a place's

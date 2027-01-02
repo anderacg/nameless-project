@@ -1,7 +1,10 @@
 'use strict';
 /* ---------- order paths: where your groups are going, drawn on the field (render.js drawBattle). Drawing only: it reads the
-   groups, their ways (terrain.js groupWay: g.way.p), the route grids and the sight, and writes none of them (its own ways round
+   groups, their ways (terrain.js groupWay: g.way.p; one not laid yet laid as the next step would), the route grids and the sight, and writes none of them (its own ways round
    the ground for an attack, a withdrawal and the queued legs are laid with routePath's cache off, kept here, never on a group)
+   - Every way is the one its men will walk (the owner, 2027-01-02: "For path preview it still not match with unit path finding?"):
+     a move's laid as the order is given, paused too (opWay: till the fight's next step it was a straight line, through rock and
+     walls), round each corner as tight as they take it (opWalk), with their own room and, in heavy armour, clear of deep water.
    - A move: from the group's middle along its way round rock, cliffs and deep water to its place; then each queued waypoint's
      leg (g.queue), routed too, fainter, a small ring at each.
    - An attack: to its target's middle, or (fog, woods, a rise: none of it seen) to where it was last seen (terrain.js sightGoal,
@@ -38,26 +41,45 @@ const opUnit=z=>B.world?WORLD_BATTLE.sprite:1/Math.min(1,z);
 const opMode=()=>typeof prefGet==='function'?prefGet('opaths'):'sel',orderPathsOn=()=>opMode()!=='off';
 // (a new battle: none of the last one's)
 function opReset(){if(OPS.b===B)return;OPS.b=B;OPS.acc.clear();OPS.memo.clear();OPS.seen.clear();OPS.drawn.length=OPS.pins.length=0}
-// each group's men, once a frame: its middle (living, not running, on the field), its big ones and riders (its grid, as
-// groupWay picks it), and the middle of those of it your side sees (a target's point: nothing given away under fog)
+// each group's men, once a frame: its middle (living, not running, on the field), its big ones and riders (its grid:
+// opWho), its heavy men, the most room one of them keeps, and the middle of those of it your side sees (a target's point: nothing given away under fog)
 function opTally(){
-  for(const a of OPS.acc.values()){a.n=a.x=a.y=a.tn=a.tx=a.ty=a.big=a.mt=0}
-  for(const u of B.units){if(u.hp<=0||u.left||!u.grp)continue;let a=OPS.acc.get(u.grp);if(!a)OPS.acc.set(u.grp,a={n:0,x:0,y:0,tn:0,tx:0,ty:0,big:0,mt:0});
+  for(const a of OPS.acc.values()){a.n=a.x=a.y=a.tn=a.tx=a.ty=a.big=a.mt=a.hv=a.r=0}const wet=!!B.terrain?.wet;
+  for(const u of B.units){if(u.hp<=0||u.left||!u.grp)continue;let a=OPS.acc.get(u.grp);if(!a)OPS.acc.set(u.grp,a={n:0,x:0,y:0,tn:0,tx:0,ty:0,big:0,mt:0,hv:0,r:0});
     if(u.team===0||seenBy(0,u)){a.tx+=u.x;a.ty+=u.y;a.tn++}
-    if(!u.rout){a.x+=u.x;a.y+=u.y;a.n++;if(u.s.big)a.big++;else if(u.s.mounted)a.mt++}}}
+    if(!u.rout){a.x+=u.x;a.y+=u.y;a.n++;if(u.s.big)a.big++;else if(u.s.mounted)a.mt++;if(wet&&deepShy(u.s))a.hv++;a.r=Math.max(a.r,routeBody(u))}}}
+// (its grid, as groupWho picks it: terrain.js)
+const opWho=a=>{if(a.big)return'big';const r=a.mt*2>a.n;return a.hv*2>=a.n&&B.terrain?.wet?r?'heavyRider':'heavy':r?'mounted':'foot'};
 // (sightGoal without its cache: the same answer, nothing stored)
 function opLost(g){const S=B.sight;if(!S||!S.goal||!g.hasTarget)return null;const key='0|'+g.targetGroupId+'|'+g.targetUnitId;if(S.goal.has(key))return S.goal.get(key);
   let x=0,y=0,c=0,all=true,any=false;for(const u of B.units){if(u.hp<=0||u.left||u.team===g.team||(g.targetGroupId!==null?u.grp!==g.targetGroupId:u.id!==g.targetUnitId))continue;any=true;
     if(!(u.hid&1)){all=false;break}const p=u.ls;if(p&&p[0]!=null){x+=p[0];y+=p[1];c++}}
   return any&&all&&c?(OPS.tmp.x=x/c,OPS.tmp.y=y/c,OPS.tmp):null}
-// (a way from (ax,ay) to (bx,by) on who's grid where a straight line is blocked (null: straight), laid again when the goal's cell,
-// the grid or the grid kind changes, or the start's cell after OPATH.reroute s; k: which of the group's ways)
-function opRoute(id,k,ax,ay,bx,by,who){
-  const T=B.terrain;if(!T||!T.blocky||!T.route)return null;const gr=T.route[who];if(!gr||lineClear(gr,ax,ay,bx,by,255,ROUTE_UNIT.r))return null;
+/* way p (waypoints, route.js routePath) from (x,y) as a man of half-width r walks it (terrain.js slotWay, wayNext, step for step): on
+   to its next point as soon as that lies straight and clear, straight for its end once that does; [[x,y], …] after the start */
+function opWalk(gr,x,y,p,ex,ey,r){
+  const out=[],cap=gr.wcap||255,st=gr.cs/2,clear=q=>lineClear(gr,x,y,q[0],q[1],cap,r),end=[ex,ey];let i=0,a=null;
+  for(let n=0;n<4000;n++){if(clear(end))break;while(i<p.length-1&&clear(p[i+1]))i++;
+    let q=p[i],d=Math.hypot(q[0]-x,q[1]-y);if(d<=st){x=q[0];y=q[1];out.push([x,y]);a=null;if(++i>=p.length)return out;continue}
+    const b=Math.atan2(q[1]-y,q[0]-x);if(a!=null&&Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)))>.06){out.push([x,y]);a=b}else if(a==null)a=b;
+    x+=(q[0]-x)/d*st;y+=(q[1]-y)/d*st}
+  out.push([x,y],end);return out}
+// (a way from (ax,ay) to (bx,by) on who's grid, for men of half-width r, where a straight line is blocked (null: straight), laid
+// again when the goal's cell, the grid or the grid kind changes, or the start's cell after OPATH.reroute s; k: which of the group's ways)
+function opRoute(id,k,ax,ay,bx,by,who,r){
+  const T=B.terrain;if(!T||!T.blocky||!T.route)return null;const gr=T.route[who];if(!gr||lineClear(gr,ax,ay,bx,by,gr.wcap||255,r))return null;
   const key=id+k;let M=OPS.memo.get(key);if(!M)OPS.memo.set(key,M={p:null,gc:-1,sc:-1,v:-1,who:'',at:-1e9});
   const gc=routeIx(gr,bx,by),sc=routeIx(gr,ax,ay),now=OPATH.now()/1000;
-  if(!M.p||M.gc!==gc||M.v!==gr.v||M.who!==who||M.sc!==sc&&now-M.at>OPATH.reroute){M.p=routePath(gr,ax,ay,bx,by,{cache:false,r:ROUTE_UNIT.r});M.gc=gc;M.sc=sc;M.v=gr.v;M.who=who;M.at=now}
+  if(!M.p||M.gc!==gc||M.v!==gr.v||M.who!==who||M.sc!==sc&&now-M.at>OPATH.reroute){const p=routePath(gr,ax,ay,bx,by,{cache:false,r:ROUTE_UNIT.r,need:PATHS.clear?r:0}),e=p[p.length-1];
+    M.p=p.length?opWalk(gr,ax,ay,p,p.ok?bx:e[0],p.ok?by:e[1],r):p;M.p.ok=p.ok;M.gc=gc;M.sc=sc;M.v=gr.v;M.who=who;M.at=now}
   return M.p.length?M.p:null}
+/* a move's way as its men will walk it: its group's own (g.way), laid now if the order came since the last step, or while paused,
+   as that step would lay it; walked (opWalk) once for each way and place. null: open ground, straight there */
+function opWay(g,a){const T=B.terrain;if(!T||!T.blocky||g.order!=='hold'&&g.order!=='advance'||g.amove&&g.amove.at)return null;
+  let W=g.way;const gr=W&&T.route[W.who];if(!W||W.mv!==g.mvId||W.v!==gr.v||W.gc!==routeKey(gr,g.ax,g.ay))W=groupWay(g,g.units.filter(u=>!u.rout));if(!W||!W.p.length)return null;
+  const end=W.ok?null:W.p[W.p.length-1],ex=end?end[0]:g.ax,ey=end?end[1]:g.ay,key=g.id+'w';let M=OPS.memo.get(key);if(!M)OPS.memo.set(key,M={id:-1,x:0,y:0,p:null});
+  if(M.id!==W.id||Math.hypot(M.x-ex,M.y-ey)>T.cs){M.id=W.id;M.x=ex;M.y=ey;M.p=opWalk(T.route[W.who],W.from[0],W.from[1],W.p,ex,ey,a.r)}
+  return M.p}
 const opPush=(x,y)=>{if(OPS.n<OPATH.max){OPS.x[OPS.n]=x;OPS.y[OPS.n]=y;OPS.n++}};
 // the way still to walk: from the middle (cx,cy) to the point of src (len points, its last (lx,ly)) nearest it, then on along src
 // (a later leg must be nearer by a pixel a leg, so a way that doubles back is not cut short)
@@ -70,7 +92,7 @@ function opTrim(src,len,lx,ly,cx,cy){
 // pv: the way it would take if it withdrew now (WithdrawView)
 function opBuild(g,pv=false){
   OPS.n=OPS.q=OPS.wn=0;OPS.lost=OPS.wam=false;OPS.am=!!g.amove;OPS.kind='';const a=OPS.acc.get(g.id);if(!a||!a.n||g.resolve?.routed||g.team!==0)return false;
-  const cx=a.x/a.n,cy=a.y/a.n,who=OPS.who=a.big?'big':a.mt*2>a.n?'mounted':'foot',W=g.way;let gx,gy,kind;
+  const cx=a.x/a.n,cy=a.y/a.n,who=OPS.who=opWho(a);let gx,gy,kind;
   if(pv){kind='withdraw';const e=withdrawView.exit(g,cx,cy);gx=e.x;gy=e.y}
   else if(g.hasTarget){const L=opLost(g),t=g.targetGroupId!==null&&OPS.acc.get(g.targetGroupId);kind='attack';
     if(L){gx=L.x;gy=L.y;OPS.lost=true}else if(t&&t.tn){gx=t.tx/t.tn;gy=t.ty/t.tn}
@@ -82,14 +104,14 @@ function opBuild(g,pv=false){
   else{kind='move';const A=g.amove&&g.amove.at?g.amove:null;gx=A?A.x:g.ax;gy=A?A.y:g.ay}// (an attack-move halted to fight on its way: the march still to come)
   OPS.kind=kind;const Q=kind==='move'&&g.queue&&g.queue.length?g.queue:null;
   if(kind==='move'&&Math.hypot(gx-cx,gy-cy)<=OPATH.near){if(!Q)return false;opPush(cx,cy)}
-  else if(kind==='move'&&W&&W.mv===g.mvId&&W.p&&W.p.length&&B.terrain&&B.terrain.blocky&&!(g.amove&&g.amove.at)){const n=W.p.length;
+  else if(kind==='move'){const p=opWay(g,a),W=g.way,n=p?p.length:0;
     // (its way as laid: reached, its last point is its place now (an advance's place creeps); cut short by the search, on
     // straight to its place; out of reach, it ends where the way does)
-    if(W.cut){opTrim(W.p,n,W.p[n-1][0],W.p[n-1][1],cx,cy);opPush(gx,gy)}else opTrim(W.p,n,W.ok?gx:W.p[n-1][0],W.ok?gy:W.p[n-1][1],cx,cy)}
-  else{const p=kind==='move'?null:opRoute(g.id,'m',cx,cy,gx,gy,who);if(p)opTrim(p,p.length,p.ok?gx:p[p.length-1][0],p.ok?gy:p[p.length-1][1],cx,cy);else{opPush(cx,cy);opPush(gx,gy)}}
+    if(!p){opPush(cx,cy);opPush(gx,gy)}else{opTrim(p,n,W.ok?gx:p[n-1][0],W.ok?gy:p[n-1][1],cx,cy);if(W.cut)opPush(gx,gy)}}
+  else{const p=opRoute(g.id,'m',cx,cy,gx,gy,who,a.r);if(p)opTrim(p,p.length,p.ok?gx:p[p.length-1][0],p.ok?gy:p[p.length-1][1],cx,cy);else{opPush(cx,cy);opPush(gx,gy)}}
   OPS.q=OPS.n;
   // (the waypoints after it, each leg on its own way)
-  if(Q){let px=gx,py=gy;for(let i=0;i<Q.length;i++){const w=Q[i],p=opRoute(g.id,'q'+i,px,py,w.x,w.y,who);
+  if(Q){let px=gx,py=gy;for(let i=0;i<Q.length;i++){const w=Q[i],p=opRoute(g.id,'q'+i,px,py,w.x,w.y,who,a.r);
       if(p){for(let j=0;j<p.length-1;j++)opPush(p[j][0],p[j][1])}opPush(w.x,w.y);if(OPS.wn<OPS.w.length){OPS.wa[OPS.wn]=w.am?1:0;if(w.am)OPS.wam=true;OPS.w[OPS.wn++]=OPS.n-1}px=w.x;py=w.y}}
   return OPS.n>1}
 // a group's path, for the tests and anyone else: {kind, lost, pts (the way still to walk, from its middle: [[x,y], …]), queue
