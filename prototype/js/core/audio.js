@@ -146,6 +146,8 @@ const SFX={
   distantbattle:{g:'world',n:'Distant skirmish',gap:2,max:1,vol:.35,vary:.04,play:foley([['crowd','crowdB'],.39,0,.89,2.7],['axe',.29,.26],['swordB',.32,.62,.85],['yell',.16,1.16,.9])},
   encounter:{g:'world',n:'Blades drawn',pri:3,gap:1,vol:.49,play:foley([['draw','drawB'],.77],['mail2',.32,.094,.87],['skin',.39,.21,.81])},
   town:{g:'world',n:'Through the town gate',pri:2,gap:3,vol:.39,play:foley(['mail2',.34,0,.77],['close',.68,.27,.61],['bell2',.58,.51,.58],['bell',.37,1.44,.54])},
+  door:{g:'world',n:'A door opened',gap:.25,max:2,vol:.2,vary:.06,play:foley(['lever',.5,0,.9,.16],['wood2',.42,.05,.72],['wooden',.3,.2,.6])},
+  gate:{g:'world',n:'The gates drawn back',gap:.8,max:1,vol:.3,vary:.04,play:foley(['lock',.5,0,.7],['wooden',.62,.1,.5],['close',.5,.34,.52])},
   day:{g:'world',n:'Dawn bells',gap:3,max:1,vol:.24,play:foley(['bell2',.66,0,.83],['bell',.41,.58,1.17])},
   boots:{g:'world',n:'Leather boots',gap:.26,max:2,vol:.19,vary:.036,play:footfalls(['sand','sand2','gravel'],.24,.86,.18,.72)},
   paving:{g:'world',n:'Footsteps on stone',gap:.25,max:2,vol:.19,vary:.038,play:footfalls(['road','road2'],.45,.85,.21,.62)},

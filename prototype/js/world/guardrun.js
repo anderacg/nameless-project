@@ -25,13 +25,16 @@ class GuardRun extends TownMan{
   static homing(t,key){return this.out.some(m=>m.home&&m.t===t&&m.key===key)}
   static step(d){if(this.out.length)this.out=this.out.filter(m=>m.step(d))}
   // (caught, and off again from q)
-  again(q){this.x=q.x;this.y=q.y;this.wind=this.stall=0;this.to=null;GuardRun.out.push(this)}
+  again(q){this.x=q.x;this.y=q.y;this.wind=this.stall=0;this.to=this.sill=null;GuardRun.out.push(this)}
   /* (a moment; false: gone in, or his holding taken. Winded after GUARD_TALK.run.wind s, he slows; past far px from you, or held up
      where you do not see him, he is in) */
   step(d){const X=GUARD_TALK.run,t=this.t;if(this.in!=null)return !this.home&&(this.in+=d)<X.fade;
     if(t.gone||t.ruined()||t.owner!==this.own||!this.home&&G.day>=this.till)return false;
     if(!this.hid&&Math.hypot(this.x-P.x,this.y-P.y)<X.far&&!(this.stall>X.stall&&!yourSight().sees(this.x,this.y,1.3))){const q=this.goal(d),l=Math.hypot(q.x-this.x,q.y-this.y);
-      if(l>X.at){const x=this.x,y=this.y,st=Math.min(l,footStep(X.gait[(this.wind+=d)<X.wind?0:1],d));this.torch=Clock.isNight;this.go(q,st);this.stall=Math.hypot(this.x-x,this.y-y)<st*.3?this.stall+d:0;return true}
+      if(l>X.at&&!this.sill){const x=this.x,y=this.y,st=Math.min(l,footStep(X.gait[(this.wind+=d)<X.wind?0:1],d));this.torch=Clock.isNight;this.go(q,st);this.stall=Math.hypot(this.x-x,this.y-y)<st*.3?this.stall+d:0;return true}
+      // (in past the door's sill, where the view has it hung: gfx/doors3d.js)
+      if(!this.sill&&q.nx!=null&&(this.into=Door3D.way(q.x,q.y)))this.sill=[this.into.front,this.into.inn];
+      if(this.sill?.length){Door3D.coming(this,this.into);GateFile.walk(this,this.sill,footStep(X.gait[0],d));return true}
       if(q.nx!=null)this.dir=Math.atan2(-q.ny,-q.nx)}
     this.hid=true;this.in=0;this.walking=false;if(!this.home)this.tell();return true}
   // (where he makes for: looked at again when you stand at that door before him, or he gets no further)

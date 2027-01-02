@@ -9,11 +9,20 @@ class Barracks3D extends Shop3D{
   hall(){
     const rank=this.tier,fort=rank===2,h=[11,13,12][rank],end=fort?5:13;
     const shell=fort?'stone':rank?'plaster':'oak';
-    this.box(-13.4,end+.4,-13.3,1.3,-.65,2.1,'stone');
-    this.box(-13,end,-13,1,2,h,shell);
+    // The hall stands behind its doorway's hollow, and round it.
+    const {half,top,deep}=Barracks3D.way;
+    const round=(left,right,back,front,z,Z,mat)=>{
+      this.box(left,right,back,deep,z,Z,mat);
+      this.box(left,-half,deep,front,z,Z,mat);
+      this.box(half,right,deep,front,z,Z,mat);
+      if(Z>top)this.box(-half,half,deep,front,Math.max(z,top),Z,mat)
+    };
+    round(-13.4,end+.4,-13.3,1.3,-.65,2.1,'stone');
+    round(-13,end,-13,1,2,h,shell);
     for(const x of [-13,-6,0,6,13]){
       if(x>end)continue;
-      this.box(x-.39,x+.39,-13.35,1.3,1.9,h+.1,'beam')
+      this.box(x-.39,x+.39,-13.35,x?1.3:deep,1.9,h+.1,'beam');
+      if(!x)this.box(-.39,.39,deep,1.3,top,h+.1,'beam')
     }
     for(const y of [-13.56,.65]){
       this.box(-13.45,end+.36,y,y+.93,h-.78,h+.13,'beam');
@@ -32,16 +41,36 @@ class Barracks3D extends Shop3D{
     if(rank===1)this.porch();
     if(fort)this.tower()
   }
+  // Its doorway: half its width, its head, how far in its hollow goes.
+  static way={half:2.4,top:8.6,deep:-3.6};
+  // Where its door stands on the map, for lot l (world/lotdoors.js).
+  static door(l){
+    const a=(l.yaw||0)*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+    return {x:(l.x+l.n/2)*TILE-s*1.8,y:(l.y+l.n/2)*TILE+c*1.8,nx:-s,ny:c}
+  }
+  // Two leaves that open (doors3d.js) before a hollow, dark with depth.
   door(){
-    this.box(-3.1,3.1,1.27,1.69,0,9.9,'dark');
+    const {half,top,deep}=Barracks3D.way,K=DOORS3D.hollow,e=.02;
+    const inside=(points,mat,gloom)=>{
+      this.face(points,mat);
+      Object.assign(this.out.at(-1),{gloom,lee:[-this.s,this.c]})
+    };
+    const H=top-e,w=half-e,back=deep+e;
+    inside([[-w,back,0],[w,back,0],[w,back,H],[-w,back,H]],'oak',[K.side[1],K.side[1]]);
+    for(const x of [-w,w])inside([[x,1.3,0],[x,back,0],[x,back,H],[x,1.3,H]],'oak',K.side);
+    inside([[-w,1.3,H],[-w,back,H],[w,back,H],[w,1.3,H]],'beam',K.side);
+    inside([[-w,1.3,.2],[-w,back,.2],[w,back,.2],[w,1.3,.2]],'oak',K.floor);
+    const door={foot:this.point(0,1.6,0),out:this.point(0,3,0),most:DOORS3D.swing};
     for(const s of [-1,1]){
-      const x=1.16*s;
-      this.box(x-1.07,x+1.07,1.6,1.79,.21,9,'oak');
+      const x=1.16*s,from=this.out.length;
+      this.box(x-1.07,x+1.07,1.6,1.79,.21,top,'oak');
       for(const h of [1.6,7])this.box(x-1.09,x+1.09,1.75,1.94,h,h+.51,'iron');
       this.box(x*.45-.18,x*.45+.18,1.76,2.05,4.4,4.97,'brass');
+      const leaf={door,hinge:this.point(s*2.23,1.6,0),far:this.point(s*.09,1.6,0)};
+      for(const f of this.out.slice(from))f.hung=leaf;
       this.box(s*2.87-.43,s*2.87+.43,1.42,2.07,.17,9.7,'beam')
     }
-    this.box(-3.58,3.58,1.3,2.24,9.1,10,'cut');
+    this.box(-3.58,3.58,1.3,2.24,top,10,'cut');
     this.box(-3.3,3.3,1.23,2.7,.03,.34,'stone')
   }
   porch(){

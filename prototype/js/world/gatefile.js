@@ -37,8 +37,8 @@ class GateFile{
   // (army a's men, seen come out of t: from where each was on his way in (file was), from his mount or his post inside (q: Quarters), else
   // from his bed's door or his mount's place as the billets have it, one after another at each; your hero is out at once, by the hall)
   static comeOut(o,t,a,was,q,camp){const X=REST.out,men=a.units.filter(u=>!u.dead&&!(o===P&&u.type==='hero')).slice(0,GATE_FILE.most);if(!men.length)return;const b=new Billets(o,t,men,gateGoal(t)),turn=new Map(),stood=[...(was?.men||[]),...(q?.mounts||[])],about=[...(was?.men||[]),...(q?.men||[])];
-    const f={o,at:t,a,g:gateGoal(t),t:0,nav:b.nav,quick:1,men:men.map(u=>{const m=stood.find(p=>(p.mount||p.tied)&&p.id===u.id),w=!m&&about.find(p=>!p.mount&&p.id===u.id&&p.type===u.type&&p.seen!==0),c=!m&&!w&&camp?.ids.has(u.id)&&b.nav.contains(camp)?{x:camp.x+(u.id%5-2)*6,y:camp.y+(u.id%3)*5,nx:0,ny:1}:null,d=m||w||c||b.from(u),k=w?null:Math.round(d.x)+','+Math.round(d.y),n=k?turn.get(k)||0:0;if(k)turn.set(k,n+1);u.out=true;
-      return{...u,ref:u,out:false,gateAt:0,x:d.x,y:d.y,dir:d.dir??Math.atan2(d.ny||1,d.nx||0),wait:n*X.gap,door:m||w?null:{x:d.x,y:d.y},stand:m?.mount?m:null,gate:d.gate,walking:false,way:null,fade:0}})};
+    const f={o,at:t,a,g:gateGoal(t),t:0,nav:b.nav,quick:1,men:men.map(u=>{const m=stood.find(p=>(p.mount||p.tied)&&p.id===u.id),w=!m&&about.find(p=>!p.mount&&p.id===u.id&&p.type===u.type&&p.seen!==0),c=!m&&!w&&camp?.ids.has(u.id)&&b.nav.contains(camp)?{x:camp.x+(u.id%5-2)*6,y:camp.y+(u.id%3)*5,nx:0,ny:1}:null,d=m||w||c||b.from(u),k=w?null:Math.round(d.x)+','+Math.round(d.y),n=k?turn.get(k)||0:0;if(k)turn.set(k,n+1);u.out=true;const s=m||w||c?null:Door3D.way(d.x,d.y),i=s?s.inn:d;
+      return{...u,ref:u,out:false,gateAt:0,x:i.x,y:i.y,dir:d.dir??Math.atan2(d.ny||1,d.nx||0),wait:n*X.gap+(s?DOORS3D.opens:0),door:m||w?null:{x:i.x,y:i.y},into:s,sill:s&&[s.front,{x:d.x,y:d.y}],stand:m?.mount?m:null,gate:d.gate,walking:false,way:null,fade:0}})};
     f.quick=clamp(Math.max(...f.men.map(u=>Math.hypot(u.x-u.ref.x,u.y-u.ref.y)*1.3))/footPace(GATE_FILE.gait)/X.most,1,X.quick);this.list.push(f)}
   /* (men of o's who leave its march for its camp by a gate (yours, as you walk into a ring with a few: world/retinue.js pitch): each
      walks to his place there (ends), round what stands in the way (nav), fading at it; one no way leads from is gone where he stands) */
@@ -59,13 +59,15 @@ class GateFile{
      its march is no longer the one it left with, or it fights) */
   static outStep(f,d){const X=REST.out,o=f.o;if(marchLive(o)!==f.a||fightHolds(o)||o.fight){for(const u of f.men)u.ref.out=false;f.men=[];return}
     let ways=X.ways;const s0=footStep(GATE_FILE.gait,d)*f.quick;
-    for(const u of f.men){const g=u.ref;if(f.t<u.wait&&!g.dead)continue;u.stand=null;let s=s0;
+    for(const u of f.men){const g=u.ref;if(u.sill&&f.t>u.wait-DOORS3D.opens)Door3D.coming(u,u.into);if(f.t<u.wait&&!g.dead)continue;u.stand=null;let s=s0;
       if(f.t>X.last||f.far&&!f.nav.contains(g))u.fade+=d/X.fade;if(g.dead||u.fade>=1||Math.hypot(g.x-u.x,g.y-u.y)<=s0+1){g.out=false;u.gone=true;continue}if(f.still)continue;
+      if(u.sill){this.walk(u,u.sill,s);if(u.sill.length)continue;u.sill=null}
       if(!u.way||!u.way.length||f.t-u.asked>X.again[0]&&Math.hypot(g.x-u.to.x,g.y-u.to.y)>X.again[1]){if(ways>0){ways--;const on=u.way&&!u.way.length&&u.to.x===g.x&&u.to.y===g.y,e=u.gate;u.to={x:g.x,y:g.y};u.asked=f.t;u.gate=null;u.way=on?[{...u.to}]:e?[e,...this.way(f,{...u,...e},u.to)]:this.way(f,u,u.to)}else if(!u.way)continue}
       this.walk(u,u.way,s)}}
   /* (u's way to the place q he is bound for, points after him: round the buildings (MarchGround path), and on in at a door that looks
-     some way; straight with no ground read or none to be had) */
-  static way(f,u,q){const w=f.nav&&!q.straight?f.nav.path(u,q):[];if(!w.length)w.push({x:q.x,y:q.y});if(f.nav&&q.end==='door')w.push({x:q.x-q.nx*REST.in,y:q.y-q.ny*REST.in});return w}
+     some way (past its sill where the view has it hung: gfx/doors3d.js); straight with no ground read or none to be had) */
+  static way(f,u,q){const w=f.nav&&!q.straight?f.nav.path(u,q):[];if(!w.length)w.push({x:q.x,y:q.y});u.into=f.nav&&q.end==='door'?Door3D.way(q.x,q.y):null;
+    if(u.into)w.push({...u.into.front},{...u.into.inn});else if(f.nav&&q.end==='door')w.push({x:q.x-q.nx*REST.in,y:q.y-q.ny*REST.in});return w}
   // (at the end of a leg: in at the door and gone; out of the saddle, his mount left there or led in; a mount tied)
   static arrive(f,u,q){u.walking=false;if(q.end==='door'){u.gone=true;return}if(q.end==='pass'){u.legs.shift();u.way=null;return}
     if(q.nx!=null)u.dir=Math.atan2(-q.ny,-q.nx);if(q.end==='tied'){u.tied=true;u.place=q.place;u.gate=q.gate;return}
@@ -85,18 +87,18 @@ class GateFile{
       for(const u of f.men){if(f.t<u.wait||u.tied)continue;if(u.down>0){u.down-=d;if(u.down<=0){u.down=0;this.arrive(f,u,u.legs[0])}continue}
         // (REST.ways of them at most looked for in a frame, the rest in the next)
         const q=u.legs[0];if(!u.way){if(f.nav&&ways--<=0)continue;u.way=this.way(f,u,q)}const w=u.way;
-        const x=u.x;this.walk(u,w,s0);if(f.fig){f.o.x=u.x;f.o.y=u.y;if(Math.abs(u.x-x)>.01)f.o.dir=u.x>x?1:-1}
+        const x=u.x;if(u.into)Door3D.coming(u,u.into);this.walk(u,w,s0);if(f.fig){f.o.x=u.x;f.o.y=u.y;if(Math.abs(u.x-x)>.01)f.o.dir=u.x>x?1:-1}
         if(!w.length)this.arrive(f,u,q)}
       f.men=f.men.filter(u=>!u.gone);if(f.men.every(u=>u.tied)){if(f.b){f.men=Quarters.keep(f);f.b=null}f.rest+=d}}
     this.list=this.list.filter(f=>f.men.length&&!(f.rest>=R.stay))}
   // (one of them among everyone, by his feet, a of him seen; a mount left standing is no mark to be shown through a roof)
   static figure(u,o,cam,a){return{x:u.x,y:u.y,own:!u.tied&&(o===P||o.faction==='player'),f:()=>{ctx.save();ctx.globalAlpha*=a;if(u.mount)drawMountAt(u,cam);else drawMarcher(u,o,cam);ctx.restore()}}}
   // (how much of u is seen: fading at his door, a mount tied fading as the last of its time runs out)
-  static seen(f,u){const F=f.nav?REST.fade:GATE_FILE.fade,q=u.legs[0];if(u.tied)return Math.min(1,REST.stay-f.rest);if(q.end!=='door')return 1;
+  static seen(f,u){const F=f.nav?REST.fade:GATE_FILE.fade,q=u.legs[0];if(u.tied)return Math.min(1,REST.stay-f.rest);if(q.end!=='door')return 1;if(u.into)return Math.min(1,Math.hypot(u.into.inn.x-u.x,u.into.inn.y-u.y)/DOORS3D.fade);
     const k=f.nav?REST.in:0;return Math.min(1,Math.hypot(q.x-(q.nx||0)*k-u.x,q.y-(q.ny||0)*k-u.y)/F)}
   // (each man filing in, and each mount left, by his feet among everyone)
-  static draw(ents,cam){Quarters.draw(ents,cam);for(const f of this.list){
-    if(f.a){for(const u of f.men){if(u.stand){ents.push(this.figure(u.stand,f.o,cam,1));continue}if(f.t<u.wait)continue;const a=(1-Math.min(1,u.fade))*(u.door?Math.min(1,Math.hypot(u.x-u.door.x,u.y-u.door.y)/REST.fade):1);ents.push(this.figure(u,f.o,cam,a));if(u.fade>0)ents.push(this.figure({...u.ref,out:false,gateAt:0},f.o,cam,Math.min(1,u.fade)))}continue}
+  static draw(ents,cam){DoorStep.draw(ents,cam);Quarters.draw(ents,cam);for(const f of this.list){
+    if(f.a){for(const u of f.men){if(u.stand){ents.push(this.figure(u.stand,f.o,cam,1));continue}if(f.t<u.wait)continue;const a=(1-Math.min(1,u.fade))*(u.door?Math.min(1,Math.hypot(u.x-u.door.x,u.y-u.door.y)/(u.into?DOORS3D.fade:REST.fade)):1);ents.push(this.figure(u,f.o,cam,a));if(u.fade>0)ents.push(this.figure({...u.ref,out:false,gateAt:0},f.o,cam,Math.min(1,u.fade)))}continue}
     if(f.fig){const u=f.men[0];if(!u)continue;const a=this.seen(f,u),L=[];f.o.draw(L,cam,vis());for(const e of L){const g=e.f;ents.push({...e,f:()=>{ctx.save();ctx.globalAlpha*=a;try{g()}finally{ctx.restore()}}})}continue}
     for(const u of f.men)ents.push(this.figure(u,f.o,cam,this.seen(f,u)))}}
   // (a lord at rest outside a holding with no room for his men, or a companion's party told to stay there: its camp beside its

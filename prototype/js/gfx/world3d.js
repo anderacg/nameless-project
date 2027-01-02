@@ -107,7 +107,7 @@ const World3D={
   retry(){if(this.gone()&&WORLD3D.on&&document.visibilityState==='visible'&&performance.now()-this.lostAt>WORLD3D.lost.wait)this.again()},
   again(){if(this.state!=='lost')return;const old=this.V;this.V=null;this.F3=null;this.stds=null;this.lampQ=null;this.holesF=null;try{old.r.dispose()}catch(e){}old.cv.remove();
     try{this.make();this.state=WORLD3D.on?'ready':'idle';if(!WORLD3D.on)this.V.cv.style.display='none';console.info('3D view: made again')}catch(e){console.error('3D view',e);this.fail(e.message)}},
-  make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
+  make(){const V=this.V=new View3D();this.watch(V.cv);this.meter(V.r.getContext());this.tape=new Tape();this.tape.fades=true;this.tape.hero=new Hero3D(V);this.tape.units=new Units3D(V);this.otape=new Tape();this.fires=new Fire3D(V);this.harbor=new Harbor3D(V);this.wagons=new Wagons3D(V);this.siege=new Siege3D(V);this.roadside=new Roadside3D(V);this.graves=new Graves3D(V);this.outposts=new Outposts3D(V);this.ground=new Ground3D(V);this.lots=new Lots3D(V);this.stood=new Stood3D(V);this.yards=[];this.walls=new Walls3D(V,V.veilU);this.gates=new Gate3D(this.walls);this.bridges=new Bridges3D(V);this.moats=new MoatDecks3D(V);this.flat=new Flat3D(V);this.marks=new Marks3D(V);this.under=new Under3D(V);this.veil=new Veil3D(V);this.known=new Known3D(V);
     this.still=new Sheet3D(V,'still');this.movers=new Sheet3D(V,'movers',{xray:true,cast:true});this.waters=new Sheet3D(V,'waters',{soft:true});
     this.movers.models=[this.tape.units,new RotorShade(V,V.scene)];this.rays=new SunRays3D(V);this.loot=new LootLight3D(V);this.shots=new Missiles3D(V)},
   // (what it made and no longer shows given up: core/letgo.js)
@@ -179,7 +179,9 @@ const World3D={
   // (north at the view's own pitch, a height shown a px a px (WORLD3D.real 0): the 2D map's labels and marks lie where the 3D
   //  map's things are; with a height shown less, not on raised ground, so each is put through the camera then)
   square(){return Math.abs(this.V.yaw)<.01&&Math.abs(this.V.pitch-WORLD3D.pitch)<.01&&this.V.rise>.99},
-  frame(){if(this.state==='wait')this.boot();this.retry();if(!this.live())return false;this.hint();this.paced('map');
+  // (the doors and the gates that swing, by the real clock: gfx/doors3d.js, gates3d.js; world/doorstep.js)
+  hinges(){const now=performance.now(),dt=Math.min(.1,(now-(this.hung||now))/1000);this.hung=now;DoorStep.step(dt);Door3D.step(dt);this.gates.step(dt);Hitch3D.step(this)},
+  frame(){if(this.state==='wait')this.boot();this.retry();if(!this.live())return false;this.hint();this.paced('map');this.hinges();
     const V=this.V,F=new WorldFrame(),cam=F.cam,M=WORLD3D.margin,real=WORLD3D.light.real;let x0=cam.x-M,y0=cam.y-M,x1=cam.x+VW+M,y1=cam.y+VH+M;
     // (the hour's light before the sun is laid: the sun and the moon on their way, the sky's light; else the fixed sun)
     const sk=real?V.sky(V,Clock.frac,darkness()):V.night(0);V.place();

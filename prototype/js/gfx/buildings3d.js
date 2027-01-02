@@ -19,13 +19,13 @@ function* facesMeshSteps(faces,col,at,dress){const T=THREE;
   for(const r of rects){if(r.ay+r.h+1>H)continue;for(let j=-1;j<=r.h;j++)for(let i=-1;i<=r.w;i++){const n=r.f.den||1,c=col(r.f,(r.u0+.5+Math.max(0,Math.min(i,r.w-1)))/n,(r.v0+.5+Math.max(0,Math.min(j,r.h-1)))/n),o=((r.ay+j)*S+r.ax+i)*4;
     D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=c[3]===0?0:255;if(c[3]===254){Wd[o]=255;Wd[o+1]=180;Wd[o+2]=80;lit=true;if(i>=0&&j>=0&&i<r.w&&j<r.h)(r.g||(r.g=new Uint8Array(r.w*r.h)))[j*r.w+i]=1}Wd[o+3]=255}if(due(r))yield}
   if(dress)for(const r of rects){dress([r],D,S,H);if(due(r))yield}// (a building's relief and shade: gfx/build3d.js)
-  const pos=[],uv=[],lee=[],laid=[];
-  for(const r of rects){const f=r.f,first=pos.length/3;if(f.lee)lee.push([first,f.P.length,f.lee]);
+  const pos=[],uv=[],lee=[],laid=[],hung=new Map();// (hung: a door's leaves, each its faces' corners: gfx/doors3d.js)
+  for(const r of rects){const f=r.f,first=pos.length/3;if(f.lee)lee.push([first,f.P.length,f.lee]);if(f.hung)hung.set(f.hung,[...hung.get(f.hung)||[],[first,f.P.length]]);
     const Q=f.P.map(P=>at(P,f));laid.push({P:Q,first});
     f.P.forEach((P,i)=>{pos.push(...Q[i]);uv.push((r.ax+r.loc[i][0]-r.u0)/S,1-(r.ay+r.loc[i][1]-r.v0)/H)})}
   const lod=Detail3D.order(laid),idx=lod.idx;lod.idx=null;// (its small parts last: gfx/detail3d.js)
   const sheet=mkcv(S,H);sheet.getContext('2d').putImageData(img,0,0);let wm=null;if(lit){wm=mkcv(S,H);wm.getContext('2d').putImageData(win,0,0)}
-  const geo=new T.BufferGeometry();geo.userData.lod=lod;geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const geo=new T.BufferGeometry();geo.userData.lod=lod;geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();if(hung.size)geo.userData.doors=Door3D.hung(hung,at);
   // (a floor under cover (f.lee: the way out of it on the plan, gfx/flaps3d.js): lit from its way out, not from the sky, so no snow lies on it)
   const N=geo.attributes.normal.array;for(const [a,n,[x,y]] of lee){const s=N[a*3+1]<0?-1:1;for(let i=a;i<a+n;i++){N[i*3]=s*x;N[i*3+1]=0;N[i*3+2]=s*y}}
   return{geo,sheet,wm,wins:lit?windowsOf(rects,at,pos):[]}}

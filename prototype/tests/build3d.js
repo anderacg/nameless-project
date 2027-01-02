@@ -21,12 +21,13 @@ Kit.suite(({ok,info})=>{
      const m=made(culture,type,seed);if(!m)continue;n.models++;const F=t.Yard3D.faces(m,faces(m),id),R=laid(m),who=culture+' '+type+' '+seed;
      if(R.some(f=>f.P.some(p=>p.some(v=>!isFinite(v)))))bad.push(who+' no number');
      // (its walls' glass and doors: as many texels of them painted as before)
-     const back=R.filter(f=>f.hb!=null);n.holes+=back.length;n.doors+=back.filter(f=>K.open.door.test(f.open.d.kind)).length;
-     for(const f of back){const d=f.open.d,h=t.Build3D.hole(d),H=h&&(f.open.made||h);if(!H||Math.abs(area(f.P)-(H.u1-H.u0)*(H.v1-H.v0)/f.su)>.6)bad.push(who+' '+d.kind+' not its own size')}
+     // (a hung door's leaves are its one opening's, between its jambs: gfx/build3d.js hang; the hollow behind it no part of its wall)
+     const parts=new Map();for(const f of R)if(f.hb!=null&&!/\.pane$/.test(f.name||'')){const g=parts.get(f.open);if(g)g.size+=area(f.P);else parts.set(f.open,{...f,size:area(f.P)})}const back=[...parts.values()];n.holes+=back.length;n.doors+=back.filter(f=>K.open.door.test(f.open.d.kind)).length;
+     for(const f of back){const d=f.open.d,h=t.Build3D.hole(d),H=h&&(f.open.made||h),whole=H&&(H.u1-H.u0)*(H.v1-H.v0)/f.su;if(f.hung&&f.size<whole+.6&&f.size>whole*.6)f.size=whole;if(!H||Math.abs(f.size-(H.u1-H.u0)*(H.v1-H.v0)/f.su)>.6)bad.push(who+' '+d.kind+' not its own size')}
      // (a wall cut round them is as large as it was less its openings)
      // (not a forge's wall: its hearth is a hollow with a table and a hood, gfx/build3d.js hearth: tests/scale3d.js)
      const forged=f=>(f.dec||[]).some(d=>K.hearth.kinds.test(d.kind)),by=L=>{const o=new Map();for(const f of L)if(t.Build3D.plain(f)&&!t.Build3D.chimney(f)&&f.hb==null&&!forged(f))o.set(f.name+'|'+f.O.join(),(o.get(f.name+'|'+f.O.join())||0)+area(f.P));return o},a=by(F),b=by(R);
-     for(const [k,v] of a){const cut=back.filter(f=>f.name===k.split('|')[0]).reduce((s,f)=>s+area(f.P),0);n.walls++;if(Math.abs((b.get(k)||0)+cut-v)>.5&&Math.abs((b.get(k)||0)-v)>.5)bad.push(who+' wall '+k.split('|')[0]+' '+v.toFixed(1)+' to '+(b.get(k)||0).toFixed(1)+' and '+cut.toFixed(1))}
+     for(const [k,v] of a){const cut=back.filter(f=>f.name===k.split('|')[0]).reduce((s,f)=>s+f.size,0);n.walls++;if(Math.abs((b.get(k)||0)+cut-v)>.5&&Math.abs((b.get(k)||0)-v)>.5)bad.push(who+' wall '+k.split('|')[0]+' '+v.toFixed(1)+' to '+(b.get(k)||0).toFixed(1)+' and '+cut.toFixed(1))}
      n.plinths+=R.filter(f=>f.tall&&f.mat==='stone').length?1:0;n.ridges+=R.filter(f=>f.tall&&f.cls==='wall').length?1:0;
      // (what is added stands close to the house: a step, a sill, a plinth, a ridge)
      for(const k of [0,1,2]){const x=ext(F,k),y=ext(R,k),far=k===2?K.ridge.w+K.ridge.up+K.chimney.cap:K.step.out+K.step.past+K.plinth.out;

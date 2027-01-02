@@ -147,6 +147,9 @@ class FootWalk{
         if(FootGrid.at(u,v)||!this.open(u,v)||!this.up&&!ledgePass(X,Y,u,v))continue;par[j]=i+1;q[n++]=j}}
     if(best<0)return null;const way=[];for(let i=best;i!==s;i=par[i]-1){const c=i%N;way.push({x:(cx+c+.5)*cs,y:(cy+(i-c)/N+.5)*cs})}
     way.reverse();const c=best%N;if(Math.floor(gx/cs)===cx+c&&Math.floor(gy/cs)===cy+(best-c)/N)way.push({x:gx,y:gy});return way}
+  // (the whole way for one man from a to b on foot, its corners cut: points, a first, ending in the cell nearest b; null: none)
+  static path(a,b){Object.assign(this,{bar:null,inWall:true,up:false});const W=this.find(a.x,a.y,b.x,b.y);if(!W)return null;const P=[{x:a.x,y:a.y},...W],L=[P[0]];
+    for(let i=0;i<P.length-1;){let j=P.length-1;while(j>i+1&&!this.free(P[i].x,P[i].y,P[j].x,P[j].y))j--;L.push(P[j]);i=j}return L}
   // (his step done, or none (moved false: no heading to step by, or held where he stands by a deck's rail, which the way found
   // knows nothing of): at its end his way is done; one that could not be walked is dropped, and he is let through)
   static end(moved){const e=this.e,W=e&&e.way,o=this.o;if(!e)return;e.t=Time.t;if(!W)return;

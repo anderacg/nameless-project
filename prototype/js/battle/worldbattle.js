@@ -528,7 +528,8 @@ class DoorOut{
   // (each moment: held at the door till his turn, then out of it into the fight; the next at once with none of theirs fighting)
   step(){if(!this.men.length)return;const now=B.t,none=!B.units.some(u=>u.team===this.team&&fighting(u));let first=none;const out=[];
     this.men=this.men.filter(u=>{if(u.hpLeft==null)return false;if(now>=u.doorOut||first){first=false;out.push(u);return false}u.x=this.at.x;u.y=this.at.y;return true});
-    for(const u of out){delete u.doorOut;u.x=this.at.x+(Math.random()-.5)*6;u.y=this.at.y+(Math.random()-.5)*6;if(u.resident){u.residentAwake=true;u.residentHidden=false;u.residentAlarm=B.t}}stepIn(out)}
+    for(const u of out){delete u.doorOut;u.x=this.at.x+(Math.random()-.5)*6;u.y=this.at.y+(Math.random()-.5)*6;if(u.resident){u.residentAwake=true;u.residentHidden=false;u.residentAlarm=B.t}}
+    if(out.length&&B.world)Door3D.open(Door3D.at(B.world.x0+this.at.x/B.world.scale,B.world.y0+this.at.y/B.world.scale),DOOR_OUT.gap);stepIn(out)}
   // (the fight over: those still at the door back, unhurt, where they were)
   settle(){for(const u of this.men){u.hp=u.hpLeft;delete u.hpLeft;delete u.waiting;delete u.left;delete u.doorOut}this.men.length=0}
 }
