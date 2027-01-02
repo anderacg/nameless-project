@@ -50,7 +50,7 @@ Kit.suite(({ok,info})=>{
    cave.enter();t.act('site-in');run(.3);ok(JSON.stringify(cave.dv.finds)===f&&B().delve.saw(hx().x,hx().y),'in again: the same things lie there');
    // (a fight left off: no lost renown, those left are there still)
    strong();const q2=B().delve,g=Object.values(B().groups).find(g=>g.team===1),v=t.grpUnits(g.id)[0],n=foes().length;const at=q2.floor(v.x-40,v.y,80);g.roused=true;hx().x=at.x;hx().y=at.y;run(.3);q2.set(v);ok(!q2.calm,'set on one of them: a fight');run(90,()=>q2.calm);
-   const left=foes().length,r1=P.renown;q2.go(q2.spots.find(s=>s.k==='out'));run(60);ok(/Back outside/.test(Kit.text()),'out with some beaten: '+Kit.text().slice(0,60));Kit.done({cont:true,world:true});
+   const left=foes().length,r1=P.renown,r0=B().interior.rooms[0];hx().x=r0.x;hx().y=r0.y;/* (back by the mouth: the rest of them lie awake between) */run(.2);q2.go(q2.spots.find(s=>s.k==='out'));run(60);ok(/Back outside/.test(Kit.text()),'out with some beaten: '+Kit.text().slice(0,60));Kit.done({cont:true,world:true});
    ok(!cave.cleared&&P.renown>=r1&&G.mode==='world','no defeat, and it is not cleared');cave.enter();t.act('site-in');ok(foes().length<=left&&left<n,'those slain stay slain ('+n+' → '+foes().length+')');
    B().over=true;t.B=null;t.fieldDone();Kit.world()}
   // ---- a ruin: nothing by the treasure
@@ -63,7 +63,7 @@ Kit.suite(({ok,info})=>{
   {const rv=W.sites.find(s=>s instanceof t.Ruins&&s!==ru&&!s.looted);Kit.goTo(rv.x,rv.y+30);rv.guard={...rv.guardRoll(),asleep:1};rv.enter();ok(!/Awake/.test(Kit.text()),'its sleepers not told from above');t.act('site-in');
    let q=B().delve,c=q.spots.find(s=>s.k==='chest');const n=foes().length;ok(n>0,'guardians by it ('+n+')');for(const g of Object.values(B().groups))if(g.team===1)q.asleep.add(g.id);
    t.RUIN.stealth=[0,0,0,0];const near=Object.values(B().groups).filter(g=>g.team===1&&t.grpUnits(g.id).some(u=>Math.hypot(u.x-c.x,u.y-c.y)<170)).length;
-   if(near){q.chest(c);ok(!c.done&&Object.values(B().groups).some(g=>g.team===1&&g.roused),'not quiet enough: they wake, the chest waits')}else info('none by the chest here');
+   if(near){Kit.stub(.99,()=>q.chest(c));ok(!c.done&&Object.values(B().groups).some(g=>g.team===1&&g.roused),'not quiet enough: they wake, the chest waits')}else info('none by the chest here');
    q.turn(false);q.e.chased=false;const k0=W.monsters.length;B().units.filter(u=>u.team===1).forEach(u=>u.hid=0);q.hot=B().t;q.near=()=>true;B().withdrawn=true;for(const g of Object.values(B().groups))if(g.player)g.withdraw();run(60);
    if(t.B&&!B().over){t.retreatNow()}rv.lairLost({list:[...G.enc?.list||['wolf']],lv:1,chased:true});Kit.done({cont:true,world:true});
    ok(W.monsters.length>k0&&rv.woke,'left with them after you: they come up onto the map');W.monsters=W.monsters.filter(m=>m.ruin!==rv.name);rv.guardsSlain();ok(!rv.looted&&rv.free,'slain up there: the treasure still lies below')}
