@@ -65,7 +65,7 @@ class GuardTalk{
   // (what he guards, in a line)
   static post(f){const g=this.duty(f),o=f.m.src;return o?cap1(GuestWatch.label(o))+' man: '+g[0].toLowerCase()+g.slice(1):g}
   static duty(f){const m=f.m,t=f.t,k=m.post0?.est;return m instanceof GuardRun?'Guard of '+(m.site?'the '+m.site.name:t.name)+(m.yielded?', beaten':m.home?', on his way back':m.spared?', on his way home':', on the run'):k?'Guard of the '+ESTATES[k].n.toLowerCase()+' of '+t.name:m.kind==='hall'?'Guard of the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='about'?'On his rounds of the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='deck'?'Up on the '+TOWN_WATCH.hall.of[WatchPosts.lord(t)?.type||'village']+' of '+t.name:m.kind==='round'?'On his rounds of '+t.name:m.kind==='beat'?'Walking the road into '+t.name:
-    m.kind==='drill'?'Of the garrison of '+t.name+(m.now==='rest'?', at rest':m.now==='in'?', off to bed':', at drill'):m.kind==='barracks'?'Sentry of the barracks of '+t.name:m.kind==='captain'?'Captain of the watch of '+t.name:m.kind==='sentry'?'Sentry on the walls of '+t.name:m.kind==='archer'?'Archer in a tower of '+t.name:m.kind==='warden'?'At a tower door of '+t.name:'Of the watch of '+t.name}
+    m.kind==='drill'?'Of the garrison of '+t.name+(m.now==='rest'?', at rest':m.now==='in'?', off to bed':', at drill'):m.kind==='in'?'Of the garrison of '+t.name:m.kind==='barracks'?'Sentry of the barracks of '+t.name:m.kind==='captain'?'Captain of the watch of '+t.name:m.kind==='sentry'?'Sentry on the walls of '+t.name:m.kind==='archer'?'Archer in a tower of '+t.name:m.kind==='warden'?'At a tower door of '+t.name:'Of the watch of '+t.name}
   /* (the threat to holding t now, the first of: its besieger; a battle near it with its realm's men in it (s: their side); the nearest
      band or beast near it, in no fight. {k, o, n: its name, why: why you can't help}; null none) */
   static threat(t){const X=GUARD_TALK.threat,d=o=>Math.hypot(o.x-t.x,o.y-t.y);if(t.ruined?.())return null;
@@ -92,11 +92,11 @@ class GuardTalk{
   // (whether you may turn on t's guards (not your own, nor your realm's), and the choice's words)
   static foes(t){return t.owner!=='player'&&!(t.owner&&P.fac===t.owner)}
   static attackSay(t,n){return (n>1?'Attack the guards':'Attack him')+(foeAt(t)?'':t.owner?' (the '+FACS[t.owner].n+' turns hostile)':' (its free folk turn hostile)')}
-  // (the guards at his post and beside it, his kind first; a man up on a wall alone, fought as one man (the owner, 2026-12-21: "You
+  // (the guards at his post and beside it, his kind first, one you let go on his way home never one of them; a man up on a wall alone, fought as one man (the owner, 2026-12-21: "You
   //  can attack them as well it's the same as 1 unit"))
   static party(f){return this.men(f).map(m=>m.type)}
   static men(f){const t=f.t,m0=f.m,X=GUARD_TALK;if(f.up())return [m0];if(m0.yielded)return this.held(f);
-    const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[]),...GuardRun.at(t).filter(m=>!m.yielded),GuardFigure.sentry(t)].filter(m=>m&&m!==m0&&GuestWatch.yours(m.src)===f.yours&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=(m0.off&&m.off?X.chase.see:X.near));// (those after you with him too)
+    const ms=[...TownWatch.men(t),...(WallWatch.of.get(t)?.men||[]),...GuardRun.at(t).filter(m=>!m.yielded&&!m.spared),GuardFigure.sentry(t)].filter(m=>m&&m!==m0&&GuestWatch.yours(m.src)===f.yours&&!m.hid&&!m.inside&&!(m.z>0)&&Math.hypot(m.x-m0.x,m.y-m0.y)<=(m0.off&&m.off?X.chase.see:X.near));// (those after you with him too)
     ms.sort((a,b)=>Math.hypot(a.x-m0.x,a.y-m0.y)-Math.hypot(b.x-m0.x,b.y-m0.y));
     // (at his lord's door: the bowmen up on the house over him shoot for him, their places on it kept: battle/highpost.js)
     const H=HIGH_POST,bows=H.on&&TownWatch.household(m0)&&!m0.off?TownWatch.men(t).filter(m=>m.deck&&!m.hid&&ST[m.type].range&&GuestWatch.yours(m.src)===f.yours&&Math.hypot(m.x-m0.x,m.y-m0.y)<=H.watch.px).slice(0,H.watch.most):[];
@@ -179,7 +179,7 @@ class GuardTalk{
   // (mine: you turned on them; else they fell on you)
   static fight(f,mine){const t=f.t,L=this.party(f),Q=this.posts(f),G0=this.men(f),men=G0.map(m=>this.record(m,t)),was=foeAt(t);Q.forEach(q=>{q.rec=men.find(m=>m.key===q.key)});G.gd=null;GuardRun.out=GuardRun.out.filter(m=>!G0.includes(m));closeDialog();frighten(t,GUARD_TALK.city.fear.base);
     if(!mine);else if(!was&&!t.owner)provokeFolk(t);else if(!was&&realmOf(t.owner).provoke('guards'))log('The '+FACS[t.owner].n+' turns hostile to you.','bad','war');
-    return startEncounter({kind:'guards',mine,again:mine&&was,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men,alone:f.up()},list:L,word:'guards',title:'The guards of '+t.name})}
+    return startEncounter({kind:'guards',mine,again:mine&&was,ref:{town:t.name,fac:t.owner,x:Q[0].x,y:Q[0].y,n:L.length,cool:0,postsAt:Q,men,alone:f.up()&&!f.m.deck},list:L,word:'guards',title:'The guards of '+t.name})}
   /* what fight e with them (slain: the kinds slain) leaves at their posts (t.gp, kept in the save), each man's own by how he fared
      (e.fates: battle/resolution.js postFates; settled by chance, the slain by their kinds, the rest fled): a slain one off the
      garrison, an estate's own off its guards (estates.js guardsFell), one of the lord's household off neither (TOWN_WATCH.hall), a man of a lord at rest there off his army (guestwatch.js), his post empty GUARD_TALK.empty days, each more slain a day
@@ -192,7 +192,7 @@ class GuardTalk{
     const fate=e.fates?new Map(e.fates.map(f=>[f.key,f])):null,dead=m=>{if(fate)return !!fate.get(m.key)?.slain;const i=S.indexOf(m.type);if(i>=0)S.splice(i,1);return i>=0};
     for(const m of e.ref.men){if(dead(m)){N.n++;if(this.lose(t,m))N.gar++}
       else{const f=fate?.get(m.key),p=e.ref.postsAt?.find(q=>q.key===m.key),q=f||m.run||p,up=!!p?.up;if(f&&f.hp!=null)Wounds.setPost(t,m.key,f.hp);/* (his wounds his own: world/wounds.js) */if((won||m.gave)&&!m.run?.site)V.extend('~'+m.key,this.rest(f?.hp??1));
-        if(m.gave||won&&m.beaten&&!up){N.gave++;if(!m.gave&&q)(m.run||new GuardRun(t,m,q,word)).give(q)}else if(m.run&&!(won&&m.run.home))m.run.again(q);else if(won){Timed.of(t,'gf').extend(m.key,X.beaten.known);if(q&&!f?.yields)GuardRun.begin(t,m,q,word,{up})}else if(f&&!up){if(m.kind==='barracks'||m.kind==='captain')GuardRun.begin(t,m,f,word,{home:{x:p.x,y:p.y}});else back[m.key]=f}}}
+        if(m.gave||won&&m.beaten&&!up){N.gave++;if(!m.gave&&q)(m.run||new GuardRun(t,m,q,word)).give(q)}else if(m.run&&!(won&&m.run.home))m.run.again(q);else if(won){Timed.of(t,'gf').extend(m.key,X.beaten.known);if(q&&!f?.yields)GuardRun.begin(t,m,q,word,{up})}else if(f&&!up){if(m.kind==='barracks'||m.kind==='captain'||p?.home)GuardRun.begin(t,m,f,word,{home:p.home||{x:p.x,y:p.y}});else back[m.key]=f}}}
     this.away.set(t,back);e.ref.settled=true;t.gar=Math.max(0,(t.gar|0)-N.gar);return N}
   /* (record m of t's men gone for good: off the garrison (true; its caller takes him off t.gar), an estate's own off its guards, a lord's off
      his army, one of the household off neither; his post empty a while, the next man at it with no wound nor memory of his) */

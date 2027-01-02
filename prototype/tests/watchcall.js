@@ -4,7 +4,8 @@
 // "teleport happen when i start attacking other guards", "Why townfolks dont react to the figthing?", "The city should have some
 // consequence"): each starts where he stood; the rest of the watch stay on the map where they are; those near by hear it and run in
 // from their own feet; the people in the streets run indoors, a few crying out; after it fear and prosperity lost, by the slain.
-Kit.suite(({ok,info})=>{
+Kit.suite(({ok,info})=>{(0,eval)('GUARD_TALK.hear.up=GUARD_TALK.hear.inside=0');// (those on the ground: the rest are tests/watchhigh.js)
+
  const t=T,G=t.G,P=t.P,W=t.W,TW=t.TownWatch,WW=t.WallWatch,GF=t.GuardFigure,GT=t.GuardTalk,TF=t.TownFolk,X=t.GUARD_TALK,F=t.TOWNFOLK;
  const wb0=t.WORLD_BATTLE.on,sm0=t.SEAMLESS.on,wl0=t.TOWN_WALL.on,log0=window.log;let said=[];try{
  Kit.begin('soldier',3);Kit.clear();Kit.world();t.TOWN_WALL.on=true;t.Router.holdings();G.clock=t.DAY*.45;t.WORLD_BATTLE.on=true;t.SEAMLESS.on=true;
