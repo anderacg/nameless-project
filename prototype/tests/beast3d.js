@@ -62,6 +62,20 @@ function run(r){
     }
   }
 
+  {
+    for(const R of [rigs.horse,rigs.wolf]){
+      R.act('idle',.25);
+      r.ok(R.ears.length===2&&R.ears[0].rotation.x<-.3&&Math.abs(R.ears[1].rotation.x)<.01,'the ears turn independently');
+      R.act('walk',.25);
+      r.ok(R.ears.every(e=>!e.rotation.x&&!e.rotation.z),'ear flicks end when walking starts')
+    }
+    for(const R of [rigs.wolf,rigs.bear,rigs.tiger,rigs.griffin,rigs.dragon]){
+      const pose=(c,t)=>{R.act(c,t);return R.bones.flatMap(b=>b.quaternion.toArray())};
+      const hit=pose('atk',.4),a=pose('idle',.25),b=pose('idle',.75);
+      r.ok(a.some((n,i)=>Math.abs(n-b[i])>.05),'the idle changes through its cycle');
+      r.ok(pose('atk',.4).every((n,i)=>Math.abs(n-hit[i])<1e-6),'the idle leaves no rotation on the next strike')
+    }
+  }
   // ---- feet on the ground they tread
   const sunk=[],float=[],slide=[];
   for(const k of kinds){

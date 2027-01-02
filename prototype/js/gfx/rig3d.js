@@ -1136,7 +1136,9 @@ class Rig3D extends RigParts{
      it (0 to 1): his weight on one leg, its hip up and out over it, the other knee loose, his shoulders level over them; over to
      the other leg and back, breathing, a look to each side. His feet stay where they stand (limb) */
   ease(t){
-    const S=STAND,K=Motion3D.kit,turn=2*Math.PI*t,over=a=>Math.tanh(S.dwell*Math.sin(a))/Math.tanh(S.dwell),w=over(turn),look=over(turn+S.after),breath=Math.sin(turn*2);
+    const S=STAND,K=Motion3D.kit,turn=2*Math.PI*t,over=a=>Math.tanh(S.dwell*Math.sin(a))/Math.tanh(S.dwell),w=over(turn);
+    const glance=Math.sin(turn-S.after),look=glance**5*(glance<0?.62:1);
+    const breath=Math.sin(turn*2+.24*Math.sin(turn*2));
     const ankle=this.legs[0].foot.userData.y,leg=this.hip.userData.y-ankle,hx=leg*S.sway*w,hy=ankle+leg*(1-S.sit),rz=S.hip*w,c=Math.cos(rz),s=Math.sin(rz);
     this.hip.position.set(hx,hy,0);this.hip.rotation.set(0,0,rz);
     for(const l of this.legs){
@@ -1144,8 +1146,9 @@ class Rig3D extends RigParts{
       this.limb(thigh,shin,foot,X*c+Y*s-o,Y*c-X*s,l.s*S.fore*leg,-1);
       foot.quaternion.copy(this.hip.quaternion).multiply(thigh.quaternion).multiply(shin.quaternion).invert().multiply(K.q.setFromAxisAngle(K.y,l.s*S.toes))
     }
-    this.body.rotation.x+=S.slouch;this.body.rotation.y=.05*look;this.body.rotation.z=-1.25*rz;this.body.position.y+=.05*breath;
-    this.head.rotation.set(this.head.rotation.x-S.slouch*.6+.03*breath,S.look*look,.25*rz);this.hem.rotation.x=.045+.03*Math.cos(turn*2)
+    this.body.rotation.x+=S.slouch-.018*breath;this.body.rotation.y=.06*look;
+    this.body.rotation.z=-1.25*rz;this.body.position.y+=.055*breath;
+    this.head.rotation.set(this.head.rotation.x-S.slouch*.6+.03*breath,S.look*look,.25*rz-.035*look);this.hem.rotation.x=.045+.03*Math.cos(turn*2-.45)
   }
   /* his pole's foot on the ground beside him, his hand on its haft (the owner, 2026-12-23: "when idle or non combat the pole should
      touch the groud"): it stands at one place (peg: by his hand as his round at ease begins) while he sways, and slides in his hand
@@ -1486,7 +1489,11 @@ class Rig3D extends RigParts{
       // (in the saddle: his weapon as he bears it on the march, his other hand at the reins)
       B.x+=.06;if(pole)arm(.55,.5,1.45,-.12);if(!this.shield&&!this.flame)this.reach(L,.78+.05*Math.sin(turn*2),-.12,.62);
       if(k==='none')this.reach(R,.78+.05*Math.sin(turn*2),-.12,.62);
-      if(what==='saddle')Motion3D.play(this,RIDING3D[how||'right'],t,false)
+      if(what==='saddle')Motion3D.play(this,RIDING3D[how||'right'],t,false);
+      else{
+        const sway=.032*Math.sin(turn),rise=.034*Math.sin(2*turn);
+        B.z-=sway;B.x-=rise;this.head.rotation.z+=sway*.65;this.head.rotation.x+=rise*.8
+      }
     }else if(what==='kneel'||what==='sit'){
       const u=E(0,1),[r,l]=this.legs,sit=what==='sit';this.hip.position.y+=(sit?1.3-this.hip.userData.y:-3.2*(this.hip.userData.y-r.foot.userData.y)/7.46)*u;
       if(sit)for(const q of this.legs){q.thigh.rotation.x=-1.5*u;q.shin.rotation.x=.25*u;q.foot.rotation.x=0}
@@ -1515,7 +1522,7 @@ class Rig3D extends RigParts{
    apart and fore: his feet apart, one before the other; in rad, hip: his hips' tilt, toes: his feet turned out, slouch: his back,
    look: how far he looks about, after: that much behind his weight; pole: where its foot stands from his hand, out and
    ahead, px; prop: a great weapon's hilt before him, to his right (px) and ahead (his arm's lengths) */
-const STAND={t:7,dwell:1.8,sway:.075,sit:.022,apart:.05,fore:.07,hip:.055,toes:.3,slouch:.03,look:.42,after:1.1,pole:[.15,.35],prop:[.35,.62]};
+const STAND={t:7,dwell:1.8,sway:.075,sit:.022,apart:.05,fore:.07,hip:.055,toes:.3,slouch:.03,look:.46,after:.46,pole:[.15,.35],prop:[.35,.62]};
 /* a two-handed weapon in both hands (Rig3D carry), on his guard, walking, running and on the march: his right arm raised, out from
    his side and bent, the weapon tilted, turned and leaned in it (rad), his left hand along it from his right (rig px), its swing in step */
 const CARRY={

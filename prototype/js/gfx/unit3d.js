@@ -139,17 +139,23 @@ class UnitStore{
   // (a rig's stances: one set for all of a build who hold alike)
   stance(r){const k=r.stanceKey;let s=this.stances.get(k);if(!s)this.stances.set(k,s={rig:r,clips:new Map(),epoch:-1});return s}
   // (the number of a stance's picture at t of a clip: rig3d.js RIG_CLIPS)
-  pose(s,clip,t){
+  pose(s,clip,t,far=false){
     if(s.epoch!==this.epoch){s.clips.clear();s.epoch=this.epoch}
-    const c=s.clips.get(clip)||this.bake(s,clip);
-    return c.at+(c.round?Math.floor((t-Math.floor(t))*c.n)%c.n:Math.round(Math.max(0,Math.min(1,t))*(c.n-1)))
+    const sparse=far&&clip==='idle';
+    let c=s.clips.get(clip);
+    if(!c||c.sparse&&!sparse)c=this.bake(s,clip,sparse,c);
+    const frame=c.round?Math.floor((t-Math.floor(t))*c.n)%c.n:Math.round(Math.max(0,Math.min(1,t))*(c.n-1));
+    return c.at+(sparse?frame&~1:frame)
   }
-  bake(s,clip){
+  // Distant idles use even frames. Fill the gaps in place when a close body needs the same clip.
+  bake(s,clip,sparse=false,existing=null){
     const r=s.rig,[n,round]=r.clips[clip.split(':')[0]],N=RIG3D.joints,W=UnitStore.W,T=THREE,K=this.kit||(this.kit={m:new T.Matrix4(),h:new T.Matrix4(),b:new T.Matrix4(),p:new T.Vector3(),q:new T.Quaternion(),s:new T.Vector3()});
     // (full: all of them made again as they are asked for)
-    if((this.nPose+n)*N*2>this.poses.image.width*this.poses.image.height){this.nPose=0;this.epoch++;for(const o of this.stances.values())o.clips.clear();s.epoch=this.epoch}
-    const at=this.nPose,D=this.poses.image.data,S=this.spots;this.nPose+=n;
-    for(let f=0;f<n;f++){
+    if(!existing&&(this.nPose+n)*N*2>this.poses.image.width*this.poses.image.height){this.nPose=0;this.epoch++;for(const o of this.stances.values())o.clips.clear();s.epoch=this.epoch}
+    const at=existing?existing.at:this.nPose,D=this.poses.image.data,S=this.spots;
+    if(!existing)this.nPose+=n;
+    const step=sparse||existing?2:1;
+    for(let f=existing?1:0;f<n;f+=step){
       r.act(clip,round?f/n:n>1?f/(n-1):0);r.hip.updateMatrixWorld(true);
       let o=(at+f)*N*8;
       r.bones.forEach((b,i)=>{const u=b.userData;K.m.copy(b.matrixWorld).multiply(K.b.makeTranslation(-u.x,-u.y,-u.z));if(!i)K.h.copy(K.m).invert();else if(i>=RIG3D.legs)K.m.premultiply(K.h);
@@ -161,7 +167,7 @@ class UnitStore{
       }
     }
     const y=Math.floor(at*N*2/W),z=Math.ceil((at+n)*N*2/W);this.send(this.poses,y,z-y);
-    const c={at,n,round:!!round};s.clips.set(clip,c);return c
+    const c={at,n,round:!!round,sparse};s.clips.set(clip,c);return c
   }
   // (a colour laid over him, k of it (0 to 1), as one number; over half, it glows of itself: a blow's white)
   static wash(r,g,b,k){return Math.round(k*255)*32768+(Math.round(r*31)<<10|Math.round(g*31)<<5|Math.round(b*31))}
@@ -196,18 +202,18 @@ class Units3D{
   put(L,o,x,y,z,k,dir,low,lt,high,ht){
     if(!this.on||!unitLooks(L))return false;
     const S=this.store,b=S.body(L,o);if(!b)return false;if(L.size)k*=L.size;
-    let p=S.pose(b.stance,low,lt);const e=S.epoch,q=high===low&&ht===lt?p:S.pose(b.stance,high,ht);
+    const small=k<this.small,far=this.plain||small;
+    let p=S.pose(b.stance,low,lt,far);const e=S.epoch,q=high===low&&ht===lt?p:S.pose(b.stance,high,ht,far);
     // (the stances' sheet begun again between the two: his legs asked for again)
-    if(S.epoch!==e)p=S.pose(b.stance,low,lt);
+    if(S.epoch!==e)p=S.pose(b.stance,low,lt,far);
     if(this.n>=this.cap)this.grow();
     const i=this.n++,a=this.data,j=i*UNIT_AT.size,n=World3D.now,T=ctx.__tape,s=Math.cos(dir),c=Math.sin(dir),t=this.lit?footTilt(this.up,x,z,y):null;
     // A negative near count selects this body's plain cut within a mixed batch.
-    const small=k<this.small;
     a[j]=x;a[j+1]=y;a[j+2]=z;a[j+3]=k;a[j+4]=s;a[j+5]=c;a[j+6]=b.start;a[j+7]=small?-b.near:b.near;a[j+8]=p;a[j+9]=q;a[j+10]=b.far;a[j+11]=0;
     a[j+12]=T?.fade??1;a[j+13]=this.spoil?3:n?n.mine?1:n.foe?2:0:0;a[j+14]=0;a[j+15]=0;a[j+16]=t?t[0]:0;a[j+17]=t?t[1]:0;a[j+18]=t?t[2]:0;a[j+19]=0;a[j+20]=0;a[j+21]=b.round[0];a[j+22]=b.round[1];a[j+UNIT_AT.bank]=0;
     this.i=i;this.j=j;this.q=q;this.sits=0;this.k=k;this.c=c;this.s=s;
     if(!small&&b.surface&&this.texels.value*k>UnitAtlas.minPixels)this.surfaces++;
-    const m=this.plain||small?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
+    const m=far?b.far:b.near;if(m>this.most)this.most=m;if(b.far>this.least)this.least=b.far;this.tris+=m/3;
     this.sig+=(Math.round(x*4)*1.31+Math.round(y*4)*2.17+Math.round(z*4)*3.11+Math.round(dir*8)*7.7+p*5.3+q*11.9+b.start*.37)*(i%97+1);
     return true
   }
@@ -366,7 +372,17 @@ class Units3D{
     let a=(to-s.d)%(2*Math.PI);if(a>Math.PI)a-=2*Math.PI;if(a<-Math.PI)a+=2*Math.PI;const r=WORLD3D.units.turn*Math.min(.1,Math.max(0,now-s.t));s.t=now;return s.d+=Math.max(-r,Math.min(r,a))
   }
   // (how far through his round at ease one is, each his own: rig3d.js STAND)
-  static idle(id){return reducedMotion()?0:(B?B.t:Time.t)/STAND.t+(id||0)*.37}
+  static idle(id,seconds=STAND.t){
+    if(reducedMotion())return 0;
+    // Keep the hero aligned with the shadow. No simulation random draws.
+    if(!id)return (B?B.t:Time.t)/seconds;
+    let seed=0;
+    if(typeof id==='number')seed=Math.trunc(id*1024);
+    else for(let i=0;i<id.length;i++)seed=Math.imul(seed,31)+id.charCodeAt(i);
+    const h=Math.imul(seed^(seed>>>16),0x9e3779b1)>>>0;
+    const rate=.94+((h>>>16)&255)*(.12/255);
+    return (B?B.t:Time.t)*rate/seconds+(h>>>8)/16777216
+  }
   // (and through a stance of the map's own, UNIT_LOOP: 0 to 1, round and round; one with no round: done)
   static loop(clip,id){const s=UNIT_LOOP[clip]||UNIT_LOOP[clip.split(':')[0]];if(!s)return 1;if(reducedMotion())return 0;const t=(B?B.t:Time.t)/s+(id||0)*.37;return t-Math.floor(t)}
   // (out of a fight what has a sheath is put away: sheath3d.js)
@@ -548,7 +564,10 @@ class Units3D{
     dir=this.goes(b,mx??x,my??z,right,walk,dir);
     // (a horse, or one riding: its stride by the ground it covers)
     if(L.mount||L.beast){
-      const step=BEASTS3D[L.mount?mountKind(L):L.beast].step,f=this.crowd[this.nc-1],go=walk?f.pace>.5*k?['trot',f.go/(step[1]*k)]:['walk',f.go/(step[0]*k)]:[L.beast&&s.act||'idle',reducedMotion()?0:Time.t*.3+(id||0)*.37+mx*.11];
+      const step=BEASTS3D[L.mount?mountKind(L):L.beast].step,f=this.crowd[this.nc-1];
+      const rest=L.beast&&s.act||'idle';
+      const go=walk?f.pace>.5*k?['trot',f.go/(step[1]*k)]:['walk',f.go/(step[0]*k)]:
+        [rest,rest==='idle'?Units3D.idle(id||x*.013+z*.017,BEAST3D.idle):reducedMotion()?0:Time.t*.3+(id||0)*.37+(mx??x)*.11];
       return L.mount?this.beasts.ride(L,v,x,y,z,k,dir,go[0],go[1],0,blow?clip:'seat',blow?t:go[1],0,cut):this.beasts.put(L,x,y,z,k,dir,go[0],go[1],0,cut)
     }
     // (on foot: his stride by the ground he covers too, not his picture's four steps, so he walks as a marcher does)

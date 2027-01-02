@@ -238,7 +238,7 @@ class BeastRig3D extends BeastBody{
     for(const P of [K.fore,K.hind])for(const s of [-1,1]){const up=at(r,P.up,s*P.x),mid=at(up,P.mid,s*P.x),low=at(mid,P.low,s*P.x);this.legs.push({s,P,up,mid,low,...BeastRig3D.bones(P)})}
     this.neck=at(r,K.neck.at);this.throat=K.neck.throat?at(this.neck,K.neck.rows[K.neck.throat]):null;this.head=at(this.throat||this.neck,K.head.at);this.jaw=at(this.head,K.jaw?.at||K.head.at);
     this.tail=at(r,K.tail.at);this.tip=at(this.tail,K.tail.rows[K.tail.cut||1]);this.seat=at(r,K.seat||[ry,rz]);
-    if(K.flick)this.ears=[-1,1].map(s=>at(this.head,K.ears,s*K.ears[2]));
+    if(K.flick||K.ruff||this.motion&&K.ears)this.ears=[-1,1].map(s=>at(this.head,K.ears,s*K.ears[2]));
     if(K.wing){const W=K.wing,[y,z,x]=W.at;this.wings=[-1,1].map(s=>{const arm=this.joint(r,s*x,y,z),hand=this.joint(arm,s*(x+W.arm),y,z+W.arm*.1);arm.rotation.order=hand.rotation.order='ZYX';return{s,arm,hand}})}
   }
   // (a leg's two bones: how long, how each stands in its body at rest (rad from straight down, + forward), the way its middle joint bends)
@@ -690,15 +690,49 @@ class BeastRig3D extends BeastBody{
     const s=Math.sin(turn),shift=Math.sin(turn-.4),glance=Math.max(0,Math.sin(turn-1.8))**4;
     this.set(-.11+.06*s,0,.008*s);
     this.look(.06+.045*s+.14*glance,.02-.036*s-.075*glance,.05*shift+.26*glance);
-    this.swish(.03+.12*glance,.09*s+.38*glance,.14*glance);
+    const flick=Math.max(0,Math.sin(turn-.45))**3;
+    this.swish(.03+.16*flick,.09*s,.19*flick);
+    this.tail.rotation.y=this.motion.tail*(.09*s+.48*flick);
+    this.tip.rotation.y=this.motion.tail*(.24*Math.sin(turn-.8)-.34*flick);
     this.tipped();this.hip.rotation.z=.043*shift
+  }
+  waitBeast(turn){
+    const K=this.K,s=Math.sin(turn),c=Math.cos(turn),alert=Math.max(0,s)**3;
+    if(K.ruff){
+      const sniff=Math.max(0,-s)**2;
+      this.set(-.1-.09*sniff,.14*sniff,.012*sniff);
+      this.look(.04+.32*sniff-.14*alert,.03+.13*sniff+.045*sniff*Math.sin(4*turn),.31*alert-.09*c);
+      this.swish(.02+.23*alert,.08*s,.1*c);this.tail.rotation.y=.18*s
+    }else if(K.muzzle==='bear'){
+      this.set(-.19+.13*s,.1*c,-.021*s);
+      this.look(.12-.065*s,.06+.047*c,.22*alert);this.swish(.04,.04*s);
+      this.jaw.rotation.x=.075*(1-s)
+    }else if(K.muzzle==='tiger'){
+      this.set(-.24-.19*alert,.19*alert,.029*alert);
+      this.look(.14+.18*alert,-.08-.15*alert,.17*c);
+      this.swish(.12+.065*c,0,.16+.25*s);
+      this.tail.rotation.y=.31*s;this.tip.rotation.y=.57*Math.sin(turn-.92)
+    }else if(K.wing){
+      const bird=!!K.wing.feathers,scan=bird?Math.tanh(3*s):s;
+      this.set(-.1+.065*c,0,-.008*c);
+      this.look(.07-.052*c,.018+.044*s,(bird?.45:.19)*scan);
+      this.swish(.03,.035*c,.08*s);this.tail.rotation.y=.08*s;
+      for(const {arm,hand,s:side} of this.wings){
+        const lift=Math.max(0,Math.sin(turn+side*.32))**4;
+        arm.rotation.z+=side*(.023*c+.13*lift);
+        hand.rotation.y-=side*(bird?.22:.14)*lift;
+        hand.rotation.z+=side*.08*lift
+      }
+    }else{
+      this.set(-.06+.05*s,0,0);this.look(.06+.05*s,.02-.04*s,.12*Math.sin(turn+1));this.swish(.03,.22*Math.sin(2*turn));this.tipped()
+    }
   }
   act(clip,t){
     const [what,how]=clip.split(':'),K=this.K,turn=2*Math.PI*t,E=(a,b)=>beastEase(t,a,b),F=this.feet,S=K.hind.up[0]/10;
     for(const f of F)f.y=f.z=f.toe=0;this.fold();this.crane(0,0);
     if(this.ears)for(let i=0;i<2;i++){
-      const flick=what==='idle'?Math.max(0,Math.sin(turn+i*2.5))**8:0;
-      this.ears[i].rotation.set((what==='run'?-.38:0)-.44*flick,0,(i?-1:1)*.28*flick)
+      const flick=what==='idle'?Math.max(0,Math.sin(turn+i*2.5))**6:0;
+      this.ears[i].rotation.set((what==='run'?-.38:0)-.44*flick,0,(i?-1:1)*(K.ruff?.52:.28)*flick)
     }
     let feet=true;
     if(what==='walk'||what==='trot'||what==='run'){
@@ -716,9 +750,8 @@ class BeastRig3D extends BeastBody{
       })
     }else if(what==='brake')this.brake(E,S,F);
     else if(what==='idle'&&this.motion)this.waitMount(turn);
-    else if(what==='idle'){
-      const s=Math.sin(turn);this.set(-.06+.05*s,0,0);this.look(.06+.05*s,.02-.04*s,.12*Math.sin(turn+1));this.swish(.03,.22*Math.sin(2*turn));this.tipped()
-    }else if(what==='graze'||what==='bow'){
+    else if(what==='idle')this.waitBeast(turn);
+    else if(what==='graze'||what==='bow'){
       // (its head at the grass; bow, on its way down to it; rest and sink so, its body to the ground)
       const g=K.graze||(K.graze=this.reach(K)),k=what==='bow'?E(0,1):1,s=k<1?0:Math.sin(2*turn);this.set(-.35*k,.2*k,.05*k);this.crane(g[2]*k,g[3]*k);this.look((g[0]+.05*s)*k,(-g[1]+.06*s)*k,.1*Math.sin(turn)*(k<1?0:1));this.swish(.03,k<1?0:.2*Math.sin(turn));F[0].z=1.2*S*k;F[1].z=-.8*S*k
     }else if(what==='rest'||what==='sink'){

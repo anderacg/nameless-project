@@ -38,6 +38,15 @@ function run(r){
 
   // ---- stances
   const st=b0.stance,P=S.poses.image.data,N=RIG3D.joints,sound=[];
+  {
+    const cache=new UnitStore({}, {bodies:1,stances:4}),s=cache.stance(R0),t=1.5/R0.clips.idle[0];
+    const far=cache.pose(s,'idle',t,true),slots=cache.nPose;
+    r.ok(s.clips.get('idle').sparse&&far===cache.pose(s,'idle',0,true),'distant idles share each pair of frames');
+    const near=cache.pose(s,'idle',t);
+    r.ok(near===far+1&&cache.nPose===slots&&cache.pose(s,'idle',t,true)===far,'approaching fills missing poses in the same slots');
+    r.ok(cache.pose(s,'walk',.15,true)===cache.pose(s,'walk',.15),'walking keeps full cadence at a distance');
+    if(!reducedMotion())r.ok(Units3D.idle('guard')===Units3D.idle('guard')&&Units3D.idle(1)!==Units3D.idle(2),'idle timing is stable and varies by unit')
+  }
   for(const c of ['idle','guard','walk','run','march','climb','down','cliff',...Object.keys(BLOW3D.blows).map(k=>'atk:'+k),'atk:swing','atk:thrust','atk:overhead','aim','loose','load','block:high','block:low','cover:high','cover:low+','parry:high+','parry:low','hit','stun',...Object.values(UNIT_DOWN),...Object.values(UNIT_FALL)])
     for(const t of [0,.5,.99]){const p=S.pose(st,c,t),d=P.subarray(p*N*8,(p+1)*N*8);if(!(p>=0&&p<S.nPose&&d.every(Number.isFinite)&&d.some(v=>v)))sound.push(c+t)}
   r.ok(!sound.length,'every clip a fight or a march asks for is baked: '+(sound.join()||st.clips.size+' clips'));

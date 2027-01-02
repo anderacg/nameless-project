@@ -29,7 +29,7 @@ const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u)
    of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe; turn: how fast one no one guides comes round (rad
    a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second); flinch: rad all of one struck at a run
    pitches from the blow, its stride kept; gather: px of a figure a mount's hind legs come under it as it rears to wheel, crouch: rad its rider leans in to its neck then */
-const BEAST3D={contact:.5,slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5,bank:.145,bankRate:2.6,settle:9};
+const BEAST3D={idle:3.6,contact:.5,slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5,bank:.145,bankRate:2.6,settle:9};
 
 const LOOSE3D={alarm:.42,brake:.48,bite:.32,hit:.36,rest:5,cycle:14,graze:2.5};
 class Beasts3D{
@@ -76,7 +76,7 @@ class Beasts3D{
     s.load+=(speed-s.pace-s.load)*a;
     s.pace+=(speed-s.pace)*a
   }
-  stand(who){return this.as('idle',reducedMotion()?0:(B?B.t:Time.t)*.3+Beasts3D.beat(who)*.37)}
+  stand(who){return this.as('idle',Units3D.idle(who.id??Beasts3D.beat(who),BEAST3D.idle))}
   // (its own beat, so no two go alike: by its number, a herd's animal by its own hash)
   static beat(who){return typeof who.id==='number'?who.id:who.rider?.id??((who.h||0)*97+(who.v||0))}
   // (which way one no one guides faces: the way it goes, coming round to it; standing, to the side it looks to (face), none: as it stood)
