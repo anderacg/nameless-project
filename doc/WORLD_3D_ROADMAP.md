@@ -20,6 +20,8 @@
 
 ## Character and combat batches
 
+The [garrison, guard and lord review](GARRISON_GUARD_REVIEW.md) recommends addressing batches A–C before 5a. They cover staffing, surrender and defence orders. The mobile priorities remain unchanged.
+
 These batch numbers track the character work under priority 6 and its dependencies. The world priorities and mobile ranks keep their original numbers. Reviewed against `codex` at `f097df66`. Shipped means present in the code. Phone checks remain open.
 
 | Batch | Shipped | Commit |

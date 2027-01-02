@@ -1,6 +1,6 @@
 # Ashmark prototype
 
-See the [3D world roadmap](../doc/WORLD_3D_ROADMAP.md) for current priorities and the [character and combat batches](../doc/WORLD_3D_ROADMAP.md#character-and-combat-batches).
+See the [3D world roadmap](../doc/WORLD_3D_ROADMAP.md) for current priorities and the [character and combat batches](../doc/WORLD_3D_ROADMAP.md#character-and-combat-batches). See the [garrison, guard and lord review](../doc/GARRISON_GUARD_REVIEW.md) for open gameplay issues and proposed checks.
 
 **Item illustrations:** A second visual audit adds 24 specific loot/material illustrations, including distinct hides, eel, venom sac, slime jelly, monster rewards and steel gauntlets. Spider Silk uses a dedicated transparent bundle of raw fibers and web strands, rather than folded fabric. inventory, shops and dropped loot share presentation-only artwork selection. Thirty transparent illustrations distinguish equipment families, mount species, trophies, valuables and drinks; original combat icon keys and item mechanics remain unchanged. See `doc/ITEMS_DESIGN.md` §5a; checks: `itemicons`, `uiicons`.
 
