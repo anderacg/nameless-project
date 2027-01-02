@@ -10,13 +10,13 @@
 class DrillGround3D extends Barracks3D{
   // (half: px from the middle to the plot's edge, the rails rim px in; gate: its open way, x from and to; shed: the armoury; racks:
   //  where a rack stands; tubs: the blades; butts, and range: px a bowman stands before his; dummies: the straw men, each struck from
-  //  the right; ring: [x, y, r]; fire: the basket, seats about it; table, quintain, flag: where there is room for one)
+  //  the right; ring: [x, y, r]; bout: the radius of the ring of men a bout is fought in, round that one; fire: the basket, seats about it; table, quintain, flag: where there is room for one)
   static plans={
     drillfield:{half:40,gate:[-19,-3],shed:[-36,-8,-37.4,-27.6],racks:[[-28.5,-34.4],[-15.5,-34.4]],tubs:[[-22,-34.6]],
-      butts:[[12,-32.5],[26,-32.5]],range:25,dummies:[[-33.5,-3],[-33.5,8],[-33.5,19],[-33.5,30]],ring:[14,18,10],
+      butts:[[12,-32.5],[26,-32.5]],range:25,dummies:[[-33.5,-3],[-33.5,8],[-33.5,19],[-33.5,30]],ring:[14,18,10],bout:17,
       fire:[-26,-17],table:[-10.5,-18.5],quintain:[31,31],flag:[.5,35]},
     drillyard:{half:32,gate:[-17,-1],shed:[-28.4,-8,-29.4,-20.6],racks:[[-17,-26.6]],tubs:[[-25,-26.4]],
-      butts:[[5,-24.5],[19,-24.5]],range:21,dummies:[[-25.6,3],[-25.6,13],[-25.6,23]],ring:[10,15,8.5],
+      butts:[[5,-24.5],[19,-24.5]],range:21,dummies:[[-25.6,3],[-25.6,13],[-25.6,23]],ring:[10,15,8.5],bout:14,
       fire:[-20,-11.5],quintain:[24.4,25],flag:[2,27.4]},
     drillpen:{half:24,gate:[-13,3],racks:[[-14,-19]],tubs:[[-7,-19]],
       butts:[[11.5,-17]],range:18.5,dummies:[[-18,1],[-18,12]],ring:[9.5,12.5,6.5],
@@ -40,6 +40,24 @@ class DrillGround3D extends Barracks3D{
   static seats(l){
     const [x,y]=this.plan(l).fire,at=this.placer(l),{r,at:A}=this.sit;
     return A.map(q=>{const a=q*2*Math.PI,c=Math.cos(a),s=Math.sin(a);return at('rest',x+r*c,y+r*s,-c,-s)})
+  }
+  // Where a bout is fought with no arena (battle/arenabout.js): the sparring ring and the ground about it; and where the garrison's
+  // men stand round it to watch, a quarter of it left open to the gate (world/drillguard.js).
+  static bout(l){
+    const P=this.plan(l),at=this.placer(l),[x,y]=P.ring,r=P.bout,q=(x,y)=>at('bout',x,y,0,1),m=r*.62;
+    return {...q(x,y),r,way:[q((P.gate[0]+P.gate[1])/2,P.half-6)],marks:[q(x-m,y),q(x+m,y)],wait:q(x+r-2.5,y-4)}
+  }
+  static round=[-160,-130,-100,-70,-40,-10,20,48];
+  static watchers(l){
+    const P=this.plan(l),at=this.placer(l),[x,y]=P.ring,r=P.bout+2.6,h=P.half-this.rim-1.9;
+    return P.bout?this.round.map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return at('watch',Math.min(h,x+r*c),Math.min(h,y+r*s),-c,-s)}):[]
+  }
+  // The people at its front rail, out on the street, and along its right side (gfx/crowd3d.js).
+  static places(l){
+    const P=this.plan(l),at=this.placer(l),h=P.half,out=[];
+    for(let x=P.gate[1]+3;x<h-2;x+=3.1)out.push({...at('seat',x,h+.9,0,-1),z:0,stand:true});
+    for(let y=h-3;y>2;y-=3.3)out.push({...at('seat',h+.9,y,-1,0),z:0,stand:true});
+    return out
   }
   // Its gate, where you come in off the street.
   static door(l){

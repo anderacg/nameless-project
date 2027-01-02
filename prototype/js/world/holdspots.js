@@ -115,10 +115,10 @@ const HoldSpots={
   shown(t){return HOLD_SPOTS.on&&TOWNS.includes(t)&&Discovery.named(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=this.reach(t)},
   all(){const out=[];for(const L of this.of.values())out.push(...L);return out},
   // each frame: the holdings near you, their badges laid out on the screen and drawn (render.js drawWorld, with the camps'); their
-  // boxes kept for a tap (world.js pickAt)
+  // boxes kept for a tap (world.js pickAt); the lists' put away while you fight there (battle/arenabout.js)
   draw(cam){
     for(const [t,L] of this.of){if(!this.shown(t)){for(const o of L)o.box=null;if(!TOWNS.includes(t))this.of.delete(t)}}
-    const items=[];for(const t of TOWNS){if(!this.shown(t))continue;for(const o of this.list(t))items.push({o,a:this.anchor(t,o.k)})}
+    const items=[];for(const t of TOWNS){if(!this.shown(t))continue;const bout=ArenaBout.now()?.holding===t;for(const o of this.list(t))if(bout&&o.k==='tourney')o.box=null;else items.push({o,a:this.anchor(t,o.k)})}
     const qs=items.length?questSpots():null;MapBadges.draw(items,cam,HOLD_SPOTS,o=>HOLD_SPOTS.ico[o.k]||HOLD_SPOTS.est[o.k],o=>qs?.get(o.t.name+':'+o.k))}
 };
 onWorld(()=>{HoldSpots.of.clear();HoldSpots.houses.clear();HoldSpots.far.clear()});

@@ -476,6 +476,8 @@ arena has its own building or atleast make the castle that has arena big enough.
 - **The arena** (`gfx/lists3d.js`, a `DrillGround3D`): `arena` 8 tiles (sand 76 px across, four rows), `arenaring` 6 tiles (54 px, three
   rows). Closed all round but for the gate, 20 px between its towers. Stone with arches in the Vale and the League, battlements in
   Karn, pale pointed timber in Sylvan, stakes in Ashgor, plain timber in a town.
+- **Bouts are fought on them**, on the map (doc/TOURNAMENTS_DESIGN.md): the arena's sand, or a ring on the drill ground. The way in
+  from the gate, the ring and the watchers' places are kept clear of their props (`bout`, `places`, `watchers`; `tests/arenabout.js`).
 - **Nobody lives on one**, no soldier is lodged there and no wall is drawn round it (`yardLot`). It is never pulled down as a house.
 - **Saved games** keep their plots: only new worlds have these.
 

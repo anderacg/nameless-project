@@ -557,11 +557,11 @@ definePlace('temple',Temple);
 
 /* the lists, held in the holding's arena, or with none on its drill ground (HoldSpots.lists; a castle's only with one or the other:
    HOLDING_TYPES tourney 'ground'; the owner, 2027-01-02: "Make sure the arena has its own building ... Otherwise the arena can be a drill
-   open ground"): one bout a day against the town champion (today: a win paid 45 gold and renown as often as you walked in; its Enter a Choice: greyed, and done, while you have the fee) */
+   open ground"), and fought right there (battle/arenabout.js): one bout a day against the town champion (today: a win paid 45 gold and renown as often as you walked in; its Enter a Choice: greyed, and done, while you have the fee) */
 class Lists extends Place{
   constructor(id){
     super(id,{n:'The arena',short:'Arena',ico:'tourney',verbs:{tourney:'enter'}});
-    this.entry=new Choice({label:'Enter 10g',need:t=>t.today().lists?'You have fought your bout today':P.gold<10?'Not enough gold':'',run:t=>{t.today().lists=1;P.gold-=10;updateHUD(true);startBattle({enemies:['chief'],tournament:true,...(this.grounds(t)?{arena:{...TourneyArena.optsOf(t),stakes:true}}:{})})}});
+    this.entry=new Choice({label:'Enter 10g',need:t=>t.today().lists?'You have fought your bout today':P.gold<10?'Not enough gold':'',run:t=>{t.today().lists=1;P.gold-=10;updateHUD(true);const on=ArenaBout.of(t);if(on)ArenaBout.begin(t,on);else startBattle({enemies:['chief'],tournament:true,...(this.grounds(t)?{arena:{...TourneyArena.optsOf(t),stakes:true}}:{})})}});
   }
   // (held on the drill ground: no arena stands here)
   grounds(t){const l=HoldSpots.lists(t);return!!l&&!ARENA_YARD.types.includes(l.type)}

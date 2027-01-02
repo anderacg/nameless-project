@@ -24,6 +24,28 @@ class Lists3D extends DrillGround3D{
     const P=this.plan(l),q=this.placer(l)('gate',0,P.half-1.5,0,1);
     return {x:q.x,y:q.y,nx:Math.round(Math.cos(q.dir)),ny:Math.round(Math.sin(q.dir))}
   }
+  // Where a bout is fought (battle/arenabout.js): the sand, in at the gate, a mark at each end of it, the champion waiting below the box.
+  static bout(l){
+    const P=this.plan(l),at=this.placer(l),q=(x,y)=>at('bout',x,y,0,1),m=P.ring*.38;
+    return {...q(0,0),r:P.ring,way:[q(0,P.ring+4)],marks:[q(0,m),q(0,-m)],wait:q(0,5-P.ring)}
+  }
+  // The places on its benches, each {x, y, z: px over its floor, dir: to the sand, lord: in the box}: none on the stairs, by the way
+  // in or behind the lord's box (gfx/crowd3d.js).
+  static room=2.9;
+  static places(l){
+    const P=this.plan(l),at=this.placer(l),n=P.sides,w=P.half>50?11:8,out=[];
+    const put=(x,y,z,lord)=>{const d=Math.hypot(x,y);out.push({...at('seat',x,y,-x/d,-y/d),z,lord})};
+    for(let i=0;i<n;i++)for(let k=0;k<P.rows;k++){
+      const r=P.ring+1.3+P.deep*(k+.62),z=this.board+.5+P.rise*k,part=i&&i%4===0?.66:1,a=Math.PI/2+(i-.5)*2*Math.PI/n,b=a+2*Math.PI/n;
+      const A=[r*Math.cos(a),r*Math.sin(a)],E=[r*Math.cos(b),r*Math.sin(b)],m=Math.floor(Math.hypot(E[0]-A[0],E[1]-A[1])*part/this.room);
+      for(let j=0;j<m;j++){
+        const u=(j+.5)/m*part,x=A[0]+(E[0]-A[0])*u,y=A[1]+(E[1]-A[1])*u;
+        if(y>0?Math.abs(x)>this.pass+2.2:Math.abs(x)>w+2.4)put(x,y,z)
+      }
+    }
+    for(const x of [0,-5,5])put(x,-P.ring-P.deep*P.rows+4.2,this.board+P.rise*(P.rows-1)+2.8,true);
+    return out
+  }
   constructor(t,l,live){
     super(t,l,live);
     const c=holdingCulture(t);
