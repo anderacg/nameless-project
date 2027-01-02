@@ -32,7 +32,7 @@ class TownWatch{
   guards(k){const t=this.t,lv=bldLv(t,k);if(!lv||t.ruined())return 0;return Math.min(TOWN_WATCH.estate.most,Math.max(0,GUARDS.base+GUARDS.per*lv-estatePick(t,k).guardsDown()))}
   // (a moment: laid out again only when what it shows changed (its lots, day or night, its garrison, its holder, its estates'
   //  guards), then each man's step)
-  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t,true),WatchCall.count(t),t.owner,wallOf(t)>0,t.ruined(),footView(),lotCentre(t)?.type,lotCentre(t)?.lv,lotCentre(t)?.st,GuestWatch.key(t),...E.map(l=>l.k+this.guards(l.k))].join();
+  step(d){const t=this.t,night=Clock.isNight,L=t.lots,E=L.filter(l=>ESTATES[l.k]&&l.st==='built'),key=[L.length,night,t.gar|0,GuardTalk.empty(t,true),WatchCall.count(t),t.owner,wallOf(t)>0,t.ruined(),footView(),lotCentre(t)?.type,lotCentre(t)?.lv,lotCentre(t)?.st,GuestWatch.key(t),besieged(t),!!HoldSpots.drill(t),...E.map(l=>l.k+this.guards(l.k))].join();
     if(key!==this.key){this.key=key;if(!this.ground||this.ground.n!==L.length)this.ground=new WatchPosts(t);this.roster(night,E)}
     const F=GuardTalk.chase(this,d);for(const m of this.men)if(!m.after(d,F))m.step(d,this)}
   /* (who stands where: its lord's door first, then the men of a lord at home (guestwatch.js), then its holding's posts (and its rounds) filled in turn by TOWN_WATCH.mix
@@ -43,10 +43,11 @@ class TownWatch{
     while(out.length<n&&left){left=false;for(const k of mix){if(out.length>=n)break;const s=Q[k].shift();if(s){out.push(s);left=true}}}
     // (an estate's: its posts but those whose men fell or fled, as many as it has guards)
     for(const l of E){const g=this.guards(l.k),S=Gd.posted(t,l);for(let i=0,k=0;i<S.length&&k<g;i++){const key='e'+l.k+i;if(!GuardTalk.vacant(t,key)){out.push({...S[i],key,est:l.k,i});k++}}}
+    out.push(...DrillMan.posts(t));
     const rc=(t.races||[]).map(k=>RACES[k]||{}),rng=new Set(rc.map(c=>c.ranged)),mg=new Set(rc.map(c=>c.mage)),ft=garList(t).filter(k=>!rng.has(k)&&!mg.has(k)),c0=rc[0]||{},old=new Map(this.men.map(m=>[m.key,m]));
     let b=0;this.men=out.map((s,i)=>{const c=s.est?rc[s.i%Math.max(1,rc.length)]||c0:null,ty=s.type||(c?(s.i%3===2?c.ranged:c.melee)||'militia':ft[b++%Math.max(1,ft.length)]||c0.melee||'militia'),m=old.get(s.key);if(GuardTalk.vacant(t,s.key))return null;
-      return (m&&(m.type===ty||same&&!s.type&&!m.src)?m:GuardTalk.homeward(t,new TownMan(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
-    this.torches=this.men.filter(m=>m.torch).length}
+      return (m&&(m.type===ty||same&&!s.type&&!m.src)?m:GuardTalk.homeward(t,new (s.k==='drill'?DrillMan:TownMan)(s.key,ty,((t.seed|0)*92821+i*7919+3)>>>0))).post(s,this,night)}).filter(Boolean);
+    this.torches=this.men.filter(m=>m.torch&&!m.hid).length}
   /* (its men among the map's figures (structures.js holdingEnts, with those who move, PEN_ENTS): each on the screen and in your
      sight, through his coming into it and going (SeenFade: TownMan show); drawn as the wall watch's (WallWatch.draw)) */
   static ents(t,ents,cam){const w=this.of.get(t);if(!w||!WatchCall.on())return;WallWatch.cam=cam;const S=yourSight();
@@ -59,7 +60,7 @@ class TownWatch{
    guards' places ---------- */
 class WatchPosts{
   constructor(t){const X=TOWN_WATCH,sec=[];Object.assign(this,{t,n:t.lots.length,ways:[],hall:WatchPosts.hall(t),beats:[],rounds:[]});
-    const H=t.lots.filter(l=>!ESTATES[l.k]),bx0=Math.min(...H.map(l=>l.x))-X.out,by0=Math.min(...H.map(l=>l.y))-X.out,bx1=Math.max(...H.map(l=>l.x+l.n))+X.out,by1=Math.max(...H.map(l=>l.y+l.n))+X.out;
+    const H=t.lots.filter(l=>!ESTATES[l.k]&&!openYard(l)),bx0=Math.min(...H.map(l=>l.x))-X.out,by0=Math.min(...H.map(l=>l.y))-X.out,bx1=Math.max(...H.map(l=>l.x+l.n))+X.out,by1=Math.max(...H.map(l=>l.y+l.n))+X.out;
     const cm=WatchPosts.front(t),cy=cm.y;
     // (its roads out, roads first: each from its end at the holding to the first tile past its houses)
     const R=(WM.roads||[]).filter(r=>(r.a===t.name||r.b===t.name)&&r.path.length>1).sort((a,b)=>(a.kind==='road'?0:1)-(b.kind==='road'?0:1));let n=0;

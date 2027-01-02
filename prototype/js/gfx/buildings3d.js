@@ -618,8 +618,8 @@ class Lots3D{
       else if(o.mesh)o.mesh.visible=false
     }
   }
-  // (the shop lot l of holding t is drawn as, its own model in 3D (Barracks3D, Stable3D), else null)
-  static shop(t,l){if(l.k!=='house')return null;const S=HoldSpots.assign(t);return l===S.recruit?'recruit':l===S.stable?'stable':null}
+  // (the shop lot l of holding t is drawn as, its own model in 3D (Barracks3D, Stable3D, DrillGround3D, Lists3D), else null)
+  static shop(t,l){if(l.k!=='house')return null;const S=HoldSpots.assign(t);return l===S.recruit?'recruit':l===S.stable?'stable':l===S.drill?'drill':l===S.lists?'lists':null}
   // (a lot this view draws with a model of its own, not its picture's (march.js lotFooting): a shop's ('recruit', 'stable'), a market's
   //  piece's ('nook': Market3D lot); else null. Its footing: its model cut at a man's height (march.js footCut), world px)
   static own(t,l){if(l.st!=='built'||Worksite3D.stage(t,l))return null;return l.k==='nook'&&Market3D.types.has(l.type)?'nook':Lots3D.shop(t,l)}

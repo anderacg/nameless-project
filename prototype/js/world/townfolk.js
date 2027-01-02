@@ -155,7 +155,7 @@ class TownFolk{
     C.square={id:'square',area:sq.length?sq:[g],face:null};
     const R=seeded(t.seed*7919+29),lots=(t.lots||[]).filter(l=>l.st==='built'),homes=[],jobs=[],well=[];
     for(const l of lots){const k=l.k==='nook'?l.type:INNER.includes(l.k)&&bldLv(t,l.k)>0?l.k:null,J=k&&F.work[k];
-      if(l.k==='house'||l.k==='centre'){const s=this.door(C,l),room=l.k==='house'?lotHouseholds(t,l)*HOUSING.household:HOUSING.centre[l.type]||0;if(s&&room>0)homes.push([s,room])}
+      if(l.k==='house'&&!yardLot(l)||l.k==='centre'){const s=this.door(C,l),room=l.k==='house'?lotHouseholds(t,l)*HOUSING.household:HOUSING.centre[l.type]||0;if(s&&room>0)homes.push([s,room])}
       if(!J)continue;const s=this.door(C,l,k==='brewery'||k==='market'?2:1);if(!s)continue;
       if(k==='well')well.push(s);if(k==='market')C.market=s;if(k==='brewery')C.tavern=s;for(let n=0;n<J.n;n++)jobs.push({n,k,s,J,post:J.at?this.post(C,t,l,s,J.at[n%J.at.length],jobs):null})}
     if(!homes.length)homes.push([C.square,1]);C.homes=homes.map(h=>h[0]);jobs.sort((a,b)=>a.n-b.n);

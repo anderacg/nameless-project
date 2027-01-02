@@ -463,6 +463,22 @@ boarded wall between posts has no framing pattern over it (a barn was near black
 **Stone.** The owner circled a League keep: "Recheck texture". A darker block or slate was painted whole in its joints' own tone and
 vanished among them: it shows as flecks now (`worn`). The League's keeps, citadels and towers are of its walls' own white stone.
 
+### 2.17 Drill grounds and arenas (2027-01-02)
+
+(The owner: "Make sure barracks or military buildings have more area. For example drill area with dummy target etc."; "Make sure the
+arena has its own building or atleast make the castle that has arena big enough. Otherwise the arena can be a drill open ground etc.")
+
+- **Where:** each a plot of its own, placed last so that no house, road or work moves for it (`world/lots.js` `DRILL_YARD`,
+  `ARENA_YARD`, `Layout#yardSpot`, which finds the stable's yard too): level dry ground clear of walls and moat, before the gate of a
+  walled holding, by the centre of an open one. The widest type that fits. The arena is placed before the drill ground.
+- **The drill ground** (`gfx/drillground3d.js`): `drillfield` 5 tiles, `drillyard` 4, `drillpen` 3 (a hamlet's). Rails with a gate
+  16 px wide, bare ground where feet go, straw men, butts, a sparring ring, a quintain, racks, an armoury, a fire with seats.
+- **The arena** (`gfx/lists3d.js`, a `DrillGround3D`): `arena` 8 tiles (sand 76 px across, four rows), `arenaring` 6 tiles (54 px, three
+  rows). Closed all round but for the gate, 20 px between its towers. Stone with arches in the Vale and the League, battlements in
+  Karn, pale pointed timber in Sylvan, stakes in Ashgor, plain timber in a town.
+- **Nobody lives on one**, no soldier is lodged there and no wall is drawn round it (`yardLot`). It is never pulled down as a house.
+- **Saved games** keep their plots: only new worlds have these.
+
 ## 3. The lots' dressing
 
 Two layers: the model's own (inside its cell) and the map's (beside its lot).

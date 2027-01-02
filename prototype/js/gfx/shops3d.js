@@ -39,7 +39,7 @@ class Shop3D extends Site3D{
     return [col>>16,col>>8&255,col&255].map(c=>Math.min(255,Math.round(c*k))).concat(m==='glass'?254:255)
   }
   // (the shop kind's own model on lot l)
-  static model(kind,l){return kind!=='stable'?Barracks3D:StableYard3D.fits(l)?StableYard3D:Stable3D}
+  static model(kind,l){return kind==='lists'?Lists3D:kind==='drill'?DrillGround3D:kind!=='stable'?Barracks3D:StableYard3D.fits(l)?StableYard3D:Stable3D}
   // (its footing, world px (march.js footCut): its faces laid as finish lays them, made by lay(l) alone; t, l its holding and lot)
   static footing(t,l,kind){const S=new (Shop3D.model(kind,l))(t,l,false),X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE;S.lay(l);
     return footCut(S.out.flatMap(f=>{const P=f.P.map(([x,y,h])=>{const [a,u,b]=S.turn(x/2,y/2,h/2);return[X+a,Y+b,u]});return P.slice(2).map((p,i)=>[P[0],P[i+1],p])}))}
@@ -73,6 +73,47 @@ class Shop3D extends Site3D{
     }
     this.box(left-.36,right+.36,-6.47,-5.53,h+rise-.3,h+rise+.54,'cut');
     if(this.elf)for(const x of [left,right])this.needle(x,-6,h+rise+.5)
+  }
+  // A gabled roof over the plan, its ridge along x, or along y with turned: eaves and verges o px out.
+  gable({x0,x1,y0,y1},h,rise,turned,o=1.5){
+    const at=turned?(a,b,z)=>[b,a,z]:(a,b,z)=>[a,b,z];
+    const [a0,a1,b0,b1]=turned?[y0,y1,x0,x1]:[x0,x1,y0,y1],mid=(b0+b1)/2,half=(b1-b0)/2,fall=rise*o/half,top=h+rise;
+    for(const s of [-1,1]){
+      const b=mid+s*(half+o),r=[at(a0-o,mid,top),at(a1+o,mid,top),at(a1+o,b,h-fall),at(a0-o,b,h-fall)];
+      this.face(r,'roof');
+      this.face(r.map(([x,y,z])=>[x,y,z-.7]),'beam');
+      this.beam(at(a0-o,b,h-fall-.35),at(a1+o,b,h-fall-.35),.75,'beam');
+      for(const a of [a0-o,a1+o])this.beam(at(a,b,h-fall-.2),at(a,mid,top-.1),.8,'cut')
+    }
+    this.beam(at(a0-o-.3,mid,top+.1),at(a1+o+.3,mid,top+.1),1,'cut');
+    if(this.elf)for(const a of [a0-o,a1+o])this.needle(...at(a,mid,top+.5))
+  }
+  // A round thing of eight staves: a tub, a barrel, a stump; full: what lies in it.
+  tub(x,y,r,z0,z1,mat,full,r1=r){
+    const at=(i,r,z)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z];
+    for(let i=0;i<8;i++)this.face([at(i,r,z0),at(i+1,r,z0),at(i+1,r1,z1),at(i,r1,z1)],mat);
+    this.face(Array.from({length:8},(_,i)=>at(i,r1,z1)),full||mat)
+  }
+  // A heap: hay, muck.
+  heap(x,y,r,h,mat){
+    const n=9,at=(i,k,z)=>{const a=i*2*Math.PI/n,q=r*k*(.86+.26*hs(i%n,3,this.seed));return [x+q*Math.cos(a),y+q*Math.sin(a),z]};
+    for(let i=0;i<n;i++){
+      this.face([at(i,1,0),at(i+1,1,0),at(i+1,.72,h*.6),at(i,.72,h*.6)],mat);
+      this.face([at(i,.72,h*.6),at(i+1,.72,h*.6),[x,y,h]],mat)
+    }
+  }
+  bale(x,y,z,w,d,h){
+    this.box(x-w,x+w,y-d,y+d,z,z+h,'hay');
+    for(const s of [-.5,.5])this.box(x+s*w-.12,x+s*w+.12,y-d-.06,y+d+.06,z,z+h+.08,'straw')
+  }
+  // Posts and three rails from (x0, y0) to (x1, y1), along one axis.
+  rails(x0,y0,x1,y1){
+    const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/6.5)),r=.26;
+    for(let i=0;i<=n;i++){
+      const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;
+      this.box(x-.45,x+.45,y-.45,y+.45,0,5.5+.4*hs(i,7,this.seed),'beam')
+    }
+    for(const z of [1.1,2.9,4.6])this.box(Math.min(x0,x1)-(x0===x1?r:0),Math.max(x0,x1)+(x0===x1?r:0),Math.min(y0,y1)-(y0===y1?r:0),Math.max(y0,y1)+(y0===y1?r:0),z,z+.55,'oak')
   }
   needle(x,y,h){
     const ring=(r,z)=>Array.from({length:5},(_,i)=>[x+r*Math.cos(i*1.257),y+r*Math.sin(i*1.257),z]);

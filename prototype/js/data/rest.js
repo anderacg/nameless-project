@@ -44,6 +44,7 @@ const REST={on:true,
    blow: a blow's s, and the s on his guard before the next (rest); looks: the blows struck, in turn (gfx/blows3d.js BLOW3D.looks);
    shot: a bowman's s drawing, holding, loosing, reaching for his next arrow and standing;
    bout: two sparring: wait s between one's blow and the other's, the other's guard up over that share of the blow (up);
+   turns: each party of three sits down in its turn, sit s at a time (Drill.sits), down s to get down and up again;
    camp: your camp's ground: men: an army of more than that many puts one up; r: px from the fire it is looked for, from, to and
    by; ways: the ways round tried; tent, clear: px its things keep from a tent, and from a picket line and its mounts; pad: px about
    it nothing stands in; dummy, butt:
@@ -51,6 +52,11 @@ const REST={on:true,
    cols: the 2D view's dummy and butt (the 3D view's are models: gfx/siege3d.js) */
 const DRILL={on:true,dark:.3,fade:.15,reach:4.2,pole:2.6,range:13,spar:5.5,out:6,
   blow:{s:.8,rest:1.1},looks:['swing','overhead','thrust'],
-  shot:{aim:1.1,hold:.5,loose:.3,load:1,stand:.7},bout:{wait:.7,up:[.3,.8]},
+  shot:{aim:1.1,hold:.5,loose:.3,load:1,stand:.7},bout:{wait:.7,up:[.3,.8]},turns:{of:3,sit:24},down:.45,
   camp:{men:6,r:[34,120,10],ways:12,tent:30,clear:14,pad:5,dummy:[-10,4],butt:[11,-4]},
   cols:{post:'#5a3e24',straw:'#c9ad62',dry:'#a98c48',cord:'#7a5a38',white:'#f1ead8',red:'#b43834'}};
+/* the garrison at drill on its holding's drill ground (world/drillguard.js DrillMan; the owner, 2027-01-02: "training guards at
+   barracks etc should also get some rest right?"): share: of the garrison, least at least, as many as the ground has places at most;
+   hours: shares of the day they come out at and go in to sleep, each apart after the one before him; gait: to and fro; at: px from
+   the end of a way by the streets he is there; stall: s held up before he is put where he goes, out of your sight */
+const DRILL_WATCH={on:true,share:.3,least:3,hours:[.045,.55],apart:.003,gait:'stroll',at:3,stall:3};

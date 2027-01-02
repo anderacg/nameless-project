@@ -112,6 +112,8 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),info=m=>o.pus
 //  proportion": the Clans' arched door a course higher, so a man goes in upright, and their keep's door under a gabled porch. Here
 //  tavern, keep, citadel; karn: tavern, keep, citadel, cluster:inn, cluster:market, cluster:stable, cluster:pasture.
 //  Every other value held, the other four peoples' blocks whole)
+// (2027-01-02, five new clusters, nothing else changed: the drill grounds and the arenas (the owner: "Make sure barracks or military
+//  buildings have more area"; "Make sure the arena has its own building"), here and in every culture's block)
 const EXPECT={
  // (re-recorded 2026-12-26, on purpose, here and in the Ashgor and Sylvan blocks alone: the owner, "Check the new windows lit at night". In
  //  the 2D view's night the elves' two new windows were dark (crystal, none of the glass letters the night lights: NIGHT_LIGHTS.glass), and
@@ -201,7 +203,8 @@ const EXPECT={
  'cluster:mine':'602e7a36','cluster:quarry':'cff1a8e0','cluster:fishery':'349c6e55','cluster:pasture':'baacd3b5','cluster:stable':'df448ba4',
  'cluster:brewery':'ac80e86c','cluster:granary':'5b0eadbe','cluster:workshop':'9b7da07d','cluster:quarter':'49fc8a4f',
  'cluster:camp':'3398be0b','cluster:hideout':'8d038f9c','cluster:travelers':'945987f2','cluster:townhall':'08349288','cluster:fort':'c44a82ce',
-  'cluster:banditlook':'646b71af','cluster:banditpen':'32e8653f','cluster:banditcage':'10b1162b','cluster:banditgate':'eaeac932','cluster:banditstash':'383d7f36'};
+  'cluster:banditlook':'646b71af','cluster:banditpen':'32e8653f','cluster:banditcage':'10b1162b','cluster:banditgate':'eaeac932','cluster:banditstash':'383d7f36',
+  'cluster:drillfield':'d37b2f82','cluster:drillyard':'0357ed79','cluster:drillpen':'2a77762d','cluster:arena':'52e5d3af','cluster:arenaring':'99f528ad'};
 // (K0, 2026-10-22: recorded at the split into the cultures' files, every culture on the generic plans with its own style table)
 // each culture's own block, which only its own file changes: re-record only that block (its INFO line 'culture <name>: ...')
 // (the vale and league blocks re-recorded 2026-12-09, on purpose (agent B1): the owner, "Can you improve the holding building styles
@@ -275,7 +278,8 @@ const EXPECT_CULTURE={
   'cluster:fishery':'9f4e853e','cluster:pasture':'f4243025','cluster:stable':'84138c68','cluster:brewery':'4888e2f8','cluster:granary':'ec94cba1',
   'cluster:workshop':'5cffbb68','cluster:quarter':'7e9c6497','cluster:camp':'04ac5758','cluster:hideout':'c072e1a1',
   'cluster:travelers':'d8de590b','cluster:townhall':'404781f1','cluster:fort':'3ed95f9f',
-  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
+  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69',
+  'cluster:drillfield':'533bc870','cluster:drillyard':'c3125912','cluster:drillpen':'5d1208f3','cluster:arena':'e6ce1a27','cluster:arenaring':'b725899a'},
  // league (build-vale.js, on the Vale’s)
  league:{camp_ridge:'33ecb29d', camp_bell:'d6964659', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'2ec5b02e',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'6b84bb67',townhouse:'9f3efe5b',fisherhut:'a2db5336',chapel:'f369e094',stall:'672ba9ac',tower:'242d1d7b',posttower:'c7fba24c',
   longhouse:'9e6fd19f',tavern:'fa38fc99',smithy:'6346d521',church:'70e0b009',barn:'5bca580b',granary:'7383f896',windmill:'687c7fc1',
@@ -288,7 +292,8 @@ const EXPECT_CULTURE={
   'cluster:fishery':'76a7d847','cluster:pasture':'695396aa','cluster:stable':'07c977b3','cluster:brewery':'b5295261','cluster:granary':'469313a3',
   'cluster:workshop':'59558a6d','cluster:quarter':'394539af','cluster:camp':'a53f33a0','cluster:hideout':'528ce773',
   'cluster:travelers':'3ec35f84','cluster:townhall':'9afbc74d','cluster:fort':'de751af7',
-  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
+  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69',
+  'cluster:drillfield':'1fecd6f8','cluster:drillyard':'e078463e','cluster:drillpen':'5d1208f3','cluster:arena':'e6ce1a27','cluster:arenaring':'b725899a'},
  // (karn's cluster:yard re-recorded 2026-12-28 (55403780 to 3836f0a3), on purpose: the owner, "Ok check and fix": its dry-stone
  //  wall's gate is 16 px wide, not 8 (engine/build-karn.js yard: the march shut it as a slit). Nothing else changed)
  // karn (build-karn.js)
@@ -303,7 +308,8 @@ const EXPECT_CULTURE={
   'cluster:quarry':'bfd0993a','cluster:fishery':'7a14d472','cluster:pasture':'c28ff05d','cluster:stable':'66770ee6','cluster:brewery':'29c31ea2',
   'cluster:granary':'e9bc7d99','cluster:workshop':'44b4d88e','cluster:quarter':'e7433959','cluster:camp':'9052e487',
   'cluster:hideout':'d2351da2','cluster:travelers':'0f1608e3','cluster:townhall':'4de1529a','cluster:fort':'e22b81a7',
-  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
+  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69',
+  'cluster:drillfield':'f2192904','cluster:drillyard':'5e965d8b','cluster:drillpen':'5d1208f3','cluster:arena':'e6ce1a27','cluster:arenaring':'b725899a'},
  // ashgor (build-ashgor.js)
  ashgor:{camp_ridge:'33ecb29d', camp_bell:'d6964659', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'2ec5b02e',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'ae320cf1',townhouse:'70ab658c',fisherhut:'9278b6cc',chapel:'cc96a349',stall:'d56f186f',tower:'91ce3f0b',posttower:'01fbca09',yurt:'97d7c3cb',
   longhouse:'cb1d0543',tavern:'3853f95e',smithy:'9dc477e3',church:'0230187e',barn:'ada1a16e',granary:'72942726',windmill:'ad7871fb',
@@ -316,7 +322,8 @@ const EXPECT_CULTURE={
   'cluster:lumber':'be2f15c6','cluster:mine':'379f5009','cluster:quarry':'6b87669a','cluster:fishery':'60f10a69',
   'cluster:pasture':'975ca3ec','cluster:stable':'1bf06a3d','cluster:brewery':'81ecd320','cluster:granary':'372b8e42','cluster:workshop':'3ac2d677',
   'cluster:quarter':'27b61cab','cluster:camp':'0a795700','cluster:hideout':'813569bb','cluster:travelers':'f2b69da6','cluster:townhall':'0773d4f8','cluster:fort':'f00be196',
-  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69'},
+  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'f8bbbc69',
+  'cluster:drillfield':'44055b6a','cluster:drillyard':'6b94ed6a','cluster:drillpen':'5d1208f3','cluster:arena':'e6ce1a27','cluster:arenaring':'b725899a'},
  // sylvan (build-sylvan.js). 2026-12-13, elfhall and village re-recorded: no hedge in the desert (the owner: "Dont let them spawn
  // in desert"), the elfhall's desert houses a palm or a lantern beside them, the fortified village's desert ring a low adobe wall
  sylvan:{camp_ridge:'33ecb29d', camp_bell:'d6964659', camp_tepee:'887a33e5', camp_yurt:'1b7c86ec', camp_pavilion:'cd5cba74', camp_leanto:'595cb8fe', camp_pup:'3e3a9f44',camp_marquee:'2ec5b02e',camp_porch:'ce3e6cf3',camp_hut:'d2c5c6b6', camp_barrels:'a804359b', camp_crates:'85141062', camp_sacks:'217f04be', camp_logs:'0e29ad8d', camp_wagon:'a42cfea4', camp_cart:'90949d03', camp_stall:'ac07a929', camp_shrine:'f5581232', camp_rack:'e320f251', camp_mound:'642316fc',cottage:'a4f1d41a',townhouse:'bf595364',fisherhut:'f6ebe2f1',chapel:'c861737f',stall:'0d5b3867',tower:'f24fe489',posttower:'3c9f1c22',
@@ -330,7 +337,8 @@ const EXPECT_CULTURE={
   'cluster:mine':'ece9fdab','cluster:quarry':'e3d416f0','cluster:fishery':'e0a9e39d','cluster:pasture':'b55bd3bb','cluster:stable':'16b80aab',
   'cluster:brewery':'c4c23c87','cluster:granary':'058191a0','cluster:workshop':'94d5b5ba','cluster:quarter':'b1f726f3',
   'cluster:camp':'e6d66298','cluster:hideout':'30fb4490','cluster:travelers':'9bdc6605','cluster:townhall':'76d97aa7','cluster:fort':'1fe3077c',
-  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'acda7164'}
+  'cluster:banditlook':'49d5820f','cluster:banditpen':'0dadba8d','cluster:banditcage':'268480bb','cluster:banditgate':'dff2f67f','cluster:banditstash':'acda7164',
+  'cluster:drillfield':'d98e0d31','cluster:drillyard':'d681eded','cluster:drillpen':'5d1208f3','cluster:arena':'e6ce1a27','cluster:arenaring':'b725899a'}
 };
 try{
  const px=c=>c.getContext('2d', { willReadFrequently: true }).getImageData(0,0,c.width,c.height).data,P=['human','dwarf','elf','orc'],FRONT=PX.MODEL_FRONT,SZ=PX.MODEL_SIZES.types,OBJ=PX.MODEL_OBJECTS;
@@ -424,9 +432,9 @@ try{
   ok(!b.length,'the elves\' hall stands without trees (no crown or trunk in its plan or picture), in the elves\' language: a swept roof of green copper, pale stone and gold in every facing, a carved arched door'+(b.length?': '+b.slice(0,6).join(', '):''))}
  // clusters and camps: turned whole, at near full scale and the same in every facing, their buildings each a kind, a role, a door
  {bad.edge=[];bad.rim=[];bad.cell=[];const bc=[],sc=[],tu=[];let nc=0;for(const kind of PX.CLUSTER_MODELS)for(const people of ['human','orc']){const ss=new Set();for(const yaw of PX.MODEL_YAWS){const b=PX.clusterModel({kind,people,seed:2,yaw}),B=b.buildings||[],id=kind+'/'+yaw+'/'+people;nc++;
-    look(b,id,PX.MODEL_SIZES.clusters[kind]);if(!b.role||!B.length&&!/^bandit/.test(kind)||B.some(d=>!d.kind||!d.role||!(d.area>0)||!d.door))bc.push(id+' ('+B.length+')');if(Math.min(b.scale.u,b.scale.v)<.85||b.scale.z<.8)sc.push(id+' '+[b.scale.u,b.scale.v,b.scale.z].join('/'));ss.add([b.scale.u,b.scale.v,b.scale.z].join())}
+    look(b,id,PX.MODEL_SIZES.clusters[kind]);if(!b.role||!B.length&&!/^bandit|^drillpen|^arena/.test(kind)||B.some(d=>!d.kind||!d.role||!(d.area>0)||!d.door))bc.push(id+' ('+B.length+')');if(Math.min(b.scale.u,b.scale.v)<.85||b.scale.z<.8)sc.push(id+' '+[b.scale.u,b.scale.v,b.scale.z].join('/'));ss.add([b.scale.u,b.scale.v,b.scale.z].join())}
     if(ss.size>1)tu.push(kind+'/'+people)}
-  ok(!bc.length,nc+' clusters and camps ('+PX.CLUSTER_MODELS.join(', ')+') turned to each side: each its role, its buildings each a kind, a role, a footprint and a door (a bandits\' lookout, pen, cage, stash and gate are works, no building among them)'+(bc.length?': '+bc.slice(0,6).join(', '):''));
+  ok(!bc.length,nc+' clusters and camps ('+PX.CLUSTER_MODELS.join(', ')+') turned to each side: each its role, its buildings each a kind, a role, a footprint and a door (a bandits\' lookout, pen, cage, stash and gate, a hamlet\'s drill ground and an arena are works, no building among them)'+(bc.length?': '+bc.slice(0,6).join(', '):''));
   ok(!sc.length&&!tu.length,'a cluster turned stands at near its full scale, the same in every facing'+(sc.length||tu.length?': '+sc.concat(tu).slice(0,6).join(', '):''));
   L('cell','the clusters each exactly its cell (64; a quarter 128; a camp 32), nothing cut off');L('edge','the clusters never a square backdrop either');L('rim','the clusters\' outline round the silhouette only');
   const c=PX.clusterModel({kind:'camp',seed:3}),h=PX.clusterModel({kind:'hideout',seed:3});ok(c.marks.fire&&h.marks.fire&&h.flag&&c.cell===32&&h.cell===64,'the camps: tents and wagons round a fire (marks.fire), a hideout 64 with its flag')}
@@ -434,7 +442,7 @@ try{
  // side (its back aside: the yard behind its house), no building's front wall more than half hidden by another piece standing before
  // it (the plan's boxes on the screen: x along it, the depth at the camera's share (PX.MODEL_CAMERA), each part's top with its roof);
  // a row of houses and a quarter are wall to wall, and stalls may stand in a row. A stable's and a pasture's big barn (the owner,
- // 2026-12-25: "Make stable size more bigger ... Same goes for farm or pasture") hides what stands past it from the side: from their
+ // 2026-12-25: "Make stable size more bigger ... Same goes for farm or pasture") hides what stands past it from the side, as a drill ground's butts do its armoury: from their
  // street alone; a farmstead's bigger barn may hide six tenths
  {const pre=n=>n.split('.')[0],D=PX.MODEL_CAMERA.depth,hid=[];
   const solid=Q=>{const rise={};for(const p of Q.parts)if(p.k==='roof')rise[p.on]=Math.max(rise[p.on]||0,p.rise||4);
@@ -443,7 +451,7 @@ try{
   // (a box at a facing: x across the screen, g toward the camera)
   const turn=(p,yaw)=>{const [a,b]=[[1,0],[0,1],[-1,0],[0,-1]][yaw/2],x=[p.u[0]*a-p.v[0]*b,p.u[1]*a-p.v[1]*b],g=[p.u[0]*b+p.v[0]*a,p.u[1]*b+p.v[1]*a];return Object.assign({},p,{x0:Math.min(...x),x1:Math.max(...x),g0:Math.min(...g),g1:Math.max(...g)})};
   for(const culture of PX.MODEL_CULTURES)for(const kind of PX.CLUSTER_MODELS){if(kind==='row'||kind==='quarter')continue;const Q=PX.clusterModelSpec({kind,culture,seed:1,yaw:0}),S=solid(Q);
-   for(const yaw of kind==='stable'||kind==='pasture'?[0]:[0,2,6]){const A=S.map(p=>turn(p,yaw));for(const id of new Set(A.filter(p=>p.dw).map(p=>p.id))){const W=A.filter(p=>p.id===id&&p.dw),x0=Math.min(...W.map(p=>p.x0)),x1=Math.max(...W.map(p=>p.x1)),g1=Math.max(...W.map(p=>p.g1)),y1=g1*D,y0=y1-Math.max(...W.map(p=>p.wall));let n=0,c=0;
+   for(const yaw of kind==='stable'||kind==='pasture'||/^drill/.test(kind)?[0]:[0,2,6]){const A=S.map(p=>turn(p,yaw));for(const id of new Set(A.filter(p=>p.dw).map(p=>p.id))){const W=A.filter(p=>p.id===id&&p.dw),x0=Math.min(...W.map(p=>p.x0)),x1=Math.max(...W.map(p=>p.x1)),g1=Math.max(...W.map(p=>p.g1)),y1=g1*D,y0=y1-Math.max(...W.map(p=>p.wall));let n=0,c=0;
     for(let x=Math.floor(x0)+.5;x<x1;x++)for(let y=Math.floor(y0)+.5;y<y1;y++){n++;if(A.some(a=>a.id!==id&&!(a.stall&&W[0].stall)&&a.g1>g1+.5&&x>=a.x0&&x<=a.x1&&y>=a.g0*D-a.top&&y<=a.g1*D))c++}
     if(n&&c/n>(kind==='farmstead'?.6:.5))hid.push(culture+' '+kind+'/'+yaw+' '+id+' '+Math.round(c/n*100)+'%')}}}
   ok(!hid.length,'a cluster\'s buildings stand apart: none more than half hidden behind another, from its street or either side (every culture\'s clusters)'+(hid.length?': '+hid.slice(0,8).join(', '):''))}

@@ -17,9 +17,16 @@ class Drill{
   //  sparring; a place none is fit for is left, and one sparring alone stands down. One with a spear or the like stands his
   //  weapon's length further back: DRILL.pole)
   static crew(men,S){const free=[...men],take=bow=>{const i=free.findIndex(u=>bow?ST[u.type]?.bow:!ST[u.type]?.range);return i<0?null:free.splice(i,1)[0]},out=[];
-    for(const s of S){const u=take(s.kind==='butt');if(!u)continue;const w=PEOPLE_LOOK[u.type]?.weapon,far=s.kind!=='butt'&&w&&/^(pole|lance)$/.test(holdKind(w))?DRILL.pole:0;
+    for(const s of S){const u=take(s.kind==='butt');if(!u)continue;const far=this.back(s,u.type);
       out.push({...u,x:s.x-Math.cos(s.dir)*far,y:s.y-Math.sin(s.dir)*far,dir:s.dir,drill:s.kind,turn:s.turn|0,beat:0,afoot:true,walking:false,tg:null,gateAt:0,out:false,stance:''})}
     const pair=out.filter(u=>u.drill==='spar');for(const u of pair)u.beat=pair[0].id||0;return pair.length===2?out:out.filter(u=>u.drill!=='spar')}
+  // (px further back one of kind type stands at place s, by his weapon's length)
+  static back(s,type){const w=PEOPLE_LOOK[type]?.weapon;return s.kind!=='butt'&&w&&/^(pole|lance)$/.test(holdKind(w))?DRILL.pole:0}
+  /* (whether party p's turn to rest it is at t s: one in DRILL.turns.of, each sit s long; the owner, 2027-01-02: they "should also get
+     some rest right?") */
+  static sits(p,t){const X=DRILL.turns;return Math.floor(t/X.sit)%X.of===p}
+  // (one of your men at it, his turn to rest: down where he stands, and up again at its end)
+  static ease(u){const X=DRILL,T=X.turns.sit,t=Time.t,p=u.drill==='spar'?0:1+(u.id||0)%(X.turns.of-1),q=t%T;u.stance=!this.sits(p,t)?'':q<X.down||q>T-X.down?'crouch':'rest'}
   // (two sparring about (x, y), dx, dy the way from one to the other, a unit long)
   static pair(x,y,dx,dy){const h=DRILL.spar/2;return [{kind:'spar',x:x+dx*h,y:y+dy*h,dir:Math.atan2(-dy,-dx),turn:0},{kind:'spar',x:x-dx*h,y:y-dy*h,dir:Math.atan2(dy,dx),turn:1}]}
   /* what he does now: [his clip (gfx/rig3d.js RIG_CLIPS), how far through it], kept in one list.
@@ -60,7 +67,7 @@ class Drill{
     return null}
   // (onto the map's list: your camp's ground, its things always, its men by day; a holding's men by day: quarters.js)
   static draw(ents,cam,c,L){const g=this.of(c,L);if(!g)return;for(const p of g.props)ents.push({x:p.x,y:p.y,nf:1,st:inSight(p.x,p.y),f:()=>this.prop(p,cam)});this.men(ents,cam,g.men)}
-  static men(ents,cam,men){const a=this.seen();if(a>0)for(const u of men)if(inSight(u.x,u.y))ents.push(GateFile.figure(u,P,cam,a))}
+  static men(ents,cam,men){const a=this.seen();if(a>0)for(const u of men)if(inSight(u.x,u.y)){this.ease(u);ents.push(GateFile.figure(u,P,cam,a))}}
   // (one of a ground's things: the 3D view's a model (gfx/siege3d.js drill); the 2D view's drawn, a fine px a px: a straw man on
   //  his post, his arms a crossbar; a straw butt on its stand, its rings to the bowman)
   static prop(p,cam){if(typeof World3D!=='undefined'&&World3D.now&&World3D.siege){World3D.siege.drill(p.kind,p.x,p.y,p.a);return}

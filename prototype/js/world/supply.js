@@ -375,7 +375,7 @@ const CAMP_X=new WeakMap();
 function campXings(){const L=WM.crossings||[];let X=CAMP_X.get(L);if(!X){X=new Set();for(const c of L)for(const i of [c.i,c.j,...c.tiles])X.add(i);CAMP_X.set(L,X)}return X}
 // (a holding's ring: its centre's box and its houses' tiles, SUPPLY.camp.ring tiles round them: [tx0, ty0, tx1, ty1])
 function campRing(t){const b=centreBox(t),r=[b.x,b.y,b.x+b.n-1,b.y+b.n-1],g=SUPPLY.camp.ring;
-  for(const l of t.lots||[])if(l.k==='centre'||l.k==='house'){r[0]=Math.min(r[0],l.x);r[1]=Math.min(r[1],l.y);r[2]=Math.max(r[2],l.x+l.n-1);r[3]=Math.max(r[3],l.y+l.n-1)}
+  for(const l of t.lots||[])if(l.k==='centre'||l.k==='house'&&!openYard(l)){r[0]=Math.min(r[0],l.x);r[1]=Math.min(r[1],l.y);r[2]=Math.max(r[2],l.x+l.n-1);r[3]=Math.max(r[3],l.y+l.n-1)}
   return[r[0]-g,r[1]-g,r[2]+g,r[3]+g]}
 // (a site's picture on the map, px: its sprite and yard where Site draw lays them, structures.js siteSprite; a camp's ground: its area)
 function siteBox(s){if(s.area)return s.area();const sp=siteSprite(s),k=siteK(s),X=Math.round(s.x)-sp.ax*k,Y=Math.round(s.y)+8-sp.ay*k,a=opaqueBox(sp),g=sp.gr?opaqueBox(sp.gr):a;

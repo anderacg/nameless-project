@@ -37,7 +37,7 @@ const HoldSpots={
   places(t){return Object.values(PLACES).filter(p=>p.rail&&p.at(t)).map(p=>p.id)},
   // (its shops with a building of their own, housed; with them its notices where their board stands, board: the places with a badge
   // of their own, shops; the rest of its places, its centre's)
-  housed(t){const L=this.places(t);return HOLD_SPOTS.shops.filter(k=>L.includes(k))},
+  housed(t){const L=this.places(t);return HOLD_SPOTS.shops.filter(k=>L.includes(k)&&(k!=='tourney'||this.lists(t)))},
   board(t){return typeof World3D!=='undefined'&&this.places(t).includes(HOLD_SPOTS.board)?World3D.boardAt(t):null},
   shops(t){const S=this.housed(t);return this.board(t)?[...S,HOLD_SPOTS.board]:S},
   rest(t){const S=this.shops(t);return this.places(t).filter(k=>!S.includes(k))},
@@ -55,7 +55,7 @@ const HoldSpots={
     if(old&&old.lots===lots&&old.n===lots.length&&old.kind===t.kind&&old.wall===t.wall)return old.order;
     const c=lotCentre(t),mid=c?lotMid(c):t;
     const yard=lots.find(l=>l.k==='house'&&l.type===STABLE_YARD.type);// (its stable's own yard, lots.js: no house is asked for it)
-    const H=lots.filter(l=>l.k==='house'&&l!==yard).map(l=>{
+    const H=lots.filter(l=>l.k==='house'&&!yardLot(l)).map(l=>{
       const p=lotMid(l);
       return {l,d:Math.hypot(p.x-mid.x,p.y-mid.y)}
     }).sort((a,b)=>a.d-b.d).map(q=>q.l);
@@ -72,10 +72,15 @@ const HoldSpots={
     const order={houses:H,yard};
     reserved.forEach((k,i)=>order[k]=H[i]);
     if(yard&&t.T?.tabs.includes('stable'))order.stable=yard;
+    order.drill=lots.find(l=>l.k==='house'&&DRILL_YARD.types.includes(l.type)&&l.st==='built');// (its drill ground, lots.js DRILL_YARD: the barracks' too)
+    order.lists=lots.find(l=>l.k==='house'&&ARENA_YARD.types.includes(l.type)&&l.st==='built');// (its arena, lots.js ARENA_YARD)
     this.houses.set(t,{lots,n:lots.length,kind:t.kind,wall:t.wall,order});return order
   },
   barracks(t){return this.assign(t).recruit},
   stable(t){return this.assign(t).stable},
+  drill(t){return this.assign(t).drill},
+  // (where its lists are held: its arena, else its drill ground; neither: none, a town's and a city's at their centre as before)
+  lists(t){const A=this.assign(t);return t.T?.tourney&&(A.lists||A.drill)||null},
   // (what each stands at: the centre for its own; an estate's its building; its notices at their board (with none, the centre, whose they are then); a shop's
   // estate building where it stands; else the next of the houses nearest the centre, in the shops' order; with too few houses, a
   // step aside of the centre)
@@ -83,13 +88,13 @@ const HoldSpots={
     const c=k==='keep'||k===HOLD_SPOTS.board,l=this.lotOf(t,k);if(l)return{...lotMid(l),up:c?U.centre:U.lot};if(c)return{x:t.x,y:t.y,up:U.centre};
     const need=this.need(t),i=need.indexOf(k);return{x:t.x+(i-(need.length-1)/2)*TILE,y:t.y+TILE,up:U.lot}},
   // (the shops with no estate building of their own, housed in the houses nearest the centre in this order)
-  need(t){return this.housed(t).filter(s=>!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s])))},
+  need(t){return this.housed(t).filter(s=>s!=='tourney'&&!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s])))},
   // (the building a badge stands over: its centre's lot (its notices' too, with no board), an estate's, a shop's estate or house;
   //  none for the board or a shop short of a house)
-  lotOf(t,k){if(k==='keep'||k===HOLD_SPOTS.board)return k===HOLD_SPOTS.board&&this.board(t)?null:lotCentre(t);if(HOLD_SPOTS.est[k])return lotAt(t,k);
+  lotOf(t,k){if(k==='tourney')return this.lists(t);if(k==='keep'||k===HOLD_SPOTS.board)return k===HOLD_SPOTS.board&&this.board(t)?null:lotCentre(t);if(HOLD_SPOTS.est[k])return lotAt(t,k);
     const A=this.assign(t);return HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k])||(k==='stable'&&A.yard||A.houses[this.need(t).filter(s=>s!=='stable'||!A.yard).indexOf(k)])||null},
   // (each building with a badge, lot to badge: a click on it is a click on its badge (holding.js pickBadged))
-  byLot(t){const m=new Map();for(const o of this.list(t)){const l=this.lotOf(t,o.k);if(l)m.set(l,o)}return m},
+  byLot(t){const m=new Map();for(const o of this.list(t)){const l=this.lotOf(t,o.k);if(l)m.set(l,o);if(o.k==='recruit'){const d=this.drill(t);if(d&&!m.has(d))m.set(d,o)}}return m},
   // (shown: the look on, a holding you know, near you: within HOLD_SPOTS.near of it, or near enough to its farthest estate's building
   //  for that one's badge (its fields lie out in its land, some 500 px off))
   reach(t){const L=t.lots||[];let r=this.far.get(t);if(!r||r.lots!==L||r.n!==L.length){let d=HOLD_SPOTS.near;

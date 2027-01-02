@@ -188,3 +188,14 @@ The owner, 2026-12-24: "Go step 4".
 ## 13. Doors, and getting down at them, as built
 
 2027-01-02, the owner: "Can you also make animations for buildings like door opening when someone get in?" and "for mount units there should be a place for dismount and get into building". Men filing in and out go through doors that open for them; a rider lodged in a house gets down by its door. Your hero, calling at a building, gets down at the rail by its door and walks in (`world/doorstep.js`). The README has the parts under "Doors and gates open".
+
+## 14. The garrison at drill, and the workers' rest, as built
+
+(2027-01-02, the owner: "Btw, the workers or training guards at barracks etc should also get some rest right?")
+
+- **Who drills** (`world/drillguard.js` `DrillMan`, a `TownMan`; `data/rest.js` `DRILL_WATCH`): a share of the garrison (`share` .3, `least` 3), no more than the ground has places for. They are beside the watch: the sentries at gate, hall and barracks are others, and none of them leaves his post for this.
+- **By day** each has a place on the drill ground: a straw man, a butt, a side of the sparring ring. They rest in turns (`DRILL.turns`: one in `of` 3, `sit` 24 s), on the seats by the fire, walking there and back. Your own men who drill there keep the same turns (`Drill.sits`).
+- **By night** (`hours`) they go in at the barracks' door, and come out by it at dawn. With no barracks' door to use, by the ground's gate.
+- **Workers** (`world/folk.js` `FIELD.rest`, `noonRest`): at midday (`hours`) field and workshop hands stop and sit by their work, then take it up again. At night they were at home already.
+- **Rules kept:** drawn only, nothing saved, no chance drawn from the world's own; in the 3D view. `DRILL_WATCH.on`, `FIELD.rest.on` false: as before.
+- **Checked:** suites `drillground` (new), `drill`, `townwatch`, `townfolk`; by eye a village's drill ground by day.

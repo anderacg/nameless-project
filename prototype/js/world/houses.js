@@ -20,11 +20,15 @@ class House extends Fixture{
   // its kind (its model: a cottage, a townhouse, a stone hall, a tree house, an elf hall), its households, its people
   get barracks(){return this.#l.st==='built'&&HoldSpots.barracks(this.#t)===this.#l}
   get stable(){return this.#l.st==='built'&&HoldSpots.stable(this.#t)===this.#l}
+  get lists(){return HoldSpots.assign(this.#t).lists===this.#l}
+  get drill(){return HoldSpots.drill(this.#t)===this.#l}
   kindN(){
+    if(this.lists)return 'Arena';
+    if(this.drill)return 'Drill ground';
     if(this.barracks)return 'Barracks';
     if(this.stable)return 'Stable';
     return cap1(String(this.#l.type||'house').replace(/([a-z])(hall|house)$/,'$1 $2'))}
-  households(){return this.#l.st==='built'?lotHouseholds(this.#t,this.#l):0}
+  households(){return this.#l.st==='built'&&!yardLot(this.#l)?lotHouseholds(this.#t,this.#l):0}
   people(){return this.households()*HOUSING.household}
   // your quests that lead to it (story/steps.js StepQuest.place: a house of its holding, at its door)
   quests(){const m=lotMid(this.#l);return P.quests.filter(q=>q.to?.k==='house'&&q.to.town===this.town&&Math.hypot(q.to.x-m.x,q.to.y-m.y)<this.#l.n*TILE)}

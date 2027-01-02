@@ -22,7 +22,7 @@ class EstateWorker extends Person{
   // (subT) kept inside save/restore
   draw(ents,cam,V){const f=this,fade=SeenFade.of(f,this.inView(V)&&!B?.world?.hides(this));if(fade<=0)return;// (through his coming into your sight and going: marchdraw.js SeenFade)
     ents.push({x:f.x,y:f.y,f:SeenFade.wrap(fade,()=>dressedIn(dressClimAt(f.x,f.y),()=>{ctx.save();subT(f);const carry=f.st==='out'||f.load,sx=Math.round(f.x-cam.x),sy=Math.round(f.y-cam.y);
-      const L=workerAppearance(f),pose=f.moving&&mapStepping(f)?2+footFrame(WALKED.get(f)):0,sp=carry?figCarrier(L.type,L.v,L.tint,f.job,pose):unitSprite(L.type,0,false,L.v,pose,false,false,L.tint);drawFigOn(sp,sx,sy,f.dir,1,f.x,f.y,L.v,pose>0);ctx.restore()}))})}
+      const L=workerAppearance(f),pose=f.moving&&mapStepping(f)?2+footFrame(WALKED.get(f)):0,sp=carry?figCarrier(L.type,L.v,L.tint,f.job,pose):unitSprite(L.type,0,false,L.v,pose,false,false,L.tint);drawFigOn(sp,sx,sy,f.dir,1,f.x,f.y,L.v,pose>0,f.sits?'rest':undefined);ctx.restore()}))})}
   tip(){return '<b>'+(this.name?this.name+', '+this.job:cap1(this.job))+'</b><small>Of '+this.home+'</small><span class="act">Click: talk</span>'}
 }
 const asWorker=asClass(EstateWorker);
@@ -35,7 +35,10 @@ const DELIVER={from:.375,to:.575,stop:[1.5,3.5],grace:.02};// (afternoon to dusk
 // the hours of field work (the morning and midday, to the first delivery), the share of workers out on a day (each by his id and
 // the day), their gaits (data/world.js ON_FOOT: about their round, laden, hurrying from danger), how long they stop at a stop of their round and at its work (a tree, the rock, the pier's end), how
 // far from the estate their round may go (tiles), and how many spots one works just outside the door
-const FIELD={from:.07,to:DELIVER.from,out:.6,gait:'stroll',carry:'laden',hurry:'hurry',pause:[1.5,5],work:[3,6],reach:4,spots:[2,3],stall:2};
+const FIELD={from:.07,to:DELIVER.from,out:.6,gait:'stroll',carry:'laden',hurry:'hurry',pause:[1.5,5],work:[3,6],reach:4,spots:[2,3],stall:2,rest:{on:true,hours:[.19,.25]}};
+// (the midday hours, each worker out on his ground sits down where he is: the owner, 2027-01-02: "the workers ... should also get some
+// rest right?")
+const noonRest=now=>FIELD.rest.on&&now>=FIELD.rest.hours[0]&&now<FIELD.rest.hours[1];
 /* each worker is someone: id (his holding, estate and number there), a name and a look (v) of his people, seeded from that id
    (FOLK_COUNT: how many each estate has had, this session; never saved). Recruited where he works (workerRecruit), he leaves his
    estate a pair of hands short (t.lost[k]: the days the gaps fill again) until someone new moves in, REFILL_DAYS later */
@@ -76,7 +79,14 @@ function workerRecruit(f){const t=townBy(f.home);if(!t||!W.folk.includes(f)||wor
 /* workers */
 function folkHome(t){return{x:t.x+rint(-6,6),y:t.y+10}}
 // an estate's door: where its workers go in and come out (the front of its building)
-function folkDoor(t,k){const sp=bldSpots(t)[k];return sp?{x:sp.x+rint(-3,3),y:sp.y+5}:folkHome(t)}
+function folkDoor(t,k){const l=FIELD.rest.on&&footView()===3&&lotAt(t,k),q=l&&LotDoors.at(t,l);if(q?.model)return{x:q.x,y:q.y};const sp=bldSpots(t)[k];return sp?{x:sp.x+rint(-3,3),y:sp.y+5}:folkHome(t)}
+/* in or out by his building's hung door, where the view has one (gfx/doors3d.js), opened as he comes: f.sill, the points he walks by
+   it, f.leaf the door; in: then st 'in' (the owner, 2027-01-02: "The characters should also move to the door to access the building").
+   false: none there */
+function folkSill(t,f,into){const q=Door3D.into(f,lotAt(t,f.k));if(!q)return false;const at={x:f.x,y:f.y};f.leaf=q;f.goesIn=into;if(into)f.sill=[q.front,q.inn];else{f.x=q.inn.x;f.y=q.inn.y;f.sill=[q.front,at]}return true}
+// (a moment on his way by it)
+function sillStep(t,f,d){Door3D.coming(f,f.leaf);const x=f.x,y=f.y;GateFile.walk(f,f.sill,footStep(FIELD.gait,d));WALKED.set(f,(WALKED.get(f)||0)+Math.hypot(f.x-x,f.y-y));f.dir=Math.cos(f.dir)>=0?1:-1;f.moving=true;
+  if(f.sill.length)return;f.sill=null;f.moving=false;if(f.goesIn){f.st='in';const q=folkDoor(t,f.k);f.x=q.x;f.y=q.y}}
 // out on the road: on the way to the holding or back; seen on the map (and met where he is): on the road or at work out of doors
 const folkOut=f=>f.st==='out'||f.st==='back';
 const folkSeen=f=>folkOut(f)||f.st==='field';
@@ -170,7 +180,7 @@ function fieldWay(pl,a,b){const n=pl.loop.length,out=[];if(pl.ping){const s=b>a?
   else{const fw=(b-a+n)%n,s=fw<=n-fw?1:-1;for(let i=a;i!==b;i=(i+s+n)%n)out.push(i)}out.push(b);return out.map(i=>({...pl.loop[i],i}))}
 // out to his work: from the door to the round's first stop, or (now: as you first come near) already at a stop of it
 function goField(t,f,now){const pl=f.plan&&f.plan.day===G.day?f.plan:f.plan=fieldPlan(t,f);f.st='field';f.gin=false;f.load=false;f.dn=1;
-  if(now){const i=Math.floor(pl.R()*pl.loop.length);f.si=i;f.x=pl.loop[i].x;f.y=pl.loop[i].y;f.wp=[];fieldRest(f)}else{f.si=-1;f.wp=pl.out.concat(fieldWay(pl,pl.home,pl.home))}}
+  if(now){const i=Math.floor(pl.R()*pl.loop.length);f.si=i;f.x=pl.loop[i].x;f.y=pl.loop[i].y;f.wp=[];fieldRest(f)}else{f.si=-1;f.wp=pl.out.concat(fieldWay(pl,pl.home,pl.home));folkSill(t,f,false)}}
 // a stop: a while, and maybe a turn the other way partway through
 function fieldRest(f){const R=f.plan.R,w=f.plan.loop[f.si].w;f.wait=w[0]+R()*(w[1]-w[0]);f.turn=R()<.6?f.wait*R():0}
 // a step toward the next point of his way (in haste on his way in), on the land's ways (world.js walk: round what is in the way,
@@ -190,12 +200,13 @@ function fieldStep(f,d,fast,s=footStep(fast?FIELD.hurry:f.load?FIELD.carry:FIELD
   const nd=Math.hypot(p.x-f.x,p.y-f.y);if(nd<f.fb-.5){f.fb=nd;f.fst=0}else f.fst+=d;return false}
 // at work out of doors: home by his round and in at the door when the hours end, his day is inside or danger comes; else stop to
 // stop, carrying what he got from a stop to the next
-function fieldWork(t,f,d,now){const pl=f.plan,risk=fieldDanger(t,f);
+function fieldWork(t,f,d,now){const pl=f.plan,risk=fieldDanger(t,f);f.sits=false;
   // (in by his round to home, then his way round the pens back to the door: by the corners he has passed, if still on his way out)
   if(!f.gin&&(!fieldTime(now)||!fieldOut(f)||risk||pl.day!==G.day)){f.gin=true;const at=f.wp.length&&f.wp[0].i>=0?f.wp[0].i:f.si,o=at>=0?pl.out.length:f.wp.length&&f.wp[0].o!=null?f.wp[0].o:0;
     f.wp=(at<0?[]:fieldWay(pl,at,pl.home)).concat(pl.out.slice(0,o).reverse(),[{...pl.door,i:-1}])}
   if(f.wp.length){if((risk?EscapeStamina.run(f,null,footStep(FIELD.hurry,d),n=>fieldStep(f,d,true,n)):fieldStep(f,d,f.gin))&&!f.wp.length&&!f.gin){f.load=false;fieldRest(f)}return}
-  f.moving=false;if(f.gin){f.st='in';f.gin=false;f.load=false;return}
+  f.moving=false;if(f.gin){f.gin=false;f.load=false;if(!folkSill(t,f,true))f.st='in';return}
+  if(f.sits=noonRest(now))return;
   f.wait-=d;if(f.turn&&f.wait<f.turn){f.dir=-f.dir;f.turn=0}
   if(f.wait<=0){const n=pl.loop.length;if(n<2)return fieldRest(f);let i=f.si+(pl.ping?f.dn:1);if(pl.ping&&(i<0||i>=n)){f.dn=-f.dn;i=f.si+f.dn}
     f.load=pl.loop[f.si].load;f.wp=[{...pl.loop[(i+n)%n],i:(i+n)%n}]}}
@@ -217,9 +228,10 @@ function updateFolk(d){
   for(const f of W.folk){if(fightHolds(f))continue;// (stepped aside from a fight on the map: worldbattle.js BattleBystanders)
     const t=townBy(f.home),fresh=f.fresh;f.fresh=false;if(!t){f.gone=true;continue}
     const threat=folkThreat(f.x,f.y,A.folkBandit)||Timed.of(t).has('fear')&&TravelAwareness.sees(asWorker(f));
+    if(f.sill){sillStep(t,f,d);continue}
     // at work inside: out with the day's load at his hour (not while the holding is besieged or afraid); in the field hours, out
     // to his work on the estate's ground if it is his day for it and safe (already at it as you first come near)
-    if(f.st==='in'){f.moving=false;if(win&&f.done!==G.day&&now>=f.leave&&!besieged(t)&&!Timed.of(t).has('fear')){const g=folkHome(t);f.st='out';f.tx=g.x;f.ty=g.y}
+    if(f.st==='in'){f.moving=false;if(win&&f.done!==G.day&&now>=f.leave&&!besieged(t)&&!Timed.of(t).has('fear')){const g=folkHome(t);f.st='out';f.tx=g.x;f.ty=g.y;folkSill(t,f,false)}
       else if(fieldTime(now)&&fieldOut(f)&&!fieldDanger(t,f))goField(t,f,fresh);continue}
     if(f.st==='field'){fieldWork(t,f,d,now);continue}
     // delivering inside the gate: then back to the estate
@@ -231,7 +243,7 @@ function updateFolk(d){
     // (there, or no way there: in at the gate, or in at the estate's door; a new hour for tomorrow's load)
     f.moving=false;
     if(f.st==='out'){f.st='town';f.wait=DELIVER.stop[0]+Math.random()*(DELIVER.stop[1]-DELIVER.stop[0]);f.done=G.day;f.leave=DELIVER.from+Math.random()*(DELIVER.to-DELIVER.from)}
-    else if(f.st==='back'){f.st='in';const door=folkDoor(t,f.k);f.x=door.x;f.y=door.y}
+    else if(f.st==='back'){if(folkSill(t,f,true))continue;f.st='in';const door=folkDoor(t,f.k);f.x=door.x;f.y=door.y}
   }
 }
 

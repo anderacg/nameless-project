@@ -29,7 +29,7 @@ Kit.suite(({ok,info})=>{
   ok(k('way')&&k('beat'),'guards at its ways ('+k('way')+'), sentries on its roads ('+k('beat')+')');
   const bad=all.filter(([z,m])=>{const x=Math.floor(m.x/TILE),y=Math.floor(m.y/TILE),i=y*MW+x;return !t.walkTile(i)||t.isWater(x,y)||m.kind!=='beat'&&m.kind!=='round'&&t.lotOf(x,y)});
   ok(!bad.length,'each on open ground, those who stand off every building\'s lot'+(bad.length?': '+bad.slice(0,4).map(([z,m])=>z.name+' '+m.kind+' '+Math.round(m.x)+','+Math.round(m.y)).join('; '):''));
-  const box=z=>{const H=z.lots.filter(l=>!t.ESTATES[l.k]);return[Math.min(...H.map(l=>l.x)),Math.min(...H.map(l=>l.y)),Math.max(...H.map(l=>l.x+l.n)),Math.max(...H.map(l=>l.y+l.n))]},
+  const box=z=>{const H=z.lots.filter(l=>!t.ESTATES[l.k]&&!t.openYard(l));return[Math.min(...H.map(l=>l.x)),Math.min(...H.map(l=>l.y)),Math.max(...H.map(l=>l.x+l.n)),Math.max(...H.map(l=>l.y+l.n))]},
    inside=all.filter(([z,m])=>{if(m.kind!=='way')return false;const [x0,y0,x1,y1]=box(z),x=m.x/TILE,y=m.y/TILE;return x>x0&&x<x1&&y>y0&&y<y1});
   ok(!inside.length,'a way\'s pair stands out past its houses, where the road comes in'+(inside.length?': '+inside.map(([z])=>z.name).join(', '):''))}
  // ---- before the lord's door (the owner, 2026-12-27: "Make sure that there also the guards at lords house or castle"): two men at every

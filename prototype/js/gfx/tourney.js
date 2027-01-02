@@ -36,7 +36,8 @@ const TOURNEY_ARENA={on:true,ring:[92,216],margin:[96,64],tier:10,seat:6,aisle:6
 // (the pictures painted, by key: the last few kept)
 const TOURNEY_PICS=new Map();
 class TourneyArena{
-  // o: {culture, climate, col (its lord's colour), dev (his banner's device), races (the crowd's peoples), seed}
+  // o: {culture, stakes (rails and benches of timber put up for the day, whatever the culture: a bout on a drill ground, ui/town.js Lists),
+  //  climate, col (its lord's colour), dev (his banner's device), races (the crowd's peoples), seed}
   constructor(o){const A=TOURNEY_ARENA;this.o=Object.assign({culture:'vale',climate:'grass',col:FACS.player.col,dev:'star',races:['human'],seed:1},o);
     this.top=A.ring[0];this.bot=A.ring[1];this.cv=null;this.crowd=new TourneyCrowd(this)}
   // (a holding's options: its culture's walls, its climate's sand, its lord's banner, its peoples in the stands; none: the Vale's)
@@ -47,9 +48,9 @@ class TourneyArena{
     return new TourneyArena(Object.assign(TourneyArena.optsOf(G.town&&G.town.ref),typeof a==='object'?a:{}))}
   // the ring's rows inside the field's measured edges (setup.js measureField's {top, bot}): the fighters' rows
   ring(FI){const [a,b]=TOURNEY_ARENA.ring;this.top=Math.max(a,FI.top);this.bot=Math.min(b,FI.bot);return{top:this.top,bot:this.bot}}
-  get style(){return TOURNEY_ARENA.walls[this.o.culture]||TOURNEY_ARENA.walls.timber}
+  get style(){return !this.o.stakes&&TOURNEY_ARENA.walls[this.o.culture]||TOURNEY_ARENA.walls.timber}
   // (its picture's key: whatever changes a pixel of it)
-  get key(){const o=this.o;return[o.culture,o.climate,o.col,o.dev,o.races.join('/'),o.seed,BW+'x'+BH,this.top,this.bot].join('|')}
+  get key(){const o=this.o;return[o.culture,o.stakes?'stakes':'',o.climate,o.col,o.dev,o.races.join('/'),o.seed,BW+'x'+BH,this.top,this.bot].join('|')}
   // (the picture, painted in slices, or found kept: setup.js BattleSetup.paint)
   *paintSteps(){const k=this.key;let p=TOURNEY_PICS.get(k);if(!p){p=yield* this.paint();if(TOURNEY_PICS.size>=4)TOURNEY_PICS.delete(TOURNEY_PICS.keys().next().value);TOURNEY_PICS.set(k,p)}
     this.pic=p;this.cv=p.cv;this.seats=p.seats;this.flags=p.flags;return this}
@@ -115,8 +116,10 @@ class TourneyArena{
     for(let x=24;x<BW-24;x+=TOURNEY_ARENA.drapes){if(Math.abs(x+3-BW/2)<44)continue;rect(g,R[1],x,F0+2,7,7);rect(g,R[2],x+5,F0+2,2,7);rect(g,R[0],x,F0+2,7,1);rect(g,R[2],x+2,F0+9,3,1);rect(g,R[3],x+3,F0+10,1,1)}
     for(const x0 of [0,BW-6]){rect(g,C[1],x0,F0,6,N1-F0+1);rect(g,C[0],x0+1,F0,4,N1-F0);for(let y=F0+3;y<N1;y+=4)rect(g,C[2],x0,y,6,1);rect(g,C[3],x0===0?5:x0,F0,1,N1-F0+1)}
     for(const [x0,y0] of [[-2,F0-6],[BW-8,F0-6],[-2,N0-4],[BW-8,N0-4]]){rect(g,C[3],x0,y0,10,16);rect(g,C[1],x0+1,y0+1,8,14);rect(g,C[0],x0+1,y0+1,8,3);rect(g,C[2],x0+7,y0+4,2,11)}}// (corner posts)
-  // the gate: the culture's gatehouse (engine/buildmodels.js PX.buildingModel) in the middle of the far wall, its gate on the ring
-  gate(g){const m=PX.buildingModel({culture:this.o.culture,type:'gatehouse',seed:this.o.seed,env:this.o.climate}),img=m.img,b=TourneyArena.footOf(img);
+  // the gate: the culture's gatehouse (engine/buildmodels.js PX.buildingModel) in the middle of the far wall, its gate on the ring; none in
+  // rails put up for the day (stakes)
+  get gatehouse(){return this.o.stakes?null:PX.buildingModel({culture:this.o.culture,type:'gatehouse',seed:this.o.seed,env:this.o.climate})}
+  gate(g){const m=this.gatehouse;if(!m)return;const img=m.img,b=TourneyArena.footOf(img);
     const x=Math.round(BW/2-img.width/2),y=this.top-4-b;g.drawImage(img,x,y);if(m.snow)g.drawImage(m.snow.img,x,y)}
   // (the lowest row of a picture with a pixel in it)
   static footOf(img){if(img._foot!=null)return img._foot;const d=img.getContext('2d').getImageData(0,0,img.width,img.height).data;let b=img.height-1;

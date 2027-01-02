@@ -42,7 +42,7 @@ class GuardRun extends TownMan{
     if(!q||this.stall>X.stall||this.look<=0&&far(P)<X.shy&&far(P)<far(this)){if(q&&this.stall>X.stall)this.shut.add(this.lot);this.stall=0;this.look=X.look;this.to=this.refuge()}
     return this.to}
   refuge(){const t=this.t,d=(l,o)=>{const m=lotMid(l);return Math.hypot(m.x-o.x,m.y-o.y)},lead=l=>d(l,this)-d(l,P),own=[HoldSpots.lotOf(t,'barracks'),lotCentre(t)].filter(Boolean);
-    for(const l of [...own.filter(l=>lead(l)<0).sort((a,b)=>d(a,this)-d(b,this)),...own.concat((t.lots||[]).filter(l=>(l.k==='house'||l.k==='dwelling')&&l.st==='built')).sort((a,b)=>lead(a)-lead(b))]){
+    for(const l of [...own.filter(l=>lead(l)<0).sort((a,b)=>d(a,this)-d(b,this)),...own.concat((t.lots||[]).filter(l=>(l.k==='house'&&!openYard(l)||l.k==='dwelling')&&l.st==='built')).sort((a,b)=>lead(a)-lead(b))]){
       const q=!this.shut.has(l)&&LotDoors.at(t,l);if(q&&Router.reach(this,q)){this.lot=l;return q}}
     this.lot=null;return{x:t.x,y:t.y+12}}
   tell(){const t=this.t,s=this.site;if(this.word.told)return;this.word.told=true;log('A guard of '+(s?'the '+s.name:t.name)+' got away and raised the alarm'+(s?' in '+t.name:'')+'.','bad','war');LandDefence.alarm(t)}

@@ -369,7 +369,7 @@ function fiefAct(a, arg, t) {
   } else if (a === 'fief-demolish') {
     demolish(
       t,
-      arg === 'house' ? (t.lots || []).filter(l => l.k === 'house' && l.st === 'built').pop() : lotAt(t, arg)
+      arg === 'house' ? (t.lots || []).filter(l => l.k === 'house' && !yardLot(l) && l.st === 'built').pop() : lotAt(t, arg)
     );
   } else if (fiefEconAct(a, arg, t)) return true;
   else if (a === 'fief-callup') garrisons.callup(t);

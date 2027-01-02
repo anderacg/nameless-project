@@ -77,7 +77,7 @@
 
   /* the sizes, one table (the owner's scale, 2026-10-22): each type's cell (px) and the households (dwellings) its building holds.
      16: objects, not buildings. 32: the smallest building. 64: the big ones and the groups, the centres of villages, castles and
-     towns. 80: a stable's yard, its riding field in it (stableYard). 128: a city's citadel or a capital (citadel with spec.capital),
+     towns. 80: a stable's yard, its riding field in it (stableYard); a barracks' drill ground, 80, 64 or 48 (drillGround); an arena, 128 or 96 (listsRound). 128: a city's citadel or a capital (citadel with spec.capital),
      a town quarter. A building may rise above its plan into
      its cell (roof, chimney, spire); its picture never leaves its cell. A culture's own types bring theirs (registerBuildStyle) */
   const SIZE={types:{
@@ -86,7 +86,7 @@
       smithy:[32,0],barn:[32,0],granary:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],cave:[32,0],crypt:[32,0],
       ruins:[64,0],windmill:[64,0],tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
-    clusters:{row:64,stable:80,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
+    clusters:{row:64,stable:80,drillfield:80,drillyard:64,drillpen:48,arena:128,arenaring:96,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
   /* the shared proportions (W4): a storey's walls (px: the door's 9 and its lintel's 3, then 7 a storey up), a roof's rise by its
      span (about 45°: never taller than the walls but on a church or in the frost); plans about square, their depth at least three
@@ -681,6 +681,24 @@
     made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[-32.4,35.5],10);YARD.rack(Q,'hr',[-32.4,0]);YARD.saddles(Q,'sd',[38,4.4]);YARD.farrier(Q,'fa',[38,18]);YARD.muck(Q,'mk',[14.8,-31],3);YARD.pail(Q,'p0',[-23.4,-21]);YARD.pail(Q,'p1',[-10,-21],false);
       for(const u of [-18,2])Q.box('pj'+u,[u-.5,u+.5],[13,22],[1,2],'timber',{top:true,thin:true})});
     piece(C,'cart',[-34.5,-14],1);P(C,'hay',[38,-8],0,1.3)}
+  /* a barracks' drill ground (the owner, 2027-01-02: "Make sure barracks or military buildings have more area. For example drill area
+     with dummy target etc."): h px from its middle to its rails, open at the gate; an open armoury at the back (shed: its box), pikes
+     on racks, butts at their lanes' ends, straw men down one side, the ring. gfx/drillground3d.js DrillGround3D lays the same in
+     the 3D view, its numbers the same */
+  const DRILL_PLAN={drillfield:{h:38.5,gate:[-19,-3],shed:[-22,-32.5,28,10],racks:[[-2.5,-35]],butts:[[12,-32.5],[26,-32.5]],men:[[-33.5,-3],[-33.5,8],[-33.5,19],[-33.5,30]],ring:[14,18,10]},
+    drillyard:{h:30.5,gate:[-17,-1],shed:[-18.2,-25,20,9],racks:[[-3,-27.5]],butts:[[5,-24.5],[19,-24.5]],men:[[-25.6,3],[-25.6,13],[-25.6,23]],ring:[10,15,8.5]},
+    drillpen:{h:22.5,gate:[-13,3],racks:[[-14,-19]],butts:[[11.5,-17]],men:[[-18,1],[-18,12]],ring:[9.5,12.5,6.5]}};
+  function drillGround(C,K){const {h,gate}=K;if(K.shed){const [u,v,w,d]=K.shed;made(C,[u,v],0,Q=>shed(Q,'s',[0,0],w,d,10,Q.o.roofMat,Q.home('armoury','store')))}
+    railPen(C,[[-h,h],[-h,-h],[h,-h],[h,h],[-h,h]],[[gate[0],gate[1],0]]);
+    made(C,[0,0],0,Q=>{K.racks.forEach(([u,v],i)=>{Q.box('rk'+i,[u-4,u+4],[v-.5,v+.5],[4,5],'timber',{top:true,thin:true});for(const s of [-3,-1,1,3])Q.beam('pk'+i+s,[u+s,v+1,0],[u+s,v,9],'timber',1)});
+      K.butts.forEach(([u,v],i)=>{Q.box('bt'+i,[u-3,u+3],[v-1,v+1],[2,8],'thatch',{top:true,fine:true});for(const s of [-1,1])Q.box('bl'+i+s,[u+s*2-.5,u+s*2+.5],[v-1,v+1],[0,2],'timber',{thin:true})});
+      K.men.forEach(([u,v],i)=>{Q.box('dp'+i,[u-.5,u+.5],[v-.5,v+.5],[0,3],'timber',{thin:true});Q.box('dm'+i,[u-1.5,u+1.5],[v-1.5,v+1.5],[3,8],'thatch',{top:true,fine:true});Q.box('da'+i,[u-3,u+3],[v-.5,v+.5],[5,6],'timber',{top:true,thin:true})});
+      const [x,y,r]=K.ring;for(let i=0;i<12;i++){const a=i*Math.PI/6;Q.box('rg'+i,[x+r*Math.cos(a)-1,x+r*Math.cos(a)+1],[y+r*Math.sin(a)-1,y+r*Math.sin(a)+1],[0,1],'log',{top:true,thin:true})}})}
+  // (an arena: its outer wall and the boards round its sand, rounds of pales open at its gate, and the benches between them)
+  const LISTS_PLAN={arena:{r:38,out:58,rows:4},arenaring:{r:27,out:42.5,rows:3}};
+  function listsRound(C,{r,out,rows}){const n=20,at=(R,i)=>{const a=Math.PI/2+(i+.5)*2*Math.PI/n;return[R*Math.cos(a),R*Math.sin(a)]};
+    for(const [name,R,h] of [['lo',out,14],['li',r,5]])C.Q.parts.push({k:'fence',name,pts:Array.from({length:n},(_,i)=>at(R,i)),h,mat:'plank'});
+    made(C,[0,0],0,Q=>{for(let k=0;k<rows;k++)for(let i=1;i<n-1;i++){const [u,v]=at(r+3+k*4,i);Q.box('ls'+k+'_'+i,[u-2,u+2],[v-1.5,v+1.5],[0,5+k*3],'plank',{top:true,thin:true})}})}
   // (a pasture's things: its byre's paddock's hay and water, the milking's corner, the muck)
   const herdYard=C=>made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[20,22],11);YARD.rack(Q,'hr',[19,2],10);for(let i=0;i<3;i++)YARD.churn(Q,'cn'+i,[-9+i*3.5,-1]);YARD.pail(Q,'p0',[-11,3]);YARD.pail(Q,'p1',[-7,3.5],false);YARD.muck(Q,'mk',[-6,23],3.5)});
   const railPen=(C,pts,gates)=>C.Q.parts.push({k:'fence',name:'pd',pts,gates,h:5,mat:'plank'});
@@ -727,6 +745,10 @@
     fishery:{role:'port',make:C=>{piece(C,'fisherhut',[-14,-14],0,{cut:['prop']});piece(C,'fisherhut',[12,12],0,{cut:['prop']});P(C,'nets',[-14,10]);P(C,'nets',[16,-16],1);piece(C,'barrels',[-22,24],0)}},
     // a stable's yard (stableYard)
     stable:{role:'stable',make:C=>stableYard(C,(C,at,w,d)=>stable(C,at,0,w,d),railPen)},
+    // a barracks' drill ground (drillGround)
+    ...Object.fromEntries(Object.entries(DRILL_PLAN).map(([k,K])=>[k,{role:'drill',make:C=>drillGround(C,K)}])),
+    // an arena (listsRound)
+    ...Object.fromEntries(Object.entries(LISTS_PLAN).map(([k,K])=>[k,{role:'lists',make:C=>listsRound(C,K)}])),
     // a pasture's steading: the great barn, the byre's stalls beside it, their paddock with its hay and its water; the churns and pails
     // of the milking before the barn, a haystack, the muck heap
     pasture:{role:'pasture',make:C=>{piece(C,'barn',[-15,-17],0,{cut:['prop'],plain:true,big:8});stable(C,[15,-22],0,26,11);railPen(C,[[0,28],[30,28],[30,-9],[0,-9],[0,28]],[[6,13,3]]);herdYard(C);piece(C,'haystack',[-20,15],0)}},

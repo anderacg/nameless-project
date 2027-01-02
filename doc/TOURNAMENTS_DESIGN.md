@@ -4,6 +4,8 @@ Status: **designed, the owner's answers in** (2026-10-19, §9); waiting for the 
 
 **Built 2026-11-01: the arena** (the owner: "can you have some small arena battle screen instead of open green field?"). Every bout in a town's lists is fought in a small walled ring, not the open field: `prototype/js/gfx/tourney.js` `TourneyArena` (any fight may ask for it with `opts.arena`), its field `FIELD_SIZES.tourney` (448×256), the fighters 140 px apart. The wall in the holding's culture with its gatehouse, the lord's banners, stands of the town's peoples who cheer hard blows and roar at the end (`TourneyCrowd`; audio.js `cheer`, `roar`). The bout's rules and rewards are as before; the rest of this design (the gathering, the brackets, the events) is still to build. `TOURNEY_ARENA.on` false: the open field.
 
+**Built 2027-01-02: the arena as a building** (the owner: "Make sure the arena has its own building or atleast make the castle that has arena big enough. Otherwise the arena can be a drill open ground etc."): a round arena on a plot of its own (`gfx/lists3d.js`, `world/lots.js` `ARENA_YARD`), entered at its gate. A holding with no room for one holds its bouts on the barracks' drill ground, fought within rails of timber (`TourneyArena` `stakes`). Castles with either hold bouts now too. The bout itself is still fought on its own screen; its field is as wide as the building's sand.
+
 ## 1. The idea
 
 Today every holding with lists offers "a tournament today" at any time: pay 10 gold, fight the town champion one-on-one, win 45 gold and renown (`ui/townui.js` `tourneyBody`, `ui/town.js` `tourney`, `battle/resolution.js` with `tournament:true`).

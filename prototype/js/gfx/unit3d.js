@@ -387,10 +387,11 @@ class Units3D{
   static loop(clip,id){const s=UNIT_LOOP[clip]||UNIT_LOOP[clip.split(':')[0]];if(!s)return 1;if(reducedMotion())return 0;const t=(B?B.t:Time.t)/s+(id||0)*.37;return t-Math.floor(t)}
   // (out of a fight what has a sheath is put away: sheath3d.js)
   static sheathed(L){return Sheath3D.can(L)?UNIT_SHEATHED:0}
-  // One of a holding's watch, on its walls or before its houses (world/wallwatch.js draw), at night with his torch.
+  // One of a holding's watch, on its walls or before its houses (world/wallwatch.js draw), at night with his torch; one at drill
+  // at his blows, his weapon out, or seated at his rest (world/drillguard.js).
   watch(m){
     const n=World3D.now,L=!m.inside&&n&&this.on?marchLook(m,m.army):null;if(!unitLooks(L))return false;
-    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,v=(tl?UNIT_TORCH:0)|Units3D.sheathed(L),t=(m.walk||0)/this.stride(L,v,k),low=m.walking?'walk':'idle',lt=m.walking?t:Units3D.idle(m.id);
+    const T=WALL_WATCH.torch,k=WORLD_BATTLE.sprite/WORLD_BATTLE.scale,w=heldWeapon(L),tl=m.torch&&Clock.isNight?Math.min(1,darkness()/T.fade):0,v=(tl?UNIT_TORCH:0)|(m.drill?0:Units3D.sheathed(L)),t=(m.walk||0)/this.stride(L,v,k),at=m.walking?null:m.drill?Drill.clip(m):m.stance?[m.stance,Units3D.loop(m.stance,m.id)]:null,low=m.walking?'walk':at?at[0]:'idle',lt=m.walking?t:at?at[1]:Units3D.idle(m.id);
     if(!this.put(L,v,n.footX,n.up+(m.up??this.line(m.z||0)),n.footZ,k,this.turned(m,m.dir),low,lt,m.walking&&w&&holdKind(w)==='pole'&&SHOULDER.on?'march':low,lt))return false;
     if(tl){const P=this.spot(UNIT_SPOT.flame),F=World3D.fires;F.burn(P.x,P.y,P.z,m.id,tl,k*.55);F.light(P.x,P.y,P.z,m.id,T.light,tl*Math.min(T.glow,T.band/Math.max(1,m.w.torches)))}
     return true

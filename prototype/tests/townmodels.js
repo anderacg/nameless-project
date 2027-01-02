@@ -11,7 +11,7 @@ Kit.suite(({ok,info})=>{
  {const S=PX.MODEL_SIZES,bad=[],by={};
   for(const z of TW)for(const l of z.lots){const m=t.lotModel(z,l),k=l.k==='centre'?'centre '+z.kind:l.k==='house'?'house':'estate';(by[k]=by[k]||new Set()).add(m.cell);
    if(m.cell!==l.n*TL||m.img.width!==m.cell)bad.push(z.name+' '+l.k+' '+l.type+' '+m.cell+' on '+l.n+' tiles');
-   if(l.k==='house'&&m.cell!==(l.type===t.STABLE_YARD.type?80:32)||ESTATES_SIZE(l)&&![32,64].includes(m.cell)||l.k==='centre'&&m.cell!==(z.kind==='city'?128:64))bad.push(z.name+' '+l.k+' '+l.type+' at '+m.cell+' px')}
+   if(l.k==='house'&&(t.openYard(l)?m.cell!==t.lotSize(l.type)*TL:m.cell!==(l.type===t.STABLE_YARD.type?80:32))||ESTATES_SIZE(l)&&![32,64].includes(m.cell)||l.k==='centre'&&m.cell!==(z.kind==='city'?128:64))bad.push(z.name+' '+l.k+' '+l.type+' at '+m.cell+' px')}
   function ESTATES_SIZE(l){return !!t.ESTATES[l.k]}
   ok(!bad.length,'every building at the owner\'s scale, on its own cell: '+Object.entries(by).map(([k,s])=>k+' '+[...s].sort((a,b)=>a-b).join('/')).join(', ')+(bad.length?': '+bad.slice(0,6).join('; '):''))}
  // ---- culture by the founding realm, not the owner
@@ -22,7 +22,7 @@ Kit.suite(({ok,info})=>{
   try{z.owner='horde';c._s=null;const cu1=t.lotModel(z,c).culture,s1=t.lotSprite(z,c);ok(cu0==='karn'&&cu1==='karn'&&s1.width===c.n*TL,'a captured holding keeps its builders\' culture ('+z.name+', taken by the Horde: '+cu1+'); its owner flies the banners')}finally{z.owner=o0;c._s=null}}
  // ---- households
  {const H=t.HOUSING,bad=[],room=[];let hh=0,nh=0;
-  for(const z of TW){let s=0;for(const l of z.lots){if(l.st!=='built')continue;if(l.k==='house'&&l.type===t.STABLE_YARD.type)continue;if(l.k==='house'){const n=t.lotHouseholds(z,l);hh+=n;nh++;s+=n*H.household;if(n<2||n>4)bad.push(z.name+' '+l.type+' '+n)}else if(l.k==='centre')s+=H.centre[l.type]||0}
+  for(const z of TW){let s=0;for(const l of z.lots){if(l.st!=='built')continue;if(t.yardLot(l))continue;if(l.k==='house'){const n=t.lotHouseholds(z,l);hh+=n;nh++;s+=n*H.household;if(n<2||n>4)bad.push(z.name+' '+l.type+' '+n)}else if(l.k==='centre')s+=H.centre[l.type]||0}
    if(s!==t.housing(z))bad.push(z.name+' counts '+t.housing(z)+' for '+s);if(t.housing(z)<z.pop)room.push(z.name)}
   ok(!bad.length&&!room.length,'the houses count households (2-4 a house, '+H.household+' people each; '+nh+' houses, '+hh+' households), the centres their own room, and every holding starts with room for its people'+(bad.length?': '+bad.slice(0,6).join('; '):'')+(room.length?'; short: '+room.join(', '):''))}
  // ---- facing the street

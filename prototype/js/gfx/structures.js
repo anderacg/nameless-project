@@ -220,7 +220,7 @@ const LOT_DRESS={on:true,z:2,foot:{bush:2,row:1,tree:1,fence:1},flower:[.25,.5,.
 const DRESSED=new WeakMap();
 // (a lot's trade, where LOT_DRESS.theme has things for it: an estate's own kind; a house's where it is its holding's barracks
 //  ('recruit') or its stable, HoldSpots.assign; else none)
-const lotTrade=(t,l)=>{const A=l.k==='house'&&typeof HoldSpots!=='undefined'?HoldSpots.assign(t):{},k=l.k!=='house'?l.k:l===A.recruit?'recruit':l===A.stable?'stable':null;
+const lotTrade=(t,l)=>{const A=l.k==='house'&&typeof HoldSpots!=='undefined'?HoldSpots.assign(t):{},k=l.k!=='house'?l.k:l===A.recruit||l===A.drill?'recruit':l===A.stable?'stable':null;
   return LOT_DRESS.theme[k]?k:null};
 function lotDress(t){
   const L=LOT_DRESS,lots=t.lots||[],key=lots.map(l=>l.st==='built'?l.id:'').join()+'|'+t.kind+'|'+(t.wall||'');const was=DRESSED.get(t);if(was&&was.key===key)return was.list;
@@ -230,7 +230,7 @@ function lotDress(t){
     if(!frost&&climAt(X+8,Y+8)==='frost'||WorldGround.stream(X,Y,X+15,Y+15))return false;for(const [a,b] of [[1,1],[14,1],[1,14],[14,14],[8,8]])if(RoadBand.at(X+a,Y+b))return false;return true};
   for(const l of lots){if(l.st!=='built'||!l.type||(l.k!=='house'&&!INNER.includes(l.k)))continue;const h=(i,k)=>hash(l.seed%100003,i,k),fy=l.y+l.n-1,
       sides=h(1,1)<.5?[l.x-1,l.x+l.n]:[l.x+l.n,l.x-1],at=(kind,x,y,w,hh,s)=>({kind,x,y,w,h:hh,s});let P=null;
-    const th=lotTrade(t,l);
+    const th=lotTrade(t,l);if(openYard(l)&&!th)continue;// (an arena: no garden by it)
     if(l.k!=='house'){for(const x of sides)if(!P&&free(x,fy))P=at('goods',x,fy,1,1,x>l.x?1:-1);
       for(const x of h(8,1)<.5?[l.x,l.x+l.n-1]:[l.x+l.n-1,l.x])if(!P&&free(x,fy+1))P=at('goods',x,fy+1,1,1,0)}
     // (a barracks, a stable: no garden nor bench, its trade's things by its side)

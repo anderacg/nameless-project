@@ -69,7 +69,7 @@ class Arena3D{
   make(A){this.drop();this.a=A;const T=THREE,F=this.F,V=F.V,S=A.stood(),{pos,uv,col,idx}=Arena3D.solid(A,S.bare.height,S.dy),g=new T.BufferGeometry(),k=ARENA3D.shade;
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new T.Mesh(g,V.laid(new T.MeshLambertMaterial({map:V.tex(S.bare),side:T.DoubleSide,alphaTest:.5,vertexColors:true}),F.U,F.laid,true));m.castShadow=m.receiveShadow=true;this.parts.push(stopsLight(m));
-    let gate=null;try{const M=PX.buildingModel({culture:A.o.culture,type:'gatehouse',seed:A.o.seed,env:A.o.climate});gate=modelMesh(V,M,Math.round(BW/2-M.img.width/2),A.top-4-TourneyArena.footOf(M.img),M.img.width,F.U)}catch(e){console.warn('3D arena: gate',e)}
+    let gate=null;try{const M=A.gatehouse;if(M)gate=modelMesh(V,M,Math.round(BW/2-M.img.width/2),A.top-4-TourneyArena.footOf(M.img),M.img.width,F.U)}catch(e){console.warn('3D arena: gate',e)}
     if(gate)this.parts.push(gate);for(const o of this.parts)F.scene.add(o);
     const [MX,MY]=TOURNEY_ARENA.margin,W=S.folk.width,H=S.folk.height,C=this.cards=new Cards3D(V,V.tex(this.fcv=mkcv(W,H)),{scene:F.scene,U:F.U,light:this.light=new T.Color(k,k,k)});this.folk=S.folk;this.t=-1;C.begin();
     for(const [x,up,z,s] of Arena3D.crowd(A))C.put(x,up,z,-2.5,2.5,0,9,(s.x+MX)/W,(s.x+MX+5)/W,1-(s.y+7+MY)/H,1-(s.y-2+MY)/H);

@@ -49,7 +49,7 @@ const HOLDING_TYPES={
   castle:{n:'castle',quarter:200,tier:4,next:[],centre:{_:'keep'},pop0:80,popCap:170,store:220,gar:18,patrol:{size:8,keep:6},wall0:3,wallMax:3,estMax:2,
     reach:18,growMax:10,ring:9,tries:60,needs:{food:5,cloth:.5,timber:.6,tools:.6,iron:.6,ale:.5},wants:{copper:.15,tin:.08,silver:.04,arrows:3,bolts:1.5,leather:.4,steel:.08,bowstaves:.3},
     jobs:['troops','courier','bounty','clear','outlair','mend'],sack:200,income:15,handover:200,renown:30,guards:2,
-    tabs:['recruit','stores','smith','stable','jobs'],hires:['melee','shield','ranged','horse'],train:true,
+    tabs:['recruit','stores','smith','stable','jobs'],hires:['melee','shield','ranged','horse'],train:true,tourney:'ground',
     mounts:['any','town','castle','local'],fort:true,smoke:3}
 };
 // a temple's priest's blessing, once a day (ui/town.js Temple): morale
@@ -75,7 +75,7 @@ const BLESSING={morale:5};
    first reaches its lot, as before; sites: a cave, a ruin, a camp, an outpost entered at its own entrance the same way (false:
    where your army reaches its picture, as before) */
 const LOT_DOOR={on:true,sites:true,out:8,reach:4,near:12,wait:.5,stuck:5,gain:.5,room:6,least:14,fit:12,body:3,face:.7,mid:4,kinds:/^(door|barn|forge|rune|gate|adit|arch|hatch|flap)/i};
-const HOLD_SPOTS={on:true,taps:false,near:170,shops:['recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
+const HOLD_SPOTS={on:true,taps:false,near:170,shops:['tourney','recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
-  ico:{trade:'stall',smith:'anvil',tavern:'mug',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},
+  ico:{trade:'stall',smith:'anvil',tavern:'mug',tourney:'tourney',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},
   est:{farm:'wheat',pasture:'sheep',lumber:'axe',mine:'pick',quarry:'stone',port:'anchor',workshop:'spool',smithy:'anvil',brewery:'barrel',granary:'sack',market:'stall'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};

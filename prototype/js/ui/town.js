@@ -555,17 +555,21 @@ class Temple extends Place{
 }
 definePlace('temple',Temple);
 
-/* the lists: one bout a day against the town champion (today: a win paid 45 gold and renown as often as you walked in; its Enter a Choice: greyed, and done, while you have the fee) */
+/* the lists, held in the holding's arena, or with none on its drill ground (HoldSpots.lists; a castle's only with one or the other:
+   HOLDING_TYPES tourney 'ground'; the owner, 2027-01-02: "Make sure the arena has its own building ... Otherwise the arena can be a drill
+   open ground"): one bout a day against the town champion (today: a win paid 45 gold and renown as often as you walked in; its Enter a Choice: greyed, and done, while you have the fee) */
 class Lists extends Place{
   constructor(id){
-    super(id,{n:'The lists',short:'Lists',ico:'tourney',verbs:{tourney:'enter'}});
-    this.entry=new Choice({label:'Enter 10g',need:t=>t.today().lists?'You have fought your bout today':P.gold<10?'Not enough gold':'',run:t=>{t.today().lists=1;P.gold-=10;updateHUD(true);startBattle({enemies:['chief'],tournament:true})}});
+    super(id,{n:'The arena',short:'Arena',ico:'tourney',verbs:{tourney:'enter'}});
+    this.entry=new Choice({label:'Enter 10g',need:t=>t.today().lists?'You have fought your bout today':P.gold<10?'Not enough gold':'',run:t=>{t.today().lists=1;P.gold-=10;updateHUD(true);startBattle({enemies:['chief'],tournament:true,...(this.grounds(t)?{arena:{...TourneyArena.optsOf(t),stakes:true}}:{})})}});
   }
+  // (held on the drill ground: no arena stands here)
+  grounds(t){const l=HoldSpots.lists(t);return!!l&&!ARENA_YARD.types.includes(l.type)}
   at(t){
-    return !!t.T.tourney;
+    return !!t.T.tourney&&(t.T.tourney!=='ground'||!!HoldSpots.lists(t));
   }
   body(t){
-    return '<p>One-on-one against the town champion, before the crowd.</p>'+railCards([{pic:portrait('chief'),name:'The town champion',role:'Waiting in the lists',facts:[['Win 45 gold and renown','gold'],'Entry 10 gold, you have '+P.gold],
+    return '<p>One-on-one against the champion of '+t.name+', '+(this.grounds(t)?'on the drill ground, before the garrison.':'before the crowd.')+'</p>'+railCards([{pic:portrait('chief'),name:'The town champion',role:'Waiting in the lists',facts:[['Win 45 gold and renown','gold'],'Entry 10 gold, you have '+P.gold],
       acts:[['tourney',null,this.entry.label,this.entry.why(t)]]}]);
   }
   enter(arg,t){

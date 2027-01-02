@@ -68,34 +68,6 @@ class StableYard3D extends Stable3D{
       track:Y.track,stall:{at:Y.spot(l,Y.middle(0),S.back+S.stand),coat:Stable3D.coats[(this.seed>>>0)%5+2]||'horse'}};
     return o
   }
-  // A gabled roof over the plan, its ridge along x, or along y with turned: eaves and verges o px out.
-  gable({x0,x1,y0,y1},h,rise,turned,o=1.5){
-    const at=turned?(a,b,z)=>[b,a,z]:(a,b,z)=>[a,b,z];
-    const [a0,a1,b0,b1]=turned?[y0,y1,x0,x1]:[x0,x1,y0,y1],mid=(b0+b1)/2,half=(b1-b0)/2,fall=rise*o/half,top=h+rise;
-    for(const s of [-1,1]){
-      const b=mid+s*(half+o),r=[at(a0-o,mid,top),at(a1+o,mid,top),at(a1+o,b,h-fall),at(a0-o,b,h-fall)];
-      this.face(r,'roof');
-      this.face(r.map(([x,y,z])=>[x,y,z-.7]),'beam');
-      this.beam(at(a0-o,b,h-fall-.35),at(a1+o,b,h-fall-.35),.75,'beam');
-      for(const a of [a0-o,a1+o])this.beam(at(a,b,h-fall-.2),at(a,mid,top-.1),.8,'cut')
-    }
-    this.beam(at(a0-o-.3,mid,top+.1),at(a1+o+.3,mid,top+.1),1,'cut');
-    if(this.elf)for(const a of [a0-o,a1+o])this.needle(...at(a,mid,top+.5))
-  }
-  // A round thing of eight staves: a tub, a barrel, a stump; full: what lies in it.
-  tub(x,y,r,z0,z1,mat,full,r1=r){
-    const at=(i,r,z)=>[x+r*Math.cos(i*Math.PI/4),y+r*Math.sin(i*Math.PI/4),z];
-    for(let i=0;i<8;i++)this.face([at(i,r,z0),at(i+1,r,z0),at(i+1,r1,z1),at(i,r1,z1)],mat);
-    this.face(Array.from({length:8},(_,i)=>at(i,r1,z1)),full||mat)
-  }
-  // A heap: hay, muck.
-  heap(x,y,r,h,mat){
-    const n=9,at=(i,k,z)=>{const a=i*2*Math.PI/n,q=r*k*(.86+.26*hs(i%n,3,this.seed));return [x+q*Math.cos(a),y+q*Math.sin(a),z]};
-    for(let i=0;i<n;i++){
-      this.face([at(i,1,0),at(i+1,1,0),at(i+1,.72,h*.6),at(i,.72,h*.6)],mat);
-      this.face([at(i,.72,h*.6),at(i+1,.72,h*.6),[x,y,h]],mat)
-    }
-  }
   range(h){
     const {x:left,n,wide,back,front}=StableYard3D.stalls,right=left+n*wide,fort=this.tier===2;
     const wall=fort?'stone':this.tier?'plaster':'oak',post=fort?'stone':'beam';
@@ -210,20 +182,7 @@ class StableYard3D extends Stable3D{
     for(let i=0;i<4;i++)this.face([ring[i],ring[(i+1)%4],[x,y,z+5.6]],'roof');
     this.box(x-.15,x+.15,y-.15,y+.15,z+5.2,z+7.4,'brass')
   }
-  bale(x,y,z,w,d,h){
-    this.box(x-w,x+w,y-d,y+d,z,z+h,'hay');
-    for(const s of [-.5,.5])this.box(x+s*w-.12,x+s*w+.12,y-d-.06,y+d+.06,z,z+h+.08,'straw')
-  }
   pail(x,y,full){this.tub(x,y,.75,0,1.9,'cut',full?'water':'dark',.95)}
-  // Posts and three rails from (x0, y0) to (x1, y1), along one axis.
-  rails(x0,y0,x1,y1){
-    const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.round(L/6.5)),r=.26;
-    for(let i=0;i<=n;i++){
-      const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;
-      this.box(x-.45,x+.45,y-.45,y+.45,0,5.5+.4*hs(i,7,this.seed),'beam')
-    }
-    for(const z of [1.1,2.9,4.6])this.box(Math.min(x0,x1)-(x0===x1?r:0),Math.max(x0,x1)+(x0===x1?r:0),Math.min(y0,y1)-(y0===y1?r:0),Math.max(y0,y1)+(y0===y1?r:0),z,z+.55,'oak')
-  }
   // The forecourt: the hay cart at its far end, the muck heap in its bay between the stalls and the barn, boarded at the back.
   court(){
     const S=StableYard3D.stalls,B=StableYard3D.barn,a=S.x+S.n*S.wide,mid=(a+B.x0)/2;

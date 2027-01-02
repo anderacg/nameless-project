@@ -33,7 +33,7 @@ const TIPS=['Hover anything on the map to see what it is and how strong it is ag
   'Every building project and estate wears out tools.','Towns drink ale, and content people work harder.','Bronze wants copper and tin alike.',
   'Mithril is found only under the frozen peaks.','Pearls are dived for in warm southern waters.','Iron is cheapest in Ironvein, grain in Brookhollow.',
   'Stonebridge trades everything at fair prices.','Sunreach is the orc capital, on the spice road.','A castle lodges only those it knows: it is a garrison, not an inn.',
-  'Castles hire mounted troops. Orc strongholds hire wolf riders.','Towns and cities hold tourneys; their taverns have brokers and contracts.',
+  'Castles hire mounted troops. Orc strongholds hire wolf riders.','Towns and cities hold bouts in their arena or on their drill ground; their taverns have brokers and contracts.',
   'A holding\'s land grows while it is held in peace. Siege, sack and raids cut it back.','Strong holdings push their borders into weak ones.',
   'A captured holding brings all its land to its new owner.','Roads are quick ground: a holding\'s land runs far along them.',
   'Lords win levels and renown from their battles, as you do.','A realm short of holdings rallies more soldiers to its lords.',

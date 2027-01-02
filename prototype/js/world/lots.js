@@ -104,6 +104,21 @@ const HOUSES={vale:{village:['cottage','cottage','townhouse'],town:['townhouse',
 // step within its plot (level: its riding field is one flat ground, a bench's face through it buried half of Brookford's; lotStep).
 // It keeps a tile off the water where it can (lotAshore: a river is drawn some px over its tiles' edge, into the field's rails))
 const STABLE_YARD={on:true,type:'stable',out:[4,8],moat:2,level:2};
+/* the barracks' drill ground (the owner, 2027-01-02: "Make sure barracks or military buildings have more area. For example drill area with
+   dummy target etc."; gfx/drillground3d.js): every holding that hires soldiers has one, a plot of its own beside the barracks' house,
+   which stays as it is. types: its plot, the widest first: the first that finds level dry ground (out, moat, level: as the stable's
+   yard, above), before the gate of a walled holding, by the centre of an open one; few: a hamlet's, the small one; a holding with
+   room for none keeps the barracks' own small yard alone. New worlds' only: a saved one keeps its lots */
+const DRILL_YARD={on:true,types:['drillfield','drillyard','drillpen'],few:['drillpen'],out:[4,8],moat:2,level:2,doors:2};
+/* an arena, where the lists are held (the owner, 2027-01-02: "Make sure the arena has its own building or atleast make the castle that has
+   arena big enough. Otherwise the arena can be a drill open ground"; gfx/lists3d.js): each holding with lists (HOLDING_TYPES tourney)
+   has one of its own, found as the drill ground is and before it, its woods cleared for it (rule); the widest plot first. Room for
+   none: they are held on its drill ground (HoldSpots.lists). New worlds' only */
+const ARENA_YARD={on:true,types:['arena','arenaring'],out:[4,8,12],moat:2,level:2,doors:2,rule:'town'};
+// (an open yard, the drill ground or the arena: no house, nobody's door)
+const openYard=l=>DRILL_YARD.types.includes(l.type)||ARENA_YARD.types.includes(l.type);
+// (a yard, the stable's too: a house's lot that houses nobody, its walls never drawn round it)
+const yardLot=l=>l.k==='house'&&(l.type===STABLE_YARD.type||openYard(l));
 // (the px the land steps within an n x n lot at x, y as it is drawn: its level benches, gfx/tileatlas.js atlasHeight, read every
 // half tile; the land's own smooth height shows no bench's face (map.js edgeStep reads that one). 0 before the atlas's script is in)
 function lotStep(x,y,n){if(typeof atlasHeight!=='function')return 0;const F=atlasHeight(WM),h=TILE/2;let lo=Infinity,hi=-Infinity;
@@ -491,7 +506,7 @@ class Layout{
   centre(){return this.at('centre')}
   // the people its built houses and centre give room for (a house's households, HOUSING); full: its people fill them (it grows no
   // more and sends people away)
-  housing(){return this.list.reduce((a,l)=>a+(l.st!=='built'?0:l.k==='house'?lotHouseholds(this.t,l)*HOUSING.household:l.k==='centre'?HOUSING.centre[l.type]||0:0),0)}
+  housing(){return this.list.reduce((a,l)=>a+(l.st!=='built'?0:l.k==='house'?yardLot(l)?0:lotHouseholds(this.t,l)*HOUSING.household:l.k==='centre'?HOUSING.centre[l.type]||0:0),0)}
   full(){
     const t=this.t;
     return !!t.lots&&(t.pop||0)>=this.housing()}
@@ -538,12 +553,7 @@ class Layout{
     const works=Object.keys(ESTATES).filter(k=>!INNER.includes(k));if(P)works.sort((a,b)=>(PLOTS[a]?1:0)-(PLOTS[b]?1:0));
     for(const k of works){if(!bldLv(t,k))continue;const l=this.estateLot(k,R);if(!l)t.bld[k]=0;else if(P)this.keepWay(l,P)}
     // (on level ground off the water first, near or far (STABLE_YARD.level, out); then on level ground; none: as the land gives it)
-    if(!yard)this.stableYard((n,R)=>{const Y=STABLE_YARD,b=P?P.box:wallOf(t)>0&&this.wallBox(),h=b?Math.max(b.x1-b.x0,b.y1-b.y0)>>1:0,
-        moat=this.offMoat(n),level=(x,y)=>lotStep(x,y,n)<=Y.level&&(!moat||moat(x,y)),dry=(x,y)=>lotAshore(x,y,n)&&level(x,y);
-      for(const keep of [dry,level,moat]){const spot=(r,o)=>lotSpot(t,n,'open',1,r,R,{gap:'row',jit:.8,front:true,keep,...o});
-        for(const out of Y.out){const r=t.T.ring+out,p=P?spot(r,{mid:P.fore,outside:P.out})||spot(r+h,{outside:P.out}):b?spot(r+h,{gap:true,outside:{x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1}}):spot(r-out)||spot(r)||spot(r,{gap:true});
-          if(p)return p}}
-      return null});
+    if(!yard)this.stableYard((n,R)=>this.yardSpot(STABLE_YARD,n,R,true));
     // and the tracks to them
     // (a new world's, laid out in TOWNS' order: every holding's once the last stands, as a load lays them (occRebuild), so a
     // track keeps off a neighbour's lots laid after it: a hamlet just past a holding's estates, worldplace.js genHamlets)
@@ -555,6 +565,8 @@ class Layout{
     // (first each one's mill, MILL_LOT: once every holding's houses and works stand, so none of them moves for a neighbour's mill
     // (a spot taken shifts the draws of every search after it); before the tracks, which run round it as a load lays them)
     for(const l of L)l.mill();
+    // (then each one's arena and its drill ground, ARENA_YARD, DRILL_YARD, for the same reason)
+    for(const l of L){l.arenaYard();l.drillYard()}
     for(const l of L)l.tracks(true);ROAD_PAINT=null;for(const l of L)l.heartNooks();if(last)tracksDone();
     // (the hearts' small things stand within the walls now: the roads led for the rings as they are, here and not in play; led
     // as before: the tracks laid again all the same, on the small things and the pens grown (tracksDone) as a load lays them
@@ -565,6 +577,22 @@ class Layout{
      size more bigger and have realistic portions"; 2026-12-29, its riding field: 5 tiles a side (PX.MODEL_SIZES.clusters.stable, gfx/stableyard3d.js). No room for it anywhere: a house keeps its stable, HoldSpots.assign) */
   stableYard(at){const t=this.t,Y=STABLE_YARD;if(!Y.on||!t.T.tabs.includes('stable'))return null;const n=lotSize(Y.type),R=seeded(t.seed*709+23),p=at(n,R);
     return p?this.add({k:'house',type:Y.type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'}):null}
+  /* (where a yard Y (STABLE_YARD, DRILL_YARD, ARENA_YARD) of n tiles stands: on level ground off the water, near or far (Y.level, out), then on level
+     ground; doors: first with so many tiles left before the fronts of what stands behind it, whose lanes run there; any: then as the land gives it. null: no room) */
+  yardSpot(Y,n,R,any){const t=this.t,P=CastlePlan.of(t),b=P?P.box:wallOf(t)>0&&this.wallBox(),h=b?Math.max(b.x1-b.x0,b.y1-b.y0)>>1:0,
+      moat=this.offMoat(n),level=(x,y)=>lotStep(x,y,n)<=Y.level&&(!moat||moat(x,y)),dry=(x,y)=>lotAshore(x,y,n)&&level(x,y),
+      doors=Y.doors&&((x,y)=>{for(let j=1;j<=Y.doors;j++)for(let i=0;i<n;i++)if(occAt(x+i,y-j)>0)return false;return dry(x,y)});
+    for(const keep of any?[dry,level,moat]:[...doors?[doors]:[],dry,level]){const spot=(r,o)=>lotSpot(t,n,Y.rule||'open',1,r,R,{gap:'row',jit:.8,front:true,keep,...o});
+      for(const out of Y.out){const r=t.T.ring+out,p=P?spot(r,{mid:P.fore,outside:P.out})||spot(r+h,{outside:P.out}):b?spot(r+h,{gap:true,outside:{x0:b.x0-1,y0:b.y0-1,x1:b.x1+1,y1:b.y1+1}}):spot(r-out)||spot(r)||spot(r,{gap:true});
+        if(p)return p}}
+    return null}
+  // (its drill ground, DRILL_YARD: a lot of its houses' kind that houses nobody, as its stable's yard)
+  drillYard(){const t=this.t,Y=DRILL_YARD;if(!Y.on||!t.T.tabs.includes('recruit')||this.list.some(l=>Y.types.includes(l.type)))return null;return this.openYard(Y,t.kind==='hamlet'?Y.few:Y.types,seeded(t.seed*823+41))}
+  // (its arena, ARENA_YARD, where it holds lists)
+  arenaYard(){const t=this.t,Y=ARENA_YARD;if(!Y.on||!t.T.tourney||this.list.some(l=>Y.types.includes(l.type)))return null;return this.openYard(Y,Y.types,seeded(t.seed*911+7))}
+  // (the first of types there is room for, yardSpot; R its stream)
+  openYard(Y,types,R){for(const type of types){const n=lotSize(type),p=this.yardSpot(Y,n,R);if(p)return this.add({k:'house',type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'})}
+    return null}
   // (its mill, MILL_LOT: a watermill on its bank, else a windmill by its farm; no room for either: none. Off its heart: the open
   // ground before its hall keeps its well and its board where they stood)
   mill(){const t=this.t,M=MILL_LOT;if(!M.on||!t.T.rural||!bldLv(t,'farm'))return null;const R=seeded(t.seed*757+13),w=this.millBank(R),K=w?M.water:M.wind,n=lotSize(K.type),f=this.at('farm'),keep=this.offHeart(n),
@@ -629,7 +657,7 @@ class Layout{
   // the box round its inner lots: the town, which fields and outer works keep clear of
   innerBox(){
     let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-    for(const l of this.list)if(l.k==='centre'||l.k==='house'&&l.type!==STABLE_YARD.type||l.k==='dwelling'||l.k==='nook'||INNER.includes(l.k)){x0=Math.min(x0,l.x);y0=Math.min(y0,l.y);x1=Math.max(x1,l.x+l.n-1);y1=Math.max(y1,l.y+l.n-1)}
+    for(const l of this.list)if(l.k==='centre'||l.k==='house'&&!yardLot(l)||l.k==='dwelling'||l.k==='nook'||INNER.includes(l.k)){x0=Math.min(x0,l.x);y0=Math.min(y0,l.y);x1=Math.max(x1,l.x+l.n-1);y1=Math.max(y1,l.y+l.n-1)}
     return x1<x0?null:{x0,y0,x1,y1}}
   // the town in world px (innerBox): the footprint your army reaches it at (holding.js reachRadius); null, none laid out yet
   footprint(){const b=this.innerBox();return b&&{x0:b.x0*TILE,y0:b.y0*TILE,x1:(b.x1+1)*TILE,y1:(b.y1+1)*TILE}}

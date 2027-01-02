@@ -34,7 +34,7 @@ const RingRoads={busy:false,
       for(const c of C)for(let k=c.lo;k<=c.hi;k++){const v=P[k],inn=c.p.side(v)<0;if(on.has(v)||inn&&!c.p.plan)continue;gone.add(v);
         if(inn)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const w=v+j*MW+i;if(w>=0&&w<MW*MH&&!on.has(w)&&c.p.side(w)<0)wide.add(w)}}
       for(const v of gone)wide.add(v);
-      let line=rd.line.flatMap(l=>RingRoads.cut(l,wide));for(const c of C){c.link=laid(c.l);if(c.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.link]))}
+      let line=rd.line.flatMap(l=>RingRoads.cut(l,wide));for(const c of C){c.link=laid(c.l);if(c.link.length)line=RingRoads.join(line,RingRoads.bends([c.l.at,...c.link],true))}
       rd.gen={path:P,line:rd.line};rd.path=path;rd.line=line;cuts.push([rd,gone,C])});
     // (a road's tile no road runs on now: open ground; but a crossing's own, a bridge that carries no road now: WM.crossings)
     const used=new Set();for(const rd of m.roads)for(const v of rd.path)used.add(v);for(const c of m.crossings||[])for(const v of [c.i,c.j,...c.tiles])used.add(v);
@@ -116,8 +116,9 @@ const RingRoads={busy:false,
         if(g&&!was){if(q>1)c.push(ax+(x-ax)*(q-1)/n,ay+(y-ay)*(q-1)/n);end()}else if(!g&&was)c=[px,py];else if(!g&&q===n)c.push(x,y);
         was=g}}
     end();return o},
-  // (a run of tiles as a line: its ends' middles and each where it turns)
-  bends(T){const c=v=>[v%MW+.5,(v-v%MW)/MW+.5],o=[...c(T[0])];for(let k=1;k<T.length-1;k++)if(T[k]-T[k-1]!==T[k+1]-T[k])o.push(...c(T[k]));if(T.length>1)o.push(...c(T[T.length-1]));return o},
+  // (a run of tiles as a line: its ends' middles and each where it turns; lots: and the tiles to either side of a turn round a lot's
+  // corner, so the art's rounding of it keeps off the lot: Elderglen's drill ground, 2027-01-02)
+  bends(T,lots){const c=v=>[v%MW+.5,(v-v%MW)/MW+.5],o=[...c(T[0])];for(let k=1;k<T.length-1;k++)if(T[k]-T[k-1]!==T[k+1]-T[k])o.push(...(lots&&OCC&&OCC[T[k-1]+T[k+1]-T[k]]>0?[T[k-1],T[k],T[k+1]]:[T[k]]).flatMap(c));if(T.length>1)o.push(...c(T[T.length-1]));return o},
   // (a new stretch joined to the piece of the line that ends by its start, RING_JOIN tiles at most; none: a line of its own)
   join(line,pts){let best=RING_JOIN,bi=-1,be=0;line.forEach((l,i)=>{for(const e of [0,1]){const d=Math.hypot((e?l[l.length-2]:l[0])-pts[0],(e?l[l.length-1]:l[1])-pts[1]);if(d<best){best=d;bi=i;be=e}}});
     if(bi<0)return line.concat([pts]);const l=line[bi],a=[];if(be)a.push(...l);else for(let j=l.length-2;j>=0;j-=2)a.push(l[j],l[j+1]);

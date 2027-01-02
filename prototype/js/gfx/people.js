@@ -957,8 +957,8 @@ function drawFig(s,x,y,face,sc=1,w=0,mx,my,id=0,go=false,act,dir){const k=figK()
   if(s.who&&ctx.__tape?.units?.figure(s,x,y,face,sc,cut,mx,my,id,act,dir)){if(cut)washed(()=>drawWading(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my,true));return}
   wadeDraw(s,x,y,face<0?-k:k,k,-(s.width>>1),2-s.height,cut,id,go,mx,my)}
 // (one of the map's people standing at map px (mx, my), drawn by its feet at screen (x, y): its shadow on dry ground, in water none,
-//  wading (drawFig); id, go as drawFig's)
-function drawFigOn(s,x,y,face,sc,mx,my,id,go){const w=wadeAt(mx,my);if(!w&&!(s.who&&ctx.__tape?.units?.on)){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-2,y-1,5,2)}drawFig(s,x,y,face,sc,w,mx,my,id,go)}
+//  wading (drawFig); id, go, act as drawFig's)
+function drawFigOn(s,x,y,face,sc,mx,my,id,go,act){const w=wadeAt(mx,my);if(!w&&!(s.who&&ctx.__tape?.units?.on)){ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(x-2,y-1,5,2)}drawFig(s,x,y,face,sc,w,mx,my,id,go,act)}
 const FIG_PICS=new WeakMap();
 function figPic(s){let m=FIG_PICS.get(s);if(m)return m;const k=figK();m=mkc(Math.ceil(s.width*k),Math.ceil(s.height*k),g=>g.drawImage(s,0,0,s.width*k,s.height*k));
   m.cw=Math.ceil((s.cw||s.width)*k);m.ch=Math.ceil((s.ch||s.height)*k);FIG_PICS.set(s,m);return m}

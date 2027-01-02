@@ -111,17 +111,20 @@ class Barracks3D extends Shop3D{
       const a=Math.PI*i/6;return [x+r*Math.cos(a),y,h+r*Math.sin(a)]
     }),mat)
   }
-  rack(){
-    for(const x of [-13,-6])this.box(x-.32,x+.32,4.22,4.94,0,5.86,'beam');
-    for(const h of [.67,4.36])this.box(-14,-5,4.4,5.08,h,h+.67,'cut');
-    for(const x of [-12.2,-10.5,-8.8,-7.1]){
-      this.beam([x-.31,5.56,.15],[x+.36,5.16,8.37],.31,'oak');
-      this.solid([[x-.23,8.27],[x+.36,7.7],[x+.95,8.27],[x+.36,10.4]],5.06,5.34,'blade')
+  // Pikes and shields on their rack, its middle at (X, Y).
+  rack(X=-9.5,Y=4.74){
+    const at=x=>X+9.5+x,y=Y-4.74;
+    for(const x of [-13,-6].map(at))this.box(x-.32,x+.32,y+4.22,y+4.94,0,5.86,'beam');
+    for(const h of [.67,4.36])this.box(at(-14),at(-5),y+4.4,y+5.08,h,h+.67,'cut');
+    for(const x of [-12.2,-10.5,-8.8,-7.1].map(at)){
+      this.beam([x-.31,y+5.56,.15],[x+.36,y+5.16,8.37],.31,'oak');
+      this.solid([[x-.23,8.27],[x+.36,7.7],[x+.95,8.27],[x+.36,10.4]],y+5.06,y+5.34,'blade')
     }
-    for(const x of [-11.57,-7.64]){
-      this.disk(x,5.9,2.44,2.05,'brass');this.disk(x,5.98,2.44,1.71,'cloth');
-      this.disk(x,6.06,2.44,.63,'blade')
-    }
+    for(const x of [-11.57,-7.64].map(at))this.shield(x,y+5.9,2.44)
+  }
+  shield(x,y,h){
+    this.disk(x,y,h,2.05,'brass');this.disk(x,y+.08,h,1.71,'cloth');
+    this.disk(x,y+.16,h,.63,'blade')
   }
   yard(){
     const rim=[[-13.3,.8],[-14.9,4.8],[-14.58,11],[-13.16,14],[-9,14.73],[-3.26,14.29],
@@ -129,16 +132,19 @@ class Barracks3D extends Shop3D{
     for(let i=1;i<rim.length;i++)this.face([[0,.84,.13],[...rim[i-1],.12],[...rim[i],.12]],'dirt');
     this.box(-2.74,2.74,2.64,15.3,.11,.2,'stone');
     this.rack();
-    const [bx,by]=Barracks3D.drill.butt;
-    for(const x of [-2.1,2.1])this.beam([bx+x,by+.17,.02],[bx,by-.4,6.29],.53,'beam');
-    this.beam([bx,by-2.41,0],[bx,by-.13,5.72],.62,'beam');
-    for(const [i,m] of ['oak','straw','white','red','white','red'].entries())
-      this.disk(bx,by+i*.09,4.85,[3.43,3.09,2.67,2.05,1.42,.76][i],m);
+    this.butt(...Barracks3D.drill.butt);
     if(this.tier)for(const s of [-1,1]){
       for(const x of [6.7,14])this.box(s*x-.43,s*x+.43,13.8,14.64,0,3.27,'beam');
       this.box(s*10.35-4,s*10.35+4,14,14.56,1.87,2.58,'cut')
     }
     this.dummy(...Barracks3D.drill.dummy)
+  }
+  // An archer's butt on its stand, its rings down the yard.
+  butt(bx,by){
+    for(const x of [-2.1,2.1])this.beam([bx+x,by+.17,.02],[bx,by-.4,6.29],.53,'beam');
+    this.beam([bx,by-2.41,0],[bx,by-.13,5.72],.62,'beam');
+    for(const [i,m] of ['oak','straw','white','red','white','red'].entries())
+      this.disk(bx,by+i*.09,4.85,[3.43,3.09,2.67,2.05,1.42,.76][i],m)
   }
   // A thing turned round its upright at (x, y): rings of [height, half width], its top closed.
   turned(x,y,rings,mat,n=8){
@@ -167,10 +173,14 @@ class Barracks3D extends Shop3D{
   static drill={dummy:[-8.16,10.87],butt:[10.5,5.56]};
   // Where men drill in lot l's yard (world/drill.js): one striking the dummy, a bowman before the butt, over the yard's rail.
   static drills(l){
-    const a=(l.yaw||0)*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
-    const X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE,D=Barracks3D.drill;
-    const at=(kind,x,y,fx,fy)=>({kind,x:X+c*x-s*y,y:Y+s*x+c*y,dir:Math.atan2(s*fx+c*fy,c*fx-s*fy)});
+    const D=Barracks3D.drill,at=Barracks3D.placer(l);
     return [at('dummy',D.dummy[0]+DRILL.reach,D.dummy[1],-1,0),at('butt',D.butt[0],D.butt[1]+DRILL.range,0,-1)]
+  }
+  // (plot px on the map: (kind, x, y, the way he looks) of lot l to a man's place there)
+  static placer(l){
+    const a=(l.yaw||0)*Math.PI/4,c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a));
+    const X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE;
+    return (kind,x,y,fx,fy)=>({kind,x:X+c*x-s*y,y:Y+s*x+c*y,dir:Math.atan2(s*fx+c*fy,c*fx-s*fy)})
   }
   static sentry(t,o,ents,cam){
     if(B||!t.gar||GuardTalk.vacant(t,'barracks')||!MapCam.shows('watch')||t.ruined()||t.besieged())return;

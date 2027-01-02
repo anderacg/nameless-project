@@ -137,7 +137,7 @@ class StepQuest extends Quest{
     if(to&&!to.town&&to.x!=null)return {k:'spot',x:Math.round(to.x),y:Math.round(to.y),name:to.name||'the place'};
     const t=to&&townBy(to.town);
     if(!t)return null;
-    const ls=to.lot?(t.lots||[]).filter(l=>l.k===to.lot&&l.st!=='ruined'):[];
+    const ls=to.lot?(t.lots||[]).filter(l=>l.k===to.lot&&!yardLot(l)&&l.st!=='ruined'):[];
     if(!ls.length)return {k:'holding',town:t.name,x:t.x,y:t.y,name:t.name};
     const l=ls[Math.abs(to.i|0)%ls.length],m=lotMid(l),house=to.lot==='house';
     return {k:house?'house':'estate',town:t.name,lot:to.lot,x:Math.round(m.x),y:Math.round(m.y),name:to.name?to.name+' of '+t.name:house?'a house in '+t.name:ESTATES[to.lot].n+' of '+t.name,...(to.name?{label:to.name}:{})};
