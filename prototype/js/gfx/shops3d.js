@@ -39,7 +39,7 @@ class Shop3D extends Site3D{
     return [col>>16,col>>8&255,col&255].map(c=>Math.min(255,Math.round(c*k))).concat(m==='glass'?254:255)
   }
   // (the shop kind's own model on lot l)
-  static model(kind,l){return kind==='lists'?Lists3D:kind==='drill'?DrillGround3D:kind!=='stable'?Barracks3D:StableYard3D.fits(l)?StableYard3D:Stable3D}
+  static model(kind,l){return kind==='lists'?Lists3D:kind==='tilt'?TiltYard3D:kind==='drill'?DrillGround3D:kind!=='stable'?Barracks3D:StableYard3D.fits(l)?StableYard3D:Stable3D}
   // (its footing, world px (march.js footCut): its faces laid as finish lays them, made by lay(l) alone; t, l its holding and lot)
   static footing(t,l,kind){const S=new (Shop3D.model(kind,l))(t,l,false),X=(l.x+l.n/2)*TILE,Y=(l.y+l.n/2)*TILE;S.lay(l);
     return footCut(S.out.flatMap(f=>{const P=f.P.map(([x,y,h])=>{const [a,u,b]=S.turn(x/2,y/2,h/2);return[X+a,Y+b,u]});return P.slice(2).map((p,i)=>[P[0],P[i+1],p])}))}

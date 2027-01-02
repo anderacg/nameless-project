@@ -45,7 +45,7 @@ class Knack{
   constructor(o){this.o=o;this.e=knackEase(o.ease??o.p??.5);this.t=0;this.held=false;this.over=null;this.begun=false;this.acc=0;this.k=KNACK[this.constructor.key]}
   // (a number between two by how easy it is: [hard, easy])
   by([a,b]){return a+(b-a)*this.e}
-  // ---- what each game says of itself: title, how it is done, its big button (null: none), its meters [{k, n, v 0 to 1, bad, zone: the good part of it, its v a mark}]; step(dt); press, release, drag(d)
+  // ---- what each game says of itself: title, how it is done, its big button (null: none), its meters [{k, n, v 0 to 1, bad, zone: the good part of it, its v a mark}]; step(dt); press, release, drag(d, e: down)
   title(){return ''}
   how(){return ''}
   button(){return null}
@@ -66,12 +66,12 @@ class Knack{
     el.innerHTML='<header><b>'+this.title()+'</b><small class="kn-how">'+this.how()+(this.o.note?' <i>'+this.o.note+'</i>':'')+'</small></header><div class="kn-stage"></div><div class="kn-say" role="status" aria-live="polite"></div>'+
       '<div class="kn-low"><div class="kn-meters"></div><button class="btn primary kn-act" type="button"></button>'+nav(this.o.back?['kn-back',null,'Back']:null,c)+'</div>';
     s.appendChild(el);document.body.classList.add('knacking');
-    const act=el.querySelector('.kn-act'),stage=el.querySelector('.kn-stage');let id=null,x=0;
+    const act=el.querySelector('.kn-act'),stage=el.querySelector('.kn-stage');let id=null,x=0,y=0;
     const down=e=>{e.preventDefault();e.stopPropagation();if(this.over)return this.close();this.start();this.hold(true)},up=e=>{e.stopPropagation();this.hold(false)};
     act.addEventListener('pointerdown',down);act.addEventListener('pointerup',up);act.addEventListener('pointercancel',up);act.addEventListener('lostpointercapture',up);
     act.addEventListener('click',e=>{e.stopPropagation();if(!e.detail&&this.over)this.close()});// (a key's own press: Enter on Continue)
-    stage.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;x=e.clientX;stage.setPointerCapture?.(id);if(!this.over){const r=stage.getBoundingClientRect();this.tap((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1,e)}});
-    stage.addEventListener('pointermove',e=>{if(e.pointerId!==id||this.over)return;const r=stage.getBoundingClientRect(),d=(e.clientX-x)/Math.min(r.width,420)*2;if(!d)return;x=e.clientX;this.start();this.drag(d)});
+    stage.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;x=e.clientX;y=e.clientY;stage.setPointerCapture?.(id);if(!this.over){const r=stage.getBoundingClientRect();this.tap((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1,e)}});
+    stage.addEventListener('pointermove',e=>{if(e.pointerId!==id||this.over)return;const r=stage.getBoundingClientRect(),w=Math.min(r.width,420)/2,d=(e.clientX-x)/w,h=(e.clientY-y)/w;if(!d&&!h)return;x=e.clientX;y=e.clientY;this.start();this.drag(d,h)});
     const off=e=>{if(e.pointerId===id){id=null;this.letgo?.()}};stage.addEventListener('pointerup',off);stage.addEventListener('pointercancel',off);
     // (its bottom bar: Back, the roll, Give up: not in the panel, whose clicks input.js hears)
     el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.stopPropagation();routeAct(b.dataset.act,b.dataset.arg)}});
@@ -80,18 +80,20 @@ class Knack{
   // (the first touch: it counts from here)
   start(){if(this.begun)return;this.begun=true;this.o.begin?.();this.paint(true)}
   hold(on){if(this.over||on===this.held)return;this.held=on;on?this.press():this.release()}
-  // (a key while it is up: the arrows or A and D turn, Space or Enter the button, Esc Back or the roll; none reaches the game)
+  // (a key while it is up: the arrows or A, D, W and S turn, Space or Enter the button, Esc Back or the roll; none reaches the game)
   static key(k,down,e){const q=this.now;if(!q)return false;if(k==='tab')return false;if(down&&e?.repeat)return true;
     if(k===' '||k==='enter'){const b=document.activeElement;if(b?.dataset?.act&&q.el.contains(b)&&!q.begun&&k==='enter'){if(down)b.click();return true}if(q.over){if(down)q.close();return true}if(down)q.start();q.hold(down);return true}
-    if(k==='arrowleft'||k==='a')q.keys.l=down;else if(k==='arrowright'||k==='d')q.keys.r=down;
+    if(k==='arrowleft'||k==='a')q.keys.l=down;else if(k==='arrowright'||k==='d')q.keys.r=down;else if(k==='arrowup'||k==='w')q.keys.u=down;else if(k==='arrowdown'||k==='s')q.keys.d=down;
     else if(k==='escape'&&down){const b=q.over?q.el.querySelector('.kn-act'):q.el.querySelector('.nav [data-nav="back"]')||q.el.querySelector('.nav [data-nav="close"]');if(q.over)q.close();else b?.click()}return true}
-  // its frame: the game a step on, its scene drawn; true: nothing else is to draw (main.js loop)
+  // its frame: the game a step on, its scene drawn; true: nothing else is to draw (main.js loop). One played on the map itself (map: ui/joust.js) lets
+  // the map draw, and puts what is its own over it after (over)
   static frame(now){const q=this.now;if(!q)return false;const dt=Math.min(.1,Math.max(0,(now-(q.at??now))/1000));q.at=now;
     if(q.o.holds&&!q.o.holds()||G.mode!==q.mode){q.drop();return false}
     if(!World3D.live()||!World3D.V){q.roll();return false}
-    q.run(dt);q.scene.draw(dt);q.paint();return true}
+    q.run(dt);q.dt=dt;q.paint();if(q.map)return false;q.scene.draw(dt);return true}
+  static over(){const q=this.now;if(q?.map&&q.scene&&World3D.live()&&World3D.V)q.scene.inset(q.dt||0,q.view)}
   run(dt){if(this.over){this.t+=dt;return}
-    if(this.keys.l||this.keys.r){this.start();this.drag((this.keys.r?1:-1)*dt*this.turnRate)}
+    const K=this.keys,h=(K.r?1:0)-(K.l?1:0),v=(K.d?1:0)-(K.u?1:0);if(h||v){this.start();this.drag(h*dt*this.turnRate,v*dt*this.turnRate)}
     if(!this.begun&&!this.idle){this.t+=dt;return}
     this.acc+=dt;while(this.acc>=KNACK.step&&!this.over){this.acc-=KNACK.step;this.t+=KNACK.step;this.step(KNACK.step)}}
   turnRate=.9;

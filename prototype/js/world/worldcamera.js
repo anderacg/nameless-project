@@ -84,7 +84,7 @@ class WorldCamera{
      lift (worldterrain.js liftAt; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains": on a 50 px
      rise you stood at the screen's top edge; up: that lift this frame), eased (render.js camFollow), kept
      on the map. Free: its middle where it was put; going home, on its way back to you, the follower's again once it is near */
-  place(){const C=G.cam,W=MW*TILE,H=MH*TILE,T=DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||P,Tx=T.x,Ty=T.y-(this.up=typeof liftAt==='function'&&liftAt(Tx,T.y)||0),now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-this.pt));this.pt=now;
+  place(){const C=G.cam,W=MW*TILE,H=MH*TILE,T=DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||JoustKnack.cam()||P,Tx=T.x,Ty=T.y-(this.up=typeof liftAt==='function'&&liftAt(Tx,T.y)||0),now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-this.pt));this.pt=now;
     if(this.free&&!this.live())this.free=false;
     if(this.free&&!this.homing&&!this.held&&!this.pin&&!this.glide?.to&&this.band()==='street'&&(P.tx!=null||G.chase))this.homing=true;// (in the street it follows you again as soon as you walk)
     if(this.free&&this.homing){const F=CAM_FOLLOW,SZ=STRATEGIC_ZOOM,tx=clamp(Tx,VW/2,W-VW/2),ty=clamp(Ty,VH/2,H-VH/2),dx=tx-this.cx,dy=ty-this.cy,d=Math.max(Math.abs(dx),Math.abs(dy));
@@ -121,7 +121,7 @@ class WorldCamera{
   release(){this.held=false}
   // Back to me: the view glides home to your band, at the street's scale you last used (from afar: you slide to its middle as it nears)
   home(){if(!this.live()||!this.free&&this.s>=MAPZOOM.near)return false;this.pin=null;this.wheelAt=0;this.held=false;this.back=null;
-    if(this.afar){this.glideOn(MAPZOOM.z||MAPZOOM.auto,()=>DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||P);return true}
+    if(this.afar){this.glideOn(MAPZOOM.z||MAPZOOM.auto,()=>DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||JoustKnack.cam()||P);return true}
     if(this.free)this.homing=true;if(this.s<MAPZOOM.near)this.glideTo(MAPZOOM.z||MAPZOOM.auto);return true}
   away(){return this.live()&&this.free&&!this.homing}
   /* M, the Map button, the minimap (ui/map.js fullMapKey): out to the whole realm (the last stop), and from afar home again. False

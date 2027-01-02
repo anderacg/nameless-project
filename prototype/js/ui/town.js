@@ -579,6 +579,29 @@ class Lists extends Place{
   }
 }
 definePlace('tourney',Lists);
+
+/* the tilt yard: three courses against the holding's best rider, once a day, ridden on the yard itself (ui/joust.js) */
+class TiltLists extends Place{
+  constructor(id){
+    super(id,{n:'The tilt yard',short:'Joust',ico:'joust',verbs:{joust:'enter'}});
+  }
+  at(t){
+    return JOUST.on&&!!HoldSpots.tilt(t);
+  }
+  body(t){
+    const r=Joust.rival(t),W=JOUST.win,own=ITEMS[P.gear.mount];
+    return '<p>Three courses along the barrier, blunted lances. A shield is worth 1, a helm 2, and a rider thrown ends it.</p>'+railCards([{pic:portrait(r.type,false,r.v),name:r.name,role:'Rides for '+t.name+', '+['new to the lists','a steady hand','seldom beaten'][Math.min(2,Math.floor(r.skill*3))],
+      facts:[['Win '+W.gold+' gold and renown','gold'],own?'You ride your '+own.n.toLowerCase():'A horse is lent to you','Entry '+JOUST.fee+' gold, you have '+P.gold],
+      acts:[['joust',null,'Ride '+JOUST.fee+'g',Joust.why(t)]]}]);
+  }
+  enter(arg,t){
+    if(Joust.why(t))return;
+    if(Joust.of(t)&&Knack.can())toWorld();
+    Joust.begin(t);
+    return Place.AWAY;
+  }
+}
+definePlace('joust',TiltLists);
 const tourneyBody=t=>PLACES.tourney.body(t);
 
 /* the storehouse: a castle's stores. It has no market, but it keeps a stockpile of what its land and the caravans bring (what you

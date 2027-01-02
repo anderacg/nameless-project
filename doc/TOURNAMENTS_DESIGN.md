@@ -8,6 +8,14 @@ Status: **designed, the owner's answers in** (2026-10-19, §9); waiting for the 
 
 **Built 2027-01-02: bouts fought in the arena itself** (the owner: "But do arenas use the arena as a fighting place?"). `battle/arenabout.js`: `ArenaBout.of(t)` finds the ground (`Lists3D.bout`, `DrillGround3D.bout`), `BoutArea` is a fight on the map held to that ring, `BoutEntry` walks both fighters to their marks. No window before it. The crowd (`gfx/crowd3d.js` `ArenaCrowd3D`) sits on the building's own benches and cheers as `TourneyCrowd` does; at a drill ground it stands at the rails, and the men at drill come over to watch (`world/drillguard.js` `'watch'`). Nobody joins in, no alarm is raised, and Retreat yields. Any tournament's hero fights on foot. `ARENA_BOUT.on` false, or the flat view: the screen of its own as before. The brackets to come (below) can use the same ground: `marks` and the ring's size are all a bout needs.
 
+**Built 2027-01-02: the joust** (the owner: "Add jousting arena and add its mini game as well"). A holding with lists that has the room has a tilt yard too (`gfx/tiltyard3d.js`, `world/lots.js` `TILT_YARD`): two lanes of sand with the barrier between them, a stand with the lord's box, a pavilion for each rider. Its badge opens the tilt yard's page (`TiltLists`, `ui/town.js`): 15 gold, once a day, against the holding's rider of the week.
+
+- **The ride** (`ui/joust.js`, numbers `JOUST`): on the yard itself, three courses. Spur on the hoofbeat; as the lances come down a view along yours opens and time slows; drag the point onto the shield (1) or the helm (2). Speed and a true point together throw the other out of the saddle, and that wins outright. They do the same by their skill.
+- **Won:** 60 gold, 7 renown, standing in the holding. Level: the fee back. Nobody is hurt. A horse is lent to who has none.
+- **Leave it to chance** is a roll on riding, two-handed weapons and athletics, worse against a better rider.
+- **At night** four braziers light the lanes.
+- Not built: a day of jousts with several riders (§2), lords riding (§4).
+
 ## 1. The idea
 
 Today every holding with lists offers "a tournament today" at any time: pay 10 gold, fight the town champion one-on-one, win 45 gold and renown (`ui/townui.js` `tourneyBody`, `ui/town.js` `tourney`, `battle/resolution.js` with `tournament:true`).

@@ -28,14 +28,15 @@ class Sight{
     this.by=(a,b)=>this.key[b]-this.key[a]||a-b;this.st={};this.V=0;this.ver=0;this.x0=this.y0=this.x1=this.y1=this.rm=0}
   // up to date for sight V (your army left further behind than a march's leap (MARCH_MOVE.teleport) is made again round you when
   // it next steps, MarchArmy.of: you alone till then; a battle over is not seen from, but a bout's ring is till you leave it)
-  at(V){const s=this.st,w=B&&(!B.over||B.world?.bout)&&B.world||null;let a=!w&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P)||null;if(a&&Math.hypot(P.x-a.x,P.y-a.y)>MARCH_MOVE.teleport)a=null;
-    if(s.V===V&&s.w===w&&s.a===a&&(w?s.t===B.t&&s.n===B.units.length:s.x===P.x&&s.y===P.y&&s.t===(a?a.time:0)&&s.n===(a?a.units.length:0)))return this;
-    s.V=V;s.w=w;s.a=a;s.x=P.x;s.y=P.y;s.t=w?B.t:a?a.time:0;s.n=w?B.units.length:a?a.units.length:0;this.V=V;
+  at(V){const s=this.st,w=B&&(!B.over||B.world?.bout)&&B.world||null;let a=!w&&WORLD_BATTLE.on&&MARCH_ARMIES.get(P)||null;if(a&&Math.hypot(P.x-a.x,P.y-a.y)>MARCH_MOVE.teleport)a=null;const j=w?null:Joust.now();
+    if(s.V===V&&s.w===w&&s.a===a&&s.j===j&&(w?s.t===B.t&&s.n===B.units.length:s.x===P.x&&s.y===P.y&&s.t===(a?a.time:0)&&s.n===(a?a.units.length:0)))return this;
+    s.V=V;s.w=w;s.a=a;s.j=j;s.x=P.x;s.y=P.y;s.t=w?B.t:a?a.time:0;s.n=w?B.units.length:a?a.units.length:0;this.V=V;
     this.gather(V,w,a);if(this.moved())this.build();return this}
   // (each man's x, y, r into raw, m of them)
   gather(V,w,a){this.m=0;
     if(w){for(const u of B.units)if(!u.team&&u.hp>0&&!u.left&&!u.rout)this.put(w.x0+u.x/w.scale,w.y0+u.y/w.scale,V*fogRange(u)/FOG.char);if(w.bout)this.put(w.bout.x,w.bout.y,Math.max(V,w.bout.lot.n*TILE*.6))}// (a bout in the lists: its whole ring and stands)
     else if(a){const dx=P.x-a.x,dy=P.y-a.y;if(SIGHT_EYES.middle)this.put(P.x,P.y,V);for(const u of a.units)if(!u.dead)this.put(u.x+dx,u.y+dy,V*manSight(u))}
+    if(!w&&this.st.j){const j=this.st.j;this.put(j.x,j.y,Math.max(V,j.lot.n*TILE*JOUST.sight))}// (a joust: its whole yard, ui/joust.js)
     if(!this.m){const p=w?worldEye():P;this.put(p.x,p.y,V)}}
   put(x,y,r){let R=this.raw;const i=3*this.m++;if(i+3>R.length){R=new Float64Array(R.length*2);R.set(this.raw);this.raw=R}R[i]=x;R[i+1]=y;R[i+2]=r}
   // (anyone moved over move px, came or went since the last build: raw kept as was)

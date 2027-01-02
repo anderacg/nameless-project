@@ -251,6 +251,7 @@ class KeeperSpeaker extends FolkSpeaker{
     recruit:t=>{const n=Math.floor(t.vol||0);return n?n+' here would take up arms, if the pay is right.':'No one left who would take up arms, not this week.'},
     hall:t=>{const l=lordsInside(t).filter(l=>!l.gone);return l.length?l[0].name+' holds court here today.'+(l.length>1?' '+(l.length-1)+' more with '+pr(l[0]).him+'.':''):'The lord is away. You may wait, or leave word.'},
     tourney:t=>'The town\'s champion. Nobody has beaten '+(folkHash(t.name)%2?'her':'him')+' this season.',
+    joust:t=>{const r=Joust.rival(t);return r.name+'. '+['New to the lists, and it shows.','A steady seat, and a steady hand.','Few have kept the saddle against '+(folkHash(t.name+'j')%2?'her':'him')+'.'][Math.min(2,Math.floor(r.skill*3))]},
     prison:t=>{const n=Prisons.of(t.name).length;return n?n+' behind these bars. Some go free, for a price.':'Empty, for once. Keep it that way.'},
     fief:t=>'Food for '+foodDays(t)+' days, prosperity '+Math.round(t.pros)+'%, and '+fiefIncome(t)+' gold a day to your purse.',
     temple:t=>Questbook.offers('temple',Stories.ctx({town:t.name})).length?'A soul of this parish is in need. Ask me of it.':'All is quiet in the parish, the gods be thanked.'

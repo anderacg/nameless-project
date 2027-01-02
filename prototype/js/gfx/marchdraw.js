@@ -69,9 +69,9 @@ function marchDraw(ents,o,cam){
   // (camped by a gate, its fire lit: some of them about it, the rest here on foot, their mounts there: gatefile.js camps)
   // (yours inside a ring's walls, your band camped at its gate: you and those with you on foot, your horses left there: world/retinue.js)
   const camp=o===P?null:GateFile.campMen(o),foot=!!camp||o===P&&!!P.gateCamp;if(foot||army.camped){army.camped=foot;for(const u of army.units)u.afoot=foot}
-  // (your hero at a bout in the lists: in the ring, battle/arenabout.js)
-  const bed=o===P?null:GateFile.bedded(o);
-  for(const u of army.units){if(camp&&camp.has(u.id)||bed&&bed.has(u.id)||o===P&&u.type==='hero'&&B?.world?.bout)continue;if(up&&u.type==='hero'){ents.push(...WallWalk.ents(u,cam)||[]);continue}const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
+  // (your hero at a bout in the lists: in the ring, battle/arenabout.js; at the joust: in the saddle there, ui/joust.js)
+  const bed=o===P?null:GateFile.bedded(o),jousts=o===P&&!!Joust.now();
+  for(const u of army.units){if(camp&&camp.has(u.id)||bed&&bed.has(u.id)||o===P&&u.type==='hero'&&(B?.world?.bout||jousts))continue;if(up&&u.type==='hero'){ents.push(...WallWalk.ents(u,cam)||[]);continue}const a=S?SeenFade.of(u,manSpotted(S,u)):1;if(a<=0)continue;ents.push({x:u.x,y:u.y,own,top:MapFlight.up(u),f:a<1?()=>SeenFade.draw(a,()=>drawMarcher(u,o,cam)):()=>drawMarcher(u,o,cam)})}
   // (a beast's marker over its middle)
   const u0=army.units[0];if(u0&&o.mapKind==='monster')ents.push({x:o.x,y:o.y,f:()=>BANNERQ.push({o,marker:{h:marchSprite(u0,o).height*WORLD_BATTLE.sprite/WORLD_BATTLE.scale,col:o.look().col}})});return true;
 }

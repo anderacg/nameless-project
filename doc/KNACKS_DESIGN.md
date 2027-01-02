@@ -23,6 +23,9 @@ A check the game would roll for, done by your own hand instead. Each takes about
 | Horse | Lean against its bucks | It throws you |
 | Arm | Push when the other tires, breathe when they bear down; called after 16 s | Your hand goes down |
 | Dice | Three dice, keep some, throw the rest once; the most wins | Fewer than theirs; level, the stakes go back |
+| Joust (`ui/joust.js`, `JOUST`; `gfx/joust3d.js`) | Spur on the hoofbeat, then drag the lance's point onto the shield or helm; three courses, about 9 s each | They have more points, or throw you |
+
+The joust is played on the map itself: a game whose `map` is true lets the map draw and puts its own view over it after (`Knack.over`).
 
 ## The sneak out (`world/sneak.js`, `SNEAK`)
 
@@ -47,9 +50,10 @@ With the cage open by your own hand you still have to get away, on the map itsel
 | A runaway horse (`horse`) | Horse | As the roll |
 | Gamblers on the road (`Choice` `knack`) | Dice | As the roll; level, the stakes go back |
 | The tavern's table (`table`) | Dice or arm | A stake of 10, 25 or 50, three games a day in all |
+| A tilt yard (`Joust.begin`) | Joust | 15 gold to ride, 60 and renown to win, once a day at each (doc/TOURNAMENTS_DESIGN.md) |
 
 A choice with odds anywhere in the stories can have a game: give it `knack: 'dice'` (or another kind) beside its `odds`.
 
 ## Tests
 
-`tests/knacks.js`: a plain player for each game, easy against hard; the panel; every place above; the sneak out, seen and caught.
+`tests/knacks.js`: a plain player for each game, easy against hard; the panel; every place above; the sneak out, seen and caught. `tests/joust.js`: the joust and its yards.

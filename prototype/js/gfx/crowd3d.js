@@ -1,8 +1,8 @@
 'use strict';
 /* The crowd at a bout in the lists, in the 3D view (the owner, 2027-01-02: "But do arenas use the arena as a fighting place?";
-   battle/arenabout.js): the people of the holding on the arena's benches, or along the rails of a drill ground, a little model each,
+   battle/arenabout.js), or at a joust (gfx/tiltyard3d.js, ui/joust.js): the people of the holding on the benches, or along the rails, a little model each,
    sitting, and up with both arms in the air as a cheer comes round to them (gfx/tourney.js TourneyCrowd: when they cheer, and how
-   loud). They fill the stands while you are at the arena's page, stay for the bout and drift off after it. Measured in px of the
+   loud). They fill the stands while you are at its page, stay for it and drift off after it. Measured in px of the
    map, a man 8.2 of them (engine/doll.js); each in his own cloth, skin and hair, some in the lord's colours.
    ARENA_CROWD: full, fans, hats: the share of the places filled, of those in the lord's colours, of those with a hat on; fill, go: s
    they take to come and to leave; pace: times a second they are moved, in a cheer and in the calm; near: how much nearer a cheer is
@@ -43,11 +43,16 @@ class Watcher3D extends StreetModel3D{
 class ArenaCrowd3D extends PropInstances3D{
   constructor(V){super(V);this.tint=new THREE.Color();this.share=0;this.last=0;this.key='';this.of=null}
   build(key){const m=new Watcher3D();m[key]();return{geo:m.geometry(),mat:this.solid,noShadow:true}}
-  // Whose bout they are at: the one on now, or that of the arena whose page is open.
-  static at(){const b=ArenaBout.now();if(b)return b.holding;const t=G.town;return !B&&t?.tab==='tourney'&&ArenaBout.of(t.ref)?t.ref:null}
-  // The people of holding t, each at his place.
-  seat(t){
-    const l=HoldSpots.lists(t),X=ARENA_CROWD,o=TourneyArena.optsOf(t),C=ARENA_YARD.types.includes(l.type)?Lists3D:DrillGround3D;
+  // Where they are: {t: the holding, l: its lot}, the bout's or the joust's on now, or the one whose page is open.
+  static at(){
+    const b=ArenaBout.now(),j=Joust.now();if(b)return{t:b.holding,l:b.lot};if(j)return{t:j.holding,l:j.lot};
+    const t=!B&&G.town?.ref,tab=t&&G.town.tab,l=tab==='tourney'?ArenaBout.of(t)?.lot:tab==='joust'?Joust.of(t)?.lot:null;return l?{t,l}:null
+  }
+  // (the plot's own places)
+  static plot(l){return TILT_YARD.types.includes(l.type)?TiltYard3D:ARENA_YARD.types.includes(l.type)?Lists3D:DrillGround3D}
+  // The people of holding t, each at his place on lot l.
+  seat(t,l){
+    const X=ARENA_CROWD,o=TourneyArena.optsOf(t),C=ArenaCrowd3D.plot(l);
     const base=up3((l.x+l.n/2)*TILE,(l.y+l.n)*TILE-1),races=o.races.length?o.races:['human'],ink=c=>new THREE.Color(c),out=[];
     C.places(l).forEach((p,i)=>{
       const h=n=>hs(i,n,o.seed),pick=(a,n)=>a[Math.floor(h(n)*a.length)];if(!p.lord&&h(1)>X.full)return;
@@ -62,8 +67,8 @@ class ArenaCrowd3D extends PropInstances3D{
   }
   hide(){if(this.key){this.begin();this.end();this.key=''}}
   draw(){
-    const X=ARENA_CROWD,now=performance.now()/1000,dt=Math.min(.2,now-this.last),t=ArenaCrowd3D.at();this.last=now;
-    if(t&&(t!==this.of||HoldSpots.lists(t)!==this.lot)){this.seat(t);this.share=0}
+    const X=ARENA_CROWD,now=performance.now()/1000,dt=Math.min(.2,now-this.last),q=ArenaCrowd3D.at(),t=q?.t;this.last=now;
+    if(q&&(t!==this.of||q.l!==this.lot)){this.seat(t,q.l);this.share=0}
     this.share=clamp(this.share+(t?dt/X.fill:-dt/X.go),0,1);
     if(!this.of||!this.share){if(!t)this.of=null;return this.hide()}
     if(ArenaBout.now())this.cheers.watch(now);

@@ -115,8 +115,12 @@ const DRILL_YARD={on:true,types:['drillfield','drillyard','drillpen'],few:['dril
    has one of its own, found as the drill ground is and before it, its woods cleared for it (rule); the widest plot first. Room for
    none: they are held on its drill ground (HoldSpots.lists). New worlds' only */
 const ARENA_YARD={on:true,types:['arena','arenaring'],out:[4,8,12],moat:2,level:2,doors:2,rule:'town'};
-// (an open yard, the drill ground or the arena: no house, nobody's door)
-const openYard=l=>DRILL_YARD.types.includes(l.type)||ARENA_YARD.types.includes(l.type);
+/* a tilt yard, where the joust is ridden (the owner, 2027-01-02: "Add jousting arena and add its mini game as well"; gfx/tiltyard3d.js,
+   ui/joust.js): each holding with lists that has the room, found as its arena is and once every other lot stands, so none moves for
+   it. No room: no joust there. New worlds' only */
+const TILT_YARD={on:true,types:['tiltyard','tiltring'],out:[4,8,12],moat:2,level:2,doors:2,rule:'town'};
+// (an open yard, the drill ground, the arena or the tilt yard: no house, nobody's door)
+const openYard=l=>DRILL_YARD.types.includes(l.type)||ARENA_YARD.types.includes(l.type)||TILT_YARD.types.includes(l.type);
 // (a yard, the stable's too: a house's lot that houses nobody, its walls never drawn round it)
 const yardLot=l=>l.k==='house'&&(l.type===STABLE_YARD.type||openYard(l));
 // (the px the land steps within an n x n lot at x, y as it is drawn: its level benches, gfx/tileatlas.js atlasHeight, read every
@@ -567,6 +571,8 @@ class Layout{
     for(const l of L)l.mill();
     // (then each one's arena and its drill ground, ARENA_YARD, DRILL_YARD, for the same reason)
     for(const l of L){l.arenaYard();l.drillYard()}
+    // (and last each one's tilt yard, TILT_YARD)
+    for(const l of L)l.tiltYard();
     for(const l of L)l.tracks(true);ROAD_PAINT=null;for(const l of L)l.heartNooks();if(last)tracksDone();
     // (the hearts' small things stand within the walls now: the roads led for the rings as they are, here and not in play; led
     // as before: the tracks laid again all the same, on the small things and the pens grown (tracksDone) as a load lays them
@@ -577,7 +583,7 @@ class Layout{
      size more bigger and have realistic portions"; 2026-12-29, its riding field: 5 tiles a side (PX.MODEL_SIZES.clusters.stable, gfx/stableyard3d.js). No room for it anywhere: a house keeps its stable, HoldSpots.assign) */
   stableYard(at){const t=this.t,Y=STABLE_YARD;if(!Y.on||!t.T.tabs.includes('stable'))return null;const n=lotSize(Y.type),R=seeded(t.seed*709+23),p=at(n,R);
     return p?this.add({k:'house',type:Y.type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'}):null}
-  /* (where a yard Y (STABLE_YARD, DRILL_YARD, ARENA_YARD) of n tiles stands: on level ground off the water, near or far (Y.level, out), then on level
+  /* (where a yard Y (STABLE_YARD, DRILL_YARD, ARENA_YARD, TILT_YARD) of n tiles stands: on level ground off the water, near or far (Y.level, out), then on level
      ground; doors: first with so many tiles left before the fronts of what stands behind it, whose lanes run there; any: then as the land gives it. null: no room) */
   yardSpot(Y,n,R,any){const t=this.t,P=CastlePlan.of(t),b=P?P.box:wallOf(t)>0&&this.wallBox(),h=b?Math.max(b.x1-b.x0,b.y1-b.y0)>>1:0,
       moat=this.offMoat(n),level=(x,y)=>lotStep(x,y,n)<=Y.level&&(!moat||moat(x,y)),dry=(x,y)=>lotAshore(x,y,n)&&level(x,y),
@@ -590,6 +596,8 @@ class Layout{
   drillYard(){const t=this.t,Y=DRILL_YARD;if(!Y.on||!t.T.tabs.includes('recruit')||this.list.some(l=>Y.types.includes(l.type)))return null;return this.openYard(Y,t.kind==='hamlet'?Y.few:Y.types,seeded(t.seed*823+41))}
   // (its arena, ARENA_YARD, where it holds lists)
   arenaYard(){const t=this.t,Y=ARENA_YARD;if(!Y.on||!t.T.tourney||this.list.some(l=>Y.types.includes(l.type)))return null;return this.openYard(Y,Y.types,seeded(t.seed*911+7))}
+  // (its tilt yard, TILT_YARD, where it holds lists)
+  tiltYard(){const t=this.t,Y=TILT_YARD;if(!Y.on||!t.T.tourney||this.list.some(l=>Y.types.includes(l.type)))return null;return this.openYard(Y,Y.types,seeded(t.seed*977+19))}
   // (the first of types there is room for, yardSpot; R its stream)
   openYard(Y,types,R){for(const type of types){const n=lotSize(type),p=this.yardSpot(Y,n,R);if(p)return this.add({k:'house',type,x:p[0],y:p[1],n,lv:1,seed:Math.floor(R()*1e6),st:'built'})}
     return null}

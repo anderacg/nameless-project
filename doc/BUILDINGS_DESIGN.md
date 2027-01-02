@@ -478,6 +478,11 @@ arena has its own building or atleast make the castle that has arena big enough.
   Karn, pale pointed timber in Sylvan, stakes in Ashgor, plain timber in a town.
 - **Bouts are fought on them**, on the map (doc/TOURNAMENTS_DESIGN.md): the arena's sand, or a ring on the drill ground. The way in
   from the gate, the ring and the watchers' places are kept clear of their props (`bout`, `places`, `watchers`; `tests/arenabout.js`).
+- **The tilt yard** (`gfx/tiltyard3d.js`, a `DrillGround3D`; 2027-01-02, the owner: "Add jousting arena and add its mini game as well"):
+  `tiltyard` 8 tiles, `tiltring` 6, at a holding with lists that has the room, placed after every other plot. Along the back a stand with
+  the lord's box; before it the railed lists with the barrier, 82 or 58 px long; then the pavilions, lances, a tree of shields, horse
+  lines and a quintain. The barrier is painted boards, Karn's stone, Ashgor's stakes and hides, Sylvan's pale rails. Ridden in
+  `ui/joust.js` (`tests/joust.js`).
 - **Nobody lives on one**, no soldier is lodged there and no wall is drawn round it (`yardLot`). It is never pulled down as a house.
 - **Saved games** keep their plots: only new worlds have these.
 

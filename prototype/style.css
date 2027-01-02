@@ -2076,7 +2076,15 @@ body.knacking #world3d{display:block!important;visibility:visible}
 .kn-count b{width:9px;height:18px;border-radius:2px;background:linear-gradient(90deg,#f2e6c8,#b9a67c);box-shadow:0 1px 1px #000}.kn-count b.gone{background:#4b2c26}.kn-count b.due{background:#3c3442}
 .kn-act{width:100%;min-height:60px;font-size:var(--fs-lg);touch-action:none}.kn-act.on{transform:translateY(2px);filter:brightness(1.18)}
 .kn .nav{margin:0}.kn .nav[hidden],.kn .nav [hidden],.kn-act[hidden]{display:none}
+/* The joust (ui/joust.js): ridden on the map itself; the box its view down your lance is drawn in. The whole screen moves the point while you aim. */
+.kn-joust .kn-stage{position:relative}
+.kn-lance{position:absolute;left:50%;top:10px;width:min(94%,360px);height:min(42%,236px);transform:translateX(-50%);box-sizing:border-box;border:2px solid var(--ui-line);border-radius:6px;box-shadow:0 0 0 1px #0009,0 6px 18px #0008;opacity:0;pointer-events:none}
+.kn-lance i{position:absolute;aspect-ratio:1;min-width:12px;transform:translate(-50%,-50%);box-sizing:border-box;border:2px solid #ffd97a;border-radius:50%;box-shadow:0 0 0 1px #0008;font:700 var(--fs-xs)/1 Arial,sans-serif;color:#ffe6a8;text-shadow:0 1px 2px #000,0 0 2px #000;text-indent:calc(100% + 5px);white-space:nowrap;opacity:.75}.kn-lance i.on{border-color:#fff;color:#fff;opacity:1;box-shadow:0 0 0 1px #0008,0 0 8px #ffd97a}
+.kn-joust .kn-act[hidden]{display:block;visibility:hidden}.kn-joust.aiming .kn-stage::after{content:'';position:absolute;inset:0 0 -60vh}.kn-joust.aiming .kn-low{pointer-events:none}
+.kn-score{flex:1 1 100%;display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:var(--fs-sm)}.kn-score span{opacity:.8;font-size:var(--fs-xs)}
 @media (orientation:landscape) and (max-height:520px){
+  .kn-lance{top:6px;width:min(62%,320px);height:41%}
+  .kn-score{flex-wrap:wrap}.kn-joust .kn-act[hidden]{display:none}
   .kn{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) minmax(210px,31%)}
   .kn>header{grid-area:1/2;margin:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 0 0;padding:6px 10px}
   .kn-stage{grid-area:1/1/4/2}.kn-say{grid-area:3/1;align-self:end}
