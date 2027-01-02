@@ -747,7 +747,7 @@ function drawUnitAt(u){
   // (a model of him, in the 3D view (gfx/unit3d.js): no shadow drawn under him, its own falls)
   const M3=ctx.__tape?.units,solid=!!M3?.on&&!u.hero&&unitLooks(modelLook(u)),hero3=u.hero&&!ghost&&!u.aloft&&!BattleFlight.phase(u)&&(!unitLook(u).mount||M3?.on&&mountLooks(unitLook(u)))&&ctx.__tape?.hero;// (hero3: your hero's: hero3d.js)
   if(deep)washed(()=>waterRing(x,y-2,rr,u,-1),true);else if(wcut){if(wdeep)washed(()=>waterRing(x,y+1-wcut,rr,u,-1),true)}else if(!solid&&!hero3){const fl=u.aloft||z>2&&BattleFlight.phase(u),FS=FLIGHT.battle.shadow,sh=u.lifted?1:fl?FS.wide*Math.max(.5,1-z/90):1-Math.min(.5,(u.z||0)/32);ctx.fillStyle=fl?'rgba(0,0,0,'+FS.a+')':'rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(x,fy,5.5*big*sh,1.8*big*sh,0,0,6.283);ctx.fill()}// (a soft shadow, smaller as he leaps; a flyer's as wide as its wings, under it on the ground: world/flight.js FLIGHT.battle.shadow)
-  heroAura(u,x,fy,big);stateAura(u,x,fy,big);// (what lifts him, under his feet: vfx.js STATE_FX)
+  if(u.lifted||!laid3()){heroAura(u,x,fy,big);stateAura(u,x,fy,big)}// (what lifts him, under his feet: vfx.js STATE_FX; on the 3D ground: areaGround)
   const hit=u.hitAt!=null&&B.t-u.hitAt<.09;
   // (moving: a step in the last few frames, so a man who stops and starts as he settles does not flicker between standing and walking)
   // (stopped, those frames show the pass, his legs under him, not a stride frozen wide: the owner, "leg stuck before going to idle")
@@ -839,13 +839,13 @@ function drawSlash(s){if(UniqueFx.own.has(s))return;// (a named weapon's swing i
     // (the blade's sweep, widening from nothing to its head and closing on it: sparks.js fxSweep)
     const at=t=>{const b=s.dir<0?hi+(lo-hi)*t:lo+(hi-lo)*t,c=Math.cos(b),n=Math.sin(b);return[s.x+c*s.r,s.y+n*s.r,-c,-n]},W=s.w||3;
     fxSweep(at,fxBlade(W*1.7),fxFade(col,col,fade*.6));fxSweep(at,fxBlade(W*.6),[[.25,st(fade*.9)]])
-    if(s.kind==='spin'){ctx.strokeStyle=st(fade*.4);ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,s.r*.6,0,7);ctx.stroke()}}
+    if(s.kind==='spin'&&!laid3()){ctx.strokeStyle=st(fade*.4);ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,s.r*.6,0,7);ctx.stroke()}}
   else if(s.kind==='thrust'||s.kind==='twin'){for(const o of s.kind==='twin'?[-.28,.28]:[0]){const a=s.a+o,ext=s.r*Math.min(1,p*3.2),c=Math.cos(a),sn=Math.sin(a),x0=s.x+c*4,y0=s.y+sn*4,x1=s.x+c*ext,y1=s.y+sn*ext;
       ctx.fillStyle=st(fade*.4);fxSpindle(x0,y0,x1+c*4,y1+sn*4,(s.w||2)*1.9,.85);ctx.fillStyle=st(fade);fxSpindle(x0+c*ext*.25,y0+sn*ext*.25,x1+c*4,y1+sn*4,(s.w||2)*.8,.85);
       ctx.fillStyle=st(fade*.4);for(const k of [-3,3])fxSpindle(x0-sn*k+c*ext*.3,y0+c*k+sn*ext*.3,x1-sn*k-c*4,y1+c*k-sn*4,.8,.6)}}
   else if(s.kind==='slam'){const cx=s.x+Math.cos(s.a)*s.r*.6,cy=s.y+6+Math.sin(s.a)*s.r*.6;
     if(p<.3){ctx.strokeStyle=st(1);ctx.lineWidth=s.w||3;ctx.fillStyle=st(1);fxSpindle(cx,cy-20+p/.3*14,cx,cy-2,(s.w||3)*1.2,.85)}
-    else{const q=(p-.3)/.7;ctx.strokeStyle=st((1-q)*.9);ctx.lineWidth=Math.max(1,(s.w||3)-1);ctx.beginPath();ctx.ellipse(cx,cy,s.area*q+2,(s.area*q+2)*.5,0,0,7);ctx.stroke();
+    else if(!laid3()){const q=(p-.3)/.7;ctx.strokeStyle=st((1-q)*.9);ctx.lineWidth=Math.max(1,(s.w||3)-1);ctx.beginPath();ctx.ellipse(cx,cy,s.area*q+2,(s.area*q+2)*.5,0,0,7);ctx.stroke();
       ctx.strokeStyle='rgba(60,44,30,'+((1-q)*.8).toFixed(2)+')';ctx.lineWidth=1;for(let k=0;k<5;k++){const a=k*1.26+s.a,l=s.area*.6;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l*.5);ctx.stroke()}}}
   else if(s.kind==='claw'){ctx.strokeStyle=st(fade);ctx.lineWidth=1;const c=Math.cos(s.a+.8),sn=Math.sin(s.a+.8);for(const k of [-3,0,3]){ctx.beginPath();ctx.moveTo(s.x-c*5-sn*k,s.y-sn*5+c*k);ctx.lineTo(s.x+c*5-sn*k,s.y+sn*5+c*k);ctx.stroke()}}
   ctx.restore();
@@ -916,6 +916,20 @@ const fieldGroundLayer=()=>B.terrain?B.ground||(B.ground=runGen(PX.battleGroundS
 function fieldBase(){drawLayer(fieldGroundLayer())}
 // (the field's edges in sight: battle.js fieldTop)
 function fieldEdges(){const t=fieldTop()-FIELD_EDGE.body+6,b=fieldBot()+4;ctx.fillStyle='rgba(8,10,16,.35)';if(t>0)ctx.fillRect(0,0,BW,t);if(b<BH)ctx.fillRect(0,b,BW,BH-b);ctx.fillStyle='rgba(232,224,200,.18)';if(t>0)ctx.fillRect(0,t,BW,1);if(b<BH)ctx.fillRect(0,b,BW,1)}
+/* what a skill or a blow leaves of its reach, on the 3D view's ground under everyone (vfx.js GROUND3): the rings (B.rings), a heavy
+   blow's wave and its cracks, a whirl's inner ring, a burst's glow, a chant's runes, your block's front, and what glows at a man's
+   feet; each about its foot's point (fxA dz). In 2D each is drawn over the men as it was (drawBattle) */
+const areaLive=()=>!!B&&(B.rings.length>0||B.slashes.some(s=>s.kind==='slam'||s.kind==='spin')||(B.vfx||[]).some(p=>p.area));
+function areaGround(){if(!GROUND3.plan)return;const k=worldEffectScale(),foot=o=>o.y+(fxA(o).dz||0),h=B.hero;ctx.save();
+  for(const u of B.units)if(u.hp>0&&!u.left&&!u.lifted&&seenBy(0,u)){ctx.save();ctx.translate(u.x,u.y);ctx.scale(k,k);const g=u.s.big?2:1;heroAura(u,0,0,g);stateAura(u,0,0,g);ctx.restore()}
+  ctx.globalCompositeOperation='lighter';for(const p of B.vfx||[])if(p.k==='glow'&&p.area){const a=p.life/p.max;fxGlow(p.x,foot(p),p.r*(1.2-.4*a),a*(SKILL_FX.on?SKILL_FX.areaGlow:1),p.col)}ctx.globalCompositeOperation='source-over';
+  for(const s of B.slashes){const max=s.max||.2,p=1-s.life/max,fade=Math.min(1,s.life/max*1.6),col=s.col||'255,255,255',y=foot(s);
+    if(s.kind==='spin'){ctx.strokeStyle='rgba('+col+','+Math.max(0,fade*.4).toFixed(2)+')';ctx.lineWidth=k;ctx.beginPath();ctx.arc(s.x,y,s.r*.6,0,6.2832);ctx.stroke()}
+    else if(s.kind==='slam'&&p>=.3){const q=(p-.3)/.7,cx=s.x+Math.cos(s.a)*s.r*.6,cy=y+Math.sin(s.a)*s.r*.6;fxReach(cx,cy,s.area*q+2*k,col,1-q,k);
+      ctx.strokeStyle='rgba(60,44,30,'+((1-q)*.8).toFixed(2)+')';ctx.lineWidth=k;ctx.beginPath();for(let i=0;i<5;i++){const a=i*1.26+s.a,l=s.area*.6,b=a+(i%2?.3:-.3);ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(b)*l*.5,cy+Math.sin(b)*l*.5);ctx.lineTo(cx+Math.cos(a)*l,cy+Math.sin(a)*l)}ctx.stroke()}}
+  for(const r of B.rings){const a=r.life/r.max;fxReach(r.x,foot(r),r.r*(1-.5*a),r.col,a,k)}
+  if(h&&h.hp>0&&B.blocking&&!h.lifted){ctx.strokeStyle='rgba(159,192,255,.9)';ctx.lineWidth=2*k;ctx.beginPath();ctx.arc(h.x,h.y,13*k,B.aim-.9,B.aim+.9);ctx.stroke()}
+  ctx.restore();skillChantGround()}
 // what lies flat on the field, over its ground and under everyone standing (the 3D view's sheet of it: world3d.js Field3D, whose
 // ground has its edges already)
 function fieldFlat(edges,sel){
@@ -924,7 +938,7 @@ function fieldFlat(edges,sel){
   if(!B.world&&B.terrain&&B.ground.water){const gw=B.ground,now=performance.now();if(!B.paused&&gw.wl)gw.wt=(gw.wt||0)+Math.min(.1,(now-gw.wl)/1000);gw.wl=now;
     if(!reducedMotion()){const v=camView();PX.battleWater(ctx,gw,gw.wt||0,[v.x,v.y,v.x+v.w,v.y+v.h])}}if(edges&&!B.world)fieldEdges();// (the field's edges in sight)
   if(!B.world){if(!B.deploy)drawExit();drawDeploy();}// (the withdrawal edge: morale.js; the deployment zone: deploy.js)
-  drawCorpses();fallenBare();vfxGround();stateGround();heroFxGround();UniqueFx.ground();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
+  drawCorpses();fallenBare();vfxGround();stateGround();heroFxGround();UniqueFx.ground();skillFxGround();bossFxGround();areaGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
   {const l=!B.world&&B.terrain&&B.ground?lodStep():0;TREE_A=1-l;if(l>0){if(l<1)ctx.globalAlpha=l;drawLayer(PX.battleCanopy(B.ground));ctx.globalAlpha=1}}// (a big wood zoomed out: its canopy layer, LOD)
   // your selection underlined; the box you drag; where you last sent them (a ring), or whom you set them on (red)
   drawFireRange();drawSelection(sel);battleTargetFeedback.drawGround();// (shooters' reach and line of fire: battlehud.js)
@@ -984,11 +998,11 @@ function drawBattle(){
   // fog is the map's, drawn under the field (worldbattle.js base), has it over the field instead, below)
   if(!B.world&&!f3){ctx.save();ctx.setTransform(scrT);fieldNight(V.w,V.h);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}
   if(!B.world&&!f3)fogDraw();// (in 3D, the field's veil)// (the fog of war over the field outside your side's sight: battlefog.js)
-  const h=B.hero;
+  const h=B.hero,G3=laid3();// (G3: what lies on the ground is there already: areaGround)
   // No persistent short aim arc; selected shooters already have the shared range fan.
-  if(h&&h.hp>0&&B.blocking){ctx.strokeStyle='#9fc0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y-6-fieldLift(h.x,h.y),13,B.aim-.9,B.aim+.9);ctx.stroke()}
-  {const plain=B.slashes.filter(s=>!s.kind);for(const s of B.slashes)if(s.kind)drawSlash(s);fxEach(plain,s=>{ctx.strokeStyle='rgba('+(s.col||'255,255,255')+','+Math.min(1,s.life*7).toFixed(2)+')';ctx.lineWidth=(s.w||3)*worldEffectScale();ctx.beginPath();ctx.arc(s.x,s.y,s.r||B.hero.s.reach,s.a-(s.arc||1.1),s.a+(s.arc||1.1));ctx.stroke()})}
-  fxEach(B.rings,r=>{const p=1-r.life/r.max;ctx.strokeStyle='rgba('+r.col+','+(r.life/r.max).toFixed(2)+')';ctx.lineWidth=3*worldEffectScale();ctx.beginPath();ctx.arc(r.x,r.y,r.r*(.5+.5*p),0,6.283);ctx.stroke()})
+  if(h&&h.hp>0&&B.blocking&&(!G3||h.lifted)){ctx.strokeStyle='#9fc0ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(h.x,h.y-6-fieldLift(h.x,h.y),13,B.aim-.9,B.aim+.9);ctx.stroke()}
+  {const plain=B.slashes.filter(s=>!s.kind);for(const s of B.slashes)if(s.kind)drawSlash(s);fxEach(plain,s=>{ctx.strokeStyle='rgba('+(s.col||'255,255,255')+','+Math.min(1,s.life*7).toFixed(2)+')';ctx.lineWidth=(s.w||3)*worldEffectScale();ctx.beginPath();fxArc(s.x,s.y,s.r||B.hero.s.reach,s.a-(s.arc||1.1),s.a+(s.arc||1.1));ctx.stroke()})}
+  if(!G3)fxEach(B.rings,r=>{const p=1-r.life/r.max;ctx.strokeStyle='rgba('+r.col+','+(r.life/r.max).toFixed(2)+')';ctx.lineWidth=3*worldEffectScale();ctx.beginPath();ctx.arc(r.x,r.y,r.r*(.5+.5*p),0,6.283);ctx.stroke()})
   for(const p of B.parts){
     if(solid3&&p.stuck)continue;
     const contact=ctx.__tape&&Clash.sparks.get(p);

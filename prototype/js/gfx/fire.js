@@ -158,8 +158,8 @@ function breathLand(j){const S=BREATH,k=worldEffectScale(),n=fxLite()?0:S.blazes
 function breathFxGround(){if(!FLAMES.on||!B||BREATHS.b!==B||!BREATHS.length)return;const S=BREATH.scorch,t=fireTime(),R=FLAMES.ramp;
   for(let i=BREATHS.length-1;i>=0;i--)if(t-BREATHS[i].t0>BREATH.travel+S.life)BREATHS.splice(i,1);
   for(const j of BREATHS){const e=t-j.t0-BREATH.travel,a=Math.min(1,e*6,(S.life-e)/S.fade);if(e<0||a<=0)continue;const x=j.x1,y=j.y1+2;
-    ctx.save();effectTransform(x,y);ctx.fillStyle='rgba(28,18,12,'+(.42*a).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x,y,S.r,S.r*.42,0,0,6.283);ctx.fill();
-    ctx.fillStyle='rgba(14,9,7,'+(.4*a).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x+1,y,S.r*.55,S.r*.24,0,0,6.283);ctx.fill();
+    ctx.save();effectTransform(x,y);ctx.fillStyle='rgba(28,18,12,'+(.42*a).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x,y,S.r,S.r*fxLie(.42),0,0,6.283);ctx.fill();
+    ctx.fillStyle='rgba(14,9,7,'+(.4*a).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x+1,y,S.r*.55,S.r*fxLie(.44)*.55,0,0,6.283);ctx.fill();
     if(e<S.glow){ctx.globalCompositeOperation='lighter';ctx.globalAlpha=1-e/S.glow;
       for(let q=0;q<6;q++){const f=(Math.floor(t*6)+q)&7;if(f>5)continue;ctx.fillStyle=R[2+(f&1)];ctx.fillRect(Math.round(x+(breathH(j,q,84)-.5)*S.r*1.6),Math.round(y+(breathH(j,q,85)-.5)*S.r*.7),1,1)}}
     ctx.restore()}}

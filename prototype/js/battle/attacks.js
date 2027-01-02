@@ -118,7 +118,7 @@ class Fighter{
   windUp(t,H){const u=this.u;
     if(sfxOn())sfxAt(u.s.beast||u.s.big?'growl':'swipe',u.x,u.y);
     u.wind={t:H.wind,e:t,H};u.hardAt=B.t+H.wind+H.cd;u.run=0;u.shot=null;u.face=t.x>=u.x?1:-1;if(B.sight)sightStruck(u,t);
-    B.rings.push({x:u.x,y:u.y-4,r:u.s.big?26:14,life:H.wind,max:H.wind,col:'255,150,60'});B.floats.push({x:u.x,y:u.y-(u.s.big?34:24),t:H.n,life:H.wind+.3,c:'#ffb070'})}
+    B.rings.push(fxAt({x:u.x,y:u.y-4,r:u.s.big?26:14,life:H.wind,max:H.wind,col:'255,150,60'},4));B.floats.push({x:u.x,y:u.y-(u.s.big?34:24),t:H.n,life:H.wind+.3,c:'#ffb070'})}
   // (each moment wound up: true while it holds him, and the moment it lands; false, spoilt: he goes on as ever)
   winding(dt){const u=this.u,W=u.wind;if(u.rout||withdrawing(u)||W.e.hp<=0||relocating(u,u.grp&&B.groups[u.grp])){u.wind=null;return false}
     u.spdNow=0;u.shot=null;if((W.t-=dt)>0)return true;u.wind=null;const e=W.e,d=Math.hypot(e.x-u.x,e.y-u.y)-(e.s.big?12:0);

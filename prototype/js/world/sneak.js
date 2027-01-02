@@ -78,7 +78,7 @@ class Sneak{
   static state(){const s=this.now,m=Math.max(...s.G.map(g=>g.sure));return s.on?'seen':m>.3?'wary':s.cover?'hidden':''}
   // ---- drawn: them among everyone; their sight on the ground (worldui.js wuiFeet: in the 3D view on the ground's own marks, under everyone's feet)
   static ents(ents,cam){const s=this.now;for(const g of s.G)ents.push(GateFile.figure(g,s.men,cam,1))}
-  static box(){const s=this.now,r=this.farOf(s),R=SNEAK.far*TILE+2,Q=s.q,L=liftAt(Q.x,Q.y);let x0=Q.x-R,y0=Q.y-R-L-12,x1=Q.x+R,y1=Q.y+R-L+12;for(const g of s.G){const l=liftAt(g.x,g.y);x0=Math.min(x0,g.x-r);x1=Math.max(x1,g.x+r);y0=Math.min(y0,g.y-r-l);y1=Math.max(y1,g.y+r-l)}return[x0,y0,x1,y1]}
+  static box(){const s=this.now,r=this.farOf(s),R=SNEAK.far*TILE+2,Q=s.q,L=wuiL(Q.x,Q.y);let x0=Q.x-R,y0=Q.y-R-L-12,x1=Q.x+R,y1=Q.y+R-L+12;for(const g of s.G){const l=wuiL(g.x,g.y);x0=Math.min(x0,g.x-r);x1=Math.max(x1,g.x+r);y0=Math.min(y0,g.y-r-l);y1=Math.max(y1,g.y+r-l)}return[x0,y0,x1,y1]}
   static sights(cam){const s=this.now,C=SNEAK.col,n=SNEAK.ray.n,h=this.by(SNEAK.see.half),pt=(g,i,k)=>{const a=g.dir-h+2*h*i/n,r=g.rays[i]*k,x=g.x+Math.cos(a)*r,y=g.y+Math.sin(a)*r;return[x-cam.x,liftY(x,y)-cam.y]};
     // (how far is away: a few pale dashes round the cage)
     ctx.save();ctx.strokeStyle=C.away;ctx.globalAlpha=.55;ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<48;i++){const q=[i,i+.45].map(k=>{const a=k/48*2*Math.PI,x=s.q.x+Math.cos(a)*SNEAK.far*TILE,y=s.q.y+Math.sin(a)*SNEAK.far*TILE;return[x-cam.x,liftY(x,y)-cam.y]});ctx.moveTo(...q[0]);ctx.lineTo(...q[1])}ctx.stroke();ctx.restore();

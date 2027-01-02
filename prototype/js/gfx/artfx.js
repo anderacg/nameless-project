@@ -38,11 +38,11 @@ const ART_LOOK={
   impale(u,d){const S=ART_FX.impale,y=bodyY(u,FX_BODY.swing);fxp({k:'waThrust',x:u.x,y,a:d.a,len:d.len,w:S.w,life:S.life,area:true});
     (d.hit||[]).forEach((e,i)=>{waSparks(e.x,bodyY(e,FX_BODY.chest),d.a,.7,S.spray,'255,240,200',70);if(!i){waPuff(e.x,e.y,5,'170,150,120',8);waRing(e.x,e.y,fxUp(9),'255,220,150',.05)}})},
   crescent(u,d){const S=ART_FX.crescent;fxp({k:'waCrescent',x:u.x,y:bodyY(u,FX_BODY.swing),a:d.a,r:d.R,arc:WEAPON_ARTS.crescent.arc,w:S.w,life:S.life,area:true});
-    for(let i=0;i<S.bits;i++){const b=d.a+(fxr()-.5)*2*WEAPON_ARTS.crescent.arc,r=d.R*(.5+fxr()*.5),v=50+fxr()*60;fxp({k:'skBit',x:u.x+Math.cos(b)*r,y:u.y+Math.sin(b)*r*.5,vx:Math.cos(b)*v,vy:Math.sin(b)*v*.4,z:1,vz:30+fxr()*40,g:220,col:fxr()<.6?'#5a7a2e':'#7a6040',life:.7,area:true})}
+    for(let i=0;i<S.bits;i++){const b=d.a+(fxr()-.5)*2*WEAPON_ARTS.crescent.arc,r=d.R*(.5+fxr()*.5),v=50+fxr()*60;fxp({k:'skBit',x:u.x+Math.cos(b)*r,y:u.y+Math.sin(b)*r*fxTilt(.5),vx:Math.cos(b)*v,vy:Math.sin(b)*v*.4,z:1,vz:30+fxr()*40,g:220,col:fxr()<.6?'#5a7a2e':'#7a6040',life:.7,area:true})}
     for(const e of foesOf(u))if(Math.hypot(e.x-u.x,e.y-u.y)<d.R+4&&angGap(Math.atan2(e.y-u.y,e.x-u.x),d.a)<WEAPON_ARTS.crescent.arc)fxp({k:'waStreak',x:e.x,y:bodyY(e,FX_BODY.chest),fol:e,a:Math.atan2(e.y-u.y,e.x-u.x),life:.4})},
   skull(u,d){const S=ART_FX.skull,e=d.e;fxp({k:'waSlam',x:u.x,y:bodyY(u,1.1),tx:e?e.x:u.x+Math.cos(d.a)*fxUp(14),ty:e?bodyY(e,.5):u.y,life:.22,area:true});if(!e)return;
     waRing(e.x,e.y,fxUp(S.ring),'255,235,190',S.drop);fxp({k:'waFlash',x:e.x,y:bodyY(e,.9),r:10,col:'255,240,200',del:S.drop,life:S.drop+.2});
-    for(let i=0;i<S.cracks;i++){const b=i/S.cracks*6.283+fxr()*.6,pts=[[0,0]],L=fxUp(10+fxr()*8);for(let s=1;s<=4;s++){const j=(fxr()-.5)*.6;pts.push([Math.cos(b+j)*L*s/4,Math.sin(b+j)*L*s/4*.45])}fxp({k:'skFissure',x:e.x,y:e.y,pts,del:S.drop,life:S.drop+1.4,area:true})}
+    for(let i=0;i<S.cracks;i++){const b=i/S.cracks*6.283+fxr()*.6,pts=[[0,0]],L=fxUp(10+fxr()*8);for(let s=1;s<=4;s++){const j=(fxr()-.5)*.6;pts.push([Math.cos(b+j)*L*s/4,Math.sin(b+j)*L*s/4*fxTilt(.45)])}fxp({k:'skFissure',x:e.x,y:e.y,pts,del:S.drop,life:S.drop+1.4,area:true})}
     for(let i=0;i<5;i++){const b=-Math.PI/2+(i-2)*.5;fxp({k:'waStar',x:e.x,y:bodyY(e,1),vx:Math.cos(b)*30,vy:Math.sin(b)*30,col:'255,230,120',del:S.drop,life:S.drop+.45})}
     waBits(e.x,e.y,S.bits,['#8a7458','#5e4c38','#a89070'],70,60)},
   rush(u,d){const S=ART_FX.rush;for(let i=0;i<S.puffs;i++){const q=i/(S.puffs-1);fxp({k:'skSmoke',x:d.sx+(d.tx-d.sx)*q,y:d.sy+(d.ty-d.sy)*q,sv:[-Math.cos(d.a)*10+(fxr()-.5)*8,-4-fxr()*4],r:2+fxr()*2,col:'190,170,130',del:q*WEAPON_ARTS.rush.dur,life:q*WEAPON_ARTS.rush.dur+.7,area:true})}
@@ -66,21 +66,21 @@ function artFxGround(){const sq=GROUND_MARK.sq;ctx.save();ctx.globalCompositeOpe
   for(const [e,w,v] of q<.3?[[1,5,.25],[1,1.6,.8],[.8,1,(1-q/.3)*.7]]:[[1,5,.25],[1,1.6,.8]]){ctx.strokeStyle=waCol(e<1?'255,255,255':p.col,e<1?v:a*v);ctx.lineWidth=w*(.4+.6*a);ctx.beginPath();ctx.ellipse(p.x,p.y,r*e,r*e*sq,0,0,6.283);ctx.stroke()}},fxOnMan,p=>p.k==='waShock');ctx.restore()}
 // in the air: the rest
 function artFxAir(){ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q,s]=g,k=worldEffectScale();ctx.globalCompositeOperation=ART_SOLID.has(p.k)?'source-over':'lighter';
-  if(p.k==='waSlash'){const sw=Math.min(1,q/.35),b0=p.a-p.span/2*p.tilt,head=b0+p.span*p.tilt*sw,fade=q<.35?1:1-(q-.35)/.65;
+  if(p.k==='waSlash'){const sw=Math.min(1,q/.35),b0=p.a-p.span/2*p.tilt,head=b0+p.span*p.tilt*sw,fade=q<.35?1:1-(q-.35)/.65,tilt=fxTilt(.55);
     // (the arm's after-images: dim strokes from his body to where the blade was a moment ago)
-    if(p.arm)for(const lag of [.12,.24]){const b=b0+p.span*p.tilt*Math.max(0,sw-lag);ctx.fillStyle=waCol(p.col,fade*.35*(1-lag*2));pxLine(p.x+Math.cos(b)*3,p.y+Math.sin(b)*1.5,p.x+Math.cos(b)*p.r,p.y+Math.sin(b)*p.r*.55)}
-    fxSweep(t=>{const b=b0+(head-b0)*t,c=Math.cos(b),n=Math.sin(b)*.55;return[p.x+c*p.r,p.y+n*p.r,-c,-n]},fxBlade(p.w*1.3),fxFade(p.col,p.hot,fade))}
+    if(p.arm)for(const lag of [.12,.24]){const b=b0+p.span*p.tilt*Math.max(0,sw-lag);ctx.fillStyle=waCol(p.col,fade*.35*(1-lag*2));pxLine(p.x+Math.cos(b)*3,p.y+Math.sin(b)*3*fxTilt(.5),p.x+Math.cos(b)*p.r,p.y+Math.sin(b)*p.r*fxTilt(.55))}
+    fxSweep(t=>{const b=b0+(head-b0)*t,c=Math.cos(b),n=Math.sin(b)*tilt;return[p.x+c*p.r,p.y+n*p.r,-c,-n]},fxBlade(p.w*1.3),fxFade(p.col,p.hot,fade))}
   else if(p.k==='waSpark'){const tx=p.x-p.vx*.05/k,ty=p.y-p.vy*.05/k;ctx.fillStyle=waCol(p.col,a*.35);fxSpindle(tx,ty,p.x,p.y,2.2);ctx.fillStyle=waCol(p.col,a*1.5);fxSpindle(tx,ty,p.x,p.y,.8)}
   else if(p.k==='waStar'){const r=(p.r||4)*(q<.3?q/.3:1-(q-.3)*.8);ctx.fillStyle=waCol(p.col,a*1.2);fxGlint(p.x,p.y,r);fxGlint(p.x,p.y,r*.55,.7854,.2);ctx.fillStyle=waCol('255,255,255',a*1.4);fxGlint(p.x,p.y,r*.45,0,.35)}
   else if(p.k==='waFlash')fxGlow(p.x,p.y,p.r*(.5+.5*q),a*.9,waCol(p.col,1),waCol(p.col,0))
   else if(p.k==='waDrop'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.z>0?'#a01818':'#5a0c0c';p.z>0?fxDrop(p.x,p.y-p.z,p.vx/k,(p.vy-p.vz)/k,.62*fxSize(p),'#d8483e'):fxDot(p.x,p.y,.7*fxSize(p));ctx.globalAlpha=1}
   else if(p.k==='waGhost'){ctx.globalAlpha=a*.45;ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(skTint(p.sp,p.col),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore();ctx.globalAlpha=1}
-  else if(p.k==='waThrust'){const ext=Math.min(1,q/.18),L=p.len*ext,f=q<.4?1:1-(q-.4)/.6,ca=Math.cos(p.a),sa=Math.sin(p.a),hx=p.x+ca*L,hy=p.y+sa*L*.9;
-    ctx.fillStyle=waCol('170,210,255',f*.2);fxSpindle(p.x,p.y,hx,hy,p.w*k*1.3,.62);ctx.fillStyle=waCol('200,228,255',f*.35);fxSpindle(p.x+ca*L*.2,p.y+sa*L*.18,hx,hy,p.w*k*.7,.68);ctx.fillStyle=waCol('255,255,255',f);fxSpindle(p.x+ca*L*.45,p.y+sa*L*.405,hx,hy,p.w*k*.28,.75);
+  else if(p.k==='waThrust'){const ext=Math.min(1,q/.18),L=p.len*ext,f=q<.4?1:1-(q-.4)/.6,ca=Math.cos(p.a),sa=Math.sin(p.a),T=fxTilt(.9),hx=p.x+ca*L,hy=p.y+sa*L*T;
+    ctx.fillStyle=waCol('170,210,255',f*.2);fxSpindle(p.x,p.y,hx,hy,p.w*k*1.3,.62);ctx.fillStyle=waCol('200,228,255',f*.35);fxSpindle(p.x+ca*L*.2,p.y+sa*L*.2*T,hx,hy,p.w*k*.7,.68);ctx.fillStyle=waCol('255,255,255',f);fxSpindle(p.x+ca*L*.45,p.y+sa*L*.45*T,hx,hy,p.w*k*.28,.75);
     if(ext<1||q<.5)fxGlint(hx,hy,3.5*k,q*2)
     // (speed lines alongside)
-    ctx.fillStyle=waCol('200,225,255',f*.5);for(const o of [-4,4]){const ox=-sa*o*k,oy=ca*o*k;pxLine(p.x+ox+ca*L*.2,p.y+oy+sa*L*.18,p.x+ox+ca*L*(.2+.45*ext),p.y+oy+sa*L*(.2+.45*ext)*.9)}}
-  else if(p.k==='waCrescent'){const sw=Math.min(1,q/.3),f=q<.3?1:1-(q-.3)/.7,b0=p.a-p.arc,span=2*p.arc*sw,at=t=>{const b=b0+span*t,c=Math.cos(b),n=Math.sin(b)*.5;return[p.x+c*p.r,p.y+n*p.r,-c,-n]},w=v=>t=>p.w*k*v*Math.pow(Math.sin(Math.PI*t),.7)*(.5+.5*t);
+    ctx.fillStyle=waCol('200,225,255',f*.5);for(const o of [-4,4]){const ox=-sa*o*k,oy=ca*o*k;pxLine(p.x+ox+ca*L*.2,p.y+oy+sa*L*.2*T,p.x+ox+ca*L*(.2+.45*ext),p.y+oy+sa*L*(.2+.45*ext)*T)}}
+  else if(p.k==='waCrescent'){const sw=Math.min(1,q/.3),f=q<.3?1:1-(q-.3)/.7,b0=p.a-p.arc,span=2*p.arc*sw,T=fxTilt(.5),at=t=>{const b=b0+span*t,c=Math.cos(b),n=Math.sin(b)*T;return[p.x+c*p.r,p.y+n*p.r,-c,-n]},w=v=>t=>p.w*k*v*Math.pow(Math.sin(Math.PI*t),.7)*(.5+.5*t);
     fxSweep(at,w(1),fxFade('255,214,130','255,250,220',f*.8),22);fxSweep(at,w(.3),[[0,waCol('255,255,255',f*.5)],[.5,waCol('255,255,255',f*.5)]],22)}
   else if(p.k==='waStreak'){ctx.fillStyle=waCol('235,235,255',a*.8);const ca=Math.cos(p.a),sa=Math.sin(p.a);for(const o of [-3,0,3]){const L=5+Math.abs(o);pxLine(p.x-ca*4+(-sa*o),p.y-sa*2+ca*o*.5,p.x-ca*(4+L)+(-sa*o),p.y-sa*(2+L*.5)+ca*o*.5)}}
   else if(p.k==='waSlam'){const t=Math.min(1,q/.45),f=q<.45?1:1-(q-.45)/.55,cx=(p.x+p.tx)/2,cy=Math.min(p.y,p.ty)-fxUp(22);if(t<.02)return;

@@ -42,11 +42,11 @@ const CAST={
     if(n){if(K.hero)K.st.stop=.05;shakeIt(2)}},
   leap(u,K,at){const p=aimOf(K,at,80),dd=Math.hypot(p.x-u.x,p.y-u.y),m=Math.min(1,100/Math.max(1,dd));
     K.st.leap={sx:u.x,sy:u.y,tx:clamp(u.x+(p.x-u.x)*m,8,BW-8),ty:clamp(u.y+(p.y-u.y)*m,fieldTop(),fieldBot()),t:0,dur:.32};K.st.inv=.36;Landing.pose(u,'crush',Landing.own(u,.32))},
-  cry(u,K){const A=K.A,heartened=[];B.rings.push({x:u.x,y:u.y-6,r:90*A.r,life:.5,max:.5,col:'232,185,74'});
+  cry(u,K){const A=K.A,heartened=[];B.rings.push(fxAt({x:u.x,y:u.y-6,r:90*A.r,life:.5,max:.5,col:'232,185,74'},6));
     for(const o of B.units){if(o.hp<=0)continue;const d=Math.hypot(o.x-u.x,o.y-u.y);if(battleFriend(o,u)&&d<90*A.r){o.buffT=6+A.dur;heartened.push(o)}if(battleEnemy(o,u)&&!o.hero&&d<70*A.r)stun(o,.8+A.stun)}moraleCry(heartened);
     vfxRing(u.x,u.y,70*A.r,'232,185,74',.5);vfxRing(u.x,u.y,100*A.r,'255,220,120',.7);for(const o of B.units)if(battleFriend(o,u)&&o.hp>0&&Math.hypot(o.x-u.x,o.y-u.y)<90*A.r)vfxOn(o,()=>vfxBurst(o.x,o.y-fxUp(8),2,'#ffd25a',5,15,'ember',25));
     castSay(u,'WAR CRY',u.team?'#ff9a90':'#e8b94a');shakeIt(2)},
-  quake(u,K){const A=K.A,R=50*A.r;vfxCracks(u.x,u.y,8,R*.7);vfxRing(u.x,u.y,R*1.2,'170,130,90',.55);vfxBurst(u.x,u.y,10,'#a88a60',30,90,'spark',40);for(let i=0;i<8;i++){const b=rnd(0,6.283);vfx({k:'dust',x:u.x+Math.cos(b)*R*.5,y:u.y+Math.sin(b)*R*.25,vx:Math.cos(b)*30,vy:Math.sin(b)*12,r:rnd(3,5),grow:12,life:rnd(.6,.9),col:dustCol()})}B.rings.push({x:u.x,y:u.y-4,r:R,life:.45,max:.45,col:'200,160,110'});fx(u.x,u.y,'#c8b48a',12);
+  quake(u,K){const A=K.A,R=50*A.r;vfxCracks(u.x,u.y,8,R*.7);vfxRing(u.x,u.y,R*1.2,'170,130,90',.55);vfxBurst(u.x,u.y,10,'#a88a60',30,90,'spark',40);for(let i=0;i<8;i++){const b=rnd(0,6.283);vfx({k:'dust',x:u.x+Math.cos(b)*R*.5,y:u.y+Math.sin(b)*R*.25,vx:Math.cos(b)*30,vy:Math.sin(b)*12,r:rnd(3,5),grow:12,life:rnd(.6,.9),col:dustCol()})}B.rings.push(fxAt({x:u.x,y:u.y-4,r:R,life:.45,max:.45,col:'200,160,110'},4));fx(u.x,u.y,'#c8b48a',12);
     for(const e of withinOf(u.x,u.y,R,foesOf(u)))K.strike(e,1.6*A.dmg,{kb:8,stun:1+A.stun,dt:'blunt'});epicShake(5)},
   dash(u,K,at){const a=angleOf(K,at||{x:u.x+1,y:u.y});K.st.dash={sx:u.x,sy:u.y,tx:clamp(u.x+Math.cos(a)*80,8,BW-8),ty:clamp(u.y+Math.sin(a)*80,fieldTop(),fieldBot()),t:0,dur:.2,hit:[],mult:1.6*K.A.dmg};
     K.st.inv=.25;u.face=Math.cos(a)>=0?1:-1;Landing.pose(u,'lunge',Landing.own(u,.1))},
@@ -54,9 +54,9 @@ const CAST={
     for(let k=0;k<8;k++){const an=Math.random()*6.283,rr=Math.random()*28*A.r,px=c.x+Math.cos(an)*rr,py=c.y+Math.sin(an)*rr;
       fireBolt(u,Math.atan2(py-u.y,px-u.x),u.s.dmg*.7*A.dmg,{...u.s,magic:false,flat:false,bolt:'#ffe08a',heroShot:K.hero,dt:'pierce'},Math.hypot(px-u.x,py-u.y),{exact:true,speed:ARC_SPEED*(1.1+Math.random()*.3)})}},
   fireball(u,K,at){const A=K.A;fireBolt(u,angleOf(K,at),u.s.dmg*2*A.dmg*K.sm,{...u.s,range:140,magic:true,burst:true,bolt:'#ff7a30',splash:32*A.r,splashMul:.7,dt:'fire'},K.hero?cursorDist(u):Math.hypot(at.x-u.x,at.y-u.y))},
-  nova(u,K){const A=K.A,R=60*A.r;vfxRing(u.x,u.y,R,'190,230,255',.5);vfxOn(u,()=>vfx({k:'glow',x:u.x,y:u.y-fxUp(6),r:R*.6,area:true,life:.3,col:'#bfe6ff'}));vfxOn(u,()=>vfxBurst(u.x,u.y-fxUp(4),18,'#e4f6ff',80,170,'spark'));for(let i=0;i<24;i++){const b=rnd(0,6.283),d=rnd(6,R);vfx({k:'frost',x:u.x+Math.cos(b)*d,y:u.y+Math.sin(b)*d*.5,life:rnd(2,3.5)})}B.rings.push({x:u.x,y:u.y-6,r:R,life:.5,max:.5,col:'150,210,255'});
+  nova(u,K){const A=K.A,R=60*A.r;vfxRing(u.x,u.y,R,'190,230,255',.5);vfxOn(u,()=>vfx({k:'glow',x:u.x,y:u.y-fxUp(6),r:R*.6,area:true,life:.3,col:'#bfe6ff'}));vfxOn(u,()=>vfxBurst(u.x,u.y-fxUp(4),18,'#e4f6ff',80,170,'spark'));for(let i=0;i<24;i++){const b=rnd(0,6.283),d=rnd(6,R);vfx({k:'frost',x:u.x+Math.cos(b)*d,y:u.y+Math.sin(b)*d*.5,life:rnd(2,3.5)})}B.rings.push(fxAt({x:u.x,y:u.y-6,r:R,life:.5,max:.5,col:'150,210,255'},6));
     for(const e of withinOf(u.x,u.y,R,foesOf(u))){K.strike(e,1.4*A.dmg*K.sm,{kb:4,dt:'frost'});e.slow=Math.max(e.slow||0,3+A.dur)}},
-  heal(u,K){const A=K.A;u.hp=Math.min(u.max,u.hp+u.max*.3*A.dmg*K.sm);B.rings.push({x:u.x,y:u.y-6,r:90*A.r,life:.5,max:.5,col:'140,230,140'});
+  heal(u,K){const A=K.A;u.hp=Math.min(u.max,u.hp+u.max*.3*A.dmg*K.sm);B.rings.push(fxAt({x:u.x,y:u.y-6,r:90*A.r,life:.5,max:.5,col:'140,230,140'},6));
     for(const o of alliesOf(u))if(Math.hypot(o.x-u.x,o.y-u.y)<90*A.r){o.hp=Math.min(o.max,o.hp+o.max*.2*A.dmg*K.sm);vfxOn(o,()=>vfxBurst(o.x,o.y-fxUp(6),3,'#9af09a',3,10,'ember',30))}
     vfxOn(u,()=>vfxBurst(u.x,u.y-fxUp(8),10,'#b8ffb0',5,20,'ember',35));vfxOn(u,()=>vfx({k:'glow',x:u.x,y:u.y-fxUp(8),r:18,life:.35,col:'#8ae08a'}));castSay(u,'HEAL','#8ae08a')},
   banner(u,K){const A=K.A,R=100*A.r;Banners.plant(u,R,10+A.dur);vfxRing(u.x,u.y,R*.8,'232,185,74',.6);vfxOn(u,()=>vfxBurst(u.x,u.y-fxUp(14),12,'#ffe08a',10,40,'ember',30));castSay(u,'BANNER','#e8b94a')}

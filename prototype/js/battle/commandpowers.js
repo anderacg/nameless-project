@@ -71,7 +71,7 @@ function usePower(team,id){
   if(id==='stand')for(const g of gs){const r=g.resolve;r.standUntil=B.t+A.dur;r.mor=Math.min(100,Math.max(0,r.mor)+A.gain);r.breakT=0;delete r.breakLimit;r.standFloor();r.refreshState();r.sync()}
   // (the word over him, the ring of his reach, the log and his horn; then its event: the banner, the bar's cue, the lab's row)
   const say=POWER_SAY[id];
-  moraleSay(c,say[0],mine?'#ffe08a':'#ff9a90',1.2);B.rings.push({x:c.x,y:c.y-6,r:commandRadius(team),life:.7,max:.7,col:mine?'255,224,138':'255,154,144'});
+  moraleSay(c,say[0],mine?'#ffe08a':'#ff9a90',1.2);B.rings.push(fxAt({x:c.x,y:c.y-6,r:commandRadius(team),life:.7,max:.7,col:mine?'255,224,138':'255,154,144'},6));
   fieldToast(htmlText((mine?'Your commander':'Their commander')+': '+A.n+(gs.length?' ('+gs.map(g=>groupName(g.id)).join(', ')+')':'')+'.'),mine?'good':'bad');
   if(A.snd&&sfxOn())sfxAt(A.snd,c.x,c.y);
   battleEvent('power',{team,id,c,gs});
@@ -126,10 +126,10 @@ battleOn((type,d)=>{if(type==='power'&&!d.team)B.cmdShow={id:d.id,until:performa
 function drawCommandPowers(){
   if(!powersOn())return;const pulse=.55+.25*Math.sin(performance.now()/180),ws=worldEffectScale();// (ws: a fight on the map's rim and rings in its men's px, as its selection's, battlehud.js)
   for(const g of Object.values(B.groups)){const r=g.resolve;if(!r||!r.standing())continue;ctx.fillStyle='rgba(255,214,110,'+(.3*pulse+.15).toFixed(3)+')';
-    for(const u of r.live())if(seenBy(0,u)){ctx.beginPath();ctx.ellipse(Math.round(u.x),Math.round(u.y-fieldLift(u.x,u.y)),10,5,0,0,7);ctx.fill()}}
+    for(const u of r.live())if(seenBy(0,u)){ctx.beginPath();fxFoot(Math.round(u.x),Math.round(u.y-fieldLift(u.x,u.y)),10*ws,.5);ctx.fill()}}
   const sh=B.cmdShow&&performance.now()<B.cmdShow.until?B.cmdShow.id:null,id=B.cmdHov==='rally'||B.cmdHov==='stand'?B.cmdHov:sh,c=id&&commanderOf(0);if(!c)return;
   const R=commandRadius(0),tg=powerWhyNot(0,id)&&!sh?[]:id==='rally'?rallyTargets(0):standTargets(0);
   ctx.save();ctx.fillStyle='rgba(255,224,138,.07)';ctx.beginPath();ctx.arc(c.x,c.y-fieldLift(c.x,c.y),R,0,6.283);ctx.fill();
   ctx.setLineDash([6*ws,4*ws]);ctx.strokeStyle='rgba(255,224,138,.85)';ctx.lineWidth=1.5*ws;ctx.stroke();ctx.setLineDash([]);
-  ctx.strokeStyle='rgba(159,224,154,.95)';ctx.lineWidth=1.5*ws;for(const g of tg)for(const u of g.resolve.live()){ctx.beginPath();ctx.ellipse(Math.round(u.x)+.5,Math.round(u.y-fieldLift(u.x,u.y))+.5,9*ws,4.5*ws,0,0,7);ctx.stroke()}
+  ctx.strokeStyle='rgba(159,224,154,.95)';ctx.lineWidth=1.5*ws;for(const g of tg)for(const u of g.resolve.live()){ctx.beginPath();fxFoot(Math.round(u.x)+.5,Math.round(u.y-fieldLift(u.x,u.y))+.5,9*ws,.5);ctx.stroke()}
   ctx.restore()}

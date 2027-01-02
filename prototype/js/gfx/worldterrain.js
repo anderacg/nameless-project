@@ -383,7 +383,7 @@ function drawnOpen(x,y){return WorldGround.open(x,y)}
 function liftAt(x,y){return WorldGround.height(x,y)}
 // (where a thing standing at map px (x, y) is drawn: its y up by its ground's lift, as liftDraw draws it; what is drawn on it after
 //  the scene, out of liftDraw (a blessing's light, the eye over your hero, a quest's mark), there too)
-const liftY=(x,y)=>y-liftAt(x,y);
+const liftY=(x,y)=>GROUND3.plan?y:y-liftAt(x,y);// (on the 3D view's plan of the ground, as it is: vfx.js GROUND3)
 // the map point whose ground shows at the view's point (x, y) (the camera's map px plus the screen's): the chunk's own (rec.dep)
 function liftGround(x,y){return WorldGround.unproject(x,y)}
 // a thing drawn up by its ground's lift (e.x, e.ly or e.y: where it stands); a mover (front) has the ground in front of it drawn again

@@ -450,28 +450,32 @@ class Flat3D{
    order paths, a shooter's reach, dust and shockwaves), on a sheet of their own over the flat one and under everyone standing,
    as drawn (not lit: marks, read by night too): the flat sheet's material reads it last (View3D relief: marks over markR). The
    owner, 2026-12-16: "Make unit highlight below characters": they were played over the 3D picture, so over the men. Drawn
-   again as often as the ground's life is */
+   again as often as the ground's life is (a spreading ring, every M.quick ms). The sheet is a plan of the ground, as seen from
+   straight above, nothing on it lifted (vfx.js GROUND3, onPlan): each px of the land, and of a bridge's deck, reads the mark at its own
+   point, so a reach lies over slopes and steps as it is */
 class Marks3D{
   constructor(V){this.V=V;this.cv=mkcv(4,4);this.tex=V.marks.value=V.raw(this.cv);this.tex.magFilter=this.tex.minFilter=THREE.NearestFilter;this.lt=0;this.on=false}
-  // (a fight's box in the map's picture, its corner (x, y) and s px a side, up as far as its ground may lift what is drawn, within
-  //  the flat sheet's k; null: none of it. Pure)
-  static box(x,y,s,k,up){return Marks3D.clip(Math.floor(x),Math.floor(y)-up,Math.ceil(x+s),Math.ceil(y+s),k)}
+  // (a fight's box on the ground, its corner (x, y) and s px a side, within the land the flat sheet's k shows: that is the map's
+  //  picture, the land lifted, so ground up to up px further down shows in it; null: none of it. Pure)
+  static box(x,y,s,k,up){return Marks3D.clip(Math.floor(x),Math.floor(y),Math.ceil(x+s),Math.ceil(y+s),Marks3D.under(k,up))}
+  static under(k,up){return{x:k.x,y:k.y,w:k.w,h:k.h+up}}
   static clip(x0,y0,x1,y1,k){x0=Math.max(k.x,x0);y0=Math.max(k.y,y0);x1=Math.min(k.x+k.w,x1);y1=Math.min(k.y+k.h,y1);return x1>x0&&y1>y0?{x:x0,y:y0,w:x1-x0,h:y1-y0}:null}
-  // (on the map, no fight: round the rings under what you chase and what the pointer is on (worldui.js wuiFeet), their boxes as drawn
-  //  up by their ground's lift; null: none)
-  static feetBox(k){const M=WORLD3D.marks;if(!M.on||!k||G.mode!=='world')return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  // (on the map, no fight: round the rings under what you chase and what the pointer is on (worldui.js wuiFeet), their boxes on
+  //  the ground; null: none)
+  static feetBox(k){return onPlan(()=>Marks3D.feetAt(k))}
+  static feetAt(k){const M=WORLD3D.marks;if(!M.on||!k||G.mode!=='world')return null;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
     for(const o of wuiFeetOf()){const b=wuiBox(o)||[o.x-8,o.y-16,o.x+8,o.y+4],l=wuiL(o.x,o.y);x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]-l);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3]-l)}
     if(Sneak.now){const b=Sneak.box();x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}// (and their guards' sight, sneaking out: world/sneak.js)
     if(x1<=x0)return null;const q=M.pad,X=Math.floor(x0-M.pad),Y=Math.floor(y0-M.pad);// (its size by pad px: made again seldom as they walk)
-    return Marks3D.clip(X,Y,X+Math.ceil((x1+M.pad-X)/q)*q,Y+Math.ceil((y1+M.pad-Y)/q)*q,k)}
+    return Marks3D.clip(X,Y,X+Math.ceil((x1+M.pad-X)/q)*q,Y+Math.ceil((y1+M.pad-Y)/q)*q,Marks3D.under(k,M.up))}
   // (k: the flat sheet's box. true: the marks are on it, and drawBattle lays none over the picture)
-  sync(k){const M=WORLD3D.marks,w=M.on&&G.mode==='battle'&&B&&B.world,q=w&&k&&w.box(),R=q?Marks3D.clip(Math.floor(q.x),Math.floor(q.y)-M.up,Math.ceil(q.x+q.w),Math.ceil(q.y+q.h),k):null,U=this.V.markR.value;
+  sync(k){const M=WORLD3D.marks,w=M.on&&G.mode==='battle'&&B&&B.world,q=w&&k&&w.box(),R=q?Marks3D.clip(Math.floor(q.x),Math.floor(q.y),Math.ceil(q.x+q.w),Math.ceil(q.y+q.h),Marks3D.under(k,M.up)):null,U=this.V.markR.value;
     if(!R)return this.feet(k);
-    const now=performance.now();if(this.on&&now-this.lt<World3D.pace.get('life'))return true;this.lt=now;
+    const now=performance.now();const life=World3D.pace.get('life');if(this.on&&now-this.lt<(life<=M.life&&areaLive()?M.quick:life))return true;this.lt=now;
     const r=M.res,W=R.w*r,H=R.h*r,c=this.cv,z=r/w.scale,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
     const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(z,0,0,z,(w.x0-R.x)*r,(w.y0-R.y)*r);
     CAM_WIDE={x:(R.x-w.x0)*w.scale,y:(R.y-w.y0)*w.scale,w:R.w*w.scale,h:R.h*w.scale,z:bcam().z};ctx=g;
-    try{g.save();w.clipSight();fieldFlat(false,'flat');g.restore()}catch(e){console.warn('3D view: marks',e)}finally{ctx=was;CAM_WIDE=null}
+    try{g.save();w.clipSight();onPlan(()=>fieldFlat(false,'flat'));g.restore()}catch(e){console.warn('3D view: marks',e)}finally{ctx=was;CAM_WIDE=null}
     U.set(R.x,R.y,R.w,R.h);this.tex.needsUpdate=true;this.on=true;return true}
   // (the map's rings (feetBox), drawn again as often as the ground's life, or at once when they moved)
   feet(k){const R=Marks3D.feetBox(k),U=this.V.markR.value;
@@ -479,7 +483,7 @@ class Marks3D{
     const now=performance.now(),at=R.x+','+R.y+','+R.w+','+R.h;if(this.on&&at===this.at&&now-this.lt<(Sneak.now?33:World3D.pace.get('life')))return true;this.lt=now;this.at=at;
     const r=WORLD3D.marks.res,W=R.w*r,H=R.h*r,c=this.cv,was=ctx;if(c.width!==W||c.height!==H){c.width=W;c.height=H;this.tex.dispose()}
     const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);g.imageSmoothingEnabled=false;g.setTransform(r,0,0,r,-R.x*r,-R.y*r);ctx=g;
-    try{wuiFeet({x:0,y:0})}catch(e){console.warn('3D view: rings',e)}finally{ctx=was}
+    try{onPlan(()=>wuiFeet({x:0,y:0}))}catch(e){console.warn('3D view: rings',e)}finally{ctx=was}
     U.set(R.x,R.y,R.w,R.h);this.tex.needsUpdate=true;this.on=true;return true}
 }
 

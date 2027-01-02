@@ -616,6 +616,17 @@ The owner, of a fight on the map on a phone: "The unit highlight is too big", th
 - **Seen** headless on an upright phone's screen (390 by 700 at 2x) by day and by night: the path's ring and the rings under the selected lie under the men's feet; by day, in both views, the target's ring under the target and its diamond over the head.
 - **Not right yet:** by night a man's own lamp shadow darkens the marks it falls on (it is laid after the flat sheet). The icons over a group (its flag, bars, name plate) are still over the picture, as they should be. Not seen on a phone. A fight on a field of its own, a cave and the arena already had their marks on their flat sheet (`Field3D.flatOn`).
 
+### A skill's reach on the ground (2027-01-02)
+
+The owner: "Make sure all skills range indicators or effect areas are locate in 3d".
+
+- **Before.** The marks' sheet was drawn as the 2D view draws: rings squashed for a tilted eye, and each lifted by the land's height. The 3D camera then tilted them again, and on a slope they slid off their man. Skills' rings, a blow's wave, the auras and your block's front were not on it at all: they were played over the finished picture, over the men and the houses. A shooter's range had a layer the size of the screen, not of the sheet, so in a fight on the map it did not show.
+- **The sheet is a plan now** (`vfx.js` `GROUND3`, `onPlan`). While it is drawn nothing is lifted (`fieldLift`, `wuiL`, `liftY` give 0) and a ring is a true circle about the point its man stands on (`fxFoot`, `fxReach`, `fxArc`, `fxLie`); the land's shader reads each px at its own ground point, wherever the land stands (`view3d.js` `marksGlsl`), and so does a bridge's deck (`View3D#marked`). A ring at the feet is drawn `GROUND3.foot` (.78) of its width: round, it is no bigger to the eye than it was.
+- **What moved onto it** (`render.js` `areaGround`): the skills' rings (`B.rings`), a spin's reach, a heavy blow's wave and cracks, the glow of an area, a hero's and a state's aura, your block's front and a chant's runes. With `laid3()` the pass over the picture leaves them out; the strokes, sparks and words stay in the air. While a reach spreads the sheet is drawn again every `WORLD3D.marks.quick` (33 ms), else by `life`.
+- **The data is the same.** What a skill strikes, and what it leaves in `B.rings`, did not change; `fxAt` keeps how far its foot is below its middle.
+- **2D** is as it was (paused).
+- **Seen** headless on an upright phone's screen: flat ground beside houses, a hillside, a bridge over a stream and a cave, with the camera turned. Not seen on a phone.
+
 ### Mobile rendering
 
 - `Walls3D` builds a mesh when the first piece of its kind is discovered. A corner waits for all its strips. The visible instances occupy consecutive slots. Only changes to their positions trigger a matrix upload. Empty batches skip the main view, sunlight and lamp passes. Changes in terrain height still move the pieces and refresh their bounds.

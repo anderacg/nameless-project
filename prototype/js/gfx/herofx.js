@@ -45,7 +45,7 @@ const SPIN={t:.36,n:6};
 function spinFace(u,f){const m=STATE_MARKS.get(u),q=m&&m.spin!=null?(B.t-m.spin)/SPIN.t:-1;return q>=0&&q<1&&Math.floor(q*SPIN.n)%2?-f:f}
 // under your hero: her glow
 function heroAura(u,x,y,big){if(!STATE_FX.on||!mine(u)||u.hp<=0)return;const A=HERO_FX.aura,p=.5+.5*Math.sin(performance.now()/1000/A.pulse*6.283),R=A.r*big;
-  ctx.save();ctx.globalCompositeOperation='lighter';fxGlow(x,y,R,A.a*(.7+.3*p),'rgb(255,220,140)','rgba(255,220,140,0)',null,R*.42);ctx.restore()}
+  ctx.save();ctx.globalCompositeOperation='lighter';fxGlow(x,y,R,A.a*(.7+.3*p),'rgb(255,220,140)','rgba(255,220,140,0)',null,R*fxLie(.42));ctx.restore()}
 // (a ribbon along an arc: from its tail to its head, widening to w; q how far it has swept)
 function trailArc(p,q,a){const span=p.shape==='spin'?6.283:2*p.arc,a0=p.shape==='spin'?p.a:p.a-p.dir*p.arc,head=a0+p.dir*span*q,tail=a0+p.dir*span*Math.max(0,q-.6),N=12;
   const at=t=>{const b=tail+(head-tail)*t,c=Math.cos(b),s=Math.sin(b);return[p.x+c*p.r,p.y+s*p.r,-c,-s]},A=v=>(a*v).toFixed(2);
@@ -65,7 +65,7 @@ function heroFxAir(){if(!B||!FXP.length)return;ctx.save();ctx.globalCompositeOpe
   if(p.k==='trail'){p={...p,r:p.r/K};const s=Math.min(1,q/.45),f=q<.45?1:1-(q-.45)/.55;if(p.shape==='thrust'||p.shape==='twin'){for(const o of p.shape==='twin'?[-.28,.28]:[0]){const b=p.a+o,e=p.r*s;trailLine(p.x+Math.cos(b)*3,p.y+Math.sin(b)*3,p.x+Math.cos(b)*e,p.y+Math.sin(b)*e,p.w,p.col,f)}}
     else if(p.shape==='slam'){const cx=p.x+Math.cos(p.a)*p.r*.6,cy=p.y+6+Math.sin(p.a)*p.r*.6;trailLine(cx,cy-22,cx,cy-22+18*s,p.w,p.col,f)}else trailArc(p,s,f)}
   else if(p.k==='streak'){const s=Math.min(1,q/.4),f=q<.4?1:1-(q-.4)/.6,hx=p.x+(p.tx-p.x)*s,hy=p.y+(p.ty-p.y)*s,tx=p.x+(p.tx-p.x)*Math.max(0,s-.8),ty=p.y+(p.ty-p.y)*Math.max(0,s-.8);if(skOn())speedWake(tx,ty,hx,hy,8*K,p.col,f,p.age,Math.abs(p.x*.137+p.y*.071)%1);else trailLine(tx,ty,hx,hy,6*K,p.col,f)}
-  else if(p.k==='ghost'){const b=p.a+q*9,x=Math.round(p.x+Math.cos(b)*p.r),y=Math.round(p.y+Math.sin(b)*p.r*.5);ctx.globalAlpha=a*.35;ctx.save();ctx.globalCompositeOperation='source-over';ctx.translate(x,y);if(p.face<0)ctx.scale(-1,1);const sp=p.sp||(p.sp=actorSprite(p.u,0,true));ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore();ctx.globalAlpha=1}
+  else if(p.k==='ghost'){const b=p.a+q*9,x=Math.round(p.x+Math.cos(b)*p.r),y=Math.round(p.y+Math.sin(b)*p.r*fxTilt(.5));ctx.globalAlpha=a*.35;ctx.save();ctx.globalCompositeOperation='source-over';ctx.translate(x,y);if(p.face<0)ctx.scale(-1,1);const sp=p.sp||(p.sp=actorSprite(p.u,0,true));ctx.drawImage(sp,-Math.floor(sp.width/2),-sp.height+2);ctx.restore();ctx.globalAlpha=1}
   else if(p.k==='star'){const r=p.r*(.5+.5*Math.sin(Math.PI*Math.min(1,q*1.5)));ctx.fillStyle='rgba(255,236,160,'+a.toFixed(2)+')';fxGlint(p.x,p.y,r,q*.5);
     fxGlow(p.x,p.y,r*.6,a,'#ffffff','rgba(255,220,120,0)')}
   else if(p.k==='mote'){const x=p.x+p.ox*(1-q),y=p.y+p.oy*(1-q);ctx.fillStyle='rgba('+p.col+','+Math.min(1,.4+q).toFixed(2)+')';fxSpindle(x+p.ox*.16,y+p.oy*.16,x,y,.9)}},fxOnMan,p=>HERO_FX_AIR.has(p.k));

@@ -124,7 +124,9 @@ const wuiTrue=(w,x,y)=>w.r===undefined||(w.r?ROUTES.get(P)===w.r:!wayRouted(P,x,
 // (how far the land at map point (x, y) is drawn up the screen (worldterrain.js liftAt): the way, the goal, the rings and the brackets
 // drawn up with it, where the land and what stands on it are (the owner, 2026-11-16: "path guide display is invalid, clicking at
 // hill ... not showing where player click"))
-const wuiL=(x,y)=>typeof liftAt==='function'?liftAt(x,y):0;
+const wuiL=(x,y)=>!GROUND3.plan&&typeof liftAt==='function'?liftAt(x,y):0;
+// (a ring on the ground, rx px, painted k as deep as wide; on the 3D view's plan of the ground a true circle: vfx.js GROUND3)
+const wuiFlat=(rx,k,col)=>{const R=GROUND3.plan?Math.max(2,Math.round(rx*GROUND3.foot)):rx;return wuiRing(R,GROUND3.plan?R:Math.max(1,Math.ceil(rx*k)),col)};
 // (an army's own outline (march.js MarchOutline: round its men as they stand), drawn about it at its land's lift in col at alpha a,
 // for what the pointer is on and what you chase, instead of a square or a ring (the owner, 2026-11-16: "Can we change the square to
 // higlight the unit around them instead? Or using the army ring"); false for one with none)
@@ -141,7 +143,7 @@ function wuiAlong(w){let j=w.i,bd=1e9;for(let k=w.i,e=Math.min(w.n-1,w.i+80);k<=
 /* ---- a click's ripple at (x, y), q of it gone (0..1): two rings going out from the point. The map's own, and a fight's or a dungeon's
    (render.js B.mark), s: their px a px of the map's ---- */
 function wuiRipple(x,y,q,col,s=1){if(s!==1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);wuiRipple(0,0,q,col);ctx.restore();return}
-  for(const [d,m] of [[0,1],[.14,.6]]){const qq=Math.max(0,(q-d)/(1-d)),ee=1-(1-qq)*(1-qq),r=2+Math.round(ee*11),c=wuiRing(r,Math.max(1,Math.round(r*.5)),col);ctx.globalAlpha=m*(1-qq);wuiPut(c,x,y,c.cx,c.cy)}
+  for(const [d,m] of [[0,1],[.14,.6]]){const qq=Math.max(0,(q-d)/(1-d)),ee=1-(1-qq)*(1-qq),r=2+Math.round(ee*11),c=GROUND3.plan?wuiFlat(r,.5,col):wuiRing(r,Math.max(1,Math.round(r*.5)),col);ctx.globalAlpha=m*(1-qq);wuiPut(c,x,y,c.cx,c.cy)}
   if(q<.3){ctx.globalAlpha=1-q/.3;ctx.fillStyle='#fff8e0';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}ctx.globalAlpha=1}
 /* ---- once a frame, before anything is drawn: the goal and the chase as they are now; arrived, the puff ---- */
 function wuiSync(now){WUI.now=now;WUI.fx=WUI.fx.filter(f=>(now-f.t)/1000<(f.k==='ripple'?WUI_K.ripple:WUI_K.poof));
@@ -273,8 +275,8 @@ function wuiUnder(cam){const now=performance.now(),dt=Math.min(.1,Math.max(0,(no
 // (the ring round what you chase or follow: its army's outline, else a ring at its feet with a ping going out)
 function wuiTgtRing(o,cam,now,rm){const T=wuiTargetAt(o,cam),col=WUI_K.col[wuiKind(o)],e=(now-WUI.tgt.t)/1000;
   if(wuiRing8(o,cam,col,rm?.9:.75+.25*Math.sin(e*5.5)))return;
-  const c=wuiRing(T.rx,Math.ceil(T.rx*.45),col);ctx.globalAlpha=rm?.9:.8+.2*Math.sin(e*5.5);wuiPut(c,T.x,T.y,c.cx,c.cy);
-  if(!rm){const q=(e%WUI_K.ping)/WUI_K.ping,r=T.rx+Math.round(q*6),p=wuiRing(r,Math.ceil(r*.45),col);ctx.globalAlpha=.8*(1-q);wuiPut(p,T.x,T.y,p.cx,p.cy)}ctx.globalAlpha=1}
+  const c=wuiFlat(T.rx,.45,col);ctx.globalAlpha=rm?.9:.8+.2*Math.sin(e*5.5);wuiPut(c,T.x,T.y,c.cx,c.cy);
+  if(!rm){const q=(e%WUI_K.ping)/WUI_K.ping,r=T.rx+Math.round(q*6),p=wuiFlat(r,.45,col);ctx.globalAlpha=.8*(1-q);wuiPut(p,T.x,T.y,p.cx,p.cy)}ctx.globalAlpha=1}
 /* ---- under everyone who moves (render.js splashes, before the figures; in the 3D view on the ground's marks, terrain3d.js Marks3D):
    the rings round what you chase or follow and round what the pointer is on, when it is on its feet (wuiUnit), so the men stand in
    them, not behind them (the owner, 2026-12-21: "the highlight when select oter party unit ui should also under the sprites unit",
@@ -287,7 +289,7 @@ function wuiFeet(cam){if(Sneak.now)Sneak.sights(cam);const L=wuiFeetOf();if(!L.l
     wuiFootRing(o,cam,WUI_K.col[WUI.hov.kind],.6+.4*(rm?0:(1+Math.sin(now/1000/WUI_K.breathe*6.2832))/2))}}
 // (the ring round what the pointer is on, in col at alpha a: its army's outline, else a ring at its feet)
 function wuiFootRing(o,cam,col,a){if(wuiRing8(o,cam,col,a))return;
-  const T=wuiTargetAt(o,cam),c=wuiRing(T.rx,Math.ceil(T.rx*.45),col);ctx.globalAlpha=a;wuiPut(c,T.x,T.y,c.cx,c.cy);ctx.globalAlpha=1}
+  const T=wuiTargetAt(o,cam),c=wuiFlat(T.rx,.45,col);ctx.globalAlpha=a;wuiPut(c,T.x,T.y,c.cx,c.cy);ctx.globalAlpha=1}
 // over the labels: the goal's arrow, the arrow over what you chase (the crossed swords over a foe), the brackets
 function wuiOver(cam){if(G.mode==='title')return;const now=WUI.now||performance.now(),rm=reducedMotion();
   if(WUI.dest){const d=WUI.dest;wuiDrop(Math.round(d.x)-cam.x,Math.round(d.y)-cam.y-Math.round(wuiL(d.x,d.y)),d.t,WUI_K.col.gold,now,rm,true)}

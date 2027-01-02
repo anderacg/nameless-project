@@ -106,7 +106,7 @@ function skillFxGround(){if(!B)return;skillBannerGround();specialFxGround();if(!
 function skPath(p,n,w){for(let i=0;i<Math.floor(n);i++){const [x0,y0]=p.pts[i],[x1,y1]=p.pts[i+1],f=Math.min(1,n-i);pxLine(p.x+x0,p.y+y0,p.x+x0+(x1-x0)*f,p.y+y0+(y1-y0)*f,i<2?w:Math.max(1,w-1))}}
 // in the air, over the fighters: the rest (light added, but what is solid: SKILL_SOLID)
 function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach(FXP,p=>{const g=skAge(p);if(!g)return;const [a,q,s]=g;ctx.globalCompositeOperation=SKILL_SOLID.has(p.k)?'source-over':'lighter';
-  if(p.k==='skArc'){const b0=p.a+q*14,r=p.r/worldEffectScale()*(.75+.25*Math.min(1,q*3)),at=t=>{const b=b0-(1-t)*1.5,c=Math.cos(b),n=Math.sin(b)*.45;return[p.x+c*r,p.y+n*r,-c,-n]};
+  if(p.k==='skArc'){const b0=p.a+q*14,r=p.r/worldEffectScale()*(.75+.25*Math.min(1,q*3)),at=t=>{const b=b0-(1-t)*1.5,c=Math.cos(b),n=Math.sin(b)*fxTilt(.45);return[p.x+c*r,p.y+n*r,-c,-n]};
     fxSweep(at,fxBlade(3.8),fxFade(p.col,'255,255,255',Math.min(1,a*1.6)))}
   else if(p.k==='skBit'){ctx.globalAlpha=Math.min(1,a*2);ctx.fillStyle=p.col;fxChip(p.x,p.y-p.z,.7*fxSize(p),p.vx+(p.z?s*13:0),'rgba(255,255,255,.28)')}
   else if(p.k==='skSmoke'){const r=p.r*(1+s*1.2),x=p.x+p.sv[0]*s,y=p.y+p.sv[1]*s;fxPuff(x,y,r*1.15,p.col,Math.min(1,a*1.5)*.4)}
@@ -120,7 +120,7 @@ function skillFxAir(){if(!B)return;if(FXP.length&&SKILL_FX.on){ctx.save();fxEach
   else if(p.k==='skBeam'){const up=Math.min(1,q/.2),f=q<.5?1:1-(q-.5)/.5,h=Math.round(p.h*up),X=Math.round(p.x),Y=Math.round(p.y);
     for(let dx=-p.w;dx<=p.w;dx++){const e=1-Math.abs(dx)/(p.w+1);ctx.fillStyle='rgba('+schoolCol('heal')+','+(f*e*e*.55).toFixed(2)+')';ctx.fillRect(X+dx,Y-h,1,h)}ctx.fillStyle='rgba(255,255,230,'+(f*.7).toFixed(2)+')';ctx.fillRect(X,Y-h,1,h)}
   else if(p.k==='skMote'){const y=Math.round(p.y-p.rise*q),x=Math.round(p.x),f=Math.min(1,a*2);ctx.fillStyle='rgba('+p.col+','+f.toFixed(2)+')';fxGlint(x,y,2.4,q*1.5,.22)}
-  else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba('+schoolCol('cry')+','+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*.8),1,1)}}
+  else if(p.k==='skShout'){const d=4+26*q,f=a;ctx.fillStyle='rgba('+schoolCol('cry')+','+(f*.85).toFixed(2)+')';for(let i=-6;i<=6;i++){const b=i/6*.7;ctx.fillRect(Math.round(p.x+p.f*Math.cos(b)*d),Math.round(p.y+Math.sin(b)*d*fxTilt(.8)),1,1)}}
   else if(p.k==='skFlare'){const y=Math.round(p.y-q*6),x=Math.round(p.x);ctx.fillStyle='rgba('+schoolCol('cry')+','+a.toFixed(2)+')';ctx.fillRect(x-2,y+2,1,1);ctx.fillRect(x-1,y+1,1,1);ctx.fillRect(x,y,1,1);ctx.fillRect(x+1,y+1,1,1);ctx.fillRect(x+2,y+2,1,1);ctx.fillStyle='rgba(255,255,220,'+a.toFixed(2)+')';ctx.fillRect(x,y,1,1)}
   ctx.globalAlpha=1},fxOnMan,p=>SK_AIR.has(p.k));ctx.restore();artFxAir()}// (the weapon arts': artfx.js)
   skillBannerAir();specialFxAir();skillChantAir()}
@@ -141,20 +141,24 @@ function bannerGround(b){const [s,f]=bannerNow(b),S=SKILL_FX.banner;if(s<S.drop)
    stirring as it comes; plant, motes of gold rising round him. Drawn by the clock, nothing kept by the battle ---------- */
 const CHANTS=[];
 battleOn((type,d)=>{if(type==='chant'&&d&&d.c)CHANTS.push({u:d.u,c:d.c,id:d.id,b:B})});
+// (the runes turning at a chanter's feet, q of the chant done; and under everyone on the 3D ground, a px of his own there)
+function chantRunes(u,q,col,t){const S=SKILL_FX.chant,z=laid3(),p=z?worldEffectScale():1,sq=fxTilt(.45),R=fxUp(S.ring)*(.6+.4*q),dot=(x,y,w,h)=>z?ctx.fillRect(x-w*p/2,y-h*p/2,w*p,h*p):ctx.fillRect(Math.round(x),Math.round(y),w,h);
+  ctx.fillStyle='rgba('+col+','+(.3+.55*q).toFixed(2)+')';for(let k=0;k<S.runes;k++){const b=k/S.runes*6.283+t*S.spin,x=u.x+Math.cos(b)*R,y=u.y+Math.sin(b)*R*sq;k%2?dot(x,y,2,1):dot(x,y-1,1,2)}
+  ctx.fillStyle='rgba('+col+','+(.15+.3*q).toFixed(2)+')';for(let k=0;k<24;k++){const b=k/24*6.283-t*S.spin*.6;dot(u.x+Math.cos(b)*R*.6,u.y+Math.sin(b)*R*.6*sq,1,1)}}
+function skillChantGround(){if(!CHANTS.length||!skOn())return;const t=performance.now()/1000;ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const E of CHANTS){const {u,c,id}=E;if(c.look!=='chant'||c.done||E.b!==B||u.hp<=0)continue;chantRunes(u,Math.max(0,Math.min(1,c.t/c.T)),SKILL_FX.chant.col[id]||schoolCol(id,'255,236,170'),t)}ctx.restore()}
 function skillChantAir(){for(let i=CHANTS.length-1;i>=0;i--){const E=CHANTS[i];if(E.c.done||E.b!==B||E.u.hp<=0)CHANTS.splice(i,1)}if(!CHANTS.length)return;
-  const S=SKILL_FX.chant,t=performance.now()/1000,fx=skOn();ctx.save();
+  const S=SKILL_FX.chant,t=performance.now()/1000,fx=skOn(),G3=laid3();ctx.save();
   for(const {u,c,id} of CHANTS){const q=Math.max(0,Math.min(1,c.t/c.T)),col=S.col[id]||schoolCol(id,'255,236,170'),f=u.face||1,A=v=>Math.max(0,Math.min(1,v)).toFixed(2);
     if(fx){ctx.globalCompositeOperation='lighter';const hx=u.x+fxUp(4)*f,hy=bodyY(u,FX_BODY.cast);
-      if(c.look==='chant'){const R=fxUp(S.ring)*(.6+.4*q);ctx.fillStyle='rgba('+col+','+A(.3+.55*q)+')';
-        for(let k=0;k<S.runes;k++){const b=k/S.runes*6.283+t*S.spin,x=Math.round(u.x+Math.cos(b)*R),y=Math.round(u.y+Math.sin(b)*R*.45);k%2?ctx.fillRect(x,y,2,1):ctx.fillRect(x,y-1,1,2)}
-        ctx.fillStyle='rgba('+col+','+A(.15+.3*q)+')';for(let k=0;k<24;k++){const b=k/24*6.283-t*S.spin*.6;ctx.fillRect(Math.round(u.x+Math.cos(b)*R*.6),Math.round(u.y+Math.sin(b)*R*.27),1,1)}}
+      if(c.look==='chant'&&!G3)chantRunes(u,q,col,t);// (on the 3D ground: skillChantGround)
       if(c.look!=='raise'){const n=c.look==='plant'?S.motes+4:S.motes;for(let k=0;k<n;k++){const ph=(t*1.3+k/n)%1;
-        if(c.look==='plant'){const b=k*2.4,r=fxUp(10);ctx.fillStyle='rgba('+col+','+A((1-ph)*.9*(.4+.6*q))+')';ctx.fillRect(Math.round(u.x+Math.cos(b)*r*(1-ph*.4)),Math.round(u.y-fxUp(20)*ph+Math.sin(b)*r*.3),1,1);continue}
+        if(c.look==='plant'){const b=k*2.4,r=fxUp(10);ctx.fillStyle='rgba('+col+','+A((1-ph)*.9*(.4+.6*q))+')';ctx.fillRect(Math.round(u.x+Math.cos(b)*r*(1-ph*.4)),Math.round(u.y-fxUp(20)*ph+Math.sin(b)*r*fxTilt(.3)),1,1);continue}
         const b=k*2.4+ph*3,rr=fxUp(S.reach)*(1-ph)*(c.look==='draw'?.6:1);ctx.fillStyle='rgba('+col+','+A(ph*(.5+.5*q))+')';ctx.fillRect(Math.round(hx+Math.cos(b)*rr),Math.round(hy+Math.sin(b)*rr*.6),1,1)}}
       // (the light gathering: at his hand, or a glint over his raised weapon)
       const gx=c.look==='raise'?u.x+fxUp(2)*f:hx,gy=c.look==='raise'?bodyY(u,1.25):hy;fxGlow(gx,gy,fxUp(2+5*q),.35+.5*q,'#ffffff','rgba('+col+',0)',[.4,'rgba('+col+',.78)']);
       if(c.look==='raise'||c.look==='draw'){const L=Math.round(1+fxUp(4)*q*(.8+.2*Math.sin(t*20)));ctx.fillStyle='rgba(255,255,255,'+A(.4+.6*q)+')';ctx.fillRect(Math.round(gx)-L,Math.round(gy),2*L+1,1);ctx.fillRect(Math.round(gx),Math.round(gy)-L,1,2*L+1)}
-      if(c.look==='raise'&&q>.5){ctx.fillStyle='rgba('+col+','+A((q-.5)*.8)+')';for(let k=0;k<6;k++){const b=k/6*6.283+t;ctx.fillRect(Math.round(u.x+Math.cos(b)*fxUp(8)),Math.round(u.y+Math.sin(b)*fxUp(3)),2,1)}}}
+      if(c.look==='raise'&&q>.5){ctx.fillStyle='rgba('+col+','+A((q-.5)*.8)+')';for(let k=0;k<6;k++){const b=k/6*6.283+t;ctx.fillRect(Math.round(u.x+Math.cos(b)*fxUp(8)),Math.round(u.y+Math.sin(b)*fxUp(8)*fxTilt(.375)),2,1)}}}
     // (the bar: over his head, filling)
     ctx.globalCompositeOperation='source-over';const w=Math.round(fxUp(S.bar[0])),h=Math.max(1,Math.round(fxUp(S.bar[1])/2)),x=Math.round(u.x-w/2),y=Math.round(bodyY(u,1.18));
     ctx.fillStyle='rgba(10,12,18,.65)';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle='rgb('+col+')';ctx.fillRect(x,y,Math.round(w*q),h);if(q>0){ctx.fillStyle='#fff';ctx.fillRect(x+Math.max(0,Math.round(w*q)-1),y,1,h)}}

@@ -230,7 +230,7 @@ class Field3D{
     // (the fallen with a model lie as models (figures): their blood alone here, and alone kept in the field's layer (bare: unit3d.js
     //  fallenBare draws them where no model does))
     const M=this.tape.units,body=drawBody;drawBody=(g,c,q,k,part)=>{const kept=g!==ctx,bare=part==null&&(kept?WORLD3D.units.on:M.on)&&!!M.lies(c);if(bare&&kept)c.bare=true;body(g,c,q,k,bare?1:part)};
-    try{fieldFlat(false,'flat')}catch(e){console.warn('3D field: flat',e)}finally{ctx=was;drawBody=body}
+    try{onPlan(()=>fieldFlat(false,'flat'))}catch(e){console.warn('3D field: flat',e)}finally{ctx=was;drawBody=body}
     this.laid.laidR.value.set(x,y,w,h);this.ftex.needsUpdate=true}
   // (each that stands drawn onto the tape about its foot and stood there; a leader's name plate put where drawBattle draws it (s
   //  device px a field px, the camera at cx, cy) for namePlates under lay)

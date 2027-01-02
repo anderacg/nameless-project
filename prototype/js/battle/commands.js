@@ -20,7 +20,7 @@ function playerOrder(gs,fn,{counts=true,late=false}={}){if(B?.muster?.active)ret
 function rtsUnitAt(x,y,team,pick){
   const ic=B.world?null:pick?iconPick(x,y,team):iconAt(x,y,team);if(ic){let best=null,bd=1e9;for(const u of B.units){if(u.hp<=0||u.grp!==ic.g||!seenBy(0,u))continue;const d=Math.hypot(u.x-ic.cx,u.y-ic.cy);if(d<bd){bd=d;best=u}}if(best)return best}
   // (each by his body as drawn: up by his ground's lift in a fight on the map, vfx.js fieldLift)
-  let best=null,bd=RTS_PICK*(B.world?WORLD_BATTLE.sprite:1);for(const u of B.units){if(u.hp<=0||(team===1?!battleEnemy(0,u):u.team!==team)||!seenBy(0,u))continue;const d=Math.hypot(u.x-x,u.y-(u.z||0)-6*(B.world?WORLD_BATTLE.sprite:1)-fieldLift(u.x,u.y)-y);if(d<bd){bd=d;best=u}}return best}
+  let best=null,bd=RTS_PICK*(B.world?WORLD_BATTLE.sprite:1);for(const u of B.units){if(u.hp<=0||(team===1?!battleEnemy(0,u):u.team!==team)||!seenBy(0,u))continue;const d=Math.hypot(u.x-x,u.y-(u.z||0)-6*(B.world?WORLD_BATTLE.sprite:1)-groundRise(u.x,u.y)-y);if(d<bd){bd=d;best=u}}return best}
 // select: a click picks the group of the unit under it (nothing of yours under it: none, as in Total War; the All card, Ctrl+A or
 // a box round everyone picks all); a box picks every group with a unit inside
 function rtsSelect(x0,y0,x1,y1,add){

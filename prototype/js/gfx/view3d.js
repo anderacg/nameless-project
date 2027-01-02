@@ -136,7 +136,8 @@ const WORLD3D={
   //  2026-12-16: "Make unit highlight below characters"): res texels a map px (2: a px of its men), up px over the fight's box,
   //  as far as its ground may lift what is drawn; on the map, no fight: the rings under what you chase and what the pointer is on
   //  (worldui.js wuiFeet), pad px round each's box
-  marks:{on:true,res:2,up:72,pad:16},veil:{res:.5,move:16},
+  //  quick: ms between two drawings while a reach spreads, where the ground's life is kept at life ms or less
+  marks:{on:true,res:2,up:72,pad:16,life:60,quick:33},veil:{res:.5,move:16},
   // what is drawn by your sight (the owner, 2026-12-14: "Can you optimize the render object on the screen? Like fading the draw objects
   // based on visions etc."): a picture standing on land you never saw fades out as the fog's dark over it (fog.js, as the veil lays
   // it) goes from known[0] to known[1], dithered, and is not drawn at all past it (Known3D); the flat sheet's life uploaded only where
@@ -308,8 +309,10 @@ const HIDDEN_GLSL=(()=>{const R=WORLD3D.relief,f=v=>v.toFixed(3);return 'float h
 // (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
 // (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
 const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
-// (a fight's ground marks over the px under them, as drawn: one picture laid over the other, neither's alpha lost)
-const MARKS_GLSL='if(markR.z>0.){vec2 mu=vec2((vG.x-markR.x)/markR.z,(vG.y-vG.z-markR.y)/markR.w);if(mu.x>=0.&&mu.x<=1.&&mu.y>=0.&&mu.y<=1.){vec4 mk=texture2D(marks,mu);float ma=mk.a+gl_FragColor.a*(1.-mk.a);if(ma>0.)gl_FragColor=vec4((mk.rgb*mk.a+gl_FragColor.rgb*gl_FragColor.a*(1.-mk.a))/ma,ma);}}';
+// (a fight's ground marks over the px under them, as drawn: one picture laid over the other, neither's alpha lost; read at the
+//  ground point p (x, z), the sheet a plan of it: terrain3d.js Marks3D)
+const marksGlsl=p=>'if(markR.z>0.){vec2 mu=vec2(('+p+'.x-markR.x)/markR.z,('+p+'.y-markR.y)/markR.w);if(mu.x>=0.&&mu.x<=1.&&mu.y>=0.&&mu.y<=1.){vec4 mk=texture2D(marks,mu);float ma=mk.a+gl_FragColor.a*(1.-mk.a);if(ma>0.)gl_FragColor=vec4((mk.rgb*mk.a+gl_FragColor.rgb*gl_FragColor.a*(1.-mk.a))/ma,ma);}}';
+const MARKS_GLSL=marksGlsl('vG');
 const VEIL_GLSL='{vec3 va=texture2D(veilA,vVeil).rgb,vg=texture2D(veilG,vVeil).rgb;gl_FragColor.rgb=gl_FragColor.rgb*clamp((vg-va)*2.,0.,1.)+va;}';
 /* (a veiled material's own: the veil read once, as its main begins (va_, vg_), and from it see_: how far the point is in your sight,
    1 in it, 0 on land you only remember, between at its rim: the veil's M there (1 in your sight, 1 less the fog's dim, FOG.dark,
@@ -481,13 +484,17 @@ class View3D{
     m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,u);
       s.vertexShader='attribute float sink;varying vec3 vG,vLampF;varying float vUp,vSink;\n'+s.vertexShader.replace(LAMP_GLSL,LAMP_GLSL+LAMP_BOTH_GLSL).replace(/vLampV=lampSum\(([^;]*)\);/,'{vec3 la_,lb_;lampBoth($1,la_,lb_);vLampV=la_;vLampF=lb_;}')
         .replace('#include <project_vertex>','#include <project_vertex>\n{vec4 tw=modelMatrix*vec4(transformed,1.);vG=vec3(tw.x,tw.z,tw.y+sink);vUp=normal.y;vSink=sink;}');
-      s.fragmentShader='uniform sampler2D shown,fill,flatMap,marks;uniform vec4 tR,flatR,markR;uniform vec2 tY;uniform float tol;varying vec3 vG,vLampF;varying float vUp,vSink;vec4 fl_=vec4(0.);bool laid_=false;\n'+HIDDEN_GLSL+s.fragmentShader.replace('#include <map_fragment>',
+      s.fragmentShader='uniform sampler2D shown,fill,flatMap,marks;uniform vec4 tR,flatR,markR;uniform vec2 tY;uniform float tol;varying vec3 vG,vLampF;varying float vUp,vSink;vec4 fl_=vec4(0.);\n'+HIDDEN_GLSL+s.fragmentShader.replace('#include <map_fragment>',
         '{float s_=vG.y-vG.z;vec2 pu=vec2((vG.x-tR.x)/tR.z,(s_-tR.y)/tR.w);vec4 sh_=texture2D(shown,pu)*255.;float ls=sh_.r;if(ls>254.5||abs(ls-vG.z)<tol){diffuseColor*=texture2D(map,vec2(pu.x,1.-pu.y));if(sh_.g>.5)diffuseColor.rgb=waterOver(diffuseColor.rgb,vG.xy,sh_.g);'+
-        'vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x>=0.&&fu.x<=1.&&fu.y>=0.&&fu.y<=1.){fl_=texture2D(flatMap,vec2(fu.x,1.-fu.y));laid_=true;}}'+
+        'vec2 fu=vec2((vG.x-flatR.x)/flatR.z,(s_-flatR.y)/flatR.w);if(fu.x>=0.&&fu.x<=1.&&fu.y>=0.&&fu.y<=1.){fl_=texture2D(flatMap,vec2(fu.x,1.-fu.y));}}'+
         'else diffuseColor*=vec4(hidden(texture2D(fill,vec2(pu.x,(vG.y-tY.x)/tY.y)).rgb),1.);'+bank+'}')
         .replace('#include <opaque_fragment>',Water3D.lit()+'#include <opaque_fragment>').replace('void main() {',Water3D.pars()+'void main() {')
-        .replace(VEILED_GLSL,'if(fl_.a>0.){vec3 fo_=fl_.rgb*(mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+vLampF);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(fo_,1.)).rgb,fl_.a);}\n'+VEILED_GLSL+'if(laid_){'+MARKS_GLSL+'}')};
+        .replace(VEILED_GLSL,'if(fl_.a>0.){vec3 fo_=fl_.rgb*(mix(shade,amb,sun_*ml_)*(1.-'+DP+'*(1.-ml_))+vLampF);gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(fo_,1.)).rgb,fl_.a);}\n'+VEILED_GLSL+MARKS_GLSL)};
     m.customProgramCacheKey=()=>'relief';return m}
+  // (a veiled material of what men walk on over the land, a bridge's: the same marks read on it)
+  marked(m){const vb=m.onBeforeCompile,vk=m.customProgramCacheKey();
+    m.onBeforeCompile=s=>{vb(s);Object.assign(s.uniforms,{marks:this.marks,markR:this.markR});s.fragmentShader='uniform sampler2D marks;uniform vec4 markR;\n'+s.fragmentShader.replace(VEILED_GLSL,VEILED_GLSL+marksGlsl('vLampW.xz'))};
+    m.customProgramCacheKey=()=>vk+'-marks';return m}
   // (pictures stood on their feet: each quad upright over its anchor and turned to the camera, as wide and as tall as the 2D picture
   //  (taller by tall than its px, as aim shows a height less than a px: its own px kept at any tilt), each px of it as deep as a thing standing that high over its foot: so a wall behind a man does not
   //  cut into him, as it did into a card leaning back with the camera; its own small step nearer (position z) for one drawn later on

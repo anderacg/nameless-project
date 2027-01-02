@@ -429,10 +429,10 @@ function drawSelection(only){
   //  unit selection as well such as attack etc.": they were a third of the men's scale there)
   const ws=worldEffectScale(),fy=u=>Math.round(u.y-fieldLift(u.x,u.y)-(u.lifted?Math.round(u.z||0)*ws:0)),up=u=>!!(u.lifted&&u.z),
     at=(u,fn)=>{if(only==='flat'?up(u):only==='up'&&!up(u))return;layUp(Math.round(u.y-fieldLift(u.x,u.y))-fy(u),fn)},
-    ring=(u,col,a,w)=>at(u,()=>{const k=(u.s.big?2:1)*ws;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=(w||1)*ws;ctx.beginPath();ctx.ellipse(Math.round(u.x)+.5,fy(u)+.5,7*k,3.5*k,0,0,7);ctx.stroke();ctx.globalAlpha=1});
+    ring=(u,col,a,w)=>at(u,()=>{const k=(u.s.big?2:1)*ws;ctx.globalAlpha=a;ctx.strokeStyle=col;ctx.lineWidth=(w||1)*ws;ctx.beginPath();fxFoot(Math.round(u.x)+.5,fy(u)+.5,7*k,.5);ctx.stroke();ctx.globalAlpha=1});
   // (All selected: every soldier of yours, a lighter ring, so the field does not turn gold)
   const sel=selGroups(),all=B.sel==='all';
-  for(const g of sel)for(const u of grpUnits(g)){at(u,()=>{const k=(u.s.big?2:1)*ws;ctx.fillStyle='rgba(255,210,90,.35)';ctx.beginPath();ctx.ellipse(Math.round(u.x),fy(u),7*k,3.5*k,0,0,7);ctx.fill()});ring(u,'#ffe08a',1,2)}
+  for(const g of sel)for(const u of grpUnits(g)){at(u,()=>{const k=(u.s.big?2:1)*ws;ctx.fillStyle='rgba(255,210,90,.35)';ctx.beginPath();fxFoot(Math.round(u.x),fy(u),7*k,.5);ctx.fill()});ring(u,'#ffe08a',1,2)}
   const h=B.hov;if(!h)return;const mine=rtsUnitAt(h.x,h.y,0),foe=!mine&&rtsUnitAt(h.x,h.y,1);
   if(mine&&mine.grp&&(all||!sel.includes(mine.grp)))for(const u of grpUnits(mine.grp))ring(u,sideKey(u)==='ally'?SIDE.ally.ui:'#ffffff',.7,1.5);// (your allies': their colour)
   if(foe){const g=foe.grp;for(const u of g?grpUnits(g):[foe])if(seenBy(0,u)&&!battleTargetFeedback.owns(u))ring(u,'#ff6a5a',.9,1.5)}// (none under those you cannot see: terrain.js)
@@ -471,9 +471,14 @@ function formationRangeShape(ax,ay,range,half,circle,a=0){
   }
   return{ax,ay,range,half,circle:false,points:convexHull(points)};
 }
+// (on the 3D ground's sheet (CAM_WIDE): path(d), the reach's rim d px in, painted there itself, its edge, a softer band in it and its
+// fill, without the layer, which is the screen's: laid with the screen's px and place it was far off the ground it told of)
+function reachOnSheet(path,col){const e=FIRE.edge*worldEffectScale(),two=(a,b)=>{ctx.beginPath();path(a);path(b);ctx.fill('evenodd')};ctx.save();ctx.globalAlpha=.75;
+  ctx.fillStyle='rgba('+col+',1)';two(0,e);ctx.fillStyle='rgba('+col+',.16)';two(e,e*5);ctx.fillStyle='rgba('+col+','+FIRE.fill+')';ctx.beginPath();path(e);ctx.fill();ctx.restore()}
 // one area round them all: the circles filled, then their insides cut a little smaller, leaving the outer edge
 function drawReach(us,col){
-  if(!us.length)return;const c=rangeLayer(),g=c.getContext('2d', { willReadFrequently: true });rangeClear(g);
+  if(!us.length)return;if(CAM_WIDE&&us.length===1){const u=us[0],r=u.s.range,a=arcAim(u),h=SHOOT.arc/2;reachOnSheet(d=>{if(roundFire(u)){ctx.moveTo(u.x+r-d,u.y);ctx.arc(u.x,u.y,Math.max(0,r-d),0,6.283);ctx.closePath();return}
+    const s=d/Math.sin(h),x=u.x+Math.cos(a)*s,y=u.y+Math.sin(a)*s;ctx.moveTo(x,y);ctx.arc(x,y,Math.max(0,r-d-s),a-h,a+h);ctx.closePath()},col);return}const c=rangeLayer(),g=c.getContext('2d', { willReadFrequently: true });rangeClear(g);
   // (each man's reach: the fan in front of him he can shoot into (battle.js SHOOT.arc), or all round for those who shoot all round;
   // drawn smaller and narrower to cut out its inside, leaving its edge)
   // (the inside of a fan: its point moved forward by sh so its sides stand in by -r0, and its radius cut by that too, so the far edge stays)
@@ -487,6 +492,8 @@ function drawReach(us,col){
 const medianValue=a=>{a.sort((x,y)=>x-y);return a[Math.floor(a.length/2)]||0};
 function drawFormationReach(id,col){
   const shape=formationReachGeometry(id);if(!shape)return;
+  if(CAM_WIDE){reachOnSheet(d=>{const q=Math.max(0,shape.range-d)/shape.range;if(shape.circle)ctx.moveTo(shape.ax+shape.range*q,shape.ay),ctx.arc(shape.ax,shape.ay,shape.range*q,0,6.2832);
+    else convexHull(shape.points.map(p=>({x:shape.ax+(p.x-shape.ax)*q,y:shape.ay+(p.y-shape.ay)*q}))).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath()},col);return}
   const c=rangeLayer(),g=c.getContext('2d', { willReadFrequently: true }),edge=FIRE.edge/(B.world?(B.cam?.z||1):1),fill=(inset)=>{g.beginPath();
     if(shape.circle){g.arc(shape.ax,shape.ay,Math.max(0,shape.range+inset),0,Math.PI*2);g.closePath()}
     else{const pts=convexHull(shape.points.map(p=>({x:shape.ax+(p.x-shape.ax)*(Math.max(0,shape.range+inset)/shape.range),y:shape.ay+(p.y-shape.ay)*(Math.max(0,shape.range+inset)/shape.range)})));
@@ -523,7 +530,7 @@ function drawOrderLines(){
     const an=Math.atan2(b.y-a.y,b.x-a.x),h=5*ws;ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-Math.cos(an-.5)*h,b.y-Math.sin(an-.5)*h);ctx.lineTo(b.x-Math.cos(an+.5)*h,b.y-Math.sin(an+.5)*h);ctx.fill()};
   for(const g of selGroups()){const m=grpUnits(g).filter(u=>!u.rout);if(!m.length)continue;const gr=B.groups[g],c={x:m.reduce((a,u)=>a+u.x,0)/m.length,y:m.reduce((a,u)=>a+u.y,0)/m.length};
     // (an attack on those gone from sight: to where they were last seen, terrain.js sightGoal)
-    const target=sightGoal(gr,0)||gr.targetPoint();if(target){line(c,target,'rgba(255,106,90,.9)',[]);if(!battleTargetFeedback.forGroup(gr)){ctx.strokeStyle='#ff6a5a';ctx.lineWidth=ws;ctx.beginPath();ctx.ellipse(target.x,target.y,8*ws,4*ws,0,0,7);ctx.stroke()}continue}
+    const target=sightGoal(gr,0)||gr.targetPoint();if(target){line(c,target,'rgba(255,106,90,.9)',[]);if(!battleTargetFeedback.forGroup(gr)){ctx.strokeStyle='#ff6a5a';ctx.lineWidth=ws;ctx.beginPath();fxFoot(target.x,target.y,8*ws,.5);ctx.stroke()}continue}
     if(gr.order==='charge'){const ts=[...new Set(m.map(u=>u.tgt).filter(t=>t&&t.hp>0))];if(ts.length){const t={x:ts.reduce((a,u)=>a+u.x,0)/ts.length,y:ts.reduce((a,u)=>a+u.y,0)/ts.length};if(Math.hypot(t.x-c.x,t.y-c.y)>12*ws)line(c,t,'rgba(255,106,90,.7)')}continue}
     if(gr.order==='withdraw'&&B.exit){line(c,exitFor({x:c.x,y:c.y,team:gr.team,grp:g}),'rgba(111,168,224,.9)');continue}
     const a={x:gr.ax,y:gr.ay};

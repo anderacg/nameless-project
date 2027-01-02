@@ -59,17 +59,17 @@ class BattleTargetFeedback{
     const v=this.view();if(!v)return;const u=v.unit,t=v.target,col=BATTLE_TARGET[v.kind],k=worldEffectScale();ctx.save();ctx.strokeStyle=col;ctx.globalAlpha=.38;ctx.lineWidth=k;ctx.setLineDash([3*k,4*k]);
     if(!v.ranged){ctx.beginPath();ctx.arc(u.x,u.y-fieldLift(u.x,u.y),v.range,0,Math.PI*2);ctx.stroke()}
     ctx.beginPath();ctx.moveTo(u.x,u.y-fieldLift(u.x,u.y));ctx.lineTo(t.x,t.y-fieldLift(t.x,t.y));ctx.stroke();ctx.restore();
-    if(B.world)this.ring(v,t.x,t.y-fieldLift(t.x,t.y),k);
+    if(B.world||laid3())this.ring(v,t.x,t.y-fieldLift(t.x,t.y),k);
   }
   // (the target's ring and the marks at its sides, k a px of it)
   ring(v,x,y,k){
-    const r=((v.target.s.big?11:8)+(reducedMotion()?0:Math.sin(performance.now()/260)*.6))*k;ctx.save();ctx.strokeStyle=BATTLE_TARGET[v.kind];ctx.lineWidth=1.5*k;ctx.beginPath();ctx.ellipse(x,y,r,r*.45,0,0,Math.PI*2);ctx.stroke();
+    const r=((v.target.s.big?11:8)+(reducedMotion()?0:Math.sin(performance.now()/260)*.6))*k;ctx.save();ctx.strokeStyle=BATTLE_TARGET[v.kind];ctx.lineWidth=1.5*k;ctx.beginPath();fxFoot(x,y,r,.45);ctx.stroke();
     for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(x+side*(r+4*k),y-5*k);ctx.lineTo(x+side*(r+k),y);ctx.lineTo(x+side*(r+4*k),y+5*k);ctx.stroke()}ctx.restore();
   }
   // (the diamond over the target, the screen's size: on a field over the ring's centre as it was; in a fight on the map over the
   //  head (it sat at the knees of men three times the size), stood that high over the foot in the 3D view, sprites3d.js layUp)
   drawTarget(){
-    const v=this.view();if(!v)return;const t=v.target,fy=t.y-fieldLift(t.x,t.y),p=fromField({x:t.x,y:fy}),x=p.x,k=unitIconScale()/UICON.k;if(!B.world)this.ring(v,x,p.y,k);
+    const v=this.view();if(!v)return;const t=v.target,fy=t.y-fieldLift(t.x,t.y),p=fromField({x:t.x,y:fy}),x=p.x,k=unitIconScale()/UICON.k;if(!B.world&&!laid3())this.ring(v,x,p.y,k);
     const y=B.world?fromField({x:t.x,y:fy-(IndividualHealth.head(t,actorSprite(t,0,true))+(t.z||0))*fightSpace()}).y-BATTLE_TARGET.over*k:p.y-16*k;
     layUp(p.y-y,()=>{ctx.save();ctx.fillStyle=BATTLE_TARGET[v.kind];ctx.beginPath();ctx.moveTo(x,y-3*k);ctx.lineTo(x+2.5*k,y);ctx.lineTo(x,y+3*k);ctx.lineTo(x-2.5*k,y);ctx.closePath();ctx.fill();ctx.restore()},x,y);
   }

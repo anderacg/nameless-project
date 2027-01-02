@@ -153,12 +153,12 @@ function drawOrderPaths(only=null){
     let targeted=false;if(OPS.kind==='attack'&&!OPS.lost){if(!focusRead){focused=battleTargetFeedback.view();focusRead=true}targeted=!!focused&&battleTargetFeedback.ordered(g,focused.target)}
     ctx.setLineDash(OPS.none);opMarks(u,u,targeted);ctx.strokeStyle=dk;ctx.stroke();opMarks(0,u,targeted);ctx.strokeStyle=cl;ctx.stroke();
     if(OPS.am||OPS.wam){ctx.lineWidth=1.5*u;opBlades(u,u);ctx.strokeStyle=dk;ctx.stroke();opBlades(0,u);ctx.strokeStyle='rgba('+OPATH.blades+','+al.toFixed(2)+')';ctx.stroke();ctx.lineWidth=u}// (an attack-move's end)
-    if(OPS.lost&&q>1){ctx.setLineDash(D.o);for(let k=0;k<2;k++){const o=k?0:u;ctx.beginPath();ctx.ellipse(OPS.x[q-1]+o,OPS.y[q-1]+o,6*u,3*u,0,0,6.283);ctx.strokeStyle=o?dk:cl;ctx.stroke()}ctx.setLineDash(OPS.none)}
+    if(OPS.lost&&q>1){ctx.setLineDash(D.o);for(let k=0;k<2;k++){const o=k?0:u;ctx.beginPath();fxFoot(OPS.x[q-1]+o,OPS.y[q-1]+o,6*u,.5);ctx.strokeStyle=o?dk:cl;ctx.stroke()}ctx.setLineDash(OPS.none)}
     // (a withdrawal's end, previewed or under way: where they leave the field)
     if(OPS.kind==='withdraw'&&q>1&&(pv||full))txt(pv?'Would leave here':'Leaving here',Math.round(clamp(OPS.x[q-1],vx+44*u,vx+vw-44*u)),Math.round(clamp(OPS.y[q-1]-7*u,vy+10*u,vy+vh-4*u)),'rgba('+col+','+al.toFixed(2)+')','center');
     // (a move's men's places where it ends, faint, when it is yours to look at)
-    if(OPS.kind==='move'&&full&&q>1){ctx.fillStyle='rgba('+col+','+(.55*al).toFixed(2)+')';const n=OPS.acc.get(id)?.n|0;if(n>1){ctx.beginPath();for(const m of B.units)if(m.grp===id&&m.hp>0&&!m.rout){const px=g.ax+(m.sx||0),py=g.ay+(m.sy||0),y=py-fieldLift(px,py);ctx.moveTo(px+1.6*u,y);ctx.ellipse(px,y,1.6*u,.8*u,0,0,6.283)}ctx.fill()}}
-    if(OPS.kind==='move'&&!OPS.am&&g.player&&q>1)opPin(OPS.x[q-1],OPS.y[q-1],al,OPS.seen.get(id)?.t??-1e9,u)}
+    if(OPS.kind==='move'&&full&&q>1){ctx.fillStyle='rgba('+col+','+(.55*al).toFixed(2)+')';const n=OPS.acc.get(id)?.n|0;if(n>1){ctx.beginPath();for(const m of B.units)if(m.grp===id&&m.hp>0&&!m.rout){const px=g.ax+(m.sx||0),py=g.ay+(m.sy||0),y=py-fieldLift(px,py);ctx.moveTo(px+1.6*u,y);ctx.ellipse(px,y,1.6*u,1.6*u*fxLie(.5),0,0,6.283)}ctx.fill()}}
+    if(OPS.kind==='move'&&!OPS.am&&g.player&&q>1)opPin(OPS.x[q-1],OPS.y[q-1]-(GROUND3.plan?groundRise(OPS.x[q-1],OPS.y[q-1]):0),al,OPS.seen.get(id)?.t??-1e9,u)}
   ctx.setLineDash(OPS.none);ctx.lineDashOffset=0;ctx.lineWidth=1;return true}
 // (a colour of OPATH's as the map's pictures take it)
 const opHex=c=>{let h=OPS.hex.get(c);if(!h)OPS.hex.set(c,h='#'+c.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join(''));return h};
@@ -173,8 +173,8 @@ function opFeet(i0,i1,u,ph,al,col,gap,vx,vy,vw,vh){if(i1-i0<2)return;const X=OPS
   ctx.globalAlpha=1}
 // (the frame's rings, as one path, offset by o: where the way ends, a small one at each waypoint)
 function opMarks(o,u,targeted=false){const X=OPS.x,Y=OPS.y,q=OPS.q;ctx.beginPath();
-  const ring=(i,rx,ry)=>{const x=X[i]+o,y=Y[i]+o;ctx.moveTo(x+rx,y);ctx.ellipse(x,y,rx,ry,0,0,6.283)};
-  if(q>1&&!OPS.lost&&!targeted&&!(OPS.am&&OPS.kind==='move'))ring(q-1,6*u,3*u);for(let k=0;k<OPS.wn;k++)if(!OPS.wa[k])ring(OPS.w[k],k===OPS.wn-1?5*u:3*u,k===OPS.wn-1?2.5*u:1.5*u)}
+  const ring=(i,rx)=>{const x=X[i]+o,y=Y[i]+o;ctx.moveTo(x+rx*(GROUND3.plan?GROUND3.foot:1),y);fxFoot(x,y,rx,.5)};
+  if(q>1&&!OPS.lost&&!targeted&&!(OPS.am&&OPS.kind==='move'))ring(q-1,6*u);for(let k=0;k<OPS.wn;k++)if(!OPS.wa[k])ring(OPS.w[k],k===OPS.wn-1?5*u:3*u)}
 // (the gold pointer over where a move of yours ends, one for groups sent to one place together (ends within OPATH.pin of each other):
 // dropped when the order was given, then bobbing, as the map's (worldui.js wuiDrop); over everyone: render.js)
 function opPin(x,y,al,t,u){for(const p of OPS.pins)if(Math.hypot(p.x/p.n-x,p.y/p.n-y)<OPATH.pin*u){p.x+=x;p.y+=y;p.n++;p.al=Math.max(p.al,al);p.t=Math.max(p.t,t);return}OPS.pins.push({x,y,n:1,al,t,u})}

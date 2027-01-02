@@ -22,11 +22,11 @@ function bossRing(x,y,r,q,col,t){if(reducedMotion())t=0;const F=BOSS_FX.ring,L=f
 // on the ground: its mark under it (its ring's colour, red once enraged), each move's telegraph, and a rock's mark till it lands
 function bossFxGround(){const b=B&&B.boss;if(!b)return;const t=performance.now()/1000,M=b.move,F=BOSS_FX.ring,u=b.u,col=bossGlow(u);
   if(col&&u.hp>0&&seenBy(0,u)){const r=fxUp(BOSS_FX.mark*(u.bossK||1)*(u.s.big?1.8:1)),p=reducedMotion()?.5:.5+.5*Math.sin(t*4);ctx.save();ctx.translate(0,-fieldLift(u.x,u.y));ctx.strokeStyle=col;ctx.lineWidth=worldEffectScale();
-    ctx.globalAlpha=.45+.35*p;ctx.beginPath();ctx.ellipse(u.x,u.y,r,r*.42,0,0,6.283);ctx.stroke();ctx.fillStyle=col;ctx.globalAlpha=.12+.1*p;ctx.fill();ctx.restore()}
+    ctx.globalAlpha=.45+.35*p;ctx.beginPath();fxFoot(u.x,u.y,r,.42);ctx.stroke();ctx.fillStyle=col;ctx.globalAlpha=.12+.1*p;ctx.fill();ctx.restore()}
   if(M&&!M.rest){const q=Math.min(1,M.t/M.T);if(M.X.does==='call'){bossRing(M.x,M.y,fxUp(M.r)*(.5+.5*q),q,F.call,t);for(let k=0;k<3;k++){const p=(t*1.2+k/3)%1;bossWave(M.x,M.y,fxUp(M.r)*(.6+1.4*p),1-p)}}else bossRing(M.x,M.y,M.r,q,F.edge,t)}
   for(const r of b.rocks)bossRing(r.x,r.y,r.r,Math.min(1,r.t/r.T),F.edge,t)}
 // (a howl's sound going out: a faint ring)
-function bossWave(x,y,r,a){ctx.save();ctx.translate(0,-fieldLift(x,y));ctx.strokeStyle='rgba('+BOSS_FX.ring.call+','+(a*.85).toFixed(2)+')';ctx.lineWidth=2*worldEffectScale();ctx.beginPath();ctx.arc(x,y-fxUp(6),r,0,6.283);ctx.stroke();ctx.restore()}
+function bossWave(x,y,r,a){ctx.save();ctx.translate(0,-fieldLift(x,y));ctx.strokeStyle='rgba('+BOSS_FX.ring.call+','+(a*.85).toFixed(2)+')';ctx.lineWidth=2*worldEffectScale();ctx.beginPath();ctx.arc(x,y-(laid3()?0:fxUp(6)),r,0,6.283);ctx.stroke();ctx.restore()}
 // over the fighters: its rocks in flight, its aura, its bars; then the boss bar (ui/bossbar.js)
 function bossFxAir(){const b=B&&B.boss;BossBar.sync(b);if(!b)return;const u=b.u,t=performance.now()/1000,k=worldEffectScale();ctx.save();
   for(const r of b.rocks){const q=Math.min(1,r.t/r.T),x=r.x0+(r.x-r.x0)*q,y=r.y0+(r.y-r.y0)*q-fieldLift(r.x0,r.y0)*(1-q)-fieldLift(r.x,r.y)*q,h=fxUp(BOSS_FX.rock.h)*4*q*(1-q),s=Math.round(BOSS_FX.rock.px*k),C=r.X.cols||BOSS_FX.rock.col;

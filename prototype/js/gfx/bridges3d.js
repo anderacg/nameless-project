@@ -195,7 +195,7 @@ class Bridges3D{
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
     const make=(g,params)=>{
-      const m=new T.Mesh(g,V.veiled(new T.MeshLambertMaterial({...params,side:T.DoubleSide})));
+      const m=new T.Mesh(g,V.marked(V.veiled(new T.MeshLambertMaterial({...params,side:T.DoubleSide}))));
       m.castShadow=m.receiveShadow=true;return m
     };
     const mesh=make(geo,{map:V.tex(q.cv),alphaTest:.5});
@@ -233,7 +233,7 @@ class MoatDecks3D{
       const k=Math.max(1,Math.round(L/5));for(let j=0;j<=k;j++)M.box(L*j/k,h,z,.55,2.4,.55,oak);
       M.beam([0,h+2.2,z],[L,h+2.2,z],.45,gold);
       for(const x of [0,L])M.box(x,h-6,z,.9,5.4,.9,dark)}
-    const m=new THREE.Mesh(M.geometry(),this.V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));
+    const m=new THREE.Mesh(M.geometry(),this.V.marked(this.V.veiled(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}))));
     m.castShadow=m.receiveShadow=true;
     if(ns){m.position.set(cx,0,q.y);m.rotation.y=-Math.PI/2}else m.position.set(q.x,0,cy);
     m.userData.box=[q.x,q.y,q.x+W,q.y+H];return m}

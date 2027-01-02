@@ -233,10 +233,12 @@ const bodyZ=(u,f)=>(u.z||0)+f*fxFig(u);
 const bodyY=(u,f)=>u.y-fxUp(bodyZ(u,f));
 // (in a battle on the map, field px up the screen at field px (x, y): the lift of its ground, as each man there is drawn (render.js
 // drawUnit), so what is drawn on him or at his feet stays on him on a hill; 0 on a field of its own)
-function fieldLift(x,y){const w=B?.world;if(!w||typeof liftAt!=='function')return 0;return liftAt(w.x0+x/w.scale,w.y0+y/w.scale)*w.scale}
+// (groundRise: the same whatever is being drawn; fieldLift none on the 3D view's sheet of the ground, a plan of it: GROUND3)
+function groundRise(x,y){const w=B?.world;if(!w||typeof liftAt!=='function')return 0;return liftAt(w.x0+x/w.scale,w.y0+y/w.scale)*w.scale}
+const fieldLift=(x,y)=>GROUND3.plan?0:groundRise(x,y);
 // (the field y of the ground drawn at field point (x, y) of the screen: up the lift there, the land's own (a tap means the ground it
 // lands on); y itself on a field of its own)
-function fieldGround(x,y){if(!B?.world)return y;let g=y;for(let i=0;i<4;i++)g=y+fieldLift(x,g);return g}
+function fieldGround(x,y){if(!B?.world)return y;let g=y;for(let i=0;i<4;i++)g=y+groundRise(x,g);return g}
 /* (each of list drawn by f, up by the lift at its x, y; those sized(p) says are on a man (not a reach over the ground) also drawn at
    his size round their point, as vfxAir's are: effectTransform. want(p): those the pass draws, the rest skipped before anything is
    set up. Each one's frame set whole on the pass's own (fxFrame), the pass's own set back once at its end, never a save and a
@@ -281,14 +283,14 @@ function vfxGround(){
 // (its kinds: VFX_AIR, each on a man at his size round its point but a swirl and a reach's glow; the sparks, splinters and blood last:
 // sparks.js Sparks)
 function vfxAir(){
-  fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;const k=worldEffectScale();
+  fireArrows();fireBlazes();breathFxAir();const L=B&&B.vfx;if(!L)return;const k=worldEffectScale(),G3=laid3();// (a reach's glow on the 3D ground: render.js areaGround)
   ctx.save();ctx.globalCompositeOperation='lighter';
   fxEach(L,p=>{const a=vfxA(p);
     if(p.k==='ember'){ctx.fillStyle=FLAMES.on&&FIRE_EMBERS.has(p)?fireAge(a):p.col;const al=a*(Math.random()<.2?.4:1),r=.4+.5*a;ctx.globalAlpha=al*.3;fxDot(p.x,p.y,r*2.2);ctx.globalAlpha=al;fxDot(p.x,p.y,r)}
-    else if(p.k==='swirl'){ctx.lineWidth=2*k;for(let k=0;k<3;k++){const b=p.a+k*2.094;ctx.strokeStyle=k?p.col:'#ffffff';ctx.globalAlpha=a*(k?.6:.9);ctx.beginPath();ctx.arc(p.x,p.y,p.r*(.7+.3*(1-a)),b,b+1.1);ctx.stroke()}}
+    else if(p.k==='swirl'){ctx.lineWidth=2*k;for(let k=0;k<3;k++){const b=p.a+k*2.094;ctx.strokeStyle=k?p.col:'#ffffff';ctx.globalAlpha=a*(k?.6:.9);ctx.beginPath();fxArc(p.x,p.y,p.r*(.7+.3*(1-a)),b,b+1.1);ctx.stroke()}}
     else if(p.k==='ghost'){ctx.globalAlpha=a*(SKILL_FX.on?.6:.5);ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));if(p.face<0)ctx.scale(-1,1);ctx.drawImage(SKILL_FX.on&&p.col?skTint(p.sp,p.col):whiteOf(p.sp),-Math.floor(p.sp.width/2),-p.sp.height+2);ctx.restore()}
     else if(p.k==='glow')fxGlow(p.x,p.y,p.r*(1.2-.4*a),a*(p.area&&SKILL_FX.on?SKILL_FX.areaGlow:1),p.col)},
-  p=>p.k!=='swirl'&&!p.area,p=>VFX_AIR.has(p.k));
+  p=>p.k!=='swirl'&&!p.area,p=>VFX_AIR.has(p.k)&&!(G3&&p.area&&p.k==='glow'));
   ctx.restore();Sparks.draw()}
 /* one shape for every reach on the ground (the owner, 2026-12-20: "audit ... skill designs and effects"): the field is seen from above,
    a px down it a px across it, and every blow, buff and ward of a skill is reckoned in a true circle (Math.hypot: battle/abilities.js
@@ -297,6 +299,27 @@ function vfxAir(){
    (they were flattened to .42-.45, under half the depth they strike to, where B.rings were circles). A man's own ring at his feet
    (stateAura, heroAura, a chant's runes) keeps its footprint's shape */
 const GROUND_MARK={sq:1};
+/* in the 3D view every reach lies on the ground itself (the owner, 2027-01-02: "Make sure all skills range indicators or effect areas
+   are locate in 3d"). What lies flat on a fight's ground (render.js fieldFlat) is drawn on a sheet that is a plan of it, the ground seen from
+   straight above (plan: nothing lifted there, terrain3d.js Marks3D), and the land, and a bridge's deck, read it at the point they
+   are at, so a circle drapes over a slope, turns with the camera and lies under the men and behind what stands before it. On it
+   too then, not over the finished picture where a circle faces the screen: what a skill leaves of its reach (render.js areaGround), the
+   rings at a man's feet. laid3: this fight's ground is so drawn. In 2D all as it was */
+const GROUND3={on:true,plan:false,foot:.78,band:.5};
+const laid3=()=>GROUND3.on&&!!B&&typeof World3D!=='undefined'&&World3D.live()&&!!(B.world?World3D.marks?.on:World3D.F3?.on);
+// (a circle's depth over its width where it was painted foreshortened, k: the 3D view's camera foreshortens it itself)
+const fxTilt=k=>laid3()?1:k;
+// (the same for what is drawn on the plan, or flat under a man up on a wall: fxLie)
+const fxLie=k=>GROUND3.plan?1:k;
+// (f drawn on a sheet that is a plan of the ground)
+function onPlan(f){const was=GROUND3.plan;GROUND3.plan=GROUND3.on;try{return f()}finally{GROUND3.plan=was}}
+// (a ring at a man's feet, r px: painted sq as deep as wide; on the 3D ground a true circle, foot of it, so no bigger to the eye)
+function fxFoot(x,y,r,sq){const t=GROUND3.plan,R=t?r*GROUND3.foot:r;ctx.ellipse(x,y,R,t?R:r*sq,0,0,6.2832)}
+// (an arc in the air over the ground: in the 3D view put down point by point, so it lies level and does not face the screen)
+function fxArc(x,y,r,a0,a1){if(!ctx.__tape){ctx.arc(x,y,r,a0,a1);return}const n=Math.max(4,Math.ceil(Math.abs(a1-a0)*4));for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}}
+// (a reach on the ground, r px: a band brightening to its rim, its rim, a light line in that; a of it left, k a px of it)
+function fxReach(x,y,r,col,a,k){if(!(r>1)||!(a>0))return;const g=ctx.createRadialGradient(x,y,r*GROUND3.band,x,y,r);g.addColorStop(0,'rgba('+col+',0)');g.addColorStop(1,'rgba('+col+','+(a*.3).toFixed(3)+')');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();ctx.strokeStyle='rgba('+col+','+(a*.85).toFixed(3)+')';ctx.lineWidth=2.2*k;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,'+(a*.4).toFixed(3)+')';ctx.lineWidth=.7*k;ctx.stroke()}
 /* one colour for each school of skills (the owner, 2026-12-20): a cast's light and marks, its chant, and the ring it leaves on the men
    it lifts (STATE_FX.col, unitGlow) all its school's. of: the abilities (data/abilities.js), the command powers (stand) and a rally in
    it. The battle's own effects (B.rings, B.vfx: battle/abilities.js CAST) keep their colours, which are these */
@@ -347,8 +370,8 @@ function stateRings(u){const C=STATE_FX.col,out=[],r=resolveOf(u);if(u.buffT>0)o
 function stateAura(u,x,y,big){if(!STATE_FX.on||u.hp<=0)return;const rs=stateRings(u),r=resolveOf(u),m=r&&STATE_MARKS.get(r),t=performance.now()/1000;
   if(m&&m.rally!=null&&B.t-m.rally<STATE_FX.flare)rs.push(STATE_FX.col.rally);if(!rs.length)return;
   ctx.save();ctx.globalCompositeOperation='lighter';rs.forEach((c,i)=>{const p=.5+.5*Math.sin((t/STATE_FX.pulse+(u.id||0)*.13+i*.3)*6.283),R=(6+i*1.5)*big;
-    ctx.strokeStyle='rgba('+c+','+(.35+.3*p).toFixed(2)+')';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y,R,R*.38,0,0,6.283);ctx.stroke();
-    ctx.fillStyle='rgba('+c+','+(.08+.08*p).toFixed(2)+')';ctx.beginPath();ctx.ellipse(x,y,R-1,(R-1)*.38,0,0,6.283);ctx.fill()});ctx.restore()}
+    ctx.strokeStyle='rgba('+c+','+(.35+.3*p).toFixed(2)+')';ctx.lineWidth=1;ctx.beginPath();fxFoot(x,y,R,.38);ctx.stroke();
+    ctx.fillStyle='rgba('+c+','+(.08+.08*p).toFixed(2)+')';ctx.beginPath();fxFoot(x,y,R-1,.38);ctx.fill()});ctx.restore()}
 // (a pale or grey copy of a sprite: a routing man, a shattered group's; kept with it)
 function paleOf(src,s){const k=s<.2?'_grey':'_pale';if(src[k])return src[k];const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0);
   const d=g.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){const l=.3*p[i]+.59*p[i+1]+.11*p[i+2];p[i]=l+(p[i]-l)*s+12;p[i+1]=l+(p[i+1]-l)*s+12;p[i+2]=l+(p[i+2]-l)*s+18}g.putImageData(d,0,0);
