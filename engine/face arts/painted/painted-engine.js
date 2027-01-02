@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const E=root.PortraitEngine,N=E.size,atlases=[],fields=new Map(),BASE={skin:[184,139,105],orc:[130,137,76],hair:[105,66,35],metal:[150,161,175],cloth:[44,70,103],leather:[116,77,46],fur:[94,75,53],lips:[150,100,76]};
- let loaded=false,error=null;
+ let loaded=false,error=null,loading=null;
  const canvas=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c},hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),clamp=v=>Math.max(0,Math.min(255,Math.round(v)));
  function recolor(rgb,target,base,contrast=0){const amount=1-Math.pow(Math.max(...rgb)/255,4)*.85;return rgb.map((v,k)=>clamp(v+(target[k]-base[k])*amount+(v-128)*contrast));}
  function frame(sheet,index,side=null,metal=false){
@@ -263,6 +263,7 @@
  const sheets=srcs=>Promise.all(srcs.map(sheet)),inline=()=>root.PAINTED_PORTRAIT_SHEETS?Promise.resolve(root.PAINTED_PORTRAIT_SHEETS):new Promise((ok,no)=>{const s=document.createElement('script');s.src=new URL('painted-sheets.js',root.PAINTED_PORTRAIT_BASE||location.href).href;s.onload=()=>ok(root.PAINTED_PORTRAIT_SHEETS);s.onerror=()=>no(Error('painted-sheets.js did not load'));document.head.appendChild(s);});
  const urls=web=>root.PAINTED_PORTRAIT_ASSETS.map(A=>new URL(web&&A.web?A.web+'?v='+A.webSha.slice(0,8):A.file+'?v='+A.sha256.slice(0,8),root.PAINTED_PORTRAIT_BASE||location.href).href);
  const files=()=>sheets(urls(true)).catch(e=>e.name==='SecurityError'?Promise.reject(e):sheets(urls(false))).catch(e=>e.name==='SecurityError'?inline().then(sheets):Promise.reject(e));
- API.ready=(root.PAINTED_PORTRAIT_SHEETS?sheets(root.PAINTED_PORTRAIT_SHEETS):files()).then(images=>{atlases.push(...images);loaded=true;root.dispatchEvent(new Event('portrait-art-ready'));return API}).catch(e=>{error=e.message;console.warn('Painted portraits unavailable:',e.message);return null});
+ // ready: read when first asked for (54 MB once read: a page that shows none never asks, the 3D portraits: prototype/js/gfx/busts.js)
+ Object.defineProperty(API,'ready',{enumerable:true,get:()=>loading??=(root.PAINTED_PORTRAIT_SHEETS?sheets(root.PAINTED_PORTRAIT_SHEETS):files()).then(images=>{atlases.push(...images);loaded=true;root.dispatchEvent(new Event('portrait-art-ready'));return API}).catch(e=>{error=e.message;console.warn('Painted portraits unavailable:',e.message);return null})});
  root.PortraitArtwork=Object.freeze(API);
 })(globalThis);

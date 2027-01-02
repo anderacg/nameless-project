@@ -121,7 +121,7 @@ function* tgCorners(P,X,Y,w,HE,r){
 function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,bankF){
   const {ow,A0,B0,CA,CE,CD}=C,TS=16,lh=WORLD_TERRAIN.lh,W2=w*r,H2=h*r,HE2=HE*r;
   {const WE=rec.wet=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)WE[y*w+x]=WK[(y*r+(r>>1))*W2+x*r+(r>>1)];
-    const SD=rec.shd=new Uint8Array(w*h),D=new Uint16Array(w*h);for(let k=0;k<w*h;k++)D[k]=WE[k]?765:0;
+    const SD=rec.shd=new Uint8Array(w*h),D=PaintScratch.take(rec,Uint16Array,w*h);for(let k=0;k<w*h;k++)D[k]=WE[k]?765:0;
     yield;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x;if(!D[k])continue;let v=D[k];if(x>0)v=Math.min(v,D[k-1]+3);if(y>0){v=Math.min(v,D[k-w]+3);if(x>0)v=Math.min(v,D[k-w-1]+4);if(x<w-1)v=Math.min(v,D[k-w+1]+4)}D[k]=v}
     for(let y=h-1;y>=0;y--)for(let x=w-1;x>=0;x--){const k=y*w+x;if(!D[k])continue;let v=D[k];if(x<w-1)v=Math.min(v,D[k+1]+3);if(y<h-1){v=Math.min(v,D[k+w]+3);if(x<w-1)v=Math.min(v,D[k+w+1]+4);if(x>0)v=Math.min(v,D[k+w-1]+4)}D[k]=v}
@@ -129,7 +129,7 @@ function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,b
   yield;
   {const LI=rec.lift=new Int16Array(w*h),DE=rec.dep=new Int16Array(w*h).fill(-1);for(let y=0;y<h;y++)for(let x=0;x<w;x++){LI[y*w+x]=LFF[(y*r+(r>>1))*W2+x*r+(r>>1)];const d=DEPF[(y*r)*W2+x*r];DE[y*w+x]=d<0?-1:Y+((d/r)|0)}}
   yield;
-  const gx0=X-2,gy0=Y-2,GW=w+4,GH=HE+4,Lv=new Float32Array(GW*GH),St=new Float32Array(GW*GH),LF=new Int16Array(GW*GH),WET=new Uint8Array(GW*GH),DW=new Float32Array(GW*GH);
+  const gx0=X-2,gy0=Y-2,GW=w+4,GH=HE+4,own=(T,n)=>PaintScratch.take(rec,T,n),Lv=own(Float32Array,GW*GH),St=own(Float32Array,GW*GH),LF=own(Int16Array,GW*GH),WET=own(Uint8Array,GW*GH),DW=own(Float32Array,GW*GH);
   // (WET: a game px drawn as water, still or a river's (a tree, bush, stone or tuft never put on it: a stream's tile beside a wide
   //  river's drawn as its water (riverWide) left trees standing out in it, the owner, 2026-12-11: "Trees should not float above
   //  water"; was the still water's alone, a river's kept off by its band only))
@@ -140,7 +140,7 @@ function* tgRecords(rec,P,F,G,KP,X,Y,w,h,HE,x0,y0,ww,r,C,WK,LFF,DEPF,TOP,RF,DF,b
   const vis=(jx,jy)=>{const L=lfAt(jx,jy),sy=jy-Y*r-L,sx=jx-X*r;return sy<0?-2:sy>=H2||sx<0||sx>=W2?-3:DEPF[sy*W2+sx]===jy-Y*r&&TOP[sy*W2+sx]?sy:-1};
   const inW=(gx,gy)=>gx>=gx0&&gy>=gy0&&gx<gx0+GW&&gy<gy0+GH;
   // (PL: the swamp's still water where lily pads float: shore px off its edge, in patches (WORLD_FLORA's pool.water))
-  const PL=new Uint8Array(W2*HE2),PW=WORLD_FLORA.chance.swamp.pool.water;
+  const PL=own(Uint8Array,W2*HE2),PW=WORLD_FLORA.chance.swamp.pool.water;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=y*w+x,d=rec.shd[k];if(rec.wet[k]!==1||d<PW.shore[0]||d>PW.shore[1]||CLIMS[terClimate(X+x,Y+y)]!=='swamp'||wnoise2((X+x)/PW.patch,(Y+y)/PW.patch,420)<PW.from)continue;
     for(let b=0;b<r;b++)PL.fill(1,(y*r+b)*W2+x*r,(y*r+b)*W2+x*r+r)}
   yield;
@@ -159,10 +159,23 @@ TileSet.prototype.faceOf=function(ci,kind){const key=ci*8+kind;let t=this.face.g
     else{c=tmix(Q.bank[0],Q.bank[2],Math.min(1,(z%12)/12*.8+.2));if(n1>.74)c=tmul(c,.86);else if(n1<.2)c=tmix(c,Q.bank[0],.4);if(hs(x,z,350)<FC.pebble)c=tmix(c,Q.scree[0],.6)}
     c=tmul(c,1-FC.shade+FC.shade*2*(n1*.8+hs(x,z,355)*.2));const o=(z*P+x)*3;O[o]=c[0];O[o+1]=c[1];O[o+2]=c[2]}
   this.face.set(key,O);return O};
+/* the painter's working layers (a chunk's masks and distances: some 90 MB of them, needed by nothing once it is painted), taken
+   from those the chunks before it are done with (the owner, 2027-01-02: "Why would force this, because after this i can play": a
+   first start paints a dozen chunks one after another, each with layers of its own, and a phone closed the page for what had not been
+   swept up yet). take: one of n, all v, for the chunk's record rec, its own until it is painted or its job let go; never for what
+   the record keeps. letgo: with nothing being painted for LETGO.scratch ms, all of them given up (core/letgo.js) */
+const PaintScratch={
+  list:[],at:0,
+  busy(rec){const A=typeof WorldArt!=='undefined'&&WorldArt;if(A)for(const J of [A.jobs,A.quick])for(const j of J.values())if(j.rec===rec)return true;return false},
+  take(rec,Type,n,v=0){this.at=performance.now();let b=this.list.find(b=>b.a.length===n&&b.a.constructor===Type&&b.rec!==rec&&!this.busy(b.rec));
+    if(!b)this.list.push(b={a:new Type(n)});b.rec=rec;return b.a.fill(v)},
+  get bytes(){return this.list.reduce((s,b)=>s+b.a.byteLength,0)},
+  letgo(now){if(!this.list.length||now-this.at<LETGO.scratch||WorldArt.jobs.size||WorldArt.quick.size)return;this.list=[];if(typeof TILES!=='undefined'&&TILES)TILES.pool=[]}
+};
 // (the painter's big buffers, kept between chunks of the same size: each held by the chunk's record being painted, free again once
 //  it is done or its job let go (worldart.js jobs), so two chunks painted by turns never share one)
-TileSet.prototype.bufs=function(n,m,rec){const P=this.pool||(this.pool=[]),live=r=>typeof WorldArt!=='undefined'&&[...WorldArt.jobs.values()].some(j=>j.rec===r);
-  let B=P.find(B=>B.n===n&&B.m===m&&(!B.rec||!live(B.rec)));
+TileSet.prototype.bufs=function(n,m,rec){const P=this.pool||(this.pool=[]);
+  let B=P.find(B=>B.n===n&&B.m===m&&(!B.rec||!PaintScratch.busy(B.rec)));
   if(!B){B={n,m,CO:new Uint8ClampedArray(n*3),WK:new Uint8Array(n),LFF:new Int16Array(n),SF:new Float32Array(n),DEPF:new Int32Array(m),TOP:new Uint8Array(m),ICE:new Uint8Array(n)};if(P.length<TILE_GROUND.bufs)P.push(B)}
   B.rec=rec;return B};
 // (the road's stored colours: 0 its packed crown, 1 its loose sides and gravel)

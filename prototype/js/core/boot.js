@@ -18,7 +18,7 @@
    BOOT.settled once that is done). Nothing here reloads the page by itself.
    Not kept (http, a test page, a browser without the parts): the scripts alone are fetched first, as before.
    Then they are put in the page as script tags, in order, each run as a tag of the page's own would be (from the cache, or the
-   browser's: no second download); then the painted portraits read (PortraitArtwork.ready, BOOT.art ms at most) and the screen goes.
+   browser's: no second download); then the fonts (and the painted portraits, where those are shown: PortraitArtwork.ready) read, BOOT.art ms at most, and the screen goes.
    GAME_READY: once main.js has run and the page has loaded (it stands for the page's load, which now comes before the files:
    gfx/world3d.js boots the 3D view on it). From disk (file://, where fetch is refused) the files are put in at once.
    A test page (?test=) does the same but does not wait for the portraits. Its own tag goes first: the page's scripts are the game's
@@ -102,7 +102,9 @@ self.GAME_READY=new Promise(ready=>{
       document.body.appendChild(s)}
     t=setTimeout(stuck,BOOT.late)}
   async function ran(){btns.innerHTML='';await loaded;ready();
-    if(!test){show('Painting the portraits…',.95);await Promise.race([Promise.all([self.PortraitArtwork?.ready,document.fonts?.ready]),sleep(BOOT.art)])}
+    // (the painted portraits' sheets read only if they are what is shown: they hold 54 MB, and every portrait is a picture of its 3D
+    // model now; asked for otherwise, they are read then (ui/faces.js))
+    if(!test){const art=!Busts.on();show(art?'Painting the portraits…':'Nearly ready…',.95);await Promise.race([Promise.all([art&&self.PortraitArtwork?.ready,document.fonts?.ready]),sleep(BOOT.art)])}
     el.remove();if(L.store&&!L.lost.size&&!L.loose)settle()}
   // (all in and kept: this page kept for a start without the network, if the site's page still names these very files (a deploy since, or
   // no network: as it was, and nothing dropped), and the site's way in (../) with it; then what the cache holds of this site that

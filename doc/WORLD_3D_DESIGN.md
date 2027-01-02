@@ -918,6 +918,15 @@ The owner: "Game still keep refresh itself". A phone closes a page that holds to
 - Given up once sent to the graphics chip: the sheets of buildings and walls and the land's pictures. A lost context makes the whole view again, so nothing reads them after.
 - Measured on one fast trip past the holdings, a phone's screen, before and after: the page's process 2.6-3.0 GB and still climbing, now 1.8-2.1 GB and level, 1.6 GB once you stand still (it starts at 1.1). A desktop browser's figures: not measured on an iPhone.
 
+The first start (2027-01-02, the owner, with a picture of the note "Closed by your device after 1 min": "Why would force this, because after this i can play"). A first start paints the land round you and models the holdings from nothing; the next finds the painted land kept on the device (`gfx/artkeep.js`), so it held far less and played. What the first start held for nothing is gone:
+
+- **The painted portraits' sheets** (54 MB) were read at every start, and no portrait shows them now: they are pictures of the 3D models. `PortraitArtwork.ready` reads them when first asked for.
+- **The painter's working layers** (`PaintScratch`, `gfx/tileground.js`): some 90 MB a chunk, made anew for each of a dozen chunks. The next chunk takes the last one's; two being painted at once have each their own. All are given up once nothing has been painted for `LETGO.scratch` ms.
+- **The painter's working canvases** are given back as soon as they are done with (`giveUp`, `gfx/worldart.js`), not when the browser sweeps them up.
+- **A phone's limits** hold from the page's start (`Letgo.keep`), not from the first sweep in play.
+- Measured in a desktop browser with a phone's screen, a new world each time, before and after: the page's process 2.04 GB at its most, now 1.59; its canvases 234 MB, now 124; 1.34 GB some 18 s into play, now 1.10; the title 590 MB, now 413. Not measured on an iPhone.
+- The picture is the same, px for px (`letgo`: two chunks painted in turns as each alone; `groundhash`, `worldprint`).
+
 ### What lies to be taken (2026-12-31)
 
 The owner: "3d model loot effects not work, make the lootable corpse, carcass highlighted and have a light pointing up."

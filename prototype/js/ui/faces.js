@@ -175,6 +175,7 @@ class Faces{
   static load(v){this.R=null;this.pics=new Map();if(!this.ok())return;if(!v){this.start();return}try{this.R=PortraitCharacters.Roster.restore(v)}catch(e){this.R=null}}
   // (a recipe's picture: drawn once, FACES.px a side, pixel for pixel, kept by its recipe)
   static url(rec,draft){const key=JSON.stringify(rec);this.pics??=new Map();let u=this.pics.get(key);if(u)return u;
+    if(!SpriteBake.testing)globalThis.PortraitArtwork?.ready;// (read now if not yet: redrawn in place once in, below)
     const src=globalThis.PortraitArtwork?.loaded?PortraitArtwork.render(rec.config,{colors:rec.colors}):PortraitEngine.composite(PortraitEngine.build(rec.config),{colors:rec.colors}),n=FACES.px;
     u=mkc(n,n,g=>{g.imageSmoothingEnabled=false;g.drawImage(src,0,0,n,n)}).toDataURL();if(!draft)this.pics.set(key,u);return u}
   // ---- the faces: yours, a lord's, a companion's (null: none, the old pictures stand)
