@@ -184,3 +184,7 @@ The owner, 2026-12-24: "Go step 4".
 - **A lord's and a companion's army too** (2026-12-28; it camped whole before, a hamlet's beds empty): `StaySplit.of`, each such army near you. As many of his men as the holding has beds go in at the gate, foot first; the rest pitch camp. He stays out by his camp, to be met or attacked as before, and all his men fight. The bedded are seen about the holding, not in his ranks outside, and count as the guard at its lord's house. As he marches they come out of the gate to their places. Seen only: his cost, his strength and the world's sums are the same (`tests/campguard.js`).
 - **Rules kept:** drawn only, but for the slain: nothing saved, no chance drawn.
 - **Checked:** suites `guestwatch`, `campguard` (new), `townwatch`, `guardtalk`, `guardafter`, `gatefile`, `quarters`, `picket`, `drill`, `stay`.
+
+## 13. Doors, and getting down at them, as built
+
+2027-01-02, the owner: "Can you also make animations for buildings like door opening when someone get in?" and "for mount units there should be a place for dismount and get into building". Men filing in and out go through doors that open for them; a rider lodged in a house gets down by its door. Your hero, calling at a building, gets down at the rail by its door and walks in (`world/doorstep.js`). The README has the parts under "Doors and gates open".

@@ -132,10 +132,13 @@ function interact(o){
   P.tx=null;G.chase=null;G.youAttack=true;if(k)breakCamp();
   try{
     if(o&&o.fight&&fightOf(o)){fightMeet(fightOf(o));return true}
-    if(k)o.meet();
+    // (a building: he walks in at its door first, doorstep.js)
+    if(k&&!DoorStep.begin(o))o.meet();
     return !!k;
   }finally{G.youAttack=false}
 }
+// (o met where you stand, by your own doing: once he is in at its door)
+function meetHere(o){G.youAttack=true;try{if(objKind(o))o.meet()}finally{G.youAttack=false}}
 // a click on the map: interact if you are touching it, else walk to it (and interact on arrival). Returns true if something opened.
 function clickAt(wx,wy){
   const o=pickAt(wx,wy);if(!o){G.chase=null;return false}

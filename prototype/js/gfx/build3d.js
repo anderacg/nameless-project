@@ -10,7 +10,7 @@ const BUILD3D={
   on:true,
   // an opening: how deep it is set back; a window is its panes' box (these materials), a door (kinds) all but its frame's
   // (these); the least share of that box they fill, its least size (texels); a door this near the wall's foot has a step
-  open:{deep:1,pane:['glass','dark','moon','crystal'],door:/Door|Barn|Hatch/,frame:['stone','sylvanStone','timber','log','bark','bone','iron'],fill:.5,min:3,low:2.5},
+  open:{deep:1,pane:['glass','dark','moon','crystal'],door:/Door|Barn|Hatch|^Gate|^Rune$/,frame:['stone','sylvanStone','timber','log','bark','bone','iron'],fill:.5,min:3,low:2.5},
   // a forge's mouth (its painted fire's kinds; fire: its flame's letters, in: all that is in the mouth; min: the least width cut, texels): how deep the hearth goes in
   // and how much of its wall is left behind it, how much narrower its back is (a share), the table it stands on (how far out of the
   // wall, past the mouth) and the iron hood over it (how far out, how high); how warm the fire lights its stones
@@ -156,14 +156,16 @@ class Build3D extends Round3D{
         const r=(o.made?K.door:K.open).deep*k,sx=N[0]*r,sy=N[1]*r*D;
         const back=P=>[P[0]-sx,P[1]-sy,P[2]],c=[[o.u0,o.v0],[o.u1,o.v0],[o.u1,o.v1],[o.u0,o.v1]].map(([u,v])=>R.at(u,v));
         if(o.forge){this.hearth(f,c.map(P=>this.tr(P)),N,a0[2]);continue}
-        const leaf=o.made&&Build3D.leafOf(o.d);this.out.push({...f,O:back(f.O),P:c.map(back),...(leaf?{dec:[],mat:'timber'}:{dec:[o.d]}),prio:0,hb:o.v1,open:o});// (a made leaf's boards stand before it, round its pane)
-        const pane=leaf&&Build3D.pane(o.d);if(pane){const [u0,u1,v0,v1]=pane,s=(r-.04*k)/r;this.out.push({...f,name:f.name+'.pane',O:[f.O[0]-sx*s,f.O[1]-sy*s,f.O[2]],P:[[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>{const p=R.at(u,v);return[p[0]-sx*s,p[1]-sy*s,p[2]]}),dec:[o.d],prio:0})}
         this.on(this.tr(c[0]),this.tr(c[1]),N);const L=Math.hypot(this.tr(c[1])[0]-this.tr(c[0])[0],this.tr(c[1])[1]-this.tr(c[0])[1]),top=this.h(c[3][2])-this.h(c[0][2]);
+        // (a door a man can step up to (DOORS3D.rise) is hung, on a hollow behind it: its leaves' faces marked as theirs (hung), each cut to its own leaf)
+        const leaf=o.made&&Build3D.leafOf(o.d),hung=o.door&&DOORS3D.rise.kinds.test(o.d.kind)&&R.at(R.U0,R.V0)[2]<=DOORS3D.rise.foot*k&&o.v0-R.V0<=DOORS3D.rise.up*k?this.hang(f,o,N,L,r,top,wood):null,part=(u0,u1,g)=>{for(const l of hung?hung.leaves:[null]){const a=l?Math.max(u0,o.u0+(o.u1-o.u0)*l.x0/L):u0,b=l?Math.min(u1,o.u0+(o.u1-o.u0)*l.x1/L):u1;if(b>a+.01)this.out.push({...g(a,b),hung:l})}};
+        part(o.u0,o.u1,(a,b)=>({...f,O:back(f.O),P:[[a,o.v0],[b,o.v0],[b,o.v1],[a,o.v1]].map(([u,v])=>back(R.at(u,v))),...(leaf?{dec:[],mat:'timber'}:{dec:[o.d]}),prio:0,hb:o.v1,open:o}));// (a made leaf's boards stand before it, round its pane)
+        const pane=leaf&&Build3D.pane(o.d);if(pane){const [u0,u1,v0,v1]=pane,s=(r-.04*k)/r;part(u0,u1,(a,b)=>({...f,name:f.name+'.pane',O:[f.O[0]-sx*s,f.O[1]-sy*s,f.O[2]],P:[[a,v0],[b,v0],[b,v1],[a,v1]].map(([u,v])=>{const p=R.at(u,v);return[p[0]-sx*s,p[1]-sy*s,p[2]]}),dec:[o.d],prio:0}))}
         // (its reveal: the two sides and its floor; its head is not seen from above)
         for(const x of [0,L])this.face([[x,-r,0],[x,0,0],[x,0,top],[x,-r,top]],o.door?trim:f.mat,x?1:2);
         this.face([[0,-r,0],[L,-r,0],[L,0,0],[0,0,0]],o.door?rock:trim,0);
         if(o.door){const S=K.step,T=K.lintel,drop=this.h(c[0][2])-a0[2];if(o.v0-R.V0<=K.open.low*k)this.proud(-S.past*k,L+S.past*k,S.out*k,-drop,drop>.1?0:S.h*k,rock);
-          if(o.made)this.door(o.d,L,top,r,wood,f.mat,leaf,pane&&[(pane[0]-o.u0)/(o.u1-o.u0)*L,(pane[1]-o.u0)/(o.u1-o.u0)*L,(pane[2]-o.v0)/(o.v1-o.v0)*top,(pane[3]-o.v0)/(o.v1-o.v0)*top]);else if(!K.hood.kinds.test(o.d.kind))this.proud(-T.past*k,L+T.past*k,T.out*k,top,top+T.h*k,trim,1,true)}
+          if(o.made)this.door(o.d,L,top,r,wood,f.mat,leaf,pane&&[(pane[0]-o.u0)/(o.u1-o.u0)*L,(pane[1]-o.u0)/(o.u1-o.u0)*L,(pane[2]-o.v0)/(o.v1-o.v0)*top,(pane[3]-o.v0)/(o.v1-o.v0)*top],hung);else if(!K.hood.kinds.test(o.d.kind))this.proud(-T.past*k,L+T.past*k,T.out*k,top,top+T.h*k,trim,1,true)}
         else{const S=K.sill,C=K.casement;this.proud(-S.past*k,L+S.past*k,S.out*k,-S.h*k,0,trim,0,true);
           if(Build3D.framed(o.d)){const w=C.w*k,q=C.out*k;this.proud(-w,0,q,0,top,C.mat,1);this.proud(L,L+w,q,0,top,C.mat,1);this.proud(-w,L+w,q*1.4,top,top+w,C.mat,0,true)}}
         if(K.hood.kinds.test(o.d.kind))this.hood(L,top)
@@ -178,17 +180,34 @@ class Build3D extends Round3D{
       for(const [d0,d1] of [...doors,[L+o,L+o]]){if(d0-x>.5*k)this.proud(x,d0,o,0,P.h*k,rock,wood?0:1);x=d1}
     }
   }
+  // (how much of its opening, L wide, a made door's frame takes at each side)
+  jamb(L,wood,mat){const K=BUILD3D.door;return wood&&!K.masonry.includes(mat)?Math.min(K.post.w*this.k,L*K.jamb.share):Math.min(K.jamb.w*this.k,L*K.jamb.share)}
+  /* A door hung to open (gfx/doors3d.js): its opening o in wall f, L wide, top high, its leaves r deep in it. {leaves: [{x0, x1: its
+     own share of the opening, door: {foot, out: its foot's middle and a point out from it, most: how far it turns, hide: a curtain},
+     hinge, far: its two edges' feet}]}, a room behind it, dark with depth, no deeper than its building has; null: no room for its leaves */
+  hang(f,o,N,L,r,top,wood){
+    const K=DOORS3D,H=K.hollow,k=this.k,F=BUILD3D.door.leaf;if(!K.on)return null;
+    const way=p=>p[0]*N[0]+p[1]*N[1],own=this.faces.filter(g=>g.part===f.part&&g.cls==='wall').flatMap(g=>g.P.map(p=>way(this.tr(p)))),a=o.made?this.jamb(L,wood,f.mat)*.9:0,b=L-a,two=b-a>=F.pair*k,w=two?(b-a)/2:b-a,
+      hide=H.hide.test(o.d.kind),deep=Math.min((hide?H.least*1.6*k:w)+H.more*k,Math.max(...own)-Math.min(...own)-r-H.left*k);if(!(deep>=H.least*k))return null;
+    const R=r+deep,lay=(x,q)=>Round3D.lay(this.point(x,q,0)),door={foot:lay(L/2,-r),out:lay(L/2,1),hide,most:Math.min(K.swing,Math.asin(Math.min(1,(deep-.15*k)/w)))},g=.07*k;
+    const inn=(P,m,sh,G)=>{this.face(P,m,sh);Object.assign(this.out.at(-1),{gloom:G,lee:N})};
+    inn([[0,-R,0],[L,-R,0],[L,-R,top],[0,-R,top]],f.mat,2,[H.side[1],H.side[1]]);
+    for(const x of [0,L])inn([[x,-r,0],[x,-R,0],[x,-R,top],[x,-r,top]],f.mat,1,H.side);
+    inn([[0,-r,top],[0,-R,top],[L,-R,top],[L,-r,top]],'timber',2,H.side);inn([[0,-r,.05*k],[0,-R,.05*k],[L,-R,.05*k],[L,-r,.05*k]],'plank',0,H.floor);
+    return{leaves:(two?[[a,L/2,a,L/2],[L/2,b,b,L/2]]:[[a,b,a,b]]).map(([x0,x1,h,e])=>({x0,x1,door,hinge:lay(h,-r),far:lay(e,-r)}))}
+  }
   // (a window whose painted frame is of timber)
   static framed=d=>d.rows.some(r=>[...r].some(c=>PX.decalMat(c)==='timber'));
   /* A door in its opening (L wide, H high, r deep; d: its decal, mat: its wall's, wood: a timber or a plastered one, leaf: what its
      boards are of; null: its leaf is painted; pane: its little window, [x0, x1, z0, z1], or null): in stone a surround of dressed blocks, long and short, under a shallow arch or (the
-     dwarves') one great lintel; in timber two posts under a beam. Its leaf of boards, a pair in a wide one, strapped with iron. */
-  door(d,L,H,r,wood,mat,leaf,pane){
-    const K=BUILD3D.door,k=this.k,J=K.jamb,w=Math.min(J.w*k,L*J.share),rune=d.rows.slice(0,3).some(s=>[...s].some(c=>PX.decalMat(c)==='gold'));let top=H,jw=w;
+     dwarves') one great lintel; in timber two posts under a beam. Its leaf of boards, a pair in a wide one, strapped with iron.
+     hung: its leaves (hang): every part of one its own, to turn with it */
+  door(d,L,H,r,wood,mat,leaf,pane,hung){
+    const K=BUILD3D.door,k=this.k,J=K.jamb,w=Math.min(J.w*k,L*J.share),rune=d.rows.slice(0,3).some(s=>[...s].some(c=>PX.decalMat(c)==='gold'));let top=H,jw=this.jamb(L,wood,mat);
     // (a piece of the frame from x0 to x1: its front, its ends, its top, and its side in the opening back to the leaf)
     const piece=(x0,x1,q,z0,z1,m,sh,inner)=>{this.proud(x0,x1,q,z0,z1,m,sh);this.face([[inner,-r,z0],[inner,q,z0],[inner,q,z1],[inner,-r,z1]],m,sh+1)};
     if(wood&&!K.masonry.includes(mat)){
-      const P=K.post,h=P.h*k,q=P.out*k;jw=Math.min(P.w*k,L*J.share);top=H-h*.55;
+      const P=K.post,h=P.h*k,q=P.out*k;top=H-h*.55;
       piece(-jw*.35,jw,q,0,top,P.mat,0,jw);piece(L-jw,L+jw*.35,q,0,top,P.mat,0,L-jw);
       this.proud(-P.past*k,L+P.past*k,q+P.more*k,top,top+h,P.mat,0,true);this.face([[jw,-r,top],[L-jw,-r,top],[L-jw,q,top],[jw,q,top]],P.mat,3)
     }else{
@@ -206,20 +225,20 @@ class Build3D extends Round3D{
     }
     if(!leaf)return;
     const F=K.leaf,a=jw*.9,b=L-jw*.9,W=b-a,two=W>=F.pair*k,S=F.strap,iron=.16*k;let n=Math.max(3,Math.round(W/(F.board*k)));if(two&&n%2)n++;
-    const x=i=>a+W*i/n,g=.07*k;
+    const x=i=>a+W*i/n,g=.07*k;let at=this.out.length;const own=i=>{for(;at<this.out.length;at++)this.out[at].hung=hung?.leaves[i]};// (what has been laid since: leaf i's)
     // (its boards, a dark joint between them, every one its own tone and a hair out of line with the next)
     for(let i=0;i<n;i++){const q=-r+(.12+.1*(i*7%3)/2)*k,m=[0,1,0,2,1,0,1][(i*3+n)%7]*.5|0,x0=x(i)+g,x1=x(i+1)-g,by=pane&&x0<pane[1]&&x1>pane[0],
         lay=(u,v,z0,z1)=>{if(v-u<.05*k||z1<=z0)return;this.face([[u,q,z0],[v,q,z0],[v,q,z1],[u,q,z1]],leaf,m);this.out.at(-1).tone=1-.07*((i*5+n)%4)};
-      if(!by){lay(x0,x1,0,top);continue}
-      lay(x0,x1,0,pane[2]);lay(x0,x1,pane[3],top);lay(x0,pane[0],pane[2],pane[3]);lay(pane[1],x1,pane[2],pane[3])}
+      if(!by)lay(x0,x1,0,top);
+      else{lay(x0,x1,0,pane[2]);lay(x0,x1,pane[3],top);lay(x0,pane[0],pane[2],pane[3]);lay(pane[1],x1,pane[2],pane[3])}own(two&&i>=n/2?1:0)}
     // (its little window's iron bar)
-    if(pane){const u=(pane[0]+pane[1])/2,y=-r+.3*k;this.face([[u-iron/2,y,pane[2]],[u+iron/2,y,pane[2]],[u+iron/2,y,pane[3]],[u-iron/2,y,pane[3]]],'iron',1)}
+    if(pane){const u=(pane[0]+pane[1])/2,y=-r+.3*k;this.face([[u-iron/2,y,pane[2]],[u+iron/2,y,pane[2]],[u+iron/2,y,pane[3]],[u-iron/2,y,pane[3]]],'iron',1);own(two&&u>L/2+g?1:0)}
     const y=-r+.34*k,leaves=two?[[a,L/2-g],[L/2+g,b]]:[[a,b]];
-    for(const [c,e] of leaves){
+    for(const [i,[c,e]] of leaves.entries()){
       for(const z of S[0]){const z0=top*z,z1=z0+S[1]*k;this.face([[c,y,z0],[e,y,z0],[e,y,z1],[c,y,z1]],'iron',1);this.face([[c,-r,z1],[e,-r,z1],[e,y,z1],[c,y,z1]],'iron')}
       if(K.brace.test(d.kind)){const s=c===a;this.beam([s?c:e,y,top*S[0][0]],[s?e:c,y,top*S[0][1]],.55*k,'plank')}
       // (its ring, on the side away from its hinges)
-      const u=c===a?e-.75*k:c+.75*k,z=top*.47,h=.2*k;this.face([[u-h,y+iron,z-h],[u+h,y+iron,z-h],[u+h,y+iron,z+h],[u-h,y+iron,z+h]],'gold',1)
+      const u=c===a?e-.75*k:c+.75*k,z=top*.47,h=.2*k;this.face([[u-h,y+iron,z-h],[u+h,y+iron,z-h],[u+h,y+iron,z+h],[u-h,y+iron,z+h]],'gold',1);own(i)
     }
   }
   // Two ribs of stone that meet in a point over an opening L wide, its head at z.
@@ -285,7 +304,7 @@ class Build3D extends Round3D{
       own=wood&&PX.modelTones(mat)?.[Math.max(0,Math.min(3,1+(f.sh|0)-(K.lift[mat]||0)))];// (its own tone, not a board's joints a dot wide)
     for(let j=-1;j<=h;j++)for(let i=-1;i<=w;i++){
       const u=Math.max(0,Math.min(w-1,i)),v=Math.max(0,Math.min(h-1,j)),[a,c]=along?[u,v]:[v,u],o=((r.ay+j)*S+r.ax+i)*4;
-      let g=t+(wood?K.streak*n(c,Math.floor((a+c*3)/K.run))*.7+K.streak*.3*n(a,c+9):stone?K.speck*n(u,v)+K.blotch*n(u>>2,(v>>2)+5):K.rest*n(u,v));
+      let g=t+(wood?K.streak*n(c,Math.floor((a+c*3)/K.run))*.7+K.streak*.3*n(a,c+9):stone?K.speck*n(u,v)+K.blotch*n(u>>2,(v>>2)+5):K.rest*n(u,v));if(f.gloom)g*=f.gloom[0]+(f.gloom[1]-f.gloom[0])*(u+.5)/w;
       if(h>=3)g+=v===h-1?K.edge[0]:v===0?-K.edge[1]:0;
       for(let q=0;q<3;q++)D[o+q]=Math.max(0,Math.min(255,(own?own[q]:D[o+q])*g))
     }

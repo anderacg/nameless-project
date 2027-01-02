@@ -35,7 +35,7 @@ Kit.suite(({ok,info})=>{
    ok(k>40&&!short.size,'every awning and well\'s roof hangs over it, on posts from the ground: '+([...short].slice(0,8).join('; ')||k+' parts raised'))}
   // ---- the barracks and the stable, models of their own: the leaves of their doors over his head too, under their eaves (the owner,
   //      2026-12-27: "Make sure structure building is in correct proportion")
-  {const low=[],top=(C,name,tier)=>{const S=Object.assign(Object.create(C.prototype),{tier}),oak=[];S.box=(x0,x1,y0,y1,z0,z1,mat)=>{if(mat==='oak'&&x1-x0>1.5)oak.push(z1)};S.beam=S.face=S.solid=S.window=()=>{};S[name](11);const h=Math.max(...oak);if(!(h>man))low.push(C.name+' '+h);return h};
+  {const low=[],top=(C,name,tier)=>{const S=Object.assign(Object.create(C.prototype),{tier}),oak=[];S.box=(x0,x1,y0,y1,z0,z1,mat)=>{if(mat==='oak'&&x1-x0>1.5)oak.push(z1)};S.out=[];S.face=(P,mat)=>{S.out.push({});if(mat==='oak')oak.push(Math.max(...P.map(p=>p[2])))};S.beam=S.solid=S.window=()=>{};S[name](11);const h=Math.max(...oak);if(!(h>man))low.push(C.name+' '+h);return h};
    const b=top(t.Barracks3D,'door',0),r=top(t.Stable3D,'rear',0);ok(!low.length,'a barracks\' door ('+b+') and a stable\'s back door ('+r+') stand over a man\'s head: '+(low.join()||'both'))}
   ok(!same.length,'raised, a house keeps its ground: '+(same.join()||'ten houses'));
   // ---- its sides: windows and doors their own size, stones too, whichever way a wall runs

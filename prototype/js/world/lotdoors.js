@@ -23,9 +23,9 @@ class LotDoors{
         const a=(d.u0+d.w/2-(f.uo||0))/f.su,x=f.O[0]+f.eu[0]*a+off[0],z=f.O[2]-(mid?d.w*1e3+(w[1]>0&&m.gateX!=null&&Math.abs(x-m.gateX)<=mid?1e6:0):0);
         if(z<bz){best=[x,f.O[1]+f.eu[1]*a+off[1]];bz=z}}}
     return best}
-  // (its door on the map, world px: its model's, laid as lotFooting lays its footing; a model of the view's own: a stable's barn's, else null; null: no door)
+  // (its door on the map, world px: its model's, laid as lotFooting lays its footing; a model of the view's own: the barracks', a stable's barn's, else null; null: no door)
   static model(t,l,w){const v=footView();const own=v===3&&typeof Lots3D!=='undefined'&&Lots3D.own(t,l);
-    if(own){const d=own==='stable'&&StableYard3D.fits(l)&&StableYard3D.door(l);return d&&d.nx===w[0]&&d.ny===w[1]?d:null}
+    if(own){const d=own==='recruit'?Barracks3D.door(l):own==='stable'&&StableYard3D.fits(l)&&StableYard3D.door(l);return d&&d.nx===w[0]&&d.ny===w[1]?d:null}
     const s=lotSprite(t,l),N=s.width,k=lotK(l),m=lotModel(t,l,v===3?2:1),p=LotDoors.decal(m,w,l.k==='centre'?LOT_DOOR.mid*m.cell/N:0);if(!p)return null;
     const r=footLay([{x:p[0],y:p[1],w:0,h:0}],l.x*TILE+N*(1-k)/2,l.y*TILE+N*(1-k),k*N/m.cell,m.cell,v)[0];return{x:r.x,y:r.y}}
   // (the middle of the side that looks the way w of the footing F: its box, the box b with none)
@@ -49,7 +49,7 @@ class LotDoors{
     let o=0;for(let s=1;inb(at(s));s++)if(LotDoors.barred(p,w,s,R))o=s;
     let e=o+2*D.out;for(let s=o+1;s<e;s++)if(LotDoors.barred(p,w,s,R)){e=s;break}
     const q=at(o+Math.min(D.out,(e-o)/2));return e-o>=D.least&&LotDoors.land(q.x,q.y)?q:null}
-  /* where your hero stands at lot l's door: {x, y: world px, nx, ny: the way it looks, model: read off its model's own door}. Out
+  /* where your hero stands at lot l's door: {x, y: world px, nx, ny: the way it looks, model: read off its model's own door, foot: that door's foot}. Out
      from it past whatever stands before it within its lot (a market's stalls, a yard's sheds: the last footing that bars its
      way), LOT_DOOR.out px on, or the middle of the room left there before the next thing that bars it (a lane's far side); with
      less than LOT_DOOR.least px of room before its front (a wall hard by it, a lane too strait to walk: march.js MARCH_MOVE.slit),
@@ -58,7 +58,7 @@ class LotDoors{
      a ruin, or no ground to stand on at any side of it (it is met as before, where your army reaches it) */
   static at(t,l){const D=LOT_DOOR;if(!D.on||!t||!l||l.st==='ruined')return null;const F=lotFooting(t,l);if(l._drF===F)return l._dr;l._drF=F;
     const b=lotBox(l),pad=2*D.out+D.room+1,R=marchFootings(b.x0-pad,b.y0-pad,b.x1+pad,b.y1+pad);
-    for(const w of LotDoors.ways(l)){const m=LotDoors.model(t,l,w),q=LotDoors.stand(m||LotDoors.side(F,w,b),w,b,R);if(q){q.model=!!m;return l._dr=q}}
+    for(const w of LotDoors.ways(l)){const m=LotDoors.model(t,l,w),q=LotDoors.stand(m||LotDoors.side(F,w,b),w,b,R);if(q){q.model=!!m;q.foot=m;return l._dr=q}}
     return l._dr=null}
   /* where you stand to enter site s (a cave, a ruin, a crypt, a shrine, a lair, an outpost): its own entrance (Site door: its
      point, as the generator laid it before a cave's mouth, a camp's yard, a tomb's arch; an outpost's tower door), {x, y, nx, ny,

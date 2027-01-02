@@ -172,7 +172,7 @@ class TownFolk{
       C.ppl.push(p)}
     this.place(C);return C}
   // (everyone where the hour has them, at once: as you first come near, or after the clock leapt (a rest, a wait))
-  static place(C){const f=Clock.frac;C.f=f;for(const p of C.ppl){const m=this.mode(C,p,f);this.aim(C,p,m);p.pend=false;p.wp=[];const at=this.working(p)?p.post:p.stand;p.x=at.x;p.y=at.y;p.hid=m==='home';p.moving=false;p.wait=p.R()*3;if(!p.hid)this.face(C,p)}}
+  static place(C){const f=Clock.frac;C.f=f;for(const p of C.ppl){const m=this.mode(C,p,f);this.aim(C,p,m);p.pend=false;p.sill=null;p.wp=[];const at=this.working(p)?p.post:p.stand;p.x=at.x;p.y=at.y;p.hid=m==='home';p.moving=false;p.wait=p.R()*3;if(!p.hid)this.face(C,p)}}
   // (what he does now, by the hour: home (asleep: inside), at his door (dawn, and a child's midday and evening), at work (a child
   // at play), at the square, the market or the well at midday, at the tavern or chatting at his door in the evening)
   static mode(C,p,f){if(this.scared(C,p)||f<p.wake||f>=p.bed)return 'home';if(f<p.work)return 'door';
@@ -189,10 +189,12 @@ class TownFolk{
   // (never in a thing standing there, a cart or a stall: beside it, FootGrid.off, on ground he can walk to and from: 2027-01-01, with a
   // cart before a door its people were put beside it into the house's own wall, and stuck there all day)
   static stand(C,p,s){const q=C.walk.mid(s.area[folkHash(p.id+'|'+s.id+'|'+p.shifts)%s.area.length]),x=q.x+p.R()*8-4,y=q.y+p.R()*6-2;return FootGrid.off(x,y,FOOT_WALK.leave,(X,Y)=>C.reach[C.walk.at(Math.floor(X/TILE),Math.floor(Y/TILE))]<Infinity)}
+  // (sill: the door he is on his way in or out by, past its sill, where the view has it hung: gfx/doors3d.js; at: where he stands before it)
   // he turns to a new thing to do: his spot and the point he stands at there, the way to it looked for (route); out of his house,
   // he steps out of his door
   static aim(C,p,m){p.mode=m;if(p.post&&m==='work')this.clear(p.post);p.spot=this.spotFor(C,p,m);p.stand=this.stand(C,p,p.spot);p.hurry=m==='home'&&this.scared(C,p);p.wait=0;
-    if(p.hid&&m!=='home'){p.hid=false;const d=this.stand(C,p,p.home);p.x=d.x;p.y=d.y}p.pend=!p.hid;p.wp=[]}
+    if(p.hid&&m!=='home'){p.hid=false;const d=this.stand(C,p,p.home),q=Door3D.into(d,p.home.lot);p.x=q?q.inn.x:d.x;p.y=q?q.inn.y:d.y;p.sill=q&&{...q,at:d}}p.pend=!p.hid;p.wp=[];
+    if(p.sill){const {front,inn,at}=p.sill;p.wp=m==='home'?[front,inn]:[front,at];p.pend=m!=='home'}}
   // (the way to his stand, at most TOWNFOLK.searches a frame; none found: he stands where he is)
   static route(C,p){if(this.budget<=0)return false;this.budget--;p.pend=false;let w=C.walk.way(p.x,p.y,p.stand);
     // (from his post (off the walkable ground, by the anvil or the fire) first back to the door)
@@ -200,7 +202,8 @@ class TownFolk{
     p.wp=w||[];if(!p.wp.length)this.arrive(C,p);return true}
   // (there: home, in at his door; at his work's door with a post in it, on to his post; else a while, facing whoever stands by him
   // or the place he works at)
-  static arrive(C,p){p.moving=false;if(p.mode==='home'){p.hid=true;return}if(this.working(p)&&!this.atPost(p)){p.wp=[...p.post.way,{x:p.post.x,y:p.post.y}];return}const I=TOWNFOLK.idle;p.wait=I.wait[0]+p.R()*(I.wait[1]-I.wait[0])*(p.child?.5:1);this.face(C,p)}
+  static arrive(C,p){p.moving=false;if(p.sill){p.sill=null;if(p.mode!=='home')return;p.hid=true;return}
+    if(p.mode==='home'){const q=Door3D.into(p,p.home.lot);if(q){p.sill={...q,at:{x:p.x,y:p.y}};p.wp=[q.front,q.inn];return}p.hid=true;return}if(this.working(p)&&!this.atPost(p)){p.wp=[...p.post.way,{x:p.post.x,y:p.post.y}];return}const I=TOWNFOLK.idle;p.wait=I.wait[0]+p.R()*(I.wait[1]-I.wait[0])*(p.child?.5:1);this.face(C,p)}
   static face(C,p){if(this.atPost(p)){p.dir=p.post.dir;return}const I=TOWNFOLK.idle;let o=null,od=I.chat;for(const q of C.ppl){if(q===p||q.hid||q.moving)continue;const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<od){od=d;o=q}}
     const fx=o?o.x:p.mode==='work'&&p.spot&&p.spot.face!=null?p.spot.face:null;if(fx!=null&&Math.abs(fx-p.x)>1)p.dir=fx>p.x?1:-1}
   // (a band or a beast near, the holding afraid, besieged or sacked: everyone in)
@@ -221,8 +224,9 @@ class TownFolk{
   // his moment: a new thing to do as the hour turns; on his way, a step; at his post, at his work; there, a while, then maybe another spot of it (shift),
   // a turn, or a look at whoever is by him. Still out late (TOWNFOLK.day.late), in at once
   static live(C,p,d){const F=TOWNFOLK,f=Clock.frac;if(C.fight&&!p.hid&&p.heard!==C.fight&&this.scared(C,p))this.hear(C,p);const m=this.mode(C,p,f);if(m!==p.mode)this.aim(C,p,m);if(p.hid)return;
-    if(m==='home'&&(f>=F.day.late||f<p.wake)&&!this.scared(C,p)){p.hid=true;p.moving=false;p.wp=[];return}
-    if(p.pend){if(!this.route(C,p))p.moving=false;return}
+    if(m==='home'&&(f>=F.day.late||f<p.wake)&&!this.scared(C,p)){p.hid=true;p.moving=false;p.wp=[];p.sill=null;return}
+    if(p.sill)Door3D.coming(p,p.sill);
+    if(p.pend&&!p.sill){if(!this.route(C,p))p.moving=false;return}
     if(p.wp.length){const q=p.wp[0],dx=q.x-p.x,dy=q.y-p.y,dd=Math.hypot(dx,dy),st=footStep(p.hurry?C.fight?F.alarm.gait:F.haste:F.gait,d)*(p.child?F.kid:1);
       if(Math.abs(dx)>.2)p.dir=dx>0?1:-1;p.moving=true;
       if(dd<=st){p.x=q.x;p.y=q.y;p.walked+=dd;p.wp.shift();if(!p.wp.length)this.arrive(C,p)}else{p.x+=dx/dd*st;p.y+=dy/dd*st;p.walked+=st}return}
