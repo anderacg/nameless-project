@@ -25,8 +25,8 @@ class Clash{
   static sparks=new WeakMap();
   static record(att,t,kind,heavy,n,low=t.defH==='low'){
     const at=B.t,parts=B.parts;
-    if(att.atkAt===at&&this.stopped.get(att)?.at!==at)
-      this.stopped.set(att,{at,kind,heavy,low});
+    if((att.atkAt===at||Landing.now===att)&&this.stopped.get(att)?.at!==att.atkAt)
+      this.stopped.set(att,{at:att.atkAt,kind,heavy,low});
     if(!parts||parts.length<n)return;
     const last=parts[parts.length-1],p={at,x:last.x,y:last.y};
     this.contact.set(t,p);
@@ -51,25 +51,30 @@ const Defence={
   shieldOf(s){return tagsOf(s).includes('shield')&&!s.mounted},
   // (his chance against a blow from att, and from which side: 0 when he cannot meet it)
   chance(att,t){const D=DEFENCE,s=t.s;
-    if(!D.on||t.hero&&!DUEL.on||t.hp<=0||t.rout||t.stun>0||t.wind||physDownPose(t)!=null||s.big)return 0;
+    if(!D.on||t.hero&&!DUEL.on||t.hp<=0||t.rout||t.stun>0||t.wind||Landing.busy(t)||physDownPose(t)!=null||s.big)return 0;
     const side=sideOf(t,att),T=tiredMul(t).dmg;
     let p=s.beast?D.beast:D.base+D.tier*(this.tier(t)-1)+(side==='front'&&this.shieldOf(s)?D.shield:0);
     p=(p-D.att*(this.tier(att)-1))*D.side[side]*(T<.8?D.spent:T<1?D.tired:1)*(att.s.big?D.big:1);
     return clamp(Duel.mod(att,t,p),0,Duel.cap(att,t))},// (in a duel: battle/duel.js)
   // (is a blow from att stopped by t? If so, how (block, parry, dodge), shown on him: none of it lands)
-  stops(att,t){const p=this.chance(att,t);if(!(p>0)||Math.random()>=p)return null;const s=t.s;
-    const k=s.beast?'dodge':sideOf(t,att)==='front'&&this.shieldOf(s)?'block':!heldWeapon(unitLook(t))||!/^(mail|plate)$/.test(armorOf(s))&&Math.random()<DEFENCE.light?'dodge':'parry';
-    this.show(att,t,k);return k},
+  stops(att,t){const k=this.rolls(att,t);if(k)this.show(att,t,k);return k},
+  // (the roll alone: how he will meet it, or null)
+  rolls(att,t){const p=this.chance(att,t);if(!(p>0)||Math.random()>=p)return null;const s=t.s;
+    return s.beast?'dodge':sideOf(t,att)==='front'&&this.shieldOf(s)?'block':!heldWeapon(unitLook(t))||!/^(mail|plate)$/.test(armorOf(s))&&Math.random()<DEFENCE.light?'dodge':'parry'},
   // (his look while it lasts: defAt, defK, the way he turns to meet it (defFace: drawn only); a spark or dust where it met, its sound)
-  show(att,t,k){t.defAt=B.t;t.defK=k;t.defFace=att.x>=t.x?1:-1;
+  show(att,t,k){this.guard(att,t,k);this.spark(att,t,k);Duel.shown(att,t,k);if(k!=='dodge')Clash.record(att,t,k,this.heavy.has(t),3)},
+  // (the same in two, a blow on its way: his guard up before it, the contact as it lands: landing.js)
+  raise(att,t,k){this.guard(att,t,k);Duel.shown(att,t,k)},
+  meets(att,t,k){this.spark(att,t,k);if(k!=='dodge')Clash.record(att,t,k,this.heavy.has(t),3)},
+  guard(att,t,k){t.defAt=B.t;t.defK=k;t.defFace=att.x>=t.x?1:-1;
     if(k!=='dodge'){
       this.bearing.set(t,Math.atan2(att.y-t.y,att.x-t.x));
       if(att.s.dmg>=DUEL.push)this.heavy.add(t);else this.heavy.delete(t)
-    }
+    }},
+  spark(att,t,k){
     const mx=(att.x+t.x)/2,my=Math.min(att.y,t.y)-7;
     if(k==='dodge')fx(t.x,t.y,'#a89a78',2);else fx(mx,my,k==='block'?'#e8d8b0':'#fff2c0',3);
-    if(k!=='dodge'&&sfxOn()){const q=k==='block'?'block':'clash';if(sndTurn(q))sfxAt(q,t.x,t.y)}Duel.shown(att,t,k);
-    if(k!=='dodge')Clash.record(att,t,k,this.heavy.has(t),3)
+    if(k!=='dodge'&&sfxOn()){const q=k==='block'?'block':'clash';if(sndTurn(q))sfxAt(q,t.x,t.y)}
   },
   // (meeting a blow now: its kind, else null)
   now(u){return u.defAt!=null&&B.t-u.defAt<DEFENCE.anim?u.defK:null},

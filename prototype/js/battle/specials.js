@@ -107,7 +107,7 @@ class Bond{
       if(!e){u.rout=true;u.tgt=null;continue}
       if(battleEnemy(u,e)){if(g.targetUnitId!==e.id&&g.targetGroupId!==e.grp)g.attack(e,{run:true});continue}
       if(Math.hypot(g.ax-e.x,g.ay-e.y)>4)g.moveTo(e.x,e.y,{run:true});
-      if(d<=(u.s.reach||11)+(e.s.big?12:0)+4&&u.cd<=0){u.face=e.x>=u.x?1:-1;u.atkAt=B.t;Actor.of(u).hit(e,u.s.dmg);u.cd=(u.s.cd||1)*BATTLE_RHYTHM.strike}}
+      if(d<=(u.s.reach||11)+(e.s.big?12:0)+4&&u.cd<=0){u.face=e.x>=u.x?1:-1;u.atkAt=B.t;const bite=()=>{const o=LANDING.on?Landing.on(u,e):e;if(o)Actor.of(u).hit(o,u.s.dmg)};if(LANDING.on)Landing.blow(u,bite);else bite();u.cd=(u.s.cd||1)*BATTLE_RHYTHM.strike}}
     if(!this.live().length)this.state='gone'}
   static of(u){return B&&B.specials?B.specials.bondOf(u):null}
   // (one of a Necromancer's risen, he fallen: down to dust where it stands, none's kill; it leaves bones, never blood)

@@ -53,12 +53,13 @@ class ArtMarks{
   static hold(){for(const u of B.arts){const p=u.art.pin;if(p&&u.hp>0){u.x=p.x;u.y=p.y;u.kx=u.ky=0}}}
 }
 // a flurry's cuts and a rush under way (st.art: its beats at their times, its move): true while it lasts
-function artStep(u,st,dt){const R=st.art;R.t+=dt;if(R.move)R.move(Math.min(1,R.t/R.dur));while(R.beats.length&&R.beats[0].at<=R.t)R.beats.shift().fn();if(R.t>=R.dur)st.art=null;return true}
+function artStep(u,st,dt){const R=st.art;R.t+=dt;if(R.move)R.move(Math.min(1,R.t/R.dur));while(R.beats.length&&R.beats[0].at<=R.t)R.beats.shift().fn();if(R.t>=R.dur&&st.art===R)st.art=null;return true}
 // (the foe before him: in front within r, else the nearest within r)
 function artFoe(u,a,r){const L=withinOf(u.x,u.y,r,foesOf(u)),d=e=>Math.hypot(e.x-u.x,e.y-u.y);if(!L.length)return null;
   const front=L.filter(e=>angGap(Math.atan2(e.y-u.y,e.x-u.x),a)<1.1);return (front.length?front:L).reduce((p,q)=>d(q)<d(p)?q:p)}
 const artTell=(u,id,e,x)=>battleEvent('art',{u,id,e,...x});
-const artFace=(u,a,style)=>{u.face=Math.cos(a)>=0?1:-1;u.atkAt=B.t;u.atkStyle=style};
+// (as it lands, his body is in the blow already: landing.js)
+const artFace=(u,a,style)=>{u.face=Math.cos(a)>=0?1:-1;if(LANDING.on&&Landing.now===u)return;u.atkAt=B.t;u.atkStyle=style};
 // (Shadowstep's mark: the nearest foe within its reach)
 const shadowFoe=(u,K)=>{const L=withinOf(u.x,u.y,WEAPON_ARTS.shadow.r*K.A.r*meleeK(),foesOf(u));return L.length?L.reduce((p,q)=>Math.hypot(q.x-u.x,q.y-u.y)<Math.hypot(p.x-u.x,p.y-u.y)?q:p):null};
 // (an art's arrow or bolt: flat, true, its own; what it does as it strikes: projectiles.js Missile#strike)
@@ -66,8 +67,9 @@ function artShot(u,K,a,mult,x){if(u.hero)heroSpendShots(1);else if(u.ammo!=null)
   Missile.fire(u,a,u.s.dmg*mult*K.A.dmg,{...u.s,flat:true,magic:false,bolt:'#ffe08a',heroShot:K.hero},200,{exact:true});const r=B.arrows[B.arrows.length-1];Object.assign(r,x,{life:1.3});return r}
 // each art's cast: u, its kit K (A: as it casts it), where it aims (at); what it returns goes with the cast's event (gfx/skillfx.js)
 const ART_CAST={
-  flurry(u,K,at){const W=WEAPON_ARTS.flurry,a=angleOf(K,at),r=(u.s.reach||12)+8*meleeK(),cut=i=>{const e=artFoe(u,a,r);artFace(u,a,i%2?'thrust':'swing');if(e)K.strike(e,W.mult*K.A.dmg,{kb:3,crit:i===W.cuts-1?W.crit:0});artTell(u,'flurry',e,{i,a,last:i===W.cuts-1})};
-    cut(0);K.st.art={id:'flurry',t:0,dur:W.gap*(W.cuts-1)+.06,beats:[...Array(W.cuts-1)].map((_,i)=>({at:W.gap*(i+1),fn:()=>cut(i+1)}))};return{a}},
+  flurry(u,K,at){const W=WEAPON_ARTS.flurry,a=angleOf(K,at),r=(u.s.reach||12)+8*meleeK(),cut=i=>{const e=artFoe(u,a,r);artFace(u,a,i%2?'thrust':'swing');if(e)K.strike(e,W.mult*K.A.dmg,{kb:3,crit:i===W.cuts-1?W.crit:0});artTell(u,'flurry',e,{i,a,last:i===W.cuts-1});
+      if(LANDING.on&&i<W.cuts-1){Landing.pose(u,i%2?'stab':'slice',W.gap);Landing.blow(u,()=>cut(i+1),W.gap)}};// (each cut's blow begins as the last one lands: landing.js)
+    cut(0);K.st.art={id:'flurry',t:0,dur:W.gap*(W.cuts-1)+.06,beats:LANDING.on?[]:[...Array(W.cuts-1)].map((_,i)=>({at:W.gap*(i+1),fn:()=>cut(i+1)}))};return{a}},
   rend(u,K,at){const W=WEAPON_ARTS.rend,a=angleOf(K,at),e=artFoe(u,a,(u.s.reach||12)+8*meleeK());artFace(u,a,'overhead');
     if(e){K.strike(e,W.mult*K.A.dmg,{kb:8});ArtMarks.bleed(e,u,W.bleed,W.bleedT+K.A.dur);ArtMarks.crack(e,W.crack,W.crackT+K.A.dur)}return{a,e}},
   shadow(u,K){const W=WEAPON_ARTS.shadow,e=shadowFoe(u,K);if(!e)return{};const from={x:u.x,y:u.y},b=Math.atan2(e.y-u.y,e.x-u.x),back=((e.s.big?16:8)+4)*meleeK();
@@ -81,7 +83,7 @@ const ART_CAST={
   skull(u,K,at){const W=WEAPON_ARTS.skull,a=angleOf(K,at),e=artFoe(u,a,(u.s.reach||12)+8*meleeK());artFace(u,a,'overhead');
     if(e){K.strike(e,W.mult*K.A.dmg,{kb:6,stun:W.stun+K.A.stun,dt:'blunt'});ArtMarks.crack(e,W.crack,W.crackT+K.A.dur)}if(K.hero){K.st.stop=.08;epicShake(4)}return{a,e}},
   rush(u,K,at){const W=WEAPON_ARTS.rush,a=angleOf(K,at),d=W.dist*K.A.r*meleeK(),sx=u.x,sy=u.y,tx=clamp(u.x+Math.cos(a)*d,8,BW-8),ty=clamp(u.y+Math.sin(a)*d,fieldTop(),fieldBot()),hit=new Set();
-    artFace(u,a,'thrust');ArtMarks.guard(u,W.taken,W.dur+.1);
+    artFace(u,a,'thrust');Landing.pose(u,'bash',Landing.own(u,W.dur/2));ArtMarks.guard(u,W.taken,W.dur+.1);
     K.st.art={id:'rush',t:0,dur:W.dur,beats:[],move:p=>{u.x=sx+(tx-sx)*p;u.y=sy+(ty-sy)*p;
       for(const e of foesOf(u))if(!hit.has(e)&&Math.hypot(e.x-u.x,e.y-u.y)-(e.s.big?12:0)<14*meleeK()){hit.add(e);K.strike(e,W.mult*K.A.dmg,{kb:W.kb,stun:W.stun+K.A.stun,dt:'blunt',noCrit:true});artTell(u,'rush',e,{a})}}};return{a,sx,sy,tx,ty}},
   pierceshot(u,K,at){const W=WEAPON_ARTS.pierceshot,a=angleOf(K,at);artFace(u,a,null);const r=artShot(u,K,a,W.mult,{pierce:W.n,art:'pierceshot'});return{a,shot:r}},

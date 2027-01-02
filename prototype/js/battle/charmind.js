@@ -193,10 +193,16 @@ class ChampionMind extends CharacterMind{
     const C=this.state,CB=ChampionMind.comboOf(u),step=C.win>0?(C.step+1)%CB.length:0,tired=tiredMul(u).dmg;
     staSpend(u,blowSta(step,CB));C.spT=0;C.step=step;const c=CB[step],a=Math.atan2(t.y-u.y,t.x-u.x);
     u.cd=(c.cd*((u.s.cd||.8)/.45)*.9+CHAR_AI.pause)*BATTLE_RHYTHM.strike;C.win=u.cd+COMBO_WINDOW;u.atkAt=B.t;u.atkStyle=STYLE[c.shape];Blows.as(u,CB.id,step,H);u.face=Math.cos(a)>=0?1:-1;
-    const R=(u.s.reach||12)+c.reach,life=c.shape==='slam'||c.shape==='spin'?.32:.2;
+    const R=(u.s.reach||12)+c.reach,last=step===CB.length-1;if(last)u.cd+=LANDING.on?breath():0;if(!LANDING.on||H){Landing.mark(u);return this.lands(c,a,R,last,H,tired)}
+    // (it lands when their weapon gets there, on those in its way then: landing.js)
+    const s=Landing.time(u)*(last?LANDING.finish:1),met=new Map(),leads=[];if(inShape(u.x,u.y,a,R,c,t))Duel.meet(u,t);
+    if(!last)for(const e of champFoes(u))if(inShape(u.x,u.y,a,R,c,e)){const A=Landing.answer(u,e,s);met.set(e,A.k);if(A.lead)leads.push(A.lead)}
+    Landing.blow(u,()=>this.lands(c,t.hp>0?Math.atan2(t.y-u.y,t.x-u.x):a,R,last,H,tired,met),s,leads.length?()=>leads.forEach(f=>f()):null)}
+  // their blow c lands the way a (met: how each foe meets it, settled as it began)
+  lands(c,a,R,last,H,tired,met){const u=this.u,life=c.shape==='slam'||c.shape==='spin'?.32:.2;
     B.slashes.push({kind:c.shape,x:u.x,y:u.y-6,a,life,max:life,arc:c.arc,r:R,col:u.team?'255,170,150':c.col,w:c.w,dir:c.dir,area:c.area,wid:c.wid});UniqueFx.swing(u,c,a,R);
-    let n=0;for(const e of champFoes(u)){if(!inShape(u.x,u.y,a,R,c,e))continue;if(!n)Duel.meet(u,e);if(!H&&step<CB.length-1&&Defence.stops(u,e)){n++;continue}/* (met in his stance: defence.js; a finisher never) */hit(u,e,u.s.dmg*tired*c.mult*(.85+Math.random()*.3)*(c.shape==='thrust'?Math.max(.5,1-.2*n):1),shapeDt(c.shape,dtOf(u.s)));knock(e,u.x,u.y,c.kb||0);if(c.stun)stun(e,c.stun);if(H&&PHYSICS.on)physBlow(u,e,H);n++}
-    if(step===CB.length-1){u.cd+=breath();if(n)B.floats.push({x:u.x,y:u.y-fxUp(26),t:c.n,life:.5,c:sideCol(u,'say')})}
+    let n=0;for(const e of champFoes(u)){if(!inShape(u.x,u.y,a,R,c,e))continue;if(!n)Duel.meet(u,e);if(met?.has(e)){if(met.get(e)){Defence.meets(u,e,met.get(e));n++;continue}}else if(!H&&!last&&Defence.stops(u,e)){n++;continue}/* (met in his stance: defence.js; a finisher never) */hit(u,e,u.s.dmg*tired*c.mult*(.85+Math.random()*.3)*(c.shape==='thrust'?Math.max(.5,1-.2*n):1),shapeDt(c.shape,dtOf(u.s)));knock(e,u.x,u.y,c.kb||0);if(c.stun)stun(e,c.stun);if(H&&PHYSICS.on)physBlow(u,e,H);n++}
+    if(last){if(!LANDING.on)u.cd+=breath();if(n)B.floats.push({x:u.x,y:u.y-fxUp(26),t:c.n,life:.5,c:sideCol(u,'say')})}
   }
   // (a hard attack wound up: their combo's finisher, struck now)
   hard(t,H){const C=this.state,CB=ChampionMind.comboOf(this.u);C.step=CB.length-2;C.win=1;this.blow(t,H)}
@@ -204,9 +210,11 @@ class ChampionMind extends CharacterMind{
   shove(t,M){const u=this.u;
     const C=this.state,a=Math.atan2(t.y-u.y,t.x-u.x);C.sp-=M.sp;u.atkAt=B.t;Blows.as(u,'bash');u.face=Math.cos(a)>=0?1:-1;
     if(M===BASH)B.floats.push({x:u.x,y:u.y-fxUp(26),t:'Shield Bash',life:.6,c:sideKey(u)==='own'?'#cfe0ff':sideCol(u,'say')});
+    const push=()=>{
     B.slashes.push({x:u.x,y:u.y-6,a,life:.15,r:(u.s.reach||12)+2,arc:.9,col:'200,220,255',w:2});
     for(const e of champFoes(u)){const d=Math.hypot(e.x-u.x,e.y-u.y)-(e.s.big?12:0),ea=Math.atan2(e.y-u.y,e.x-u.x),df=angGap(ea,a);
-      if(d<=(u.s.reach||12)+6&&df<1.1){hit(u,e,u.s.dmg*M.mult,'blunt');knock(e,u.x,u.y,M.kb);stun(e,M.stun)}}}
+      if(d<=(u.s.reach||12)+6&&df<1.1){hit(u,e,u.s.dmg*M.mult,'blunt');knock(e,u.x,u.y,M.kb);stun(e,M.stun)}}};
+    if(LANDING.on)Landing.blow(u,push,LANDING.s.bash);else push()}
   dodgeCost(){return STAM.dodge}
   dodge(dx,dy,cost){const u=this.u,C=this.state;C.sp-=cost;C.rx=dx;C.ry=dy;C.roll=.24;C.inv=.3;C.rollCd=DODGE_CD;fx(u.x,u.y,'#c8b48a',6)}
   heal(){const u=this.u;castAbility(u,'heal',{x:u.x,y:u.y})}

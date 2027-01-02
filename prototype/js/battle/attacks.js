@@ -103,10 +103,15 @@ class Fighter{
     if(s.range){const flat=s.magic||s.flat,E=this.aimErr(),k=B.world?WORLD_BATTLE.sprite:1,ty=B.world&&flat?t.y-(t.s.mounted||t.s.big?10:6)*k:t.y;Missile.fire(u,Math.atan2(ty-(flat?u.y-6*k:u.y),t.x-u.x)+spreadOf(E),s.dmg*(.85+Math.random()*.3)*(u.buffT>0?1.3:1)*arrowMul(u),arrowSrc(u,s),Math.hypot(t.x-u.x,t.y-u.y),{sc:E.d})}// (fire arrows: unitabilities.js)
     else{const cm=chargeMul(u,t);let dm=s.dmg*(.8+Math.random()*.4)*cm*tiredMul(u).dmg;fatigueBlow(u);// (a charge: by how far it ran, braced spears blunt it, morale.js; tired, softer: fatigue.js)
       Duel.meet(u,t);Duel.look(u,t);// (two men paired, and the look of his blow: duel.js)
+      if(LANDING.on&&!(cm>DEFENCE.charge&&Landing.couched(u)))return this.land(t,dm,cm>DEFENCE.charge);Landing.mark(u);// (it lands when his weapon gets there: landing.js)
       if(cm<=DEFENCE.charge&&Defence.stops(u,t))return this.follow(t,dm,true);// (met: blocked, parried or dodged, defence.js)
       this.hit(t,dm);if(PHYSICS.on)physBlow(u,t);this.follow(t,dm)}// (a heavy one's blow pushes men: physics.js)
     if(s.range)this.useAmmo(s);
   }
+  // a blow of dm at t, begun: met, struck or in the air as it lands (run: a charge's, never met; landing.js)
+  land(t,dm,run=false){const u=this.u,s=Landing.time(u),A=run?{k:null,lead:null}:Landing.answer(u,t,s);this.poise(t);
+    Landing.blow(u,()=>{if(A.k&&t.hp>0){Defence.meets(u,t,A.k);return this.follow(t,dm,true)}
+      const e=Landing.on(u,t,run?LANDING.run:LANDING.slack);if(!e)return this.follow(t,dm,true);this.hit(e,dm);if(PHYSICS.on)physBlow(u,e);this.follow(e,dm)},s,A.lead)}
   /* ---- a hard attack (H: movesets.js MOVESETS.hard): wound up at t (u.wind {t: s left, e: t, H}), he stands (winding, from his
      step: actors.js) till it lands on t still in his reach (hardBlow), or is spoilt (he runs, is stunned or thrown down, is sent elsewhere, t falls).
      Its telegraph: a ring at his feet and its name over him. Its cooldown runs from the wind-up */
@@ -120,16 +125,18 @@ class Fighter{
     if(d<=(u.s.reach||11)+2+MOVESETS.slack)this.hardBlow(e,W.H);else B.floats.push({x:u.x,y:u.y-fxUp(20),t:'Miss',life:.5,c:'#9aa3ad'});return true}
   // a troop's or a beast's hard blow: his blow × H.dmg, its throw (physics on: may throw down), a stomp's on all round t too
   hardBlow(t,H){
-    const u=this.u,s=u.s,a=Math.atan2(t.y-u.y,t.x-u.x),dm=s.dmg*H.dmg*(.8+Math.random()*.4)*tiredMul(u).dmg;u.cd=s.cd*(.9+Math.random()*.2)*BATTLE_RHYTHM.strike;u.atkAt=B.t;u.atkStyle='overhead';Blows.as(u,'hard',null,true);u.face=Math.cos(a)>=0?1:-1;fatigueBlow(u);
+    const u=this.u,s=u.s,a=Math.atan2(t.y-u.y,t.x-u.x),dm=s.dmg*H.dmg*(.8+Math.random()*.4)*tiredMul(u).dmg;u.cd=s.cd*(.9+Math.random()*.2)*BATTLE_RHYTHM.strike;u.atkAt=B.t;u.atkStyle='overhead';Blows.as(u,'hard',null,true);Landing.mark(u);u.face=Math.cos(a)>=0?1:-1;fatigueBlow(u);
     if(sfxOn())sfxAt('slam',t.x,t.y);
     this.hit(t,dm);if(PHYSICS.on)physBlow(u,t,H);
     if(H.area)for(const o of spatialOn()?SG.near(t.x,t.y,H.area+13,u.team,true):B.units)if(o!==t&&o.hp>0&&battleEnemy(u,o)&&Math.hypot(o.x-t.x,o.y-t.y)-(o.s.big?12:0)<=H.area){this.hit(o,dm*.5);if(PHYSICS.on)physBlow(u,o,H)}
     B.slashes.push({kind:'slam',x:u.x,y:u.y-6,a,life:.22,max:.22,arc:.8,r:(s.reach||11)+2,w:2,dir:1,area:H.area||9,col:'255,190,90'});fx(t.x,t.y,'#a89a78',8);shakeIt(2)}
+  // (he turns to t and strikes: the way he faces, the style of his blow)
+  poise(t){const u=this.u;u.face=t.x>=u.x?1:-1;u.atkN=(u.atkN||0)+1;if(!u.s.beast)u.atkStyle=troopStyle(u)}
   // a troop's melee blow: the look of its weapon, and what it does beyond the one it hits (met: stopped, its look only)
   follow(t,dm,met){
-    const u=this.u,s=u.s,a=Math.atan2(t.y-u.y,t.x-u.x),R=(s.reach||11)+2;u.face=Math.cos(a)>=0?1:-1;u.atkN=(u.atkN||0)+1;
+    const u=this.u,s=u.s,a=Math.atan2(t.y-u.y,t.x-u.x),R=(s.reach||11)+2;if(Landing.now!==u)this.poise(t);
     if(s.beast){B.slashes.push({kind:'claw',x:t.x,y:t.y-8,a,life:.18,max:.18,col:'255,255,255',w:1});return}
-    const style=troopStyle(u);u.atkStyle=style;
+    const style=troopStyle(u);
     if(style==='thrust'){B.slashes.push({kind:'thrust',x:u.x,y:u.y-6,a,life:.14,max:.14,r:R+4,w:1,col:'230,236,255',wid:3});UniqueFx.swing(u,{shape:'thrust'},a,R+4);
       if(met)return;const b=(spatialOn()?SG.near(u.x,u.y,R+14+31,u.team,true):B.units).find(o=>o!==t&&o.hp>0&&battleEnemy(u,o)&&inShape(u.x,u.y,a,R+14,{shape:'thrust',wid:5},o));if(b)this.hit(b,dm*.5)}
     else{B.slashes.push({kind:style==='overhead'?'slam':'arc',x:u.x,y:u.y-6,a,life:.14,max:.14,arc:.8,r:R,w:1,dir:u.atkN%2?1:-1,area:7,col:'255,255,255'});UniqueFx.swing(u,{shape:style==='overhead'?'slam':'arc',arc:.8,dir:u.atkN%2?1:-1},a,R);// (a boss's named weapon: uniquefx.js)
@@ -139,8 +146,9 @@ class Fighter{
   breathe(t){
     const u=this.u,a=Math.atan2(t.y-u.y,t.x-u.x),z=u.z||0;u.face=Math.cos(a)>=0?1:-1;u.atkAt=B.t;
     const ox=z>2?u.x+u.face*fxUp(24):u.x+Math.cos(a)*14,oy=z>2?u.y-z-fxUp(14):u.y-10;// (on the wing its jaws: ahead of it, low under its raised body)
-    for(const e of spatialOn()?SG.near(u.x,u.y,96,u.team,true):B.units){if(e.hp<=0||!battleEnemy(u,e))continue;const ea=Math.atan2(e.y-u.y,e.x-u.x),df=angGap(ea,a);
-      if(df<.5&&Math.hypot(e.x-u.x,e.y-u.y)<95)this.hit(e,14*(.8+Math.random()*.4)*(tagsOf(e.s).includes('ward')?.6:1))}
+    const burn=()=>{for(const e of spatialOn()?SG.near(u.x,u.y,96,u.team,true):B.units){if(e.hp<=0||!battleEnemy(u,e))continue;const ea=Math.atan2(e.y-u.y,e.x-u.x),df=angGap(ea,a);
+      if(df<.5&&Math.hypot(e.x-u.x,e.y-u.y)<95)this.hit(e,14*(.8+Math.random()*.4)*(tagsOf(e.s).includes('ward')?.6:1))}};
+    if(LANDING.on)Landing.blow(u,burn,LANDING.fire);else burn();// (they burn as it reaches them: landing.js)
     // (from the air: a stream from its jaws down to them, each flame along the first half of the way, flying on to the ground)
     if(z>2){const tx=t.x,ty=t.y-2,d=Math.hypot(tx-ox,ty-oy),da=Math.atan2(ty-oy,tx-ox);
       for(let i=0;i<34;i++){const s=Math.random()*.5,j=da+(Math.random()-.5)*.5,v=d/.45*(.6+Math.random()*.5);B.parts.push({x:ox+(tx-ox)*s,y:oy+(ty-oy)*s,vx:Math.cos(j)*v,vy:Math.sin(j)*v,life:.5*(1-s),c:Math.random()<.5?'#ff7a30':'#ffd24a'})}}
@@ -149,7 +157,7 @@ class Fighter{
     B.floats.push({x:u.x,y:u.y-fxUp(30),t:'FIRE',life:.6,c:'#ff9a50'});shakeIt(3);
   }
   // a shooter's sidearm (Melee Mode): his melee damage, a blade's pace
-  blade(e){const u=this.u,s=u.s,dm=meleeDmgOf(s)*(.8+Math.random()*.4)*tiredMul(u).dmg;u.cd=s.cd*BLADE.cd*(.9+Math.random()*.2)*BATTLE_RHYTHM.strike;u.atkAt=B.t;u.atkStyle='swing';fatigueBlow(u);u.face=e.x>=u.x?1:-1;Duel.meet(u,e);Duel.look(u,e);if(Defence.stops(u,e))return this.follow(e,dm,true);this.hit(e,dm);this.follow(e,dm)}
+  blade(e){const u=this.u,s=u.s,dm=meleeDmgOf(s)*(.8+Math.random()*.4)*tiredMul(u).dmg;u.cd=s.cd*BLADE.cd*(.9+Math.random()*.2)*BATTLE_RHYTHM.strike;u.atkAt=B.t;u.atkStyle='swing';fatigueBlow(u);u.face=e.x>=u.x?1:-1;Duel.meet(u,e);Duel.look(u,e);if(LANDING.on)return this.land(e,dm);if(Defence.stops(u,e))return this.follow(e,dm,true);this.hit(e,dm);this.follow(e,dm)}
 }
 // ---------- the old names: one-line aliases (earnXp: a missile's shooter may be none) ----------
 function applyDmg(t,amt,m,dt,source,missile){return Actor.of(t).wound(amt,m,dt,source,missile)}

@@ -88,13 +88,13 @@ function run(r){
     B.t=20;u.atkAt=20;const stale=of();u.atkLook='low';const lk=of();u.atkLook=null;u.atkStyle='thrust';const st=of();
     r.ok(stale.id==='slash'&&lk.id==='lowcut'&&st.id==='riposte'&&Blow3D.of(u,rigs.pole2).id==='pike'&&Blow3D.of(u,rigs.none).id==='jab'&&Blow3D.of(u,rigs.heavy,'overhead').id==='hcleave'&&Blow3D.of(u,rigs.hammer,'overhead').id==='pound','with none marked, his look\'s in his weapon\'s moveset');
     {u.atkStyle='swing';B.t=20.3;const same=of().id;B.t=u.atkAt=20+1/D.turn;const next=of().id;B.t=u.atkAt=20;u.atkStyle='thrust';r.ok(same==='slash'&&next==='cleave','a look with two blows: one all through a blow, the other at another time ('+same+', '+next+')')}
-    Blows.as(u,'grapple',null,true);const w=of();r.ok(w.id==='grapple'&&w.t===D.blows.grapple.k[0][0],'a hard attack struck is drawn from its wind-up\'s end');
+    Blows.as(u,'grapple',null,true);const w=of();r.ok(w.id==='grapple'&&w.t===Blow3D.contact(D.blows.grapple),'a hard attack struck is drawn from its contact: it was brought down as it was wound up');
     Blows.as(u,'bash');r.ok(of().id==='bash'&&Blows.now(u).at===20&&(u.atkAt=21,Blows.now(u)===null),'a bash its own; a mark is its blow\'s alone');
     const k=Object.keys(u).sort().join();r.ok(k==='atkAt,atkLook,atkStyle,hero,s','a mark is kept off him: his state is the rules\' ('+k+')');
     const sol={atkAt:null,s:{},wind:{t:.5,H:{wind:.6}}},h0={...Blow3D.of(sol,R)};sol.wind.t=.1;const h1={...Blow3D.of(sol,R)};sol.wind=null;
     r.ok(h0.id==='cleave'&&h0.t>0&&h0.t<h1.t&&h1.t===D.blows.cleave.k[0][0]&&Blow3D.of(sol,R)===null,'a hard attack wound up: his weapon raised and held till it lands');
     sol.atkAt=20;Blows.as(sol,'hard',null,true);const hh=Blow3D.of(sol,rigs.hammer),hid=hh.id,ht=hh.t;
-    r.ok(hid==='crush'&&ht===D.blows.crush.k[0][0]&&Blow3D.of(sol,rigs.heavy).id==='whirl'&&Blow3D.of(sol,rigs.pole).id==='drive'&&Blow3D.of(sol,rigs.heavy,'overhead').id==='hcleave','a soldier\'s hard attack is his moveset\'s finisher, from its wind-up\'s end; a big one\'s his overhead blow')}
+    r.ok(hid==='crush'&&ht===Blow3D.contact(D.blows.crush)&&Blow3D.of(sol,rigs.heavy).id==='whirl'&&Blow3D.of(sol,rigs.pole).id==='drive'&&Blow3D.of(sol,rigs.heavy,'overhead').id==='hcleave','a soldier\'s hard attack is his moveset\'s finisher, from its contact; a big one\'s his overhead blow')}
 
   {
     const u={atkAt:25,atkStyle:'swing',s:{}},R=rigs.blade,at=(id,t)=>{

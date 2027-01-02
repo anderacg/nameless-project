@@ -71,7 +71,8 @@ class HighPost{
   // (the foe nearest him within r field px, or nearest his way's foot)
   mark(u,r,f){let b=null,bd=r;for(const e of this.b.units){if(e.hp<=0||e.left||e.high||e.rout||!battleEnemy(e,u)||!seenBy(u.team,e))continue;const d=Math.min(Math.hypot(e.x-u.x,e.y-u.y),f?Math.hypot(e.x-f.x,e.y-f.y):Infinity);if(d<bd){bd=d;b=e}}return b}
   // (a stone let fall on him)
-  drop(u,e){this.look(u,e);u.atkAt=B.t;u.atkStyle='swing';Actor.of(e).wound(sRand(HIGH_POST.stones.hurt),1,'blunt',u,true);if(B.sight)sightStruck(u,e);
+  drop(u,e){this.look(u,e);u.atkAt=B.t;u.atkStyle='swing';if(B.sight)sightStruck(u,e);const fall=()=>this.stone(u,e);if(LANDING.on)Landing.blow(u,fall,LANDING.stone);else fall()}
+  stone(u,e){if(e.hp<=0)return;Actor.of(e).wound(sRand(HIGH_POST.stones.hurt),1,'blunt',u,true);
     for(let i=0;i<4;i++){const a=Math.random()*6.283;vfx({k:'dust',x:e.x+Math.cos(a)*8,y:e.y+Math.sin(a)*4,vx:Math.cos(a)*20,vy:-8-Math.random()*10,r:2,grow:6,life:.6,col:'176,168,156'})}
     if(sfxOn())sfxAt('hit',e.x,e.y,{vol:.5});B.floats.push({x:e.x,y:e.y-fxUp(22),t:'Stone!',life:.8,c:'#e0c8a0'})}
   // (off his post, alive: he yields, flees or slips off)

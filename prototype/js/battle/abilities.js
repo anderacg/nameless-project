@@ -41,7 +41,7 @@ const CAST={
     for(const e of withinOf(u.x,u.y,(re+14)*A.r,foesOf(u))){K.strike(e,1.3*A.dmg,{kb:18});n++}
     if(n){if(K.hero)K.st.stop=.05;shakeIt(2)}},
   leap(u,K,at){const p=aimOf(K,at,80),dd=Math.hypot(p.x-u.x,p.y-u.y),m=Math.min(1,100/Math.max(1,dd));
-    K.st.leap={sx:u.x,sy:u.y,tx:clamp(u.x+(p.x-u.x)*m,8,BW-8),ty:clamp(u.y+(p.y-u.y)*m,fieldTop(),fieldBot()),t:0,dur:.32};K.st.inv=.36},
+    K.st.leap={sx:u.x,sy:u.y,tx:clamp(u.x+(p.x-u.x)*m,8,BW-8),ty:clamp(u.y+(p.y-u.y)*m,fieldTop(),fieldBot()),t:0,dur:.32};K.st.inv=.36;Landing.pose(u,'crush',Landing.own(u,.32))},
   cry(u,K){const A=K.A,heartened=[];B.rings.push({x:u.x,y:u.y-6,r:90*A.r,life:.5,max:.5,col:'232,185,74'});
     for(const o of B.units){if(o.hp<=0)continue;const d=Math.hypot(o.x-u.x,o.y-u.y);if(battleFriend(o,u)&&d<90*A.r){o.buffT=6+A.dur;heartened.push(o)}if(battleEnemy(o,u)&&!o.hero&&d<70*A.r)stun(o,.8+A.stun)}moraleCry(heartened);
     vfxRing(u.x,u.y,70*A.r,'232,185,74',.5);vfxRing(u.x,u.y,100*A.r,'255,220,120',.7);for(const o of B.units)if(battleFriend(o,u)&&o.hp>0&&Math.hypot(o.x-u.x,o.y-u.y)<90*A.r)vfxOn(o,()=>vfxBurst(o.x,o.y-fxUp(8),2,'#ffd25a',5,15,'ember',25));
@@ -49,7 +49,7 @@ const CAST={
   quake(u,K){const A=K.A,R=50*A.r;vfxCracks(u.x,u.y,8,R*.7);vfxRing(u.x,u.y,R*1.2,'170,130,90',.55);vfxBurst(u.x,u.y,10,'#a88a60',30,90,'spark',40);for(let i=0;i<8;i++){const b=rnd(0,6.283);vfx({k:'dust',x:u.x+Math.cos(b)*R*.5,y:u.y+Math.sin(b)*R*.25,vx:Math.cos(b)*30,vy:Math.sin(b)*12,r:rnd(3,5),grow:12,life:rnd(.6,.9),col:dustCol()})}B.rings.push({x:u.x,y:u.y-4,r:R,life:.45,max:.45,col:'200,160,110'});fx(u.x,u.y,'#c8b48a',12);
     for(const e of withinOf(u.x,u.y,R,foesOf(u)))K.strike(e,1.6*A.dmg,{kb:8,stun:1+A.stun,dt:'blunt'});epicShake(5)},
   dash(u,K,at){const a=angleOf(K,at||{x:u.x+1,y:u.y});K.st.dash={sx:u.x,sy:u.y,tx:clamp(u.x+Math.cos(a)*80,8,BW-8),ty:clamp(u.y+Math.sin(a)*80,fieldTop(),fieldBot()),t:0,dur:.2,hit:[],mult:1.6*K.A.dmg};
-    K.st.inv=.25;u.face=Math.cos(a)>=0?1:-1},
+    K.st.inv=.25;u.face=Math.cos(a)>=0?1:-1;Landing.pose(u,'lunge',Landing.own(u,.1))},
   volley(u,K,at){const A=K.A;if(K.hero)heroSpendShots(4);const c=aimOf(K,at,130);
     for(let k=0;k<8;k++){const an=Math.random()*6.283,rr=Math.random()*28*A.r,px=c.x+Math.cos(an)*rr,py=c.y+Math.sin(an)*rr;
       fireBolt(u,Math.atan2(py-u.y,px-u.x),u.s.dmg*.7*A.dmg,{...u.s,magic:false,flat:false,bolt:'#ffe08a',heroShot:K.hero,dt:'pierce'},Math.hypot(px-u.x,py-u.y),{exact:true,speed:ARC_SPEED*(1.1+Math.random()*.3)})}},
@@ -74,7 +74,9 @@ function castAbility(u,id,at){
 // by a stun; your side's and your hero's land at once)
 const artWarn=(u,id)=>{const X=SKILL_RULES.tell,t=X.on&&!u.hero&&ABILITIES[id].wpn&&X.t[id];return t&&battleEnemy(u,0)?{t,look:X.look}:null};
 // (it goes off: its cast, told by the event cast)
-function castGo(u,id,K,at){const x=CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A,...x});return true}
+// (one struck with a weapon or the whole body does its work as the blow lands: landing.js)
+function castGo(u,id,K,at){return Landing.art(u,id,K.st,at,()=>castDo(u,id,K,at))||castDo(u,id,K,at)}
+function castDo(u,id,K,at){const x=CAST[id](u,K,at);battleEvent('cast',{u,id,st:K.st,at,A:K.A,...x});return true}
 // a charge or a chant under way (your hero's and a champion's): he stands, its time running; stunned or down, it breaks, lost with
 // its cost (the event chantbreak); true while it owns him
 function chantStep(u,st,dt){const C=st.chant;

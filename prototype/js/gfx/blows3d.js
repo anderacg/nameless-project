@@ -2,7 +2,8 @@
 /* ---------- blows in 3D (the owner, 2026-12-22: "design a better animation for each weapon's moveset"). Every blow of every
    moveset (battle/combat.js COMBOS: its step's blow) its own motion, and a soldier's by the look of his blow (battle/duel.js) and
    how he holds his weapon. A blow is a keyed motion (motion3d.js: its keys and their channels, and how a body is bent to them).
-   Drawn only: the rules strike as they always did.
+   Drawn only, and in time with the rules (the owner, 2027-01-02: "Can you ensure the animation and damage sync together?"): the
+   weapon is at its contact (Blow3D.contact) as the blow lands (battle/landing.js).
    ---------- */
 const BLOW3D={
   // (a hard attack: wound up (battle/attacks.js windUp), he is brought to its blow's first key in ready s, and strikes from there)
@@ -12,7 +13,7 @@ const BLOW3D={
   // a moveset's blows, step by step (battle/combat.js COMBOS, by its id; Blows marks which he strikes)
   sets:{one:['slash','riposte','cleave'],dagger:['stab','slice','gut'],dual:['left','right','twin'],axe:['chop','hack','rend'],heavy:['hcleave','hreverse','whirl'],
     hammer:['pound','hswing','crush'],thrust:['pike','sweep','lunge'],phalanx:['poke','pokehigh','drive'],fists:['jab','hook','kick']},
-  /* the blows, each a motion (motion3d.js: s, back, k). The rules strike as a blow begins, so its strike comes early and what is
+  /* the blows, each a motion (motion3d.js: s, back, k; hit: its contact, else its second key). Its strike comes early and what is
      left is its follow-through: a heavy blow's weight is in how long he is carried by it */
   blows:{
     // the sword: a backhand cut from his left shoulder out to his right, a thrust, a great forehand cut round to his left
@@ -23,17 +24,17 @@ const BLOW3D={
     cleave:{s:.85,k:[[.09,'out',{rx:.7,ry:.25,rz:-.2,wt:1.2,wh:-2.4,by:-.85,hf:-.1,hd:.1}],[.17,'in',{rx:.2,ry:-.1,rz:.9,wt:1.5,wh:-.3,by:.2,bx:.2,hf:.2,fl:.4}],
       [.22,'lin',{rx:-.6,ry:-.2,rz:.55,wt:1.6,wh:1.4,by:.85,bx:.25,hf:.28,fl:.5,hd:.16}],[.46,'out',{rx:-.75,ry:-.1,rz:.15,wt:1.3,wh:2.3,by:1.1,bx:.2,hf:.28,fl:.5,hd:.16,lx:.5,ly:-.6,lz:-.2}]]},
     // (a cut at his legs: a soldier's low blow)
-    lowcut:{s:.52,k:[[.1,'out',{rx:.6,ry:-.5,rz:0,wt:1.9,wh:-2,by:-.7,hd:.14}],[.25,'in',{rx:-.3,ry:-.6,rz:.75,wt:2,wh:.8,by:.55,bx:.35,hd:.22,hf:.15,fl:.36}],
+    lowcut:{s:.52,hit:.225,k:[[.1,'out',{rx:.6,ry:-.5,rz:0,wt:1.9,wh:-2,by:-.7,hd:.14}],[.25,'in',{rx:-.3,ry:-.6,rz:.75,wt:2,wh:.8,by:.55,bx:.35,hd:.22,hf:.15,fl:.36}],
       [.5,'out',{rx:-.55,ry:-.6,rz:.4,wt:2,wh:1.6,by:.8,bx:.35,hd:.22,hf:.15,fl:.36}]]},
     // the dagger: a quick stab, a slice across, and a thrust up from below that holds him on it
     stab:{s:.4,k:[[.1,'out',{rx:.2,ry:-.6,rz:0,wt:1.5,wh:0,by:-.5}],[.24,'in',{rx:-.05,ry:-.3,rz:.9,wt:1.55,wh:0,by:.45,bx:.2,hf:.18,fl:.4}],[.5,'out',{rx:-.05,ry:-.3,rz:.92,wt:1.55,wh:0,by:.5,bx:.22,hf:.2,fl:.4}]]},
-    slice:{s:.4,k:[[.1,'out',{rx:.55,ry:-.05,rz:.3,wt:1.4,wh:-1.4,by:-.5}],[.25,'in',{rx:-.45,ry:-.1,rz:.7,wt:1.5,wh:1.2,by:.6,bx:.15,hf:.12}],[.5,'out',{rx:-.6,ry:-.15,rz:.4,wt:1.5,wh:1.8,by:.8,bx:.15,hf:.12}]]},
+    slice:{s:.4,hit:.215,k:[[.1,'out',{rx:.55,ry:-.05,rz:.3,wt:1.4,wh:-1.4,by:-.5}],[.25,'in',{rx:-.45,ry:-.1,rz:.7,wt:1.5,wh:1.2,by:.6,bx:.15,hf:.12}],[.5,'out',{rx:-.6,ry:-.15,rz:.4,wt:1.5,wh:1.8,by:.8,bx:.15,hf:.12}]]},
     gut:{s:.8,k:[[.1,'out',{rx:.25,ry:-.85,rz:-.15,wt:1.2,wh:0,by:-.6,bx:.3,hd:.2}],[.2,'in',{rx:-.05,ry:-.35,rz:.85,wt:.9,wh:0,by:.6,bx:.25,hf:.3,fl:.5,hd:.12,lx:0,ly:-.2,lz:.8}],
       [.55,'out',{rx:-.05,ry:-.25,rz:.85,wt:.8,wh:0,by:.6,bx:.2,hf:.3,fl:.5,hd:.06,lx:0,ly:-.2,lz:.8}]]},
     // two weapons: the left's cut, the right's, then both driven in together
-    left:{s:.48,k:[[.1,'out',{lx:.65,ly:0,lz:.1,vt:1.3,vh:2,by:.7}],[.25,'in',{lx:-.4,ly:-.15,lz:.75,vt:1.5,vh:-.9,by:-.6,bx:.15,hf:.12}],
+    left:{s:.48,hit:.235,k:[[.1,'out',{lx:.65,ly:0,lz:.1,vt:1.3,vh:2,by:.7}],[.25,'in',{lx:-.4,ly:-.15,lz:.75,vt:1.5,vh:-.9,by:-.6,bx:.15,hf:.12}],
       [.5,'out',{lx:-.55,ly:-.2,lz:.4,vt:1.5,vh:-1.6,by:-.8,bx:.15,hf:.12,rx:.5,ry:-.1,rz:.1,wt:1.3,wh:-1.6}]]},
-    right:{s:.48,k:[[.1,'out',{rx:.65,ry:0,rz:.1,wt:1.3,wh:-2,by:-.7}],[.25,'in',{rx:-.4,ry:-.15,rz:.75,wt:1.5,wh:.9,by:.6,bx:.15,hf:.12}],
+    right:{s:.48,hit:.225,k:[[.1,'out',{rx:.65,ry:0,rz:.1,wt:1.3,wh:-2,by:-.7}],[.25,'in',{rx:-.4,ry:-.15,rz:.75,wt:1.5,wh:.9,by:.6,bx:.15,hf:.12}],
       [.5,'out',{rx:-.55,ry:-.2,rz:.4,wt:1.5,wh:1.6,by:.8,bx:.15,hf:.12,lx:.4,ly:-.4,lz:.1,vt:1.3,vh:1.2}]]},
     twin:{s:.85,k:[[.1,'out',{rx:.3,ry:-.55,rz:-.15,wt:1.5,wh:-.2,lx:.3,ly:-.55,lz:-.15,vt:1.5,vh:.2,by:0,bx:.25,hd:.16,hf:-.08}],
       [.2,'in',{rx:.1,ry:-.15,rz:.95,wt:1.55,wh:-.28,lx:.1,ly:-.15,lz:.95,vt:1.55,vh:.28,by:0,bx:.35,hf:.3,fl:.5,hd:.16}],
@@ -41,7 +42,7 @@ const BLOW3D={
     // the axe: a chop down, a hack across, and a wide reaping cut
     chop:{s:.55,k:[[.1,'out',{rx:.2,ry:.75,rz:-.05,wt:-.7,wh:0,ws:-1.57,by:-.35,bx:-.1,hf:-.05}],[.24,'in',{rx:.05,ry:-.45,rz:.8,wt:2,wh:0,ws:-1.57,by:.35,bx:.4,hf:.2,hd:.16,fl:.42}],
       [.5,'out',{rx:.05,ry:-.6,rz:.7,wt:2.2,wh:0,ws:-1.57,by:.4,bx:.45,hf:.2,hd:.18,fl:.42}]]},
-    hack:{s:.55,k:[[.1,'out',{rx:.7,ry:.1,rz:0,wt:1.2,wh:-2,ws:0,by:-.7}],[.25,'in',{rx:-.35,ry:-.15,rz:.8,wt:1.5,wh:.8,ws:0,by:.6,bx:.15,hf:.14,fl:.36}],
+    hack:{s:.55,hit:.225,k:[[.1,'out',{rx:.7,ry:.1,rz:0,wt:1.2,wh:-2,ws:0,by:-.7}],[.25,'in',{rx:-.35,ry:-.15,rz:.8,wt:1.5,wh:.8,ws:0,by:.6,bx:.15,hf:.14,fl:.36}],
       [.5,'out',{rx:-.6,ry:-.2,rz:.4,wt:1.5,wh:1.7,ws:0,by:.85,bx:.15,hf:.14,fl:.36}]]},
     rend:{s:.9,k:[[.09,'out',{rx:-.55,ry:.25,rz:.35,wt:.7,wh:2.4,ws:3.14,by:.75,hf:-.08,hd:.1}],[.17,'in',{rx:-.05,ry:-.1,rz:.9,wt:1.5,wh:.3,ws:3.14,by:.1,bx:.2,hf:.2,fl:.4}],
       [.22,'lin',{rx:.7,ry:-.25,rz:.55,wt:1.6,wh:-1.2,ws:3.14,by:-.7,bx:.25,hf:.28,fl:.5,hd:.16}],[.46,'out',{rx:.85,ry:-.2,rz:.05,wt:1.4,wh:-2.2,ws:3.14,by:-1,bx:.2,hf:.28,fl:.5,hd:.16}]]},
@@ -50,7 +51,7 @@ const BLOW3D={
       [.25,'lin',{rx:.5,ry:-.3,rz:.55,wt:1.6,wh:-1.1,ws:3.14,by:-.6,bx:.25,hf:.22,hd:.18,fl:.45}],[.5,'out',{rx:.6,ry:-.35,rz:.25,wt:1.5,wh:-1.9,ws:3.14,by:-.9,bx:.22,hf:.22,hd:.18,fl:.45}]]},
     hreverse:{s:.8,k:[[.1,'out',{rx:.55,ry:.05,rz:.1,wt:1.2,wh:-2.2,ws:0,by:-.8,hf:-.08,hd:.1}],[.19,'in',{rx:0,ry:-.2,rz:.8,wt:1.5,wh:-.2,ws:0,by:0,bx:.2,hf:.12,fl:.36}],
       [.25,'lin',{rx:-.4,ry:-.3,rz:.6,wt:1.6,wh:1.2,ws:0,by:.7,bx:.25,hf:.22,hd:.18,fl:.45}],[.5,'out',{rx:-.5,ry:-.3,rz:.35,wt:1.5,wh:2,ws:0,by:.95,bx:.22,hf:.22,hd:.18,fl:.45}]]},
-    whirl:{s:1,back:.74,k:[[.08,'out',{rx:-.4,ry:-.2,rz:.4,wt:1.5,wh:1.8,ws:3.14,by:.8,hd:.14,ht:.5}],[.15,'in',{rx:.45,ry:-.2,rz:.65,wt:1.55,wh:-.9,ws:3.14,by:-.3,ht:-1.2,hd:.2,fw:2}],
+    whirl:{s:1,hit:.135,back:.74,k:[[.08,'out',{rx:-.4,ry:-.2,rz:.4,wt:1.5,wh:1.8,ws:3.14,by:.8,hd:.14,ht:.5}],[.15,'in',{rx:.45,ry:-.2,rz:.65,wt:1.55,wh:-.9,ws:3.14,by:-.3,ht:-1.2,hd:.2,fw:2}],
       [.42,'lin',{rx:.45,ry:-.2,rz:.65,wt:1.55,wh:-.9,ws:3.14,by:-.3,ht:-5.6,hd:.2,fw:2}],[.52,'out',{rx:.5,ry:-.25,rz:.5,wt:1.55,wh:-1.2,ws:3.14,by:-.6,ht:-6.2832,hd:.18,fw:1.9}],
       [.7,'io',{rx:.55,ry:-.3,rz:.3,wt:1.5,wh:-1.7,ws:3.14,by:-.8,ht:-6.2832,hd:.16,fw:1.8}]]},
     // the hammer: brought down from over his head, swung up from low on his left, then down again with all of him
@@ -63,7 +64,7 @@ const BLOW3D={
     // a spear in both hands: a thrust, its shaft slid through his leading hand; a sweep; a lunge, his back foot brought through
     pike:{s:.55,k:[[.1,'out',{rx:.2,ry:-.6,rz:-.4,wt:1.5,wh:.15,by:-.75,hf:-.08}],[.24,'in',{rx:-.05,ry:-.45,rz:.8,wt:1.52,wh:0,lg:1.7,by:.4,bx:.26,hf:.32,fl:.52,hd:.16}],
       [.5,'out',{rx:-.05,ry:-.45,rz:.82,wt:1.52,wh:0,lg:1.7,by:.44,bx:.28,hf:.33,fl:.52,hd:.17}]]},
-    sweep:{s:.6,k:[[.1,'out',{rx:0,ry:-.6,rz:.1,wt:1.55,wh:1,by:.4}],[.25,'in',{rx:-.05,ry:-.55,rz:.35,wt:1.6,wh:-.85,lg:1.7,by:-.5,bx:.15,hf:.1,hd:.12}],[.5,'out',{rx:0,ry:-.55,rz:.3,wt:1.6,wh:-1.05,lg:1.5,by:-.65,bx:.15,hf:.1,hd:.12}]]},
+    sweep:{s:.6,hit:.21,k:[[.1,'out',{rx:0,ry:-.6,rz:.1,wt:1.55,wh:1,by:.4}],[.25,'in',{rx:-.05,ry:-.55,rz:.35,wt:1.6,wh:-.85,lg:1.7,by:-.5,bx:.15,hf:.1,hd:.12}],[.5,'out',{rx:0,ry:-.55,rz:.3,wt:1.6,wh:-1.05,lg:1.5,by:-.65,bx:.15,hf:.1,hd:.12}]]},
     lunge:{s:.9,k:[[.1,'out',{rx:.25,ry:-.5,rz:-.6,wt:1.5,wh:.1,by:-.9,hf:-.14,hd:.12}],[.2,'in',{rx:-.1,ry:-.35,rz:.9,wt:1.5,wh:0,lg:1.2,by:.7,bx:.4,hf:.42,hd:.22,fr:.55,fl:.05}],
       [.58,'out',{rx:-.1,ry:-.35,rz:.92,wt:1.52,wh:0,lg:1.2,by:.72,bx:.42,hf:.44,hd:.24,fr:.55,fl:.05}]]},
     // a spear and a shield: a jab from under his arm, one from over it, then his weight driven in behind both
@@ -148,23 +149,37 @@ class Blow3D{
   static id(r,how,n=0){const B=BLOW3D;if(B.blows[how])return how;const L=B.looks[Blow3D.set(r)],v=L[how]||L.swing;return typeof v==='string'?v:v[n%v.length]}
   // (the blow a hard attack will be: a soldier's his moveset's hard one, a character's their moveset's last)
   static hard(u){if(!isChar(u))return 'hard';if(u.hero&&unarmed())return 'grapple';const C=u.hero?heroCombo():champCombo(u);return BLOW3D.sets[C.id]?.[C.length-1]||'overhead'}
+  // (how far through a motion its weapon is at its foe: a blow's second key, a blow stopped short its first)
+  static contact(D){return D.hit??D.k[1][0]}
+  /* how far through a motion of s, its contact at c, u's blow is: brought to its contact as it lands (battle/landing.js), then on
+     at its own pace. One struck at once (no landing known) runs from its beginning */
+  static through(u,s,c){
+    const age=B.t-u.atkAt,L=Landing.of(u);
+    return !L?age/s:age<L.s?c*age/L.s:c+(age-L.s)/s
+  }
+  // (a hard attack wound up: brought to k0 in ready s, held, then down to its contact c as it lands, W: u.wind)
+  static winding(W,k0,c,s){
+    const down=(c-k0)*s;
+    return W.t>down?k0*Math.min(1,(W.H.wind-W.t)/BLOW3D.ready):k0+(c-k0)*(1-Math.max(0,W.t)/down)
+  }
   /* what u does with his weapon now, for his body r: {id: the blow, t: how far through it, at: when it began}, or null (none). A
      blow he strikes (look, a big one's; else the one marked for him; else his look's: battle/duel.js atkLook, or his style's), or a
-     hard attack he winds up: held at its first key till it lands */
+     hard attack he winds up: held at its first key, and down as it lands */
   static of(u,r,look=null){
     const N=Blow3D.now||(Blow3D.now={}),W=u.wind;
-    if(W){const id=N.id=Blow3D.id(r,look||Blow3D.hard(u));N.at=-1;N.t=BLOW3D.blows[id].k[0][0]*Math.min(1,(W.H.wind-W.t)/BLOW3D.ready);return N}
+    if(W){const id=N.id=Blow3D.id(r,look||Blow3D.hard(u)),D=BLOW3D.blows[id];N.at=-1;N.t=Blow3D.winding(W,D.k[0][0],Blow3D.contact(D),D.s);return N}
     if(u.atkAt==null)return null;
     const m=Blows.now(u);
     if(!m?.wound&&r.weapon){
       const clash=Clash3D.id(u,r);
       if(clash&&!reducedMotion()){
-        const age=B.t-u.atkAt,duration=Clash3D.motion(clash).s;
-        if(age<0||age>=duration||u.hitAt>u.atkAt||u.reelAt>u.atkAt)return null;
-        N.at=u.atkAt;N.id=clash;N.t=age/duration;return N
+        const C=Clash3D.motion(clash),t=Blow3D.through(u,C.s,clash.startsWith('answer')?C.k[1][0]:C.k[0][0]);
+        const L=Landing.of(u),met=u.atkAt+(L?L.s:0);// (struck after his own blow met theirs, he is flung off it)
+        if(t<0||t>=1||u.hitAt>met||u.reelAt>met)return null;
+        N.at=u.atkAt;N.id=clash;N.t=t;return N
       }
     }
-    const id=Blow3D.id(r,look||(m?BLOW3D.sets[m.id]?.[m.step]||m.id:u.atkLook||u.atkStyle||'swing'),Math.round(u.atkAt*BLOW3D.turn)),D=BLOW3D.blows[id],w=m&&m.wound?D.k[0][0]:0,t=w+(B.t-u.atkAt)/D.s*(1-w);
+    const id=Blow3D.id(r,look||(m?BLOW3D.sets[m.id]?.[m.step]||m.id:u.atkLook||u.atkStyle||'swing'),Math.round(u.atkAt*BLOW3D.turn)),D=BLOW3D.blows[id],c=Blow3D.contact(D),t=m&&m.wound?c+(B.t-u.atkAt)/D.s:Blow3D.through(u,D.s,c);
     if(t>=1)return null;N.id=id;N.t=t;N.at=u.atkAt;return N
   }
   // (a body's blow how (a blow's name or a look) at t (0 to 1); legs and from as any motion's: motion3d.js play)
@@ -233,8 +248,15 @@ class MountedCombat3D{
       if(p.clip.endsWith('+'))p.recoil+=this.recoil((p.t-.12)/.88,.45)
     }else if(hit&&age>=0&&hit.at>=(u.atkAt??-1)&&POLE(w)&&(attack||age<1&&(p.clip==='seat'||p.clip==='guard'))){
       p.clip='saddle:couch';p.t=Math.max(0,Math.min(1,(1-age)*1.8))
-    }else if(attack)p.clip=this.strike(u,w,p.twist)||p.clip;
-    else if(p.clip==='seat'&&moved&&(u.s.charge||u.hero)&&!u.s.range){
+    }else if(attack){
+      // (the saddle's own stroke, its contact at the same moment as the one on foot)
+      const s=this.strike(u,w,p.twist),from=BLOW3D.blows[p.clip.slice(4)];
+      if(s){
+        const c=from&&Blow3D.contact(from),q=Blow3D.contact(RIDING3D[s.slice(7)]);
+        if(c)p.t=p.t<c?p.t/c*q:q+(p.t-c)/(1-c)*(1-q);
+        p.clip=s
+      }
+    }else if(p.clip==='seat'&&moved&&(u.s.charge||u.hero)&&!u.s.range){
       let level=0;
       if(g?.hp>0){
         const dx=g.x-u.x,dy=g.y-u.y,d=Math.hypot(dx,dy);

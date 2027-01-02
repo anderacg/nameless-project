@@ -29,7 +29,7 @@ const modelLook=u=>ST[u.type]?.beast?beastLook(u.type,u.worldSide??spriteTeam(u)
    of a figure fore and aft it reads it at; charge px a rider's lance comes down before his foe; turn: how fast one no one guides comes round (rad
    a second); bow: how fast a grazing one's head goes down and up, or it lies down (a second); flinch: rad all of one struck at a run
    pitches from the blow, its stride kept; gather: px of a figure a mount's hind legs come under it as it rears to wheel, crouch: rad its rider leans in to its neck then */
-const BEAST3D={slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5,bank:.145,bankRate:2.6,settle:9};
+const BEAST3D={contact:.5,slip:60,ease:6,hold:.8,slope:{most:.32,look:7,ease:7},charge:85,turn:7,bow:1.8,flinch:.1,gather:2.5,crouch:.5,bank:.145,bankRate:2.6,settle:9};
 
 const LOOSE3D={alarm:.42,brake:.48,bite:.32,hit:.36,rest:5,cycle:14,graze:2.5};
 class Beasts3D{
@@ -160,7 +160,8 @@ class Beasts3D{
   doing(u,K,h,run){
     const set=(c,t)=>this.as(c,t),age=u.atkAt==null?1e9:B.t-u.atkAt,fire=u.s.breath&&u.br!=null?(3.5-u.br)/(ATK_ANIM*1.5):9,ph=(u.z||0)>1&&BattleFlight.phase(u),wing=K.wing&&ph&&ph!=='ground';
     if(wing)return set(fire>=0&&fire<1&&K.neck.throat?'flyfire':'fly',B.t*K.wing.beat+(u.id||0)*.37);
-    if(fire>=0&&fire<1)return set('breath',fire);if(age<ATK_ANIM)return set('atk',age/ATK_ANIM);if(u.shot)return set('atk',.28);if((u.z||0)>1)return set('leap',0);
+    if(fire>=0&&fire<1)return set('breath',fire);// (its blow at its contact as it lands, one wound up drawn back first: battle/landing.js)
+    if(u.wind)return set('atk',Blow3D.winding(u.wind,.3,BEAST3D.contact,ATK_ANIM));{const t=age<1e8?Blow3D.through(u,ATK_ANIM,BEAST3D.contact):1;if(t>=0&&t<1)return set('atk',t)}if(u.shot)return set('atk',.28);if((u.z||0)>1)return set('leap',0);
     // (stunned, it stands as one struck from the front at its most)
     return h&&h.kind==='reel'||!(u.stun>0)?this.takes(h,run):set(UNIT_HURT.clips.hit.front,BEAST_HURT.hit.peak)
   }

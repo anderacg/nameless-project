@@ -79,7 +79,7 @@ class BattleFlight{
     if(p>=1){u.z=0;u.aloft=false;f.ph='ground';f.t=K.ground;u.ab=4.5;u.cd=Math.max(u.cd||0,u.s.cd*.5);this.land(u,m,K,actor)}
     return true}
   // (it lands: its blow on its mark, the dragon's on everyone about it; dust and a ring where it comes down)
-  static land(u,m,K,actor){const R=this.range();u.atkAt=B.t;u.atkStyle='swing';
+  static land(u,m,K,actor){const R=this.range();u.atkAt=B.t;u.atkStyle='swing';Landing.mark(u);
     if(K.slam){const r=K.slam*R;for(const e of foesOf(u))if(!e.aloft&&Math.hypot(e.x-u.x,e.y-u.y)<r)actor.hit(e,u.s.dmg*K.blow);
       B.rings.push(fxAt({x:u.x,y:u.y-fxUp(4),r,life:.4,max:.4,col:'255,190,90'},fxUp(4)))}
     else if(m&&Math.hypot(m.x-u.x,m.y-u.y)<(u.s.reach+14)*R){actor.hit(m,u.s.dmg*K.blow);B.floats.push({x:u.x,y:u.y-fxUp(20),t:'POUNCE',life:.6,c:'#ffb070'})}

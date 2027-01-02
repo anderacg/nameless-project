@@ -148,7 +148,7 @@ class HeroHands{
   }
   // one hero blow on one enemy: matchup, crit, knockback, stagger, combo count
   hitFoe(e,mult,o){
-    Duel.meet(B.hero,e);if(!this.hard&&this.step!==heroCombo().length-1&&Defence.stops(B.hero,e))return;// (met in his stance: defence.js; the finisher, a hard attack never)
+    Duel.meet(B.hero,e);if('met' in o){if(o.met){Defence.meets(B.hero,e,o.met);return}}/* (settled as the blow began: landing.js) */else if(!this.hard&&this.step!==heroCombo().length-1&&Defence.stops(B.hero,e))return;// (met in his stance: defence.js; the finisher, a hard attack never)
     const h=B.hero,X=this,dt=o.dt||shapeDt(o.shape,h.s.dt),mu=matchup(h.s,e.s,dt);let dm=h.s.dmg*(.85+Math.random()*.3)*mu*mult*(h.buffT>0?1.3:1)*(MANUAL_HERO?1:tiredMul(h).dmg);
     if(!o.noCrit&&Math.random()<(has('bloodlust')?.2:.1)+gm('crit')+(o.crit||0)){dm*=1.8;B.floats.push({x:e.x,y:e.y-fxUp(22),t:'Crit',life:.6,c:'#ffd24a'})}// (o.crit: a weapon art's, more likely or sure)
     Actor.of(e).wound(dm*formTaken(e,h),mu,dt,h,false);vfxHit(h,e,dm,{crit:dm>h.s.dmg*1.7});battleEvent('blow',{u:h,e,crit:dm>h.s.dmg*1.7,kill:e.hp<=0});train(meleeSk(),2);
@@ -157,7 +157,7 @@ class HeroHands{
   }
   // the grapple (your hero's hard attack with bare hands, H: movesets.js): t seized in both hands and thrown, its blow hard (it may throw him down)
   grab(t,H){const h=B.hero,X=this,G=FISTS.grab;if(!h||h.hp<=0||X.busy()||!t||t.hp<=0)return;const a=Math.atan2(t.y-h.y,t.x-h.x);B.aim=a;
-    h.cd=H.wind*(h.s.cd/.45)*BATTLE_RHYTHM.strike;h.atkAt=B.t;h.atkStyle='grapple';Blows.as(h,'grapple',null,true);h.face=Math.cos(a)>=0?1:-1;X.hard=H;
+    h.cd=H.wind*(h.s.cd/.45)*BATTLE_RHYTHM.strike;h.atkAt=B.t;h.atkStyle='grapple';Blows.as(h,'grapple',null,true);Landing.mark(h);h.face=Math.cos(a)>=0?1:-1;X.hard=H;
     try{X.hitFoe(t,H.dmg,{kb:G.kb,stun:G.stun,dt:'blunt',noCrit:true})}finally{X.hard=null}B.floats.push({x:h.x,y:h.y-fxUp(28),t:'Throw',life:.6,c:'#ffb04a'})}
   drawStart(){const h=B.hero;if(!h||h.hp<=0||B.blocking||this.busy()||h.cd>0||!haveShots())return;B.draw={t:0}}
   drawRelease(force){const p=force!=null?force:clamp(B.draw.t/DRAW_TIME,.15,1);B.draw=null;this.shoot('ranged',p)}
@@ -188,24 +188,36 @@ class HeroHands{
     // thrusts step in, sweeps lean in, slams and spins plant the feet
     const lean=c.shape==='thrust'||c.shape==='twin'?(c.reach>15?8:5):c.shape==='arc'?3:0;
     h.x=clamp(h.x+Math.cos(B.aim)*lean,8,BW-8);h.y=clamp(h.y+Math.sin(B.aim)*lean,fieldTop(),fieldBot());
-    const R=h.s.reach+c.reach,life=c.shape==='slam'||c.shape==='spin'?.32:.2;
+    const R=h.s.reach+c.reach;if(!LANDING.on||X.hard){Landing.mark(h);return X.lands(c,R,step===CB.length-1)}
+    // (it lands when his weapon gets there, on those in its way then: landing.js)
+    const last=step===CB.length-1,s=Landing.time(h)*(last?LANDING.finish:1),t=X.inWay(c,R)[0],met=new Map(),leads=[];
+    if(t){Duel.meet(h,t);if(!last)for(const e of X.inWay(c,R)){const A=Landing.answer(h,e,s);met.set(e,A.k);if(A.lead)leads.push(A.lead)}}
+    Landing.blow(h,()=>{if(t&&t.hp>0)B.aim=Math.atan2(t.y-h.y,t.x-h.x);X.lands(c,R,last,met)},s,leads.length?()=>leads.forEach(f=>f()):null)
+  }
+  // those in the way of his blow c, the nearest first
+  inWay(c,R){const h=B.hero;return B.units.filter(e=>battleEnemy(h,e)&&e.hp>0&&inShape(h.x,h.y,B.aim,R,c,e)).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y))}
+  // his blow c lands (met: how each foe meets it, settled as it began)
+  lands(c,R,last,met){
+    const h=B.hero,X=this,life=c.shape==='slam'||c.shape==='spin'?.32:.2;
     B.slashes.push(fxAt({kind:c.shape,x:h.x,y:h.y-fxUp(6),a:B.aim,life,max:life,arc:c.arc,r:R,col:c.col,w:c.w,dir:c.dir,area:c.area,wid:c.wid},fxUp(6),h.y-fxUp(6)-bodyY(h,FX_BODY.swing)));
     if(c.shape==='slam'){const cx=h.x+Math.cos(B.aim)*R*.6,cy=h.y+Math.sin(B.aim)*R*.6;fx(cx,cy,'#a89a78',8)}
     // a thrust pierces: everyone along the line, each one behind for a little less
-    const hits=B.units.filter(e=>battleEnemy(h,e)&&e.hp>0&&inShape(h.x,h.y,B.aim,R,c,e)).sort((p,q)=>Math.hypot(p.x-h.x,p.y-h.y)-Math.hypot(q.x-h.x,q.y-h.y));
+    const hits=X.inWay(c,R);
     const pierce=c.shape==='thrust'||c.shape==='twin';let n=0;
-    for(const e of hits){X.hitFoe(e,c.mult*(pierce?Math.max(.5,1-.2*n):1),c);n++;if(c.one)break}// (a fist strikes one)
+    for(const e of hits){X.hitFoe(e,c.mult*(pierce?Math.max(.5,1-.2*n):1),met?.has(e)?{...c,met:met.get(e)}:c);n++;if(c.one)break}// (a fist strikes one)
     if(n&&c.stop){X.stop=c.stop;shakeIt(c.shake)}
     if(n&&X.step===2)B.floats.push({x:h.x,y:h.y-fxUp(28),t:c.n,life:.6,c:'#ffb04a'});
-    battleEvent('swing',{u:h,c,a:B.aim,r:R,n,last:step===CB.length-1});
+    battleEvent('swing',{u:h,c,a:B.aim,r:R,n,last});
     return n;
   }
   shove(){
     const h=B.hero,X=this;if(!h||h.hp<=0||X.busy()||(X.shoveCd||0)>0)return;if(!X.spend((grip()==='shield'?BASH:SHOVE).sp,0))return;
     const S=grip()==='shield'?BASH:SHOVE;X.shoveCd=S.cd;B.draw=null;h.face=Math.cos(B.aim)>=0?1:-1;h.atkAt=B.t;Blows.as(h,'bash');if(S===BASH)B.floats.push({x:h.x,y:h.y-fxUp(26),t:'Shield Bash',life:.6,c:'#cfe0ff'});
-    B.slashes.push({x:h.x,y:h.y-6,a:B.aim,life:.15,r:h.s.reach+2,arc:.9,col:'200,220,255',w:2});
-    for(const e of B.units){if(!battleEnemy(h,e)||e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y)-(e.s.big?12:0),ea=Math.atan2(e.y-h.y,e.x-h.x),df=angGap(ea,B.aim);
-      if(d<=h.s.reach+6&&df<1.1)X.hitFoe(e,S.mult,{kb:S.kb,stun:S.stun,noCrit:true,dt:'blunt'})}
+    const a=B.aim,push=()=>{
+    B.slashes.push({x:h.x,y:h.y-6,a,life:.15,r:h.s.reach+2,arc:.9,col:'200,220,255',w:2});
+    for(const e of B.units){if(!battleEnemy(h,e)||e.hp<=0)continue;const d=Math.hypot(e.x-h.x,e.y-h.y)-(e.s.big?12:0),ea=Math.atan2(e.y-h.y,e.x-h.x),df=angGap(ea,a);
+      if(d<=h.s.reach+6&&df<1.1)X.hitFoe(e,S.mult,{kb:S.kb,stun:S.stun,noCrit:true,dt:'blunt'})}};
+    if(LANDING.on)Landing.blow(h,push,LANDING.s.bash);else push()
   }
   dodge(dirX,dirY){
     const h=B.hero,X=this;if(!h||h.hp<=0||X.rollCd>0||X.leap)return;
