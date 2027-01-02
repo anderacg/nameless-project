@@ -54,9 +54,9 @@ Kit.suite(({ok,info})=>{
  P.level=3;t.act('qw-tab','job');ok(!rowOf('oAshford:1').classList.contains('locked')&&/Available/.test(rowOf('oAshford:1').textContent),'level 3: available');
  // a bounty: given by, taken, no timing, report at its holding, its steps (where the band was last seen, 0 / 1 broken), its reward
  t.act('qw-sel','q'+qb.id);
- {const f=facts();ok(q('.qw-detail h3').textContent===qb.title&&/Job/.test(q('.qw-meta').textContent)&&/, the .+ of Ashford$/.test(f['Given by'])&&f.Taken==='Day '+d0&&f.Timing==='No time limit'&&f['Turn in']==='At Ashford'&&/gold/.test(f.Reward),
+ {const f=facts();ok(q('.qw-detail h3').textContent===qb.title&&/Job/.test(q('.qw-meta').textContent)&&/, the .+ of Ashford$/.test(f['Given by'])&&f.Taken==='Day '+d0&&f.Timing==='No time limit'&&f['Turn in']==='To '+f['Given by']&&/gold/.test(f.Reward),
    'a bounty in full: given by '+f['Given by']+', taken '+f.Taken+', '+f.Timing+', turn in '+f['Turn in']+', '+f.Reward);
-  ok(/^Break the .+, last seen \d+ tiles [a-z]+(, within \d+ tiles of there \(day \d+\))?; 0 \/ 1 broken/.test(f.Steps)&&/Then report back at Ashford/.test(f.Steps)&&q('.qw-detail [data-act="qw-abandon"]'),'its steps: '+f.Steps+'; a job: Abandon')}
+  ok(/^Break the .+, last seen \d+ tiles [a-z]+(, within \d+ tiles of there \(day \d+\))?; 0 \/ 1 broken/.test(f.Steps)&&/Then report back to .+ of Ashford/.test(f.Steps)&&q('.qw-detail [data-act="qw-abandon"]'),'its steps: '+f.Steps+'; a job: Abandon')}
  // a courier: its best-by day, later pays less; paid as you hand it over there, and under way till then (never "Return to" its home)
  t.act('qw-sel','q'+qc.id);
  {const f=facts();ok(f.Timing==='Best by day '+qc.due+' ('+qc.days+' days left); later pays less'&&f['Turn in']==='Paid when you hand it to '+qc.handTo()&&!/Return to/.test(rowOf('q'+qc.id).textContent)&&/Carry the letter to /.test(q('.qw-detail .fb-qobjective').textContent)&&/Carry the letter to /.test(f.Steps)&&!/report back/.test(f.Steps),'a courier: '+f.Timing+', '+f['Turn in'])}
@@ -65,7 +65,7 @@ Kit.suite(({ok,info})=>{
  {const f=facts(),F=t.FACS[lord.fac].n,any=t.TOWNS.filter(h=>t.canReportAt(ql,h));ok(f['Given by'].startsWith(lord.name+' of the '+F)&&f['Turn in']==='To '+lord.name+', or at any holding of the '+F&&any.length>0&&any.every(h=>h.owner===lord.fac),
    'a lord’s: given by '+f['Given by']+', turn in '+f['Turn in'])}
  // completed: "Return to X for your reward"
- qb.done=true;t.act('qw-tab','job');ok(/Completed/.test(rowOf('q'+qb.id).textContent)&&/Return to Ashford for your reward/.test(rowOf('q'+qb.id).textContent)&&rowOf('q'+qb.id).querySelector('small.good'),'its deed done: Completed, "Return to Ashford for your reward"');qb.done=false;
+ qb.done=true;t.act('qw-tab','job');ok(/Completed/.test(rowOf('q'+qb.id).textContent)&&/Return to .+ of Ashford for your reward/.test(rowOf('q'+qb.id).textContent)&&rowOf('q'+qb.id).querySelector('small.good'),'its deed done: Completed, "Return to '+t.qwReturnTo(t.Quest.as(qb))+' for your reward"');qb.done=false;
  // ---- Show on map: the full map, centred on the goal; Back (and Esc) return to your Quests
  t.act('qw-sel','q'+qb.id);t.act('qw-map','q'+qb.id);
  {const g=t.questGoal(qb),v=q('.fm-view'),F=t.FULLMAP,cx=(v.scrollLeft+v.clientWidth/2)/F.ppt,cy=(v.scrollTop+v.clientHeight/2)/F.ppt,edge=v.scrollLeft<=0||v.scrollTop<=0||v.scrollLeft>=v.scrollWidth-v.clientWidth-1||v.scrollTop>=v.scrollHeight-v.clientHeight-1;

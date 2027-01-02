@@ -54,17 +54,17 @@ Object.assign(QUESTBOOK,{
 });
 
 Object.assign(QUESTBOOK,{
-  local_rounds:{title:'A place in the valley',ico:'map',main:true,progression:true,priority:100,once:true,giver:{by:'board',name:'The local reeve'},when:{localWork:true},
+  local_rounds:{title:'A place in the valley',ico:'map',main:true,progression:true,priority:100,once:true,giver:{by:'board',role:'reeve',name:'The local reeve'},when:{localWork:true},
     text:'An introduction to {town}: inspect its working fields and return with your report. No fighting or supplies required.',
-    steps:{start:{title:'Your first local contract',text:'Learn the approaches to {town} and inspect a nearby working estate. The reeve will pay for a reliable report.',choose:[
+    steps:{start:{title:'Your first local contract',text:'Learn the approaches to {town} and inspect a nearby working estate. You will be paid for a reliable report.',choose:[
       {label:'Inspect the fields',icon:'map',next:'fields'},{label:'Another time',icon:'exit',how:'left'}]},
       // (the owner, 2026-12-04: "have delay timer show when inspect in certain area, then when report back it should talk to the person
       // who give it": a stay there, then a report in the reeve's talk)
       fields:{goal:'visit',to:th=>QuestProgression.field(townBy(th.memory.town)),stay:8,doing:'Inspecting the fields',title:'Inspect the local fields',note:'Reach the marked, accessible edge of the estate near {town} and stay there while you look it over.',say:'You inspect the estate and its approach.',fail:[],next:'report'},
-      report:{goal:'report',to:{town:'{town}'},role:'reeve',title:'Report to the reeve',note:'Return to {town} and tell the reeve what you found: talk with them at its notice board.',
+      report:{goal:'report',to:{town:'{town}'},role:'reeve',title:'Report what you found',note:th=>{const t=townBy(th.memory.town),g=t&&Givers.hearer(t,['reeve']);return 'Return to '+(g?Givers.label(g)+', at '+Givers.place(g):'{town}')+', and tell them what you found.'},
         words:{you:'The fields are sown and the approaches are clear. Here is what I saw.',they:'Good. A clear report, and quick. You have earned your pay.'},fail:[],next:'thanks'},
       thanks:{end:{reward:{gold:35,xp:40,rep:4,renown:2,goods:{grain:2}},say:'You are known in {town}. The notice board will carry regional work once your company is more experienced.'}}}},
-  valley_watch:{title:'Keep the valley working',ico:'banner',main:true,progression:true,priority:90,once:true,giver:{by:'board',name:'The local watch'},when:{localCompleted:'local_rounds',level:3},
+  valley_watch:{title:'Keep the valley working',ico:'banner',main:true,progression:true,priority:90,once:true,giver:{by:'board',role:'captain',name:'The local watch'},when:{localCompleted:'local_rounds',level:3},
     text:'Help {town} secure its roads or provision its watch. Choose the work that suits your company.',
     steps:{start:{title:'Strengthen the valley',text:'The watch needs capable allies. A manageable nearby hideout can be cleared, or you can bring grain and tools to support the garrison.',choose:[
       {label:'Clear a nearby hideout',icon:'sword',when:{regionalSite:true},next:'clear'},
@@ -73,7 +73,7 @@ Object.assign(QUESTBOOK,{
       supply:{goal:'deliver',to:{town:'{town}'},give:{grain:12,tools:3},title:'Supply the watch',note:'Bring 12 grain and 3 tools to {town}.',fail:[],next:'supplied'},
       secured:{end:{reward:th=>({gold:140,xp:100,rep:8,renown:5,call:()=>QuestProgression.reward(th,'band')}),say:'The hideout is broken. New bandit trouble around {town} is suppressed for a while.'}},
       supplied:{end:{reward:th=>({gold:180,xp:80,rep:8,renown:4,call:()=>QuestProgression.reward(th,'supply')}),say:'The supplies enter the town stores and reinforce the local watch.'}}}},
-  valley_reckoning:{title:'The shadow over the valley',ico:'monster',main:true,progression:true,priority:80,once:true,giver:{by:'board',name:'The regional council'},when:{localCompleted:'valley_watch',renown:20,bossSite:true},
+  valley_reckoning:{title:'The shadow over the valley',ico:'monster',main:true,progression:true,priority:80,once:true,giver:{by:'board',role:'steward',name:'The regional council'},when:{localCompleted:'valley_watch',renown:20,bossSite:true},
     text:'A regional boss remains within reach of {town}. This is a dangerous expedition: prepare your hero or your army before departing.',
     steps:{start:{title:'A regional threat',text:'The council asks your company to end a real boss threat in the region. The marked home is the actual lair; its normal guards, boss phases and loot still apply.',choose:[
       {label:'Take the expedition',icon:'monster',when:{bossSite:true},next:'lair'},{label:'Prepare first',icon:'exit',how:'left'}]},

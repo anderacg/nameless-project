@@ -14,8 +14,8 @@ const NOTICE={kinds:{bounty:'Wanted',clear:'A bounty',beast:'Beware',hunt:'Sough
 const NoticeBoard={
   // (who to see: the giver, by name, trade and place; none: the holding's hall)
   ask(q){
-    const g=q.person,G0=g&&GIVERS[g.role];
-    return g?'Seek out '+g.name+' the '+g.n+' at '+(G0.where||'the hall')+'.':'Seek out the steward at the hall of '+q.home+'.';
+    const g=q.person;
+    return g?'Seek out '+g.name+' the '+g.n+' at '+Givers.place(g)+'.':'Seek out the steward at the hall of '+q.home+'.';
   },
   // (its tilt, its shade, where its stain sits and how it is torn (data-tear: style.css): by its place and kind, no draw)
   look(i,k){const h=folkHash(k+':'+i);return ' data-tear="'+(h>>>16)%4+'" style="--tilt:'+NOTICE.tilt[i%NOTICE.tilt.length]+'deg;--paper:'+NOTICE.paper[(i+k.length)%NOTICE.paper.length]+';--fx:'+(15+h%70)+'%;--fy:'+(20+(h>>>8)%60)+'%"'},
@@ -26,17 +26,17 @@ const NoticeBoard={
     const g=q.person,seal=!!g&&NOTICE.seal.includes(g.role);
     return '<div class="nb-note'+(lock?' locked':'')+(seal?' sealed':'')+'"'+this.look(i,q.type)+'><div class="nb-kind">'+(NOTICE.kinds[q.type]||'Notice')+'</div><h4>'+htmlText(cap1(q.title.replace(/^(Bounty|Supply run|Beasts at the folds): /,'')))+'</h4>'+(q.dangerHtml?'<p class="nb-risk">'+q.dangerHtml()+'</p>':'')+
       (why?'<p class="nb-cause">'+htmlText(why)+'</p>':'')+'<p>'+htmlText(q.text)+'</p>'+
-      '<p class="nb-pay"><b>For the deed:</b> '+q.rewardLine()+'</p><p class="nb-small">'+[tm,r&&(r.startsWith('At ')?'Return to '+r.slice(3)+' when it is done':r)].filter(Boolean).map(htmlText).join(', ')+'</p>'+
+      '<p class="nb-pay"><b>For the deed:</b> '+q.rewardLine()+'</p><p class="nb-small">'+[tm,r&&(r.startsWith('To ')?'Return to '+r.slice(3)+' when it is done':r)].filter(Boolean).map(htmlText).join(', ')+'</p>'+
       (lock?'<p class="nb-stamp">Requires '+htmlText(need)+'</p>':'')+
       '<p class="nb-ask">'+htmlText(this.ask(q))+'</p>'+
       (GiverTalk.go(townBy(q.home),'o'+i,'sm',lock)||'<button class="btn sm" type="button" data-act="q-accept" data-arg="'+i+'"'+(lock?' disabled':'')+'>Accept</button>')+'</div>';// (taken in a talk with them where they stand: world/giverfigure.js)
   },
   // (a questbook's paper: its giver's name and where, if it has them)
   book(id,t,i){
-    const E=Questbook.entry(id),g=E.giver||{},m={memory:{town:t.name}};
+    const E=Questbook.entry(id),g=E.giver||{},m={memory:{town:t.name}},who=Questbook.giverAt(id,t);
     return '<div class="nb-note"'+this.look(i,id)+'><div class="nb-kind">'+NOTICE.kinds.book+'</div><h4>'+htmlText(E.title)+'</h4><p>'+htmlText(Stories.fill(E.text,m))+'</p>'+
-      '<p class="nb-ask">'+htmlText(g.name?'Seek out '+g.name.replace(/^The /,'the ')+(g.where?' at '+g.where:'')+'.':'Seek out the steward at the hall of '+t.name+'.')+'</p>'+
-      '<button class="btn sm" type="button" data-act="qb-take" data-arg="'+id+'">Take it</button></div>';
+      '<p class="nb-ask">'+htmlText(who?'Seek out '+who.name+' the '+who.n+' at '+Givers.place(who)+'.':g.name?'Seek out '+g.name.replace(/^The /,'the ')+(g.where?' at '+g.where:'')+'.':'Seek out the steward at the hall of '+t.name+'.')+'</p>'+
+      (GiverTalk.go(t,'b'+id,'sm')||'<button class="btn sm" type="button" data-act="qb-take" data-arg="'+id+'">Take it</button>')+'</div>';// (one of the holding's own people: taken from them, as a job)
   },
   // the board: its jobs (none: a paper saying why), then the questbook's
   html(t,offers){

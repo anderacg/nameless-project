@@ -62,7 +62,7 @@ class GiverFigure extends Person{
   static goal(t,g,name){const f=g&&this.find(t,g.key);return f?{x:f.x,y:f.y,name:name||Givers.label(g),giver:g.key}:null}
   static goalFor(q,t){return t&&GIVER_FIG.on?this.goal(t,QuestTalk.to(q,t)):null}
   // (the work they posted on a board you have read, still to take; none read, or read before it was posted again: none)
-  static posts(f){const j=P.jobs?.[f.t.name];if(!j||Clock.daysSince(j.day)>=JOB_REFRESH)return [];return j.list.filter(q=>Quest.as(q).person?.key===f.g.key&&Quest.as(q).state!=='taken')}
+  static posts(f){const j=P.jobs?.[f.t.name];if(!j||Clock.daysSince(j.day)>=JOB_REFRESH)return [];return Questbook.by(f.t,f.g).concat(j.list.filter(q=>Quest.as(q).person?.key===f.g.key&&Quest.as(q).state!=='taken'))}
   // each frame: those out in your sight, by their feet, as the townsfolk are drawn (townfolk.js TownFolk.draw)
   static draw(ents,cam,V){if(!GIVER_FIG.on)return;const S=yourSight(V);
     for(const t of TOWNS){if(!this.out(t))continue;const cl=dressClimAt(t.x,t.y);
@@ -86,21 +86,25 @@ class GiverFigure extends Person{
 class GiverTalk{
   // met: their greeting; then what you bring them (story/questtalk.js), else the work they posted
   static meet(f){if(G.mode!=='world'||G.modal)return;const g=f.g,t=f.t;P.tx=null;G.chase=null;if(Math.hypot(P.x-t.x,P.y-t.y)<11)G.lastTown=t;
-    const cv=new Conversation(new GiverSpeaker(g,t)),bring=QuestTalk.rows(cv.sp).length,q=this.offers(t,g).find(q=>Quest.as(q).state==='available');
+    const cv=new Conversation(new GiverSpeaker(g,t)),bring=QuestTalk.rows(cv.sp).length,b=this.books(t,g)[0],
+      q=b?{title:Questbook.entry(b).title,text:Stories.fill(Questbook.entry(b).text,{memory:{town:t.name}})}:this.offers(t,g).find(q=>Quest.as(q).state==='available');
     if(bring)cv.say(QUEST_TALK.ask);else if(q)cv.say(this.fill(GIVER_FIG.say.offer,q));
     cv.show({close:['gvt-leave',null,'Leave']})}
   static fill(s,q){return s.replace(/\{title\}/g,htmlText(q.title)).replace(/\{text\}/g,htmlText(q.text))}
   // (the work giver g posted at t's board)
   static offers(t,g){return GIVER_FIG.on&&!foeAt(t)?jobsAt(t).filter(q=>Quest.as(q).person?.key===g.key):[]}
+  // (the questbook's papers on t's board that g gives: story/questbook.js giverAt)
+  static books(t,g){return GIVER_FIG.on&&!foeAt(t)?Questbook.by(t,g):[]}
   // (their talk's choices for it: Take on each, locked greyed with what it requires)
   static rows(sp){const t=sp.t;if(!t)return [];const L=jobsAt(t);
-    return this.offers(t,sp.o).map(q=>{const Q=Quest.as(q),lock=Q.state==='locked';
-      return {act:'gvt-take',arg:L.indexOf(q),label:'Take on: '+htmlText(Q.title),note:Q.reward?.gold?Q.reward.gold+' gold':'',why:lock?Q.needs().filter(n=>!n.met).map(n=>n.what).join('; '):'',primary:!lock}})
+    return this.books(t,sp.o).map(id=>({act:'gvt-book',arg:id,label:'Take on: '+htmlText(Questbook.entry(id).title),note:'',primary:true})).concat(this.offers(t,sp.o).map(q=>{const Q=Quest.as(q),lock=Q.state==='locked';
+      return {act:'gvt-take',arg:L.indexOf(q),label:'Take on: '+htmlText(Q.title),note:Q.reward?.gold?Q.reward.gold+' gold':'',why:lock?Q.needs().filter(n=>!n.met).map(n=>n.what).join('; '):'',primary:!lock}}))
       .concat(this.guard(sp)?{act:'gvt-attack',label:GuardTalk.attackSay(t,GuardTalk.party(this.guard(sp)).length)}:[])}
   // (the captain of the watch met where they stand, a guard to turn on as any (guardtalk.js); else null)
   static guard(sp){const t=sp.t,f=sp.o.role==='captain'&&t&&GuardTalk.foes(t)?GiverFigure.find(t,sp.o.key):null;return f&&GiverFigure.out(t)?new GuardFigure(Object.assign(GuardFigure.man(t,'captain',f.v),{x:f.x,y:f.y}),t):null}
-  // (whom a board's button walks you to: o and an offer's place on it, its poster; q and a quest's id, whom it is given or reported to)
+  // (whom a board's button walks you to: o and an offer's place on it, its poster; b and a questbook's paper, who gives it; q and a quest's id, whom it is given or reported to)
   static whom(t,arg){const s=String(arg||''),n=+s.slice(1);if(s[0]==='o'){const q=jobsAt(t)[n];return q?Quest.as(q).person:null}
+    if(s[0]==='b')return Questbook.giverAt(s.slice(1),t);
     const q=questBy(n);if(!q)return null;const Q=Quest.as(q);return Q.talkAt?.(t)||QuestTalk.to(Q,t)}
   // (the board's button that walks you to them (gv-go, arg as whom's); '': none out, its own button as before)
   static go(t,arg,cls,dis){const g=t&&this.whom(t,arg);if(!g||!GiverFigure.find(t,g.key))return '';
@@ -109,8 +113,11 @@ class GiverTalk{
 // from the board: out of the holding's window, walked to them (met as you reach them: world.js approach)
 onAct('gv-',(a,arg)=>{if(a!=='gv-go')return;const t=G.town?.ref,g=t&&GiverTalk.whom(t,arg),f=g&&GiverFigure.find(t,g.key);if(!f)return;G.town=null;toWorld();approach(f)});
 // in their talk: their work taken (or its need passed: off the board); Leave, back to the map (a talk from the board: its own Back)
-onAct('gvt-',(a,arg)=>{const cv=Conversation.now,sp=cv?.sp;if(!(sp instanceof GiverSpeaker)||ov.hidden)return;if(a==='gvt-leave'){if(G.mode==='world'){Conversation.now=null;hidePanel()}return}if(a==='gvt-attack'){const f=GiverTalk.guard(sp);Conversation.now=null;hidePanel();if(f)GuardTalk.attack(f);return}if(a!=='gvt-take')return;const t=sp.t,q=t&&jobsAt(t)[+arg],S=GIVER_FIG.say;
+onAct('gvt-',(a,arg)=>{const cv=Conversation.now,sp=cv?.sp;if(!(sp instanceof GiverSpeaker)||ov.hidden)return;if(a==='gvt-leave'){if(G.mode==='world'){Conversation.now=null;hidePanel()}return}if(a==='gvt-attack'){const f=GiverTalk.guard(sp);Conversation.now=null;hidePanel();if(f)GuardTalk.attack(f);return}
+  // (a questbook's: begun, its first page as the talk closes)
+  if(a==='gvt-book'){const t=sp.t;if(!t||!GiverTalk.books(t,sp.o).includes(arg))return;if(!Questbook.take(arg,Stories.ctx({town:t.name})))return;Conversation.now=null;if(G.mode==='world')hidePanel();updateHUD(true);return}
+  if(a!=='gvt-take')return;const t=sp.t,q=t&&jobsAt(t)[+arg],S=GIVER_FIG.say;
   if(!q||Quest.as(q).person?.key!==sp.o.key||Quest.as(q).state!=='available')return;
-  cv.say(S.you,false,heroName()||'You');if(takeTownJob(t,q))cv.say(S.taken).say('<span class="muted">New quest: '+htmlText(q.title)+'.</span>',true);else if(!jobsAt(t).includes(q))cv.say(S.none);
+  cv.say(S.you,false,heroName()||'You');if(takeTownJob(t,q))cv.say(Quest.as(q).reportsBack===false?S.sent:S.taken).say('<span class="muted">New quest: '+htmlText(q.title)+'.</span>',true);else if(!jobsAt(t).includes(q))cv.say(S.none);
   updateHUD(true);cv.reshow()});
 onWorld(()=>GiverFigure.cache.clear());

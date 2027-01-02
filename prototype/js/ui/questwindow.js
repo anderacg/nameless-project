@@ -59,7 +59,7 @@ const qwTitle=it=>it.q?it.q.title:it.th?qwStoryName(it.th):it.o?it.o.title:it.e.
 // (its state as a tag)
 const qwStateTag=st=>'<span class="qw-st '+st+'">'+QUEST_STATES[st]+'</span>';
 // (where a quest is reported, for "Return to X for your reward")
-const qwReturnTo=q=>q.lord?q.giver+' or any '+FACS[q.fac].n+' holding':q.home;
+const qwReturnTo=q=>q.hears();
 // (an offer's unmet needs, its giver's trust among them)
 const qwLacks=q=>q.needs().filter(n=>!n.met).map(n=>n.what);
 // (its line under the title)
@@ -108,7 +108,8 @@ const qwHead=(it,title)=>'<div class="qw-head"><h3>'+title+'</h3><span class="qw
 function qwGoal(it){
   if(it.q)return it.q.goal();
   if(it.th)return QuestTrack.goal(it.k);
-  if(it.o){const l=it.o.giverLord(),p=l&&!l.dead&&!l.gone?l:townBy(it.o.home);return p?{x:p.x,y:p.y,name:p.name}:null}
+  if(it.o){const l=it.o.giverLord(),t=townBy(it.o.home);if(l&&!l.dead&&!l.gone)return {x:l.x,y:l.y,name:l.name};
+    return t?GiverFigure.goal(t,it.o.person)||HoldSpots.goal(t,'jobs'):null}// (who posted it, where they stand)
   return null;
 }
 // (its buttons, in its page under the objective: the window's bar is its only bottom bar)

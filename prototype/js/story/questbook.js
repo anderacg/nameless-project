@@ -57,13 +57,21 @@ class Questbook{
   static priest(t){return this.offers('temple',Stories.ctx({town:t.name})).map(id=>dlgBtn('qb-take',id,'Ask about '+this.entry(id).title.replace(/^The /,'the '))).join('')}
   static compReplies(cid){const ctx=Stories.ctx({town:Spatial.nearestHolding(P.x,P.y)?.name,comp:cid});
     return this.offers('comp',ctx).map(id=>({act:'qb-take',arg:id+'#'+cid,label:Stories.fill(this.entry(id).giver.ask||'Is something on your mind?',{memory:ctx})}))}
+  // (who of the holding t's people gives a board's (its giver's role, data/quests.js GIVERS; the one there who hears such work): taken and
+  // told in their talk, where they stand (world/giverfigure.js); null: no one of its own, taken at the board)
+  static giverAt(id,t){const r=this.entry(id)?.giver?.role;return r&&t?Givers.hearer(t,[r]):null}
+  // (the board's entries the giver g gives at t, looked at once an hour)
+  static boards=new Map();
+  static by(t,g){const k=Math.floor(Clock.hours())+':'+QuestChain.list().on.length+':'+P.level+':'+P.renown;let c=this.boards.get(t.name);
+    if(!c||c.k!==k)this.boards.set(t.name,c={k,L:this.offers('board',Stories.ctx({town:t.name})).map(id=>[id,this.giverAt(id,t)?.key])});
+    return c.L.filter(x=>x[1]===g.key).map(x=>x[0])}
   // ---- each day: a road's offer, a day's chance: one that fits where you are, its first page shown when you are free
   static day(){if(G.quietEvents||Captivity.held||G.mode!=='world'||G.modal)return;const ctx=Stories.ctx({town:Spatial.nearestHolding(P.x,P.y)?.name,x:P.x,y:P.y}),ids=this.offers('road',ctx);
     if(ids.length&&questRng().chance(QUESTBOOK_OFFER.road))this.take(ids[0],{...ctx,x:P.x,y:P.y})}
   // ---- an entry defined as a story: its giver speaks on its pages
   static compile(id){const E=this.entry(id);
     return defineStory('book:'+id,{...E,n:E.title,book:id,comp:E.giver?.comp,who:th=>Stories.fill(E.giver?.name||th.memory.lord||th.memory.town||'',th),
-      speaker:E.giver?.name?th=>({name:Stories.fill(E.giver.name,th),pic:Questbook.pic(id,townBy(th.memory.town)),sub:E.title}):undefined})}
+      speaker:E.giver?.name?th=>{const t=townBy(th.memory.town),g=this.giverAt(id,t);if(g){const sp=new GiverSpeaker(g,t);return {name:sp.name(),pic:sp.pic(),sub:sp.sub()}}return {name:Stories.fill(E.giver.name,th),pic:Questbook.pic(id,townBy(th.memory.town)),sub:E.title}}:undefined})}
 }
 const defineGiver=(id,spec)=>defineKind('giver',id,{fits:()=>true,...spec});
 defineGiver('board',{fits:(E,c)=>!!c.town});
@@ -72,6 +80,7 @@ defineGiver('lord',{fits:(E,c)=>!!c.lord});
 defineGiver('road',{fits:()=>G.mode==='world'||G.mode==='dialog'});
 defineGiver('temple',{fits:(E,c)=>!!c.town&&!!townBy(c.town)?.T.temple});
 defineGiver('comp',{fits:(E,c)=>!!c.comp&&E.giver.comp===c.comp&&!!P.comps[c.comp]});
+onWorld(()=>Questbook.boards.clear());
 // (over, however it ended: the day kept, for once and cool)
 worldOn('questchain:ended',d=>{const k=d?.e?.k;if(typeof k==='string'&&k.startsWith('book:')){QuestChain.mark(k);if(d.how==='done'||d.how==='ok'){QuestChain.mark('book-complete:'+k.slice(5));if(d.e.memory.town)QuestChain.mark('book-complete:'+k.slice(5)+':'+d.e.memory.town)}}});
 // every entry defined as a story, at load
