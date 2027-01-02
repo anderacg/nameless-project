@@ -399,7 +399,7 @@ class Units3D{
   // (how far up a model stands the line drawn px up its card)
   line(px){return px/this.V.rise}
   // (the look a man in a fight is shown in: his own, his side arm's in a melee, his own still when down; the bake's, fewer: spritebake.js)
-  wears(u,down){return down&&!ST[u.type]?.beast?unitLook(u):modelLook(u)}
+  wears(u,down){const L=down&&!ST[u.type]?.beast?unitLook(u):modelLook(u);return u.kneels?Surrender.look(u,L):L}
   /* a man in a fight, on the map or on a field of its own (render.js drawUnitAt): moved and cl (going up or down a slope) as his
      sprite's; hit: struck just now; cut the water up him, figure px */
   fight(u,moved,cl,hit,cut){
@@ -413,7 +413,8 @@ class Units3D{
     // (over an edge of the land, as on the march: marchdraw.js MarchEdge; a blow or a hit meanwhile plays over it)
     const led=MarchEdge.fight(u,moved),g=four?null:led?.edge;if(g){low=Units3D.edge(g);lt=g.q}
     const defence=dk&&!L.beast&&!u.shot&&Guard3D.contact(u,dk,L);
-    if(u.stun>0)high='stun',ht=B.t*.8;
+    if(u.kneels)high='crouch:pray',ht=Units3D.loop(high,u.id);// (he has given himself up: battle/surrender.js)
+    else if(u.stun>0)high='stun',ht=B.t*.8;
     else if(u.shot)high='aim',ht=u.shot.t/(u.shot.aim||1);
     else if(dk==='dodge'){
       ht=(B.t-u.defAt)/DEFENCE.anim;high=UNIT_HURT.dodge[Units3D.sways(u)];

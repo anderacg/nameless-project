@@ -36,6 +36,9 @@ const BLADE={reach:12,dmg:.6,cd:.8};
 /* the way the blow that last hurt him went (rad, from who struck to him; null: no one's): kept beside him, not on him, and read by
    the drawing alone, how he takes it (unit3d.js hurt): the fight is as it was */
 const HIT_WAY=new WeakMap();
+// (t lost to his army, slain or led away (surrender.js): off its rolls at once; yours once the fight is settled, resolution.js)
+function offRoll(t){if(t.lord&&!t.leader){if(t.sourceArmy===t.lord&&t.sourceGroupId)partyRoster(t.sourceArmy).remove(t.type,1,t.sourceGroupId);else t.lord.remove(t.type,1)}
+  else if(t.team!==0&&t.sourceArmy&&t.sourceGroupId&&!t.leader){partyRoster(t.sourceArmy).remove(t.type,1,t.sourceGroupId);B.primaryLossesApplied=true}}
 class Fighter{
   constructor(u){this.u=u}
   // ---- struck: a wound of amt (m: the matchup, for its colour; dt: its damage type; source: who dealt it; missile: a shot)
@@ -56,8 +59,7 @@ class Fighter{
       const cp={x:t.x,y:t.y,team:t.team,face:t.face,hero:t.hero,wait:true};if(t.high)cp.on=t.z*WORLD_BATTLE.sprite;B.corpses.push(cp);vfxDeath(t,cp);if(wasHp>0)moraleDeath(t,source);if(wasHp>0&&B.sides&&!B.sides.active)B.sides.kill(t,source,false);// (it falls first, then lies: vfx.js)
       if(B.sides?.active){if(wasHp>0)B.sides.kill(t,source);if(t.team===0)this.fell()}else if(t.team===1){B.kills++;B.slain.push(t.type);if(wasHp>0&&source&&source.grp){const K=B.grpKills||(B.grpKills={});K[source.grp]=(K[source.grp]||0)+1}}// (and by whose group: the unit of the battle, resolution.js)
       else this.fell();
-      if(t.lord&&!t.leader){if(t.sourceArmy===t.lord&&t.sourceGroupId)partyRoster(t.sourceArmy).remove(t.type,1,t.sourceGroupId);else t.lord.remove(t.type,1)}
-      else if(t.team!==0&&t.sourceArmy&&t.sourceGroupId&&!t.leader){partyRoster(t.sourceArmy).remove(t.type,1,t.sourceGroupId);B.primaryLossesApplied=true}
+      offRoll(t);
       if(wasHp>0)WorldCombat.killed(t,source);battleEvent('down',{u:t});// (the cards and the selection: battlehud.js)
       shakeIt(2);
     }

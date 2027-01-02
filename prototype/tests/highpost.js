@@ -5,7 +5,7 @@
 // tower's top, only once no foe stands on the ground ("The unit's battle AI will prioritize the fighting first") or on your word; they
 // come down again; no way up and no bow, and he slips away, or he can't be attacked at all.
 Kit.suite(({ok,info})=>{
- const t=T,G=t.G,P=t.P,W=t.W,TW=t.TownWatch,WW=t.WallWatch,GF=t.GuardFigure,GT=t.GuardTalk,H=t.HIGH_POST,TILE=t.TILE,TWL=t.TOWN_WALL,on0=TWL.on,wb0=t.WORLD_BATTLE.on,sm0=t.SEAMLESS.on;TWL.on=true;try{
+ const t=T,G=t.G,P=t.P,W=t.W,TW=t.TownWatch,WW=t.WallWatch,GF=t.GuardFigure,GT=t.GuardTalk,H=t.HIGH_POST,TILE=t.TILE,TWL=t.TOWN_WALL,on0=TWL.on,wb0=t.WORLD_BATTLE.on,sm0=t.SEAMLESS.on;const hear0=t.GUARD_TALK.hear.on;TWL.on=true;t.GUARD_TALK.hear.on=false;try{/* (he alone: who comes to his help is tests/watchhigh.js) */
  Kit.begin('soldier',3);Kit.clear();Kit.world();t.Router.holdings();G.clock=t.DAY*.4;t.WORLD_BATTLE.on=true;t.SEAMLESS.on=true;
  t.bandits.length=0;W.fights=[];W.monsters=[];
  const world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.gd=null;G.aid=null},end=()=>{if(t.B)t.BattleSetup.undo();world()};
@@ -58,5 +58,5 @@ Kit.suite(({ok,info})=>{
    P.troops={hum_bow:2};ok(!GT.beyond(f),'with a bow in your band he can be')}finally{GT.perch=p0}world()}
  // ---- the guards at his lord's door: his bowmen up on the house over them shoot for them
  {const f=find(t.TOWNS.filter(theirs),f=>!!f.m.deck&&!!t.ST[f.m.type].range),d=f&&GF.all().find(g=>g.t===f.t&&g.m.kind==='hall');if(d){const L=GT.men(d);ok(L.length<=t.GUARD_TALK.most&&L.filter(m=>m.deck).length<=H.watch.most&&L.some(m=>m.deck),'his lord\'s door guards attacked: '+L.filter(m=>m.deck).length+' bowmen up on the house beside '+L.filter(m=>!m.deck).length+' at the door')}else info('no door guard under a bowman')}
- }finally{TWL.on=on0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0}
+ }finally{t.GUARD_TALK.hear.on=hear0;TWL.on=on0;t.WORLD_BATTLE.on=wb0;t.SEAMLESS.on=sm0}
 });

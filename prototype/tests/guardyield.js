@@ -31,6 +31,7 @@ Kit.suite(({ok,info})=>{
  {const r=runner(),c0=t.P.prisonCap;P.prisonCap=()=>0;try{GF.fig(r,z).meet();ok(!/data-act="gd-take"/.test(panel())&&/No room for prisoners/.test(panel()),'no room for prisoners: it says so')}finally{delete P.prisonCap}
   const rep=t.repAt(z.name),g0=z.gar;t.act('gd-free');ok(GR.out.includes(r)&&r.spared&&r.disarmed&&z.gar===g0&&t.repAt(z.name)>rep,'let go: on his way home unarmed, its people think the better of you');
   GF.fig(r,z).meet();ok(!/gd-take|gd-free/.test(panel()),'and no second thanks for him');world();
+  {const f=guard(),x=r.x,y=r.y;r.x=f.m.x+6;r.y=f.m.y;const out=!GT.men(f).includes(r);r.spared=false;const on=GT.men(f).includes(r);r.spared=true;r.x=x;r.y=y;ok(out&&on,'attack another guard beside him: he keeps out of it, where one on the run would join')}
   said=[];let i=0;for(;i<8000&&!r.hid;i++)GR.step(.1);ok(r.hid&&X.beaten.spare.rep<X.rep&&!said.some(m=>/raised the alarm/.test(m)),'in at home, he says nothing of you')}
  // ---- fought again and broken: he yields where he is, in the fight itself
  {const r=runner(),k=r.key;if(attack(GF.fig(r,z))){const u=of(k),b=t.B;ok(u.post.rec.beaten&&u.post.rec.run===r,'fought on the run: he has been beaten before');

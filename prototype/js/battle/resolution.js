@@ -2,10 +2,12 @@
 /* ---------- field results and campaign settlement ---------- */
 // after a battle: Medicine brings some of the fallen straight back; of the rest, some live but are wounded (more with Medicine):
 // they leave the ranks and ride with the band until they heal (woundedDay)
+// (one of yours hurt, of group id: he rides with the band till he heals)
+function layWounded(k,id){P.wounded=P.wounded||{};P.wounded[k]=(P.wounded[k]||0)+1;if(id){const wg=P.woundedGroups||(P.woundedGroups=[]),g=wg.find(g=>g.id===id&&g.type===k);if(g)g.count++;else wg.push({id,type:k,count:1})}}
 function heal(lost,groups){
   let saved=0,total=0,hurt=0;const ch=.07*skill('med'),wc=Math.min(.7,.25+.04*skill('med'));P.wounded=P.wounded||{};
   const rows=groups||Object.keys(lost).map(type=>({type,count:lost[type]}));
-  for(const row of rows){const k=row.type,n=row.count;total+=n;for(let i=n;i>0;i--){if(Math.random()<ch){lost[k]--;row.count--;saved++;row.saved=(row.saved||0)+1}else if(ST[k]&&!ST[k].beast&&Math.random()<wc){P.wounded[k]=(P.wounded[k]||0)+1;hurt++;row.wounded=(row.wounded||0)+1;if(row.id){const wg=P.woundedGroups||(P.woundedGroups=[]),g=wg.find(g=>g.id===row.id&&g.type===k);if(g)g.count++;else wg.push({id:row.id,type:k,count:1})}}}}
+  for(const row of rows){const k=row.type,n=row.count;total+=n;for(let i=n;i>0;i--){if(Math.random()<ch){lost[k]--;row.count--;saved++;row.saved=(row.saved||0)+1}else if(ST[k]&&!ST[k].beast&&Math.random()<wc){layWounded(k,row.id);hurt++;row.wounded=(row.wounded||0)+1}}}
   train('med',total*2);if(hurt)log(hurt+' of your fallen live, wounded: they ride with the band until they heal.','gold','war');return saved;
 }
 // (your army all down at its end: your hero and every man of yours fallen, none standing nor withdrawn alive; the owner,
@@ -59,7 +61,7 @@ class ArmyReport{
  constructor(b){this.armies=ArmyReport.armies(b);this.mark=ArmyReport.tally()}
  // (score: its performance, the harm it did its foes (sides.js damage); share: won, its part of the spoils by it (shares); none
  // where the field kept no sides)
- static row(name,stance,colour,us,kills,score=null,share=null){return {name,stance,colour,score,share,start:us.length,fallen:us.filter(u=>u.hp<=0&&!u.left).length,withdrew:us.filter(u=>u.left&&!u.rout).length,
+ static row(name,stance,colour,us,kills,score=null,share=null){return {name,stance,colour,score,share,start:us.length,fallen:us.filter(u=>u.hp<=0&&!u.left&&!u.taken).length,taken:us.filter(u=>u.taken).length,withdrew:us.filter(u=>u.left&&!u.rout).length,
   fled:us.filter(u=>u.rout&&(u.hp>0||u.left)).length,standing:us.filter(u=>u.hp>0&&!u.left&&!u.rout).length,kills}}
  static armies(b){const S=b.sides,fought=u=>!u.waiting,row=ArmyReport.row;
   if(S){const me=S.records.find(r=>r.owner===P),stance=r=>r===me?'Your army':S.pair(me,r)>0?'Ally':S.pair(me,r)<0?'Hostile':'Neutral',sh=b.win&&me?S.shares():null;
@@ -77,13 +79,13 @@ class ArmyReport{
 class BattleResolution{
   constructor(battle=null){this.battle=battle}
   finish(){
-    const b=this.battle;if(b.world)b.world.finish(b);if(b.wild)b.wild.finishHerds(b);
+    const b=this.battle;Surrender.settle(b);if(b.world)b.world.finish(b);if(b.wild)b.wild.finishHerds(b);
     this.primaryLossesApplied=!!b.primaryLossesApplied;
     const groupLosses=[];
     // Preserve the original settlement/medicine traversal; sort only the finished report for presentation.
     if(!b.opts.tournament)for(const g of Object.values(b.groups).filter(g=>g.player&&g.sourceGroupId)){
-      const members=b.units.filter(u=>u.grp===g.id),fallen=members.filter(u=>u.hp<=0&&!u.left).length;
-      groupLosses.push({id:g.sourceGroupId,type:g.type,name:g.name,start:members.length,count:fallen,saved:0,wounded:0,rearguard:0,
+      const members=b.units.filter(u=>u.grp===g.id),fallen=members.filter(u=>u.hp<=0&&!u.left&&!u.taken).length;
+      groupLosses.push({id:g.sourceGroupId,type:g.type,name:g.name,start:members.length,count:fallen,taken:members.filter(u=>u.taken).length,saved:0,wounded:0,rearguard:0,
         slot:(b.playerOrder||Object.keys(b.groups)).indexOf(g.id)});
       const source=partyRoster(P).groups.find(s=>s.id===g.sourceGroupId);if(source){source.form=g.form;source.files=g.files}Dismount.settle(members,source);// (its horses: the dead lost, battle/dismount.js)
     }
@@ -134,7 +136,7 @@ class BattleResolution{
       if(big)res.gold+=25;if(auto)res.gold=Math.floor(res.gold*.8);res.gold=Math.round(res.gold*(1+tm('loot')));
       P.renown+=Math.ceil(kills*(big?1.5:1)*reinfRenown(e));const moodLine=battleMood(4,'victory');gainXp(WorldCombat.remaining(this.battle,kills*8)+(big?30:0));
       if(troopCount()>0)train('lead',3+kills*.5);train('tact',auto?6:2);
-      const down=noneTake(this.battle,e),taken=down?0:takePrisoners(slain),drop=O.drop&&!(F&&F.gear)&&O.drop();res.down=down;if(down&&slain.some(k=>!ST[k].beast))bounty+=NONE_TAKEN;
+      const down=noneTake(this.battle,e),taken=Surrender.bind(this.battle,down)+(down?0:takePrisoners(Surrender.fell(this.battle,slain))),drop=O.drop&&!(F&&F.gear)&&O.drop();res.down=down;if(down&&slain.some(k=>!ST[k].beast))bounty+=NONE_TAKEN;
       if(drop&&!invAdd('gear',drop,1))log(BAG_FULL+'. You leave a '+ITEMS[drop].n+' behind.','bad');
       bounty+=spoilsWon(e);// (valuables: a lord's or chieftain's purse, a camp's plunder: captives.js)
       {const c=(e.kind==='party'||e.kind==='camp')&&e.ref&&e.ref.ld;if(c&&down){chiefEscapes(c);e.ref.ld=null;bounty+=getsAway(chiefLabel(c))}else if(c){captureChief(c);e.ref.ld=null;bounty+=' You take '+chiefLabel(c)+' captive: hand '+pr(c).him+' over for '+bountyOf(c)+' gold, or let '+pr(c).him+' go (Hero, Party).'}}
@@ -197,7 +199,7 @@ class BattleResolution{
     worldEmit('battle:ended',{enc:e,how:win?'won':back?'fellback':!retreat?'lost':G.encAgain===e?'rundown':'withdrawn'});// (fellback: the walls lost, the keep yet to fight for)
     G.encCool=retreat||escaped?ESCAPE_GRACE.world:3;G.enc=null;G.mode='dialog';
     const report=groupLosses?{groups:groupLosses.slice().sort((a,b)=>a.slot-b.slot).map(row=>({id:row.id,type:row.type,name:row.name,start:row.start,
-      fit:row.start-row.count-row.rearguard,wounded:row.wounded,killed:row.count-row.wounded+row.rearguard,saved:row.saved,rearguard:row.rearguard})),characters:this.characterReport||[],...(this.unitOfBattle?{best:this.unitOfBattle}:{}),...(this.ambush?{ambush:this.ambush}:{})}:null;
+      fit:row.start-row.count-row.rearguard-(row.taken||0),taken:row.taken||0,wounded:row.wounded,killed:row.count-row.wounded+row.rearguard,saved:row.saved,rearguard:row.rearguard})),characters:this.characterReport||[],...(this.unitOfBattle?{best:this.unitOfBattle}:{}),...(this.ambush?{ambush:this.ambush}:{})}:null;
     lootShow(html,lost,saved,'cont',report);
   }
 }

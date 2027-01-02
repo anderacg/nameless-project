@@ -24,9 +24,9 @@ class Perch{
 }
 class HighPost{
   // (fight b's, its men placed: each at a post up high on it)
-  static begin(b,a){if(!HIGH_POST.on)return;const L=b.units.filter(u=>u.post&&u.post.up>0);if(!L.length)return;const H=b.high=new HighPost(b);
-    for(const u of L){const p=new Perch(a,u.post);p.man=u;u.perch=p;u.high=true;p.stone=sRand(HIGH_POST.stones.first);H.perches.push(p);Dismount.off(u,'none');u.dir=p.face;u.face=Math.cos(p.face)>=0?1:-1;const g=B.groups[u.grp];if(g&&g.units.every(v=>v.perch))g.placed=true}
-    H.keep()}
+  static begin(b,a){if(!HIGH_POST.on)return;const L=b.units.filter(u=>u.post&&u.post.up>0);if(!L.length)return;for(const u of L)this.man(b,a,u);b.high.keep()}
+  // (u of fight b at his post up high, as it begins or later: world/watchcall.js)
+  static man(b,a,u){const H=b.high||(b.high=new HighPost(b)),p=new Perch(a,u.post);p.man=u;u.perch=p;u.high=true;p.stone=sRand(HIGH_POST.stones.first);H.perches.push(p);Dismount.off(u,'none');u.dir=p.face;u.face=Math.cos(p.face)>=0?1:-1;const g=b.groups[u.grp];if(g&&g.units.every(v=>v.perch))g.placed=true;return H}
   constructor(b){this.b=b;this.perches=[];this.next=0}
   // (whom his place in the grid of men can be met from: two up at one place, or two on the ground; far: a blade can't reach from u to e, one up and one not)
   static far(u,e){return !!(u.high||e.high)&&(u.perch||u.climb?.p)!==(e.perch||e.climb?.p)}
@@ -48,8 +48,16 @@ class HighPost{
       const up=F.filter(u=>u.climb&&u.climb.p===p&&u.climb.st!=='down'),clear=!this.b.units.some(u=>u.hp>0&&!u.left&&!u.rout&&!u.high&&!u.wildlife&&battleEnemy(u,F[0])),g=u=>this.b.groups[u.grp];
       const set=u=>{const o=g(u);return !!o&&(o.targetUnitId!=null&&o.targetUnitId===m.id||o.targetGroupId!=null&&o.targetGroupId===m.grp)},free=u=>{const o=g(u);return !o||!o.player||aiHas(o)||o.order==='charge'||o.hasTarget};
       const can=p.foot?F.filter(u=>HighPost.climbs(u)&&this.gets(u,p)):[],far=u=>Math.hypot(u.x-p.foot.x,u.y-p.foot.y)+(u.hero?X.last:0)+(u.s.mounted?X.last/2:0);
+      if(this.idles(p,m,F,up.length)){this.come(m);continue}
       if(up.length<p.room)for(const u of can.filter(u=>set(u)||clear&&free(u)).sort((a,b)=>far(a)-far(b)).slice(0,p.room-up.length))this.send(u,p);
       if(up.length||can.length||F.some(u=>!HighPost.blades(u)))p.idle=0;else if((p.idle+=X.look)>=X.idle)this.away(m,'Slips away')}}
+  /* (up there to help, not the man attacked, and no foe of his within his bow's or his stones' reach for GUARD_TALK.hear.come s: he comes down to
+     them (the owner, 2027-01-02: "Guard at balcony ... not join the fight")) */
+  idles(p,m,F,up){const X=HIGH_POST,C=GUARD_TALK.hear;if(!C.on||!p.foot||p.q===G.enc?.ref?.postsAt?.[0])return false;const bow=!HighPost.blades(m),r=bow?m.s.range*X.range:X.stones.r*WORLD_BATTLE.scale,o=bow?m:p.foot;
+    if(up||F.some(u=>Math.hypot(u.x-o.x,u.y-o.y)<=r)){p.calm=0;return false}return(p.calm=(p.calm||0)+X.look)>=C.come}
+  // (off his post and down: by the stairs inside, unseen, out at the door, or along the wall and down its stair; then a man like any, and after the fight home by that door)
+  come(u){const p=u.perch,g=this.b.groups[u.grp];if(!p||!p.foot)return;this.perches=this.perches.filter(q=>q!==p);u.perch=null;u.post.up=0;u.post.home={x:p.q.foot.x,y:p.q.foot.y};
+    u.climb={p,st:'down',t:p.way?p.len:p.s};u.shot=null;u.tgt=null;if(g){g.placed=false;g.ax=p.foot.x;g.ay=p.foot.y;if(!g.resolve&&!steady(u))g.resolve=new BattleResolve(g.id,u.team,[u])}}
   // (a way for him over the ground to its foot)
   gets(u,p){const g=B.terrain?.route?.[routeWho(u.s)];return !g||!!routeFlood(g,routeIx(g,u.x,u.y))[routeNear(g,routeIx(g,p.foot.x,p.foot.y))]}
   send(u,p){u.climb={p,st:'go',t:0,best:Infinity};u.shot=null;u.tgt=null}

@@ -302,6 +302,7 @@ function rout(u){
 // a routing soldier's moment: away from the enemy, toward its way off the field (its own edge; EXITS.on: its group's exit); there
 // it leaves the field
 function routStep(u,dt){
+  if(Surrender.step(u))return;// (run down, he may give himself up: surrender.js)
   if(B.world)return B.world.escape(u,dt);
   const any=exitsOn(),X=any?exitFor(u):null,ex=any?X.x:u.team?BW-MORALE.edge:MORALE.edge,ey=any?X.y:u.y,e=nearest(u);let mx=Math.sign(ex-u.x)||1,my=0;
   if(any){const l=Math.hypot(ex-u.x,ey-u.y);if(l>1e-9){mx=(ex-u.x)/l;my=(ey-u.y)/l}}
@@ -316,7 +317,7 @@ function routStep(u,dt){
 // band wholly withdrawn in the fight, and his fall was told as your loss). The last of yours out: 'left' only for one withdrawing,
 // not for one routed off the field (a rout is no withdrawal: battle/sides.js))
 const yourOwn=u=>u.team===0&&!u.lord&&!u.leader;
-function leaveField(u){u.hpLeft=u.hp;u.hp=0;u.left=true;if(yourOwn(u)&&(withdrawing(u)||!u.fled))B.lastOut='left';battleEvent('left',{u})}// (the cards and the selection: battlehud.js; the lab's row: lab.js)
+function leaveField(u){u.hpLeft=u.hp;u.hp=0;u.left=true;if(yourOwn(u)&&(withdrawing(u)||!u.fled&&!u.kneels))B.lastOut='left';battleEvent('left',{u})}// (the cards and the selection: battlehud.js; the lab's row: lab.js)
 
 /* withdrawing (W) is fleeing the battle: the group drops its fight, briefly disengages if in melee, then runs for your edge of the field (the side you formed up on,
    marked there while any of yours withdraw; EXITS.on: its exit, the safest way off by any open edge), straight back, striking no one; there they leave the field, alive. The enemy may run

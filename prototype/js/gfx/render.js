@@ -884,8 +884,8 @@ function drawProp(o){const a=(o.al==null?1:o.al)*(o.dk===1?TREE_A:1);if(a<1)ctx.
 const ENT_PAD={x:64,up:24,down:96};
 function battleEnts(){
   const v=camView(),vx=v.x,vy=v.y,x0=vx-ENT_PAD.x,x1=vx+v.w+ENT_PAD.x,y0=vy-ENT_PAD.up,y1=vy+v.h+ENT_PAD.down,inV=o=>o.x>=x0&&o.x<=x1&&o.y>=y0&&o.y<=y1;
-  let ents;if(B.terrain&&B.ground){ents=B.obs.filter(inV);propsInView(ents,vx-16,vy-16,vx+v.w+16,vy+v.h+40);for(const u of B.units)if(u.hp>0&&inV(u)&&seenBy(0,u))ents.push(u)}
-  else ents=[...B.obs.filter(inV),...B.units.filter(u=>u.hp>0&&inV(u)&&seenBy(0,u))];
+  let ents;if(B.terrain&&B.ground){ents=B.obs.filter(inV);propsInView(ents,vx-16,vy-16,vx+v.w+16,vy+v.h+40);for(const u of B.units)if((u.hp>0||u.kneels)&&inV(u)&&seenBy(0,u))ents.push(u)}
+  else ents=[...B.obs.filter(inV),...B.units.filter(u=>(u.hp>0||u.kneels)&&inV(u)&&seenBy(0,u))];/* (kneels: battle/surrender.js) */
   for(const h of B.horses||[])if(inV(h))ents.push(h);// (horses no one rides: battle/dismount.js)
   return ents.sort((a,b)=>(a.aloft?1:0)-(b.aloft?1:0)||a.y-b.y)}// (one on the wing over everyone: world/flight.js)
 const drawFieldEnt=o=>o.kind?drawObstacle(o):o.dk?drawProp(o):o.isHorse?o.draw():drawUnit(o);
