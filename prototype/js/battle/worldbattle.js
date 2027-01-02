@@ -61,7 +61,7 @@ const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 // (every OPEN_FIGHT.every frames, the time since run at once: the world's systems each frame of a fight cost it some 4 ms a frame;
 //  the owner, 2026-11-15: "fix the battle performance")
 let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;const OPEN_FIGHT_STILL=[...OPEN_FIGHT.still,...OPEN_FIGHT.smooth];
-function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world||B.world.sealed||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
+function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world&&!B?.delve||B.world?.sealed||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
   Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;Systems.only(O.smooth,rt*G.speed*WORLD_PACE,rt);if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
   Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,OPEN_FIGHT_STILL,true)}
 // (the fight over, B gone: your band's days and hours held through it run now; never while its Esc menu is up over it)

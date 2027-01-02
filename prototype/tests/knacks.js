@@ -35,10 +35,10 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,
   // ---- the panel: Back and the roll until you begin, then Give up; a tap on Continue ends it
   {Kit.world();let r=null,bk=0,bg=0;const ask=()=>Q.ask('lock',{p:.4,label:'x',draw:()=>0,back(){bk++},begin(){bg++}},(w,by)=>{r=[w,by]});ask();
    ok(el()&&/Leave it to chance \(40%\)/.test(el().textContent)&&el().querySelector('[data-act="kn-back"]')&&document.querySelectorAll('#knack').length===1,'the panel: what to do, its button, Back and “Leave it to chance (40%)”');
-   t.act('kn-back');ok(bk===1&&!Q.now&&!el()&&r===null&&bg===0,'Back before you begin: nothing counted');
+   el().querySelector('[data-act="kn-back"]').click();ok(bk===1&&!Q.now&&!el()&&r===null&&bg===0,'Back before you begin: nothing counted');
    ask();Q.now.start();ok(bg===1&&el().querySelector('[data-act="kn-quit"]')&&el().querySelector('[data-act="kn-back"]').hidden,'begun: no Back, and Give up in the roll’s place');t.act('kn-chance');ok(Q.now&&!r,'(and no roll to fall back on)');
    t.act('kn-quit');Q.now.t+=1;Q.now.close();await soon();ok(r&&r[0]===false&&r[1]==='hand'&&!el(),'given up: lost');
-   r=null;ask();t.act('kn-chance');await soon();ok(r&&r[0]===true&&r[1]==='chance'&&!Q.now,'left to chance: the roll');
+   r=null;ask();el().querySelector('[data-act="kn-chance"]').click();await soon();ok(r&&r[0]===true&&r[1]==='chance'&&!Q.now,'left to chance: the roll');
    G.speed=4;ask();ok(G.speed===1,'on the running map it goes at 1×');Q.now.drop();ok(G.speed===4,'and as before after');G.speed=1}
   // ---- a chest: a lock, or a trap under its lid
   {const ruin=W.sites.find(s=>s instanceof t.Ruins&&!s.within),rng=U.rng,hurt=()=>P.hp=t.vitals()[0];let trap=false;U.rng=()=>({chance:()=>trap,next:()=>.5,int:(a,b)=>a});

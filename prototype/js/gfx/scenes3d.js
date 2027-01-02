@@ -212,6 +212,7 @@ class Field3D{
       this.hemi.intensity=cave?k*(L.hemi+L.sunI*L.way[1]/Math.hypot(...L.way)):L.hemi;this.light.setRGB(k,k,k);this.shade.copy(this.light).multiplyScalar(cave?1:View3D.shade0())}
     else{this.sun.userData.off=false;W.sky(this,Clock.frac,dk*L.night.field)}
     if(cave||L.real&&dk>0)for(const l of B.lights||[])out.push({x:l.x,y:this.up(l.x,l.y)+Q.up,z:l.y,r:l.r,s:cave?L.fire:dk,c:null});
+    if(cave&&B.delve){const u=B.delve.lead,T=DELVE.torch;if(u)out.push({x:u.x+T.x,y:this.up(u.x,u.y)+Q.up,z:u.y+T.y,r:T.r,s:L.fire*T.k,c:null})}// (the torch you carry in a dungeon: battle/delve.js)
     W.setLamps(this.U,out,o.fx,o.fz);W.stops(this.scene,this.U,o,Cz,V.w,V.h)}
   // (a frame of the field: where a point of the screen as drawBattle draws it is in 3D, for what it draws over it (World3D lay))
   frame(V,Cz){const c=bcam(),q=V.k,cx=Math.round(c.x*Cz*q)/(Cz*q),cy=Math.round(c.y*Cz*q)/(Cz*q),vw=V.w/Cz,vh=V.h/Cz,W=this.V;W.fit();this.vw=V.w;this.vh=V.h;// (vw, vh: its screen's px, what P answers in: World3D standard)

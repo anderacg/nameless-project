@@ -926,12 +926,10 @@ function fieldFlat(edges,sel){
   if(!B.world){if(!B.deploy)drawExit();drawDeploy();}// (the withdrawal edge: morale.js; the deployment zone: deploy.js)
   drawCorpses();fallenBare();vfxGround();stateGround();heroFxGround();UniqueFx.ground();skillFxGround();bossFxGround();// (the fallen and their blood; dust, shockwaves: vfx.js)
   {const l=!B.world&&B.terrain&&B.ground?lodStep():0;TREE_A=1-l;if(l>0){if(l<1)ctx.globalAlpha=l;drawLayer(PX.battleCanopy(B.ground));ctx.globalAlpha=1}}// (a big wood zoomed out: its canopy layer, LOD)
-  for(const g of playerGroups()){const gr=B.groups[g];if((gr.order!=='hold'&&gr.order!=='advance')||!grpUnits(g).length)continue;
-    const fx_=Math.round(gr.ax),fy=Math.round(gr.ay);rect(ctx,C.wood,fx_,fy-14,1,14);rect(ctx,C.team[0],fx_+1,fy-14,6,4);rect(ctx,'#e4e0cf',fx_+3,fy-13,2,2)}
   // your selection underlined; the box you drag; where you last sent them (a ring), or whom you set them on (red)
   drawFireRange();drawSelection(sel);battleTargetFeedback.drawGround();// (shooters' reach and line of fire: battlehud.js)
   if(B.hunt)B.hunt.tracks.draw(B.units.filter(u=>u.team===0&&u.hp>0&&!u.left));// (a hunt's tracks your hunters read, under everyone: battle/hunting.js)
-  if(orderPathsOn())drawOrderPaths();else drawOrderLines();// (order paths and destination ghosts beneath characters: ui/orderpaths.js)
+  if(orderPathsOn())drawOrderPaths(B.delve?.calm?B.delve.lead?.grp:null);else if(!B.delve?.calm)drawOrderLines();// (a dungeon walked through: the way of the one who leads alone) (order paths and destination ghosts beneath characters: ui/orderpaths.js)
   drawFormGhost();// (a line being dragged: formations.js)
   drawCommandPowers();// (the command radius, Stand Fast!'s glow: commandpowers.js)
   // (a fight on the map: these marks in its men's px, as its rings, battlehud.js drawSelection; the ring where you sent them
@@ -940,10 +938,7 @@ function fieldFlat(edges,sel){
   if(B.box){const b=B.box;ctx.strokeStyle='#e8b94a';ctx.lineWidth=ws;ctx.strokeRect(Math.min(b.x0,b.x1)+.5,Math.min(b.y0,b.y1)+.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0))}
   if(B.mark&&B.mark.t>0){const m=B.mark,now=performance.now();m.until??=now+m.t*1000;m.t=Math.max(0,(m.until-now)/1000);if(m.target&&(m.target.hp<=0||m.target.left||!seenBy(0,m.target)||m.foe&&battleTargetFeedback.owns(m.target)))m.t=0;
     if(m.target&&m.target.hp>0&&!m.target.left){m.x=m.target.x;m.y=m.target.y}
-    const x=m.x,y=m.y-fieldLift(m.x,m.y),fs=B.world?ws*WORLD_BATTLE.flash:1,r=(reducedMotion()?9:8*(1.4-m.t*.5))*fs;ctx.save();ctx.strokeStyle=m.foe?'#ff8069':'#efd17d';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.5*fs;ctx.globalAlpha=Math.min(1,m.t*3);
-    ctx.beginPath();ctx.ellipse(x,y,r,r*.5,0,0,7);ctx.stroke();ctx.beginPath();
-    for(const side of [-1,1]){ctx.moveTo(x+side*(r+4*fs),y-4*fs);ctx.lineTo(x+side*(r+fs),y);ctx.lineTo(x+side*(r+4*fs),y+4*fs)}ctx.stroke();
-    if(!m.foe){ctx.beginPath();ctx.moveTo(x,y-4*fs);ctx.lineTo(x+3*fs,y);ctx.lineTo(x,y+4*fs);ctx.lineTo(x-3*fs,y);ctx.closePath();ctx.fill()}ctx.restore()}
+    const x=m.x,y=m.y-fieldLift(m.x,m.y),fs=(B.world?ws*WORLD_BATTLE.flash:1)*1.4;m.for??=m.t||.7;if(m.t>0)wuiRipple(x,y,reducedMotion()?.35:1-m.t/m.for,WUI_K.col[m.foe?'foe':'gold'],fs)}// (the map's own ripple: worldui.js)
   obstacleGround()}// (the obstacles' ground: sprites.js)
 /* (a fight on a field of its own by night (the owner, 2026-12-16, "Fix all still not right": dark in the 3D view, bright day in
    this one): the night's tint over the field and who stands on it (NIGHT_SKY's, as the map's was before its light map),
@@ -1013,6 +1008,8 @@ function drawBattle(){
     if(BREATH_EMBERS.has(p)){ctx.globalCompositeOperation='lighter';ctx.fillStyle=fireAge(Math.min(1,p.life*2.2));fxDot(p.x,p.y,p.life>.25?1:.6)}// (a dragon's sparks, embers: fire.js)
     else{ctx.fillStyle=p.c;ctx.globalAlpha=Math.min(1,p.life*5);fxChip(p.x,p.y,1.1,p.vx+p.life*16,'rgba(255,255,255,.3)')}ctx.restore()}
   vfxAir();stateFxAir();heroFxAir();UniqueFx.air();skillFxAir();bossFxAir();WorldCombat.drawRewards();// (sparks, glows, embers, flying blood: vfx.js)
+  drawOrderPins();// (over where your men are going, the map's gold pointer: ui/orderpaths.js)
+  if(B.delve)B.delve.draw();// (a dungeon's chest and carvings: battle/delve.js)
   if(DROPS.on)BattleDrops.of(B).draw();// (what falls: its dots and the icons on the ground, battle/drops.js)
   // (a number pops up big and settles; at the battle's scale, never too big nor too small on the screen: sprites.js floatTxt; laid out
   //  clear of each other and of the groups' plates (hudT: their frame), a cast's name one a caster: vfx.js drawFloats)
@@ -1020,7 +1017,7 @@ function drawBattle(){
   ctx.restore();
   IndividualHealth.battle();if(B.world)WorldFlags.draw(G.cam);
   battleTargetFeedback.drawTarget();
-  drawFogGhosts();drawUnitIcons();drawGroupHealth();namePlates();// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js; the leaders' name plates over those: sprites.js)
+  drawFogGhosts();if(!B.delve?.calm){drawUnitIcons();drawGroupHealth();namePlates()}// (the fog's ghosts, where enemy groups were last seen; each group's type, health, morale and weaknesses, over it, the same size at any zoom: ui/moraleicons.js; its health of what it began with, a bar standing by it: battlehud.js; the leaders' name plates over those: sprites.js)
   }finally{if(g3){World3D.unlay(g3);World3D.raise()}}// (a fight in 3D: the field's drawing put where its points are, world3d.js)
   if(f3){ctx.save();ctx.setTransform(scrT);ctx.scale(V.w/VW,V.h/VH);WeatherArt.draw(B.env&&B.env.w,VW,VH);ctx.restore()}// (its weather over it, in the screen's place)
   // the HUD at the screen's scale over the zoomed-out field

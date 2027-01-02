@@ -37,7 +37,8 @@ function fieldStaminaBack(){
   if(b.units.some(u=>bandSoldier(u)&&u.hp<=0&&!u.left))BAND.hurt=[{why:'battle wounds',day:G.day},...BAND.hurt.filter(h=>h.why!=='battle wounds')].slice(0,SUPPLY.hurt)}
 // each moment: running spends, charging spends twice that; walking, or fighting in place, neither spends nor restores; standing restores
 // (your hero's run as far as his steps go: his quicker clock off them, battle.js HERO_STRIDE, off his breath for them too)
-function fatigueStep(u,dt,moved,walking,charging,fighting){dt*=BATTLE_RHYTHM.tire;
+function fatigueStep(u,dt,moved,walking,charging,fighting){if(B?.delve?.calm&&u.team===0)moved=charging=false;// (walking about a dungeon is no fight's running: battle/delve.js)
+  dt*=BATTLE_RHYTHM.tire;
   if(heroSta(u)){if(moved&&!walking)staSpend(u,FATIGUE.run*(charging?2:1)*dt*HERO_STRIDE*groundSta(u));else if(!moved&&!fighting){const X=heroState();X.sp=Math.min(maxSP(),X.sp+FATIGUE.rest*maxSP()/FATIGUE.max*(1+tm('spRegen'))*dt)}return}
   if(u.hero||u.sta==null)return;
   const vg=u.vig||1,k=tireMul();if(moved){if(!walking)u.sta-=FATIGUE.run*(charging?2:1)*dt*k/vg*groundSta(u);else{const w=groundWade(u);if(w)u.sta-=FATIGUE.run*w*dt*k/vg}}/* (marsh and uphill tire him faster; wading deep water tires him walking too: terrain.js) */else if(!fighting)u.sta+=FATIGUE.rest*dt*vg;

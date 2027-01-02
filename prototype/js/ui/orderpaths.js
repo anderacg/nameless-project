@@ -7,24 +7,27 @@
    - An attack: to its target's middle, or (fog, woods, a rise: none of it seen) to where it was last seen (terrain.js sightGoal,
      read without filling its cache); routed when a straight line is blocked. A charge with no target: to the foes its men are on.
    - A withdrawal: to its exit (morale.js exitFor), else its place (g.ax, g.ay).
-   A dashed line with chevrons pointing the way, over a dark shadow, the same size on the screen at any zoom out (one field pixel
-   zoomed in); only what is still to walk (cut at the point of the path nearest the group's middle); a ring where it ends (and,
-   for a move of a selected or hovered group, its men's places there, faint). The dashes and chevrons march along (OPATH.march
-   px a second, real time; still with reducedMotion). Yours in your colour, those of yours the AI has (A: deploy.js aiHas) in its
-   violet, your allies' in their green (battle.js SIDE), muted; the enemy's never. An attack-move (battlecontrol.js AMOVE): its
-   line as a move's, ending in red crossed blades (a queued one's waypoint too) instead of a ring.
+   The world map's own marks (gfx/worldui.js; the owner, 2027-01-02: "Can you use the same ui in world map? Right now it seems to use
+   very old flat flag move etc."; they were dashed lines and chevrons, and a flat flag at each group's post): footprints along the way,
+   a left and a right in turn (OPATH.foot), the same size on the screen at any zoom out; only what is still to walk (cut at the point
+   of the path nearest the group's middle); a ring where it ends and, for a move of yours, the gold pointer bobbing over it, one for
+   groups sent to one place together (drawOrderPins, over everyone); for a selected or hovered group its men's places there, faint.
+   The prints march along (OPATH.march px a second, real time; still with reducedMotion). Yours in the map's gold, an attack red,
+   those of yours the AI has (A: deploy.js aiHas) in its violet, your allies' in their green (battle.js SIDE), muted; the enemy's
+   never. An attack-move (battlecontrol.js AMOVE): its prints as a move's, ending in red crossed blades (a queued one's waypoint too)
+   instead of a ring.
    Shown (PREFS.opaths, Settings): 'all' every group of yours and your allies'; 'sel' (the default) the selected, the one whose
    card or icon you point at, and any just given an order (OPATH.flash s, fading over its last OPATH.fade); 'off' none: the
    straight lines as before (battlehud.js drawOrderLines). Culled to the view; no allocation per frame beyond a few strings ---------- */
-const OPATH={flash:1.5,fade:.5,near:14,lead:8,gap:24,qgap:36,arm:3,dash:[5,4],dot:[2,3],march:14,reroute:.5,max:256,allyA:.7,allA:.6,goA:.85,
-  col:{move:'110,165,245',attack:'255,106,90',withdraw:'226,218,196'},ally:{move:SIDE.ally.rgb,attack:'196,140,128',withdraw:'180,176,166'},
+const OPATH={flash:1.5,fade:.5,near:14,lead:8,foot:{gap:13,qgap:19,side:2.1,k:1.8},pin:90,dot:[2,3],march:14,reroute:.5,max:256,allyA:.7,allA:.6,goA:.85,
+  col:{move:'232,185,74',attack:'255,106,90',withdraw:'226,218,196'},ally:{move:SIDE.ally.rgb,attack:'196,140,128',withdraw:'180,176,166'},
   ai:{move:'180,140,240',attack:'232,120,190',withdraw:'206,192,236'},blades:'255,106,90',
   now:()=>performance.now(),card:null};
 // (its state, drawing's own: the frame's path (x, y: n points; q: where the queued legs start; w: the waypoints' indices), a tally
 // of each group's men (acc), the ways it laid (memo), each group's last order count and when it changed (seen), the groups drawn
 // last frame and its march (drawn, ph: for the tests); b: the battle these belong to)
 const OPS={x:new Float64Array(OPATH.max),y:new Float64Array(OPATH.max),n:0,q:0,w:new Int16Array(64),wa:new Uint8Array(64),wn:0,wam:false,kind:'',lost:false,am:false,who:'foot',
-  acc:new Map(),memo:new Map(),seen:new Map(),drawn:[],ph:0,b:null,dash:{u:0,d:[0,0],o:[0,0]},none:[],tmp:{x:0,y:0,team:0}};
+  acc:new Map(),memo:new Map(),seen:new Map(),drawn:[],pins:[],hex:new Map(),ph:0,b:null,dash:{u:0,o:[0,0]},none:[],tmp:{x:0,y:0,team:0}};
 // (pointing at a group's card: its path, as pointing at its icon does (B.iconHov))
 if(typeof document!=='undefined'){document.addEventListener('pointerover',e=>{const c=e.target&&e.target.closest&&e.target.closest('.ucard[data-grp]');OPATH.card=c?c.dataset.grp:null});
   document.addEventListener('pointerout',e=>{if(!e.relatedTarget)OPATH.card=null})}
@@ -34,7 +37,7 @@ if(typeof document!=='undefined'){document.addEventListener('pointerover',e=>{co
 const opUnit=z=>B.world?WORLD_BATTLE.sprite:1/Math.min(1,z);
 const opMode=()=>typeof prefGet==='function'?prefGet('opaths'):'sel',orderPathsOn=()=>opMode()!=='off';
 // (a new battle: none of the last one's)
-function opReset(){if(OPS.b===B)return;OPS.b=B;OPS.acc.clear();OPS.memo.clear();OPS.seen.clear();OPS.drawn.length=0}
+function opReset(){if(OPS.b===B)return;OPS.b=B;OPS.acc.clear();OPS.memo.clear();OPS.seen.clear();OPS.drawn.length=OPS.pins.length=0}
 // each group's men, once a frame: its middle (living, not running, on the field), its big ones and riders (its grid, as
 // groupWay picks it), and the middle of those of it your side sees (a target's point: nothing given away under fog)
 function opTally(){
@@ -102,16 +105,17 @@ function orderPathAlpha(id,sel,now){
   if(g.player){const s=OPS.seen.get(id),q=g.orderSeq|0;if(!s)OPS.seen.set(id,{q,t:-1e9});else if(s.q!==q){s.q=q;s.t=now}
     const S=OPS.seen.get(id),age=(now-S.t)/1000;if(age<OPATH.flash)a=Math.max(a,Math.min(1,(OPATH.flash-age)/OPATH.fade))}
   if(mode==='all')a=Math.max(a,OPATH.allA);if(g.player&&(g.order==='withdraw'||withdrawView.shows(id)))a=Math.max(a,OPATH.goA);return g.ally?a*OPATH.allyA:a}
-// (the dashes' march: px along the way, from the real clock; none with reducedMotion)
+// (the prints' march: px along the way, from the real clock; none with reducedMotion)
 const orderPathPhase=(now,rm)=>rm?0:now/1000*OPATH.march;
 // every path shown, beneath the soldiers, trees and rock (render.js drawBattle: a way round a mountain runs behind its picture); false
-// when they are off (Settings): render.js draws the straight lines instead (orderPathsOn)
-function drawOrderPaths(){
-  if(opMode()==='off')return false;if(B.deploy)return true;opReset();
+// when they are off (Settings): render.js draws the straight lines instead (orderPathsOn); only: this group's alone, in full (a
+// dungeon walked through: battle/delve.js)
+function drawOrderPaths(only=null){
+  OPS.pins.length=0;if(opMode()==='off')return false;if(B.deploy)return true;opReset();
   const now=OPATH.now(),sel=selGroups(),{x:vx,y:vy,w:vw,h:vh,z}=camView(),u=opUnit(z),ph=orderPathPhase(now,reducedMotion());
-  const D=OPS.dash;if(D.u!==u){D.u=u;D.d=OPATH.dash.map(v=>v*u);D.o=OPATH.dot.map(v=>v*u)}
+  const D=OPS.dash;if(D.u!==u){D.u=u;D.o=OPATH.dot.map(v=>v*u)}
   let tallied=false,focused=null,focusRead=false;OPS.drawn.length=0;OPS.ph=ph;
-  for(const id in B.groups){const al=orderPathAlpha(id,sel,now),pv=withdrawView.shows(id)&&B.groups[id].order!=='withdraw';if(al<=.01)continue;if(!tallied){opTally();tallied=true}if(!opBuild(B.groups[id],pv))continue;
+  for(const id in B.groups){const al=only==null?orderPathAlpha(id,sel,now):id===String(only)?1:0,pv=withdrawView.shows(id)&&B.groups[id].order!=='withdraw';if(al<=.01)continue;if(!tallied){opTally();tallied=true}if(!opBuild(B.groups[id],pv))continue;
     // (each point up by its ground's lift in a fight on the map, as the men on it: vfx.js fieldLift)
     if(B.world)for(let i=0;i<OPS.n;i++)OPS.y[i]-=fieldLift(OPS.x[i],OPS.y[i]);
     // (culled: none of it in view)
@@ -120,37 +124,39 @@ function drawOrderPaths(){
     // (its first OPATH.lead px not drawn: the group's middle, among its men, is not marked)
     if(OPS.q>1){const dx=OPS.x[1]-OPS.x[0],dy=OPS.y[1]-OPS.y[0],L=Math.hypot(dx,dy),k=L>0?Math.min(OPATH.lead*u,L*.5)/L:0;OPS.x[0]+=dx*k;OPS.y[0]+=dy*k}
     OPS.drawn.push(id);const g=B.groups[id],col=(g.ally?OPATH.ally:aiHas(g)?OPATH.ai:OPATH.col)[OPS.kind],full=sel.includes(id)||B.iconHov===id||OPATH.card===id,q=OPS.q;
-    const dk='rgba(10,12,18,'+(.6*al).toFixed(2)+')',cl='rgba('+col+','+al.toFixed(2)+')';ctx.lineCap='butt';ctx.lineJoin='miter';ctx.lineWidth=u;ctx.lineDashOffset=-ph*u;
-    // (the line: dashed, a withdrawal's dotted; its queued legs fainter)
-    ctx.setLineDash(OPS.kind==='withdraw'?D.o:D.d);opLine(0,q,u,dk,cl);
-    if(OPS.n>q){ctx.setLineDash(D.d);opLine(Math.max(0,q-1),OPS.n,u,'rgba(10,12,18,'+(.36*al).toFixed(2)+')','rgba('+col+','+(.6*al).toFixed(2)+')')}
-    // (the chevrons and rings, in one stroke: a ring where it ends (dotted for a place last seen), a small one at each waypoint)
+    const dk='rgba(10,12,18,'+(.6*al).toFixed(2)+')',cl='rgba('+col+','+al.toFixed(2)+')';ctx.lineCap='butt';ctx.lineJoin='miter';ctx.lineWidth=u;ctx.lineDashOffset=0;
+    // (the prints, its queued legs' fainter and wider apart)
+    const hx=opHex(col);opFeet(0,q,u,ph,al,hx,OPATH.foot.gap,vx,vy,vw,vh);if(OPS.n>q)opFeet(Math.max(0,q-1),OPS.n,u,ph,.55*al,hx,OPATH.foot.qgap,vx,vy,vw,vh);
+    // (the rings, in one stroke: a ring where it ends (dotted for a place last seen), a small one at each waypoint)
     let targeted=false;if(OPS.kind==='attack'&&!OPS.lost){if(!focusRead){focused=battleTargetFeedback.view();focusRead=true}targeted=!!focused&&battleTargetFeedback.ordered(g,focused.target)}
-    ctx.setLineDash(OPS.none);opMarks(u,u,ph,vx,vy,vw,vh,targeted);ctx.strokeStyle=dk;ctx.stroke();opMarks(0,u,ph,vx,vy,vw,vh,targeted);ctx.strokeStyle=cl;ctx.stroke();
+    ctx.setLineDash(OPS.none);opMarks(u,u,targeted);ctx.strokeStyle=dk;ctx.stroke();opMarks(0,u,targeted);ctx.strokeStyle=cl;ctx.stroke();
     if(OPS.am||OPS.wam){ctx.lineWidth=1.5*u;opBlades(u,u);ctx.strokeStyle=dk;ctx.stroke();opBlades(0,u);ctx.strokeStyle='rgba('+OPATH.blades+','+al.toFixed(2)+')';ctx.stroke();ctx.lineWidth=u}// (an attack-move's end)
     if(OPS.lost&&q>1){ctx.setLineDash(D.o);for(let k=0;k<2;k++){const o=k?0:u;ctx.beginPath();ctx.ellipse(OPS.x[q-1]+o,OPS.y[q-1]+o,6*u,3*u,0,0,6.283);ctx.strokeStyle=o?dk:cl;ctx.stroke()}ctx.setLineDash(OPS.none)}
     // (a withdrawal's end, previewed or under way: where they leave the field)
     if(OPS.kind==='withdraw'&&q>1&&(pv||full))txt(pv?'Would leave here':'Leaving here',Math.round(clamp(OPS.x[q-1],vx+44*u,vx+vw-44*u)),Math.round(clamp(OPS.y[q-1]-7*u,vy+10*u,vy+vh-4*u)),'rgba('+col+','+al.toFixed(2)+')','center');
     // (a move's men's places where it ends, faint, when it is yours to look at)
-    if(OPS.kind==='move'&&full&&q>1){ctx.fillStyle='rgba('+col+','+(.55*al).toFixed(2)+')';const s=Math.max(2,u*2,B.world?4*WORLD_BATTLE.sprite:2);for(const m of B.units)if(m.grp===id&&m.hp>0&&!m.rout){const px=g.ax+(m.sx||0),py=g.ay+(m.sy||0);ctx.fillRect(Math.round(px)-s/2,Math.round(py-fieldLift(px,py))-s/2,s,s)}}}
+    if(OPS.kind==='move'&&full&&q>1){ctx.fillStyle='rgba('+col+','+(.55*al).toFixed(2)+')';const n=OPS.acc.get(id)?.n|0;if(n>1){ctx.beginPath();for(const m of B.units)if(m.grp===id&&m.hp>0&&!m.rout){const px=g.ax+(m.sx||0),py=g.ay+(m.sy||0),y=py-fieldLift(px,py);ctx.moveTo(px+1.6*u,y);ctx.ellipse(px,y,1.6*u,.8*u,0,0,6.283)}ctx.fill()}}
+    if(OPS.kind==='move'&&!OPS.am&&g.player&&q>1)opPin(OPS.x[q-1],OPS.y[q-1],al,OPS.seen.get(id)?.t??-1e9,u)}
   ctx.setLineDash(OPS.none);ctx.lineDashOffset=0;ctx.lineWidth=1;return true}
-// (points i0 … i1-1 as a line, over a dark copy a pixel down and right, so it reads on grass, snow and sand alike: one field pixel
-// wide, one screen pixel zoomed out; thin lines, as a wide or soft edge costs the canvas several times more)
-function opLine(i0,i1,u,dk,cl){if(i1-i0<2)return;const X=OPS.x,Y=OPS.y;
-  for(let k=0;k<2;k++){const o=k?0:u;ctx.beginPath();ctx.moveTo(X[i0]+o,Y[i0]+o);for(let i=i0+1;i<i1;i++)ctx.lineTo(X[i]+o,Y[i]+o);ctx.strokeStyle=o?dk:cl;ctx.stroke()}}
-// (the frame's chevrons, a V every OPATH.gap px along (OPATH.qgap on the queued legs) the way it goes, on a pixel's middle so it
-// stays crisp, marching with the dashes (none at the main stretch's first few px, among the men, nor its last, under the ring;
-// culled to the view), and its rings, as one path, offset by o)
-function opMarks(o,u,ph,vx,vy,vw,vh,targeted=false){
-  const X=OPS.x,Y=OPS.y,q=OPS.q,A=OPATH.arm*u;ctx.beginPath();
-  const vees=(i0,i1,main)=>{if(i1-i0<2)return;const G=(main?OPATH.gap:OPATH.qgap)*u;let tot=0;for(let i=i0;i<i1-1;i++)tot+=Math.hypot(X[i+1]-X[i],Y[i+1]-Y[i]);const lo=main?4*u:2*u,hi=tot-(main?8*u:4*u);let s=(ph*u)%G,acc=0;
-    for(let i=i0;i<i1-1&&s<=hi;i++){const dx=X[i+1]-X[i],dy=Y[i+1]-Y[i],L=Math.hypot(dx,dy);if(!(L>0))continue;const cx=dx/L,cy=dy/L;
-      for(;s<=acc+L&&s<=hi;s+=G){if(s<lo)continue;const t=s-acc,px=Math.round((X[i]+cx*t)/u)*u+u/2+o,py=Math.round((Y[i]+cy*t)/u)*u+u/2+o;if(px<vx-A||px>vx+vw+A||py<vy-A||py>vy+vh+A)continue;
-        ctx.moveTo(px-cx*A-cy*A,py-cy*A+cx*A);ctx.lineTo(px,py);ctx.lineTo(px-cx*A+cy*A,py-cy*A-cx*A)}
-      acc+=L}};
-  vees(0,q,true);if(OPS.n>q)vees(Math.max(0,q-1),OPS.n,false);
+// (a colour of OPATH's as the map's pictures take it)
+const opHex=c=>{let h=OPS.hex.get(c);if(!h)OPS.hex.set(c,h='#'+c.split(',').map(v=>(+v).toString(16).padStart(2,'0')).join(''));return h};
+// (the map's footprints (worldui.js wuiFoot) along points i0 … i1-1, gap apart, marching by ph over a pair's stride so each keeps its
+// side; none on the first few px, among the men, nor the last, under the ring; culled to the view)
+function opFeet(i0,i1,u,ph,al,col,gap,vx,vy,vw,vh){if(i1-i0<2)return;const X=OPS.x,Y=OPS.y,F=OPATH.foot,G=gap*u,N=WUI_FOOT.dirs,k=F.k*u,M=8*u;let tot=0;for(let i=i0;i<i1-1;i++)tot+=Math.hypot(X[i+1]-X[i],Y[i+1]-Y[i]);
+  const hi=tot-7*u,p=(ph*u)%(2*G);let n=Math.ceil((3*u-p)/G),s=n*G+p,acc=0;
+  for(let i=i0;i<i1-1&&s<=hi;i++){const dx=X[i+1]-X[i],dy=Y[i+1]-Y[i],L=Math.hypot(dx,dy);if(!(L>0))continue;const cx=dx/L,cy=dy/L,d=((Math.round(Math.atan2(cy,cx)/6.2832*N)%N)+N)%N;
+    for(;s<=acc+L&&s<=hi;s+=G,n++){const left=!(n&1),sd=(left?-F.side:F.side)*u,x=X[i]+cx*(s-acc)-cy*sd,y=Y[i]+cy*(s-acc)+cx*sd;if(x<vx-M||x>vx+vw+M||y<vy-M||y>vy+vh+M)continue;
+      const c=wuiFoot(d,left,col);ctx.globalAlpha=al*Math.min(1,(s+2*u)/(12*u),(hi+4*u-s)/(8*u));ctx.drawImage(c,x-c.cx*k,y-c.cy*k,c.width*c.k*k,c.height*c.k*k)}
+    acc+=L}
+  ctx.globalAlpha=1}
+// (the frame's rings, as one path, offset by o: where the way ends, a small one at each waypoint)
+function opMarks(o,u,targeted=false){const X=OPS.x,Y=OPS.y,q=OPS.q;ctx.beginPath();
   const ring=(i,rx,ry)=>{const x=X[i]+o,y=Y[i]+o;ctx.moveTo(x+rx,y);ctx.ellipse(x,y,rx,ry,0,0,6.283)};
   if(q>1&&!OPS.lost&&!targeted&&!(OPS.am&&OPS.kind==='move'))ring(q-1,6*u,3*u);for(let k=0;k<OPS.wn;k++)if(!OPS.wa[k])ring(OPS.w[k],k===OPS.wn-1?5*u:3*u,k===OPS.wn-1?2.5*u:1.5*u)}
+// (the gold pointer over where a move of yours ends, one for groups sent to one place together (ends within OPATH.pin of each other):
+// dropped when the order was given, then bobbing, as the map's (worldui.js wuiDrop); over everyone: render.js)
+function opPin(x,y,al,t,u){for(const p of OPS.pins)if(Math.hypot(p.x/p.n-x,p.y/p.n-y)<OPATH.pin*u){p.x+=x;p.y+=y;p.n++;p.al=Math.max(p.al,al);p.t=Math.max(p.t,t);return}OPS.pins.push({x,y,n:1,al,t,u})}
+function drawOrderPins(){const now=OPATH.now(),rm=reducedMotion();for(const p of OPS.pins){ctx.save();ctx.translate(p.x/p.n,p.y/p.n);ctx.scale(p.u,p.u);const a=p.al;if(a<1)ctx.globalAlpha=a;wuiDrop(0,0,p.t,WUI_K.col.gold,now,rm,false);ctx.restore()}}
 // (an attack-move's crossed blades, where its move ends and at each waypoint of one, as one path, offset by o: two blades crossed,
 // a guard across each near its hilt)
 function opBlades(o,u){ctx.beginPath();const X=OPS.x,Y=OPS.y,at=(i,r)=>{const x=X[i]+o,y=Y[i]+o,h=r*.55;

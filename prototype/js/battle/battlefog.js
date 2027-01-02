@@ -34,7 +34,7 @@ function fogGrid(S,T,live,uc,ul,teams){
   for(let k=0;k<live.length;k++){const u=live[k];if(u.rout||u.left||!G.src[u.team])continue;const r=fogRange(u),i=uc[k],key=(i*1024+r)*8+u.team;if(once.has(key))continue;once.add(key);
     const s={x:(i%C+.5)*cs,y:(Math.floor(i/C)+.5)*cs,r,lv:ul[k],i};G.src[u.team].push(s);fogMark(G,T,u.team,s)}
   // (a fire's light (B.lights: a hideout's, battle/interior.js): whoever stands in it is seen by both sides, as far as its light reaches unhidden)
-  if(B.lights)for(const L of B.lights){const i=clamp(Math.floor(L.y/cs),0,R-1)*C+clamp(Math.floor(L.x/cs),0,C-1),s={x:(i%C+.5)*cs,y:(Math.floor(i/C)+.5)*cs,r:L.r,lv:0,i};for(const t of teams){G.src[t].push(s);fogMark(G,T,t,s)}}
+  if(B.lights)for(const L of B.lights){const i=clamp(Math.floor(L.y/cs),0,R-1)*C+clamp(Math.floor(L.x/cs),0,C-1),s={x:(i%C+.5)*cs,y:(Math.floor(i/C)+.5)*cs,r:L.r,lv:0,i};for(const t of teams){if(t===0&&B.delve&&!B.delve.lit(L))continue;G.src[t].push(s);fogMark(G,T,t,s)}}
   return G}
 // (one viewer's disc: every cell within his range (by the height between) marked in range, and seen unless the ground hides it)
 function fogMark(G,T,t,s){
@@ -94,9 +94,9 @@ const ghostFade=q=>Math.max(0,1-(B.t-q.t)/FOG.ghost);
 function fogView(){
   const G=B.fog&&B.sight&&B.sight.fog;if(!G||!G.vis[0])return null;let O=B.fogView;const vis=G.vis[0];
   if(!O||O.N!==G.N){O=B.fogView={N:G.N,C:G.C,R:G.R,cs:G.cs,a:new Float32Array(G.N),lt:0,f:-1};for(let i=0;i<G.N;i++)O.a[i]=vis[i]?0:1;O.cv=mkc(G.C,G.R,()=>{});O.img=O.cv.getContext('2d', { willReadFrequently: true }).createImageData(G.C,G.R);O.dirty=true}
-  const now=performance.now(),st=O.lt?Math.min(.1,(now-O.lt)/1000)/FOG.fade:1;O.lt=now;let ch=O.dirty;
+  const now=performance.now(),st=O.lt?Math.min(.1,(now-O.lt)/1000)/FOG.fade:1;O.lt=now;let ch=O.dirty;const was=B.delve?.seen;// (a dungeon explored: what you saw of it lies dim, the rest black: delve.js)
   const SO=B.inside&&B.terrain&&B.terrain.solid,C0=G.C,lit=i=>vis[i]||!!SO&&SO[i]===1&&(vis[i-1]||vis[i+1]||vis[i+C0]||vis[i-C0]);// (inside, a wall seen by the floor before it: battle/interior.js)
-  for(let i=0;i<G.N;i++){const to=lit(i)?0:1,a=O.a[i];if(a!==to){O.a[i]=Math.abs(to-a)<=st+1e-4?to:a<to?a+st:a-st;ch=true}}
+  for(let i=0;i<G.N;i++){const to=lit(i)?0:was&&was[i]?DELVE.dim:1,a=O.a[i];if(a!==to){O.a[i]=Math.abs(to-a)<=st+1e-4?to:a<to?a+st:a-st;ch=true}}
   if(ch){const d=O.img.data,[r,g,b]=FOG.col,A=fogSoft(O);for(let i=0;i<G.N;i++){const p=i*4;d[p]=r;d[p+1]=g;d[p+2]=b;d[p+3]=Math.round(A[i]*(B.dark||FOG.dark)*255)}O.cv.getContext('2d', { willReadFrequently: true }).putImageData(O.img,0,0);O.dirty=false}
   return O}
 // (its edge softened: the cells' alphas blurred [1 2 1] across and down, FOG.soft times, the field's edge held)
@@ -114,6 +114,6 @@ function fogDraw(){const O=fogView();if(!O||!O.s)return;
   const E=mistFog(O.edge||(O.edge={}),x0,y0,x1-x0,y1-y0,cs/2,4,[{s:at,flat:mistFlat(O.fl||(O.fl={}),S,C,R,cs,x0,y0,x1,y1),a:B.dark||FOG.dark,col:FOG.col,m:B.dark||FOG.dark}]);
   ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='low';ctx.drawImage(E.comp,0,0,E.cw,E.ch,E.gx,E.gy,E.cw*E.k,E.ch*E.k);ctx.restore()}
 // (the small map, rect r: the same fog over its ground)
-function fogMiniField(r){const O=B.fog&&B.fogView;if(!O)return;ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(O.cv,r.x,r.y,O.C*O.cs*r.w/BW,O.R*O.cs*r.h/BH);ctx.restore()}
+function fogMiniField(r){const O=B.fog&&B.fogView;if(!O)return;ctx.save();if(B.delve)ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true;ctx.drawImage(O.cv,r.x,r.y,O.C*O.cs*r.w/BW,O.R*O.cs*r.h/BH);ctx.restore()}
 // (the overlay's state of the cell under field point (x, y): 0 clear .. 1 fogged; null with no fog: tests)
 function fogAt(x,y){const O=B&&B.fogView;if(!O)return null;const c=clamp(Math.floor(x/O.cs),0,O.C-1),r=clamp(Math.floor(y/O.cs),0,O.R-1);return O.a[r*O.C+c]}

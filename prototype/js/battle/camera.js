@@ -62,7 +62,7 @@ function camSettle(sx,sy,now){const c=B&&B.cam,V=bview();if(!c||B.world||!V.shar
 function camResize(){if(B?.world){const m=B.world.mid;B.world.look(m.x,m.y);return}if(B&&B.cam&&!B.cam.fit)camSettle(null,null,true);camClamp()}
 // a pinch (two fingers, input.js): zoom z, anywhere from the whole field to the closest step, the field point w held under the
 // canvas point (sx, sy), their middle (so moving both fingers pans); drawn sharp, let go it settles on a stop (input.js touchUp)
-function camPinch(w,z,sx,sy){if(!B||!B.cam)return;if(B.world){const p=B.world.world(w),a=camAnchor(sx,sy);B.world.look(p.x-a.x+VW/2,p.y-a.y+VH/2);return}const c=B.cam,V=bview(),Z=camZooms(),f=Z[0];if(c.ease)c.ease=null;c.z=clamp(z,f,V.sharp?Z[Z.length-1]:BCAM.zooms[BCAM.zooms.length-1]);c.fit=c.z<f+.01;if(c.fit)c.z=f;camHold(c,w,sx,sy)}
+function camPinch(w,z,sx,sy){if(!B||!B.cam)return;if(B.delve)B.delve.panned=performance.now();if(B.world){const p=B.world.world(w),a=camAnchor(sx,sy);B.world.look(p.x-a.x+VW/2,p.y-a.y+VH/2);return}const c=B.cam,V=bview(),Z=camZooms(),f=Z[0];if(c.ease)c.ease=null;c.z=clamp(z,f,V.sharp?Z[Z.length-1]:BCAM.zooms[BCAM.zooms.length-1]);c.fit=c.z<f+.01;if(c.fit)c.z=f;camHold(c,w,sx,sy)}
 // the wheel by dy at canvas point (sx, sy): a trackpad's pinch (ctrl with it) is followed; else a step a notch, one each MAPZOOM.WHEEL ms
 // at most (a trackpad sends dozens a swipe: each was a step)
 function camWheel(dy,pinch,sx,sy){if(!B||!B.cam||!dy)return;const now=performance.now();
@@ -84,7 +84,7 @@ function camFrame(P,band){const w=B.world,m=w.mid,a=MapCam.offset(1,0),b=MapCam.
   MapCam.glideOn(stop,()=>to);return true}
 function camReset(){if(!B||!B.cam)return;if(B.world){if(MapCam.live()&&camWhole())return;G.cam.x=B.world.viewport.x;G.cam.y=B.world.viewport.y;B.world.syncCamera();return}if(B.cam.ease)B.cam.ease=null;B.cam.z=camFar();B.cam.fit=true;B.cam.x=B.cam.y=0;camClamp()}
 // pan by (dx, dy) canvas pixels (gliding, the point it glides about goes with it)
-function camPan(dx,dy){if(!B||!B.cam)return;
+function camPan(dx,dy){if(!B||!B.cam)return;if(B.delve)B.delve.panned=performance.now();
   if(typeof World3D!=='undefined')({x:dx,y:dy}=World3D.groundDelta(dx,dy));
   if(B.world){B.world.pan(dx,dy);MapCam.slid(dx,dy);return}const c=B.cam,e=c.ease;if(e){e.w.x+=dx/c.z;e.w.y+=dy/c.z}c.x+=dx/c.z;c.y+=dy/c.z;camClamp()}
 // look at a group (its number pressed twice quickly)
@@ -97,6 +97,7 @@ function camTick(){
   if(c.wheelAt&&now-c.wheelAt>=STRATEGIC_ZOOM.rest){c.wheelAt=0;camSettle(c.wx,c.wy)}
   // (a zoom gliding onto its stop (camEase), the point it glides about held still: there once within a hundredth of it)
   const e=c.ease;if(e&&dt>0){const L=Math.log(e.z/c.z);if(Math.abs(L)<.01)camSet(e.z,e.fit,e.sx,e.sy);else{c.z*=Math.exp(L*(1-Math.exp(-BCAM.ease*dt)));camHold(c,e.w,e.sx,e.sy)}}
+  if(B.delve)B.delve.follow(dt);// (a dungeon explored: the view on your hero)
 }
 // the small map, round as the map's (the owner, 2026-12-13: "use those circle designs on mobile as a main design"): its box, in HUD
 // pixels (VW×VH), a square the map's round minimap's height (render.js worldMiniRect; a field with no map behind it: BCAM.mini's),

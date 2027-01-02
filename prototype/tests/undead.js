@@ -72,7 +72,7 @@ Kit.suite(({ok,info})=>{
    ok(t.Interior.styleOf({kind:'cave',ref:c})==='cellar'&&t.Interior.on({kind:'cave',ref:c})===t.INTERIOR.on,'fought inside, in its cellars ('+t.Interior.styleOf({kind:'cave',ref:c})+', '+t.Interior.sizeOf(c)+')');
    const sp=t.siteSprite(c);ok(sp&&sp.width>=32,'its picture: '+['a mausoleum','a barrow','a dungeon\'s stair'][c.look]+' ('+sp.width+'×'+sp.height+')');
    c.seen=true;c.cleared=false;ok(c.enter()&&t.G.site===c&&/Crypt/.test(Kit.panel())&&/cold at its door/.test(Kit.panel()),'its page');
-   t.G.siteSpy={s:c,ok:true,lv:3};t.showSite();ok(/Necromancer/.test(Kit.panel())&&/Skeleton/.test(Kit.panel()),'scouted: its band as cards, a kind each, the Necromancer first');
+   ok(!!Kit.q('[data-act="site-in"]')&&!Kit.q('[data-act="site-scout"]'),'gone down into, not scouted (battle/delve.js)');
    t.act('site-leave');Kit.world();
    // (its fight: the band its page showed, the cold words first; won, its grave goods and bone dust, and it lies empty)
    P.troops={hum_spear:12,hum_long:6};Kit.goTo(c.x,c.y+30);t.caveFight(c,2);const e=t.G.enc;

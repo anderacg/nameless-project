@@ -150,7 +150,7 @@ class Site extends Fixture{
   scoutDeed(){const tried=G.siteSpy&&G.siteSpy.s===this,ch=scoutChance();return{icon:'eye',label:'Scout',act:'site-scout',facts:[insight(['they may spot your scouts',oddsWord(ch)+' to go unseen',Math.round(ch*100)+'% unseen'],'know the odds'),'once a day'],why:tried?'Your scouts have had their look today':'',
     tip:'Send your scouts for a close look: unseen, they see exactly what is there. Seen, it comes for you. Scouting and Agility help, and the night; a big band is harder to hide.'}}
   // the day's change: back after being cleared, and whatever its kind does
-  day(){if(this.cleared&&G.day>=this.back){this.cleared=false;this.returned()}}
+  day(){if(this.cleared&&G.day>=this.back){this.cleared=false;delete this.dv;this.returned()}}
   returned(){}
   // the treasure it may hold (siteChest): extra gold, the chance of gear, and its valuables (VALUE_FINDS: a cave's)
   get chest(){return{gold:0,gear:.7,finds:'cave'}}
@@ -166,13 +166,18 @@ class Site extends Fixture{
   // (where you stand to enter it: at that door, or out from it where something stands there: world/lotdoors.js LotDoors site)
   entry(){return LotDoors.site(this)}
   // its beasts beaten (engage.js ON_WIN.cave): its chest, and it lies empty; withdrawn from or beaten by them: those left (worn)
-  lairWon(){const x=siteChest(this);clearPlace(this,this.T.respawn);return x}
+  lairWon(e){const x=e?.delve?'':siteChest(this);clearPlace(this,this.T.respawn);return x}// (explored: its chest is down there to find)
   lairLost(e){this.worn(e)}
   // (a camp or a hideout you withdrew from or lost to: its fighters left (not its chieftain), for CAMP_WORN.days, as each attack takes
   // them (keep): it was at full strength again at once, and a free withdrawal could be had again and again)
   worn(e){if(!CAMP_WORN.on||!e||!e.list)return;const n=e.list.filter(k=>k!=='chief').length;this.wear={n:Math.max(1,n),until:G.day+CAMP_WORN.days};
     if(this.vis?.list)this.vis.list=this.keep(this.vis.list)}// (and your scouts' count is of those)
   keep(list){const w=this.wear;if(!w||!list)return list;if(G.day>=w.until){this.wear=null;return list}const ch=list.filter(k=>k==='chief'),rest=list.filter(k=>k!=='chief');return rest.slice(0,w.n).concat(ch)}
+  /* gone into as a map of its own (battle/delve.js; the owner, 2027-01-01: "you dont need to scout anymore, you have to move into a
+     separated map and explore there"): its deeds, go in with the best of your band, or choose who; its chest down there */
+  delveDeeds(facts=[],tip='Go in and look for yourself: you walk it in the dark, whoever lives there at their places till they notice you.'){const n=Interior.count(Interior.pick(Interior.menOf(this)));
+    return[{icon:'cave',label:'Go in',act:'site-in',facts:[n?'you and '+n+' of your band':'you alone',...facts].filter(Boolean),tip},{icon:'troops',label:'Who goes in',act:'site-ask',facts:['up to '+Interior.menOf(this)],tip:'Choose who goes in with you; the rest wait outside.'}]}
+  delveChest(say,done,more){KnackPlay.chest(this,say,done,more)}
   // on the map: its banner's colour, a banner of its own (travellers), clicked where (its yard under it: structures.js siteSprite gr)
   // (its flag on the map (structures.js flagSprite): an outlaw's black rag, its skull)
   flag(){return{k:'rag',col:'#2a1e14',dev:'skull'}}
@@ -197,7 +202,7 @@ class Site extends Fixture{
 
 // a cave: a monster lair in a hill or a lone cliff, never in the massif (map.js massifAt: its foot's hills, doc/MOUNTAINS_DESIGN.md
 // §2.3); its beasts fight harder than in the open, and guard a chest. From outside only
-// tracks and bones: how big, how many, roughly; your scouts can find out what lairs there (Scout)
+// tracks and bones: how big, how many, roughly, by Insight; what lairs there you go in and see (battle/delve.js)
 const beastSize=u=>ST[u].hp<40?'small':ST[u].hp<120?'big':'huge',fewSay=n=>n<=2?'one or two':n<=4?'a few':n<=7?'several':'many';
 // a lair's band as cards, one a kind (its leader first): the first with facts, the last with a note
 const lairCards=(list,role,facts,note)=>{const ks=Object.entries(countsOf(list)).sort(([a],[b])=>!!ST[b].special-!!ST[a].special);
@@ -216,7 +221,7 @@ class Cave extends Site{
   //  its own seeded draws, never the world's)
   undeadIn(R){const U=UNDEAD;delete this.lead;if(!U.on||R()>=(U.cave[climAt(this.x,this.y)]??U.cave.any))return;this.id='undead';this.lead=R()<U.lead.cave}
   get mouth(){return true}
-  get scouts(){return true}
+  get emptyPage(){return Delve.left(this)}
   box(box){box(this,this.x-8,this.y-16-CAVE_MOUTH,this.x+8,this.y+2)}
   // (what lairs there: its host, its kind, how many, and who (monList: a host's kinds mixed, its leader among them))
   get lairN(){return MONSTERS[this.id].count[1]+1}
@@ -225,51 +230,42 @@ class Cave extends Site{
   dayLv(){return(this.lvd?.day===G.day?this.lvd:this.lvd={day:G.day,lv:monLevel()+1}).lv}
   // (from outside, by Insight (window.js insight): bones and tracks; how big and how many; what lairs there, at about what level)
   get lvAbout(){return monLevel0()+1}
-  about(r){const {M,n,list}=this.lair;return '<p>'+this.where(r)+(this.spied()?M.n+' lair here, more than you would meet in the open.':
-    this.sign+insight([', going in and out.',': '+beastSize(M.unit)+' tracks, '+fewSay(n)+' of them, going in and out.',': '+monSay(list)+' by their sign, level '+this.lvAbout+' or '+(this.lvAbout+1)+'.'],'know what lairs there'))+'</p>'+(this.within?'':'<p class="muted">'+this.T.d+'</p>')}
+  about(r){const {M,n,list}=this.lair;return '<p>'+this.where(r)+(this.sign+insight([', going in and out.',': '+beastSize(M.unit)+' tracks, '+fewSay(n)+' of them, going in and out.',': '+monSay(list)+' by their sign, level '+this.lvAbout+' or '+(this.lvAbout+1)+'.'],'know what lairs there'))+'</p>'+(this.within?'':'<p class="muted">'+this.T.d+'</p>')}
   where(r){return this.within?'Deep in the cellars of the '+this.within+'. ':'A cave mouth in the '+r.name.toLowerCase()+'. '}
   get sign(){return 'Bones and tracks litter the ground'}
-  lairWon(){if(!this.within)return super.lairWon();clearPlace(this,this.T.respawn);return ''}
+  lairWon(e){if(!this.within)return super.lairWon(e);clearPlace(this,this.T.respawn);return ''}
   // (their leader slain, he is not back with those left)
   lairLost(e){const M=MONSTERS[this.id];if(M.lead&&e.list&&!e.list.includes(M.lead))this.lead=false;super.lairLost(e)}
-  // (its fight's level, rolled now and kept for it: caveFight)
-  spyRoll(){return{lv:this.dayLv()}}
-  spyLine(){return 'Your scouts creep to the mouth and back unseen: '+monSay(this.lair.list)+', level '+this.spied().lv+'.'}
-  alarm(){G.site=null;log('A stone rolls under a scout’s boot. Something wakes in the dark.','bad');caveFight(this,null,null,true)}
   power(lv){return rating(this.lair.list,lv)}
-  page(r){const {M,U,n,list}=this.lair,y=this.spied(),loot=y&&['trophy: '+MATS[M.mat].n.toLowerCase(),...M.gear.map(([it,ch])=>ITEMS[it].n+' ('+Math.round(Math.min(1,ch*(1+.1*(y.lv-1)))*100)+'%)'),'a chest'].join(', ');
-    return{body:this.about(r)+(y?'<div class="lab">What your scouts saw</div>'+lairCards(list,'Lairing in the '+this.T.n.toLowerCase(),['Level '+y.lv,['Stronger than usual','bad'],'Power '+this.power(y.lv)+' vs your '+partyPower()],'Likely loot: '+loot+'.'):
-        pageFacts([insight(['tracks and bones',cap1(fewSay(n))+', '+beastSize(M.unit),n+' × '+U.n.toLowerCase()+', power '+this.power(this.lvAbout)+' vs your '+partyPower()],'know what lairs there'),!this.within&&'a chest, they say'])),
-      acts:[this.scoutDeed(),{icon:'cave',label:'Enter',act:'site-ask',facts:[y?'power '+this.power(y.lv)+' vs '+partyPower():insightLv()===2?'power about '+this.power(this.lvAbout)+' vs '+partyPower():'what lairs there: unknown',!this.within&&'a chest'],tip:'Go in and fight whatever lairs there. It asks you first.'}],
-      note:'Whatever lairs here fights harder than in the open.'}}
-  act(a,arg,done){if(super.act(a,arg,done))return true;if(this.cleared)return false;const y=this.spied(),{list}=this.lair;
-    if(a==='site-ask'&&INTERIOR.on){Interior.show(this,y&&y.lv);return true}// (who goes in with you: battle/interior.js)
-    if(a==='site-ask'){railConfirm({title:'Enter the '+this.name+'?',sub:this.T.n,text:y?monSay(list)+' (level '+y.lv+') wait in the dark. Once inside, you fight.':'Something lairs in the dark. Once inside, you fight.',
-      facts:[y?'Power '+this.power(y.lv)+' vs your '+partyPower():'You do not know what you will meet'],confirm:['site-fight',null,'Enter'],back:['site-tab','home','Back']});return true}
-    if(a==='site-fight'){G.site=null;caveFight(this,y&&y.lv);return true}return false}
+  page(r){const {M,U,n}=this.lair;
+    if(this.cleared)return{body:'<p>'+this.where(r)+'Nothing lives here now'+(this.back>G.day?'; something may move in again in '+(this.back-G.day)+' days':'')+'. You have not had all there is down there.</p>',acts:this.delveDeeds()};
+    return{body:this.about(r)+pageFacts([insight(['tracks and bones',cap1(fewSay(n))+', '+beastSize(M.unit),n+' × '+U.n.toLowerCase()+', power '+this.power(this.lvAbout)+' vs your '+partyPower()],'know what lairs there'),!this.within&&'a chest, they say']),
+      acts:this.delveDeeds([!this.within&&!this.dv?.chest&&'a chest']),note:'Whatever lairs here fights harder than in the open.'}}
+  // (in with k: what lairs there, as many as are left of it)
+  delveIn(k){G.site=null;this.cleared?Delve.empty(this,k):caveFight(this,null,k)}
+  act(a,arg,done){if(super.act(a,arg,done))return true;if(this.cleared&&!this.emptyPage)return false;
+    if(a==='site-ask'){Interior.show(this);return true}// (who goes in with you: battle/interior.js)
+    if(a==='site-in'){this.delveIn();return true}return false}
   get clearJob(){return true}
 }
 
-/* ruins (doc/CONDUCT_RUINS_DESIGN.md §3, §4): a treasure found once (looted: searched, never refilled), and guardians that wake at
-   RUIN.wake of searches. Three checks, shown by Insight (window.js insight), may spare you the fight: Awareness before you search
-   (Scouting and Agility: you hear them stir, and may still leave; stirs: kept until it is searched), Stealth as you search
-   (Agility, the night, a band of RUIN.small or fewer: you take it unheard) and Lore (Intellect: the carvings tell what guards it,
-   its rolls made then and kept for the fight, as a scout's are; once a day). Woken, they come out at you at once (fought on the
-   map, DoorOut; they barred the way out, no leaving, till the owner, 2026-12-04: "bar the way out, remove it");
-   beaten, their treasure is yours; withdrawn from or beaten by, the ruin remembers them (guard: kind, count, level): Attack or
-   Leave, no new roll. Woken as you search, they come out on the map as a band of beasts of their own (Ruins#rouse; the owner,
+/* ruins (doc/CONDUCT_RUINS_DESIGN.md §3, §4; explored since 2027-01-01: battle/delve.js): a treasure found once (looted: never
+   refilled), in a chest in the deepest of its cellars, which you go down into and walk. In DELVE.guard of them guardians lie by it
+   (guard: kind, count, level, asleep; free: none), settled the first time you look at the place (settleGuards). They stay at their
+   places till they notice you; the chest may be had from under their noses, by Stealth. Beaten, the chest is yours to open. Left in
+   a fight with them on your heels, they come out on the map after you as a band of beasts of their own (Ruins#comeOut; the owner,
    2026-12-05: "When alert and fight such as search ruin it should keep the monster state in the world right now it just
    disappears. Also it should treat like other monster battle"): fought as any beast is, they stay about the ruin after, as many
-   as are left; slain by you, the treasure is yours; gone otherwise, it lies unguarded. Searched, after its cooldown others move in (occ: chosen from RUIN_OCC by its climate and land, seeded by
+   as are left; slain by you, or gone otherwise, the treasure lies unguarded. Its old carvings, read down there (Lore: Intellect),
+   show how the cellars lie. Searched, after its cooldown others move in (occ: chosen from RUIN_OCC by its climate and land, seeded by
    the ruin and its cycle, cyc), each a cooldown long; cleared, it lies empty a cooldown; theirs is their own loot or bounty,
    never the ruin's treasure. Those that are a site of their own (bandits: a hideout's page; creatures: a cave's; travellers: the
    travellers' rail) are one (occ.s), shown and acted on through it; the others' pages are RUIN_OCC's. Its picture never changes.
-   RUIN: wake, chest (the share of quiet searches with a chest), aware [base, a Scouting level, an Agility point], stealth [base,
-   an Agility point, the night, a small band (−: a bigger one)], lore [base, an Intellect point], the hermit's prices and XP, a
-   map's price, drop (the cultists' and robbers' chance of gear), fight (how many of them: [from, to]), home (how near its door its woken guardians go back in, px), late (s on the
-   way home after which they slip in where they stand: a band the walls kept from its door) */
-const RUIN={wake:.3,chest:.75,aware:[.25,.05,.03],stealth:[.2,.03,.2,.15],small:12,lore:[.2,.06],hermit:{rumour:5,lore:10,xp:25},map:30,drop:.25,fight:[5,9],home:4,late:40};
-const awareChance=()=>{const A=RUIN.aware;return clamp(A[0]+A[1]*skill('scout')+A[2]*skill('athl'),.05,.95)};
+   RUIN: stealth [base, an Agility point, the night, a small band (−: a bigger one)], small (men, a small band), lore [base, an
+   Intellect point], the hermit's prices and XP, a map's price, drop (the cultists' and robbers' chance of gear), fight (how many of
+   them: [from, to]), home (how near its door its woken guardians go back in, px), late (s on the way home after which they slip in
+   where they stand: a band the walls kept from its door) */
+const RUIN={stealth:[.2,.03,.2,.15],small:12,lore:[.2,.06],hermit:{rumour:5,lore:10,xp:25},map:30,drop:.25,fight:[5,9],home:4,late:40};
 const stealthChance=()=>{const S=RUIN.stealth;return clamp(S[0]+S[1]*skill('athl')+(darkness()>.5?S[2]:0)+(partySize()<=RUIN.small?S[3]:-S[3]),.05,.9)};
 const loreChance=()=>clamp(RUIN.lore[0]+RUIN.lore[1]*attrCheck('int'),.05,.95);
 // the people of the land round it (its holding's, or the nearest), and the realm that cares what you do to them
@@ -366,7 +362,7 @@ class Ruins extends Site{
   get occSite(){const o=this.occ;return this.looted&&!this.cleared&&o&&o.s&&!o.s.cleared?o.s:null}
   // the day: occupants gone (beaten, paid, chased off, helped: their site cleared, or gone) leave it empty a cooldown; then
   // (or when their cooldown is up) the next cycle's move in
-  day(){this.settle();if(this.looted&&G.day>=this.back&&G.site!==this){this.cleared=false;this.cyc=(this.cyc||0)+1;this.back=G.day+this.T.respawn;this.occ=ruinOccupant(this)}}
+  day(){this.settle();if(this.looted&&G.day>=this.back&&G.site!==this){this.cleared=false;delete this.dv;this.cyc=(this.cyc||0)+1;this.back=G.day+this.T.respawn;this.occ=ruinOccupant(this)}}
   settle(){const o=this.occ;if(this.looted&&o&&!this.cleared&&(o.gone||o.s&&o.s.cleared)){this.cleared=true;this.back=G.day+this.T.respawn}}
   occGone(){this.occ.gone=true;this.settle()}
   enter(){this.settle();return super.enter()}
@@ -376,22 +372,16 @@ class Ruins extends Site{
   page(r,step){this.settle();const o=this.occ;
     if(this.cleared)return{body:this.about(r)+'<p>Only wind in the stones.</p>'+pageFacts(['Others may shelter here in '+Math.max(1,this.back-G.day)+' days'])};
     if(this.woke&&!this.looted){const m=this.awake();if(m)return this.wokePage(r,m);delete this.woke;this.free=true}
-    if(this.guard)return this.guardPage(r);
     if(!this.looted)return this.treasurePage(r);
     const s=this.occSite,K=RUIN_OCC[o&&o.k||'empty'];if(s){const p=s.page(r,step);return{...p,body:'<p>'+K.line+'</p>'+p.body}}
     const p=K.page(this,o,r,step);return{...p,body:'<p>'+K.line+'</p>'+p.body}}
-  // the treasure, its guardians asleep (what the carvings told: lore), the three checks as Insight shows them
-  treasurePage(r){const y=this.lore(),w=this.stirs,aw=awareChance(),st=stealthChance(),lc=loreChance();
-    return{body:this.about(r)+(w?'<p class="bad">Something stirs below… whatever guards the treasure is waking.</p>':'')+(y?'<div class="lab">What the carvings say</div>'+this.guardCards(y,'Asleep below, guarding the treasure'):'')+
-        pageFacts(['A treasure, found only once',y?'guarded by '+monSay(this.guardList(y)):'guardians that may wake']),
-      acts:[{icon:'ruin',label:w?'Search anyway':'Search',act:'site-search',facts:[w?'<span class="bad">they are stirring</span>':insight(['you may hear them stir',oddsWord(aw)+' to hear them stir',pct(aw)+' to hear them stir'],'know the odds'),insight(['you may go unheard',oddsWord(st)+' to go unheard',pct(st)+' unheard'],'know the odds')],
-          tip:'Search the ruins for their treasure. Its guardians may wake: Scouting and Agility may warn you first, and you may still leave; Agility, the night and a band of '+RUIN.small+' or fewer help you take it unheard. Woken, they come out at you at once.'},
-        {icon:'book',label:'Read',act:'site-lore',facts:[insight(['the old carvings',oddsWord(lc)+' to read them',pct(lc)+' to read them'],'know the odds'),'once a day'],why:this.loreTried()?(y?'You have read what guards it':'The carvings are too worn'):'',
-          tip:'Read the carvings on its walls (Intellect): they tell what guards the treasure, how many and how strong.'}]}}
-  // guardians you met and left: Attack or Leave, as you found them
-  guardPage(r){const g=this.guard;
-    return{body:this.about(r)+'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake inside, guarding the treasure, not alert to you')+pageFacts(['Guardians: '+monSay(this.guardList(g))+', level '+g.lv]),
-      acts:[{icon:'attack',label:'Attack',act:'site-ask',facts:['power '+this.guardPower(g)+' vs '+partyPower(),'the treasure beyond'],tip:'Go in and fight the guardians: awake, but not alert to you. Beaten, their treasure is yours. It asks you first.'}]}}
+  // (whether guardians lie by its treasure, once and for good)
+  settleGuards(){if(this.guard||this.free||this.looted||this.woke)return;if(Math.random()<DELVE.guard)this.guard={...this.guardRoll(),asleep:1};else this.free=true}
+  // the treasure down in its cellars: what you know of what is by it
+  treasurePage(r){this.settleGuards();const g=this.guard,up=g&&!g.asleep;
+    return{body:this.about(r)+(up?'<div class="lab">Guardians</div>'+this.guardCards(g,'Awake inside, guarding the treasure, not alert to you'):'')+
+        pageFacts([this.free&&this.dv?'Its treasure still lies below, with nothing by it':'A treasure in its cellars, found only once',up?'guarded by '+monSay(this.guardList(g))+', level '+g.lv:!this.dv&&'something may lie by it, asleep']),
+      acts:this.delveDeeds(['a treasure'],'Go down into the cellars and look for the treasure. What sleeps by it may be passed by, if you are quiet: Agility and the night help, and a band of '+RUIN.small+' or fewer.')}}
   // (its guardians {id, n, lv, lead}: who they are, monList)
   guardList(g){return monList(MONSTERS[g.id],g.n,g.lead)}
   guardPower(g){return rating(this.guardList(g),g.lv)}
@@ -402,16 +392,18 @@ class Ruins extends Site{
   // (the restless dead guard the old treasure (the owner, 2026-12-03: "replace dire boar in ruins"), a Necromancer at their head by
   //  UNDEAD.lead.ruin; with the undead off, a beast of the land as before)
   guardRoll(){const U=UNDEAD.on,id=U?'undead':caveMonster(this.x,this.y);return{id,n:MONSTERS[id].count[1]+1,lv:monLevel()+1,lead:U&&Math.random()<UNDEAD.lead.ruin}}
-  /* (woken as you search: out of its door onto the map, a band of beasts as any (W.monsters; ruin: this ruin's name; lead: their
-     leader), fought there as any beast is (kind monster, from its door: worldbattle.js DoorOut); after, as many as are left stay
-     about the ruin (its home) as beasts do, at you again as beasts are. Slain by you (monster:slain): the treasure (guardsSlain);
-     gone otherwise: it lies unguarded (free); nothing to fight, back in at its door (walkHome) */
-  rouse(g){G.site=null;delete this.guard;const d=doorOutOf(this),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:0,ruin:this.name,...(g.lead?{lead:true}:{})});
-    W.monsters.push(m);this.woke=true;delete this.stirs;startEncounter({kind:'monster',ref:m,lv:m.lv,list:monsterTroops(m),door:d})}
+  /* (on your heels as you left: out of its door onto the map, a band of beasts as any (W.monsters; ruin: this ruin's name; lead: their
+     leader), a moment behind you (cool); after, as many as are left stay about the ruin (its home) as beasts do, at you again as
+     beasts are. Slain by you (monster:slain), or gone otherwise: the treasure lies unguarded (free); nothing to fight, back in at
+     its door (walkHome)) */
+  comeOut(g){delete this.guard;const d=doorOutOf(this),m=asMonster({id:g.id,x:d.x,y:d.y,hx:this.x,hy:this.y,lv:g.lv,n:this.guardList(g).length,t:0,a:0,cool:ESCAPE_GRACE.foe,ruin:this.name,...(g.lead?{lead:true}:{})});
+    W.monsters.push(m);this.woke=true;log('They come up out of '+this.name+' after you.','bad');return m}
   awake(){return W.monsters.find(m=>m.ruin===this.name&&m.n>0)||null}
-  // (its guardians inside, awake but not alert to you (the owner, 2026-12-05: "you can go in if not alert and fight in there"): you
-  // go in and fight them there; beaten, the treasure (lairWon); left, they are as many as are left (lairLost)
-  guardFight(g){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),inside:Interior.pick(Interior.menOf(this))})}
+  // (in with k: its guardians at their places, asleep or awake but not alert to you (the owner, 2026-12-05: "you can go in if not alert
+  // and fight in there"); none, only the dark and the chest)
+  delveIn(k){this.settleGuards();if(this.guard)return this.guardFight(this.guard,k);G.site=null;if(DELVE.on)return Delve.empty(this,k);
+    this.delveChest('Nothing guards it: in the deepest cellar stands a sealed chest.',m=>{G.mode='world';hidePanel();log(m.replace(/<[^>]+>/g,''),'good')})}
+  guardFight(g,k){G.site=null;this.id=g.id;this.lv=g.lv;startEncounter({kind:'cave',ref:this,lv:g.lv,list:this.guardList(g),inside:k||Interior.pick(Interior.menOf(this)),awake:!g.asleep})}
   static of(m){return m?.ruin?W.sites.find(s=>s instanceof Ruins&&s.name===m.ruin)||null:null}
   /* (its guardians out with nothing to fight (BEAST_MIND): back to its door and in (the owner, 2026-12-05: "for monsters outside it
      should walk back inside"), far from you at once (farStep); inside, awake but not alert (guard: Attack, guardFight). Its door is its entrance (doorOutOf);
@@ -422,33 +414,22 @@ class Ruins extends Site{
     if(r<=RUIN.home||m.homing>RUIN.late||!Router.travel(m,o,Math.min(r,moveStep(Speed.pace('beastWander'),d))))return this.goIn(m);
     if(Math.hypot(m.x-x0,m.y-y0)>.01)m.a=Math.atan2(m.y-y0,m.x-x0);return false}
   goIn(m){W.monsters=W.monsters.filter(x=>x!==m);delete this.woke;if(!this.looted&&m.n>0)this.guard={id:m.id,n:m.n,lv:m.lv,...(m.lead?{lead:true}:{})};return true}
-  guardsSlain(){delete this.woke;if(this.looted)return;const x=this.lairWon();worldEmit('site:cleared',{site:this});log('In '+this.name+','+x.replace(/<[^>]+>/g,''),'good')}
+  guardsSlain(){delete this.woke;if(this.looted)return;this.free=true;worldEmit('site:cleared',{site:this});log('Nothing guards the treasure of '+this.name+' now: it lies in the cellars still.','good')}
   // (its guardians out about it: who and how many; Leave, or meet them on the map)
-  wokePage(r,m){return{body:this.about(r)+'<p class="bad">Its guardians are awake and about the ruins: '+monSay(monsterTroops(m))+', level '+m.lv+'. Beat them and the treasure is yours.</p>'+pageFacts(['Power '+monPower(m)+' vs your '+partyPower()])}}
-  // searching: woken (unless you hear them first: stirs, or go unheard), the fight at once; else the chest or the old lore; its
-  // guardians gone (free), the chest
-  search(done){const r=Math.random(),wake=!this.free&&(this.stirs||r<RUIN.wake);if(this.free)return this.loot(done,'Its guardians gone, the treasure lies unguarded: under a fallen slab you find a sealed chest.',true);
-    if(wake&&!this.stirs&&Math.random()<awareChance()){this.stirs=true;train('scout',3);return done('Something stirs below… Your scouts hear it first: whatever guards the treasure is waking. Search anyway, or leave.')}
-    if(wake&&Math.random()>=stealthChance()){log('Stones shift in the dark. The guardians wake!','bad');return this.rouse(this.lore()||this.guardRoll())}
-    if(wake)return this.loot(done,'Soft-footed, your people slip past the guardians and lift a sealed chest from under their noses.',true);
-    if(r<RUIN.chest)return this.loot(done,'Under a fallen slab you find a sealed chest.',true);
-    gainXp(30,'lore');P.renown+=2;this.loot(done,'No treasure, but the carvings tell of the old kings. You learn much. (+30 XP, +2 renown)')}
-  // (searched: its treasure taken (chest: a chest found), the ruin empty a cooldown)
-  loot(done,say,chest){delete this.stirs;delete this.free;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn;chest?KnackPlay.chest(this,say,done):done(say)}
-  // the guardians beaten (engage.js ON_WIN.cave): their treasure, for sure; left or beaten by them, it remembers them
-  lairWon(){delete this.guard;delete this.stirs;this.looted=true;const x=' Beyond them lies the treasure.'+siteChest(this);clearPlace(this,this.T.respawn);return x}
-  lairLost(e){const M=MONSTERS[this.id];if(!this.looted)this.guard={id:this.id,n:Math.max(1,e.list.length),lv:e.lv,lead:!!M.lead&&e.list.includes(M.lead)}}
+  wokePage(r,m){return{body:this.about(r)+'<p class="bad">Its guardians are awake and about the ruins: '+monSay(monsterTroops(m))+', level '+m.lv+'. Beat them and nothing guards the treasure.</p>'+pageFacts(['Power '+monPower(m)+' vs your '+partyPower()])}}
+  // (its chest opened: the treasure had, the ruin empty a cooldown)
+  delveChest(say,done,more){KnackPlay.chest(this,say,m=>{this.taken();done(m)},more)}
+  taken(){delete this.free;delete this.guard;this.looted=true;this.cleared=true;this.back=G.day+this.T.respawn}
+  // the guardians beaten (engage.js ON_WIN.cave): the chest down there is yours to open (explored), else had at once; left or beaten
+  // by them, those left are awake in there, or come out after you (e.chased)
+  lairWon(e){delete this.guard;if(this.looted)return '';if(e?.delve){this.free=true;return ' Nothing guards the treasure now: it lies in the cellars still.'}const x=' Beyond them lies the treasure.'+siteChest(this);this.taken();return x}
+  lairLost(e){const M=MONSTERS[this.id],g={id:this.id,n:Math.max(1,e.list.length),lv:e.lv,lead:!!M.lead&&e.list.includes(M.lead)};if(e.chased)this.comeOut(g);else if(!this.looted)this.guard=g}
   // the cultists or grave robbers beaten (ON_WIN.ruin): their purse, and the ruins empty
   occWon(e){const g=rint(10,25)+3*e.list.length;P.gold+=g;this.occGone();return ' They leave behind a purse of '+g+' gold.'}
   act(a,arg,done){
-    if(this.guard){if(a==='site-ask'){const g=this.guard;railConfirm({title:'Attack the guardians?',sub:this.name,text:monSay(this.guardList(g))+' (level '+g.lv+') stand between you and the treasure.',
-        facts:['Power '+this.guardPower(g)+' vs your '+partyPower()],confirm:['site-fight',null,'Attack'],back:['site-tab','home','Back']});return true}
-      if(a==='site-fight'){this.guardFight(this.guard);return true}return false}
     if(!this.looted){if(this.woke&&this.awake())return false;
-      if(a==='site-search'){this.search(done);return true}
-      if(a==='site-lore'&&!this.loreTried()){const ok=Math.random()<loreChance(),g=ok&&(this.lore()||this.guardRoll());this.note({lore:true,ok,...(g||{})});
-        done(ok?'The carvings warn of what sleeps below: '+monSay(this.guardList(g))+', level '+g.lv+'.':'The carvings are too worn to read.');return true}
-      return false}
+      if(a==='site-ask'){this.settleGuards();Interior.show(this);return true}
+      if(a==='site-in'){this.delveIn();return true}return false}
     if(this.cleared)return false;const s=this.occSite;if(s)return s.act(a,arg,done);
     const o=this.occ,K=o&&RUIN_OCC[o.k];return !!(K&&K.act&&K.act(this,o,a,arg,done))}
 }
@@ -476,7 +457,6 @@ class Tomb extends Cave{
   get chest(){return{gold:30,gear:.85,finds:'ruin'}}
   where(r){return ['A stone mausoleum','A grassed barrow','A dungeon’s stair'][this.look]+' in the '+r.name.toLowerCase()+'. '}
   get sign(){return 'The air is cold at its door, and old bones lie about it'}
-  alarm(){G.site=null;log(UNDEAD.meet,'bad');caveFight(this,null,null,true)}
 }
 
 // a shrine: pray once a week to recover, or leave an offering (its two choices: story/choice.js Choices, s the shrine; its
@@ -511,7 +491,9 @@ class Shrine extends Site{
    it lies empty. A new chief takes it when it returns */
 class Lair extends Site{
   get screen(){return PAGE_SCREEN}
-  get scouts(){return true}
+  // (one dug in, or a den in a ruin's cellars, is gone into and explored: battle/delve.js; a camp of tents your scouts can look over)
+  get delves(){return false}
+  get scouts(){return !this.delves}
   get emptyPage(){return true}
   get bandKind(){return this.band||'bandits'}
   // (its band's own rag, as its bands carry on the road: sprites.js BAND_FLAG)
@@ -554,7 +536,7 @@ class Lair extends Site{
   fight(mine,own,inside,out){if(this.residents)delete this.residents.spare;G.site=null;G.youAttack=mine;this.deal=null;this.attack(own,inside,out)}
   page(r,step){const s=this,y=s.spied(),g=s.guess(),ld=s.ld,band=LAIR_SAY[s.bandKind];
     if(s.cleared){const h=s.hoardNow,full=h&&(h.gold||h.gear);return{body:'<p>The '+s.T.n.toLowerCase()+' lies empty: cold fires and trampled ground.'+(s.back>G.day?' Others will gather here again in '+Math.max(1,s.back-G.day)+' days.':'')+'</p>'+(full?'<p>Their stash still holds their hoard.</p>':''),
-      acts:full?[{icon:'gold',label:'Take their hoard',act:'site-hoard',facts:[h.gold+' gold',h.gear?h.gear+' gear':'no gear'],tip:'Empty their stash before others gather here: their gold and the gear they took on the roads.'}]:[]}}
+      acts:full?[{icon:'gold',label:'Take their hoard',act:'site-hoard',facts:[h.gold+' gold',h.gear?h.gear+' gear':'no gear'],tip:'Empty their stash before others gather here: their gold and the gear they took on the roads.'}]:Delve.left(s)?s.delveDeeds():[]}}
     const yl=G.siteSpy&&G.siteSpy.s===s&&G.siteSpy.yielded;
     if(yl){const n=yl.length,tb=CONDUCT.takeBrigands;
       return{title:'They yield',msg:'',body:'<p>They throw down their weapons'+(ld?', '+ld.name+' with them':'')+'. What becomes of them?</p><p class="muted">Brigands in your ranks lower morale and every realm’s opinion of you. Setting them free is merciful, but the roads stay dangerous.</p>',
@@ -571,13 +553,12 @@ class Lair extends Site{
     const all=y&&s.all(y.list),pw=all?s.power(all):g.pw,lk=looks(pw/Math.max(1,partyPower()));
     return{body:'<p class="muted">'+s.T.d+'</p>'+Prisons.siteNote(s)+(y?'<div class="lab">What your scouts saw</div>'+railCards(Object.entries(countsOf(all)).map(([k,n])=>({pic:portrait(k),name:k==='chief'&&ld?chiefLabel(ld):ST[k].n,role:k==='chief'?'Their chieftain, bounty '+bountyOf(ld)+'g':'Tier '+ST[k].tier,n})))+
         '<ul class="tnotes"><li>Power <b>'+pw+'</b> vs your '+partyPower()+'.</li><li>Loot: '+s.lootSay(all.length)+', and '+(ld?ld.name:'their chieftain')+' to take captive ('+bountyOf(ld)+'g bounty).</li></ul>':
-        pageFacts([insight([band+' in their tents',cap1(roughly(g.n))+' '+band.toLowerCase(),g.n+' '+band.toLowerCase()+' and their chieftain'],'know their numbers')+(s.sheltering().length?', bands among them sheltering for the night':''),
+        pageFacts([insight([band+(s.tunnel?' down in their burrows':' in their tents'),cap1(roughly(g.n))+' '+band.toLowerCase(),g.n+' '+band.toLowerCase()+' and their chieftain'],'know their numbers')+(s.sheltering().length?', bands among them sheltering for the night':''),
           insight([null,'<span class="'+lk[1]+'">'+lk[0].replace('They','they')+'</span>','power '+g.pw+' vs your '+partyPower()],'know their strength')])+
-        '<ul class="tnotes"><li>Led by '+(ld?chiefLabel(ld)+', '+bountyOf(ld)+' gold on '+pr(ld).his+' head':'a chieftain')+'.</li><li>Talk of plunder piled in the tents.</li></ul>'),
-      acts:[s.scoutDeed(),{icon:'attack',label:'Attack',act:'site-ask',facts:[y?'power '+pw+' vs '+partyPower():insight(['what waits inside: unknown',lk[0].replace('They look ',''),'power about '+pw+' vs '+partyPower()],'know their strength')],tip:'Storm it: its fighters, its chieftain and any band sheltering there. It asks you first.'},
+        '<ul class="tnotes"><li>Led by '+(ld?chiefLabel(ld)+', '+bountyOf(ld)+' gold on '+pr(ld).his+' head':'a chieftain')+'.</li><li>Talk of plunder piled '+(s.tunnel?'deep inside':'in the tents')+'.</li></ul>'),
+      acts:[...s.delves?s.delveDeeds([],'Go down into their lair: you walk it in the dark, and they stay at their places till they notice you.'):[s.scoutDeed(),{icon:'attack',label:'Attack',act:'site-ask',facts:[y?'power '+pw+' vs '+partyPower():insight(['what waits inside: unknown',lk[0].replace('They look ',''),'power about '+pw+' vs '+partyPower()],'know their strength')],tip:'Storm it: its fighters, its chieftain and any band sheltering there. It asks you first.'}],
         {icon:'truce',label:'Parley',act:'site-tab',arg:'parley',facts:['pay them off','or make them yield'],tip:'Talk: pay them to break camp, or, if they fear you, demand their surrender.'}]}}
-  act(a,arg,done){if(super.act(a,arg,done))return true;if(a==='site-hoard'&&this.cleared&&this.hoardNow){KnackPlay.stash((k,say)=>done(this.takeHoard(k)+say));return true}if(this.cleared)return false;const s=this,y=s.spied();if(LairDeal.act(s,a,arg,done))return true;
-    if(a==='site-ask'&&INTERIOR.on&&s instanceof Hideout&&(s.tunnel||s.within)){Interior.show(s);return true}// (a bandit lair, or a den in ruins, is stormed inside: who goes in with you, battle/interior.js)
+  act(a,arg,done){if(super.act(a,arg,done))return true;if(a==='site-hoard'&&this.cleared&&this.hoardNow){KnackPlay.stash((k,say)=>done(this.takeHoard(k)+say));return true}if(this.cleared&&!(this.delves&&Delve.left(this)))return false;const s=this,y=s.spied();if(s.delves&&INTERIOR.on){if(a==='site-ask'){Interior.show(s);return true}if(a==='site-in'){s.delveIn();return true}}if(s.cleared)return false;if(LairDeal.act(s,a,arg,done))return true;
     if(a==='site-ask'){const g=s.guess(),all=y&&s.all(y.list);railConfirm({title:'Attack the '+s.T.n.toLowerCase()+'?',sub:s.name,text:'You storm it: '+(all?all.length+' fighters':roughly(g.n)+' of them, as far as you can tell')+', their chieftain at their head.',
       facts:[all?'Power '+s.power(all)+' vs your '+partyPower():insight([null,looks(g.pw/Math.max(1,partyPower()))[0],'Power about '+g.pw+' vs your '+partyPower()],'know their strength'),'You may still call it off before the first blow'],confirm:['site-attack',null,'Attack'],back:['site-tab','home','Back']});return true}
     if(a==='site-attack'){s.fight(true,y&&y.list);return true}
@@ -667,6 +648,10 @@ class Hideout extends Lair{
   // (hills or peaks round it: HIDEOUT_LAIR.hills of them within r tiles)
   get hilly(){return hillyAt(this.tx,this.ty)}
   get tunnel(){return !!this.lairLook}
+  get delves(){return this.tunnel||!!this.within}
+  delveIn(k){G.site=null;this.cleared?Delve.empty(this,k):this.fight(true,null,k)}
+  // (the chest down in a lair: a purse of their own, past what they carry)
+  get chest(){return{gold:-15,gear:.3}}
   get T(){return this.tunnel?HIDEOUT_LAIR.T:SITE_TYPES[this.type]}
   // (a lair its own name: HIDEOUT_LAIR.names)
   setup(sites,clim){this.band=clim==='desert'?'raiders':clim==='swamp'?'bog':'bandits';this.name=(this.tunnel?HIDEOUT_LAIR.names:HIDEOUT_NAMES)[this.band];this.bands=[];this.ld=newChief(this.band,this.newLv(),sites)}

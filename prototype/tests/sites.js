@@ -48,7 +48,7 @@ try{
  const strong=()=>{P.troops={hum_knight:25,hum_long:15};P.hp=null;t.vitals()};
  // cave
  const cave=of('cave')[0];go(cave);ok(cave.seen&&G.mode==='site'&&new RegExp(cave.name).test(panel())&&document.querySelector('.pg-banner')&&/tracks/.test(panel()),'reaching a cave spots it and opens its page');
- t.act('site-fight');ok(G.enc&&G.enc.kind==='cave'&&G.enc.list.length===t.MONSTERS[cave.id].count[1]+1&&new RegExp(cave.name).test(panel()),'entering starts a lair fight');
+ t.act('site-in');ok(G.enc&&G.enc.kind==='cave'&&G.enc.list.length===t.MONSTERS[cave.id].count[1]+1&&new RegExp(cave.name).test(panel()),'entering starts a lair fight');
  strong();const g0=P.gold,inv0=P.inv.filter(Boolean).length;t.act('auto');
  ok(cave.cleared&&cave.back===G.day+25&&P.gold>g0&&/chest/.test(panel()),'winning empties the cave and opens its chest (+'+(P.gold-g0)+' gold)');t.act('cont');done();
  ok(!t.updateSites()&&G.mode==='world','standing on it does not reopen it');
@@ -66,10 +66,10 @@ try{
  {const bad=of('ruins').filter(r=>{const d=t.doorOutOf(r),e=r.entry();return !d||e&&(d.x!==e.x||d.y!==e.y)||r.footing().some(q=>d.x>=q.x&&d.x<q.x+q.w&&d.y>=q.y&&d.y<q.y+q.h)});
   ok(!bad.length,'every ruin\'s way out is its entrance, clear of its walls and stones ('+of('ruins').length+')'+(bad.length?': '+bad.map(r=>r.name).join(', '):''))}
  // ruins
- let fights=0,chests=0,lore=0;
- for(let k=0;k<40;k++){const r=of('ruins')[k%of('ruins').length];r.cleared=false;r.looted=false;delete r.stirs;delete r.guard;go(r);const gg=P.gold;t.act('site-search');
-   if(G.enc){fights++;strong();t.act('auto');t.act('cont');done()}else{if(P.gold>gg)chests++;else lore++;t.act('site-leave')}}
- ok(fights&&chests&&lore,'searching ruins finds chests ('+chests+'), lore ('+lore+') or guardians ('+fights+')');
+ let fights=0,chests=0;
+ for(let k=0;k<40;k++){const r=of('ruins')[k%of('ruins').length];r.cleared=false;r.looted=false;delete r.free;delete r.guard;go(r);const gg=P.gold;t.act('site-in');
+   if(G.enc){fights++;strong();t.act('auto');t.act('cont');done()}else if(P.gold>gg)chests++;}
+ ok(fights&&chests&&fights+chests===40,'going down into ruins finds their chest ('+chests+') or guardians by it ('+fights+')');
  // shrine
  const sh=of('shrine')[0];go(sh);const m=t.vitals();P.sp=1;P.mp=1;t.act('site-pray','0');ok(P.sp===m[1]&&P.mp===m[2]&&sh.back===G.day+7,'praying restores stamina and mana');
  ok(G.mode==='world'&&!t.G.site&&t.BlessFx.list.length===1,'its page closes on the map, where its light flows into your men (BlessFx; the owner 2026-11-13)');
@@ -149,19 +149,13 @@ try{
   // cleared: it lies empty, Leave only
   {world();c.back=G.day+6;t.enterSite(c);ok(G.mode==='site'&&q('#panel.paged')&&/lies empty/.test(panel())&&/6 days/.test(panel())&&!q('.rwbody .rkact')&&q('.nav [data-nav="close"]').dataset.act==='site-leave','a cleared camp: it lies empty, back in 6 days, nothing but Leave');t.act('site-leave')}
   // a hideout the same
-  {const h=of('hideout')[1]||of('hideout')[0];h.cleared=false;h.seen=true;world();t.enterSite(h);ok(G.mode==='site'&&!G.enc&&q('#panel.paged')&&acts()==='site-scout:q,site-ask:w,site-tab:e','a hideout opens the same page');
+  {const h=of('hideout').find(h=>!h.delves);h.cleared=false;h.seen=true;world();t.enterSite(h);ok(G.mode==='site'&&!G.enc&&q('#panel.paged')&&acts()==='site-scout:q,site-ask:w,site-tab:e','a hideout opens the same page');
     lucky('site-scout',null,0);const all=h.all(h.spied().list);t.act('site-attack');ok(G.enc&&G.enc.kind==='camp'&&G.enc.list.join()===all.join()&&G.enc.list.includes('chief'),'its scouted fight, chieftain and all');t.act('flee')}
-  // the cave: tracks and bones until scouted; Scout shows what lairs there, its level and loot, and that is the fight; seen, it wakes
+  // a lair dug in, and a cave: gone into and explored (battle/delve.js; the owner, 2027-01-01: "you dont need to scout anymore"), no Scout
+  {const h=of('hideout').find(h=>h.delves);if(h){h.cleared=false;h.seen=true;world();t.enterSite(h);ok(acts()==='site-in:q,site-ask:w,site-tab:e','a lair dug in: Go in, Who goes in and Parley, no Scout')}}
   {const cv=of('cave')[1]||of('cave')[0],M=t.MONSTERS[cv.id];cv.cleared=false;cv.seen=true;world();t.enterSite(cv);const txt=q('.rwbody').textContent;
-    ok(/Tracks and bones|tracks/.test(txt)&&!txt.includes(M.n)&&!txt.includes(t.ST[M.unit].n)&&!/level \d/i.test(txt),'a cave before scouting: tracks and bones, a rough size, not what lairs there');
-    // (the scout made to succeed, his roll and the level's seeded: the revealed facts checked against the cave's own beast, count,
-    // level, trophy and gear)
-    {const r0=Math.random;Math.random=t.seeded(5150);try{lucky('site-scout',null,0)}finally{Math.random=r0}}
-    {const y=cv.spied(),n=M.count[1]+1,card=[...q('.rwbody').querySelectorAll('.rcard')].find(c=>c.textContent.includes(t.ST[M.unit].n)),t2=q('.rwbody').textContent.toLowerCase(),list=cv.lair.list,of=list.filter(u=>u===M.unit).length,want=[t.ST[M.unit].n,'level '+(y&&y.lv),t.MATS[M.mat].n,...M.gear.map(([it])=>t.ITEMS[it].n)].map(x=>String(x).toLowerCase()),miss=want.filter(x=>!t2.includes(x));
-      ok(y&&y.lv>=1&&card&&card.querySelector('.rc-n').textContent==='×'+(M.mix?of:n)&&!miss.length&&/likely loot/.test(t2),'scouted: '+(M.mix?of:n)+' × '+t.ST[M.unit].n+', level '+(y&&y.lv)+', its trophy and gear'+(miss.length?' (missing: '+miss.join(', ')+')':''))}
-    const y=cv.spied();
-    t.act('site-ask');q('.nav [data-nav="close"]').click();ok(G.enc&&G.enc.kind==='cave'&&G.enc.lv===y.lv&&G.enc.list.length===M.count[1]+1,'Enter asks first, then the lair fight at the level they saw');t.act('flee');
-    world();t.enterSite(cv);lucky('site-scout',null,.999);ok(G.enc&&G.enc.kind==='cave'&&!G.site,'seen, the beasts wake: the fight at once');t.act('flee')}
+    ok(acts()==='site-in:q,site-ask:w'&&/Tracks and bones|tracks/.test(txt)&&!txt.includes(M.n)&&!txt.includes(t.ST[M.unit].n)&&!/level \d/i.test(txt),'a cave: tracks and bones, a rough size, not what lairs there; Go in, no Scout');
+    t.act('site-in');ok(G.enc&&G.enc.kind==='cave'&&G.enc.ref===cv&&G.enc.lv>=1,'Go in: what lairs there');t.act('flee')}
   // bands that catch you on the road: as before, the fight (or, cornered, their parley), never a page
   {world();P.troops={hum_levy:1};t.bandits.length=0;{const h=t.TOWNS[0];P.x=(h.tx+.5)*TILE;P.y=(h.ty+2.5)*TILE}const b=t.asParty({x:P.x+24,y:P.y,n:14,kind:'bandits',list:t.makeEnemies(14,false,'bandits'),t:0,a:0,idle:false,cool:0,ld:null});t.bandits.push(b);G.clock=t.DAY*.3;t.TravelAwareness.notice(b);// (it has seen you: worldobject.js TravelAwareness)
     // (by the holding: no band shy of its guards for this, data/outlaws.js BAND_SHY)

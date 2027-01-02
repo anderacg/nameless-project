@@ -158,7 +158,7 @@ cv.addEventListener('pointermove',e=>{if(G.mode!=='battle'||!B)return;const p=to
 // the box or the finger's press gone, nothing sent, the selection kept; letting go after it does nothing. True if there was one
 function dragCancel(){if(G.mode!=='battle'||!B||!(B.rdrag||B.box||TOUCH.lp))return false;touchDrop();B.rdrag=null;B.box=null;return true}
 // Ordinary battle clicks and taps share intent. Modifier/box selection stays with rtsSelect.
-function battleTap(x,y){if(!B||G.mode!=='battle'||G.modal||B.over)return false;
+function battleTap(x,y){if(!B||G.mode!=='battle'||G.modal||B.over)return false;if(B.delve?.tap(x,y))return true;
   // (casual command: a tap picks your groups, the armies and beasts round the ring still to be drawn in; no moves or targets)
   if(Casual.on()){if(!WorldCombat.click(x,y,true))rtsSelect(x,y,x,y,false);return true}
   if(WorldCombat.click(x,y)||WorldCombat.move(x,y))return true;

@@ -27,6 +27,24 @@ Every battle but caves, ruin guardians, sieges, raids, tournaments and the Battl
 | Foes | Wait in their chambers until roused (a foe seen within 180 px, or hurt); the strongest deepest, with the chest |
 | Look | `InteriorArt`: its own floor, wall faces, stalagmites and bones; a cellar's flags and crates; daylight at the mouth |
 
+## 2a. Explored, not scouted (built 2027-01-01)
+
+The owner: "For dungeons, caves, crypt etc. you dont need to scout anymore, you have to move into a separated map and explore there." (`prototype/js/battle/delve.js`, `tests/delve.js`)
+
+| Part | As built |
+|---|---|
+| Which | Caves, crypts, ruins' cellars, lairs dug in and dens in ruins. Camps of tents, above ground, keep Scout and Attack |
+| The page | Go in, Who goes in. No Scout, no odds; what lairs there only as its tracks tell |
+| Calm | You walk where you tap, yours in file behind; arms sheathed; the view follows your hero; nobody of yours starts a fight |
+| Noticed | `DELVE.notice`: how near before one asleep or awake notices, less for a quiet band. Then a fight as before; `DELVE.calm` s with none near, calm again |
+| To find | The chest (deepest), 1 to 3 things lying about, a ruin's carvings (its plan, and XP) |
+| Seen | What you have walked stays drawn, dimmer, and is kept with the place |
+| Out | By the mouth. No fight: back on the map, nothing lost. Broken off: no defeat, those left are there still. All beaten: the victory, when you walk out |
+| Kept | `site.dv`, in the save, till others move in: nothing is had twice by going in and out |
+| Time | The world goes on outside |
+
+In a ruin, guardians lie by the treasure in `DELVE.guard` (62%) of them, settled once (`Ruins#settleGuards`).
+
 ## 3. Hideouts and bandit lairs (built)
 
 The owner (2026-11-06): two kinds. A **bandit hideout** is a camp of tents in a ring of stakes (its camp sprite), fought on the map as a camp with your whole band, as before. A **bandit lair** (`HIDEOUT_LAIR.share`, 45% of them, by a hash of the tile: no new draw, never saved) is drawn as a cave's mouth where hills or peaks stand within 3 tiles, else as their dugout, a grassed hump of earth with a log-propped hole, stakes, a fire and the loot before it (`lairhole`, 2026-12-19: it was the mine's head, which the owner took for "a mine or production building"), with the band's banner; it has its own name (Bandit lair, Raider tunnels, Bog raider warren) and is fought inside. Bandits in ruins (a den) are fought in its cellars.

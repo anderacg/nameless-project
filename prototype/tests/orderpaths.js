@@ -67,7 +67,16 @@ try{
   // (reducedMotion itself replaced: the browser is asked once, vfx.js REDUCED_Q, since 2026-10-29, so a matchMedia stub tests nothing)
   {const rm=window.reducedMotion;const ph=()=>{t.drawOrderPaths();return OS.ph};const a=ph();clk+=250;const b=ph();
    window.reducedMotion=()=>true;let r1,r2;try{r1=ph();clk+=250;r2=ph()}finally{window.reducedMotion=rm}
-   ok(a!==b&&r1===0&&r2===0&&t.orderPathPhase(5000,true)===0,'the dashes march ('+a.toFixed(1)+' → '+b.toFixed(1)+' px); with reducedMotion they stand still (0)')}
+   ok(a!==b&&r1===0&&r2===0&&t.orderPathPhase(5000,true)===0,'the prints march ('+a.toFixed(1)+' → '+b.toFixed(1)+' px); with reducedMotion they stand still (0)')}
+  // ---- the world map's own marks (the owner, 2027-01-02): footprints along the way, a ring and the gold pointer where it ends; no flat flag
+  {const c=t.ctx,im=c.drawImage,fr=c.fillRect,foe0=foe;let prints=0,pins=0;t.prefSet('opaths','sel');gf.queue=[];gk.queue=[];gf.moveTo(goal[0],goal[1]);gk.moveTo(goal[0]+20,goal[1]+10);gf.attacked=null;B.sel='all';
+   const feet=new Set();for(let d=0;d<t.WUI_FOOT.dirs;d++)for(const l of [true,false])feet.add(t.wuiFoot(d,l,t.opHex(t.OPATH.col.move)));
+   c.drawImage=(p,...a)=>{if(feet.has(p))prints++};t.drawOrderPaths();c.drawImage=im;const P1=OS.pins.length,n=OS.pins[0]?.n,at=OS.pins[0]&&[OS.pins[0].x/n,OS.pins[0].y/n];
+   c.drawImage=()=>{pins++};t.drawOrderPins();c.drawImage=im;
+   ok(t.OPATH.col.move===[1,3,5].map(i=>parseInt(t.WUI_K.col.gold.slice(i,i+2),16)).join()&&prints>8,'a move is shown by the map\'s gold footprints ('+prints+' of them)');
+   ok(P1===1&&n===2&&near(at,[goal[0]+10,goal[1]+5],6)&&pins===1,'two groups sent to one place: one gold pointer over it ('+P1+', for '+n+')');
+   t.prefSet('opaths','off');t.drawOrderPaths();ok(!OS.pins.length,'paths off: no pointer');t.prefSet('opaths','sel');
+   let wood=0;c.fillRect=function(x,y,w,h){if(w===1&&h===14)wood++;return fr.apply(this,arguments)};gf.order='hold';try{t.drawBattle()}finally{c.fillRect=fr}ok(!wood,'no flat flag at a group\'s post')}
   L.exit()}
  // ======== under fog: an attack on a foe gone from sight goes to where he was last seen
  {const B=lab([Gp('hum_foot',8)],[Gp('hum_foot',6)],'none',{fog:true}),[g]=t.playerGroups().map(id=>B.groups[id]),foe=Object.values(B.groups).find(q=>q.foe),Y=(t.fieldTop()+t.fieldBot())/2;
@@ -85,11 +94,11 @@ try{
   // (each frame on a cleared canvas, its drawing flushed every 10 (a pixel read back) as the game's frames are; less the same
   // without the paths. JS alone: the canvas's calls made no-ops)
   const c=t.ctx,cv=t.cv,N=300,frames=draw=>{const t0=performance.now();for(let i=0;i<N;i++){clk+=16;c.fillStyle='#07090e';c.fillRect(0,0,cv.width,cv.height);if(draw)t.drawOrderPaths();if(i%10===9)c.getImageData(0,0,1,1)}return(performance.now()-t0)/N};
-  frames(true);const base=(frames(false)+frames(false))/2,ms=(frames(true)+frames(true))/2-base,keep={};for(const k of ['stroke','fillRect','ellipse','lineTo','moveTo','beginPath','setLineDash']){keep[k]=c[k];c[k]=()=>{}}
+  frames(true);const base=(frames(false)+frames(false))/2,ms=(frames(true)+frames(true))/2-base,keep={};for(const k of ['drawImage','stroke','fillRect','ellipse','lineTo','moveTo','beginPath','setLineDash']){keep[k]=c[k];c[k]=()=>{}}
   const t1=performance.now();for(let i=0;i<N;i++){clk+=16;t.drawOrderPaths()}const js=(performance.now()-t1)/N;Object.assign(c,keep);
   ok(OS.drawn.length===10&&routed>=6,'10 selected groups drawn ('+routed+' moves routed round the mountain)');
   info('drawing 10 selected groups\' order paths (a blocky field, '+routed+' routed, 5 with a queued leg; canvas '+cv.width+'×'+cv.height+'): '+ms.toFixed(3)+' ms a frame with the canvas\'s work (headless: software), '+js.toFixed(3)+' ms of it JS (means of '+N+')');
-  ok(js<.15&&ms<.6,'cheap: '+js.toFixed(3)+' ms of JS, '+ms.toFixed(3)+' ms in all');
+  ok(js<.2&&ms<1.6,'cheap (a few dozen small pictures, painted here without a graphics chip): '+js.toFixed(3)+' ms of JS, '+ms.toFixed(3)+' ms in all');
   L.exit()}
  // ======== a mark's unit: a field px zoomed in, a screen px zoomed out; in a fight on the map a px of its men
  {const B=lab([Gp('hum_foot',4)],[Gp('hum_foot',4)],{}),u=t.opUnit,S=t.WORLD_BATTLE.sprite,f=[u(2),u(1),u(.5)];B.world={};const w=[u(2),u(1/t.WORLD_BATTLE.scale)];delete B.world;

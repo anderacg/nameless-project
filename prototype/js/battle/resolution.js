@@ -114,7 +114,7 @@ class BattleResolution{
     let settled;
     if(b.sides?.active){WorldCombat.wildlifeRewards(b);settled=b.sides.settle(b,lost,groupLosses)}
     else if(b.hunt)settled=b.hunt.settle(b,lost,groupLosses);
-    else{WorldCombat.wildlifeRewards(b);settled=this.conclude(win,lost,kills,false,slain,retreat&&{caught,got,standing,fallen,blocked:!!b.stalemate,carried:h.hp<=0&&!h.left},groupLosses)}
+    else{WorldCombat.wildlifeRewards(b);settled=this.conclude(win,lost,kills,false,slain,retreat&&{caught,got,standing,fallen,blocked:!!b.stalemate,calm:!!b.delve?.calmOut,carried:h.hp<=0&&!h.left},groupLosses)}
     return Dice.wait(settled,()=>{armies?.present();Carcass.lay(fell);WorldCombat.complete(b)});
   }
   conclude(...args){return Dice.sequence(this.concludeSteps(...args))}
@@ -152,10 +152,10 @@ class BattleResolution{
       if(e.kind==='siege'||e.kind==='raid')siegeFallen(e.ref,this.wallsFell);
       if(e.list)for(const k of slain){const i=e.list.indexOf(k);if(i>=0)e.list.splice(i,1)}
       mood('flee');if(kills)gainXp(WorldCombat.remaining(this.battle,kills*BATTLE_SPOILS.lostXp));
-      const od=retreat.blocked?{leave:true,ch:1}:fleeOdds(e),away=od.leave||od.ch>0&&(yield Dice.afterRoll(od.ch,'Escape from battle')),rear={};
+      const calm=retreat.calm,free=retreat.blocked||calm,od=free?{leave:true,ch:1}:fleeOdds(e),away=od.leave||od.ch>0&&(yield Dice.afterRoll(od.ch,'Escape from battle')),rear={};
       // (a retreat costs, as in Total War: the band's morale and your renown; run down, more)
-      const moodLine=battleMood(retreat.blocked?0:-MOOD.retreat-(away?0:MOOD.runDown),retreat.blocked?'disengaged':away?'a retreat':'run down in the retreat');P.renown=Math.max(0,P.renown-(retreat.blocked?0:MOOD.renown));
-      if(away){if(o&&o.x!=null){escapeStep(o,40)}if(o&&e.kind!=='camp')o.cool=ESCAPE_GRACE.foe}
+      const moodLine=battleMood(free?0:-MOOD.retreat-(away?0:MOOD.runDown),free?calm?'back out':'disengaged':away?'a retreat':'run down in the retreat');P.renown=Math.max(0,P.renown-(free?0:MOOD.renown));
+      if(away){if(o&&o.x!=null&&!calm){escapeStep(o,40)}if(o&&e.kind!=='camp')o.cool=ESCAPE_GRACE.foe}
       else{const n=P.size?Math.max(1,Math.round(P.size*.1*(has('rearguard')?.5:1))):0;
         const before=groupLosses&&new Map(partyRoster(P).groups.map(g=>[g.id,g.count]));
         Object.assign(rear,countsOf(P.removeAny(n)));for(const k in rear)lost[k]=(lost[k]||0)+rear[k];
@@ -166,6 +166,8 @@ class BattleResolution{
         '<p class="'+(away?'good':'bad')+'">'+(od.leave?'They let you go.':away?'You get away ('+Math.round(od.ch*100)+'% chance): they lose your trail.':(od.ch<=0?od.why+': ':'')+'They run you down'+(rn?': your rearguard loses '+lossText(rear):'')+'. You must face them again.')+' You ride on with '+n+' soldier'+(n===1?'':'s')+'.</p>'+
         '<div class="lab">The battle</div><div class="loot-stats">'+[['Enemies slain',kills,'good'],['Your fallen',retreat.fallen||0,retreat.fallen?'bad':''],['Got away',retreat.got||0,''],['Enemies still standing',retreat.standing||0,'']].map(([k,v,c])=>'<span><b>'+k+'</b><span class="'+c+'">'+v+'</span></span>').join('')+'</div>'+moodLine+'<p class="bad">Renown −'+MOOD.renown+' for the retreat.</p>';
       if(retreat.blocked)html='<h2>Disengaged</h2><p>Impassable ground blocks every route through the battle area. Both armies break contact; neither side claims victory.</p>'+moodLine;
+      // (walked out of a dungeon with none of them on your heels: battle/delve.js)
+      if(calm)html='<h2>Back outside</h2><p>You come out of '+htmlText(o.name)+' the way you went in'+(kills?', leaving '+kills+' of them dead':'')+'. '+(retreat.standing?'Those left are still down there.':'')+'</p>'+moodLine;
     }else if(KeepStand.takes(e)){// (the walls you defended lost, its keep holds yet: no defeat's cost till its hall falls, world/keepstand.js)
       back=true;this.beaten(auto,kills);this.lordLosses(e.ref,auto,slain);html=KeepStand.back(e)+battleMood(KEEP_STAND.mood,'the walls lost');
     }else{
@@ -201,7 +203,7 @@ class BattleResolution{
 }
 // Existing callers (simulation, auto-resolve, encounters and tests) keep the same entry points.
 // (a place's own still at its door: back, unhurt, worldbattle.js DoorOut settle)
-function finishBattle(){if(B&&B.opts.sandbox)return BattleLab.finish();if(B&&DROPS.on)BattleDrops.of(B).end(B);B?.doorOut?.settle();B?.gateOut?.settle();const live=WorldCombat.live();G.worldSettlement=live;try{const result=new BattleResolution(B).finish();if(result&&typeof result.then==='function')return result.finally(()=>{G.worldSettlement=false});G.worldSettlement=false;return result}catch(e){G.worldSettlement=false;throw e}}// (won: the field's drops gathered, battle/drops.js)
+function finishBattle(){if(B&&B.opts.sandbox)return BattleLab.finish();if(B?.delve?.quit)return B.delve.home();if(B&&DROPS.on)BattleDrops.of(B).end(B);B?.doorOut?.settle();B?.gateOut?.settle();const live=WorldCombat.live();G.worldSettlement=live;try{const result=new BattleResolution(B).finish();if(result&&typeof result.then==='function')return result.finally(()=>{G.worldSettlement=false});G.worldSettlement=false;return result}catch(e){G.worldSettlement=false;throw e}}// (won: the field's drops gathered, battle/drops.js)
 function concludeEncounter(win,lost,kills,auto,slain,retreat){return new BattleResolution().conclude(win,lost,kills,auto,slain,retreat)}
 // each of your troop groups that fought: its men's average experience (attacks.js u.xp), and TROOP_XP.fight and, won, .win;
 // Leadership 5% more a level. Its ranks gained (core/ranks.js), for the report

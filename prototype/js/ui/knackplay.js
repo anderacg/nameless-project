@@ -13,11 +13,11 @@ class KnackPlay{
   static odds(k){return statOdds('chk:'+k)}
   // a check of ours as a game's own asking
   static o(k,label,more){return{p:this.odds(k),label,draw:()=>this.rng().next(),bonus:statPart('chk:'+k),...more}}
-  // ---- a chest of place s, found (say): done(the words of it and what it held)
-  static chest(s,say,done){const X=KNACK_USE.chest;if(!Knack.can())return done(say+siteChest(s));
-    if(this.rng().chance(X.trap))return Knack.ask('trap',this.o('trap','Disarm the trap',{note:'A wire runs under the chest’s lid.'}),won=>{if(won){gainXp(10,'lore');return done(say+' You let the trap under its lid down, and all in it is whole.'+siteChest(s,1+X.more))}
+  // ---- a chest of place s, found (say): done(the words of it and what it held); more: holds, drop, while its people are about
+  static chest(s,say,done,more={}){const X=KNACK_USE.chest;if(!Knack.can())return done(say+siteChest(s));
+    if(this.rng().chance(X.trap))return Knack.ask('trap',this.o('trap','Disarm the trap',{note:'A wire runs under the chest’s lid.',...more}),won=>{if(won){gainXp(10,'lore');return done(say+' You let the trap under its lid down, and all in it is whole.'+siteChest(s,1+X.more))}
       const n=Math.min(P.hp-1,Math.round(vitals()[0]*(X.hurt[0]+this.rng().next()*(X.hurt[1]-X.hurt[0]))));P.hp=Math.max(1,P.hp-n);return done(say+' A blade springs from its lid: <span class="bad">you lose '+Math.max(0,n)+' health</span>.'+siteChest(s))});
-    return Knack.ask('lock',{ease:this.odds('lock'),chanceSay:'Break it open',look:{lock:'chest'}},(won,by)=>done(say+(won?' The lock gives clean, and all in it is whole.':by==='chance'?' You break it open.':' Your last pick snaps, and you break it open.')+siteChest(s,won?1+X.more:1)))}
+    return Knack.ask('lock',{ease:this.odds('lock'),chanceSay:'Break it open',look:{lock:'chest'},...more},(won,by)=>done(say+(won?' The lock gives clean, and all in it is whole.':by==='chance'?' You break it open.':' Your last pick snaps, and you break it open.')+siteChest(s,won?1+X.more:1)))}
   // a hideout's stash: done(how much of its gold, a word of how); more: holds, drop while its people are about
   static stash(done,more={}){if(!Knack.can())return done(1,'');
     return Knack.ask('lock',{ease:this.odds('lock'),chanceSay:'Break it open',look:{lock:'chest'},back(){},...more},(won,by)=>done(won?1+KNACK_USE.stash.more:1,won?' The lock gives clean, with a purse under its false floor.':''))}

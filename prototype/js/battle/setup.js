@@ -291,9 +291,12 @@ class BattleSetup{
   present(){
     G.mode='battle';hidePanel();if(LOADING.sync)bbar.hidden=false;else B.hudWait=true;buildSlotBar();setOrderUI();battleSpeedUI();autoUI();updateHint();
     if(!B.world){for(const u of this.units)u.y=clamp(u.y,fieldTop(),fieldBot());for(const g of playerGroups())if(B.groups[g].ay)B.groups[g].placeAt(B.groups[g].ax,clamp(B.groups[g].ay,fieldTop(),fieldBot()));}
-    if(!B.world)toast((this.opts.tournament?'The crowd roars. Defeat the champion.':'The lines meet in the '+this.env.name.toLowerCase()+'. '+this.env.text)+(BFIELD&&!this.tarena&&!B.inside&&!B.works?' '+BFIELD.n+' field.':'')+(this.opts.tournament?'':(t=>t?' '+t:'')(Weather.battleText(this.env.w))));
+    const w=B.world?'':this.words();if(w)toast(w);
     if(B.btype)typeSay();
   }
+  // (a field's words as it opens; what its steps are called behind the overlay: a dungeon's its own, battle/interior.js)
+  words(){return (this.opts.tournament?'The crowd roars. Defeat the champion.':'The lines meet in the '+this.env.name.toLowerCase()+'. '+this.env.text)+(BFIELD&&!this.tarena&&!B.inside&&!B.works?' '+BFIELD.n+' field.':'')+(this.opts.tournament?'':(t=>t?' '+t:'')(Weather.battleText(this.env.w)))}
+  says(){return{title:'Marching to battle…',steps:['Surveying the ground','Raising the hills','Painting the field','Planting the woods','Mustering the troops','Arming the ranks','Sounding the horns']}}
   // (the world where it is fought: its BattleSite (worldmap.js), all the battle reads of the world; yours, none for a tournament; the
   // lab's own: lab.js)
   battleSite(){return this.opts.tournament?null:battleSiteAt(P.x,P.y)}
@@ -343,17 +346,17 @@ class BattleSetup{
      here, in slices, not in the first frame (render.js finds it made). Past LOADING.delay (300 ms: a big field, a forest) the overlay
      shows; the tests (LOADING.sync) run it all at once, inside the call. after: run as its last step (the lab's); back: the way back
      from a failed start ([label, fn]; by default undo: to the map, the encounter as it was). The run's promise (LOADING.task) */
-  start(after,back){return runSteps('Marching to battle…',this.steps(after),{back:back||['Back to the map',()=>BattleSetup.undo()]})}
+  start(after,back){return runSteps(this.says().title,this.steps(after),{back:back||['Back to the map',()=>BattleSetup.undo()]})}
   // (its steps ({id, label, w, run}: loading.js); paint a generator, yielding between its stages and bands of rows)
-  steps(after){
+  steps(after){const say=this.says().steps;
     return[
-      {id:'survey',label:'Surveying the ground',w:1,run:()=>this.survey()},
-      {id:'terrain',label:'Raising the hills',w:1,run:()=>this.terrain()},
-      {id:'paint',label:'Painting the field',w:8,run:()=>this.paint()},
-      {id:'canopy',label:'Planting the woods',w:1,run:()=>this.canopy()},
-      {id:'muster',label:'Mustering the troops',w:1,run:()=>this.muster()},
-      {id:'warm',label:'Arming the ranks',w:1,run:()=>this.warm()},
-      {id:'open',label:'Sounding the horns',w:1,run:()=>{this.open();if(after)after()}}]}
+      {id:'survey',label:say[0],w:1,run:()=>this.survey()},
+      {id:'terrain',label:say[1],w:1,run:()=>this.terrain()},
+      {id:'paint',label:say[2],w:8,run:()=>this.paint()},
+      {id:'canopy',label:say[3],w:1,run:()=>this.canopy()},
+      {id:'muster',label:say[4],w:1,run:()=>this.muster()},
+      {id:'warm',label:say[5],w:1,run:()=>this.warm()},
+      {id:'open',label:say[6],w:1,run:()=>{this.open();if(after)after()}}]}
   // (a start that failed: no battle, today's field, the HUD away; back on the map, or in the encounter where it was left)
   static undo(){B=null;fieldDone();bbar.hidden=true;if(G.mode==='battle'){G.mode='world';hidePanel()}}
 }

@@ -1578,7 +1578,7 @@ const slopeWay=(T,i,mx,my)=>T.slope(i,mx,my);
 // (a man on foot in plate up a ledge of the map's land, in a fight on it: map.js PLATE_WALK; not on a deck or stair over the ground)
 function plateClimb(u,mx,my){const T=B.terrain;if(!platedFoot(u.s)||T&&T.lift&&T.lift[tIx(T,u.x,u.y)]>0)return 1;
   const p=B.world.world(u),r=riseAt(p.x,p.y,mx,my);return r>0?gradeMul(r,PLATE_WALK):1}
-function groundMul(u,mx,my){const T=B&&B.terrain;return (T?T.speedFor(u,mx,my):1)*(B&&B.world?plateClimb(u,mx,my):1)*Speed.field()*(B&&u===B.hero?HERO_STRIDE:1)}// (his field px a second for each point of his speed: the ladder's run on this field's scale, core/speed.js)
+function groundMul(u,mx,my){const T=B&&B.terrain;return (T?T.speedFor(u,mx,my):1)*(B&&B.world?plateClimb(u,mx,my):1)*Speed.field()*(B&&u===B.hero?HERO_STRIDE:1)*(B?.delve?.calm&&u.team===0?B.delve.pace(u):1)}// (his field px a second for each point of his speed: the ladder's run on this field's scale, core/speed.js)
 function groundRun(u,mx,my,sp){const T=B&&B.terrain;return T?T.runFor(u,mx,my,sp):1}
 function climbState(u){const T=B&&B.terrain;return T?T.climbOf(u):null}
 // (his ranks still broken from a steep climb, STEEP.reform s after it (B.terrain.update's u.stc; morale.js cohesionReady); false off a steep field)
