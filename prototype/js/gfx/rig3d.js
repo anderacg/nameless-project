@@ -729,26 +729,26 @@ class Rig3D extends RigParts{
     this.tile=UnitAtlas.cloth(w.greave||w.shin,L);
     if(plate&&far)this.form(shin,rigTone(w.greave,1.4),[[.46,1.01,1.12,x],[4.65,1.36,1.56,x,.1]]);
     else if(plate)this.form(shin,rigTone(w.greave,.93),[[.46,1.01,1.12,x],[3.25,1.37,1.56,x,.03],[4.65,1.25,1.56,x,.1]]);
-    else if(!long)this.form(shin,pal(w.shin)[1],[[.44,.97,1.05,x],[2.91,1.23,1.41,x,-.08],[4.49,1.04,1.22,x]]);
+    else if(!long)this.form(shin,pal(w.shin)[1],[[.44,.91,.98,x],[2.73,1.24,1.37,x,-.14],[4.49,1.04,1.22,x]]);
     this.tile=UnitAtlas.cloth(w.boot||w.foot,L);
     if(own)this.form(shin,pal(w.boot)[0],[[3.43,1.24,1.48,x],[3.82,1.31,1.52,x]]);
     else if(w.boot&&!w.robe&&!w.greave)this.near(()=>this.form(shin,rigTone(w.boot,2.3),[[.5,1.15,1.3,x],[2.1,1.36,1.55,x,-.04]]));
     if(!plate&&w.greave&&!w.robe)this.near(()=>this.form(shin,rigTone(w.greave,.8),[[1,1.2,1.3,x,.08],[3,1.4,1.6,x,.08],[4.7,1.3,1.6,x,.12]]));
     this.tile=UnitAtlas.cloth(w.foot,L);
-    if(far)this.form(foot,rigTone(w.foot,2.6),[[0,1.22,2.34,x,.46],[.94,1.06,1.46,x,.13]]);
-    else this.form(foot,own?pal(w.foot)[2]:rigTone(w.foot,2.6),[[0,1.19,2.24,x,.46],[.45,1.21,2.26,x,.46],[.91,.99,1.16,x]]);
+    if(far)this.form(foot,rigTone(w.foot,2.6),[[0,1.11,2.09,x+s*.05,.38],[.94,.96,1.28,x,.08]]);
+    else this.form(foot,own?pal(w.foot)[2]:rigTone(w.foot,2.6),[[0,1.13,2.09,x+s*.055,.39],[.34,1.12,2.01,x+s*.055,.38],[.94,.97,1.15,x,.02]],.54);
     this.tile=own?UnitAtlas.cloth(L.outer,L):w.upper===w.trunk?this.fabric:UnitAtlas.cloth(w.upper,L);
     const A=pal(own?L.outer:w.upper),M=pal('iron');
     if(troop&&w.pauldron&&!this.pads){
       this.form(upper,rigTone(w.upper,1.7),[[9.29,1,1.12,a],[12,1.42,1.7,a]]);
-      this.round(upper,w.pauldron,.72,[[11.3,2.08,2.23,a+s*.2],[12.75,2.25,2.51,a+s*.12],[13.56,1.29,1.65,a-s*.24]]);
-      this.near(()=>this.round(upper,L.team||w.pauldron,1.48,[[11.31,2.17,2.31,a+s*.2],[11.8,2.22,2.41,a+s*.17]]))
-    }else this.form(upper,own?A[2]:rigTone(w.upper,w.weave?1.2:1.1),w.robe?[[9.29,1.2,1.3,a],[12.82,1.4,1.7,a]]:[[9.29,1,1.12,a],[11.67,1.24,1.42,a],[12.82,1.34,1.61,a]]);
+      this.round(upper,w.pauldron,.72,[[11.51,1.8,2.04,a+s*.19],[12.62,2.18,2.38,a+s*.13],[13.43,1.15,1.56,a-s*.31]]);
+      this.near(()=>this.round(upper,L.team||w.pauldron,1.48,[[11.48,1.87,2.1,a+s*.19],[11.84,2,2.22,a+s*.17]]))
+    }else this.form(upper,own?A[2]:rigTone(w.upper,w.weave?1.2:1.1),w.robe?[[9.29,1.2,1.3,a],[12.82,1.4,1.7,a]]:[[9.29,.99,1.1,a],[11.98,1.43,1.58,a+s*.05],[13.01,1.15,1.38,a-s*.14]]);
     this.tile=own?UnitAtlas.steel:this.fabric;
     if(own||(!troop&&w.pauldron&&!this.pads)){
       const c=own?M:pal(w.pauldron),k=own?0:.32;
-      this.form(upper,own?c[1]:rigTone(w.pauldron,.7),[[11.54,1.57+k,1.99+k,a],[12.64,1.62+k,2.11+k,a],[13.26,.94+k,1.49,a-s*.25]]);
-      this.near(()=>this.form(upper,own?c[0]:rigTone(w.pauldron,1.5),[[11.52,1.64+k,2.07+k,a],[11.81,1.66+k,2.09+k,a]]))
+      this.form(upper,own?c[1]:rigTone(w.pauldron,.7),[[11.65,1.49+k,1.81+k,a+s*.11],[12.58,1.79+k,2.16+k,a+s*.08],[13.35,.89+k,1.34,a-s*.28]],.51);
+      this.near(()=>this.form(upper,own?c[0]:rigTone(w.pauldron,1.5),[[11.61,1.55+k,1.87+k,a+s*.11],[11.93,1.68+k,1.99+k,a+s*.1]],.51))
     }
     this.tile=UnitAtlas.linen;
     if(w.band)this.near(()=>this.form(upper,rigTone(w.band,1),[[10.6,1.35,1.5,a],[11.2,1.4,1.56,a]]));
@@ -761,8 +761,13 @@ class Rig3D extends RigParts{
     this.tile=UnitAtlas.cloth(w.gaunt||w.hand,L);
     if(own)this.form(elbow,'#cf9139',[[7.36,1,1.14,a],[7.65,1.05,1.18,a]]);
     else if(w.gaunt)this.near(()=>this.form(elbow,rigTone(w.gaunt,.6),[[7,1.15,1.25,a],[8.2,1.3,1.42,a]]));
-    if(troop)this.form(hand,pal(w.hand)[1],[[6.21,.92,1.07,a],[7.31,1.08,1.21,a]]);
-    else this.form(hand,pal(w.hand)[1],[[6.21,.84,1.01,a],[6.59,1.07,1.18,a],[7.31,.98,1,a]])
+    const held=s<0?L.weapon:shieldLook(L)||L.offWeapon||L.offTorch||L.tome;
+    const {y}=hand.userData,knuckles=[y-.52,.78,held?.92:.73,a,held?.06:.14],wrist=[y+.46,.87,.93,a];
+    const palm=[y-.06,held?1.01:.9,held?1.09:.85,a,.08];
+    this.form(hand,pal(w.hand)[1],troop?[knuckles,wrist]:[knuckles,palm,wrist],.53);
+    if(held)this.fine(()=>this.form(hand,rigTone(w.hand,1.45),[
+      [y-.24,.29,.42,a-s*.36,.22],[y+.22,.32,.44,a-s*.38,.02]
+    ],0))
   }
   // (torch: one burning in his off hand; empty: his weapon left off, held as if it were there)
   equip(L,torch,empty){

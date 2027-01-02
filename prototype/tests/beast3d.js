@@ -50,6 +50,18 @@ function run(r){
       'the warg has a wider jaw and keeps the riding wolf’s seat')
   }
 
+  {
+    const span=(R,clip,t)=>{
+      const pts=skin(R,clip,t);
+      return Math.max(...pts.map(p=>Math.abs(p[0])))
+    };
+    for(const k of ['griffin','dragon','drake']){
+      const R=rigs[k],rest=span(R,'idle',0);
+      const spread=Math.max(...[0,.25,.5,.75].map(t=>span(R,'fly',t)));
+      r.ok(rest>R.K.wing.at[2]&&spread>rest*1.1,k+' opens its folded wings in flight')
+    }
+  }
+
   // ---- feet on the ground they tread
   const sunk=[],float=[],slide=[];
   for(const k of kinds){

@@ -19,6 +19,17 @@ window.RUN=()=>{
       r.ok(m.isSkinnedMesh&&m.skeleton.bones.length>=18&&m.geometry.attributes.position.count<6000,'one jointed low-poly hero');
       const {position,skinIndex,unitTile}=m.geometry.attributes;
       r.ok(unitTile.count===position.count&&unitTile.array.includes(UnitAtlas.linen)&&unitTile.array.includes(0)&&skinIndex.array.every((v,i)=>!(i%4)||!v),'hero cloth and skin keep separate materials and clean bone indices');
+      {
+        const hand=R.arms[0].hand,grip=R.grip.userData;
+        let toe=-Infinity,heel=Infinity,inside=Infinity,outside=-Infinity;
+        for(let i=0;i<position.count;i++){
+          const joint=skinIndex.getX(i);
+          if(joint===foot.userData.i){toe=Math.max(toe,position.getZ(i));heel=Math.min(heel,position.getZ(i))}
+          if(joint===hand.userData.i){inside=Math.min(inside,position.getX(i));outside=Math.max(outside,position.getX(i))}
+        }
+        r.ok(toe>1&&heel<0&&toe-heel<2.15*R.build.leg[2],'the shorter boot still covers the heel and reaches forward');
+        r.ok(inside<grip.x&&outside>grip.x&&R.grip.parent===hand,'the grip sits inside the weapon hand')
+      }
       let crown=0,sole=Infinity;
       for(let i=0;i<position.count;i++){
         if(skinIndex.getX(i)===R.head.userData.i)crown=Math.max(crown,position.getY(i));
