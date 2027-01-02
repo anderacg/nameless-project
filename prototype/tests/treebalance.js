@@ -10,7 +10,7 @@ Kit.suite(({ok,info})=>{
  const t=T,TR=t.TREE,PT=t.PROF_TREE,C=t.TREE_COST;
  Kit.begin('soldier');
  // (the trees before 2026-12-01: tiers each, and their nodes: two a tier, a run of 2 between tiers, 2 past the last)
- const OLD_TIERS={oneh:5,twoh:5,block:4,archery:5,spell:5,fist:5,athl:4,lead:5,tact:4,med:4,eng:4,pers:4,scout:4,ride:4,wood:4,hunt:4,surv:4,trade:4,stew:4};
+ const OLD_TIERS={oneh:5,twoh:5,block:4,archery:5,spell:5,fist:5,athl:4,lead:5,tact:4,med:4,eng:4,pers:4,scout:4,ride:4,wood:4,hunt:4,surv:4,trade:4,stew:4,smith:0,thief:0};// (smith, thief: new, 2027-01-02)
  const nodesOf=k=>Object.keys(TR).filter(id=>TR[id].prof===k&&!TR[id].art),profs=Object.keys(PT);
  ok(profs.every(k=>PT[k].length>OLD_TIERS[k]&&nodesOf(k).length>4*OLD_TIERS[k]),'every tree deeper and fuller than before: '+profs.map(k=>k+' '+OLD_TIERS[k]+'→'+PT[k].length+' tiers, '+4*OLD_TIERS[k]+'→'+nodesOf(k).length+' nodes').join('; '));
  // every active: unlocked on its tree's third tier or deeper, with two upgrades or more after it in the same tree (wider, harder, sooner…)
@@ -32,7 +32,9 @@ Kit.suite(({ok,info})=>{
  // the budget: four builds at levels 10, 20, 30 (their proficiencies as shown), each point spent the AI's way (the way to its aims, then
  // its strongest tree's lowest tier); what their trees give, a score summed over the stats (each in units of KEYS), with and without
  // keystones, against the trees before (OLD: the same builds on the code of 2026-12-01 before the redesign, scratchpad probe budget.js)
- const KEYS={hp:10,hpPct:.05,dmg:.5,dmgPct:.05,dr:.03,crit:.03,block:.03,spd:.03,cd:-.03,reach:1,sp:10,spRegen:.1,mp:10,mpPct:.05,mpRegen:.1,regen:.2,tHp:.03,tDmg:.03,morale:2,slots:.5,travel:.02,vis:.03,food:.03,loot:.03,hire:.02,train:.03,prison:2,fistPct:.05,fistCd:-.03,kick:.1,dodgeCost:.1,dodgeCd:.1};
+ const KEYS={hp:10,hpPct:.05,dmg:.5,dmgPct:.05,dr:.03,crit:.03,block:.03,spd:.03,cd:-.03,reach:1,sp:10,spRegen:.1,mp:10,mpPct:.05,mpRegen:.1,regen:.2,tHp:.03,tDmg:.03,morale:2,slots:.5,travel:.02,vis:.03,food:.03,loot:.03,hire:.02,train:.03,prison:2,fistPct:.05,fistCd:-.03,kick:.1,dodgeCost:.1,dodgeCd:.1,
+  // (the mini games' own: ui/knackgrow.js)
+  kLock:.15,kPick:1,kGive:.15,kHush:.15,kTrap:.15,kTry:1,kThrow:1,kHeat:.15,kMark:.15,smithy:.05,kSeat:.25,kGrip:.1,kBreath:.25,kLance:.25,kSpur:.25,kTilt:.25,kPurse:.5};
  const BUILDS=[['Swordsman',['oneh_whirl','oneh_dash','oneh_duel'],[[10,{oneh:30,athl:12,block:8,lead:5}],[20,{oneh:55,athl:25,block:20,lead:15}],[30,{oneh:80,athl:40,block:35,lead:25}]]],
   ['Archer',['arch_volley','arch_marks','arch_eagle'],[[10,{archery:30,athl:12,scout:10,wood:5}],[20,{archery:55,athl:25,scout:25,wood:15}],[30,{archery:80,athl:40,scout:40,wood:30}]]],
   ['Battle mage',['spell_fireball','spell_nova','med_heal'],[[10,{spell:30,med:12,athl:5,tact:5}],[20,{spell:55,med:30,athl:15,tact:10}],[30,{spell:80,med:45,athl:25,tact:20}]]],
@@ -49,11 +51,13 @@ Kit.suite(({ok,info})=>{
  ok([10,20,30].every(l=>{const S=sum[l];return S.s<=S.s0*1.1&&S.q>=S.q0*.7&&S.q<=S.q0*1.1}),'the budget: four builds\' trees together at level 10, 20, 30: '+[10,20,30].map(l=>pc(sum[l].s,sum[l].s0)+'%').join(', ')+
   ' against before (no keystone by level 30 now); without keystones '+[10,20,30].map(l=>pc(sum[l].q,sum[l].q0)+'%').join(', ')+' (within -30% and +10%)');
  // a tree grown whole at proficiency 100: near what it gave before, for twice the points or so (OLD_FULL: the same on the code before)
- const OLD_FULL={oneh:14.1,twoh:11.22,block:13.04,archery:22.64,spell:24.38,fist:20.52,athl:22.22,lead:17.4,tact:19.9,med:13.5,eng:15.96,pers:15.5,scout:18.4,ride:15.18,wood:17.18,hunt:12.4,surv:16.72,trade:14.8,stew:13.8};
+ const OLD_FULL={oneh:14.1,twoh:11.22,block:13.04,archery:22.64,spell:24.38,fist:20.52,athl:22.22,lead:17.4,tact:19.9,med:13.5,eng:15.96,pers:15.5,scout:18.4,ride:15.18,wood:17.18,hunt:12.4,surv:16.72,trade:14.8,stew:13.8,smith:0,thief:0};
  // (its two paths: the side branches of 2026-12-03 apart, data/tree.js TREE_BRANCH, each tree's own shape: they add a little, at most
  // BR_MOST more)
  const full=(k,br)=>score({sk:{[k]:{lv:100}},tree:nodesOf(k).filter(id=>br||!TR[id].branch)}),BR_MOST=.3;
- ok(profs.every(k=>full(k)>OLD_FULL[k]*.95&&full(k)<OLD_FULL[k]*1.5),'a tree grown whole at 100 near before: '+profs.map(k=>k+' '+pc(full(k),OLD_FULL[k])+'%').join(', '));
+ // (a tree that is new has no before: between the least and the most of the rest)
+ const aged=profs.filter(k=>OLD_FULL[k]),fl=aged.map(k=>full(k)),fresh=profs.filter(k=>!OLD_FULL[k]);ok(fresh.every(k=>full(k)>=Math.min(...fl)*.9&&full(k)<=Math.max(...fl)),'the new trees as strong as the rest: '+fresh.map(k=>k+' '+full(k).toFixed(1)).join(', ')+' ('+Math.min(...fl).toFixed(1)+' to '+Math.max(...fl).toFixed(1)+')');
+ ok(aged.every(k=>full(k)>OLD_FULL[k]*.95&&full(k)<OLD_FULL[k]*1.5),'a tree grown whole at 100 near before: '+aged.map(k=>k+' '+pc(full(k),OLD_FULL[k])+'%').join(', '));
  ok(profs.every(k=>t.TREE_BRANCH[k]&&full(k,1)>full(k)&&full(k,1)<=full(k)*(1+BR_MOST)),'its side branches add a little to a tree grown whole (at most '+BR_MOST*100+'%): '+profs.map(k=>k+' +'+pc(full(k,1),full(k))+'%').join(', '));
  // AI characters: their trees (spent by world/characters.js autoTree) hold only nodes that can stand, never a weapon art's
  {for(const id in t.COMPS)P.comps[id]=P.comps[id]||{ap:0,role:''};const recs=[...t.W.lords.filter(Boolean).slice(0,12),...Object.keys(t.COMPS).map(id=>t.compInit(id))].filter(Boolean);let bad=[];

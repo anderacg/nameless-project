@@ -87,7 +87,9 @@ class Prisons{
   // (why not now: the watch wants you here, the prison on its guard, tried today; '' free)
   static bribeWhy(r,key,t){return crimeAt(t)?'The watch wants you here':this.alarmed(key)?'The guards are on alert':r&&r.bribed===G.day?'Tried today':''}
   static breakWhy(key){return this.alarmed(key)?'The guards are on alert':''}
-  static breakChance(key){const k=this.kind(key)||{brk:0},X=PRISON.brk;return clamp(X.base+skill('athl')*X.athl+k.brk-this.watch(key)*X.watch,.05,.85)}
+  // (what your own skills add: Athletics and Thievery)
+  static breakSkill(){const X=PRISON.brk;return skill('athl')*X.athl+skill('thief')*X.thief}
+  static breakChance(key){const k=this.kind(key)||{brk:0},X=PRISON.brk;return clamp(X.base+this.breakSkill()+k.brk-this.watch(key)*X.watch,.05,.85)}
   static odds(ch){return insight([null,ch>=.5?'a fair chance':'a long chance','about '+Math.round(ch*100)+'%'],'know the odds')}
   static body(t){const key=t.name,k=this.kind(key),mine=this.mine(t),list=this.of(key),qs=this.quests(t),i=r=>list.indexOf(r);
     const head='<p class="muted">'+(k?'The '+k.name+' of '+t.name+': '+['its keepers a few men of the '+t.T.n,'kept by the watch','kept by a strong guard','kept by the garrison'][Math.max(0,['village','town','city','castle'].indexOf(t.kind==='fort'?'castle':t.kind))]+'. ':'')+
@@ -126,7 +128,7 @@ class Prisons{
   // (a crime at t: found out bribing, or breaking one out; the watch's fine)
   static crime(t,fine){if(!t.owner||t.owner==='player')return;const old=crimeAt(t);t.crime={until:G.day+PATROL.wanted,fine:(old?old.fine:0)+fine}}
   // (a cell's lock picked, by hand or by the roll: ui/knack.js)
-  static pick(key,done){return Knack.ask('lock',{p:this.breakChance(key),label:'Break out',bonus:skill('athl')*PRISON.brk.athl,back(){}},done)}
+  static pick(key,done){return Knack.ask('lock',{p:this.breakChance(key),label:'Break out',bonus:this.breakSkill(),back(){}},done)}
   static act(a,arg,t){const key=t.name,list=this.of(key),r=list[+arg],mine=this.mine(t);
     if(a==='pz-quest'||a==='pz-qbreak'){const q=this.quests(t).find(q=>String(q.id)===String(arg));if(!q)return;if(a==='pz-quest')return void q.ransom();
       if(mine||this.breakWhy(key))return;return this.pick(key,won=>{if(won){this.crimeOut(t);return void q.pay('freed','taken')}return void this.caught(t)})}

@@ -327,7 +327,9 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
   //  to 7996c5d9; flat_trees 66cc2cd3 to b2d960cb; expiry_bounds e42a9c63 to 80c6eed0; pause_freeze b52a96a0 to 650ee0e0; guard
   //  6223970a to def824ab; moving_draw f794c978 to a9e6ee63.)
   const expected={"reductions":"e34e8ae6","dodge":"3cb2b0fd","enemy_kill":"39325638","own_losses":"4d5cb373","hero_down":"f2f13294","companion_down":"8d2552a0","lord_losses":"c90fec5f","melee":"86ff1aea","spear_follow":"b0a45d53","heavy_follow":"0a4d74f3","sidearm":"ca3e2b02","launches":"e554f270","ammunition":"60fbc952","accuracy":"5dc749c8","arc_hit":"8e9d06c0","arc_high_miss":"d90065af","arc_trees":"3c917aa9","flat_hit":"2906c466","magic_splash":"d1378eff","web_hit":"7996c5d9","flat_trees":"b2d960cb","expiry_bounds":"80c6eed0","pause_freeze":"650ee0e0","guard":"def824ab","shot_timing":"44b04ce2","moving_draw":"a9e6ee63"};
-  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+  // (fields added since with no part in a fight are held out, 2027-01-02: your wins at the joust, and the two proficiencies of the mini games,
+  //  Smithing and Thievery, in every character's table; ui/knackgrow.js. Without them every recorded value stands)
+  const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().filter(k=>k!=='joustWins'&&!((k==='smith'||k==='thief')&&x[k]&&x[k].xp!==undefined)).map(k=>[k,stable(x[k])])):x;
   const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
   const cases=['reductions','dodge','enemy_kill','own_losses','hero_down','companion_down','lord_losses','melee','spear_follow','heavy_follow','sidearm','launches','ammunition','accuracy','arc_hit','arc_high_miss','arc_trees','flat_hit','magic_splash','web_hit','flat_trees','expiry_bounds','pause_freeze','guard','shot_timing','moving_draw'];
   try{

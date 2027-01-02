@@ -4,7 +4,7 @@
 // a lock: turn the pick about (drag) to where the lock gives, then hold to turn it; held where it does not give, the pick bends and breaks
 class LockKnack extends Knack{
   static key='lock';
-  constructor(o){super(o);const K=this.k;this.aim=Knack.rand()<.5?-.6:.6;this.spot=(Knack.rand()*2-1)*K.spot;this.good=this.by(K.good);this.give=this.by(K.give);this.picks=this.most=Math.round(this.by(K.picks));this.turn=this.strain=this.snap=0}
+  constructor(o){super(o);const K=this.k;this.aim=Knack.rand()<.5?-.6:.6;this.spot=(Knack.rand()*2-1)*K.spot;this.good=this.by(K.good)*(1+this.gift('kLock'));this.give=this.by(K.give)*(1+this.gift('kGive'));this.picks=this.most=Math.round(this.by(K.picks))+this.gift('kPick');this.turn=this.strain=this.snap=0}
   title(){return 'Pick the lock'}
   how(){return 'Drag to feel for the right place, then hold Turn. If it shakes, let go: the pick bends.'}
   button(){return 'Turn'}
@@ -24,7 +24,7 @@ class LockKnack extends Knack{
 // a bar sawn through: hold to file it, let go when the guard turns his head your way
 class BarsKnack extends Knack{
   static key='bars';
-  constructor(o){super(o);const K=this.k;this.saw=this.by(K.saw);this.nerve=this.by(K.nerve);this.tell=this.by(K.tell);this.cut=this.sus=0;this.is='away';this.left_=Knack.between(K.away)+.6}
+  constructor(o){super(o);const K=this.k;this.saw=this.by(K.saw);this.nerve=this.by(K.nerve)*(1+this.gift('kHush'));this.tell=this.by(K.tell);this.cut=this.sus=0;this.is='away';this.left_=Knack.between(K.away)+.6}
   title(){return 'File through the bar'}
   how(){return 'Hold to file. Let go when the guard turns to look.'}
   button(){return 'File'}
@@ -43,7 +43,7 @@ class BarsKnack extends Knack{
 // the keys at his belt: he walks past your bars; hook them as they swing by
 class KeysKnack extends Knack{
   static key='keys';idle=true;
-  constructor(o){super(o);this.good=this.by(this.k.good);this.tries=this.k.tries;this.dir=1;this.pass();this.rest=.4}
+  constructor(o){super(o);this.good=this.by(this.k.good);this.tries=this.most=this.k.tries+this.gift('kTry');this.dir=1;this.pass();this.rest=.4}
   title(){return 'Lift his keys'}
   how(){return 'Tap as the keys swing past your hook.'}
   button(){return 'Hook'}
@@ -59,13 +59,13 @@ class KeysKnack extends Knack{
       if(this.out>.45)this.out=null}
     if(this.rest>0){this.rest-=dt;return}
     this.u+=dt/this.took;if(this.u>=1)this.pass()}
-  left(){return '<div class="kn-count" aria-label="'+this.tries+' tries left">'+Array.from({length:this.k.tries},(_,i)=>'<b class="'+(i<this.tries?'':'gone')+'"></b>').join('')+'<span>Tries</span></div>'}
+  left(){return '<div class="kn-count" aria-label="'+this.tries+' tries left">'+Array.from({length:this.most},(_,i)=>'<b class="'+(i<this.tries?'':'gone')+'"></b>').join('')+'<span>Tries</span></div>'}
 }
 
 // a trap's spring let down slowly: hold to tighten, let go to ease, and keep its needle in the safe part as that wanders
 class TrapKnack extends Knack{
   static key='trap';
-  constructor(o){super(o);this.good=this.by(this.k.good);this.nerve=this.by(this.k.strain);this.n=.3;this.v=0;this.mid=.45;this.a=Knack.rand()*6;this.safe=this.strain=this.in=0}
+  constructor(o){super(o);this.good=this.by(this.k.good)*(1+this.gift('kTrap'));this.nerve=this.by(this.k.strain);this.n=.3;this.v=0;this.mid=.45;this.a=Knack.rand()*6;this.safe=this.strain=this.in=0}
   title(){return 'Disarm the trap'}
   how(){return 'Hold to tighten the spring, let go to ease it. Keep the needle in the green.'}
   button(){return 'Tighten'}
@@ -79,7 +79,7 @@ class TrapKnack extends Knack{
 // hot iron: out of the coals white, it cools; strike while it glows orange
 class IronKnack extends Knack{
   static key='iron';
-  constructor(o){super(o);this.good=this.by(this.k.good);this.cool=this.by(this.k.cool);this.blows=[];this.heat=1;this.fire=0;this.blow=null}
+  constructor(o){super(o);this.good=this.by(this.k.good)*(1+this.gift('kMark'));this.cool=this.by(this.k.cool)*(1+this.gift('kHeat'));this.blows=[];this.heat=1;this.fire=0;this.blow=null}
   title(){return this.o.title||'Strike the hot iron'}
   how(){return 'Strike while the iron glows orange: not white, not dark.'}
   button(){return 'Strike'}
@@ -98,7 +98,7 @@ class IronKnack extends Knack{
 // a wild horse: it throws you to one side, you lean to the other
 class HorseKnack extends Knack{
   static key='horse';turnRate=0;
-  constructor(o){super(o);this.b=0;this.v=0;this.lean=0;this.grow=this.by(this.k.fall);this.hard=this.by(this.k.kick);this.due=1;this.way=0;this.kicks=0}
+  constructor(o){super(o);this.b=0;this.v=0;this.lean=0;this.grow=this.by(this.k.fall);this.hard=this.by(this.k.kick)*(1-Math.min(.5,this.gift('kSeat')));this.due=1;this.way=0;this.kicks=0}
   title(){return 'Calm the horse'}
   how(){return 'Lean against its bucks: touch or hold the left or right side.'}
   tap(x){this.start();this.lean=x<0?-1:1;this.finger=true}
@@ -116,32 +116,32 @@ class HorseKnack extends Knack{
 // arms on a table: push while he tires, breathe while he bears down
 class ArmKnack extends Knack{
   static key='arm';
-  constructor(o){super(o);this.a=0;this.breath=1;this.good=this.by(this.k.good);this.his=this.by(this.k.his);this.is='bear';this.due=1.1}
+  constructor(o){super(o);this.a=0;this.breath=1;this.good=this.by(this.k.good)*(1+this.gift('kGrip'));this.wind=this.k.breath*(1+this.gift('kBreath'));this.his=this.by(this.k.his);this.is='bear';this.due=1.1}
   title(){return 'Arm wrestling'}
   how(){return 'Push when he tires. Breathe when he bears down.'}
   button(){return 'Push'}
   step(dt){const K=this.k;this.due-=dt;if(this.due<=0){this.is=this.is==='bear'?'tire':'bear';this.due=Knack.between(K[this.is])}
     const soon=this.due<K.tell,tire=this.is==='tire';this.word=tire?'He tires: push!':soon?'His arm shakes…':'He bears down.';
-    const push=this.held&&this.breath>0;this.breath=Math.max(0,Math.min(1,this.breath+(push?-1/K.breath:K.rest)*dt*(push||!this.held?1:.3)));
+    const push=this.held&&this.breath>0;this.breath=Math.max(0,Math.min(1,this.breath+(push?-1/this.wind:K.rest)*dt*(push||!this.held?1:.3)));
     this.a+=((push?tire?this.good:K.poor:0)-(tire?0:this.his*(push?.55:1)))*dt;this.push=push;
     if(this.a>=1)this.finish(true,'His hand goes down on the boards.');else if(this.a<=-1)this.finish(false,'Your hand goes down on the boards.');
     else if(this.t>=K.long)this.finish(this.a>0,this.a>0?'Long enough: the table calls it for you.':'Long enough: the table calls it against you.')}
   meters(){return [{k:'a',n:this.o.foe?'You or '+this.o.foe:'You or him',v:(this.a+1)/2},{k:'breath',n:'Breath',v:this.breath,bad:this.breath<.25}]}
 }
 
-/* three dice each: throw, keep what you like (tap them), throw the rest once more; then the other one does. The most wins; level, nobody.
+/* three dice each: throw, keep what you like (tap them), throw the rest once more (twice, with a quick palm: kThrow); then the other one does. The most wins; level, nobody.
    o.roll(): a die's face, 1 to 6, from who asked (the story's own stream) */
 class DiceKnack extends Knack{
   static key='dice';idle=true;
-  constructor(o){super(o);this.mine=null;this.foe=null;this.keep=[false,false,false];this.stage='start';this.wait=0;this.d=o.roll||(()=>1+Math.floor(Knack.rand()*6))}
+  constructor(o){super(o);this.mine=null;this.foe=null;this.keep=[false,false,false];this.stage='start';this.wait=0;this.more=1+this.gift('kThrow');this.d=o.roll||(()=>1+Math.floor(Knack.rand()*6))}
   title(){return 'Dice'}
-  how(){return 'The most on three dice wins. Tap the dice you keep, then throw the rest once more.'}
+  how(){return 'The most on three dice wins. Tap the dice you keep, then throw the rest '+(this.more>1?'again, twice if you like.':'once more.')}
   button(){return this.wait>0?'…':this.stage==='start'?'Throw':this.stage==='mine'?this.keep.every(Boolean)?'Keep all':'Throw the rest':null}
   throws(D,keep){return D.map((v,i)=>keep[i]?v:this.d())}
   tap(x,y){if(this.stage!=='mine'||this.wait>0)return;const i=this.scene?.pick?.(x,y)??(x<-.33?0:x<.33?1:2);if(i>=0){this.keep[i]=!this.keep[i];sfx('click')}}
   press(){if(this.wait>0)return;const K=this.k;
     if(this.stage==='start'){this.mine=this.throws([0,0,0],[]);this.fresh=[1,1,1];this.stage='mine';this.wait=K.roll;sfx('block')}
-    else if(this.stage==='mine'){this.fresh=this.keep.map(k=>k?0:1);if(!this.keep.every(Boolean)){this.mine=this.throws(this.mine,this.keep);sfx('block')}this.stage='foe';this.wait=K.roll+.2;this.turn=0}}
+    else if(this.stage==='mine'){this.fresh=this.keep.map(k=>k?0:1);if(!this.keep.every(Boolean)){this.mine=this.throws(this.mine,this.keep);sfx('block');if(--this.more>0){this.wait=K.roll;return}}this.stage='foe';this.wait=K.roll+.2;this.turn=0}}
   sum(D){return D?D.reduce((a,b)=>a+b,0):0}
   step(dt){if(this.wait>0){this.wait-=dt;if(this.wait>0)return}
     if(this.stage==='mine'){this.word='You have '+this.sum(this.mine)+'.';return}if(this.stage!=='foe')return;const K=this.k;

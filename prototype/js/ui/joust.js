@@ -31,10 +31,12 @@ class Joust{
   static rival(t){
     const race=t.races?.[0]||'human',type=JOUST.kinds[race]||JOUST.kinds.human,h=folkHash(t.name+'|joust|'+Math.floor(G.day/7)),
       N=(FOLK_NAMES[race]||FOLK_NAMES.human).filter(n=>race!=='dwarf'||!FOLK_WOMEN.includes(n)),// (a dwarf rider wears his beard)
-      name=N[h%N.length]+' '+SWORD_BYNAMES[(h>>>7)%SWORD_BYNAMES.length],[a,b]=JOUST.skill;
-    return{name,she:FOLK_WOMEN.includes(name.split(' ')[0]),skill:a+(b-a)*((h>>>13)%101)/100,type,v:(h>>>20)%4}
+      best=KnackGrow.name().best,name=N[h%N.length]+' '+SWORD_BYNAMES[(h>>>7)%SWORD_BYNAMES.length],[a,b]=JOUST.skill;
+    return{name,she:FOLK_WOMEN.includes(name.split(' ')[0]),skill:a+(b-a)*(best+(1-best)*((h>>>13)%101)/100),type,v:(h>>>20)%4}
   }
   static odds(t){return Math.max(.08,KnackPlay.odds('joust')-JOUST.rival*(this.rival(t).skill-.5)*2)}
+  // (what a win pays: more with your name in the lists, and by your tree's kPurse)
+  static win(){const W=JOUST.win,k=KnackGrow.name().purse;return{...W,gold:Math.round(W.gold*k*(1+tm('kPurse'))/5)*5,renown:Math.round(W.renown*k)}}
   static why(t){return t.today().joust?'You have ridden today':P.gold<JOUST.fee?'Not enough gold':!Knack.can()&&footView()===3?'The yard is not ready yet':''}
   // (what each rides in: a lance and a shield; yours on your own mount, or one lent)
   static look(L){return{...L,weapon:'lance',off:null,offShield:null,shield:L.shield||'steel',mount:L.mount||'horse'}}
@@ -49,10 +51,9 @@ class Joust{
   }
   static end(t,r,won,back){
     if(won==null){back();return log('You and '+r.name+' end level. Your fee is given back.')}
-    train('ride',won?3:1);
     if(!won)return log(r.name+' wins the joust at '+t.name+'. Your fee stays with the lists.','bad');
-    const W=JOUST.win;P.gold+=W.gold;P.renown+=W.renown;gainXp(W.xp,'tourney');addRep(t.name,W.rep);updateHUD(true);
-    log('You win the joust at '+t.name+': '+W.gold+' gold, and your name on every tongue.','good')
+    const W=this.win(),was=KnackGrow.name();P.joustWins=(P.joustWins||0)+1;const name=KnackGrow.name();P.gold+=W.gold;P.renown+=W.renown;gainXp(W.xp,'tourney');addRep(t.name,W.rep);updateHUD(true);
+    log('You win the joust at '+t.name+': '+W.gold+' gold, and '+(name!==was?'you are '+name.n.charAt(0).toLowerCase()+name.n.slice(1)+' now.':'your name on every tongue.'),'good')
   }
 }
 Object.assign(ENC_STAT,{'chk:joust':{base:.38,parts:[['ride',.05],['twoh',.02],['athl',.02]],cap:.85}});
@@ -86,7 +87,7 @@ class JoustKnack extends Knack{
   button(){return this.stage==='ready'?this.n>1?'Ride again':'Ride':this.stage==='ride'?'Spur':null}
   left(){return '<div class="kn-score"><b>You '+this.mine+'</b><span>Course '+this.n+' of '+this.k.courses+'</span><b>'+this.foe.name+' '+this.his+'</b></div>'}
   meters(){
-    const g=this.by(this.k.good),f=(this.me.v-this.k.pace.go)/(this.k.pace.top-this.k.pace.go);
+    const g=this.beatWide(),f=(this.me.v-this.k.pace.go)/(this.k.pace.top-this.k.pace.go);
     return this.stage==='ride'||this.stage==='aim'?[...(this.stage==='ride'?[{k:'beat',n:'Hoofbeat',v:this.beat,zone:[.5-g,.5+g]}]:[]),{k:'pace',n:'Speed',v:f}]:[]
   }
   // (where on his ride he lowers his lance, and where they strike)
@@ -97,14 +98,16 @@ class JoustKnack extends Knack{
     const K=this.k;
     if(this.stage==='ready'){if(this.wait>0)return;this.stage='ride';this.beat=.1;this.spent=true;this.want=K.pace.go;this.word='';this.cheer(.5,true);sfx('whinny');return}
     if(this.stage!=='ride'||this.spent)return;this.spent=true;
-    const good=Math.abs(this.beat-.5)<=this.by(K.good);this.want=Math.max(K.pace.go-2,Math.min(K.pace.top,this.want+(good?K.pace.spur:-K.pace.bad)));
+    const good=Math.abs(this.beat-.5)<=this.beatWide();this.want=Math.max(K.pace.go-2,Math.min(K.pace.top,this.want+(good?K.pace.spur:-K.pace.bad)));
     this.word=good?'He stretches out.':'Out of time: he breaks his stride.';sfx(good?'gallop':'refused')
   }
   // (the point moved: d across, e down, of a whole drag's 2)
   drag(d,e=0){if(this.stage!=='aim')return;const A=this.k.point,p=this.point,m=A.most;p.x=Math.max(-m,Math.min(m,p.x+d*A.turn));p.y=Math.max(-m,Math.min(m,p.y-e*A.turn))}
   turnRate=.9;
   // where the point is now: where you hold it and how it wanders with his stride
-  get tip(){const s=this.by(this.k.point.sway),t=this.u;return{x:this.point.x+s*(Math.sin(t*2.3+this.n)+.4*Math.sin(t*5.1)),y:this.point.y+s*(.8*Math.sin(t*3.1+2*this.n)+.5*Math.sin(t*6.7))}}
+  // (the moment to spur, with your tree's)
+  beatWide(){return Math.min(.42,this.by(this.k.good)*(1+this.gift('kSpur')))}
+  get tip(){const s=this.by(this.k.point.sway)*(1-Math.min(.6,this.gift('kLance'))),t=this.u;return{x:this.point.x+s*(Math.sin(t*2.3+this.n)+.4*Math.sin(t*5.1)),y:this.point.y+s*(.8*Math.sin(t*3.1+2*this.n)+.5*Math.sin(t*6.7))}}
   step(dt){
     const K=this.k,A=this.me,F=this.him;if(this.wait>0)this.wait-=dt;
     if(this.stage==='ready')return;
@@ -141,7 +144,7 @@ class JoustKnack extends Knack{
   }
   // (what a point at p does: on his shield or his helm, how true, whether it breaks, whether he falls)
   mark(p){
-    const A=this.k.point,at=(x,y,r)=>1-Math.hypot(p.x-x,p.y-y)/r,h=at(...A.head,this.by(A.helm)),s=at(0,0,this.by(A.shield)),on=h>0?'helm':s>0?'shield':null,c=Math.max(h,s);
+    const A=this.k.point,wide=1+this.gift('kTilt'),at=(x,y,r)=>1-Math.hypot(p.x-x,p.y-y)/r,h=at(...A.head,this.by(A.helm)*wide),s=at(0,0,this.by(A.shield)*wide),on=h>0?'helm':s>0?'shield':null,c=Math.max(h,s);
     if(!on)return{on,points:0,fall:false};const broke=c>1-this.k.glance,w=.5*this.force+.5*(.45+.55*c);
     return{on,c,broke,points:broke?on==='helm'?2:1:0,fall:broke&&w>=this.k.fall[on],w}
   }

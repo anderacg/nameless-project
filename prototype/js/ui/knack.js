@@ -3,7 +3,7 @@
    etc.", and of the five ideas: "Go all"; doc/KNACKS_DESIGN.md): a check you would roll for, done by your own hand instead. About ten
    seconds, one thumb, a close-up of it in 3D (gfx/knack3d.js) over the screen.
    Knack.ask(kind, o, done) stands where Dice.check and Dice.after stood: o {p, label, draw, bonus} the check as it was, its chance p how
-   easy the game is (your skills are in it already; ease: another measure of it, where the game is only part of the whole), done(won, by) what comes of it, by 'hand' or 'chance'. "Leave it to chance", until you begin, is the
+   easy the game is (your skills are in it already; ease: another measure of it, where the game is only part of the whole; drill: only for practice, ui/knackgrow.js), done(won, by) what comes of it, by 'hand' or 'chance'. "Leave it to chance", until you begin, is the
    roll as it always was, and so is every ask where no game can be shown (KNACK.on off, the 3D view not up). More of o: back() Back, until
    your first touch (none: no Back); begin() your first touch: it counts from here; holds() whether it may still go on (false: dropped,
    drop() called, nothing won or lost); look: what the scene is told; note: who or what helps, a few words; chanceSay: that roll's button in other
@@ -37,12 +37,14 @@ class Knack{
   static between([a,b]){return a+(b-a)*this.rand()}
   // whether a game can be shown now: switched on, the 3D view up
   static can(){return KNACK.on&&typeof document!=='undefined'&&typeof World3D!=='undefined'&&World3D.live()&&!!World3D.V&&typeof Knack3D!=='undefined'}
-  static ask(kind,o,done){if(!this.can()||!this.kinds[kind])return this.chance(o,done);
+  static ask(kind,o,done){if(kind)o={...o,kind};if(!this.can()||!this.kinds[kind])return this.chance(o,done);
     this.now?.drop();return new Promise((res,rej)=>{const k=new this.kinds[kind](o);k.kind=kind;k.done=(won,by)=>{try{res(done(won,by,k))}catch(e){rej(e)}};k.open()})}
   // (the roll as it always was)
-  static chance(o,done){o.begin?.();if(o.p==null)return done(null,'chance');const won=Dice.check(o.p,o.label,o.draw,o.bonus||0);return Dice.after(()=>done(won,'chance'))}
+  static chance(o,done){o.begin?.();if(o.p==null)return done(null,'chance');const won=Dice.check(o.p,o.label,o.draw,o.bonus||0);if(o.kind)KnackGrow.give(KnackGrow.prof(o.kind),KnackGrow.worth(o.kind,won)*KNACK_GROW.chance);return Dice.after(()=>done(won,'chance'))}
 
   constructor(o){this.o=o;this.e=knackEase(o.ease??o.p??.5);this.t=0;this.held=false;this.over=null;this.begun=false;this.acc=0;this.k=KNACK[this.constructor.key]}
+  // (what your trees give it: data/tree.js, the k… effects)
+  gift(k){return tm(k)}
   // (a number between two by how easy it is: [hard, easy])
   by([a,b]){return a+(b-a)*this.e}
   // ---- what each game says of itself: title, how it is done, its big button (null: none), its meters [{k, n, v 0 to 1, bad, zone: the good part of it, its v a mark}]; step(dt); press, release, drag(d, e: down)
@@ -57,7 +59,7 @@ class Knack{
   drag(){}
   tap(){}
   // (the end of it: won, and what happened in a few words; its button then Continue)
-  finish(won,say){if(this.over)return;this.over={won,say,at:this.t};this.held=false;sfx(won?'confirm':'refused');this.paint(true)}
+  finish(won,say,quit){if(this.over)return;this.over={won,say,at:this.t,grow:quit?null:KnackGrow.give(KnackGrow.prof(this.kind),KnackGrow.worth(this.kind,won,this.e,this.o.drill))};this.held=false;sfx(won?'confirm':'refused');this.paint(true)}
 
   // ---- on the screen
   open(){const s=document.getElementById('screen'),el=this.el=document.createElement('div');Knack.now=this;this.mode=G.mode;this.speed=G.speed;if(G.mode==='world')G.speed=1;
@@ -98,7 +100,7 @@ class Knack{
     this.acc+=dt;while(this.acc>=KNACK.step&&!this.over){this.acc-=KNACK.step;this.t+=KNACK.step;this.step(KNACK.step)}}
   turnRate=.9;
   paint(all){const el=this.el;if(!el)return;const q=s=>el.querySelector(s),b=this.over?'Continue':this.button(),a=q('.kn-act');
-    setHtml(q('.kn-meters'),this.over?'':this.left()+this.meters().map(m=>'<div class="kn-meter'+(m.bad?' bad':'')+'"><span>'+m.n+'</span><i role="progressbar" aria-label="'+m.n+'">'+(m.zone?'<em style="left:'+Math.round(m.zone[0]*100)+'%;width:'+Math.round((m.zone[1]-m.zone[0])*100)+'%"></em><b style="left:'+Math.round(m.v*100)+'%"></b>':'<u style="width:'+(Math.round(Math.max(0,Math.min(1,m.v))*50)*2)+'%"></u>')+'</i></div>').join(''));
+    setHtml(q('.kn-meters'),this.over?KnackGrow.html(this.over.grow):this.left()+this.meters().map(m=>'<div class="kn-meter'+(m.bad?' bad':'')+'"><span>'+m.n+'</span><i role="progressbar" aria-label="'+m.n+'">'+(m.zone?'<em style="left:'+Math.round(m.zone[0]*100)+'%;width:'+Math.round((m.zone[1]-m.zone[0])*100)+'%"></em><b style="left:'+Math.round(m.v*100)+'%"></b>':'<u style="width:'+(Math.round(Math.max(0,Math.min(1,m.v))*50)*2)+'%"></u>')+'</i></div>').join(''));
     setHtml(a,b||'');a.hidden=!b;if(this.held!==a._on){a._on=this.held;a.classList.toggle('on',this.held)}
     setHtml(q('.kn-say'),this.over?'<strong class="'+(this.over.won===null?'':this.over.won?'good':'bad')+'">'+this.over.say+'</strong>':this.word||'');
     if(all){const n=q('.nav');n.hidden=!!this.over;const k=n.querySelector('[data-nav="back"]'),c=n.querySelector('[data-nav="close"]');if(k)k.hidden=this.begun;if(this.begun&&c.dataset.act!=='kn-quit'){c.dataset.act='kn-quit';c.textContent='Give up'}c.hidden=!this.begun&&this.o.chance===false;el.classList.toggle('over',!!this.over)}}
@@ -108,7 +110,7 @@ class Knack{
   back(){if(this.begun||!this.o.back)return;this.shut();this.o.back()}
   drop(){this.shut();this.o.drop?.()}
   // (once begun there is no roll to fall back on: you may only give it up)
-  quit(){if(this.begun)this.finish(false,'You give it up.')}
+  quit(){if(this.begun)this.finish(false,'You give it up.',true)}
   roll(){if(this.over)return;this.shut();Dice.wait(Knack.chance({...this.o,begin:this.begun?null:this.o.begin},(won,by)=>this.done(won,by)),()=>{})}
 }
 onAct('kn-',a=>{const q=Knack.now;if(!q)return;if(a==='kn-back'){uiSfx('back');q.back()}else if(a==='kn-chance')q.begun||q.roll();else if(a==='kn-quit')q.quit()});

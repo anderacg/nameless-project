@@ -248,6 +248,10 @@ A tree grown whole at proficiency 100 gives a little more than before (+6 to +48
 5. **Companions and lords.**
 6. **Old saves refused; tests, fingerprints, docs.**
 
+## 11f. Thievery and Smithing (2027-01-02, built)
+
+The owner: "Add skills and progression relevant to these minigames allow growing and etc". Two proficiencies more, 21 in all, in a group of their own (Craft and cunning), each a tree of six tiers with a side branch and no active skill; a second side branch for Riding (the joust, wild horses) and for Unarmed (arm wrestling). They grow by the mini games alone: doc/KNACKS_DESIGN.md "Growing". The wheel's first ring is farther out (`TREE_ROUND.r0` 400 to 470) so that 21 slices do not touch. An older save starts both at 0.
+
 ## 11e. The skill fixes (2026-12-21, built)
 The owner: "now build batch C, the skill fixes" (from the audit of skills and their effects). The rules' numbers are in `data/abilities.js` `SKILL_RULES`.
 - **War Banner:** one a side (`battle/abilities.js` `Banners`, `B.banners`); a new one replaces its side's old one. Its ground is live: each frame every friend of its side within its ring is warded (`wardT` kept at `banner.linger` s), so men who come up later are warded too, and men who walk off lose it soon after. Its time runs in the battle's loop, with a hero or none (it was counted only in the hero's step). The AI plants one only when its side has none. 10 s (was 8), cooldown 20 s (was 24). The ring over a man (`gfx/vfx.js` `stateRings`) now shows when he is warded, by a banner or a Blessing.

@@ -319,7 +319,9 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
  //  regeneration 3a30e1d1 to df099e91; pounce edc004d9 to 58be6fc9; pounce_range 05ef95ba to f8c429f4; frame_dispatch 3c7ce778 to
  //  fa58c730; frame_gates 20fb049e to dfac98de.)
  const expected={"nearest":"e9953206","shooter_target":"b919ff78","range_fallback":"9793c959","firing_arcs":"56992141","shot_cycle":"7bd1eeb4","held_draw":"e576a2ec","moving_draw":"6e5e2dca","stunned":"dbd23ec9","rout":"123d2154","withdraw":"6a3bc96e","ordered_target":"69e34dc4","firm_hold":"baeb0474","relocation":"40c188e3","tired_movement":"036ea7f7","crowding":"9a81b6db","melee_mode":"31f8633d","cease_fire":"d2cafde4","regeneration":"df099e91","pounce":"58be6fc9","pounce_range":"f8c429f4","manual_movement":"f6575309","frame_dispatch":"fa58c730","frame_gates":"dfac98de"};
- const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
+ // (fields added since with no part in a fight are held out, 2027-01-02: your wins at the joust, and the two proficiencies of the mini games,
+ //  Smithing and Thievery, in every character's table; ui/knackgrow.js. Without them every recorded value stands)
+ const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().filter(k=>k!=='joustWins'&&!((k==='smith'||k==='thief')&&x[k]&&x[k].xp!==undefined)).map(k=>[k,stable(x[k])])):x;
  const hash=x=>{let h=2166136261;for(const c of JSON.stringify(stable(x)))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16).padStart(8,'0')};
  const cases=['nearest','shooter_target','range_fallback','firing_arcs','shot_cycle','held_draw','moving_draw','stunned','rout','withdraw','ordered_target','firm_hold','relocation','tired_movement','crowding','melee_mode','cease_fire','regeneration','pounce','pounce_range','manual_movement','frame_dispatch','frame_gates'];
  try{

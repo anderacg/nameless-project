@@ -50,7 +50,7 @@ function skTreeOf(S){const L=skProfs(S);if(L.includes(G.skTree))return G.skTree;
    the owner, 2026-11-09, "make the node not overlap") */
 // (db: the step between two rings of bonus nodes alone, closer than a tier's dr: the longer paths of 2026-12-01 kept short; span: the
 // most a slice's view shows at once, as high as One-Handed's whole slice was)
-const TREE_ROUND={r0:400,dr:46,db:30,span:830,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,u:18,b:9,w:13}};
+const TREE_ROUND={r0:470,dr:46,db:30,span:830,gap:.6,spread:.25,top:46,foot:92,half:250,motes:24,r:{s:17,n:19,k:22,a:20,u:18,b:9,w:13}};
 /* each node's icon (the owner, 2026-11-13: "use appropriate icons"), from what it mainly does (ui/icons.js UI_ILLUSTRATIONS): the
    active skill it unlocks or upgrades, its finisher, its perk, else its first effect (a proficiency's skill by that proficiency);
    bonus nodes use the same generic stat symbols */
@@ -58,7 +58,7 @@ const NODE_ICON={
   ability:{"whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner","flurry":"skill_combo","rend":"weapon_axe","shadow":"skill_dash","impale":"weapon_spear","crescent":"skill_whirl","skull":"skill_impact","rush":"skill_bash","pierceshot":"skill_precision","heavybolt":"weapon_crossbow"},
   fin:{"stun":"skill_impact","push":"skill_shove"},
   perk:{"shieldwall":"stat_defence","bloodlust":"stat_damage","guide":"stat_vision","rearguard":"stat_defence","slippery":"stat_speed","drill":"stat_training","silver":"stat_hiring","oldsoldier":"stat_capacity","warden":"stat_prisoners","vanish":"stat_vision","forced":"stat_speed","path":"stat_speed","quarter":"stat_food","watch":"stat_vision","sense":"stat_vision"},
-  sk:{"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew"},
+  sk:{"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew","smith":"skill_prof_smith","thief":"skill_prof_thief"},
   get stat(){return STAT_ICON}
 };
 const nodeIcon=N=>{const m=N.m||{},I=NODE_ICON,ks=Object.keys(m),ab=m.unlock||ks.map(q=>Object.keys(I.ability).find(a=>q!==a&&q.startsWith(a))).find(Boolean);
@@ -134,7 +134,7 @@ function treeNodePane(S,k){
   const N=TREE[id],T=talentsOf(S),have=T.has(id),can=T.canTake(id),pts=T.points(),u=N.m.unlock,refund=T.quoteRefund(id),lv=T.profLv(k),sc=Math.round(100*treeScale(lv));
   const cost=T.cost(id),gate=T.gate(id),why=have?(refund.ok?'':refund.code==='gold'?'Not enough gold to unlearn it.':'A node above grows from it: unlearn that first.'):!T.reach(id)?'Learn a node linked to it first.':
     T.gated(id)?'Needs '+SKILLS[k].n+' '+gate+' (now '+lv+').':pts.left<cost?'Needs '+cost+' skill point'+(cost>1?'s':'')+', you have '+pts.left+': one each level.':'';
-  const str=Object.keys(N.m).some(q=>typeof N.m[q]==='number'||q==='sk')?'<p class="muted">The numbers above are its full strength. At '+SKILLS[k].n+' '+lv+' it gives '+sc+'% of them ('+treeScaleText()+').</p>':'';
+  const str=Object.keys(N.m).some(q=>(typeof N.m[q]==='number'||q==='sk')&&!TREE_SCALE.whole.includes(q))?'<p class="muted">The numbers above are its full strength. At '+SKILLS[k].n+' '+lv+' it gives '+sc+'% of them ('+treeScaleText()+').</p>':'';
   return '<aside class="tr-pane"><small>'+NODE_KIND(N)+', '+SKILLS[k].n+(N.hub?' path, after tier '+(N.tier+1):(N.branch?' side branch,':'')+' tier '+(N.tier+1))+', '+cost+' point'+(cost>1?'s':'')+(gate?', at '+gate:'')+'</small><h3>'+fbIcon(nodeIcon(N),24)+' '+htmlText(N.n)+'</h3><p>'+N.d+'</p>'+str+(u&&S===P?'<p class="muted">'+skillStats(u)+'.</p>':'')+
     (have?'<p class="good">Learned</p>'+fbBtn('tree-refund',id,'Unlearn, '+refundCost()+'g',refund.ok?'':'x'):fbBtn('tree-take',id,fbIcon(nodeIcon(N))+' Learn, '+cost+' point'+(cost>1?'s':''),can?'':'x','primary'))+(why?'<p class="muted">'+why+'</p>':'')+'</aside>'}
 /* the traits (were Basics; the owner, 2026-11-08): the moves everyone has from the start, and what your race and your past are. The
@@ -171,7 +171,7 @@ function heroAttackRow(){
 }
 /* the Proficiency tab: your level, its experience and the skill points it left you (characters.js xpNeed; the tree's points, LEVEL.pts
    a level), then each proficiency (from 0, no top) with its bar, its power and what the tree, gear and roles add, a knack, what it does */
-const PROF_GROUPS=[['Fighting',['oneh','twoh','block','archery','spell','fist','athl']],['Command',['lead','tact','med','eng','pers']],['The road',['scout','ride','wood','hunt','surv']],['Trade and rule',['trade','stew']]];
+const PROF_GROUPS=[['Fighting',['oneh','twoh','block','archery','spell','fist','athl']],['Command',['lead','tact','med','eng','pers']],['The road',['scout','ride','wood','hunt','surv']],['Trade and rule',['trade','stew']],['Craft and cunning',['smith','thief']]];
 function profBody(){
   const S=skSubj(),who=skWho(),C=who?compOf(who):leaderOf(P),lvl=who?S.lv:P.level,need=C.xpNeed(),pc=Math.min(100,Math.round(100*(S.xp||0)/need)),keys=who?Object.keys(COMP_SK):null;
   const pts=talentsOf(S).points(),xp=Math.floor(S.xp||0);

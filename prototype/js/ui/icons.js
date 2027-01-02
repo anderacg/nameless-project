@@ -18,7 +18,8 @@ const UI_ICON_SHEETS=[
   ["art/ui/equipment-helmets.png",1536,1024],
   ["art/ui/equipment-weapons.png",1536,768],
   ["art/ui/skills-proficiencies.png",1536,1024],
-  ["art/ui/skills-abilities.png",1536,768]
+  ["art/ui/skills-abilities.png",1536,768],
+  ["art/ui/skills-craft.png",512,256]
 ];
 const UI_ILLUSTRATIONS={
   fire:[24,19,218,231],
@@ -266,9 +267,12 @@ Object.assign(UI_ILLUSTRATIONS,{
   skill_mana:[512,512,256,256,15],
   skill_recovery:[768,512,256,256,15],
   skill_riposte:[1024,512,256,256,15],
-  skill_impact:[1280,512,256,256,15]
+  skill_impact:[1280,512,256,256,15],
+  // (pictures of two small 3D models: an anvil, a padlock and its picks)
+  skill_prof_smith:[0,0,256,256,16],
+  skill_prof_thief:[256,0,256,256,16]
 });
-const SKILL_ART={"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew","whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner","combo":"skill_combo","dodge":"skill_dodge","shove":"skill_shove","bash":"skill_bash","flurry":"skill_combo","rend":"weapon_axe","shadow":"skill_dash","impale":"weapon_spear","crescent":"skill_whirl","skull":"skill_impact","rush":"skill_bash","pierceshot":"skill_precision","heavybolt":"weapon_crossbow"};
+const SKILL_ART={"oneh":"skill_prof_oneh","twoh":"skill_prof_twoh","block":"skill_prof_block","archery":"skill_prof_archery","spell":"skill_prof_spell","fist":"skill_prof_fist","athl":"skill_prof_athl","lead":"skill_prof_lead","tact":"skill_prof_tact","med":"skill_prof_med","eng":"skill_prof_eng","pers":"skill_prof_pers","scout":"skill_prof_scout","ride":"skill_prof_ride","wood":"skill_prof_wood","hunt":"skill_prof_hunt","surv":"skill_prof_surv","trade":"skill_prof_trade","stew":"skill_prof_stew","smith":"skill_prof_smith","thief":"skill_prof_thief","whirl":"skill_whirl","leap":"skill_leap","quake":"skill_quake","dash":"skill_dash","volley":"skill_volley","fireball":"skill_fireball","nova":"skill_nova","heal":"skill_heal","cry":"skill_cry","banner":"skill_banner","combo":"skill_combo","dodge":"skill_dodge","shove":"skill_shove","bash":"skill_bash","flurry":"skill_combo","rend":"weapon_axe","shadow":"skill_dash","impale":"weapon_spear","crescent":"skill_whirl","skull":"skill_impact","rush":"skill_bash","pierceshot":"skill_precision","heavybolt":"weapon_crossbow"};
 const skillIconName=id=>Object.hasOwn(SKILL_ART,id)?SKILL_ART[id]:'skills';
 // Item-only art leaves legacy icon keys available to combat and figure rules.
 Object.assign(UI_ILLUSTRATIONS,{
@@ -357,7 +361,9 @@ for(const [name,source] of Object.entries(UI_ICON_ALIASES))UI_ILLUSTRATIONS[name
 // Shared generic attributes/stats: tree nodes and stat readouts use identical artwork.
 const STAT_ART_SOURCES={"strength":"skill_prof_fist","agility":"skill_haste","intellect":"skill_mana","charisma":"skill_prof_pers","health":"fitness","stamina":"stamina","mana":"skill_mana","damage":"skill_power","defence":"skill_guard","precision":"skill_precision","reach":"spear","speed":"skill_haste","cooldown":"hourglass","recovery":"skill_recovery","vision":"eye","capacity":"troops","morale":"morale","food":"food","hiring":"gold","training":"anvil","prisoners":"prisoners","loot":"gold","learning":"book","control":"skill_impact","ammo":"arrows","charge":"charge","generic":"skills"};
 for(const [key,source]of Object.entries(STAT_ART_SOURCES))UI_ILLUSTRATIONS['stat_'+key]=UI_ILLUSTRATIONS[source];
-const STAT_ICON={"str":"stat_strength","agi":"stat_agility","int":"stat_intellect","cha":"stat_charisma","hp":"stat_health","hpPct":"stat_health","sp":"stat_stamina","spRegen":"stat_stamina","mp":"stat_mana","mpPct":"stat_mana","mpRegen":"stat_mana","dmg":"stat_damage","dmgPct":"stat_damage","dr":"stat_defence","block":"stat_defence","crit":"stat_precision","reach":"stat_reach","cd":"stat_cooldown","spd":"stat_speed","regen":"stat_recovery","travel":"stat_speed","vis":"stat_vision","slots":"stat_capacity","tHp":"stat_health","tDmg":"stat_damage","food":"stat_food","hire":"stat_hiring","train":"stat_training","prison":"stat_prisoners","morale":"stat_morale","loot":"stat_loot","kick":"stat_damage","fistPct":"stat_strength","fistCd":"stat_cooldown","grabCd":"stat_cooldown","grabDown":"stat_control","dodgeCost":"stat_stamina","dodgeCd":"stat_cooldown","learn":"stat_learning","arm":"stat_defence","mor":"stat_morale","atk":"stat_damage","shot":"stat_damage","range":"stat_reach","ammo":"stat_ammo","chg":"stat_charge","vig":"stat_stamina","combo3":"stat_damage"};
+const STAT_ICON={"str":"stat_strength","agi":"stat_agility","int":"stat_intellect","cha":"stat_charisma","hp":"stat_health","hpPct":"stat_health","sp":"stat_stamina","spRegen":"stat_stamina","mp":"stat_mana","mpPct":"stat_mana","mpRegen":"stat_mana","dmg":"stat_damage","dmgPct":"stat_damage","dr":"stat_defence","block":"stat_defence","crit":"stat_precision","reach":"stat_reach","cd":"stat_cooldown","spd":"stat_speed","regen":"stat_recovery","travel":"stat_speed","vis":"stat_vision","slots":"stat_capacity","tHp":"stat_health","tDmg":"stat_damage","food":"stat_food","hire":"stat_hiring","train":"stat_training","prison":"stat_prisoners","morale":"stat_morale","loot":"stat_loot","kick":"stat_damage","fistPct":"stat_strength","fistCd":"stat_cooldown","grabCd":"stat_cooldown","grabDown":"stat_control","dodgeCost":"stat_stamina","dodgeCd":"stat_cooldown","learn":"stat_learning","arm":"stat_defence","mor":"stat_morale","atk":"stat_damage","shot":"stat_damage","range":"stat_reach","ammo":"stat_ammo","chg":"stat_charge","vig":"stat_stamina","combo3":"stat_damage",
+  "kLock":"skill_prof_thief","kPick":"skill_prof_thief","kGive":"skill_prof_thief","kHush":"stat_vision","kTrap":"tools","kTry":"skill_prof_thief","kThrow":"stat_loot","kHeat":"fire","kMark":"skill_prof_smith","smithy":"skill_prof_smith",
+  "kSeat":"skill_prof_ride","kGrip":"skill_prof_fist","kBreath":"stat_stamina","kLance":"joust","kSpur":"skill_prof_ride","kTilt":"joust","kPurse":"gold"};
 const STAT_LABEL_KEYS={"Strength":"str","Agility":"agi","Intellect":"int","Charisma":"cha","Health":"hp","Fitness":"hp","Stamina":"sp","Mana":"mp","Damage":"dmg","Battle speed":"spd","Swing time":"cd","Damage taken":"dr","Morale":"morale","Battle morale":"morale"};
 const statIconName=key=>Object.hasOwn(STAT_ICON,key)?STAT_ICON[key]:'stat_generic';
 const statDisplayIcon=(label,fallback)=>Object.hasOwn(STAT_LABEL_KEYS,label)?statIconName(STAT_LABEL_KEYS[label]):fallback;

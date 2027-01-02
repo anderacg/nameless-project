@@ -77,13 +77,14 @@ class Delve{
     if(f&&this.foe(f)&&seenBy(0,f)){this.set(f);return true}
     const s=this.spots.filter(s=>!s.done&&this.saw(s.x,s.y)&&Math.hypot(s.x-x,s.y-y)<DELVE.reach*(s.k==='out'?1.6:1)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
     this.go(s||this.floor(x,y));return true}
-  go(p){const u=this.lead,g=u&&B.groups[u.grp];if(!p||!g)return;const q=p.k?this.floor(p.x,p.y+(p.k==='chest'?10:0),60)||p:p;this.goal={spot:p.k?p:null,x:q.x,y:q.y,t:B.t,d:1e9};
+  go(p){const u=this.lead,g=u&&B.groups[u.grp];if(!p||!g)return;const q=p.k?this.floor(p.x,p.y+(p.k==='chest'?10:0),60)||p:p;this.goal={spot:p.k?p:null,x:q.x,y:q.y,t:B.t,ux:u.x,uy:u.y};
     g.moveTo(q.x,q.y,{run:true});B.mark={x:p.x,y:p.y,t:.7,foe:false}}
   // (set on one of them: the fight is on)
   set(f){this.prey=f;this.preyT=B.t+12;this.turn(false);if(B.casual)Casual.give('attack',this.mine.map(g=>g.id));else for(const g of this.mine)g.attack(f,{run:true});B.mark={x:f.x,y:f.y,t:.7,foe:true,target:f}}
   pace(u){const D=DELVE,l=this.lead;return D.pace*(!l||u===l?1:clamp(Math.hypot(u.x-l.x,u.y-l.y)/(D.file*2),1,D.keep))}
   walk(dt){const u=this.lead,T=this.trail;if(!u)return;const D=DELVE,l=T[0];if(!l||Math.hypot(l.x-u.x,l.y-u.y)>5){T.unshift({x:u.x,y:u.y});if(T.length>70)T.length=70}
-    const q=this.goal;if(q){const d=Math.hypot(q.x-u.x,q.y-u.y);if(d<q.d-3){q.d=d;q.t=B.t}
+    // (given up only once he has stood 3 s: a winding way leads him off it for a while, 2027-01-02)
+    const q=this.goal;if(q){const d=Math.hypot(q.x-u.x,q.y-u.y);if(!(Math.hypot(u.x-q.ux,u.y-q.uy)<3)){q.ux=u.x;q.uy=u.y;q.t=B.t}
       if(d<(q.spot?D.reach:9)){this.goal=null;if(q.spot)this.reach(q.spot);if(!B||B.over)return}else if(B.t-q.t>3)this.goal=null}
     if((this.next-=dt)>0)return;this.next=D.every;let back=D.file;
     for(const g of this.mine){if(g.id===u.grp)continue;let left=back,p=null;for(let i=1;i<T.length;i++){const s=Math.hypot(T[i].x-T[i-1].x,T[i].y-T[i-1].y);if(s>=left){p=T[i];break}left-=s}

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- UI and world-map labels use Arial; the pixel font remains for battle and street canvas text (sprites.js txt) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" crossorigin>
-<link rel="stylesheet" href="style.css?v=0e86bdad">
+<link rel="stylesheet" href="style.css?v=d7196261">
 <link rel="stylesheet" href="fieldbook.css?v=9d10d13d">
 <link rel="stylesheet" href="campaign-hud.css?v=9349791d">
 <link rel="stylesheet" href="game-panels.css?v=f3415aea">
@@ -353,6 +353,7 @@
 ["art/ui/menu-world.webp","fc9cc3dc"],
 ["art/ui/monster.svg","fcea5f2b"],
 ["art/ui/skills-abilities.png","67fdf4f0"],
+["art/ui/skills-craft.png","f1489fa1"],
 ["art/ui/skills-proficiencies.png","571602b7"],
 ["art/ui/spider-silk.png","8f68ca9e"],
 ["icon-192.png","22b1b9ed"],
@@ -411,8 +412,8 @@
 <script src="js/data/exertion.js?v=73290911"></script>
 <script src="js/data/matchups.js?v=093c8dca"></script>
 <script src="js/data/gear.js?v=ca045e3f"></script>
-<script src="js/data/progression.js?v=640670bc"></script>
-<script src="js/data/tree.js?v=b72aee7a"></script>
+<script src="js/data/progression.js?v=72a784cc"></script>
+<script src="js/data/tree.js?v=3429279b"></script>
 <script src="js/data/holdings.js?v=168269a6"></script>
 <script src="js/data/rest.js?v=1f139cb2"></script>
 <script src="js/data/places.js?v=c63d55e2"></script>
@@ -437,7 +438,7 @@
 <script src="js/data/weather.js?v=6303554e"></script>
 <script src="js/data/quality.js?v=a7f592c6"></script>
 <script src="js/data/dialogue.js?v=a5de7219"></script>
-<script src="js/data/prisons.js?v=b46d95b0"></script>
+<script src="js/data/prisons.js?v=fa946455"></script>
 <script src="js/data/unitportraits.js?v=701b09cf"></script>
 <script src="js/data/questbook/book.js?v=1f9b804a"></script>
 <script src="js/data/questbook/samples.js?v=6b052ca8"></script>
@@ -461,7 +462,7 @@
 <script src="js/core/pronouns.js?v=54d2f488"></script>
 <script src="js/core/spatial.js?v=d10d88e5"></script>
 <script src="js/core/assign.js?v=8f109a12"></script>
-<script src="js/core/state.js?v=2053fffb"></script>
+<script src="js/core/state.js?v=884e4c29"></script>
 <script src="js/core/roster.js?v=54bd0afa"></script>
 <script src="js/core/army.js?v=a0a0da1d"></script>
 <script src="js/core/ranks.js?v=5f9757e5"></script>
@@ -535,12 +536,13 @@
 <script src="js/ui/loot.js?v=263db1b4"></script>
 <script src="js/ui/window.js?v=31cfac30"></script>
 <script src="js/ui/dice.js?v=64991d06"></script>
-<script src="js/ui/knack.js?v=50a933da"></script>
-<script src="js/ui/knackgames.js?v=b3202e6b"></script>
-<script src="js/ui/knackplay.js?v=ba46eb31"></script>
-<script src="js/ui/joust.js?v=b2e5074e"></script>
+<script src="js/ui/knack.js?v=0756ff1b"></script>
+<script src="js/ui/knackgrow.js?v=d166096d"></script>
+<script src="js/ui/knackgames.js?v=472e37ef"></script>
+<script src="js/ui/knackplay.js?v=a1a3e6cf"></script>
+<script src="js/ui/joust.js?v=f690c4bf"></script>
 <script src="js/ui/fieldbook.js?v=48eb9a12"></script>
-<script src="js/ui/partypage.js?v=431dc2ce"></script>
+<script src="js/ui/partypage.js?v=c95e3742"></script>
 <script src="js/ui/companionpage.js?v=e77f23e9"></script>
 <script src="js/story/storyplace.js?v=77cb5467"></script>
 <script src="js/story/context.js?v=d365ade7"></script>
@@ -552,10 +554,10 @@
 <script src="js/ui/speech.js?v=7cf39669"></script>
 <script src="js/ui/hiredesk.js?v=f04baeb4"></script>
 <script src="js/ui/trade.js?v=4b4847d5"></script>
-<script src="js/ui/town.js?v=6ba4e3e9"></script>
+<script src="js/ui/town.js?v=6710ad31"></script>
 <script src="js/ui/fief.js?v=9fc7a76e"></script>
 <script src="js/ui/townui.js?v=1df2c730"></script>
-<script src="js/world/characters.js?v=44d09d69"></script>
+<script src="js/world/characters.js?v=102530dc"></script>
 <script src="js/world/leaders.js?v=c419cd10"></script>
 <script src="js/world/realms.js?v=c8b2e6e6"></script>
 <script src="js/core/session.js?v=a1acef5b"></script>
@@ -634,11 +636,11 @@
 <script src="js/world/waylay.js?v=ef5592fc"></script>
 <script src="js/world/defence.js?v=5cf6f1db"></script>
 <script src="js/world/captives.js?v=23ba1eac"></script>
-<script src="js/world/captivity.js?v=a6687c84"></script>
+<script src="js/world/captivity.js?v=461236d1"></script>
 <script src="js/world/bide.js?v=3f0f938a"></script>
 <script src="js/world/captive.js?v=7ce1c154"></script>
-<script src="js/world/sneak.js?v=78f16bd2"></script>
-<script src="js/world/prisons.js?v=f4ebfeb3"></script>
+<script src="js/world/sneak.js?v=483ae71d"></script>
+<script src="js/world/prisons.js?v=3460fb59"></script>
 <script src="js/world/relations.js?v=67deded5"></script>
 <script src="js/world/crown.js?v=784aaf09"></script>
 <script src="js/world/invasion.js?v=6bd80093"></script>
@@ -674,7 +676,7 @@
 <script src="js/world/worldlog.js?v=ed7ebab1"></script>
 <script src="js/world/distractions.js?v=fb9f092a"></script>
 <script src="js/world/knowledge.js?v=a77ed48a"></script>
-<script src="js/ui/talents.js?v=69782938"></script>
+<script src="js/ui/talents.js?v=61f1a8fc"></script>
 <script src="js/world/supply.js?v=844b6506"></script>
 <script src="js/world/companyrules.js?v=f998d633"></script>
 <script src="js/world/survivalquests.js?v=6c897c48"></script>
@@ -733,7 +735,7 @@
 <script src="js/battle/hunting.js?v=24c96175"></script>
 <script src="js/battle/worldcombat.js?v=60516ff5"></script>
 <script src="js/battle/interior.js?v=1bcc3f4d"></script>
-<script src="js/battle/delve.js?v=eb0e1174"></script>
+<script src="js/battle/delve.js?v=3bd7fd6b"></script>
 <script src="js/battle/siegeworks.js?v=0adcff8d"></script>
 <script src="js/battle/ringworks.js?v=731b34cf"></script>
 <script src="js/battle/wallgarrison.js?v=56002757"></script>
@@ -866,7 +868,7 @@
 <script src="js/gfx/marchgear.js?v=203cefd3"></script>
 <script src="js/gfx/tourney.js?v=20b6bffe"></script>
 <script src="js/gfx/crowd3d.js?v=6a374c95"></script>
-<script src="js/ui/icons.js?v=87bd03fc"></script>
+<script src="js/ui/icons.js?v=fae93e60"></script>
 <script src="js/ui/rankbadge.js?v=c77eb82c"></script>
 <script src="js/ui/characterportraits.js?v=9a7a382d"></script>
 <script src="js/ui/faces.js?v=a973ac36"></script>

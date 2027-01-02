@@ -2074,6 +2074,10 @@ body.knacking #world3d{display:block!important;visibility:visible}
 .kn-meter em{position:absolute;top:0;bottom:0;background:#ffe09a4d;box-shadow:inset 1px 0 #ffe09a,inset -1px 0 #ffe09a}.kn-meter b{position:absolute;top:-1px;bottom:-1px;width:3px;margin-left:-1px;background:#fff7df}
 .kn-count{display:flex;align-items:center;gap:5px;font-size:var(--fs-xs)}.kn-count span{margin-left:3px}
 .kn-count b{width:9px;height:18px;border-radius:2px;background:linear-gradient(90deg,#f2e6c8,#b9a67c);box-shadow:0 1px 1px #000}.kn-count b.gone{background:#4b2c26}.kn-count b.due{background:#3c3442}
+/* (the last page: what it taught you, ui/knackgrow.js) */
+.kn-grow{flex:1 1 100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 10px;align-items:center}
+.kn-grow span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.kn-grow b{font-size:var(--fs-md)}.kn-grow small{font-size:var(--fs-sm);opacity:.85}.kn-grow.up small{color:#ffe09a;opacity:1;font-weight:700}
+.kn-grow i{grid-column:1/3;position:relative;display:block;height:9px;background:#120d14;border:1px solid var(--ui-line);border-radius:3px;overflow:hidden}.kn-grow u{position:absolute;inset:0 auto 0 0;background:linear-gradient(#f1d18a,#b98a35)}
 .kn-act{width:100%;min-height:60px;font-size:var(--fs-lg);touch-action:none}.kn-act.on{transform:translateY(2px);filter:brightness(1.18)}
 .kn .nav{margin:0}.kn .nav[hidden],.kn .nav [hidden],.kn-act[hidden]{display:none}
 /* The joust (ui/joust.js): ridden on the map itself; the box its view down your lance is drawn in. The whole screen moves the point while you aim. */

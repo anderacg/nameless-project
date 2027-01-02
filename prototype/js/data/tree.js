@@ -169,7 +169,22 @@ const PROF_TREE={
     [['stew_lord','s','Lord’s Steward',{sk:{stew:1.5}}],['stew_pay','s','Garrison Pay',{tHp:.03}]],
     [['stew_granary','s','Granary',{food:.03}],['stew_castellan','n','Castellan',{sk:{stew:2},tHp:.04},'+2 Stewardship. Troops get +4% health.']],
     [['stew_mill','s','Mills',{sk:{stew:1}}],['stew_muster','n','Muster Rolls',{tHp:.03,morale:3},'Troops get +3% health. Morale never falls below 3 more.']],
-    [['stew_hall','s','Great Hall',{morale:1,tHp:.01}],['stew_chancellor','k','Chancellor',{sk:{stew:4},food:.06,tDmg:-.05},'+4 Stewardship and your band eats 6% less, but troops deal 5% less damage.']]]};
+    [['stew_hall','s','Great Hall',{morale:1,tHp:.01}],['stew_chancellor','k','Chancellor',{sk:{stew:4},food:.06,tDmg:-.05},'+4 Stewardship and your band eats 6% less, but troops deal 5% less damage.']]],
+  // (the two of the mini games, the owner, 2027-01-02: their own effects, k…, are read by the games: ui/knack.js Knack#gift)
+  smith:[
+    [['smith_heat','s','Hold the Heat',{kHeat:.3}],['smith_arm','s','Hammer Arm',{hp:5,dmg:.3}]],
+    [['smith_eye','s','Eye for Colour',{kMark:.3}],['smith_friend','n','Smith’s Friend',{smithy:.15},'Work at a smithy, pieces made for you and mending, costs 15% less.']],
+    [['smith_hide','s','Scorched Hide',{hp:8}],['smith_grind','n','Keen Grind',{dmgPct:.05},'You keep your own edge: +5% damage.']],
+    [['smith_swage','s','Fuller and Swage',{kHeat:.2,kMark:.2}],['smith_fit','n','Well Fitted',{dr:.04},'Your armour sits as it should: take 4% less damage.']],
+    [['smith_bands','s','Band Armourer',{tHp:.03,train:.02}],['smith_blades','n','Band Weaponsmith',{tDmg:.05},'Your men’s blades are kept by you: troops deal 5% more damage.']],
+    [['smith_journey','n','Journeyman',{smithy:.15,kMark:.25},'Work at a smithy costs 15% less, and you read the iron’s colour easier.'],['smith_master','k','Master Smith',{dmgPct:.08,dr:.05,smithy:.15,spd:-.05},'+8% damage, take 5% less, and a smithy’s work costs 15% less, but you move 5% slower in battle.']]],
+  thief:[
+    [['thief_fingers','s','Light Fingers',{kLock:.3}],['thief_picks','n','Spare Picks',{kPick:1},'You carry one more pick for every lock.']],
+    [['thief_soft','s','Soft Tread',{kHush:.3}],['thief_feel','s','Feel for It',{kGive:.35}]],
+    [['thief_purse','s','Cutpurse',{loot:.05}],['thief_wire','n','Tripwires',{kTrap:.5,crit:.02},'A trap’s safe part is wider. +2% crit chance.']],
+    [['thief_hook','n','Long Hook',{kTry:1},'One more try at a guard’s keys.'],['thief_slip','s','Slip Away',{travel:.02,vis:.02}]],
+    [['thief_fence','s','Fence',{loot:.06}],['thief_palm','n','Quick Palm',{kThrow:1},'At dice, throw those you do not keep once more.']],
+    [['thief_shadow','n','Shadow',{kHush:.5,vis:.05},'Guards are far slower to be sure of you. See 5% farther.'],['thief_king','k','King of Thieves',{loot:.15,kLock:.4,kGive:.4,hire:-.08},'Locks give far easier and you take 15% more gold from battles, but hiring costs 8% more: your name is known.']]]};
 /* the round tree (the owner, 2026-11-08: "one big circle node tree spans across each proficiency", "bonus upgrade along journey path";
    2026-11-09: "add more attribute nodes to each proficiency"): the proficiencies round the circle by group (TREE_RING, in order), each
    one's path out from your origin in the middle: its first tier's pair open from the middle, then between one tier and the next a run
@@ -178,7 +193,7 @@ const PROF_TREE={
    learned faster), × PATH_FADE[tier] (the filler of progression: full near the middle, less further out). A node opens
    once a node linked to it is learned (core/talents.js canTake); its first pair is linked to the middle (entry) */
 const TREE_RING=[['Fighting',['oneh','twoh','block','fist','archery','spell']],['Body and wilds',['athl','ride','wood','hunt','surv','scout']],
-  ['Command',['lead','tact','med','eng']],['Word and coin',['pers','trade','stew']]];
+  ['Command',['lead','tact','med','eng']],['Word and coin',['pers','trade','stew']],['Craft and cunning',['smith','thief']]];
 const PATH_RUN=[2,3,3,3,4,4,4],PATH_TAIL=2,PATH_FADE=[1,1.2,1.2,.9,.6,.5,.4,.35];
 /* what a node costs in skill points, by its kind (the owner, 2026-11-13: "make skill harder to unlock"; was 1 each), and the level its
    proficiency must reach before a tier opens, a bonus node its tier below's (was none). (2026-12-01: an active 3 and a notable 3, were
@@ -218,13 +233,15 @@ const TREE_BRANCH={
     ['twoh_quake',['twoh_momentum','s','Momentum',{dmgPct:.02}],['twoh_tremor','u','Tremors',{quakeR:.2,leapR:.15},'Earthquake reaches 20% farther, and Leap Slam lands in a 15% wider circle.']]],
   block:[['block_rear',['block_cover','s','Covering Guard',{block:.015}],['block_shelter','n','Shelter',{tHp:.03,block:.02},'Troops get +3% health. Your guard holds 2% better.']],
     ['block_line',['block_rim','s','Weighted Rim',{block:.01,dmgPct:.015}],['block_bash','s','Rim Strike',{dmgPct:.02}],['block_fighter','n','Shield Fighter',{block:.03,dmgPct:.03},'Your guard holds 3% better. +3% damage.']]],
-  fist:[['fist_grapple',['fist_clinch','s','Clinch',{grabCd:.1},'You grapple 10% more often.'],['fist_hipthrow','s','Hip Throw',{grabDown:.1},'A throw puts them down more surely.'],['fist_wrestler','n','Wrestler',{grabCd:.15,grabDown:.15,hp:8},'You grapple 15% more often, and a throw puts them down more surely. +8 health.']]],
+  fist:[['fist_grapple',['fist_clinch','s','Clinch',{grabCd:.1},'You grapple 10% more often.'],['fist_hipthrow','s','Hip Throw',{grabDown:.1},'A throw puts them down more surely.'],['fist_wrestler','n','Wrestler',{grabCd:.15,grabDown:.15,hp:8},'You grapple 15% more often, and a throw puts them down more surely. +8 health.']],
+    ['fist_jab',['fist_forearm','s','Forearms',{kGrip:.15,dmg:.2}],['fist_table','n','Table Champion',{kGrip:.2,kBreath:.5,fistPct:.03},'At arm wrestling you push harder and breathe longer. Bare-handed blows land 3% harder.']]],
   archery:[['arch_marks',['arch_wind','s','Read the Wind',{crit:.015}],['arch_long','s','Long Shot',{vis:.03}],['arch_sniper','n','Sniper',{crit:.04,dmgPct:.04},'+4% crit chance, +4% damage.']],
     ['arch_barbed',['arch_fletch','s','Fletcher',{dmgPct:.02}],['arch_storm','u','Arrowstorm',{volleyR:.2,volleyDmg:.15},'Rain of Arrows covers 20% more ground and hits 15% harder.']]],
   spell:[['spell_mind',['spell_lore','s','Old Lore',{mp:6}],['spell_runes','s','Runes',{mpRegen:.06}],['spell_scholar','n','Scholar',{sk:{spell:2},mpPct:.06},'+2 Spellcraft. +6% mana.']],
     ['spell_nova',['spell_rime','s','Rime',{mp:5}],['spell_shatter','u','Shatter',{novaDmg:.15,novaR:.15},'Frost Nova bites 15% harder and reaches 15% farther.'],['spell_winter','n','Winter’s Heart',{mpPct:.05,dr:.02},'+5% mana. Take 2% less damage.']]],
   athl:[['athl_fleet',['athl_pace','s','Steady Pace',{travel:.015}],['athl_runner','n','Runner',{spd:.04,sp:6},'Move 4% faster in battle. +6 stamina.']]],
-  ride:[['ride_saddle',['ride_care','s','Horse Care',{travel:.015}],['ride_steed','n','Warhorse',{hp:8,spd:.03},'+8 health. Move 3% faster in battle.']]],
+  ride:[['ride_saddle',['ride_care','s','Horse Care',{travel:.015}],['ride_steed','n','Warhorse',{hp:8,spd:.03},'+8 health. Move 3% faster in battle.']],
+    ['ride_horse',['ride_steady','s','Steady Lance',{kLance:.35}],['ride_beat','s','Hoofbeat',{kSpur:.3,kSeat:.3,sp:3}],['ride_tilt','n','Tilt Champion',{kTilt:.3,kPurse:.5,hp:4},'At the joust the shield and the helm are easier to strike, and a win pays more. +4 health.']]],
   wood:[['wood_wild',['wood_herb','s','Herb Lore',{regen:.1}],['wood_grove','n','Grove Keeper',{regen:.2,sk:{wood:1}},'+1 Woodcraft. Heal 0.2 health a second in battle.']]],
   hunt:[['hunt_master',['hunt_snare','s','Snares',{food:.02}],['hunt_spoor','s','Spoor',{vis:.02}],['hunt_hounds','n','Houndmaster',{crit:.03,food:.03},'+3% crit chance. Your band eats 3% less.']]],
   surv:[['surv_iron',['surv_tough','s','Toughened',{hp:5}],['surv_endure','n','Enduring',{hp:8,regen:.15},'+8 health. Heal 0.15 health a second in battle.']]],
@@ -237,7 +254,9 @@ const TREE_BRANCH={
   eng:[['eng_drill',['eng_carpenter','s','Carpenter',{sk:{eng:1}}],['eng_palisade','n','Palisades',{tHp:.04,sk:{eng:1}},'+1 Engineering. Troops get +4% health.']]],
   pers:[['pers_warden',['pers_gossip','s','Gossip',{sk:{pers:.8}}],['pers_courtier','n','Courtier',{hire:.03,morale:2},'Hiring troops costs 3% less. Morale never falls below 2 more.']]],
   trade:[['trade_lender',['trade_scales','s','True Scales',{loot:.02}],['trade_contracts','s','Contracts',{hire:.015}],['trade_banker','n','Banker',{loot:.05,hire:.02},'Take 5% more gold from battles. Hiring troops costs 2% less.']]],
-  stew:[['stew_lord',['stew_clerks','s','Clerks',{food:.02}],['stew_keep','n','Warden of the Keep',{tHp:.03,morale:2},'Troops get +3% health. Morale never falls below 2 more.']]]};
+  stew:[['stew_lord',['stew_clerks','s','Clerks',{food:.02}],['stew_keep','n','Warden of the Keep',{tHp:.03,morale:2},'Troops get +3% health. Morale never falls below 2 more.']]],
+  smith:[['smith_friend',['smith_scrap','s','Nothing Wasted',{smithy:.06}],['smith_guild','n','Guild Mark',{smithy:.1,hire:.03},'Work at a smithy costs 10% less. Hiring troops costs 3% less.']]],
+  thief:[['thief_wire',['thief_springs','s','Springs',{kTrap:.2}],['thief_files','s','Good Files',{kGive:.2}],['thief_tools','n','Fine Tools',{kLock:.25,kGive:.25,loot:.03},'Locks give easier and your picks stand more. Take 3% more gold from battles.']]]};
 const TREE_PATH={
   oneh:[{learn:.1,hp:3},{dmgPct:.02},{hp:4},{dmg:.5}],twoh:[{learn:.1,hp:3},{dmgPct:.02},{dr:.01},{hp:4}],block:[{learn:.1,hp:4},{block:.012},{dr:.008},{hp:5}],
   fist:[{learn:.1,hp:4},{fistPct:.03},{sp:5},{fistCd:-.02}],archery:[{learn:.1,crit:.012},{dmgPct:.025},{spd:.02},{sp:4}],spell:[{learn:.1,mp:5},{mpRegen:.08},{mp:8},{mpPct:.03}],
@@ -245,11 +264,14 @@ const TREE_PATH={
   hunt:[{learn:.1,food:.015},{crit:.007},{food:.02},{dmgPct:.015}],surv:[{learn:.1,hp:4},{food:.02},{regen:.1},{hp:4}],scout:[{learn:.1,vis:.015},{travel:.01},{vis:.02},{crit:.007}],
   lead:[{learn:.1,morale:2},{tHp:.02},{tDmg:.02},{morale:2}],tact:[{learn:.1,tDmg:.015},{loot:.02},{tHp:.015},{loot:.02}],med:[{learn:.1,regen:.15},{hp:5},{mp:5},{regen:.15}],
   eng:[{learn:.1,train:.015},{tHp:.01},{food:.015},{train:.015}],pers:[{learn:.1,hire:.01},{morale:1.5},{hire:.015},{loot:.015}],trade:[{learn:.1,loot:.01},{hire:.01},{loot:.015},{food:.015}],
-  stew:[{learn:.1,food:.01},{tHp:.01},{food:.015},{morale:1.5}]};
+  stew:[{learn:.1,food:.01},{tHp:.01},{food:.015},{morale:1.5}],
+  smith:[{learn:.1,kHeat:.05},{hp:4},{smithy:.02},{dmgPct:.015}],thief:[{learn:.1,kLock:.05},{loot:.01},{kGive:.06},{sp:4}]};
 // (a bonus node's name, by its first effect other than learning)
 const PATH_NAME={hp:'Hardiness',dmg:'Weight',dmgPct:'Edge',dr:'Grit',block:'Firm Grip',crit:'Keen Eye',spd:'Light Step',mp:'Deep Well',mpRegen:'Quickening',
   mpPct:'Wellspring',fistPct:'Hard Knuckles',fistCd:'Fast Hands',sp:'Long Breath',spRegen:'Second Breath',travel:'Road Legs',vis:'Far Look',food:'Thrift',regen:'Mending',
-  morale:'Heart',tHp:'Steady Ranks',tDmg:'Sharp Ranks',loot:'Keen Purse',hire:'Fair Word',train:'Good Teacher'};
+  morale:'Heart',tHp:'Steady Ranks',tDmg:'Sharp Ranks',loot:'Keen Purse',hire:'Fair Word',train:'Good Teacher',kHeat:'Hot Coals',smithy:'Smith’s Price',kLock:'Nimble Hands',kGive:'Light Touch'};
+// (trees no one but your hero grows: what they give is played by hand; world/characters.js autoTree leaves them)
+const TREE_YOURS=['smith','thief'];
 /* the nodes, by id: prof, tier (a bonus node its tier below's, hub true), the other of its pair (pair), links (the nodes it joins),
    entry (its first pair: open from the middle), ring (its place out from the middle: data/tree.js's layers, ui/talents.js draws by it). Each past begins with its origin (a node of no tree: its small head
    start: what its old attributes gave, attr, as their bonuses); your race its own (r_<race>, never on P.tree: state.js tmOf, from
@@ -306,7 +328,10 @@ function describeNode(m){
   const L={fistPct:'{%} bare-handed damage',hp:'+{} health',dmg:'+{} damage',reach:'+{} reach',sp:'+{} stamina',mp:'+{} mana',slots:'+{} unit slot',prison:'+{} prisoners',morale:'+{} minimum morale',
     hpPct:'{%} health',dmgPct:'{%} damage',cd:'{%} swing time',spd:'{%} battle speed',crit:'{%} crit chance',block:'{%} less blocked damage',dr:'{%} less damage taken',
     mpPct:'{%} mana',mpRegen:'{%} mana regeneration',spRegen:'{%} stamina regeneration',travel:'{%} travel speed',vis:'{%} vision',tHp:'{%} troop health',tDmg:'{%} troop damage',food:'{%} less food eaten',
-    hire:'{%} cheaper hiring',train:'{%} cheaper training',loot:'{%} battle gold',fistCd:'{%} bare-handed swing time',regen:'+{} health per second'};
+    hire:'{%} cheaper hiring',train:'{%} cheaper training',loot:'{%} battle gold',fistCd:'{%} bare-handed swing time',regen:'+{} health per second',
+    kLock:'a lock’s right place {%} wider',kPick:'+{} pick for every lock',kGive:'picks stand {%} more strain',kHush:'guards {%} slower to be sure of you',kTrap:'a trap’s safe part {%} wider',kTry:'+{} try at a guard’s keys',kThrow:'+{} throw at dice',
+    kHeat:'iron stays hot {%} longer',kMark:'the right heat {%} wider',smithy:'{%} cheaper smith’s work',kSeat:'a wild horse throws you {%} less',kGrip:'{%} harder push at arm wrestling',kBreath:'{%} more breath at arm wrestling',
+    kLance:'{%} steadier lance at the joust',kSpur:'the moment to spur {%} longer',kTilt:'shield and helm {%} easier to strike at the joust',kPurse:'{%} bigger purse at the joust'};
   const out=[];
   if(m.learn)out.push(Math.round(m.learn*100)+'% faster learning of this proficiency');
   if(m.sk)for(const k in m.sk)out.push('+'+m.sk[k]+' '+SKILLS[k].n);

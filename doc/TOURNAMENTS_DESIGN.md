@@ -13,6 +13,7 @@ Status: **designed, the owner's answers in** (2026-10-19, §9); waiting for the 
 - **The ride** (`ui/joust.js`, numbers `JOUST`): on the yard itself, three courses. Spur on the hoofbeat; as the lances come down a view along yours opens and time slows; drag the point onto the shield (1) or the helm (2). Speed and a true point together throw the other out of the saddle, and that wins outright. They do the same by their skill.
 - **Won:** 60 gold, 7 renown, standing in the holding. Level: the fee back. Nobody is hurt. A horse is lent to who has none.
 - **Leave it to chance** is a roll on riding, two-handed weapons and athletics, worse against a better rider.
+- **Your name in the lists** (`ui/knackgrow.js` `KNACK_GROW.lists`): known at 3 wins, a favourite at 8, champion at 15; each pays more (×1.3, 1.7, 2.2) and the rider they send is better. Riding has a side branch for the joust.
 - **At night** four braziers light the lanes.
 - Not built: a day of jousts with several riders (§2), lords riding (§4).
 

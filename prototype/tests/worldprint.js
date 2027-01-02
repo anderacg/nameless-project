@@ -1812,7 +1812,8 @@ try{
   {t.landFresh();const L=t.LAND;h.W4=[fnv().b(bytes(Int8Array.from(L))).x,'LAND ('+L.filter(v=>v>=0).length+' tiles claimed)']}
   return h};
  // the save (the quick slot, its time stamp left out)
- const save=()=>{t.saveGame(true,'quick');const raw=localStorage.getItem(t.SAVE+'.quick'),sv=raw&&JSON.parse(raw);if(sv)delete sv.at;try{localStorage.removeItem(t.SAVE+'.quick')}catch(e){}return sv?JSON.stringify(sv):''};
+ // (held out of it, 2027-01-02: your wins at the joust and every character's Smithing and Thievery, the mini games' own; ui/knackgrow.js)
+ const save=()=>{t.saveGame(true,'quick');const raw=localStorage.getItem(t.SAVE+'.quick'),sv=raw&&JSON.parse(raw);if(sv)delete sv.at;try{localStorage.removeItem(t.SAVE+'.quick')}catch(e){}return sv?JSON.stringify(sv,(k,v)=>k==='joustWins'||((k==='smith'||k==='thief')&&v&&v.xp!==undefined)?undefined:v):''};
  const w1=world();for(const id in w1)check(id,w1[id][0],w1[id][1]);
  const paint=()=>{const c=t.worldCv();return [fnv().b(words(c.getContext('2d', { willReadFrequently: true }).getImageData(0,0,c.width,c.height).data)).x,c.width+'x'+c.height]};
  {const [h,wh]=paint();check('W5',h,'the painted world ('+wh+')')}

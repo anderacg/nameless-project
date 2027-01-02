@@ -299,7 +299,7 @@ function weaponPicUrl(type,w){if(Busts.on())return Busts.pic(()=>{const L=kitLoo
 function buffBuy(arg,t,place){const [id,b]=String(arg).split('|');if(Buffs.buy(t,place,id,b))log(armyGroupLabel(id)+': '+BUFFS[b].n+' at '+t.name+'.','gold')}
 class Smithy extends Place{
   constructor(id){
-    super(id,{n:'Smithy',ico:'anvil',verbs:{'commission-tier':'pickTier','commission-make':'commission','anvil-work':'anvil','buy-gear':'buyGear','buy-equip':'buyEquip','preview-gear':'previewGear','preview-close':'closePreview','buy-quiver':'buyQuiver','buff-buy':'buyBuff','mend-gear':'mendGear','armour-open':'openArmour','armour-close':'closeArmour','armour-forge':'forgeArmour'}});
+    super(id,{n:'Smithy',ico:'anvil',verbs:{'commission-tier':'pickTier','commission-make':'commission','anvil-work':'anvil','anvil-locks':'locks','buy-gear':'buyGear','buy-equip':'buyEquip','preview-gear':'previewGear','preview-close':'closePreview','buy-quiver':'buyQuiver','buff-buy':'buyBuff','mend-gear':'mendGear','armour-open':'openArmour','armour-close':'closeArmour','armour-forge':'forgeArmour'}});
   }
   // (the kit card open: one of your groups and a ladder (armour or weapon), at this holding (armourCard): its window that group's, Back to
   // the smithy; arg 'id|line', a bare id its armour)
@@ -339,7 +339,7 @@ class Smithy extends Place{
   cmHas(g){return MATS[g]&&!GOODS[g]?invCount('mat',g):goodN(g)}
   // (its fee: a share of its price; less, for a smith's piece, what is left of your bars at this market: under nothing, the smith
   // pays you the difference (the owner, 2026-12-04: "Ok go with that"))
-  cmFee(id,t){const w=gearPrice(id)*COMMISSION.work;if(COMMISSION.beast[id])return Math.max(1,Math.round(w));ensureEcon(t);const m=forgeOf(id),n=this.cmNeed(id);let left=0;
+  cmFee(id,t){const w=gearPrice(id)*COMMISSION.work*KnackGrow.price;if(COMMISSION.beast[id])return Math.max(1,Math.round(w));ensureEcon(t);const m=forgeOf(id),n=this.cmNeed(id);let left=0;
     for(const g in n)left+=(n[g]-(m[g]||0))*nextSell(t,g);return Math.round(w-left)}
   cmWhy(id,t){const n=this.cmNeed(id),s=Object.keys(n).filter(g=>this.cmHas(g)<n[g]);return s.length?'You need '+s.map(g=>n[g]+' '+(MATS[g]&&!GOODS[g]?MATS[g].n:GOODS[g].n).toLowerCase()).join(', '):P.gold<this.cmFee(id,t)?'Not enough gold':''}
   cmTiers(){return FORGE.map((m,k)=>k).filter(k=>Object.keys(FORGE[k]).every(g=>goodN(g)>=1))}
@@ -360,6 +360,7 @@ class Smithy extends Place{
     ensureEcon(t);for(const g in m)t.stock[g]=(t.stock[g]||0)+(n[g]-m[g]);
     P.gold-=f;addRep(t.name,gearPrice(id)*COMMISSION.work/120,true);log('The smith of '+t.name+' makes you '+ITEMS[id].n+' of your own materials, '+(f<0?'and pays you '+(-f)+' gold for the rest of your metal.':'for '+f+' gold.'),'gold');if(typeof updateHUD==='function')updateHUD(true);return KnackPlay.forged(t,f)}
   anvil(arg,t){return KnackPlay.anvil(t)}
+  locks(arg,t){return KnackPlay.locks(t)}
   previewGear(arg,t){this.previewId=this.stock(t)[+arg]||null;this.previewAt=t.name}
   closePreview(){this.previewId=null;this.previewAt=null}
   focus(a){if(a!=='preview-gear')return false;const el=panel.querySelector('.equipment-buy-preview');if(!el)return false;el.focus({preventScroll:true});el.scrollIntoView({block:'start'});return true}
@@ -379,7 +380,7 @@ class Smithy extends Place{
   /* mending (the owner, 2026-11-13: damaged gear, data/gear.js DAMAGED): each damaged piece you carry or wear, once of a kind, made
      whole for mend × the difference of their prices */
   mendable(){const ids=new Set();for(const s of P.inv)if(s&&s.k==='gear'&&ITEMS[s.id]?.damaged)ids.add(s.id);for(const sl in P.gear)if(ITEMS[P.gear[sl]]?.damaged)ids.add(P.gear[sl]);return [...ids]}
-  mendPrice(id){const I=ITEMS[id];return Math.max(1,Math.round(DAMAGED.mend*(gearPrice(I.whole)-gearPrice(id))))}
+  mendPrice(id){const I=ITEMS[id];return Math.max(1,Math.round(DAMAGED.mend*KnackGrow.price*(gearPrice(I.whole)-gearPrice(id))))}
   mendRows(){const L=this.mendable();if(!L.length)return '';
     return '<div class="lab">Mending</div>'+L.map(id=>{const I=ITEMS[id],W=ITEMS[I.whole],p=this.mendPrice(id),worn=Object.values(P.gear).includes(id);
       return '<div class="row"><div class="info"><strong style="color:'+RARITY[I.r]+'">'+I.n+(worn?' <small class="muted">(worn)</small>':'')+'</strong><small>Mended: '+W.n+', '+W.d+'</small></div><div class="acts">'+railBtn('mend-gear',id,'Mend',P.gold<p?'Not enough gold':'')+'</div><span class="own gold">'+p+'g</span></div>'}).join('')}
@@ -589,9 +590,9 @@ class TiltLists extends Place{
     return JOUST.on&&!!HoldSpots.tilt(t);
   }
   body(t){
-    const r=Joust.rival(t),W=JOUST.win,own=ITEMS[P.gear.mount];
+    const r=Joust.rival(t),W=Joust.win(),L=KnackGrow.name(),up=KnackGrow.next(),n=P.joustWins||0,own=ITEMS[P.gear.mount];
     return '<p>Three courses along the barrier, blunted lances. A shield is worth 1, a helm 2, and a rider thrown ends it.</p>'+railCards([{pic:portrait(r.type,false,r.v),name:r.name,role:'Rides for '+t.name+', '+['new to the lists','a steady hand','seldom beaten'][Math.min(2,Math.floor(r.skill*3))],
-      facts:[['Win '+W.gold+' gold and renown','gold'],own?'You ride your '+own.n.toLowerCase():'A horse is lent to you','Entry '+JOUST.fee+' gold, you have '+P.gold],
+      facts:[['Win '+W.gold+' gold and renown','gold'],L.n+(up?': '+(up.wins-n)+' more win'+(up.wins-n===1?'':'s')+' to '+up.n.charAt(0).toLowerCase()+up.n.slice(1):''),own?'You ride your '+own.n.toLowerCase():'A horse is lent to you','Entry '+JOUST.fee+' gold, you have '+P.gold],
       acts:[['joust',null,'Ride '+JOUST.fee+'g',Joust.why(t)]]}]);
   }
   enter(arg,t){

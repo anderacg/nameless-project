@@ -35,6 +35,6 @@ const PRISONS={
    ransomed where you hold him, not from a prison, his realm's envoy paying a share of it (a quick deal; a prison's offer is the
    whole, and you may ask more); enemy: freeing a lord of a realm at war with yours costs honour with your own */
 const PRISON={take:.5,ransom:[14,28],exchange:.1,comp:{escape:.03,base:60,lv:20},pay:{rel:10,honor:3,enemy:5},
-  bribe:{price:.35,ch:.45,pers:.04,trade:.03,watch:.12,report:.5,fine:60},brk:{base:.3,athl:.01,watch:.06,rel:12,hostile:20,honor:5,fine:120,hurt:.25},
+  bribe:{price:.35,ch:.45,pers:.04,trade:.03,watch:.12,report:.5,fine:60},brk:{base:.3,athl:.01,thief:.03,watch:.06,rel:12,hostile:20,honor:5,fine:120,hurt:.25},
   alarm:{days:3,watch:1},field:.7,
   visit:{rel:2,days:7},offer:[5,10],ask:{ch:.4,more:1.5,wait:7},exec:{honor:-30,all:-5,rel:-25}};

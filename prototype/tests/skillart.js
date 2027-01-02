@@ -3,10 +3,10 @@
 window.RUN=async()=>{const {ok,exc,out}=Kit.report(),t=T;
  try{
   const profs=Object.keys(t.SKILLS),abilities=Object.keys(t.HSKILLS),traits=t.HERO_TRAITS.map(d=>d.id),names=Object.keys(t.UI_ILLUSTRATIONS).filter(k=>k.startsWith('skill_'));
-  ok(profs.length===19&&profs.every(k=>t.skillIconName(k)==='skill_prof_'+k),'all 19 proficiencies have dedicated semantic artwork');
+  ok(profs.length===21&&profs.every(k=>t.skillIconName(k)==='skill_prof_'+k),'all 21 proficiencies have dedicated semantic artwork');
   ok(abilities.length>=10&&abilities.every(k=>t.UI_ILLUSTRATIONS[t.skillIconName(k)])&&new Set(['whirl','leap','quake','dash','volley','fireball','nova','heal','cry','banner'].map(t.skillIconName)).size===10,'hero and weapon abilities resolve to matching action artwork; the ten core hero abilities remain distinct');
   ok(traits.length===4&&traits.every(k=>t.UI_ILLUSTRATIONS[t.skillIconName(k)])&&new Set(traits.map(t.skillIconName)).size===4,'combo, dodge, shove and shield bash have separate move illustrations');
-  ok(names.length===42&&new Set(names.map(k=>JSON.stringify(t.UI_ILLUSTRATIONS[k]))).size===42,'42 skill illustrations have distinct native atlas crops');
+  ok(names.length===44&&new Set(names.map(k=>JSON.stringify(t.UI_ILLUSTRATIONS[k]))).size===44,'44 skill illustrations have distinct native atlas crops');
   ok(t.skillIconName(null)==='skills'&&t.skillIconName('unknown-skill')==='skills'&&t.skillIconName('constructor')==='skills','empty slots and unknown skills retain the shared neutral symbol');
   const nodes=Object.values(t.TREE).filter(n=>n.t!=='b');ok(nodes.every(n=>t.UI_ILLUSTRATIONS[t.nodeIcon(n)]),'every non-bonus tree node resolves to registered artwork');
   ok(t.nodeIcon(t.TREE.lead_cry)==='skill_cry'&&t.nodeIcon(t.TREE.twoh_shake)==='skill_leap'&&t.nodeIcon(t.TREE.scout_eye)==='stat_vision','active upgrades and scouting nodes select their action or discipline rather than unrelated items');

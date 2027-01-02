@@ -53,7 +53,7 @@
    cell's page as ever. ---------- */
 const CAPTIVITY={escape:{base:.25,agi:.03,skill:.02,mounted:.15,night:.1,cover:.1,riders:.25,hurt:.15,min:.05,max:.9},
   ransom:{base:40,renown:.4,level:15,lord:1.5,harsh:1.25},persuade:{base:.2,cha:.04,pers:.04,renown:.001,honor:.004,regard:.004,war:.15,min:.05,max:.85,fine:.1},
-  serve:{band:[24,36],lord:[30,48],folk:[18,30],rep:6,honor:4},realm:{honor:20,hours:[18,30],watch:.25},prison:{watches:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:11,far:12,cool:24,near:14,loose:{tiles:60,near:16},clear:10},sold:{watch:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[18,30],watches:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,folk:.25,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
+  serve:{band:[24,36],lord:[30,48],folk:[18,30],rep:6,honor:4},realm:{honor:20,hours:[18,30],watch:.25},prison:{watches:21,hidden:.25,fall:.04,floor:.5,break:{base:.12,agi:.02,athl:.01,thief:.03,guard:.06,min:.03,max:.6,hurt:.4,fails:2},beat:.2,heal:.1,bribe:{base:20,guard:15,share:.15,ch:.5,pers:.03,trade:.02,step:.15,war:.15,report:.6},events:.35,help:.15,rescue:{each:.07,max:.3}},stash:{back:[1,.75],fade:10,least:7,fence:.5,days:30,near:60},band:{strip:true},release:{by:2,out:11,far:12,cool:24,near:14,loose:{tiles:60,near:16},clear:10},sold:{watch:.05,renown:.0005,floor:.1,far:40,price:1.2,persuade:.6,work:[18,30],watches:10,harder:.06},straight:{band:.35,lord:.25,realm:.4,folk:.25,rel:.005,min:.05,max:.8},war:{price:3,realm:.08,parole:{rel:20,base:.02,per:.002,honor:.001,max:.1}},traits:{slippery:{escape:.15,break:.1},silver:.15,oldsoldier:{cost:.75,serve:.5}},scatter:{base:.35,morale:.3,lead:.04,min:.2,max:.9,days:[1,3]},light:[1,2],
   beast:{hp:.25}};
 // the ways out of a cage by your own hand (ui/knackgames.js): what you choose, and how it ends when it goes wrong
 const BREAK_WAYS={lock:{label:'Pick the lock',note:'Feel for the right spot, and do not force it',lost:'Your last pick snaps in the lock. They hear it, and beat you for it.'},
@@ -165,7 +165,7 @@ class Captivity{
      running on behind it), and then past their guards on the map (world/sneak.js), each as easy as half the break-out's chance is
      (its root: both together are about the chance itself); or all of it left to one roll, as it was. One try a watch, from your first touch */
   static breakOut(way){const c=this.held,q=c.prison,p=this.breakChance(q);if(this.breakWhy(q)||q.tried)return;
-    const o={p,ease:Math.sqrt(p),label:'Break out',bonus:skill('athl')*CAPTIVITY.prison.break.athl,begin:()=>{q.tried=true},holds:()=>this.held===c,back:()=>this.cell()};
+    const o={p,ease:Math.sqrt(p),label:'Break out',bonus:this.breakSkill(),begin:()=>{q.tried=true},holds:()=>this.held===c,back:()=>this.cell()};
     if(!way)return Knack.chance(o,won=>won?this.broke():this.breakFailed(null));
     closeDialog();Captive.seat(c);MapCam.home();Captive.guardOf(c);const w=BREAK_WAYS[way];
     return Knack.ask(way,{...o,look:{guard:lookOf(Captive.guard.type,1,false,Captive.guard.id)}},(won,by)=>{if(this.held!==c)return;if(!won)return this.breakFailed(by==='hand'?w.lost:null);if(by==='chance')return this.broke();
@@ -173,7 +173,9 @@ class Captivity{
   static broke(text){return this.free('broke',text||'In the dark you slip your bonds and get over the wall.')}
   static breakFailed(text){const c=this.held,q=c.prison,X=CAPTIVITY.prison;
     q.guard++;q.fails=(q.fails||0)+1;P.hp=Math.max(1,Math.round(P.hp-vitals()[0]*X.beat*(this.prisonOf(c)?.beat||1)));q.help=0;q.event=(text||'They catch you at the wall and beat you for it.')+' '+(q.fails>=X.break.fails?'They put you in chains.':'They watch you closer now.');return this.cell()}
-  static breakChance(q){const X=CAPTIVITY.prison.break;return clamp(X.base+skill('athl')*X.athl+q.help-q.guard*X.guard+(this.prisonOf(this.held)?.brk||0)+(has('slippery')?CAPTIVITY.traits.slippery.break:0)-(this.held?.k==='broker'?CAPTIVITY.sold.harder:0),X.min,X.max)}
+  // (what your own skills add: Athletics and Thievery)
+  static breakSkill(){const X=CAPTIVITY.prison.break;return skill('athl')*X.athl+skill('thief')*X.thief}
+  static breakChance(q){const X=CAPTIVITY.prison.break;return clamp(X.base+this.breakSkill()+q.help-q.guard*X.guard+(this.prisonOf(this.held)?.brk||0)+(has('slippery')?CAPTIVITY.traits.slippery.break:0)-(this.held?.k==='broker'?CAPTIVITY.sold.harder:0),X.min,X.max)}
   // (a guard's price: his own, more as they watch you, and a share of what they ask for you (a guard knows what you are worth); his
   // odds by your Persuasion and Trade, less as they watch you, less still for a prisoner of war)
   static bribe(q){const X=CAPTIVITY.prison.bribe,c=this.held;return{cost:Math.round((X.base+q.guard*X.guard+(q.offer||0)*X.share)*(this.prisonOf(c)?.bribe||1)/5)*5,

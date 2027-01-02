@@ -66,7 +66,7 @@ class Sneak{
   static look(s,g,dt){const S=SNEAK,X=S.see,far=this.farOf(s),h=this.by(X.half),n=S.ray.n;for(let i=0;i<=n;i++)g.rays[i]=this.ray(g.x,g.y,g.dir-h+2*h*i/n,far);
     if(s.on){g.sure=1;return}const dx=P.x-g.x,dy=P.y-g.y,l=Math.hypot(dx,dy),a=Math.atan2(dy,dx),off=Math.abs(Math.atan2(Math.sin(a-g.dir),Math.cos(a-g.dir))),was=g.sure,reach=far*(s.cover?.6:1);
     const sees=s.t>S.grace&&(l<X.near||off<h&&l<reach&&this.ray(g.x,g.y,a,l)>=l-S.ray.step);
-    if(sees){const t=X.sure[0]+(X.sure[1]-X.sure[0])*Math.min(1,l/far),k=(Clock.isNight?X.night:1)*(s.cover?X.cover:1)*(s.moved?1:X.still);g.sure=Math.min(1,g.sure+dt/(t*(.7+.6*s.e))*k);if(was<.3&&g.sure>=.3){Speech.say(g,'Who goes there?');sfx('refused')}if(g.sure>.3){g.wait=Math.max(g.wait,.5);g.look=a}}
+    if(sees){const t=X.sure[0]+(X.sure[1]-X.sure[0])*Math.min(1,l/far),k=(Clock.isNight?X.night:1)*(s.cover?X.cover:1)*(s.moved?1:X.still);g.sure=Math.min(1,g.sure+dt/(t*(.7+.6*s.e)*(1+tm('kHush')))*k);if(was<.3&&g.sure>=.3){Speech.say(g,'Who goes there?');sfx('refused')}if(g.sure>.3){g.wait=Math.max(g.wait,.5);g.look=a}}
     else g.sure=Math.max(0,g.sure-dt/X.forget)}
   static seen(s,g,say){if(s.on)return;s.on=true;s.G.forEach(o=>o.sure=1);Speech.list.delete(g);Speech.say(g,say);sfx('horn');toast('They have seen you. Run!')}
   // a tap while you are at it: there

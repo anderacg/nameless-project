@@ -58,7 +58,10 @@ const SKILLS={
   surv:{n:'Survival',a:'int',d:'Frost, desert and swamp cost your band 3.6% less per 10 levels, and swamp fever strikes less often. Rises each day you camp in harsh land'},
   // trade and rule
   trade:{n:'Trade',a:'cha',d:'Better prices, about 0.6% per 10 levels, when you buy and sell. Rises with the gold you trade'},
-  stew:{n:'Stewardship',a:'cha',d:'+1.8% taxes from your fiefs per 10 levels. Rises each day you hold fiefs'}
+  stew:{n:'Stewardship',a:'cha',d:'+1.8% taxes from your fiefs per 10 levels. Rises each day you hold fiefs'},
+  // craft and cunning (the owner, 2027-01-02: "Add skills and progression relevant to these minigames allow growing and etc"; ui/knack.js KNACK_GROW)
+  smith:{n:'Smithing',a:'str',d:'Work at the anvil goes easier, and pays 15% more per 10 levels. Rises with every piece you strike at a smithy'},
+  thief:{n:'Thievery',a:'agi',d:'Locks, bars, keys and traps go easier: 3% better odds per 10 levels at a lock. Rises with every one you work yourself, and a little at dice'}
 };
 /* proficiencies (the owner, 2026-11-08; doc/PROFICIENCY_DESIGN.md): what were disciplines, from 0 with no top, each rising by use as
    before. max: a proficiency's top (none); per: the levels to a point of power, to 100 (1 ÷ k: a made character's levels from
@@ -86,7 +89,7 @@ const LEVEL={base:75,per:50,prof:1,pts:1,dmg:.5};
 // a node's strength by its proficiency's level (the owner: "quarter at 0"): most × (lo at 0, 1 at full, then past × ln(level / full)
 // more); whole: what is counted whole, never part of one (a unit slot, a prisoner), at its full number from the start. (most .6,
 // 2026-11-13, the owner: "reduce stats or attributes bonus": 15% of a node at 0, 60% at 100; was 1, a quarter at 0, whole at 100)
-const TREE_SCALE={lo:.25,full:100,past:.5,most:.6,whole:['slots','prison']};
+const TREE_SCALE={lo:.25,full:100,past:.5,most:.6,whole:['slots','prison','kPick','kTry','kThrow']};
 const treeScale=lv=>TREE_SCALE.most*(lv<=TREE_SCALE.full?TREE_SCALE.lo+(1-TREE_SCALE.lo)*lv/TREE_SCALE.full:1+TREE_SCALE.past*Math.log(lv/TREE_SCALE.full));
 // your hero's numbers before gear and tree: health, damage, swing time, stamina, mana (2026-11-13, the owner: "starting
 // hero power seems too strong": a veteran soldier 55 health and about 19 damage a second, was 67 and 31; a footman 32 and 7. Was hp
