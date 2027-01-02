@@ -81,6 +81,17 @@
  <path d="M34 43Q50 36 66 43V65Q64 78 50 87Q36 78 34 65Z" fill="#587d96" stroke="#c3ac72" stroke-width="1.5"/>
  <path d="M50 47L53 56L63 57L55 63L58 73L50 67L42 73L45 63L37 57L47 56Z" fill="url(#paper)" stroke="none"/>
 </g>
+<!-- The joust: a knight's closed helm, its plume, a lance across before the tilt (world/holdspots.js). -->
+<g transform="translate(100 200)" stroke="#4f4a44" stroke-width="2.5" stroke-linejoin="round">
+ <path d="M52 20Q58 3 80 8Q95 13 93 33Q90 25 80 24Q84 31 78 37Q70 27 54 30Z" fill="#b35b45" stroke="#7c3a2c" stroke-width="2"/>
+ <path d="M24 42Q26 20 48 19Q70 19 74 42L75 60Q71 76 50 82Q32 79 25 66Z" fill="url(#stone)"/>
+ <path d="M24 45L9 55L27 66Q45 64 50 47Z" fill="url(#stone)"/>
+ <path d="M14 53L47 49" stroke="#2c2b2b" stroke-width="4" stroke-linecap="round"/>
+ <path d="M27 72Q49 83 75 66L80 81Q50 97 24 85Z" fill="url(#metal)"/>
+ <path d="M32 58V63M38 57V62M44 55V60" stroke="#2c2b2b" stroke-width="2.5"/>
+ <circle cx="58" cy="46" r="3.5" fill="url(#metal)" stroke-width="1.5"/>
+ <path d="M4 95L95 62" stroke="#d9c69a" stroke-width="6" stroke-linecap="round"/><path d="M12 92L22 88.500M34 84L44 80.500M78 68L88 64.500" stroke="#a9503e" stroke-width="5"/>
+</g>
 <!-- Castle: a holding's centre on the map (world/holdspots.js), a keep between two towers, its gate and banner. -->
 <g transform="translate(0 200)" stroke="#565044" stroke-width="2.5" stroke-linejoin="round">
  <path d="M20 52H80V91H20Z" fill="url(#stone)"/>

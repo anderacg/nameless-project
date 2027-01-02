@@ -259,7 +259,7 @@ const World3D={
     const works=RingWorks.live();
     if(works&&B.world===works.a){this.siege.fight(works,B.t);this.outposts.court(works)}
     try{bridgeEnts(ents,cam);F.everyone(this.harbor,this.outposts);estateEnts(ents,cam,F.V);for(const e of PEN_ENTS)ents.push(e);PEN_ENTS.length=0;
-      if(B?.world)this.fight(ents,cam);else this.shots.hide()}catch(e){console.warn('3D view: entries',e)}
+      if(B?.world)this.fight(ents,cam);else this.shots.hide();if(Joust.now()){const R=JoustRiders3D.of(this.V);R.ents(ents,Knack.now);R.step(Knack.now.dt||0)}}catch(e){console.warn('3D view: entries',e)}
     const list=ents.filter(e=>e.x!=null&&(e.st||e.own||e.top||inSight(e.x,e.y))).sort((a,b)=>a.y-b.y),NP=NAME_PLATE.q;let n=0;
     // (one up on a wall (wallwatch.js: py, dz) stands where his feet are in plan, dz px on to the middle of its walk, not on
     //  his depth line at the wall's foot: the owner, 2026-12-16, "Fix all still not right")

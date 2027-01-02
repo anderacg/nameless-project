@@ -74,6 +74,7 @@ const HoldSpots={
     if(yard&&t.T?.tabs.includes('stable'))order.stable=yard;
     order.drill=lots.find(l=>l.k==='house'&&DRILL_YARD.types.includes(l.type)&&l.st==='built');// (its drill ground, lots.js DRILL_YARD: the barracks' too)
     order.lists=lots.find(l=>l.k==='house'&&ARENA_YARD.types.includes(l.type)&&l.st==='built');// (its arena, lots.js ARENA_YARD)
+    order.tilt=lots.find(l=>l.k==='house'&&TILT_YARD.types.includes(l.type)&&l.st==='built');// (its tilt yard, lots.js TILT_YARD)
     this.houses.set(t,{lots,n:lots.length,kind:t.kind,wall:t.wall,order});return order
   },
   barracks(t){return this.assign(t).recruit},
@@ -81,6 +82,8 @@ const HoldSpots={
   drill(t){return this.assign(t).drill},
   // (where its lists are held: its arena, else its drill ground; neither: none, a town's and a city's at their centre as before)
   lists(t){const A=this.assign(t);return t.T?.tourney&&(A.lists||A.drill)||null},
+  // (where its joust is ridden; none: none)
+  tilt(t){return t.T?.tourney&&this.assign(t).tilt||null},
   // (what each stands at: the centre for its own; an estate's its building; its notices at their board (with none, the centre, whose they are then); a shop's
   // estate building where it stands; else the next of the houses nearest the centre, in the shops' order; with too few houses, a
   // step aside of the centre)
@@ -88,10 +91,10 @@ const HoldSpots={
     const c=k==='keep'||k===HOLD_SPOTS.board,l=this.lotOf(t,k);if(l)return{...lotMid(l),up:c?U.centre:U.lot};if(c)return{x:t.x,y:t.y,up:U.centre};
     const need=this.need(t),i=need.indexOf(k);return{x:t.x+(i-(need.length-1)/2)*TILE,y:t.y+TILE,up:U.lot}},
   // (the shops with no estate building of their own, housed in the houses nearest the centre in this order)
-  need(t){return this.housed(t).filter(s=>s!=='tourney'&&!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s])))},
+  need(t){return this.housed(t).filter(s=>s!=='tourney'&&s!=='joust'&&!(HOLD_SPOTS.at[s]&&lotAt(t,HOLD_SPOTS.at[s])))},
   // (the building a badge stands over: its centre's lot (its notices' too, with no board), an estate's, a shop's estate or house;
   //  none for the board or a shop short of a house)
-  lotOf(t,k){if(k==='tourney')return this.lists(t);if(k==='keep'||k===HOLD_SPOTS.board)return k===HOLD_SPOTS.board&&this.board(t)?null:lotCentre(t);if(HOLD_SPOTS.est[k])return lotAt(t,k);
+  lotOf(t,k){if(k==='tourney')return this.lists(t);if(k==='joust')return this.tilt(t);if(k==='keep'||k===HOLD_SPOTS.board)return k===HOLD_SPOTS.board&&this.board(t)?null:lotCentre(t);if(HOLD_SPOTS.est[k])return lotAt(t,k);
     const A=this.assign(t);return HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k])||(k==='stable'&&A.yard||A.houses[this.need(t).filter(s=>s!=='stable'||!A.yard).indexOf(k)])||null},
   // (each building with a badge, lot to badge: a click on it is a click on its badge (holding.js pickBadged))
   byLot(t){const m=new Map();for(const o of this.list(t)){const l=this.lotOf(t,o.k);if(l)m.set(l,o);if(o.k==='recruit'){const d=this.drill(t);if(d&&!m.has(d))m.set(d,o)}}return m},
@@ -115,10 +118,10 @@ const HoldSpots={
   shown(t){return HOLD_SPOTS.on&&TOWNS.includes(t)&&Discovery.named(t)&&Math.hypot(t.x-P.x,t.y-P.y)<=this.reach(t)},
   all(){const out=[];for(const L of this.of.values())out.push(...L);return out},
   // each frame: the holdings near you, their badges laid out on the screen and drawn (render.js drawWorld, with the camps'); their
-  // boxes kept for a tap (world.js pickAt); the lists' put away while you fight there (battle/arenabout.js)
+  // boxes kept for a tap (world.js pickAt); the lists' put away while you fight there (battle/arenabout.js), the tilt yard's while you ride (ui/joust.js)
   draw(cam){
     for(const [t,L] of this.of){if(!this.shown(t)){for(const o of L)o.box=null;if(!TOWNS.includes(t))this.of.delete(t)}}
-    const items=[];for(const t of TOWNS){if(!this.shown(t))continue;const bout=ArenaBout.now()?.holding===t;for(const o of this.list(t))if(bout&&o.k==='tourney')o.box=null;else items.push({o,a:this.anchor(t,o.k)})}
+    const items=[];for(const t of TOWNS){if(!this.shown(t))continue;const bout=ArenaBout.now()?.holding===t,ride=Joust.now()?.holding===t;for(const o of this.list(t))if(bout&&o.k==='tourney'||ride&&o.k==='joust')o.box=null;else items.push({o,a:this.anchor(t,o.k)})}
     const qs=items.length?questSpots():null;MapBadges.draw(items,cam,HOLD_SPOTS,o=>HOLD_SPOTS.ico[o.k]||HOLD_SPOTS.est[o.k],o=>qs?.get(o.t.name+':'+o.k))}
 };
 onWorld(()=>{HoldSpots.of.clear();HoldSpots.houses.clear();HoldSpots.far.clear()});

@@ -1475,7 +1475,13 @@ window.RUN=()=>{const o=[],ok=(c,m)=>{const text=(c?'PASS ':'FAIL ')+m;o.push(te
 //  is drawn in another order, and the save holds the lots. W2 and the sums held. Checked: with both yards, the castles' lists and that
 //  turn off from the start, all but W6 are as before. W6 is left as it was: it was off before this (9cfd429c, its cause not found; 34b85927 now).
 //  Were W1 4237f172, W3 965311a4, W4 5baf0f19, W5 92193a1c, W7 d0c231a8, W8 ab6ba688, B2 0d3eb171)
-const EXPECT={W1:'09f6fbd7',W2:'4a7a3193',W3:'063f012c',W4:'4173c7fe',W5:'7387c17d',W6:'366d61d0',W7:'1da7fb53',W8:'d46c283b',B2:'0b7bb039'};
+// (W1, W3-W5, W7, W8 and B2 re-recorded 2027-01-02, on purpose: the owner, "Add jousting arena and add its mini game as well"
+//  (world/lots.js TILT_YARD). W3: a tilt yard at the holdings with lists that have the room, no other plot moved. W1: the roads and
+//  tracks round them. W4: the claims reckoned over them. W5: they and their ways painted. W7, W8, B2: bands walk round them, so the
+//  shared Math.random is drawn in another order, and the save holds the lots. W2 and the sums held. Checked: with TILT_YARD off from
+//  the start, all but W6 are as before (W6, left as it was, 34b85927 as before this; 5a68463b with the yards).
+//  Were W1 09f6fbd7, W3 063f012c, W4 4173c7fe, W5 7387c17d, W7 1da7fb53, W8 d46c283b, B2 0b7bb039)
+const EXPECT={W1:'dab40d63',W2:'4a7a3193',W3:'ef01835e',W4:'848dfdf1',W5:'edf24682',W6:'366d61d0',W7:'4745da02',W8:'ee5a9341',B2:'f8773c94'};
 // (W3, W5, W7, B2 re-recorded 2026-12-28 (de99e469 to 611717eb, 3f30dcc1 to bcb666b0, a9653bab to 29be100b, c706cca6 to 226ab500), on
 //  purpose: the owner's "Go" to the flaws left. A castle's port is a harbour too (world/lots.js HARBOUR: a warehouse on its quay, a
 //  trade ship moored by it), and Tidewatch's moat leaves dry the way on from its south postern's bridge, which came down in water

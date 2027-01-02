@@ -319,7 +319,7 @@ function run(r){
       const up=fall(0),air=fall(.45),ground=fall(1);
       r.ok(Math.abs(up[1]-BEASTS3D[mountKind(kn)].seat[0])<.01&&air[1]>3&&Math.abs(air[2])>2&&ground[1]<.01&&ground[19]<.01,'the rider leaves saddle height, travels sideways and lands beside the horse');
       const stance=S.body(kn,0).stance;
-      const clips=['saddle:left','saddle:right','saddle:chop','saddle:heavy','saddle:thrust','unseat:side','rise:side','mount:left','mount:right'];
+      const clips=['saddle:left','saddle:right','saddle:chop','saddle:heavy','saddle:thrust','saddle:tilt','unseat:side','rise:side','mount:left','mount:right'];
       const at=clips.map(c=>S.pose(stance,c,.4)),n=S.nPose;
       r.ok(clips.every((c,i)=>S.pose(stance,c,.4)===at[i])&&n===S.nPose,'mounted attacks and falls reuse the same baked frames')
     }finally{B=old}

@@ -77,7 +77,7 @@
 
   /* the sizes, one table (the owner's scale, 2026-10-22): each type's cell (px) and the households (dwellings) its building holds.
      16: objects, not buildings. 32: the smallest building. 64: the big ones and the groups, the centres of villages, castles and
-     towns. 80: a stable's yard, its riding field in it (stableYard); a barracks' drill ground, 80, 64 or 48 (drillGround); an arena, 128 or 96 (listsRound). 128: a city's citadel or a capital (citadel with spec.capital),
+     towns. 80: a stable's yard, its riding field in it (stableYard); a barracks' drill ground, 80, 64 or 48 (drillGround); an arena, 128 or 96 (listsRound), and a tilt yard (tiltYard). 128: a city's citadel or a capital (citadel with spec.capital),
      a town quarter. A building may rise above its plan into
      its cell (roof, chimney, spire); its picture never leaves its cell. A culture's own types bring theirs (registerBuildStyle) */
   const SIZE={types:{
@@ -86,7 +86,7 @@
       smithy:[32,0],barn:[32,0],granary:[32,0],watermill:[32,0],warehouse:[32,0],lumbershed:[32,0],minehead:[32,0],lairhole:[32,0],
       crane:[32,0],cave:[32,0],crypt:[32,0],
       ruins:[64,0],windmill:[64,0],tavern:[64,0],church:[64,0],longhouse:[64,4],keep:[64,0],gatehouse:[64,0],village:[64,0],citadel:[64,0]},
-    clusters:{row:64,stable:80,drillfield:80,drillyard:64,drillpen:48,arena:128,arenaring:96,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
+    clusters:{row:64,stable:80,drillfield:80,drillyard:64,drillpen:48,arena:128,arenaring:96,tiltyard:128,tiltring:96,yard:64,farmstead:64,smithy:64,inn:64,chapel:64,market:64,mill:64,lumber:64,mine:64,quarry:64,fishery:64,pasture:64,brewery:64,granary:64,workshop:64,
       quarter:128,camp:32,travelers:32,hideout:64,townhall:64,fort:64,banditlook:32,banditpen:32,banditcage:32,banditstash:32,banditgate:32}};
   /* the shared proportions (W4): a storey's walls (px: the door's 9 and its lintel's 3, then 7 a storey up), a roof's rise by its
      span (about 45°: never taller than the walls but on a church or in the frost); plans about square, their depth at least three
@@ -699,6 +699,12 @@
   function listsRound(C,{r,out,rows}){const n=20,at=(R,i)=>{const a=Math.PI/2+(i+.5)*2*Math.PI/n;return[R*Math.cos(a),R*Math.sin(a)]};
     for(const [name,R,h] of [['lo',out,14],['li',r,5]])C.Q.parts.push({k:'fence',name,pts:Array.from({length:n},(_,i)=>at(R,i)),h,mat:'plank'});
     made(C,[0,0],0,Q=>{for(let k=0;k<rows;k++)for(let i=1;i<n-1;i++){const [u,v]=at(r+3+k*4,i);Q.box('ls'+k+'_'+i,[u-2,u+2],[v-1.5,v+1.5],[0,5+k*3],'plank',{top:true,thin:true})}})}
+  // (a tilt yard (the owner, 2027-01-02: "Add jousting arena"): its rails, the tilt down its middle, the stand along the back, a tent
+  // for each rider. gfx/tiltyard3d.js TiltYard3D lays the same in the 3D view, its numbers the same)
+  const TILT_PLAN={tiltyard:{h:62.5,gate:[-10,10],tilt:[41,-21],stand:[43,-38.6,4],tents:[[-44,27,9],[44,27,9]]},tiltring:{h:46.5,gate:[-9,9],tilt:[29,-14.5],stand:[30,-30,3],tents:[[-32,25,7],[32,25,7]]}};
+  function tiltYard(C,{h,gate,tilt:[x,y],stand:[L,b,rows],tents}){railPen(C,[[-h,h],[-h,-h],[h,-h],[h,h],[-h,h]],[[gate[0],gate[1],0]]);
+    made(C,[0,0],0,Q=>{for(let k=0;k<rows;k++)Q.box('ts'+k,[-L,L],[b-5-k*4,b-1-k*4],[0,5+k*3],'plank',{top:true});Q.box('tl',[-x,x],[y-1,y+1],[0,5],'timber',{top:true,thin:true});
+      tents.forEach(([u,v,r],i)=>{for(const [j,w,z] of [[0,r,8],[1,r*.66,12],[2,r*.3,16]])Q.box('tt'+i+j,[u-w,u+w],[v-w,v+w],[j?z-4:0,z],'canvas',{top:true})})})}
   // (a pasture's things: its byre's paddock's hay and water, the milking's corner, the muck)
   const herdYard=C=>made(C,[0,0],0,Q=>{YARD.trough(Q,'tr',[20,22],11);YARD.rack(Q,'hr',[19,2],10);for(let i=0;i<3;i++)YARD.churn(Q,'cn'+i,[-9+i*3.5,-1]);YARD.pail(Q,'p0',[-11,3]);YARD.pail(Q,'p1',[-7,3.5],false);YARD.muck(Q,'mk',[-6,23],3.5)});
   const railPen=(C,pts,gates)=>C.Q.parts.push({k:'fence',name:'pd',pts,gates,h:5,mat:'plank'});
@@ -749,6 +755,8 @@
     ...Object.fromEntries(Object.entries(DRILL_PLAN).map(([k,K])=>[k,{role:'drill',make:C=>drillGround(C,K)}])),
     // an arena (listsRound)
     ...Object.fromEntries(Object.entries(LISTS_PLAN).map(([k,K])=>[k,{role:'lists',make:C=>listsRound(C,K)}])),
+    // a tilt yard (tiltYard)
+    ...Object.fromEntries(Object.entries(TILT_PLAN).map(([k,K])=>[k,{role:'lists',make:C=>tiltYard(C,K)}])),
     // a pasture's steading: the great barn, the byre's stalls beside it, their paddock with its hay and its water; the churns and pails
     // of the milking before the barn, a haystack, the muck heap
     pasture:{role:'pasture',make:C=>{piece(C,'barn',[-15,-17],0,{cut:['prop'],plain:true,big:8});stable(C,[15,-22],0,26,11);railPen(C,[[0,28],[30,28],[30,-9],[0,-9],[0,28]],[[6,13,3]]);herdYard(C);piece(C,'haystack',[-20,15],0)}},

@@ -24,7 +24,7 @@ const CUES=[
   'cry','withdraw','signal','reinforcement','ambush','leader','horn','charge','clash','hit',
   'block','swipe','loose','bolt','arrowhit','volley','chant','cast','arcane','flame',
   'heal','ward','slam','brace','gallop','rout','rally','ram','rubble','breach',
-  'boss','victory','defeat','cheer','roar'];
+  'boss','victory','defeat','cheer','roar','lance'];
 const BATTLE=['clash','hit','block','loose','arrowhit','brace','gallop','clash','hit','clash','block','loose'];
 const MOODS=['menu','world','night','town','muster','battle','siege','hunt','camp','tourney','boss','victory','defeat'];
 const steps=[];// (the rendering checks, run one after another)

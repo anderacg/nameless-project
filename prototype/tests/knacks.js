@@ -10,7 +10,7 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,
  // (the open game ended by hand: won or not; its score)
  const end=(won,score)=>{const q=Q.now;q.start();if(score!=null)q.score=score;q.finish(won,'x');q.t+=1;q.close()},soon=()=>new Promise(r=>setTimeout(r,0));
  const btn=(a,arg)=>[...panel().querySelectorAll('[data-act="'+a+'"]')].find(b=>arg==null||b.dataset.arg===String(arg));
- // ---- a bot for each: plain rules, react s behind what it sees
+ // ---- a bot for each (the joust's: tests/joust.js): plain rules, react s behind what it sees
  const back=(m,v,s)=>{(m.q=m.q||[]).push(v);return m.q[Math.max(0,m.q.length-1-Math.round(s*60))]},bot={
   lock(q,m){if(!m.st){m.st='move';m.goal=q.aim;m.seen=[]}if(m.st==='move'){const d=m.goal-q.aim;if(Math.abs(d)>.015)return q.drag(Math.sign(d)*Math.min(Math.abs(d),1/30));m.st='hold';m.late=0;return q.hold(true)}
    if(m.st==='hold'){if(q.stuck)m.late+=1/60;if(m.late>.42||!q.held){m.seen.push([q.aim,q.turn]);q.hold(false);m.seen.sort((a,b)=>b[1]-a[1]);const [b0,r0]=m.seen[0],far=r0<=.05?null:.42*(1-Math.pow(Math.min(1,r0/.88),1/2.1))+.07,un=x=>Math.min(...m.seen.map(s=>Math.abs(s[0]-x))),A=b0+far,B=b0-far;
@@ -26,7 +26,7 @@ window.RUN=async()=>{const r=Kit.report(),ok=r.ok,
  const say=window.sfx;
  try{
   window.sfx=()=>{};
-  for(const k of Object.keys(Q.kinds)){const R=p=>{let w=0,s=0,done=0;for(let i=0;i<60;i++){const q=play(k,p);done+=!!q.over;w+=q.over?.won===true;s+=q.t}return{w:w/60,s:s/60,done}},a=R(.15),b=R(.85);
+  for(const k of Object.keys(Q.kinds)){if(k==='joust')continue;const R=p=>{let w=0,s=0,done=0;for(let i=0;i<60;i++){const q=play(k,p);done+=!!q.over;w+=q.over?.won===true;s+=q.t}return{w:w/60,s:s/60,done}},a=R(.15),b=R(.85);
    ok(a.done===60&&b.done===60&&a.s<30&&b.s<30,k+': it always ends, in about '+a.s.toFixed(0)+' s hard, '+b.s.toFixed(0)+' s easy');
    if(k==='dice')ok(a.w>.25&&a.w<.65,'dice: fair, '+Math.round(a.w*100)+'% won by plain play');else ok(b.w>a.w+.1&&b.w>.55,k+': your skills count ('+Math.round(a.w*100)+'% won hard, '+Math.round(b.w*100)+'% easy)')}
   // ---- asked where no game can be shown: the roll as it was, at once

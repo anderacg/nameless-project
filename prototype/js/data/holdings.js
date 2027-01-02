@@ -75,7 +75,7 @@ const BLESSING={morale:5};
    first reaches its lot, as before; sites: a cave, a ruin, a camp, an outpost entered at its own entrance the same way (false:
    where your army reaches its picture, as before) */
 const LOT_DOOR={on:true,sites:true,out:8,reach:4,near:12,wait:.5,stuck:5,gain:.5,room:6,least:14,fit:12,body:3,face:.7,mid:4,kinds:/^(door|barn|forge|rune|gate|adit|arch|hatch|flap)/i};
-const HOLD_SPOTS={on:true,taps:false,near:170,shops:['tourney','recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
+const HOLD_SPOTS={on:true,taps:false,near:170,shops:['tourney','joust','recruit','stable','trade','smith','tavern'],at:{trade:'market',smith:'smithy'},board:'jobs',
   keep:{hamlet:'Yard',village:'Green',town:'Town hall',city:'Citadel',fort:'Fort',castle:'Keep'},
-  ico:{trade:'stall',smith:'anvil',tavern:'mug',tourney:'tourney',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},
+  ico:{trade:'stall',smith:'anvil',tavern:'mug',tourney:'tourney',joust:'joust',stable:'shoe',recruit:'recruit',jobs:'noticeboard',keep:'castle'},
   est:{farm:'wheat',pasture:'sheep',lumber:'axe',mine:'pick',quarry:'stone',port:'anchor',workshop:'spool',smithy:'anvil',brewery:'barrel',granary:'sack',market:'stall'},up:{lot:18,centre:28,board:9},css:26,gap:3,tap:5};

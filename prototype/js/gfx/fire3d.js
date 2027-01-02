@@ -214,6 +214,7 @@ class Fire3D extends PropInstances3D{
   }
   lot(t,l,o,dark){
     const tier=LOT_TIER[t.kind],{lantern:L,brazier:R}=NIGHT_LIGHTS,P=o.mesh.position;
+    if(TILT_YARD.types.includes(l.type))return this.yard(l,dark);
     if(l.k!=='centre'){
       if(!L.tiers.includes(tier)||PX.hash(l.id,3,91)>=L.share)return;
       const p=o.mount??(o.mount=Fire3D.mount(o.m,o.bn,l.id));
@@ -234,6 +235,17 @@ class Fire3D extends PropInstances3D{
         }
       }
     }
+  }
+  // A tilt yard's braziers, by both lanes: lit at dusk, so it can be ridden at night too (tiltyard3d.js).
+  yard(l,dark){
+    const R=NIGHT_LIGHTS.brazier;
+    TiltYard3D.braziers(l).forEach((p,i)=>{
+      const id=l.id*7+i,b=nlAt(dark,id,...R.dusk),y=up3(p.x,p.y);
+      this.add('brazier',p.x,y,p.y);
+      if(b<=0)return;
+      this.burn(p.x,y+4.92,p.y,id,b,.68);
+      this.light(p.x,y+8,p.y,id,R.r*1.5,b)
+    })
   }
   // A holding's wall torch (walltorches.js): its head at (x, y, z), turned the way its face looks.
   torch(x,y,z,angle,id,lit){

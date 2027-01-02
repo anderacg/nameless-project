@@ -146,8 +146,8 @@ const SFX={
   distantbattle:{g:'world',n:'Distant skirmish',gap:2,max:1,vol:.35,vary:.04,play:foley([['crowd','crowdB'],.39,0,.89,2.7],['axe',.29,.26],['swordB',.32,.62,.85],['yell',.16,1.16,.9])},
   encounter:{g:'world',n:'Blades drawn',pri:3,gap:1,vol:.49,play:foley([['draw','drawB'],.77],['mail2',.32,.094,.87],['skin',.39,.21,.81])},
   town:{g:'world',n:'Through the town gate',pri:2,gap:3,vol:.39,play:foley(['mail2',.34,0,.77],['close',.68,.27,.61],['bell2',.58,.51,.58],['bell',.37,1.44,.54])},
-  door:{g:'world',n:'A door opened',gap:.25,max:2,vol:.2,vary:.06,play:foley(['lever',.5,0,.9,.16],['wood2',.42,.05,.72],['wooden',.3,.2,.6])},
-  gate:{g:'world',n:'The gates drawn back',gap:.8,max:1,vol:.3,vary:.04,play:foley(['lock',.5,0,.7],['wooden',.62,.1,.5],['close',.5,.34,.52])},
+  door:{g:'world',n:'A door opened',gap:.25,max:2,vol:.2,vary:.06,play:foley(['lever',.5,0,.9,.16],['wood2',.42,.05,.72],['wood',.3,.2,.6])},
+  gate:{g:'world',n:'The gates drawn back',gap:.8,max:1,vol:.3,vary:.04,play:foley(['lock',.5,0,.7],['wood',.62,.1,.5],['close',.5,.34,.52])},
   day:{g:'world',n:'Dawn bells',gap:3,max:1,vol:.24,play:foley(['bell2',.66,0,.83],['bell',.41,.58,1.17])},
   boots:{g:'world',n:'Leather boots',gap:.26,max:2,vol:.19,vary:.036,play:footfalls(['sand','sand2','gravel'],.24,.86,.18,.72)},
   paving:{g:'world',n:'Footsteps on stone',gap:.25,max:2,vol:.19,vary:.038,play:footfalls(['road','road2'],.45,.85,.21,.62)},
@@ -235,6 +235,7 @@ const SFX={
   heal:{g:'battle',n:'Healing and blessings',gap:1,max:1,vol:.36,play:foley(['harp2',.66],['harp3',.62,.15],['harp5',.56,.33],['solo2',.31,.36,1,1.41])},
   ward:{g:'battle',n:'Protective ward',gap:1,max:1,vol:.36,play:foley(['bell2',.52,0,1.4],['mail',.44,.07],['solo3',.37,.06,1,.87])},
   slam:{g:'battle',n:'Heavy blow',gap:.28,max:2,vol:.49,vary:.068,play:foley(['hit',.53,0,.69],['axe',.69,.012,.84],['highDrum',.54,.021,.71])},
+  lance:{g:'battle',n:'A lance breaks',pri:2,gap:.2,max:2,vol:.52,vary:.05,play:foley(['crack',.9,0,1.12],[['block','block2'],.72,.006,.8],['axe',.42,.02,1.2],['wood2',.4,.12,1.3],['mail2',.24,.05])},
   brace:{g:'battle',n:'Spears brace',gap:.5,max:2,vol:.39,vary:.065,play:foley(['axe',.61],['block2',.54,.081],['wood2',.64,.152,.78],['mail',.3,.16])},
   gallop:{g:'battle',n:'Cavalry gallop',gap:.59,max:2,vol:.42,vary:.048,play:arrangements(
     foley(['horse',.74,0,1.27],['horseB',.56,.093,1.2],['mail2',.23,.15,1.07]),

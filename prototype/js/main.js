@@ -64,7 +64,7 @@ function loop(now){
   G.hudT+=dt;if(G.hudT>.25&&WM&&G.mode!=='loading'){G.hudT=0;try{updateHUD();Delve.hud();if(G.mode==='battle'){updateSkillBar();if(B&&(hudCards=!hudCards))setOrderUI();else bhudAbilities()}}catch(e){setTimeout(()=>{throw e})}}
   audioWatch();// (the music follows the scene; a town, a meeting, a new day, a battle's start are heard: music.js)
   // (the main menu draws its own scene, never the world: ui/mainmenu.js; anything else, the game's frame)
-  const t1=FRAMEPROF.on?performance.now():0;try{MainMenu.frame(now);if(G.mode!=='title'&&!Knack.frame(now))frame()}catch(e){loopError(e);ctx.setTransform(1,0,0,1,0,0)}
+  const t1=FRAMEPROF.on?performance.now():0;try{MainMenu.frame(now);if(G.mode!=='title'&&!Knack.frame(now)){frame();Knack.over()}}catch(e){loopError(e);ctx.setTransform(1,0,0,1,0,0)}
   const work=performance.now()-frameStart;Time.work(work);FrameBudget.worked(work);// (the steady rate's watch and the frame's budget: the simulation and the drawing, none of the spare time's work)
   const t2=FRAMEPROF.on?performance.now():0;paintIdle(frameStart);
   if(FRAMEPROF.on)FrameProf.frame(t1-t0,t2-t1,performance.now()-t2);
