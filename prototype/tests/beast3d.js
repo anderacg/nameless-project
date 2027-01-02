@@ -176,6 +176,62 @@ function run(r){
   }
 
   // ---- how it goes: its gait by its pace
+  {
+    const prev=B,clock=performance.now,plain=M.plain,small=M.small;
+    let now=1000;B={t:1,paused:false};performance.now=()=>now;
+    try{
+      M.plain=false;M.small=0;
+      const step=(u,k,x,go,dir=0)=>{now+=40;return A.gait(u,BEASTS3D[k],x,0,1,go,dir)};
+      const horse={id:5};
+      step(horse,'horse',0,false);
+      const start=step(horse,'horse',4,true);
+      r.ok(start.clip==='run:push'&&Math.abs(start.t-(5*.37+4/BEASTS3D.horse.step[2])%1)<1e-6,'push-off keeps the distance-driven stride');
+      for(let i=2;i<=8;i++)step(horse,'horse',i*4,true);
+      r.ok(step(horse,'horse',32,false).clip==='brake','the mounted gallop ends on the hind legs');
+      const at=step(horse,'horse',32,false).t;
+      B.paused=true;r.ok(step(horse,'horse',32,false).t===at,'pause holds the braking pose');B.paused=false;
+      r.ok(step(horse,'horse',36,true).clip==='run:push','setting off again interrupts braking');
+      r.ok(step(horse,'horse',200,false).clip==='idle','a jump clears the stop');
+      step(horse,'horse',204,true);M.plain=true;
+      r.ok(step(horse,'horse',204,false).clip==='idle','distant mounts skip braking');M.plain=false;
+      for(const k of ['wolf','mount_wolf','bear','tiger']){
+        const u={id:6};step(u,k,0,false);step(u,k,6,true);
+        const g=step(u,k,12,true,1);
+        if(k==='bear')r.ok(g.dir>0&&g.dir<.3,'a running bear turns its weight gradually');
+        const turn=step(u,k,18,true,1.4);
+        if(k==='tiger')r.ok(turn.clip==='run:left','a tiger balances a sustained turn with its tail');
+        const stop=step(u,k,18,false);
+        r.ok(stop.clip==='recover'&&rigs[k].clips[stop.clip]&&low(skin(rigs[k],stop.clip,.4))>-.7,k+' settles on its paws');
+        for(let i=0;i<11;i++)step(u,k,18,false);
+        r.ok(step(u,k,18,false).clip==='idle',k+' finishes recovering')
+      }
+    }finally{M.plain=plain;M.small=small;performance.now=clock;B=prev}
+  }
+  {
+    const prev=B,plain=M.plain,small=M.small;
+    B={t:3};M.plain=false;M.small=0;
+    try{
+      for(const k of ['dragon','griffin','drake']){
+        const K=BEASTS3D[k],u={id:7,type:k,s:{}},f={ph:'rise',t:.16};
+        FLIGHTS.set(u,f);
+        const air=(d,c='fly')=>A.flight(u,K,1,d,10,A.as(c,.5),f.ph);
+        r.ok(air(0).clip==='launch'&&air(0,'flyfire').clip==='flyfire',k+' opens its wings without hiding breath attacks');
+        B.t+=.05;f.ph='air';const roll=air(.3).balance.roll;
+        r.ok(roll>0&&roll<=BEAST_MOVE.roll,k+' banks into the turn');
+        f.ph='dive';f.t=FLIGHT.battle.land*.8;
+        r.ok(air(.3).clip==='flare',k+' reaches forward before touchdown');
+        const R=rigs[k];R.act('atk',.55);const y=R.hip.position.y;
+        r.ok(low(skin(R,'atk:land',.55))>-.7&&R.hip.position.y<y-.2,k+' absorbs impact while striking');
+        if(k!=='drake'){
+          f.ph='ground';u.atkAt=B.t;
+          const hit=A.as('atk',BEAST3D.contact);
+          M.begin(1);A.wild(u,beastLook(k,1,0),0,0,0,1,0,false,hit,0,0,0);
+          r.ok(hit.clip==='atk:land'&&hit.t===BEAST3D.contact,k+' lands at the attack contact frame')
+        }
+        FLIGHTS.delete(u)
+      }
+    }finally{B=prev;M.plain=plain;M.small=small}
+  }
   {const K=BEASTS3D.horse,go=v=>{const who={id:1},keep=performance.now;let t=1e6,x=0,g;performance.now=()=>t;try{for(let i=0;i<60;i++){t+=16;x+=v*.016;g=A.gait(who,K,x,0,1,true).clip}}finally{performance.now=keep}return g};
     const p=[K.from[0]*.5,(K.from[0]+K.from[1])/2,K.from[1]*1.5].map(go);r.ok(p.join()==='walk,trot,run','it walks, trots and gallops by the ground it covers: '+p);
     const who={id:2};A.gait(who,K,0,0,1,true);r.ok(A.gait(who,K,0,0,1,false).clip==='idle','and stands when it stands')}

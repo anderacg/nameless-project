@@ -217,8 +217,15 @@ class BeastBody extends RigParts{
 const beastEase=(t,a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};
 
 const MOUNT_CLIPS={...BEAST_CLIPS,brake:[11,0]};
+const HUNT_CLIPS={...BEAST_CLIPS,recover:[8,0]};
+const PACK_CLIPS={...HUNT_CLIPS,brake:MOUNT_CLIPS.brake};
+const WING_CLIPS={...MOUNT_CLIPS,launch:[9,0],flare:[9,0]};
 class BeastRig3D extends BeastBody{
-  get clips(){return this.K.seat?MOUNT_CLIPS:BEAST_CLIPS}
+  get clips(){
+    const K=this.K;
+    if(K.ruff||K.muzzle)return K.seat?PACK_CLIPS:HUNT_CLIPS;
+    return K.wing?WING_CLIPS:K.seat?MOUNT_CLIPS:BEAST_CLIPS
+  }
   build(K,L){
     this.motion=MOUNT_GAITS[L.beast];
     this.feet=[0,1,2,3].map(()=>({y:0,z:0,toe:0}));
@@ -671,6 +678,50 @@ class BeastRig3D extends BeastBody{
     this.hip.rotation.z=roll*Math.sin(turn-.38);
     this.swish(M.tail*(g===2?.94+.14*beat:g===1?.4+.09*nod:.1+.035*nod),.13*Math.sin(turn-.55),M.tail*(.1*g+.085*Math.sin(turn-.92)))
   }
+  drive(how,turn,S){
+    const K=this.K,bear=K.muzzle==='bear',cat=K.muzzle==='tiger',push=how==='push';
+    const beat=Math.sin(turn),dip=Math.max(0,Math.cos(turn-.55));
+    if(bear){
+      this.hip.position.y-=S*(.24+.36*dip);
+      this.hip.rotation.x+=.045*dip;this.neck.rotation.x-=.05*beat
+    }
+    if(cat){
+      const side=how==='left'?1:how==='right'?-1:0;
+      this.tail.rotation.y=.17*beat-.48*side;
+      this.tip.rotation.y=.32*Math.sin(turn-.9)-.29*side;
+      this.neck.rotation.y-=.12*side
+    }
+    if(!push)return;
+    const low=K.ruff||cat;
+    this.hip.position.y-=S*(low?.73:.45);
+    this.hip.rotation.x+=low?.045:-.046;
+    this.neck.rotation.x+=low?.14:-.11;
+    this.head.rotation.x-=low?.13:-.05;
+    this.tail.rotation.x+=.13*beat
+  }
+  recover(E,S,F){
+    const bear=this.K.muzzle==='bear',cat=this.K.muzzle==='tiger';
+    const sink=E(0,.28)-E(.35,1),reach=1-E(.18,.85);
+    this.set(-S*(.12+(bear?1.08:cat?.74:.5)*sink),S*.56*sink,.045*sink);
+    this.look(.09+.16*sink,.04-.09*sink,.07*reach);
+    this.swish(.06+.28*reach,.08*sink,.15*sink);
+    if(cat){this.tail.rotation.y=.4*reach;this.tip.rotation.y=.53*sink}
+    F[0].z=1.3*S*reach;F[1].z=.62*S*reach;F[2].z=.84*S*sink;F[3].z=.54*S*sink
+  }
+  spread(t,land,S,F){
+    const bird=!!this.K.wing.feathers,p=land?1-t:t,open=beastEase(p,0,.8),tuck=beastEase(p,.25,1);
+    const stretch=Math.sin(Math.PI*p),lift=land?.42:.85;
+    this.set(-.12*S-.38*S*stretch,0,(land?-.16:-.09)*stretch);
+    this.look(.08+.17*tuck,.02-.22*tuck);
+    this.swish(.05+lift*tuck,.04*stretch,.18*stretch);
+    const rest=this.K.wing.rest;
+    this.fold([rest[0]+(.23-rest[0])*open+lift*stretch,rest[1]*(1-open)+.07*open,
+      rest[2]*(1-open)+.2*open,(rest[3]||0)*(1-open)+(bird?.39:.21)*stretch-.24*tuck]);
+    for(let i=0;i<4;i++){
+      const f=F[i],fore=i<2;
+      f.y=S*tuck*(fore?2.4:1.9);f.z=S*(fore?1.4*stretch:-2*tuck);f.toe=tuck*(fore?.45:.8)
+    }
+  }
   // Keep the stride under a startled mount. Only the neck, ears and tail change.
   startle(){
     this.neck.rotation.x-=.43;this.head.rotation.x+=.19;
@@ -742,6 +793,11 @@ class BeastRig3D extends BeastBody{
       else if(what==='trot'){this.set(-.35+.45*Math.cos(2*turn+.9),0,0);this.look(-.03+.03*Math.cos(2*turn),.03);this.swish(.45,.08*Math.sin(turn),.1)}
       else{this.raise(.25);this.set(-.25+.75*Math.cos(turn-1.2)*S,0,.09*Math.sin(turn-.3));this.look(.24+.13*Math.sin(turn+.5),-.2-.08*Math.sin(turn+.5));this.swish(.95+.15*Math.sin(turn),.05*Math.sin(turn),.25)}
       if(how==='bolt')this.startle();
+      else if(g===2&&(how||K.muzzle))this.drive(how,turn,S);
+      else if(K.muzzle==='bear'){
+        const weight=.5+.5*Math.cos(2*turn+.6);
+        this.hip.position.y-=.31*S*weight;this.neck.rotation.x+=.05*weight
+      }
       F.forEach((f,i)=>{
         const u=(t+lag[i])%1,mid=i<2?.04:-.04;
         if(u<down){f.z=reach*(.5-u/down)+mid*step;f.toe=u>down*.8?(u/down-.8)*1.6:0;f.y=f.toe*.8*S}
@@ -749,6 +805,8 @@ class BeastRig3D extends BeastBody{
         if(!(f.y>=0))f.y=0
       })
     }else if(what==='brake')this.brake(E,S,F);
+    else if(what==='recover')this.recover(E,S,F);
+    else if(what==='launch'||what==='flare')this.spread(t,what==='flare',S,F);
     else if(what==='idle'&&this.motion)this.waitMount(turn);
     else if(what==='idle')this.waitBeast(turn);
     else if(what==='graze'||what==='bow'){
@@ -756,7 +814,14 @@ class BeastRig3D extends BeastBody{
       const g=K.graze||(K.graze=this.reach(K)),k=what==='bow'?E(0,1):1,s=k<1?0:Math.sin(2*turn);this.set(-.35*k,.2*k,.05*k);this.crane(g[2]*k,g[3]*k);this.look((g[0]+.05*s)*k,(-g[1]+.06*s)*k,.1*Math.sin(turn)*(k<1?0:1));this.swish(.03,k<1?0:.2*Math.sin(turn));F[0].z=1.2*S*k;F[1].z=-.8*S*k
     }else if(what==='rest'||what==='sink'){
       const k=what==='sink'?E(0,1):1,s=k<1?0:Math.sin(turn);this.set((K.lie-K.root[0]+.03*s)*k,0,0);this.look(.12+.04*s,.05);this.swish(-.35*k,.3*k);F[0].z=2*S*k;F[1].z=1.2*S*k;F[2].z=3*S*k;F[3].z=2.4*S*k;for(const f of F)f.toe=.9*k
-    }else if(what==='atk')this.strike(K.blow,E,S,F);
+    }else if(what==='atk'){
+      this.strike(K.blow,E,S,F);
+      if(how==='land'){
+        const hit=(E(.36,.54)-E(.58,.97))*(K.wing.feathers?.72:1.22);
+        this.hip.position.y-=hit*S;this.neck.rotation.x+=.06*hit;
+        this.raise(Math.min(1,hit))
+      }
+    }
     else if(what==='breath'){
       // (its head up, then down before it, its jaws wide while the blast lasts)
       const w=E(0,.3),b=E(.3,.5),r=E(.88,1);this.set(-.6*S*b*(1-r),(-1.2*w+2*b)*S*(1-r),0);this.look((-.4*w+.95*b)*(1-r),(.1*w-.45*b)*(1-r));this.jaw.rotation.x=.75*b*(1-r);this.swish(.3*w,0);this.raise(w*(1-r))
@@ -764,7 +829,16 @@ class BeastRig3D extends BeastBody{
       this.set(.2*S,.6*S,-.14);this.look(-.1,.12);this.swish(.6,0,.2);this.jaw.rotation.x=.4;this.raise(1);F[0].z=.75*K.long;F[1].z=.6*K.long;F[0].y=F[1].y=.42*K.long;F[2].z=F[3].z=-.7*K.long;F[2].y=F[3].y=.12*K.long;F[2].toe=F[3].toe=1.1;F[0].toe=F[1].toe=.4
     }else if(what==='fly'||what==='flyfire'){
       /* on the wing: its wings beating, their hands a little behind, its body riding on them, its legs hanging folded under it */
-      const s=Math.sin(turn),c=Math.cos(turn),b=what==='flyfire';this.set(-.55*c*S,0,b?.12:-.06+.03*s);this.fold([.2+.72*s,.06-.12*c,.18+.2*Math.max(0,-c),-.38*c]);
+      const s=Math.sin(turn),c=Math.cos(turn),b=what==='flyfire',fan=K.wing?.feathers?Math.sin(turn-.72):0;
+      this.set(-.55*c*S,0,b?.12:-.06+.03*s);
+      this.fold([.2+.72*s,.06-.12*c,.18+.2*Math.max(0,-c)+.12*fan,-.38*c+.17*fan]);
+      if(this.wings&&(how==='left'||how==='right')){
+        const bank=how==='left'?1:-1;
+        for(const {s:side,arm,hand} of this.wings){
+          arm.rotation.y-=.11*bank;hand.rotation.z+=.16*bank;
+          if(side===-bank)hand.rotation.y+=side*.18
+        }
+      }
       if(b){this.look(.75,.35);this.jaw.rotation.x=.75}else this.look(K.neck.throat?.5:.32,K.neck.throat?-.55:-.3);this.swish(.42+.12*c,.06*s,.12);
       this.limb(0,.55,.35,.6);this.limb(1,.45,.45,.6);this.limb(2,.95,-.55,1);this.limb(3,.85,-.45,1);feet=false
     }else if(what==='hit'||what==='reel')this.thrown(what,how,t);

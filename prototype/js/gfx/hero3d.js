@@ -206,7 +206,12 @@ class Hero3D{
   //  flown there (world/flight.js), another's leapt; hurt, run: how he is struck, at a run: it takes the blow with him (beast3d.js
   //  takes); his seat on it, t how far through its stride; null: none)
   mounted(u,L,x,y,z,k,dir,moved,rear,cut,hit,up=0,hurt=null,run=false,recoil=0){
-    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up,G=rear!=null?{clip:'rear',t:rear}:fly?{clip:'fly',t:performance.now()/1000*K.wing.beat}:M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved,dir),t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run)+recoil*RIDING3D.horse,cut,hit?UNIT_HIT:0,G.balance);
+    const M=ctx.__tape?.units?.beasts;if(!M||!mountLooks(L))return null;
+    const K=BEASTS3D[mountKind(L)],fly=up>.5&&K.wing,h=fly?M.men.line(up):up;
+    if(K.wing&&!fly)M.flying.delete(u);
+    const G=rear!=null?{clip:'rear',t:rear}:fly?M.flight(u,K,k,dir,up,M.as('fly',(B?B.t:Time.t)*K.wing.beat)):
+      M.takes(hurt,run,hurt&&Stagger.reel(u))||M.gait(u,K,x,z,k,moved,dir);
+    const t=G.t,S=M.under(L,null,x,y+h,z,k,dir,G.clip,t,fly?0:M.tilt(u,x,z,k,dir)+M.jolt(hurt,run)+recoil*RIDING3D.horse,cut,hit?UNIT_HIT:0,G.balance);
     if(S){S.t=t;S.up=h;if(h)M.men.data[S.j+19]=h}return S
   }
 }
