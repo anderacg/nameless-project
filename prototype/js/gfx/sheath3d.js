@@ -103,6 +103,7 @@ class Sheath3D{
     if(!this.can(L))return 1;const D=SHEATH3D.draw,late=this.late(u),F=this.fights||(this.fights=new WeakMap()),map=WorldCombat.live(),m=map&&u.marchUnit;
     if(m){let h=this.held.get(m);if(!h)this.held.set(m,h={});h.t=Time.t;h.late=late}// (who he is on the map once it is over: back)
     if(B.over&&!map&&B.win===!u.team&&!B.retreat&&!u.rout&&!(u.atkAt!=null&&B.t-u.atkAt<ATK_ANIM)){const q=(END_WAIT-B.endT-.35-late)/D.s;return 1-Math.max(0,Math.min(1,q))}
+    if(B.delve){const s=B.delve.drawnAt(u),q=(B.t-s.t-late)/D.s,k=Math.max(0,Math.min(1,q));return s.out?k:1-k}// (a dungeon explored: put away while it is calm: battle/delve.js)
     let at=F.get(u);
     if(at===undefined||at>B.t){if(!(B.t>0))return 0;F.set(u,at=u.atkAt!=null||u.shot?-1e9:B.t)}
     if(u.atkAt!=null&&u.atkAt>=at||u.shot||u.stun>0||u.hitAt!=null&&u.hitAt>at)return 1;

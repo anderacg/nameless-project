@@ -36,6 +36,7 @@ function rtsSelect(x0,y0,x1,y1,add){
 // Attack-move button armed (B.amArm), an attack-move there: battlecontrol.js AMOVE). Any order but a waypoint ends an attack-move.
 // Keep formation on (two or more groups): sent as one block, turned to face the way it goes (formations.js GroupBlock)
 function rtsOrder(x,y,opt){
+  if(B?.delve?.tap(x,y))return;
   if(B?.muster?.active||Casual.on())return;// (casual command: no moves or targets by the field, its orders alone: casual.js)
   if(WorldCombat.live()&&WorldCombat.click(x,y,true))return;
   opt=opt||{};const gs=selGroups().filter(g=>grpUnits(g).length&&!B.groups[g].resolve?.routed);if(!gs.length)return;const am=amTake(opt),keep=gs.length>1&&keepFormOn();playerOrder(gs,()=>{

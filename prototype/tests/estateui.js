@@ -99,7 +99,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
     world();
     // ---- sites. A shrine, ruins, a cave, a bandit camp or hideout: one page each, no rail (window.js PageScreen): its header,
     // what it is, its picture tiles (each tile's action under it, its digit), its key actions, Leave in the bar
-    const S=W.sites,of=ty=>S.find(s=>s.type===ty),pages=[],ACTS={cave:'site-scout:q,site-ask:w',ruins:'site-search:q,site-lore:w',shrine:'site-pray:q,site-pray:w',camp:'site-scout:q,site-ask:w,site-tab:e',hideout:'site-scout:q,site-ask:w,site-tab:e'};
+    const S=W.sites,of=ty=>S.find(s=>s.type===ty),pages=[],ACTS={cave:'site-in:q,site-ask:w',ruins:'site-in:q,site-ask:w',shrine:'site-pray:q,site-pray:w',camp:'site-scout:q,site-ask:w,site-tab:e',hideout:'site-scout:q,site-ask:w,site-tab:e'};
     // (a page fits a phone on its side: no rail, nothing sideways, its bottom bar on screen)
     const fitsPage=(name,go)=>{const scr=q('#screen'),css=scr.style.cssText;scr.style.cssText+=';width:844px;height:390px';const bad=[];
       for(const [n,f] of go){f();q('#panel').style.animation='none';const p=q('#panel'),b=q('.rwbody'),s=scr.getBoundingClientRect(),pr=p.getBoundingClientRect(),nv=q('.rwin>.nav');
@@ -109,7 +109,7 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
     for(const ty of ['cave','ruins','shrine','camp','hideout']){const s=ty==='camp'?t.camps()[0]:of(ty);s.cleared=false;s.seen=true;if(ty==='shrine')s.back=0;world();G.lastSite=null;t.enterSite(s);
       const bn=q('.rwbody>.pg-banner'),cv=bn&&t.BANNER_CV[bn.dataset.pk];
       ok(G.mode==='site'&&!G.enc&&s.screen===t.PAGE_SCREEN&&s.screen instanceof t.PageScreen&&t.PAGE_SCREEN instanceof t.RailScreen&&q('#panel.paged')&&!q('#panel.railed')&&!q('.rail')&&!q('.rail-i')&&q('.rwin h2').textContent===s.name&&q('.rwin>.top .rh-flag svg')&&
-        !q('.nav [data-nav="back"]')&&q('.nav [data-nav="close"]').dataset.act==='site-leave'&&qa('.rwbody .rkact').map(b=>b.dataset.act+':'+b.dataset.rk).join()===ACTS[ty]&&!q('.rwbody [data-key]')&&!q('.rwbody [class^="rt"]'),
+        !q('.nav [data-nav="back"]')&&q('.nav [data-nav="close"]').dataset.act==='site-leave'&&qa('.rwbody .rkact').map(b=>b.dataset.act+':'+b.dataset.rk).join()===(s.delves&&ty==='hideout'?'site-in:q,site-ask:w,site-tab:e':ACTS[ty])&&!q('.rwbody [data-key]')&&!q('.rwbody [class^="rt"]'),
         s.T.n+': one page, no rail: its name and icon in the header, its key actions ('+qa('.rwbody .rkact b').map(b=>b.textContent).join(', ')+'), no tiles, no digits, Leave in the bar');
       {const px=cv?(()=>{const d=cv.getContext('2d', { willReadFrequently: true }).getImageData(0,0,cv.width,cv.height).data,set=new Set();for(let i=0;i<d.length;i+=16)set.add(d[i]+','+d[i+1]+','+d[i+2]);return set.size})():0;
         ok(bn&&bn===q('.rwbody').firstElementChild&&!bn.textContent.trim()&&!bn.querySelector('*')&&/url\("?data:image\/png/.test(bn.style.backgroundImage)&&cv.width===t.PAGE_BANNER.w&&cv.height===t.PAGE_BANNER.h&&px>30,
@@ -127,8 +127,8 @@ window.RUN=()=>{const o=[],ok=(c,m)=>o.push((c?'PASS ':'FAIL ')+m),t=T,G=t.G,P=t
       G.lastSite=null;t.enterSite(sh);ok(q('.rkact[data-act="site-pray"][data-arg="0"]').disabled,'then once a week (Pray greyed)');
       const g0=P.gold;key('KeyW','w');ok(P.gold===g0,'W is taken by the greyed Offer: nothing happens');t.act('site-leave');t.BlessFx.list=[]}
     {const cv=of('cave');cv.cleared=false;world();G.lastSite=null;t.enterSite(cv);const ks=qa('.rwbody .rkacts .rkact');
-      ok(ks.map(b=>b.dataset.act+':'+b.dataset.rk).join()==='site-scout:q,site-ask:w'&&!q('.rwbody .rt-act')&&!q('.rwbody [data-key]'),'the cave: Scout (Q) and Enter (W) as its key actions; no tile action, no digits');
-      key('KeyW','w');ok(q('#panel.confirm')&&!G.enc&&q('.nav [data-nav="close"]').dataset.act==='site-fight','W: Enter asks first');t.onEscape();ok(q('#panel.paged')&&G.site===cv,'Back: the cave\'s page again');t.act('site-leave')}
+      ok(ks.map(b=>b.dataset.act+':'+b.dataset.rk).join()==='site-in:q,site-ask:w'&&!q('.rwbody .rt-act')&&!q('.rwbody [data-key]'),'the cave: Go in (Q) and Who goes in (W) as its key actions; no tile action, no digits');
+      key('KeyW','w');ok(q('#panel.inside')&&!G.enc&&q('.nav [data-nav="close"]').dataset.act==='in-go','W: who goes in with you');t.onEscape();ok(q('#panel.paged')&&G.site===cv,'Back: the cave\'s page again');t.act('site-leave')}
     fitsPage('the site pages',pages);world();
     // the travellers: the rail's default first page (no tiles): their Wagons and Campfire down the rail, a plain list
     {const tr=of('travelers');if(!t.TRAVELERS[tr.kind].race){tr.kind=0;tr.stockUp()}tr.seen=true;world();G.lastSite=null;t.enterSite(tr);

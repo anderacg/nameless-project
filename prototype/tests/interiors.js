@@ -2,7 +2,7 @@
 // Fights inside (battle/interior.js; the owner, 2026-11-06: "small fights in caves", hideouts "inside with more camp detail",
 // up to 8 go in): a cave's beasts, a ruin's guardians and a hideout's bandits are fought on a ground of their own, rock all round
 // (the battle terrain's rock: routes and sight obey it), the same each visit, every chamber reached from the mouth, the mouth
-// the only way out; only those chosen go in (the page: Back, Enter, Esc; at most INTERIOR.men), on foot, in the dark (the fog
+// the only way out; only those chosen go in (the page: Back, Go in, Esc; at most INTERIOR.men), on foot, in the dark (the fog
 // always on, sight × B.sightK); the foes wait in their chambers till roused, the strongest deepest; auto-resolved, only those who
 // went in can fall; a hideout's palisade (a gap to pass), its fires' light seen; off, the field as before.
 Kit.suite(({ok,info})=>{
@@ -16,7 +16,7 @@ Kit.suite(({ok,info})=>{
   const band0=t.troopCount();
   // ---- the page: who goes in
   {cave.enter();t.act('site-ask');const p=Kit.panel(),n0=t.Interior.count(G.inside.k);
-   ok(/Into the /.test(p)&&Kit.qa('.in-row').length>=2&&Kit.q('.nav [data-nav="back"]')&&Kit.q('.nav [data-nav="close"]').textContent==='Enter'&&n0===Math.min(X.men,band0),'its page: a row a group, Back and Enter; '+n0+' chosen at first (at most '+X.men+')');
+   ok(/Into the /.test(p)&&Kit.qa('.in-row').length>=2&&Kit.q('.nav [data-nav="back"]')&&Kit.q('.nav [data-nav="close"]').textContent==='Go in'&&n0===Math.min(X.men,band0),'its page: a row a group, Back and Go in; '+n0+' chosen at first (at most '+X.men+')');
    const g=t.partyRoster(P).groups.find(x=>x.count>0);for(let i=0;i<12;i++)t.act('in-g+',g.id);ok(t.Interior.count(G.inside.k)<=X.men,'+ never takes more than '+X.men+' in');
    for(let i=0;i<12;i++)t.act('in-g-',g.id);ok(!G.inside.k.g[g.id],'− down to none of a group');
    Kit.key('Escape','Escape');ok(!/Into the /.test(Kit.text())&&G.mode==='site'&&G.site===cave,'Esc follows the bar: Back to the cave');t.act('site-leave')}

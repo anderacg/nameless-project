@@ -91,7 +91,7 @@ function keepOffObstacles(was){
   if(B.terrain)terrainHold(was);if(B.world)B.world.clamp()}
 // the fight over? one side with no one left fighting (or you withdrew: morale.js retreatNow); a side running off told in the log
 function checkBattleOver(){
-  if(B.over)return;if(B.sides?.active)return B.sides.check();const ap=B.units.filter(u=>u.team===0&&fighting(u)).length,ae=B.units.filter(u=>u.team===1&&fighting(u)).length;
+  if(B.over)return;if(B.delve)return B.delve.check();if(B.sides?.active)return B.sides.check();const ap=B.units.filter(u=>u.team===0&&fighting(u)).length,ae=B.units.filter(u=>u.team===1&&fighting(u)).length;
   if(ae>0&&retreating())retreatNow();
   else if((ae===0||ap===0)&&(!B.world||B.world.ended(ap,ae))){B.over=true;B.endT=END_WAIT;B.win=ae===0;const run=B.units.some(u=>u.hp>0&&u.rout&&u.team===(B.win?1:0))||(B.win?B.fledFoes:B.fledMine);
     if(run){B.routed=B.win?1:0;log(B.win?'The enemy breaks and flees the field.':'Your men break and run.',B.win?'good':'bad')}}}
@@ -162,6 +162,7 @@ function stepBattle(rt,world){
     keepOffObstacles(was);if(PHYSICS.on)physPost(was,dt);if(B.arts)ArtMarks.hold();// (one who ran into a wall stops: physics.js; the pinned stay: weaponarts.js)
     updateProjectiles(dt*fightSpace());// (a missile as many of his lengths a second: fightSpace)
     if(B.works)B.works.step(dt);// (a siege's gate under the ram: battle/siegeworks.js WallRules)
+    if(B.delve)B.delve.step(dt);// (a dungeon explored: battle/delve.js)
     if(B.fronts)B.fronts.step(dt);// (an assault's fronts: battle/siegefronts.js)
     sightStep();// (who sees whom, every SIGHT.every s: hidden in woods or behind a rise, out of sight in the fog, terrain.js; nothing with neither)
     moraleTick(dt*BATTLE_RHYTHM.morale);if(B.opts.sandbox&&BattleLab.active)BattleLab.sampleMorale();// (morale.js)

@@ -138,6 +138,11 @@ function wuiAlong(w){let j=w.i,bd=1e9;for(let k=w.i,e=Math.min(w.n-1,w.i+80);k<=
   if(bd>WUI_K.off*WUI_K.off)return -1;w.i=j;let s=w.S[j];
   if(j<w.n-1){const dx=w.X[j+1]-w.X[j],dy=w.Y[j+1]-w.Y[j],L=dx*dx+dy*dy;if(L>0)s+=Math.max(0,Math.min(1,((P.x-w.X[j])*dx+(P.y-w.Y[j])*dy)/L))*Math.sqrt(L)}
   return s}
+/* ---- a click's ripple at (x, y), q of it gone (0..1): two rings going out from the point. The map's own, and a fight's or a dungeon's
+   (render.js B.mark), s: their px a px of the map's ---- */
+function wuiRipple(x,y,q,col,s=1){if(s!==1){ctx.save();ctx.translate(x,y);ctx.scale(s,s);wuiRipple(0,0,q,col);ctx.restore();return}
+  for(const [d,m] of [[0,1],[.14,.6]]){const qq=Math.max(0,(q-d)/(1-d)),ee=1-(1-qq)*(1-qq),r=2+Math.round(ee*11),c=wuiRing(r,Math.max(1,Math.round(r*.5)),col);ctx.globalAlpha=m*(1-qq);wuiPut(c,x,y,c.cx,c.cy)}
+  if(q<.3){ctx.globalAlpha=1-q/.3;ctx.fillStyle='#fff8e0';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}ctx.globalAlpha=1}
 /* ---- once a frame, before anything is drawn: the goal and the chase as they are now; arrived, the puff ---- */
 function wuiSync(now){WUI.now=now;WUI.fx=WUI.fx.filter(f=>(now-f.t)/1000<(f.k==='ripple'?WUI_K.ripple:WUI_K.poof));
   const fo=!G.chase&&G.follow&&objKind(G.follow.o)?G.follow.o:null,ch=G.chase&&objKind(G.chase)?G.chase:fo;
@@ -260,8 +265,7 @@ function wuiUnder(cam){const now=performance.now(),dt=Math.min(.1,Math.max(0,(no
   if(WUI.tgt&&!wuiUnit(WUI.tgt.o)&&WUI.tgt.o.inView(vis()))wuiTgtRing(WUI.tgt.o,cam,now,rm);// (one on its feet's: wuiFeet)
   wuiRoadUnder(cam,now,rm);
   for(const f of WUI.fx){const q=(now-f.t)/1000/(f.k==='ripple'?WUI_K.ripple:WUI_K.poof),x=f.x-cam.x,y=f.y-cam.y-Math.round(wuiL(f.x,f.y));if(q<0||q>=1)continue;const e=1-(1-q)*(1-q);
-    if(f.k==='ripple'){for(const [d,m] of [[0,1],[.14,.6]]){const qq=Math.max(0,(q-d)/(1-d)),ee=1-(1-qq)*(1-qq),r=2+Math.round(ee*11),c=wuiRing(r,Math.max(1,Math.round(r*.5)),f.col);ctx.globalAlpha=m*(1-qq);wuiPut(c,x,y,c.cx,c.cy)}
-      if(q<.3){ctx.globalAlpha=1-q/.3;ctx.fillStyle='#fff8e0';ctx.fillRect(x-1,y,3,1);ctx.fillRect(x,y-1,1,3)}}
+    if(f.k==='ripple')wuiRipple(x,y,q,f.col);
     else layAt(x,y,()=>{const r=3+Math.round(e*7),c=wuiRing(r,Math.ceil(r/2),f.col);ctx.globalAlpha=1-q;wuiPut(c,x,y,c.cx,c.cy);
       for(let k=0;k<6;k++){const a=k*1.0472+.5,d=3+e*10,sx=Math.round(x+Math.cos(a)*d),sy=Math.round(y-3+Math.sin(a)*d*.6-e*4);ctx.fillStyle=WUI_K.dark;ctx.globalAlpha=(1-q)*.5;ctx.fillRect(sx-1,sy-1,3,3);
         ctx.globalAlpha=1-q;ctx.fillStyle=f.col;if(q<.5){ctx.fillRect(sx-1,sy,3,1);ctx.fillRect(sx,sy-1,1,3)}ctx.fillStyle='#fff8e0';ctx.fillRect(sx,sy,1,1)}})}

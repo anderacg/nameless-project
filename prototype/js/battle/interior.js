@@ -247,7 +247,6 @@ class Interior{
   // (what it loses in an auto-resolved fight: each of its men at frac)
   static losses(k,frac){const lost={};for(const t of Interior.list(k))if(ST[t]&&t!=='hero'&&!COMPS[t]&&Math.random()<frac)lost[t]=(lost[t]||0)+1;return lost}
   // the page: who goes in with you
-  // (what waits inside as your scouts saw it: its power; none known, null)
   // (a chooser's row: one companion or one of your groups, fewer and more (act-, act+); its answer: a, one of c+, c-, g+, g- on
   // the choice k, at most max in all, of the groups ok; false: not one of them. A gate's retinue asks with them too)
   static row(label,sub,have,act,arg,can){return '<div class="in-row"><span class="in-n">'+label+(sub?' <span class="muted">'+sub+'</span>':'')+'</span><span class="in-q">'+
@@ -257,23 +256,22 @@ class Interior{
     if(a==='c+'){if(n<max&&!k.comps.includes(arg))k.comps.push(arg)}else if(a==='c-')k.comps=k.comps.filter(x=>x!==arg);
     else if(a==='g+'){if(g&&ok(g)&&n<max&&(k.g[g.id]||0)<g.count)k.g[g.id]=(k.g[g.id]||0)+1}
     else if(a==='g-'){if(g&&k.g[g.id]>0){k.g[g.id]--;if(!k.g[g.id])delete k.g[g.id]}}else return false;return true}
-  static theirs(site,lv){if(site instanceof Hideout){const y=site.spied();return y?site.power(site.all(y.list)):null}return site.spied&&site.spied()?site.power(lv||site.spied().lv):null}
-  static show(site,lv){const max=Interior.menOf(site),I=G.inside&&G.inside.site===site?G.inside:(G.inside={site,lv,k:Interior.pick(max)}),k=I.k,n=Interior.count(k),r=partyRoster(P);
+  static show(site){const max=Interior.menOf(site),I=G.inside&&G.inside.site===site?G.inside:(G.inside={site,k:Interior.pick(max)}),k=I.k,n=Interior.count(k),r=partyRoster(P);
     const row=Interior.row;
     const comps=compsInBand().map(id=>row(COMPS[id].n,'companion',k.comps.includes(id)?1:0,'in-c',id,!k.comps.includes(id)&&n<max)).join('');
     const men=r.groups.filter(g=>g.count>0&&ST[g.type]).map(g=>{const have=k.g[g.id]||0;return row(htmlText(r.nameOf(g.id)||ST[g.type].n),ST[g.type].n+', '+g.count+' in your band'+(ST[g.type].mounted?', on foot inside':''),have,'in-g',g.id,have<g.count&&n<max)}).join('');
     showPanel('<div class="top"><h2>Into the '+site.name+'</h2><span class="muted">'+(site instanceof Hideout?'':INTERIOR.sizes[Interior.sizeOf(site)].n+': ')+'up to '+max+' go in with you; the rest wait outside</span></div>'+
       '<p>'+(site instanceof Hideout?'Their camp lies deep inside, behind a palisade of stakes. ':'')+'The way in is narrow and dark. Riders go on foot; your shooters will find few clear shots between the rocks.</p>'+
       '<div class="in-list">'+(comps+men||'<p class="muted">You go in alone.</p>')+'</div>'+
-      '<p class="muted">Going in: you and '+n+' of '+max+'. Power '+rating(Interior.list(k))+(Interior.theirs(site,lv)!=null?' vs '+Interior.theirs(site,lv):'')+'.</p>'+
-      nav(['site-tab','home','Back'],['in-go',null,'Enter']));panel.classList.add('picker','inside')}
+      '<p class="muted">Going in: you and '+n+' of '+max+'. Power '+rating(Interior.list(k))+'.</p>'+
+      nav(['site-tab','home','Back'],['in-go',null,'Go in']));panel.classList.add('picker','inside')}
 }
 // (the camera close on you: the camera's step nearest under INTERIOR.zoom × the whole field's (BCAM.zooms): the dark is near)
 Interior.look=()=>{camInit();const c=B.cam,V=bview(),h=B.hero;c.fit=false;const f=camFar();c.z=Math.max(f,BCAM.zooms.filter(z=>z<=f*INTERIOR.zoom).pop()||f);if(h){c.x=h.x-V.w/c.z*.3;c.y=h.y-V.h/c.z/2}camClamp()};
 onAct('in-',(a,arg)=>{const I=G.inside;if(!I)return false;const k=I.k;
-  if(a==='in-go'){G.inside=null;G.site=null;if(I.site instanceof Hideout){const y=I.site.spied();I.site.fight(true,y&&y.list,k)}else caveFight(I.site,I.lv,k);return true}
+  if(a==='in-go'){G.inside=null;G.site=null;I.site.delveIn(k);return true}
   if(!Interior.adjust(k,a.slice(3),arg,Interior.menOf(I.site)))return false;
-  Interior.show(I.site,I.lv);return true});
+  Interior.show(I.site);return true});
 /* ---------- the battle inside (startBattle: the encounter Interior.on): BattleSetup's steps on its own ground ---------- */
 class InteriorSetup extends BattleSetup{
   constructor(opts){super({...opts,deploy:false});const e=G.enc;this.style=Interior.styleOf(e);this.size=Interior.sizeOf(e);this.pick=e.inside||Interior.pick(Interior.menOf(e));this.seed=Interior.seedOf(e);
@@ -291,13 +289,16 @@ class InteriorSetup extends BattleSetup{
     this.units=this.units.filter(u=>{if(u.team!==0)return !storm||sent(u);if(u.hero||u.lord||u.leader)return true;if(u.comp)return (k.comps||[]).some(id=>u.grp==='comp_'+id);
       const id=String(u.sourceGroupId),n=left.get(id)||0;if(n<=0)return false;left.set(id,n-1);return true})}
   terrain(){const FI=this.field;this.lay=InteriorLayout.make(this.style,this.seed,BW,FI.top,FI.bot,TERRAIN.cs,this.size,this.look);if(this.style==='hall')this.lay.col=FACS[Interior.holdOf(G.enc).owner]?.col||this.lay.col;return this.TR=buildTerrain({...this.ground,W:BW,top:FI.top,bot:FI.bot,interior:this.lay})}
-  *paint(){const e=G.enc,chest=this.style==='cave'&&!(e&&e.ref&&e.ref.within)||this.style==='hideout'||this.style==='den';this.painted=yield* new InteriorArt(this.lay,chest).paintSteps()}
+  *paint(){const e=G.enc,chest=this.style==='cave'&&!(e&&e.ref&&e.ref.within)||this.style==='hideout'||this.style==='den'||this.style==='cellar'&&!!e?.delve&&Delve.hasChest(e.ref);this.painted=yield* new InteriorArt(this.lay,chest).paintSteps()}
   fogOn(){return true}
+  // (explored, no battle's words: how to go about it, the first time in there)
+  words(){return G.enc.delve?(B.delve.mem.rooms?'':'Tap where to go, or what you want to reach. Leave by the way you came in.'):super.words()}
+  says(){return G.enc.delve?{title:'Going in…',steps:['Feeling the way in','Finding the floor','Lighting a torch','Looking about','Calling your people','Lowering your voices','Stepping into the dark']}:super.says()}
   muster(){super.muster();B.inside=this.style;B.interior=this.lay;B.dark=INTERIOR.dark;B.sightK=INTERIOR.sight;if(this.lay.fires)B.lights=this.lay.fires.map(f=>({x:f.x,y:f.y,r:this.lay.X.light}));
     if(this.lay.furn)B.obs=this.lay.obs();// (a hall's things, in the depth order)
     Dismount.outside(B.units);// (no one rides inside)
     if(G.enc.hall)B.stormer=1;// (a hall you hold: it is they who come in, insideHolds)
-    if(EXITS.on)B.exits=[this.mouth()];this.place();Interior.look()}
+    if(EXITS.on)B.exits=[this.mouth()];this.place();if(G.enc.delve){B.delve=new Delve(G.enc,this.lay,this.painted);B.delve.frame()}else Interior.look()}// (explored: battle/delve.js)
   // (the one way out: the mouth's open stretch of the west edge, however narrow (morale.js exitSpans leaves out one under EXITS.min:
   // a narrow mouth was no way out at all, and those withdrawing walked into the rock at their own row; the owner, 2026-12-04: "make
   // caves or ruins map able to retreat via entrance"))
@@ -337,7 +338,7 @@ const insideHolds=team=>!!B&&(!!B.inside||!!B.holds)&&team!==(B.stormer|0)&&!B.w
 // their place if not alerted or detected": alarm, a group of theirs roused within INTERIOR.alarm px of one of its men rouses it too,
 // as a shout would; holdCamp: a camp's fight on the open field (a hideout's tents, a goblin camp) held the same way, setup.js)
 // (hear: the din of a fight within earshot, INTERIOR.hear; they come to it: Commander#search)
-function insideRoused(g){if(g.roused)return true;const m=grpUnits(g.id),N=INTERIOR.notice,A=INTERIOR.alarm,H=INTERIOR.hear,r=H.r[Interior.heardIn()]||0;
+function insideRoused(g){if(g.roused)return true;const m=grpUnits(g.id),N=INTERIOR.notice*(B.delve?B.delve.notice(g):1),A=INTERIOR.alarm,H=INTERIOR.hear,r=H.r[Interior.heardIn()]||0;
   if(r>0&&B.din&&B.din.some(d=>B.t-d.t<=H.keep&&m.some(u=>u.hp>0&&Math.hypot(d.x-u.x,d.y-u.y)<r)))return g.roused=true;
   if(A>0&&Object.values(B.groups).some(o=>o!==g&&o.team===g.team&&o.roused&&grpUnits(o.id).some(v=>v.hp>0&&m.some(u=>Math.hypot(v.x-u.x,v.y-u.y)<A))))return g.roused=true;
   if(m.some(u=>u.hp<u.max)||B.units.some(e=>e.team!==g.team&&e.hp>0&&!e.left&&seenBy(g.team,e)&&m.some(u=>Math.abs(e.x-u.x)<N&&Math.abs(e.y-u.y)<N&&Math.hypot(e.x-u.x,e.y-u.y)<N)))g.roused=true;

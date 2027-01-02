@@ -9,13 +9,13 @@ Kit.suite(({ok,info})=>{const t=T,P=t.P,G=t.G,W=t.W,rnd=Math.random;Kit.begin('s
  const world=()=>{t.hidePanel();G.mode='world';G.modal=false;G.enc=null;G.town=null;G.site=null;G.est=null;G.encCool=0;G.encRest=0},site=c=>W.sites.find(s=>s instanceof c&&!s.within&&!s.cleared),
   go=s=>{world();s.enter()},scouted=s=>{Math.random=()=>0;try{s.act('site-scout',null,()=>{})}finally{Math.random=rnd}},sf=t.standingAt,town=t.TOWNS.find(z=>z.kind==='town'&&z.owner&&z.owner!=='player'&&!t.besieged(z)&&!t.ruined(z)&&!t.hostileTo(z.owner));
  try{
- // ---- a cave: one look a day, and what it saw is what is there
- {const c=site(t.Cave);go(c);scouted(c);const lv=c.spied()?.lv,x=P.sk?.scout;ok(lv>0,'scouts sent into '+c.name+': level '+lv);
-  let same=true;for(let i=0;i<8;i++){go(c);same=same&&c.spied()?.lv===lv&&!!c.scoutDeed().why;scouted(c)}
-  ok(same,'eight times out and in: the same foes, level '+lv+', and no second look');
-  const kept=JSON.parse(JSON.stringify(c));ok(kept.vis?.lv===lv&&kept.vis.day===G.day,'kept with the place, so in the save');
-  delete c.vis;go(c);const l0=c.dayLv(),L=[];for(let i=0;i<12;i++){go(c);L.push(c.dayLv())}ok(L.every(v=>v===l0),'unscouted, how fierce they are is rolled once a day too');
-  G.day++;go(c);ok(!c.spied()&&!c.scoutDeed().why,'tomorrow, another look');
+ // ---- a bandit camp: one look a day, and what it saw is what is there; a cave's own, the same all day
+ {const h=W.sites.find(s=>s instanceof t.Hideout&&!s.within&&!s.cleared&&!s.delves)||t.camps()[0],c=site(t.Cave);go(h);scouted(h);const seen=()=>h.spied()?.list?.join(),l=seen();ok(!!l,'scouts sent to look over '+h.name+': '+h.spied()?.list?.length+' of them');
+  let same=true;for(let i=0;i<8;i++){go(h);same=same&&seen()===l&&!!h.scoutDeed().why;scouted(h)}
+  ok(same,'eight times out and in: the same foes, and no second look');
+  const kept=JSON.parse(JSON.stringify(h));ok(kept.vis?.list?.join()===l&&kept.vis.day===G.day,'kept with the place, so in the save');
+  delete c.vis;go(c);const l0=c.dayLv(),L=[];for(let i=0;i<12;i++){go(c);L.push(c.dayLv())}ok(L.every(v=>v===l0),'a cave: how fierce they are in there is rolled once a day too');
+  G.day++;go(h);ok(!h.spied()&&!h.scoutDeed().why,'tomorrow, another look');delete h.vis;
   const n0=c.lair.list.length;c.lairLost({list:c.lair.list.slice(0,1)});ok(n0>1&&c.lair.list.length===1,'left with one of its '+n0+' standing: one is there when you come back');
   G.day+=t.CAMP_WORN.days;ok(c.lair.list.length===n0,'in '+t.CAMP_WORN.days+' days its lair is full again');t.clearPlace?.(c,3);c.cleared=false}
  // ---- a camp: a surrender refused is refused for the day

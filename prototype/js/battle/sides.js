@@ -15,7 +15,8 @@ function armyRelation(a,b){
  return fa&&fb?fa===fb||relOf(fa,fb).s==='ally'?1:atWar(fa,fb)?-1:0:0;
 }
 const battleTeam=x=>typeof x==='number'?x:x?.team;
-const battleEnemy=(a,b)=>B?.sides?.active?B.sides.relation(battleTeam(a),battleTeam(b))<0:battleTeam(a)!==battleTeam(b);
+// (exploring a dungeon in the calm, no one of yours goes for anyone by himself: battle/delve.js)
+const battleEnemy=(a,b)=>B?.delve?.calm?false:B?.sides?.active?B.sides.relation(battleTeam(a),battleTeam(b))<0:battleTeam(a)!==battleTeam(b);
 const battleFriend=(a,b)=>B?.sides?.active?B.sides.relation(battleTeam(a),battleTeam(b))>0:battleTeam(a)===battleTeam(b);
 // (a fight your own army is out of (your hero and your groups, none of them fighting) while others fight on, in any battle (the
 // owner, 2026-10-30: "if player army fallen, ensure that we can skip or end battle with auto resolve"): Skip to the end runs it

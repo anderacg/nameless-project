@@ -57,6 +57,7 @@ When you choose Rob, the workers decide whether to resist:
 
 ## 3. Ruins: treasure once, then new occupants
 
+- **Since 2027-01-01 a ruin is explored, not searched** (the owner: "you dont need to scout anymore, you have to move into a separated map and explore there"; `prototype/js/battle/delve.js`; doc/INTERIORS_DESIGN.md §2a): Go in, and the treasure is in a chest in the deepest cellar.
 - A ruin's **treasure is found once**. Searched ruins never refill with treasure.
 - After the cooldown (today's 40 days), a revisit finds the ruin **occupied or empty**, chosen by region and climate.
 - **Peaceful occupants:**
@@ -65,13 +66,15 @@ When you choose Rob, the workers decide whether to resist:
   - **A hermit:** rumours or lore for a little gold; once a visit.
   - **Rival treasure hunters:** talk, trade, or buy their map to another ruin.
 - **Hostile occupants:**
-  - **Bandits:** the bandit-camp page (Scout, Attack, Parley).
-  - **Creatures:** the cave page (Scout, Enter).
+  - **Bandits:** their lair's page (Go in, Who goes in, Parley).
+  - **Creatures:** the cave page (Go in, Who goes in).
   - **Cultists or grave robbers:** a fight, with a small loot chance.
 - **Or empty:** "Only wind in the stones."
 - Clearing occupants gives their loot or bounty, never the ruin's treasure again. A ruin keeps cycling through occupants after each cooldown.
 
 ## 4. Guardians: a forced fight, prevented by stats
+
+**Since 2027-01-01** nothing is rolled from above. Guardians lie asleep by the treasure in 62% of ruins, settled once. Awareness is your own eyes: you see them as your torch does. Stealth is how near you may come, and whether the lid wakes them. Lore is the carvings down there, which show the cellars' plan. Left in a fight, those left are awake inside; on your heels, they come out on the map (`Ruins#comeOut`) and then behave as below. Slain, nothing guards the treasure, and you go down for it. The rest of this section is how it was.
 
 - **Today:** about 30% of searches wake guardians, and you can still back out.
 - **Change:** if guardians wake, **the fight starts at once** (2026-12-04: on the map, out of the ruin; the owner: "bar the way out, remove it", so you may withdraw). Three checks, all shown with the §1 Insight rules, can prevent it:

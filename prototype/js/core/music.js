@@ -250,6 +250,7 @@ function sceneMood(){if(typeof G==='undefined')return null;const m=G.mode==='esc
   if(m==='title')return 'menu';
   if(m==='battle'&&b){
     if(b.over)return b.win?'victory':'defeat';
+    if(b.delve?.calm)return 'night';// (a dungeon explored)
     if(b.hunt)return 'hunt';
     if(b.muster?.active||b.deploy||b.ready)return 'muster';
     if(b.boss)return 'boss';
@@ -277,7 +278,7 @@ function audioWatch(){if(typeof G==='undefined')return;const mood=sceneMood();if
     AW.result=b;
     if(!AUDIO.vol.music)sfx(b.win?'victory':'defeat')
   }
-  else if(m==='battle'&&AW.fight!==b&&!b.over&&mood!=='muster'){
+  else if(m==='battle'&&AW.fight!==b&&!b.over&&mood!=='muster'&&!b.delve?.calm){
     AW.fight=b;sfx(Soundscape.opening(b))
   }
   Soundscape.town(m==='town'?G.town:null);

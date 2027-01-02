@@ -62,16 +62,17 @@ class BattleDrops{
     if(DROPS.loot&&!invAdd(g.k,g.id,1)){say('Bag full','#e07a6a');this.ground.push({...g,x:p.x+8*k,y:p.y,skip:p});return}
     this.gain(g,true);say(g.k==='gear'?ITEMS[g.id].n:MATS[g.id].n,'#f0e6c8')}
   // (one taken: into your purse (or, an item, already in the bag: in), and the tally)
-  gain(g,in_){const T=this.tally;if(g.k==='gold'){if(DROPS.loot)P.gold+=g.n;T.gold+=g.n;return}if(!in_&&DROPS.loot&&!invAdd(g.k,g.id,1))return;
+  gain(g,in_){const T=this.tally;if(g.find){B?.delve?.took(g.find);if(g.k==='gold')P.gold+=g.n;return}// (a thing found lying in a dungeon: no spoil of the fight)
+    if(g.k==='gold'){if(DROPS.loot)P.gold+=g.n;T.gold+=g.n;return}if(!in_&&DROPS.loot&&!invAdd(g.k,g.id,1))return;
     if(g.k==='gear'){if(!ITEMS[g.id].damaged)T.gear++}else T.mats[g.id]=(T.mats[g.id]||0)+1;T.names.push(g.k==='gear'?ITEMS[g.id].n:MATS[g.id].n)}
   // the fight over: won, the ground gathered for you (lost or fled, it stays)
-  end(b){if(b.win)for(const g of this.ground.splice(0))this.gain(g)}
+  end(b){if(b.win)for(const g of this.ground.splice(0))if(!g.find)this.gain(g)}
   // (its report's line: what the field gave, '' if nothing)
   fieldLine(){const T=this.tally,n={};for(const x of T.names)n[x]=(n[x]||0)+1;const L=[T.gold?T.gold+' gold':'',...Object.keys(n).map(x=>n[x]>1?n[x]+' × '+x:x)].filter(Boolean);
     return L.length?'<p class="fb-field-loot">From the field: '+htmlText(L.join(', '))+'.</p>':''}
   // drawn over the field: the ground's icons (a shadow, a glint by its worth, bobbing), then the dots and what flies
   draw(){const D=DROPS,t=performance.now()/1000;
-    for(const g of this.ground){ctx.save();effectTransform(g.x,g.y);this.icon(g,g.x,g.y-4+Math.sin(t*2+g.ph)*D.bob[0],(Math.sin(t*6.283/D.bob[1]+g.ph)+1)/2,true);ctx.restore()}
+    for(const g of this.ground){if(g.find&&!B.delve?.sees(g.x,g.y))continue;ctx.save();effectTransform(g.x,g.y);this.icon(g,g.x,g.y-4+Math.sin(t*2+g.ph)*D.bob[0],(Math.sin(t*6.283/D.bob[1]+g.ph)+1)/2,true);ctx.restore()}
     for(const o of this.orbs){ctx.save();effectTransform(o.x,o.y);if(o.item)this.icon(o.item,o.x,o.y,1,false);
       else{ctx.globalAlpha=.3;ctx.fillStyle=o.c;ctx.beginPath();ctx.arc(o.x,o.y,3.2,0,6.283);ctx.fill();ctx.globalAlpha=1;ctx.fillStyle=o.c2;ctx.fillRect(Math.round(o.x)-1,Math.round(o.y)-1,2,2)}ctx.restore()}}
   icon(g,x,y,gl,shade){

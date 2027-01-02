@@ -230,7 +230,7 @@ const WAY_BARRED={on:true,sizes:['hollow']};
 function exitBarred(e){const X=WAY_BARRED;if(!X.on||!e)return null;if(e.boss)return(BOSSES.kinds[e.boss]?.n||'It')+' bars the way out';
   return Interior.on(e)&&X.sizes.includes(Interior.sizeOf(e))?'no way past them in so small a room':null}
 // (no Retreat in this fight: its encounter's way out barred; never a tournament's or the test bench's)
-const barredNow=()=>!!(B&&!B.opts.tournament&&!B.opts.sandbox&&G.enc?.sealed);
+const barredNow=()=>!!(B&&!B.delve?.calm&&!B.opts.tournament&&!B.opts.sandbox&&G.enc?.sealed);
 function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a fight goes on: the world runs on round one on the map, worldbattle.js openFightWorld)
   if(e.mine==null)e.mine=!!G.youAttack;G.youAttack=false;if(e.lv==null&&e.ref&&e.ref.ld)e.lv=chiefLv(e.ref);// did you start it (you may call that off)? a chieftain's band fights at its level
   if(e.btype==null){const bt=battleTypeFor(e);if(bt)e.btype=bt}// (a battle type: none with terrain off)
@@ -245,7 +245,7 @@ function startEncounter(e){if(B&&G.mode==='battle')return false;// (none while a
   // the garrison sallies: beside you when you fight a holding's besiegers (on its walls, your own fief's too, when you defend it from inside: e.walls, world/wallstand.js), against you when an army comes to relieve your siege
   if(!given&&e.kind==='lord'){const t=townBy(e.ref.tgt);if(t&&t.gar>0){if(e.ref.state==='siege'&&!foeAt(t)&&(t.owner!=='player'||e.walls===t))e.allies.push(garrisonForce(t));else if(e.ref.state==='relieve'&&mySiege(t))e.foes.push(garrisonForce(t))}}
   alignReinforcements(e);
-  if(seamless(e)){hidePanel();return startBattle({enemies:e.list,tournament:false,lv:e.lv||1,deploy:false})}Talk.clear();// (begun at once, no window: SEAMLESS; held and chosen Talk: its window, Talk)
+  e.delve=Delve.takes(e);if(seamless(e)||e.delve){hidePanel();return startBattle({enemies:e.list,tournament:false,lv:e.lv||1,deploy:false})}Talk.clear();// (begun at once, no window: SEAMLESS; held and chosen Talk: its window, Talk)
   const inside=Interior.on(e)&&e.inside,mine=inside?Interior.list(inside):playerList();// (inside a cave: only those who went in, battle/interior.js)
   const O=encOdds(e),ratio=(O.them+O.foes)/(O.mine+O.allies),threat=ratio<.6?'Easy':ratio<1?'Even':ratio<1.5?'Risky':'Deadly';
   const vm=vitals(),hurt=reinfHtml(e)+(P.hp<vm[0]*.6?'<p class="bad">You are wounded: '+Math.round(P.hp)+' / '+vm[0]+' health. Rest at an inn or travel to recover.</p>':''),cls=ratio<.6?'good':ratio<1?'gold':'bad',vs='Your power <strong>'+Math.round(O.mine)+'</strong> vs <strong>'+Math.round(O.them)+'</strong> (ranks and gear counted), threat <strong class="'+cls+'">'+threat+'</strong>',lord=e.kind==='lord'&&e.ref,f=lord&&FACS[lord.fac];
@@ -321,7 +321,7 @@ const ON_WIN={
   camp:{big:true,place:true,tell:true,fame:10,drop:()=>Math.random()<.8?randomGear(0,gearTop()):null,won:(e,slain,res)=>{worldEmit('site:cleared',{site:e.ref});(e.ref.bands||[]).forEach(b=>{worldEmit('band:beaten',{band:b});chiefEscapes(b.ld)});e.ref.bands=[];clearPlace(e.ref,e.ref.T?.respawn||10);return bandAway(e,e.band||e.ref.bandKind)+e.ref.plunder(res)},lost:e=>e.ref.worn&&e.ref.worn(e)},
   monster:{won:(e,slain,res)=>{const m=e.ref;worldEmit('monster:slain',{monster:m});W.monsters=W.monsters.filter(x=>x!==m);gainXp(monsterXp(m,slain),'monster');return monsterLoot(m,slain)+(MONSTERS[m.id].mythic?mythicSlain(m,res):'')}},
   outpost:{fame:4,place:true,tell:true,won:(e,slain)=>e.ref.beaten(e,e.felled||slain),lost:(e,slain)=>e.ref.held(slain)},
-  cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon()},lost:e=>e.ref.lairLost(e)},
+  cave:{won:(e,slain)=>{worldEmit('site:cleared',{site:e.ref});gainXp(monsterXp(e.ref,slain),'monster');return monsterLoot(e.ref,slain)+e.ref.lairWon(e)},lost:e=>e.ref.lairLost(e)},
   lord:{big:true,fame:0,drop:()=>Math.random()<.6?randomGear(1,gearTop()+1):null,won:(e,slain,res)=>{if(e.walls)WallStand.won(e);if(e.hall)KeepStand.over(e,true);return lordWon(e.ref,res,!res.down)}},// (hall: his storm of the keep you held thrown back, world/keepstand.js)
   caravan:{fame:0,tell:true,won:e=>e.seize?e.ref.seize():e.ref.loot()},
   estate:{fame:0,place:true,tell:true,won:e=>estateWon(e),lost:(e,slain)=>estateHeld(e,slain)},

@@ -28,7 +28,7 @@ class Bide{
 }
 // your hero not his own master: a captive, or lying where he fell (none hunts, meets or orders him); still: kept to one spot, drawn there
 // alone (world/captive.js Captive.ents), not marching
-const heroKept=()=>!!Captivity.held||!!Bide.now?.lie;
+const heroKept=()=>!!Captivity.held||!!Bide.now?.lie||!!(typeof B!=='undefined'&&B&&B.delve);// (or down in a dungeon, the world going on above: battle/delve.js)
 const heroStill=()=>!!Bide.now?.lie||Captive.still();
 // (hours in words: "40 min", "5 h", "1 day 6 h")
 const hoursSay=h=>{const m=Math.max(1,Math.round(h*60));if(m<60)return m+' min';const n=Math.round(h),d=Math.floor(n/24);return d?d+(d>1?' days':' day')+(n%24?' '+n%24+' h':''):n+' h'};

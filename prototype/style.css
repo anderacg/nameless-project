@@ -1968,6 +1968,13 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 .mobile-battle-hud .bwithdraw{justify-content:flex-start}.mobile-battle-hud .bwithdraw button{min-height:36px}
 @media(max-height:500px){.mobile-battle-hud .bwithdraw .wv-dir{display:none}.mobile-battle-hud .bwithdraw button{min-height:32px;padding:1px 6px}}
 .mobile-battle-hud #battleArmiesToggle{top:7px;min-height:32px}.mobile-battle-hud .army-arrivals button{min-height:44px}
+/* ---- a dungeon explored (js/battle/delve.js): in the calm the fight's own panels put away, one small bar: Leave, where you are, Menu ---- */
+#screen.delving :is(.bhud,.mobile-battle-hud,.bbar,#bStart,.battle-ready){display:none!important}
+.delve-bar{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--e-b);width:min(420px,calc(100% - var(--e-l) - var(--e-r)));display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;z-index:15;box-sizing:border-box;padding:6px;background:rgba(14,12,10,.82);border:1px solid rgba(214,182,116,.32);border-radius:8px}
+.delve-bar[hidden]{display:none}.delve-bar .btn{min-height:40px;min-width:72px}
+.dv-n{display:grid;justify-items:center;text-align:center;min-width:0;line-height:1.25}.dv-n b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px/17px Arial,sans-serif;color:#f0e2bd}.dv-n small{font:11px/14px Arial,sans-serif;color:#c9bda0}
+#screen.delving .toasts{top:var(--e-t);bottom:auto}
+
 /* ---- an assault's fronts (js/battle/siegefronts.js): the marks over the field, and the plan's window ---- */
 .bfronts{position:absolute;inset:0;z-index:12;pointer-events:none;overflow:hidden}.bfronts[hidden]{display:none}
 .bfront{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:74px;padding:4px 8px 5px;border:1px solid var(--trim-hi);border-radius:4px;background:#201b19e6;color:var(--fg);font:700 11px/1.2 Arial,sans-serif;box-shadow:var(--float);pointer-events:auto;cursor:pointer;white-space:nowrap}
