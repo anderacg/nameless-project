@@ -70,8 +70,8 @@ class Lists3D extends DrillGround3D{
   paint(f,u,v){
     if(f.mat==='arch'){const k=.55+.011*v+.1*hs(Math.floor(u/2),Math.floor(v/2),this.seed),c=this.colors.arch;return [(c>>16)*k,(c>>8&255)*k,(c&255)*k,255].map(x=>Math.min(255,x))}
     if(f.mat!=='sand')return Barracks3D.prototype.paint.call(this,f,u,v);
-    const r=this.plan.ring,x=u/2-r,y=v/2-r,d=Math.hypot(x,y),grain=hs(u,v,this.seed),scuff=d<r*.35&&hs(Math.floor(u/4),Math.floor(v/4),this.seed)>.6;
-    const k=.9+.13*grain-(Math.floor(d+1.2*Math.sin(Math.atan2(y,x)*5))%5<1?.08:0)-(scuff?.1:0)-(d>r-2?.14:0),c=this.colors.sand;
+    const r=this.plan.ring,x=u/2-r,y=v/2-r,d=Math.hypot(x,y),grain=hs(u,v,this.seed),scuff=YardSoil.smooth(.5,.7,YardSoil.noise(x,y,5,this.seed))*YardSoil.smooth(r*.75,r*.3,d);
+    const k=.9+.13*grain-(Math.floor(d+1.2*Math.sin(Math.atan2(y,x)*5))%5<1?.08:0)-.12*scuff-(d>r-2?.14:0),c=this.colors.sand;
     return [(c>>16)*k,(c>>8&255)*k,(c&255)*k,255].map(q=>Math.min(255,q))
   }
   // A face of the round, cut away where the way in runs through it.

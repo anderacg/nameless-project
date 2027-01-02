@@ -14,11 +14,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- UI and world-map labels use Arial; the pixel font remains for battle and street canvas text (sprites.js txt) -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&display=swap" crossorigin>
-<link rel="stylesheet" href="style.css?v=d7196261">
+<link rel="stylesheet" href="style.css?v=a6862987">
 <link rel="stylesheet" href="fieldbook.css?v=9d10d13d">
 <link rel="stylesheet" href="campaign-hud.css?v=9349791d">
 <link rel="stylesheet" href="game-panels.css?v=f3415aea">
-<link rel="stylesheet" href="ink-hud.css?v=ef832611">
+<link rel="stylesheet" href="ink-hud.css?v=cc388080">
 </head><body>
 <div class="stage" id="stage">
 <div class="screen" id="screen" data-mode="title">
@@ -391,7 +391,7 @@
 <script src="../engine/defmodels.js?v=b6608a6c"></script>
 <script src="../engine/model.js?v=3ade13e9"></script>
 <script src="js/core/core.js?v=2e8730d3"></script>
-<script src="js/data/world.js?v=988067e5"></script>
+<script src="js/data/world.js?v=ca8fbe76"></script>
 <script src="js/data/races.js?v=e7651014"></script>
 <script src="js/data/factions.js?v=91d4444c"></script>
 <script src="js/data/units.js?v=a685c902"></script>
@@ -414,7 +414,7 @@
 <script src="js/data/gear.js?v=ca045e3f"></script>
 <script src="js/data/progression.js?v=72a784cc"></script>
 <script src="js/data/tree.js?v=3429279b"></script>
-<script src="js/data/holdings.js?v=168269a6"></script>
+<script src="js/data/holdings.js?v=38994fef"></script>
 <script src="js/data/rest.js?v=1f139cb2"></script>
 <script src="js/data/places.js?v=c63d55e2"></script>
 <script src="js/data/encampments.js?v=2c490e23"></script>
@@ -486,13 +486,14 @@
 <script src="js/world/worldplace.js?v=4000af3a"></script>
 <script src="js/world/worldmap.js?v=99f38add"></script>
 <script src="js/world/exertion.js?v=f3cf7f96"></script>
-<script src="js/world/worldcamera.js?v=b2e372ed"></script>
+<script src="js/world/worldcamera.js?v=18af34fd"></script>
+<script src="js/world/camfocus.js?v=a4d900e2"></script>
 <script src="js/gfx/artkeep.js?v=2b4a2083"></script>
 <script src="js/gfx/worldart.js?v=9a482694"></script>
 <script src="js/gfx/worldterrain.js?v=fd949006"></script>
 <script src="js/gfx/tileground.js?v=5fa4d2b6"></script>
 <script src="js/gfx/tileatlas.js?v=482bf833"></script>
-<script src="js/gfx/worldways.js?v=bbda21fc"></script>
+<script src="js/gfx/worldways.js?v=abdb62c7"></script>
 <script src="js/world/ground.js?v=8c4a87a4"></script>
 <script src="js/world/weather.js?v=3b1a0089"></script>
 <script src="js/gfx/sprites.js?v=8e9ae85e"></script>
@@ -509,7 +510,7 @@
 <script src="js/core/audio.js?v=d95cd399"></script>
 <script src="js/core/music.js?v=314fe44b"></script>
 <script src="js/core/soundscape.js?v=c0618549"></script>
-<script src="js/ui/ui.js?v=e102669c"></script>
+<script src="js/ui/ui.js?v=42b7bc1d"></script>
 <script src="js/ui/map.js?v=7cb2a1e6"></script>
 <script src="js/ui/loading.js?v=fafbdc5a"></script>
 <script src="js/ui/worldsetup.js?v=f0a26758"></script>
@@ -556,7 +557,7 @@
 <script src="js/ui/trade.js?v=4b4847d5"></script>
 <script src="js/ui/town.js?v=6710ad31"></script>
 <script src="js/ui/fief.js?v=9fc7a76e"></script>
-<script src="js/ui/townui.js?v=1df2c730"></script>
+<script src="js/ui/townui.js?v=1bef24a7"></script>
 <script src="js/world/characters.js?v=102530dc"></script>
 <script src="js/world/leaders.js?v=c419cd10"></script>
 <script src="js/world/realms.js?v=c8b2e6e6"></script>
@@ -580,8 +581,8 @@
 <script src="js/story/questbook.js?v=ed3f8c20"></script>
 <script src="js/world/incidents.js?v=83d0b23f"></script>
 <script src="js/world/sites.js?v=dd7266fe"></script>
-<script src="js/world/encampments.js?v=441d2d4a"></script>
-<script src="js/world/holdspots.js?v=ea4a7934"></script>
+<script src="js/world/encampments.js?v=29758998"></script>
+<script src="js/world/holdspots.js?v=dfc4d2c3"></script>
 <script src="js/world/lotdoors.js?v=9d958f8d"></script>
 <script src="js/world/lairdeal.js?v=75ba4a7b"></script>
 <script src="js/gfx/campart.js?v=136a4c6c"></script>
@@ -725,7 +726,7 @@
 <script src="js/battle/defence.js?v=54456941"></script>
 <script src="js/battle/duel.js?v=0fa0fb52"></script>
 <script src="js/battle/commandpowers.js?v=85d9ad2b"></script>
-<script src="js/battle/camera.js?v=6c797ae5"></script>
+<script src="js/battle/camera.js?v=7757558a"></script>
 <script src="js/battle/deploy.js?v=42892853"></script>
 <script src="js/battle/casual.js?v=741fddb0"></script>
 <script src="js/battle/worldbattle.js?v=a1feb8bd"></script>
@@ -735,7 +736,7 @@
 <script src="js/battle/hunting.js?v=24c96175"></script>
 <script src="js/battle/worldcombat.js?v=60516ff5"></script>
 <script src="js/battle/interior.js?v=1bcc3f4d"></script>
-<script src="js/battle/delve.js?v=3bd7fd6b"></script>
+<script src="js/battle/delve.js?v=fff99211"></script>
 <script src="js/battle/siegeworks.js?v=0adcff8d"></script>
 <script src="js/battle/ringworks.js?v=731b34cf"></script>
 <script src="js/battle/wallgarrison.js?v=56002757"></script>
@@ -766,7 +767,7 @@
 <script src="js/gfx/defenceart.js?v=e0cfd206"></script>
 <script src="js/gfx/render.js?v=e1df5870"></script>
 <script src="js/gfx/farview.js?v=2a381052"></script>
-<script src="js/gfx/view3d.js?v=435b2191"></script>
+<script src="js/gfx/view3d.js?v=257a974a"></script>
 <script src="js/gfx/sprites3d.js?v=f415d08c"></script>
 <script src="js/gfx/portals3d.js?v=90126a76"></script>
 <script src="js/gfx/props3d.js?v=ee61d7b6"></script>
@@ -778,7 +779,7 @@
 <script src="js/gfx/ferry3d.js?v=11da27bd"></script>
 <script src="js/gfx/country3d.js?v=24114269"></script>
 <script src="js/gfx/treeart3d.js?v=bef7f94e"></script>
-<script src="js/gfx/trees3d.js?v=87317e2f"></script>
+<script src="js/gfx/trees3d.js?v=f09d2d08"></script>
 <script src="js/gfx/crowns3d.js?v=81d16690"></script>
 <script src="js/gfx/plants3d.js?v=235e0158"></script>
 <script src="js/gfx/harvest3d.js?v=ae0a607b"></script>
@@ -805,13 +806,14 @@
 <script src="js/gfx/doors3d.js?v=473b7d26"></script>
 <script src="js/gfx/gates3d.js?v=53282da5"></script>
 <script src="js/gfx/hitch3d.js?v=d237c040"></script>
+<script src="js/gfx/yardsoil3d.js?v=a1122f83"></script>
 <script src="js/gfx/shops3d.js?v=1613a92d"></script>
 <script src="js/gfx/barracks3d.js?v=fefa390f"></script>
-<script src="js/gfx/stable3d.js?v=a136ccb2"></script>
-<script src="js/gfx/stableyard3d.js?v=543e3fae"></script>
-<script src="js/gfx/drillground3d.js?v=dc220d9c"></script>
-<script src="js/gfx/lists3d.js?v=f24e495b"></script>
-<script src="js/gfx/tiltyard3d.js?v=e6023a82"></script>
+<script src="js/gfx/stable3d.js?v=97b9df72"></script>
+<script src="js/gfx/stableyard3d.js?v=b27ab19b"></script>
+<script src="js/gfx/drillground3d.js?v=1b3aca00"></script>
+<script src="js/gfx/lists3d.js?v=c5acd8c7"></script>
+<script src="js/gfx/tiltyard3d.js?v=5e6f058e"></script>
 <script src="js/gfx/worksite3d.js?v=732ffd0d"></script>
 <script src="js/gfx/walldamage3d.js?v=2a063c27"></script>
 <script src="js/gfx/roadside3d.js?v=922dd0a8"></script>
@@ -830,9 +832,9 @@
 <script src="js/gfx/bones3d.js?v=8b3e293b"></script>
 <script src="js/gfx/birds3d.js?v=1c49579b"></script>
 <script src="js/gfx/critters3d.js?v=0c2b2c5c"></script>
-<script src="js/gfx/hero3d.js?v=3a2c6acb"></script>
+<script src="js/gfx/hero3d.js?v=912890f3"></script>
 <script src="js/gfx/unitatlas.js?v=15d1da9f"></script>
-<script src="js/gfx/unit3d.js?v=c33b7916"></script>
+<script src="js/gfx/unit3d.js?v=ad9abb0d"></script>
 <script src="js/gfx/beast3d.js?v=55b871f4"></script>
 <script src="js/gfx/spritebake.js?v=a757fadc"></script>
 <script src="js/gfx/stillbake.js?v=e365d723"></script>
@@ -843,7 +845,7 @@
 <script src="js/gfx/scenes3d.js?v=74b3e870"></script>
 <script src="js/gfx/world3d.js?v=8f080df6"></script>
 <script src="js/gfx/placepics.js?v=ba27348f"></script>
-<script src="js/ui/hud.js?v=d8db2e10"></script>
+<script src="js/ui/hud.js?v=90f380c9"></script>
 <script src="js/gfx/stagger.js?v=41aaccb0"></script>
 <script src="js/gfx/depth.js?v=b4de87c9"></script>
 <script src="js/gfx/sparks.js?v=bd0bb25e"></script>
@@ -884,13 +886,13 @@
 <script src="js/ui/frameprof.js?v=2ae6092f"></script>
 <script src="js/ui/ring.js?v=ce4c1d6f"></script>
 <script src="js/ui/supplyview.js?v=53a57fc7"></script>
-<script src="js/ui/highcommand.js?v=d54b17fc"></script>
+<script src="js/ui/highcommand.js?v=7b23637a"></script>
 <script src="js/ui/regionview.js?v=7df929ae"></script>
 <script src="js/gfx/menuart.js?v=da77cce8"></script>
 <script src="js/ui/mainmenu.js?v=077dc089"></script>
 <script src="js/ui/campaignhud.js?v=d70ee383"></script>
 <script src="js/ui/inkhud.js?v=75125911"></script>
-<script src="js/ui/input.js?v=86a4ea6f"></script>
+<script src="js/ui/input.js?v=e19d41ee"></script>
 <script src="js/main.js?v=bc90e15e"></script>
 </template>
 <script src="js/core/boot.js?v=377a3f27"></script>

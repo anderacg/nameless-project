@@ -25,6 +25,7 @@ const townHead=(t,back)=>({fac:t.owner,name:t.name,sub:ownerTag(t),back});
 /* the overview: what the holding is, who holds it and how it fares, and what is notable here today */
 function townOverview(t){
   const f=FACS[t.owner],ls=lordsInside(t),cell=(n,v,c)=>'<span><b>'+n+'</b><span'+(c?' class="'+c+'"':'')+'>'+v+'</span></span>',fd=t.stock?foodDays(t):null,st=standingAt(t);
+  const go=k=>HoldSpots.out(t,k)?' <button class="btn sm" type="button" data-act="spot-go" data-arg="'+k+'">Go there</button>':'';// (held in its own yard: the way there)
   const notes=[besieged(t)&&['bad','Under siege.'],Timed.of(t).has('sacked')&&['bad','Sacked: ruined for '+Timed.of(t).daysLeft('sacked')+' more days.'],!Timed.of(t).has('sacked')&&Timed.of(t).has('raided')&&['bad','Raided: ruined for '+Timed.of(t).daysLeft('raided')+' more days.'],
     Timed.of(t).has('turmoil')&&['gold','In turmoil after changing hands.'],t.stock&&foodDays(t)<3&&['bad','Hungry: food for '+foodDays(t)+' days.'],
     ls.length&&['', 'Lords inside: '+ls.map(l=>lordName(l)+' and '+l.troops.length+' soldiers').join(', ')+'.'],
@@ -35,8 +36,8 @@ function townOverview(t){
     compsHere(t).length&&['gold','In the Tavern: '+compsHere(t).map(id=>COMPS[id].n).join(' and ')+' for hire.'],
     Wanderer.here(t)&&['gold','In the Tavern: a scarred sellsword in a dark cloak drinks alone.'],
     !compsHere(t).length&&t.T.broker&&prisonerCount()&&['gold','In the Tavern: the ransom broker pays '+ransomValue()+'g for your prisoners.'],
-    PLACES.tourney.at(t)&&['gold',PLACES.tourney.n+': a bout today against the champion, 10 gold to enter.'],
-    PLACES.joust.at(t)&&['gold',PLACES.joust.n+': three courses against '+Joust.rival(t).name+', '+JOUST.fee+' gold to enter.']].filter(Boolean);
+    PLACES.tourney.at(t)&&['gold',PLACES.tourney.n+': a bout today against the champion, 10 gold to enter.'+go('tourney')],
+    PLACES.joust.at(t)&&['gold',PLACES.joust.n+': three courses against '+Joust.rival(t).name+', '+JOUST.fee+' gold to enter.'+go('joust')]].filter(Boolean);
   return supplyBuyRow(t)+'<p class="muted">'+cap1(an(t.label))+' of the '+(f?'<span style="color:'+f.col+'">'+f.n+'</span>':'free folk')+'. '+t.note+'</p>'+
     '<div class="loot-stats tstats">'+[['Held by',f?'<span style="color:'+f.col+'">'+(t.owner==='player'?'You':f.n)+'</span>':'—'],['Folk',t.races.map(r=>RACES[r].n).join(', ')],['People',(t.pop||0)],['Prosperity',Math.round(t.pros||0)+'%'],
       ['Garrison',t.gar+(ls.length?' + '+ls.length+' lord'+(ls.length>1?'s':''):'')],['Walls',wallOf(t)||!fenceOf(t)?WALL_N[wallOf(t)]:'A fence'],['Food',fd==null?'—':fd+' days',fd!=null&&fd<3?'bad':''],['Your standing',st,st>=REP_NEED[1]?'gold':'']].map(x=>cell(...x)).join('')+'</div>'+

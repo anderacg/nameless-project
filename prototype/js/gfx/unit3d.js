@@ -296,8 +296,8 @@ class Units3D{
   seen(){
     const X=WORLD3D.xray,f=v=>v.toFixed(4),v3=a=>'vec3('+a.map(f).join()+')';
     return new THREE.ShaderMaterial({uniforms:{...this.body.U,light:{value:this.U?.amb?.value||new THREE.Color(1,1,1)}},side:THREE.DoubleSide,depthWrite:false,depthFunc:THREE.GreaterDepth,
-      vertexShader:UNIT_GLSL+'varying float vFoe;void main(){unitPut();vFoe=unitD.y;if(vFoe<.5||unitD.x<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(uAt,1.);p.z+='+f(X.near)+';gl_Position=projectionMatrix*p;}',
-      fragmentShader:'uniform vec3 light;varying float vFoe;'+DITHER_GLSL+'void main(){if('+f(X.a)+'<=dith(gl_FragCoord.xy))discard;gl_FragColor=vec4((vFoe>2.5?'+v3(X.loot)+':vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+')*clamp(light,vec3('+f(X.dim)+'),vec3(1.)),1.);\n#include <colorspace_fragment>\n}'})
+      vertexShader:UNIT_GLSL+'varying float vFoe;varying vec4 vMine;void main(){unitPut();vFoe=unitD.y;vMine=vec4(uC,uN.y);if(vFoe<.5||unitD.x<.5){gl_Position=vec4(2.,2.,2.,1.);return;}vec4 p=modelViewMatrix*vec4(uAt,1.);p.z+='+f(X.near)+';gl_Position=projectionMatrix*p;}',
+      fragmentShader:'uniform vec3 light;varying float vFoe;varying vec4 vMine;'+XRAY_GLSL()+'void main(){gl_FragColor=vec4(xrayed(vMine.rgb,vMine.a,vFoe>2.5?'+v3(X.loot)+':vFoe>1.5?'+v3(X.foe)+':'+v3(X.tint)+',light),1.);\n#include <colorspace_fragment>\n}'})
   }
   end(){
     if(this.surfaces&&!this.surfaceMap.value)this.surfaceMap.value=UnitAtlas.texture();

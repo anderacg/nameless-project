@@ -18,7 +18,7 @@ Kit.suite(({ok})=>{
  const world=()=>{t.hidePanel();G.mode='world';G.modal=false;G.enc=null;G.chase=null;P.tx=null;P.path=null};
  // (open ground well inside the map, so no view is held at its edge)
  let spot=null;for(let ty=60;ty<t.MH-60&&!spot;ty++)for(let tx=80;tx<t.MW-80&&!spot;tx++){let n=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(t.tAt(tx+i,ty+j)===t.T_OPEN)n++;if(n===25&&t.TOWNS.every(z=>Math.hypot(z.x-tx*16,z.y-ty*16)>320))spot=[tx*16+8,ty*16+8]}
- P.x=spot[0];P.y=spot[1];world();t.reveal();t.prefSet('mapzoom',0);t.fitScreen();t.frame();
+ P.x=spot[0];P.y=spot[1];world();t.reveal();t.prefSet('camfocus','me');t.prefSet('mapzoom',0);t.fitScreen();t.frame();
  const s0=Z.s0,mid=()=>({x:G.cam.x+t.VW/2,y:G.cam.y+t.VH/2}),pass=ms=>{for(let i=0,n=Math.ceil(ms/20);i<n;i++){now+=20;t.frame()}},near=(a,b,e)=>Math.abs(a-b)<=e;
  const rect=()=>cv.parentElement.getBoundingClientRect(),at=o=>{const r=rect();return{clientX:r.left+r.width/2+o.x,clientY:r.top+r.height/2+o.y}};
  const fire=(type,c,id=1,kind='touch',button=type==='pointermove'?-1:0)=>cv.dispatchEvent(new PointerEvent(type,{...c,pointerId:id,isPrimary:id===1,pointerType:kind,button,buttons:type==='pointerup'?0:1,bubbles:true,cancelable:true}));

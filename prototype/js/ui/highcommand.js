@@ -19,14 +19,14 @@ class HighCommandView{
   of(s){if(s==='you')return P;if(!s)return null;if(s.startsWith('l:')){const l=LordOrders.lord(s.slice(2));return LordOrders.serves(l)?l:null}return P.comps[s]?.party||null}
   keyOf(p){return p===P?'you':!p?null:p.mapKind==='lord'?'l:'+p.id:p.cid||null}
   army(){return this.of(this.sel)}
-  select(p){this.sel=this.keyOf(p);this.was=null;this.bar(true)}
+  select(p){const s=this.sel;this.sel=this.keyOf(p);this.was=null;this.bar(true);if(s!==this.sel)CamFocus.picked()}
   // (whose orders its are: a lord's, an army's; its name on a marker)
   cmd(p){return p.mapKind==='lord'?LordOrders:ArmyOrders}
   short(p){return p===P?'You':p.mapKind==='lord'?LordOrders.short(p):COMPS[p.cid].short}
   // (none chosen: true if one was; Esc, input.js)
   drop(){if(!this.sel)return false;this.select(null);return true}
   // chosen and looked at (the list): the view glides to it, seen from above, at the stop it is at or the country's
-  show(p){this.select(p);if(!MapCam.live())return;const S=MapCam.stops(),s=MapCam.afar?MapCam.nearest(MapCam.s):S.find(q=>q<MAPZOOM.far-1e-6)??MapCam.end;MapCam.pin=null;MapCam.wheelAt=0;MapCam.glideOn(s,()=>p)}
+  show(p){this.select(p);if(!MapCam.live())return;const S=MapCam.stops(),s=MapCam.afar?MapCam.nearest(MapCam.s):S.find(q=>q<MAPZOOM.far-1e-6)??MapCam.end;MapCam.pin=null;MapCam.wheelAt=0;MapCam.own=true;MapCam.glideOn(s,()=>p)}
 
   // ---- a tap or a click at map point (wx, wy) (input.js worldGo): true if it was an army's, or an order
   tap(wx,wy){if(!this.on())return false;const p=this.army(),m=this.hit(wx,wy),e=m&&this.marks.find(q=>q.p===m);

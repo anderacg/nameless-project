@@ -219,13 +219,15 @@ const WORLD_WAYS={river:{step:1,spring:5,simp:.45,meanderL:110,meanderBig:18,hw:
   road:{hw:[13,13],sh:22,vary:.18,bend:3,grade:.06,fade:18,spur:20,biome:{mix:[.06,.14,.2,.16],patch:[.4,.6,.58,.45],soft:.34},track:.42,wander:1.3,puddle:.8,edge:3,
     earth:{tone:[[[128,104,72],[158,134,98]],[[126,98,64],[164,132,90]],[[132,120,98],[166,152,126]],[[132,120,98],[166,152,126]]],broad:1.1,fine:.5,side:.38,grain:.1,verge:6,
       stone:[[.03,3,.8],[.05,3,.85],[.5,2.4,.75],[.4,2.6,.75]]},wall:5,
-    pave:{sett:[4,3],kerb:2,mortar:.8,vary:.16,gone:.03},
+    // (round: how square a stone is (2 an egg, 9 a brick); warp: how far its joints wander, map px; sink: over how much paving a stone grows
+    //  from a pebble to its full size, where stone gives way to earth; dome: how much darker its rim)
+    pave:{sett:[4,3],kerb:2,mortar:.8,vary:.2,gone:.03,round:3.4,warp:.9,sink:.45,dome:.16},
     looks:{vale:{sett:[4,3],col:[[160,154,140],[140,134,122],[176,170,156]],kerb:[150,144,132]},
       league:{sett:[6,4],col:[[204,194,168],[186,176,150],[218,208,184]],kerb:[190,180,154],mortar:.84},
       karn:{sett:[7,5],col:[[116,116,124],[98,98,108],[132,132,140]],kerb:[88,88,98],mortar:.7},
       sylvan:{sett:[5,5],col:[[170,174,150],[150,158,132],[186,188,166]],kerb:[138,150,122],mortar:.74,gone:.16},
       ashgor:{sett:[6,3],col:[[168,120,92],[148,102,78],[184,136,104]],kerb:[132,90,68],mortar:.76,gone:.1},
-      clim:{frost:{tint:[[224,230,238],.24]},desert:{tint:[[216,182,128],.4]},swamp:{plank:{sett:[3,80],col:[[154,112,70],[138,98,60],[166,124,80]],kerb:[92,64,40],mortar:.72,gone:0}}}}},
+      clim:{frost:{tint:[[224,230,238],.24]},desert:{tint:[[216,182,128],.4]},swamp:{plank:{square:true,sett:[3,80],col:[[154,112,70],[138,98,60],[166,124,80]],kerb:[92,64,40],mortar:.72,gone:0}}}}},
   town:{grade:{hamlet:0,village:1,fort:1,town:2,castle:2,city:3},rich:[70,62],poor:[30,38],
     lane:[[2.4,0,0],[2.8,1,0],[3.2,2,0],[3.6,3,1]],square:[null,null,[3,.9],[3,1]],band:{hw:10.5,gap:16},
     walk:[null,null,null,[2.5,3.5,3,1]],reach:22},

@@ -87,16 +87,15 @@ class DrillGround3D extends Barracks3D{
   }
   paint(f,u,v){
     if(f.mat!=='drill'&&f.mat!=='sand')return super.paint(f,u,v);
-    const grain=hs(u,v,this.seed),turf=hs(Math.floor(u/5),Math.floor(v/5),this.seed);
+    const grain=hs(u,v,this.seed);
     if(f.mat==='sand'){const k=.9+.16*grain+(v%5<1?-.07:0),c=this.colors.sand;return [(c>>16)*k,(c>>8&255)*k,(c&255)*k,255].map(x=>Math.min(255,x))}
-    // (bare where men's feet go: about the straw men, before the butts, in at the gate; grass left along the rails and between)
-    const P=this.plan,h=P.half-DrillGround3D.rim,x=u/2-h,y=v/2-h,near=(a,b,w,d)=>Math.abs(x-a)<w&&Math.abs(y-b)<d,soft=3*turf+2*grain;
-    const worn=P.dummies.some(d=>near(d[0]+4,d[1],6+soft/2,4+soft/2))||P.butts.some(b=>near(b[0],b[1]+P.range,3.5+soft/2,4+soft/2))||
-      Math.hypot(x-P.ring[0],y-P.ring[1])<P.ring[2]+1+soft/2||Math.hypot(x-P.fire[0],y-P.fire[1])<7+soft/2||
-      near((P.gate[0]+P.gate[1])/2,0,4+soft/2,h)||P.shed&&near((P.shed[0]+P.shed[1])/2,P.shed[3],(P.shed[1]-P.shed[0])/2+1,5+soft/2);
-    const edge=h-Math.max(Math.abs(x),Math.abs(y)),grass=!worn&&(edge<2+soft||turf>.55);
-    const col=(grass?this.pen.a:this.pen.b)[turf+grain*.38>.67?1:0];
-    return [...col.map(c=>Math.min(255,c*(.86+.26*grain))),255]
+    // (bare where men's feet go: about the straw men, before the butts, in at the gate; grass left along the rails and here and there between)
+    const P=this.plan,h=P.half-DrillGround3D.rim,x=u/2-h,y=v/2-h,S=this.seed,at=(...q)=>YardSoil.patch(x,y,...q),edge=h-Math.max(Math.abs(x),Math.abs(y));
+    const bare=Math.max(Math.min(edge-4,YardSoil.worn(x,y,.62,S)),
+      ...P.dummies.map(d=>at(d[0]+4,d[1],7.5,6)),...P.butts.map(b=>at(b[0],b[1]+P.range,5,5.5)),
+      at(P.ring[0],P.ring[1],P.ring[2]+3),at(...P.fire,9),at((P.gate[0]+P.gate[1])/2,0,5.5,h+6),
+      P.shed?at((P.shed[0]+P.shed[1])/2,P.shed[3],(P.shed[1]-P.shed[0])/2+2,7):-99);
+    return YardSoil.ink(this.pen,bare,x,y,S)
   }
   ground(P){
     const h=P.half-DrillGround3D.rim,[a,b]=P.gate;

@@ -328,14 +328,15 @@ class Trees3D{
     m.onBeforeCompile=(s,r)=>{
       veil.call(m,s,r);
       const limits=WORLD3D.known;
-      // Sample the veil at the trunk, even when a tall crown reaches into unexplored land.
-      s.vertexShader='attribute float cover; attribute vec2 leafy; attribute vec3 soil; varying float vCover; varying vec4 vSoil;\n'+
+      // Sample the veil at the trunk, even when a tall crown reaches into unexplored land. There a tree darkens and thins leaf by leaf
+      // (a grid of holes on the screen read as a checkerboard).
+      s.vertexShader='attribute float cover; attribute vec2 leafy; attribute vec3 soil; varying float vCover; varying vec4 vSoil; varying vec3 vLeaf;\n'+
         (known?'uniform sampler2D known; uniform vec4 knownR;\n':'')+
-        s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCover=cover;vSoil=vec4(soil,leafy.y);'+
+        s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCover=cover;vSoil=vec4(soil,leafy.y);vLeaf=(instanceMatrix*vec4(position,0.)).xyz;'+
           (known?'vec3 root=instanceMatrix[3].xyz;vCover*=1.-smoothstep('+limits[0]+','+limits[1]+',texture2D(known,(vec2(root.x,root.z-root.y)-knownR.xy)/knownR.zw).r);':''));
-      s.fragmentShader='varying float vCover; varying vec4 vSoil;\n'+DITHER_GLSL+s.fragmentShader.replace('#include <color_fragment>',
-        'float grain_=diffuseColor.g;\n#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vSoil.rgb*(.62+.42*grain_),vSoil.a);').replace('#include <clipping_planes_fragment>',
-        '#include <clipping_planes_fragment>\nif(vCover<1. && vCover<=dith(gl_FragCoord.xy))discard;')
+      s.fragmentShader='varying float vCover; varying vec4 vSoil; varying vec3 vLeaf;\n'+DITHER_GLSL+s.fragmentShader.replace('#include <color_fragment>',
+        'float grain_=diffuseColor.g;\n#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vSoil.rgb*(.62+.42*grain_),vSoil.a);\ndiffuseColor.rgb*=.25+.75*vCover;').replace('#include <clipping_planes_fragment>',
+        '#include <clipping_planes_fragment>\nif(vCover<1. && vCover<=dith(floor(vLeaf.xy*1.3)+17.*floor(vLeaf.z*1.3)))discard;')
     };
     return Wind3D.thin(Wind3D.of(V).material(m))
   }

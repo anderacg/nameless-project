@@ -200,7 +200,7 @@
 /* (the camera's buttons while the 3D view is on (ui/hud.js ViewPad), in the dock's Camera drawer and in a fight: round in the gold ring
    as the dock's are, their names at their feet) */
 #screen.ink.mobile-world .mwh-cam #viewPad button{width:40px;min-width:40px;height:40px;min-height:40px}
-.screen.ink.campaign-world.mobile-world .mwh-cam{padding:2px 2px 7px}
+.screen.ink.campaign-world.mobile-world .mwh-cam{padding:2px 2px 7px;transform:translateX(calc(-50% - 8px))}
 .screen.ink.mobile-battle .viewpad{gap:var(--ink-gap);bottom:calc(var(--e-b) + var(--mobile-battle-height,112px) + 3*var(--ink-gap))}
 .screen.ink:is(.mobile-world,.mobile-battle) .viewpad button{position:relative;width:40px;height:40px;border:0;border-radius:50%;background:var(--ink-btn);box-shadow:0 2px 4px rgba(0,0,0,.45);color:var(--ink-fg)}
 .screen.ink:is(.mobile-world,.mobile-battle) .viewpad button:is(:active,:focus-visible){background:var(--ink-btn-on);color:var(--ink-fg)}

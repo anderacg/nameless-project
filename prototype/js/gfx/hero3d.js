@@ -15,9 +15,10 @@ class Hero3D{
     this.V=V;this.scene=scene;this.up=up;
     this.surfaceMap={value:null};this.texels={value:0};
     this.mat=this.wades(manLit(V.veiled(new T.MeshLambertMaterial({vertexColors:true,transparent:true}),U,true,true)));
-    this.hidden=new T.MeshBasicMaterial({color:new T.Color(...WORLD3D.xray.tint),depthWrite:false,depthFunc:T.GreaterDepth});
+    this.hidden=new T.MeshBasicMaterial({vertexColors:true,depthWrite:false,depthFunc:T.GreaterDepth});
     // (only what hides him by more than a hair, as everyone's (unit3d.js seen): not the ground his cape lies on)
-    this.hidden.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ngl_Position=projectionMatrix*(mvPosition+vec4(0.,0.,'+WORLD3D.xray.near.toFixed(4)+',0.));')};
+    this.hidden.onBeforeCompile=s=>{s.uniforms.light={value:U?.amb?.value||new T.Color(1,1,1)};s.fragmentShader='uniform vec3 light;varying float vUp;'+XRAY_GLSL()+'\n'+s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=xrayed(vColor,vUp,vec3('+WORLD3D.xray.tint.map(v=>v.toFixed(4)).join()+'),light);');
+      s.vertexShader='varying float vUp;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvUp=normal.y;gl_Position=projectionMatrix*(mvPosition+vec4(0.,0.,'+WORLD3D.xray.near.toFixed(4)+',0.));')};
     this.point=new T.Vector3();this.twistQ=new T.Quaternion();this.turnedBy=0
   }
   // (the water up him (deep, its height in the scene; -1e6 on dry land): what is under it seen through it, as everyone's: unit3d.js lit3)

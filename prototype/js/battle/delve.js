@@ -131,7 +131,7 @@ class Delve{
     log('You come out of '+s.name+' into the '+(darkness()>.5?'night':'daylight')+'.');updateHUD(true);saveGame(true)}
   // ---- its look: the view on who leads, unless you drag it (camera.js camTick, camPan, camPinch)
   frame(){camInit();const c=B.cam,V=bview(),want=Math.min(V.w,V.h)/DELVE.view,Z=camZooms(),d=z=>Math.abs(Math.log(z/want));c.fit=false;c.z=Z.reduce((a,z)=>d(z)<d(a)?z:a);const u=this.lead;if(u){c.x=u.x-V.w/c.z/2;c.y=u.y-V.h/c.z/2}camClamp()}
-  follow(dt){if(performance.now()-this.panned<DELVE.pan*1000||B.cam.ease)return;const u=this.lead,c=B.cam,V=bview();if(!u||c.fit)return;const k=1-Math.exp(-4*dt);
+  follow(dt){if(performance.now()-this.panned<(CamFocus.stays&&this.panned>0?Infinity:DELVE.pan*1000)||B.cam.ease)return;const u=this.lead,c=B.cam,V=bview();if(!u||c.fit)return;const k=1-Math.exp(-4*dt);
     c.x+=(u.x-V.w/c.z/2-c.x)*k;c.y+=(u.y-V.h/c.z/2-c.y)*k;camClamp()}
   // (drawn over the field: a glow on what is still to be had, its name once you are by it)
   draw(){if(B.over)return;const u=this.lead,t=performance.now()/1000;

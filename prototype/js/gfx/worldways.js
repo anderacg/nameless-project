@@ -311,13 +311,23 @@ const WAY_COL={pack:[[176,148,104],[168,140,98]],groove:[118,94,66],crown:[[150,
   gravel:[[178,170,154],[150,144,130],[118,112,102]],soil:[96,78,54],sky:[170,196,210],puddle:[118,138,150],
   plank:[[154,112,70],[138,98,60],[166,124,80]],beam:[[92,64,40],[70,48,30]],lit:[204,170,120],stone:[[176,170,156],[150,144,132],[118,114,106]],cap:[206,200,186],
   sett:[[160,154,140],[140,134,122],[176,170,156]],reed:[[120,150,64],[96,124,52],[150,118,72]],foam:[236,244,246]};
+/* One paving stone at a pixel (the owner, 2027-01-02: "Also fix the square look terrain, textures"): an uneven cobble, not a brick.
+   x, y: where in its cell, 0 to 1; laid: how far the paving is past what this stone needs (small: half sunk in the earth).
+   Its shade, 0 in the joint round it. */
+function pavingStone(x, y, laid) {
+  const PV = WORLD_WAYS.road.pave,
+    R = 0.98 * Math.min(1, 0.45 + (0.55 * laid) / PV.sink),
+    d = Math.pow(Math.abs(2 * x - 1) / R, PV.round) + Math.pow(Math.abs(2 * y - 1) / R, PV.round);
+  return d < 1 ? 1 + PV.dome * (0.35 - d) : 0;
+}
 // Reuse one sample per chunk. Paving blocks the atlas's grass overlay.
 // (cap: past its line's end, no kerb round it; puddle: may one lie on it)
 function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap = false, puddle = true, look = null) {
   const RR = WORLD_WAYS.road,
     C = WAY_COL,
     a = Math.abs(sd);
-  let c;
+  let c,
+    joint = null;
   sample.paved = 0;
   if (pv > 0 && mat && a < hw - 0.5 * k) {
     const PV = look || RR.pave,
@@ -326,15 +336,42 @@ function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap 
       SL = PV.sett[0] * k,
       SW = PV.sett[1] * k,
       mw = Math.min(0.8, SW * 0.3);
+    // (planks stay square; a stone's joints wander)
+    const square = look?.square,
+      w = square ? 0 : 2 * RR.pave.warp * k,
+      wt = w && t + w * (wnoise2(t / (5 * k), sd / (4 * k), 556) - 0.5),
+      ws = w && sd + w * 0.7 * (wnoise2(t / (4 * k), sd / (5 * k), 558) - 0.5);
     if (cap) pv *= Math.max(0, 1 - a / hw);
     if (!cap && a >= hw - RR.pave.kerb * k) {
-      const KL = SL * 2,
-        q = Math.floor(t / KL);
-      if (hs(q, sd > 0 ? 1 : 0, 551) < pv) {
+      const KL = SL * (square ? 2 : 1.4),
+        q = Math.floor((square ? t : wt) / KL),
+        laid = pv - hs(q, sd > 0 ? 1 : 0, 551);
+      if (laid > 0 && !square) {
+        const s = pavingStone(wt / KL - q, (hw - a) / (RR.pave.kerb * k), laid);
+        if (s) {
+          sample.paved = 1;
+          return tmul(KB, s * (0.94 + 0.12 * hs(q, sd > 0 ? 1 : 0, 559)));
+        }
+      } else if (laid > 0) {
         c = tmul(KB, q & 1 ? 0.95 : 1.04);
         if (t % KL < mw) c = tmul(c, PV.mortar);
         sample.paved = 1;
         return c;
+      }
+    } else if (!square) {
+      const vv = ws + hw,
+        row = Math.floor(vv / SW),
+        al = wt / SL + (row & 1) / 2 + 0.3 * hs(row, 0, 560),
+        q = Math.floor(al),
+        laid = hs(q, row, 553) < PV.gone ? 0 : pv - hs(q, row, 552);
+      if (laid > 0) {
+        const s = pavingStone(al - q, vv / SW - row, laid),
+          col = ST[Math.floor(hs(q, row, 554) * 2.99)];
+        if (s) {
+          sample.paved = 1;
+          return tmul(col, s * (1 - PV.vary / 2 + PV.vary * hs(q, row, 555)));
+        }
+        joint = tmul(col, PV.mortar);
       }
     } else {
       const vv = sd + hw,
@@ -358,6 +395,11 @@ function wayRoad(sample, fx, fy, sd, hw, t, flat, land, k, mat = 1, pv = 0, cap 
     [lo, hi] = E.tone[mat];
   c = tmix(lo, hi, Math.max(0, Math.min(1, 0.55 + (broad - 0.5) * E.broad + (fine - 0.5) * E.fine - u * u * E.side)));
   c = tmul(c, 1 + (hs(fx, fy, 526) - 0.5) * E.grain);
+  // (between two stones: their dust, more of the earth where the paving thins)
+  if (joint) {
+    sample.paved = pv > 0.6 ? 1 : 0;
+    return tmix(c, joint, 0.25 + 0.6 * pv);
+  }
   // (its stones: a gravel road's laid close, a few loose ones elsewhere, more at the sides; each lit above, shaded under)
   {
     const S = E.stone[mat],

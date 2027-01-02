@@ -11,15 +11,17 @@
    (gfx/farview.js FarView: the paper map; the country's stops whole device px a game px, the realm's the paper map's own, ui/map.js
    FULLMAP.zooms, down to the whole world on the screen).
    Where it looks: at your band (the follower: render.js camFollow) until it is put elsewhere (a drag, a pinch about the fingers:
-   free, its middle cx, cy). In the street it follows you again as soon as you walk; from the march out it stays where it was put,
-   until Back to me (home) or anything that needs you (rest).
+   free, its middle cx, cy), and then stays there until Back to me (home), or comes back by itself, as the player chose
+   (world/camfocus.js CamFocus: in the street as soon as you walk; from the march out it stays; a window puts it back: rest).
+   own: put there by the player's own hand.
    In a fight on the map (the owner, 2026-12-25: "Revisit zooming in battle and camera panning") the zoom is the same one, the painter's
    stops only (no paper map under a fight), and where it looks is the fight's (battle/worldbattle.js mid, look): it stays where you put
-   it. As the fight opens the view is back on you if it was off looking elsewhere; as it ends it glides home.
+   it. As the fight opens the view is back on you if it was off looking elsewhere, and as it ends it glides home, unless it is the
+   player's to keep (CamFocus.stays).
    The numbers: data/world.js STRATEGIC_ZOOM; the screen's fit and the zoom's range: core.js MAPZOOM, fitScreen. The tests' fixed view
    keeps the zoom's old steps (step) unless a test asks (STRATEGIC_ZOOM.force) ---------- */
 class WorldCamera{
-  constructor(){Object.assign(this,{s:0,k:1,free:false,homing:false,held:false,cx:0,cy:0,glide:null,pin:null,fitAt:0,wheelAt:0,pt:0,shown:null,back:null,sk:'',sl:null,of:null,wo:null})}
+  constructor(){Object.assign(this,{s:0,k:1,free:false,homing:false,held:false,own:false,lent:null,was:null,cx:0,cy:0,glide:null,pin:null,fitAt:0,wheelAt:0,pt:0,shown:null,back:null,sk:'',sl:null,of:null,wo:null})}
   live(){return STRATEGIC_ZOOM.on&&(!FIXED_VIEW||STRATEGIC_ZOOM.force)}
   // (the fight on the map the view is on, or null)
   get fight(){return typeof B!=='undefined'&&B?.world||null}
@@ -50,7 +52,7 @@ class WorldCamera{
   /* each frame, before the map is drawn (render.js frameDraw; map: the map is what is drawn): the glide a step on, the scale drawn
      at chosen (farther at once, closer every STRATEGIC_ZOOM.redraw ms while it moves), the canvas stretched to the scale asked */
   frame(map){const Z=MAPZOOM,SZ=STRATEGIC_ZOOM,now=performance.now();
-    if(!this.live()||!map||!this.ours()){this.rest();this.of=this.fight;return}
+    if(!this.live()||!map||!this.ours()&&!(CamFocus.stays&&G.mode!=='title')){this.rest();this.of=this.fight;return}
     if(this.of!==this.fight)this.change();
     if(this.fight)this.free=true;// (a fight's view stays where it is put, also after a moment with the map not drawn)
     const g=this.glide;
@@ -67,26 +69,33 @@ class WorldCamera{
     this.button()}
   /* a fight on the map opens, or ends: opening, a view left elsewhere or farther out is back on you at the street's scale (the fight
      begins beside you); ended, it glides home to you from where you watched it */
-  change(){const w=this.of=this.fight,off=this.free||this.moving()||!!MAPZOOM.out;
-    if(w){this.rest();if(off){w.look(P.x,P.y);w.viewport={x:G.cam.x,y:G.cam.y}}this.free=true}
-    else{this.glide=this.pin=null;this.wheelAt=0;this.free=true;this.homing=false;this.cx=G.cam.x+VW/2;this.cy=G.cam.y+VH/2;this.pt=performance.now()/1000;this.home()}}
+  change(){const w=this.of=this.fight,off=this.free||this.moving()||!!MAPZOOM.out;this.was=null;
+    if(w&&CamFocus.stays&&this.free&&!this.homing&&!ArenaBout.now()){if(this.glide?.to)this.glide=null;this.own=true;w.look(this.cx,this.cy);w.viewport={x:G.cam.x,y:G.cam.y}}// (the player's own view: kept)
+    else if(w){this.rest();if(off){w.look(P.x,P.y);w.viewport={x:G.cam.x,y:G.cam.y}}this.free=true}
+    else{this.glide=this.pin=null;this.wheelAt=0;this.free=true;this.homing=false;this.cx=G.cam.x+VW/2;this.cy=G.cam.y+VH/2;this.pt=performance.now()/1000;if(!(CamFocus.stays&&this.own))this.home()}}
   // (the map drawn at stop d: the street's remembered as the map's zoom, MAPZOOM.z; farther, the camera's own: MAPZOOM.out)
   drawAt(d){const Z=MAPZOOM;if(d>=Z.near){Z.out=0;Z.z=d===Z.auto?0:d}else Z.out=d;fitScreen();this.fitAt=performance.now()}
   css(k){if(Math.abs(k-1)<1e-4)k=1;if(k===this.k)return;this.k=k;cv.style.transform=k===1?'':'scale('+k.toFixed(4)+')'}
   // (at a stop: drawn there; the street's stored as the map's zoom, ui.js PREFS mapzoom)
   settle(){const Z=MAPZOOM;this.s=this.nearest(this.s);{const d=this.sharp(this.s);if(d!==VS)this.drawAt(d)}if(this.s>=Z.near&&typeof prefSet==='function')prefSet('mapzoom',this.s===Z.auto?0:this.s);if(typeof zoomUI==='function')zoomUI();
-    if(!this.fight&&this.free&&!this.homing&&this.s>=Z.near&&Math.max(Math.abs(P.x-this.cx),Math.abs(P.y-this.cy))<CAM_FOLLOW.snap/2)this.homing=true}// (back in the street with you in its middle: yours to follow again)
+    const T=this.subject();if(!this.fight&&this.free&&!this.homing&&!(CamFocus.stays&&this.own)&&this.s>=Z.near&&Math.max(Math.abs(T.x-this.cx),Math.abs(T.y-this.cy))<CAM_FOLLOW.snap/2)this.homing=true}// (back in the street with you in its middle: yours to follow again)
   // (off the map, or something needs you: home at once, the street's own scale, nothing stretched)
   rest(){const Z=MAPZOOM;if(!this.free&&!this.moving()&&!Z.out&&this.k===1)return;
-    Object.assign(this,{free:false,homing:false,held:false,glide:null,pin:null,wheelAt:0,back:null});if(Z.out){Z.out=0;fitScreen()}this.s=VS;this.css(1);this.button()}
+    Object.assign(this,{free:false,homing:false,held:false,own:false,glide:null,pin:null,wheelAt:0,back:null});if(Z.out){Z.out=0;fitScreen()}this.s=VS;this.css(1);this.button()}
   // ---- where it looks
+  // (whom it follows: who speaks, you up on a wall, a rider at the tilt, else your band or the army you chose: CamFocus)
+  subject(){return DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||JoustKnack.cam()||CamFocus.map()}
   /* the view's corner this frame. Following: after your band (or who speaks: DialogueBox.camAt) where it is drawn, up by its land's
      lift (worldterrain.js liftAt; the owner, 2026-12-14, "check pathfindings and camera on those hills and mountains": on a 50 px
      rise you stood at the screen's top edge; up: that lift this frame), eased (render.js camFollow), kept
      on the map. Free: its middle where it was put; going home, on its way back to you, the follower's again once it is near */
-  place(){const C=G.cam,W=MW*TILE,H=MH*TILE,T=DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||JoustKnack.cam()||P,Tx=T.x,Ty=T.y-(this.up=typeof liftAt==='function'&&liftAt(Tx,T.y)||0),now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-this.pt));this.pt=now;
+  place(){const C=G.cam,W=MW*TILE,H=MH*TILE,T=this.subject(),Tx=T.x,Ty=T.y-(this.up=typeof liftAt==='function'&&liftAt(Tx,T.y)||0),now=performance.now()/1000,dt=Math.min(.1,Math.max(0,now-this.pt));this.pt=now;
     if(this.free&&!this.live())this.free=false;
-    if(this.free&&!this.homing&&!this.held&&!this.pin&&!this.glide?.to&&this.band()==='street'&&(P.tx!=null||G.chase))this.homing=true;// (in the street it follows you again as soon as you walk)
+    // (a ride at the tilt has the view, the player's own given back after it; you put down elsewhere at once, it is with you there)
+    const ride=JoustKnack.cam(),was=this.was;
+    if(ride&&this.free){this.lent={cx:this.cx,cy:this.cy,own:this.own};this.free=this.homing=false}else if(!ride&&this.lent){Object.assign(this,this.lent,{free:true,homing:!CamFocus.stays,lent:null})}
+    if(was&&Math.hypot(P.x-was.x,P.y-was.y)>CAM_FOCUS.leap&&this.free&&!this.glide)this.free=this.homing=this.own=false;this.was={x:P.x,y:P.y};
+    const goes=CamFocus.goes();if(this.free&&!this.homing&&!this.held&&!this.pin&&!this.glide?.to&&!CamFocus.stays&&this.band()==='street'&&goes)this.homing=true;// (in the street it follows you again as soon as you walk, unless it is the player's to keep)
     if(this.free&&this.homing){const F=CAM_FOLLOW,SZ=STRATEGIC_ZOOM,tx=clamp(Tx,VW/2,W-VW/2),ty=clamp(Ty,VH/2,H-VH/2),dx=tx-this.cx,dy=ty-this.cy,d=Math.max(Math.abs(dx),Math.abs(dy));
       if(d>SZ.leap*Math.max(VW,VH)){this.cx=tx;this.cy=ty}else{const k=1-Math.exp(-dt/SZ.home);this.cx+=dx*k;this.cy+=dy*k}
       if(Math.max(Math.abs(tx-this.cx),Math.abs(ty-this.cy))<F.snap/2){F.x=this.cx;F.y=this.cy;F.t=now;this.free=this.homing=false}}
@@ -113,15 +122,15 @@ class WorldCamera{
   // (put where it is told from now on, not after you: its middle where the view's is)
   loose(){if(this.free)return;this.free=true;this.homing=false;this.cx=G.cam.x+VW/2;this.cy=G.cam.y+VH/2}
   // the view dragged by (dx, dy) CSS px; grab and release: a finger or the mouse holds it (no going home under it)
-  pan(dx,dy){if(!this.live())return;this.loose();this.homing=false;if(this.glide?.to)this.glide=null;const d=this.offset(dx,dy);this.cx-=d.x;this.cy-=d.y;this.keepIn()}
+  pan(dx,dy){if(!this.live())return;this.loose();this.homing=false;this.own=true;if(this.glide?.to)this.glide=null;const d=this.offset(dx,dy);this.cx-=d.x;this.cy-=d.y;this.keepIn()}
   // (the fight's view dragged by (dx, dy) game px of ground, by its own hand (battle/camera.js camPan): a zoom gliding about a point takes the
   //  point along, one gliding to a place goes no farther than the zoom's nearest stop)
   slid(dx,dy){const g=this.glide;if(!g)return;if(g.to){this.glide=null;this.glideTo(this.nearest(this.s),null,null,STRATEGIC_ZOOM.settle)}else if(g.w){g.w.x+=dx;g.w.y+=dy}}
   grab(){this.held=true}
   release(){this.held=false}
   // Back to me: the view glides home to your band, at the street's scale you last used (from afar: you slide to its middle as it nears)
-  home(){if(!this.live()||!this.free&&this.s>=MAPZOOM.near)return false;this.pin=null;this.wheelAt=0;this.held=false;this.back=null;
-    if(this.afar){this.glideOn(MAPZOOM.z||MAPZOOM.auto,()=>DialogueBox.camAt(P.x,P.y)||WallWalk.cam()||JoustKnack.cam()||P);return true}
+  home(){if(!this.live()||!this.free&&this.s>=MAPZOOM.near)return false;this.pin=null;this.wheelAt=0;this.held=this.own=false;this.back=null;
+    if(this.afar){this.glideOn(MAPZOOM.z||MAPZOOM.auto,()=>this.subject());return true}
     if(this.free)this.homing=true;if(this.s<MAPZOOM.near)this.glideTo(MAPZOOM.z||MAPZOOM.auto);return true}
   away(){return this.live()&&this.free&&!this.homing}
   /* M, the Map button, the minimap (ui/map.js fullMapKey): out to the whole realm (the last stop), and from afar home again. False
@@ -132,10 +141,10 @@ class WorldCamera{
      full map opened at (FULLMAP.open CSS px a tile, or the nearest farther); back: [act, arg, label], the way back to the window
      that asked, a button beside Back to me until the view is home */
   show(w,back){if(!this.live()||G.mode!=='world'||G.modal||B?.world)return false;const d=dprOf(),S=this.stops(),s1=S.find(q=>q<MAPZOOM.far&&q*TILE/d<=FULLMAP.open+1e-6)??this.end;
-    FarView.warm(true);this.pin=null;this.wheelAt=0;this.back=back||null;this.glideOn(s1,()=>w);return true}
+    FarView.warm(true);this.pin=null;this.wheelAt=0;this.back=back||null;this.own=true;this.glideOn(s1,()=>w);return true}
   /* the buttons over the map (Ashmark.html #camBar): Back to me while the view is not on you, the way back to the window that asked
      for it (show), the Legend afar; and the screen told the map is seen from afar (style.css: its minimap put away) */
-  button(){const w=G.mode==='world'&&!G.modal,far=this.afar,arm=w&&HighCommand.button()||'',on=[w&&this.away(),w&&this.away()&&!!this.back,w&&far,!!arm],key=on.join()+far+arm+(this.back?this.back[2]:'');if(key===this.shown)return;this.shown=key;
+  button(){const w=G.mode==='world'&&!G.modal,far=this.afar,arm=w&&HighCommand.button()||'',on=[w&&this.away()||CamFocus.lost(),w&&this.away()&&!!this.back,w&&far,!!arm],key=on.join()+far+arm+(this.back?this.back[2]:'');if(key===this.shown)return;this.shown=key;
     ['camHome','camBack','camLegend','camArmies'].forEach((id,i)=>{const b=document.getElementById(id);if(b)b.hidden=!on[i]});
     {const b=document.getElementById('camBack');if(b&&this.back)b.textContent=this.back[2]}
     {const b=document.getElementById('camArmies');if(b&&arm)b.textContent=arm}// (your armies' list: ui/highcommand.js)

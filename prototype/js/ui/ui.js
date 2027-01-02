@@ -96,6 +96,8 @@ const PREFS={
   gfx:{def:'auto',read:s=>['auto','low','medium','high','custom'].includes(s)?s:'auto',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.apply()}},
   detail:{def:'high',read:s=>['low','medium','high'].includes(s)?s:'high',write:String,apply:()=>{if(typeof Quality!=='undefined')Quality.detail()}},
   mapzoom:{def:0,read:s=>{const v=parseInt(s,10);return Number.isSafeInteger(v)&&v>=1?v:0},write:String,apply:v=>{MAPZOOM.z=v;fitScreen()}},// the world map's zoom: 0 auto, else its scale (core.js MAPZOOM)
+  // what the camera keeps to (world/camfocus.js CamFocus): free, where you put it; me; sel, the army or group you chose
+  camfocus:{def:'free',read:s=>['free','me','sel'].includes(s)?s:'free',write:String,apply:v=>{if(typeof CamFocus!=='undefined')CamFocus.changed(v)}},
   bspeed:{def:1,read:s=>BATTLE_SPEEDS.includes(+s)?+s:1,write:String},// the speed each battle starts at
   guide:prefOnOff(true,()=>{if(typeof updateHint==='function')updateHint()}),
   typewriter:prefOnOff(true),// a talk's words come as spoken, letter by letter (ui/dialoguebox.js; the owner, 2026-12-04: "On with toggle")// guide texts: the hints at the top of the screen and the helper lines in towns and battle
@@ -167,7 +169,7 @@ function settingAct(a,arg){
   // (one of a preset's settings changed by hand: the quality reads Custom from then, the rest as the preset left them)
   if(QUALITY.presets.high[a]!==undefined&&prefGet('gfx')!=='custom'&&settingArg(a)!==String(arg))prefSet('gfx','custom');
   if(a==='res')prefSet('res',arg);else if(a==='fps')prefSet('fps',arg==='auto'?arg:+arg);else if(a==='econmode')setEconMode(arg);else if(a==='bspeed')setBattleSpeed(+arg,true);else if(['grid','blood','hpbars','casual','bdeploy','bpause','guide','typewriter','bfog','ambient','bshake','autoskills','keepform','paintahead','gpu','shadows3d','rays3d'].includes(a))prefSet(a,arg==='on');
-  else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='men3d'||a==='detail')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
+  else if(a==='opaths'||a==='bfx'||a==='gfx'||a==='painters'||a==='res3d'||a==='men3d'||a==='detail'||a==='camfocus')prefSet(a,arg);else if(a==='mapzoom')prefSet('mapzoom',+arg||0);
   else if(a==='sound')prefSet('mute',arg==='off');else if(VOLUMES.some(([k])=>k===a))prefSet(a,+arg);else return false;
   SettingsView.reset=false;settingsRefresh();return true}
 // The three audio buses; settings uses 1% sliders.
@@ -207,7 +209,7 @@ const SETTINGS_SECTIONS=[
   {id:'gameplay',n:'Gameplay',ico:'skills',d:'Choose how you command your army.',keys:['casual','bspeed','bdeploy','autoskills','keepform','bfog']},
   {id:'graphics',n:'Graphics',ico:'eye',d:'Balance detail, smoothness and battery use.',keys:['res','fps','res3d','shadows3d','men3d','rays3d','detail','bfx','ambient','gfx']},// (gfx last: a reset ends on Auto's own preset)
   {id:'audio',n:'Audio',ico:'skill_cry',d:'Adjust music and sound effects.',keys:['mute','volmaster','volmusic','volsfx']},
-  {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','mapzoom','grid']},
+  {id:'interface',n:'Interface',ico:'settings',d:'Choose what appears on your screen.',keys:['guide','typewriter','hpbars','opaths','camfocus','mapzoom','grid']},
   {id:'accessibility',n:'Accessibility',ico:'stat_health',d:'Reduce intense combat visuals.',keys:['bshake','blood']},
   {id:'controls',n:'Controls',ico:'skill_prof_tact',d:'Keyboard, mouse and touch reference. Key bindings are fixed.',keys:[]},
   {id:'advanced',n:'Advanced',ico:'anvil',d:'How the map is painted, experimental drawing options and developer tools.',keys:['gpu','painters','paintahead']}
@@ -248,6 +250,7 @@ function settingsContents(id){const choice=(key,label,desc,opts)=>settingsChoice
     settingsToggle('typewriter','Typing dialogue','Words in a conversation appear as they are spoken. A tap, Space or Enter shows them all.')+
     settingsChoice('hpbars','Individual health','Small health squares near units. Automatic shows them when relevant.',[['off','Automatic'],['on','Always']],prefGet('hpbars')?'on':'off')+
     choice('opaths','Order paths','Show routes for all groups or just selected and recently ordered groups. Off keeps a straight selection line.',[['all','All'],['sel','Selected'],['off','Off']])+
+    choice('camfocus','Camera','Free: once you move it, it stays where you put it, also in fights, until you tap Back to me. Me: it comes back to you when you walk or fight. Chosen: it goes with the army or group you chose.',[['free','Free'],['me','Me'],['sel','Chosen']])+
     choice('mapzoom','Map zoom','Auto adapts to your device. Higher values zoom in. You can also use the wheel, pinch or map buttons.',[[0,'Auto'],...Array.from({length:MAPZOOM.hi-MAPZOOM.lo+1},(_,i)=>[MAPZOOM.lo+i,(MAPZOOM.lo+i)+'×'])])+
     settingsToggle('grid','Map grid','Show tile boundaries on the map. Shortcut: G.');
   if(id==='accessibility')return settingsToggle('bshake','Screen shake and flashes','Turn off close-up camera shake and impact flashes.')+settingsToggle('blood','Blood effects','Show blood sprays and stains. Fallen units remain visible when this is off.')+'<p class="settings-notice">Reduced-motion preferences from your device are respected automatically.</p>';

@@ -80,7 +80,7 @@ $('#journalBtn').addEventListener('click',()=>journalKey());// (the Journal open
 $('#fsBtn').addEventListener('click',toggleFull);
 // the map's zoom buttons (shown on the map only: style.css), each dimmed at its end of the range (core.js mapZoom)
 $('#zoomIn').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)mapZoom(1)});$('#zoomOut').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)mapZoom(-1)});
-$('#camHome').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal)MapCam.home()});// (Back to me: the view home to your band, world/worldcamera.js)
+$('#camHome').addEventListener('click',()=>{if(G.mode==='world'&&!G.modal||G.mode==='battle')CamFocus.back()});// (Back to me: the view home to your band, world/worldcamera.js)
 // (beside it: the way back to the window that asked to be shown a place on the map (WorldCamera#show), and afar the map's Legend: ui/map.js)
 $('#camBack').addEventListener('click',()=>{const b=MapCam.back;if(b&&G.mode==='world'&&!G.modal){MapCam.back=null;act(b[0],b[1])}});
 $('#camLegend').addEventListener('click',()=>mapLegendOpen());

@@ -43,12 +43,10 @@ class StableYard3D extends Stable3D{
   paint(f,u,v){
     if(f.mat!=='pasture')return super.paint(f,u,v);
     const T=StableYard3D.track,{x0,x1,y0,y1,gate,hay,water}=StableYard3D.pen,x=x0+u/2,y=y0+v/2;
-    const turf=hs(Math.floor(u/4),Math.floor(v/4),this.seed),grain=hs(u,v,this.seed);
     const d=Math.abs(Math.hypot((x-T.cx)/T.x,(y-T.centre)/T.y)-1);
     // (the track, the way in at the gate, the ground at the hay and at the water)
-    const worn=d<.055+.05*turf+.035*grain||x>x1-7-3*turf&&y>gate[0]+1&&y<gate[1]-1||y<y0+4+1.6*turf&&Math.abs(x-hay)<6+3*grain||y>y1-6.5+turf&&Math.abs(x-water)<7;
-    const col=(worn?this.pen.b:this.pen.a)[turf+grain*.38>.67?1:0];
-    return [...col.map(c=>c*(.88+.24*grain)),255]
+    const mid=(gate[0]+gate[1])/2,bare=Math.max((.095-d)*Math.min(T.x,T.y),YardSoil.patch(x,y,x1,mid,8.5,(gate[1]-gate[0])/2),YardSoil.patch(x,y,hay,y0,8,5),YardSoil.patch(x,y,water,y1,7.5,6.5));
+    return YardSoil.ink(this.pen,bare,x,y,this.seed)
   }
   lay(l){
     const h=[10.4,11,11.6][this.tier];

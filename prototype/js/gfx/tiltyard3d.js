@@ -83,7 +83,7 @@ class TiltYard3D extends DrillGround3D{
     }
     if(f.mat==='arch'){const k=.5+.1*hs(Math.floor(u/2),Math.floor(v/2),this.seed),c=this.colors.arch;return [(c>>16)*k,(c>>8&255)*k,(c&255)*k,255]}
     if(f.mat!=='drill')return Barracks3D.prototype.paint.call(this,f,u,v);
-    const P=this.plan,h=P.half-DrillGround3D.rim,x=u/2-h,y=v/2-h,grain=hs(u,v,this.seed),turf=hs(Math.floor(u/5),Math.floor(v/5),this.seed),soft=3*turf+2*grain;
+    const P=this.plan,h=P.half-DrillGround3D.rim,x=u/2-h,y=v/2-h,grain=hs(u,v,this.seed),soft=5*YardSoil.noise(x,y,5,this.seed);
     const [tx,ty]=P.tilt,[fx,fy,fY]=P.field,ends=Math.max(0,Math.abs(x)-tx-4),out=Math.hypot(ends,y-ty),off=Math.abs(out-P.lane),near=Math.abs(out-5.4);
     // (the lanes raked and ridden: sand from end to end and round them, hoofs' marks down its middle, its edges lost in the grass)
     if(y>fy&&y<fY&&Math.abs(x)<fx&&near<4.9+.35*soft){
@@ -91,11 +91,9 @@ class TiltYard3D extends DrillGround3D{
       return [(c>>16)*k,(c>>8&255)*k,(c&255)*k,255].map(q=>Math.min(255,q))
     }
     // (worn where men and horses go: from the gate to each way in, before the tents, along the rail; grass else)
-    const way=(P.way[0]+P.way[1])/2,ax=Math.abs(x),g=Math.max(0,Math.min(1,(h-y)/(h-fY-7))),path=Math.abs(ax-way*g*g)<3.6+.5*soft&&y>fY-2&&y<h;
-    const worn=path||Math.abs(y-fY-2)<1.4+.4*soft||P.tents.some(([a,b,r])=>Math.hypot(x-a,y-b)<r+1+soft)||P.line.some(([a,b])=>Math.abs(x-a)<8+soft&&Math.abs(y-b)<2.5+soft)||
-      Math.hypot(x-P.quintain[0],y-P.quintain[1])<4+soft;
-    const col=(worn?this.pen.b:this.pen.a)[turf+grain*.38>.67?1:0];
-    return [...col.map(c=>Math.min(255,c*(.86+.26*grain))),255]
+    const way=(P.way[0]+P.way[1])/2,ax=Math.abs(x),g=Math.max(0,Math.min(1,(h-y)/(h-fY-7))),path=y>fY-2?4.8-Math.abs(ax-way*g*g):-99,at=(...q)=>YardSoil.patch(x,y,...q);
+    const bare=Math.max(path,2.4-Math.abs(y-fY-2),...P.tents.map(([a,b,r])=>at(a,b,r+3.5)),...P.line.map(([a,b])=>at(a,b,10.5,5)),at(...P.quintain,6.5));
+    return YardSoil.ink(this.pen,bare,x,y,this.seed)
   }
   // The plot's ground and rails, its gate; the lists' own rails, their ways in.
   lists(P){

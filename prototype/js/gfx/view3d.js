@@ -89,7 +89,8 @@ const WORLD3D={
   units:{on:true,atlas:true,glints:true,mounts:true,beasts:true,birds:true,critters:true,plain:22,pace:true,make:4,keep:240,bodies:512,stances:256,corners:6144,turn:11},
   // the water about a man in it (sprites3d.js washed): drawn this many px nearer than he is
   wash:6,
-  xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],loot:[1,.68,.14],a:.7,near:10,dim:.4},
+  // wash: how much of a model's own colours that tint covers, so he reads as himself and not as one flat block (the owner, 2027-01-02)
+  xray:{tint:[.98,.86,.52],foe:[.95,.42,.34],loot:[1,.68,.14],a:.7,near:10,dim:.4,wash:.22},
   // the flat sheet: its kept part (the realms' tint, tracks, fields) made again when the view has moved this far (px) or this long
   // ago (ms); the ground's life over it (grass, glints, ripples) drawn again as often as the pace says (pace life: 20 a second; every
   //  frame cost 37 ms of a 60 ms frame, 2026-12-13). The veil (fog and night): game px a px of its sheets; made again as often as
@@ -307,8 +308,11 @@ const HIDDEN_GLSL=(()=>{const R=WORLD3D.relief,f=v=>v.toFixed(3);return 'float h
   'vec3 g=vec3(dot(c,vec3(.3,.59,.11)))*vec3(.84,.82,.8);return mix(c,g*'+f(R.rockDark)+',st)*k*('+f(1-R.vary)+'+'+f(2*R.vary)+'*mix(b,a,st));}'})();
 
 // (the veil laid on a colour as shown: times M ((grey - black) * 2) plus A (black); Veil3D)
-// (a 4 x 4 ordered dither: each px of a block its own step, 1/32 to 31/32)
-const DITHER_GLSL='float b2(vec2 v){return mod(2.*v.x+3.*v.y,4.);}float dith(vec2 p){p=floor(p);return(4.*b2(mod(p,2.))+b2(mod(floor(p*.5),2.))+.5)/16.;}';
+// (what fades goes px by px, each px its own step, 1/32 to 31/32, by a hash: a 4 x 4 grid of holes read as a checkerboard at the pixel
+//  art resolution; the owner, 2027-01-02: "Also fix the square look terrain, textures")
+const DITHER_GLSL='float dith(vec2 p){vec3 q=fract(vec3(floor(p).xyx)*.1031);q+=dot(q,q.yzx+33.33);return .03125+.9375*fract((q.x+q.y)*q.z);}';
+// (a figure behind what hides it: its own colours (c), lit from above (up: its face's), under tint t, in the hour's light l)
+const XRAY_GLSL=()=>{const X=WORLD3D.xray,f=v=>v.toFixed(4);return 'vec3 xrayed(vec3 c,float up,vec3 t,vec3 l){return mix(c*1.15+.05,t,'+f(X.wash)+')*(.8+.2*up)*clamp(l,vec3('+f(X.dim)+'),vec3(1.));}'};
 // (a fight's ground marks over the px under them, as drawn: one picture laid over the other, neither's alpha lost; read at the
 //  ground point p (x, z), the sheet a plan of it: terrain3d.js Marks3D)
 const marksGlsl=p=>'if(markR.z>0.){vec2 mu=vec2(('+p+'.x-markR.x)/markR.z,('+p+'.y-markR.y)/markR.w);if(mu.x>=0.&&mu.x<=1.&&mu.y>=0.&&mu.y<=1.){vec4 mk=texture2D(marks,mu);float ma=mk.a+gl_FragColor.a*(1.-mk.a);if(ma>0.)gl_FragColor=vec4((mk.rgb*mk.a+gl_FragColor.rgb*gl_FragColor.a*(1.-mk.a))/ma,ma);}}';
@@ -500,7 +504,7 @@ class View3D{
   //  cut into him, as it did into a card leaning back with the camera; its own small step nearer (position z) for one drawn later on
   //  the same foot)
   //  How much of each is drawn (fade: a share per quad, the sheets' (Sheet3D); known: how dark the fog lays the land under its foot
-  //  (Known3D), the map's only, read where it stands), in a 4 x 4 dither of the screen's px, so a picture fades without going soft;
+  //  (Known3D), the map's only, read where it stands), by a hash of the screen's px, so a picture fades without going soft;
   //  one not drawn at all not laid on the screen (its corners off it). Seen from the north side (flip -1: aim), each is its mirror
   //  about its foot, as a flat picture seen from behind is: a man walking east walks west across the screen and faces that way
   //  In the sun or out of it all over, as its foot is (SHADE_GLSL)

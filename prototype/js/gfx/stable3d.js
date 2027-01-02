@@ -8,11 +8,8 @@ class Stable3D extends Shop3D{
   paint(f,u,v){
     if(f.mat==='pasture'){
       const {x,y,centre}=Stable3D.track,dx=u/2-15,dy=v/2-4-centre;
-      const turf=hs(Math.floor(u/4),Math.floor(v/4),this.seed),grain=hs(u,v,this.seed);
       const d=Math.abs(Math.hypot(dx/x,dy/y)-1);
-      const worn=d<.14+.13*turf+.1*grain||Math.abs(dx)<1.6+grain&&dy>y;
-      const col=(worn?this.pen.b:this.pen.a)[turf+grain*.38>.67?1:0];
-      return [...col.map(c=>c*(.88+.24*grain)),255]
+      return YardSoil.ink(this.pen,Math.max((.24-d)*y,dy>y-1?2.1-Math.abs(dx):-99),dx,dy,this.seed)
     }
     if(this.tier||this.elf||f.mat!=='roof')return super.paint(f,u,v);
     const grain=hs(Math.floor(u/2),Math.floor(v/9),this.seed);

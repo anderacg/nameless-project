@@ -519,8 +519,8 @@ class CampSpot extends Fixture{
 const MapBadges={
   hot:null,
   isBadge(o){return !!o&&(o.mapKind==='holdspot'||o.mapKind==='campspot')},
-  // (how much of a badge shows by how far you are from its spot: 1 within near, 0 past near + fade)
-  seen(a){const M=MAP_BADGES;return M.on?Math.max(0,Math.min(1,(M.near+M.fade-Math.hypot(a.x-P.x,a.y-P.y))/M.fade)):1},
+  // (how much of a badge shows by how far you are from its spot: 1 within near (or its own: a.near), 0 past near + fade)
+  seen(a){const M=MAP_BADGES;return M.on?Math.max(0,Math.min(1,((a.near||M.near)+M.fade-Math.hypot(a.x-P.x,a.y-P.y))/M.fade)):1},
   draw(items,cam,I,name,mark){const m=ctx.getTransform(),sc=Math.hypot(m.a,m.b)||1,dpr=dprOf(),k=sc/dpr,V=vis(),S=yourSight(V),put=[],snap=v=>Math.round(v*dpr)/dpr;
     for(const {o,a} of items){o.box=null;o.x=a.x;o.y=a.y;const al=this.seen(a);if(al<=0||!S.sees(a.x,a.y,1.2))continue;
       const lf=typeof liftAt==='function'?liftAt(a.x,a.y):0,[wx,wy]=wuiSeen(a.x-cam.x,a.y-a.up-lf-cam.y,cam,a.up);put.push({o,a,lf,al,dx:wx-(a.x-cam.x),dy:wy-(a.y-a.up-lf-cam.y),cx:(m.a*wx+m.c*wy+m.e)/dpr,cy:(m.b*wx+m.d*wy+m.f)/dpr})}

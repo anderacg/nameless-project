@@ -390,7 +390,7 @@ select.sel{background:var(--shade);color:var(--fg);border:1px solid var(--line);
 /* Back to me (world/worldcamera.js): shown while the map's view is not on your band, under the hint */
 .cambar{position:absolute;top:calc(var(--e-t) + 70px);left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:6px}
 .cambar[hidden],.cambar>[hidden]{display:none}
-.screen:not([data-mode="world"]) .cambar{display:none}
+.screen:not(:is([data-mode="world"],[data-mode="battle"])) .cambar{display:none}
 /* (the map seen from afar, WorldCamera#afar: its minimap would show less than the screen does) */
 .screen.afar .campaign-mobile-survey,.screen.afar .mini-compass{visibility:hidden}
 
@@ -1910,7 +1910,7 @@ img[src^="blob:"]{image-rendering:auto!important;object-fit:cover!important}
 /* (the camera's drawer over its own button, as the speeds'; no Camera button in the 2D view: nothing to turn) */
 .mwh-dock>.mwh-cam-control{position:relative}.mwh-dock>.mwh-cam-control:has(.viewpad[hidden]){display:none}
 .mwh-cam{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);z-index:3;padding:4px 4px 8px;background:var(--hud-face);border:1px solid var(--trim-hi);border-radius:var(--r-md);box-shadow:var(--float)}
-.mwh-cam[hidden]{display:none}.mwh-cam .viewpad{position:static;gap:4px}
+.mwh-cam[hidden]{display:none}.mwh-cam .viewpad{position:static;gap:2px}
 .mwh-map{position:absolute;bottom:calc(100% + 8px);left:0;right:0;padding:10px;background:var(--hud-face);border:1px solid var(--trim-hi);border-radius:var(--r-md);box-shadow:var(--float)}
 .mwh-map>strong{display:block;font-size:12px;color:var(--fg-2);margin-bottom:8px}.mwh-map-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mwh-map-actions>div{display:flex;min-width:0}.mwh-map .dbtn{flex:1;min-width:44px;min-height:48px}.mwh-map .dbtn .dl{display:block;font-size:11px}.mwh-map .dbtn kbd{display:none}.mwh-map .dbtn:disabled{opacity:.4}
 .screen.mobile-world:has(#worldMapChoices:not([hidden])) .toasts{display:none}

@@ -98,10 +98,12 @@ const HoldSpots={
     const A=this.assign(t);return HOLD_SPOTS.at[k]&&lotAt(t,HOLD_SPOTS.at[k])||(k==='stable'&&A.yard||A.houses[this.need(t).filter(s=>s!=='stable'||!A.yard).indexOf(k)])||null},
   // (each building with a badge, lot to badge: a click on it is a click on its badge (holding.js pickBadged))
   byLot(t){const m=new Map();for(const o of this.list(t)){const l=this.lotOf(t,o.k);if(l)m.set(l,o);if(o.k==='recruit'){const d=this.drill(t);if(d&&!m.has(d))m.set(d,o)}}return m},
-  // (shown: the look on, a holding you know, near you: within HOLD_SPOTS.near of it, or near enough to its farthest estate's building
-  //  for that one's badge (its fields lie out in its land, some 500 px off))
+  // (shown: the look on, a holding you know, near you: within HOLD_SPOTS.near of it, or near enough to the building farthest out for
+  //  that one's badge: an estate's (its fields lie out in its land, some 500 px off), a shop's, its arena's or its tilt yard's)
+  sight:k=>HOLD_SPOTS.far[k]||MAP_BADGES.near,
   reach(t){const L=t.lots||[];let r=this.far.get(t);if(!r||r.lots!==L||r.n!==L.length){let d=HOLD_SPOTS.near;
-    for(const l of L)if(HOLD_SPOTS.est[l.k]){const m=lotMid(l);d=Math.max(d,Math.hypot(m.x-t.x,m.y-t.y)+MAP_BADGES.near+MAP_BADGES.fade)}
+    const far=(l,near)=>{if(l){const m=lotMid(l);d=Math.max(d,Math.hypot(m.x-t.x,m.y-t.y)+near+MAP_BADGES.fade)}};
+    for(const l of L)if(HOLD_SPOTS.est[l.k])far(l,MAP_BADGES.near);for(const k of HOLD_SPOTS.shops)far(this.lotOf(t,k),this.sight(k));
     this.far.set(t,r={lots:L,n:L.length,d})}return r.d},
   /* (where a quest at the holding t points you (the owner, 2026-12-21: "Recheck quest pointer to invalid buildings or structures.
      Such as quest givers at boards"): the badge of the place it is done at, k: its notices ('jobs', where a job is reported, a
@@ -121,7 +123,11 @@ const HoldSpots={
   // boxes kept for a tap (world.js pickAt); the lists' put away while you fight there (battle/arenabout.js), the tilt yard's while you ride (ui/joust.js)
   draw(cam){
     for(const [t,L] of this.of){if(!this.shown(t)){for(const o of L)o.box=null;if(!TOWNS.includes(t))this.of.delete(t)}}
-    const items=[];for(const t of TOWNS){if(!this.shown(t))continue;const bout=ArenaBout.now()?.holding===t,ride=Joust.now()?.holding===t;for(const o of this.list(t))if(bout&&o.k==='tourney'||ride&&o.k==='joust')o.box=null;else items.push({o,a:this.anchor(t,o.k)})}
+    const items=[];for(const t of TOWNS){if(!this.shown(t))continue;const bout=ArenaBout.now()?.holding===t,ride=Joust.now()?.holding===t;for(const o of this.list(t))if(bout&&o.k==='tourney'||ride&&o.k==='joust')o.box=null;else items.push({o,a:{...this.anchor(t,o.k),near:this.sight(o.k)}})}
     const qs=items.length?questSpots():null;MapBadges.draw(items,cam,HOLD_SPOTS,o=>HOLD_SPOTS.ico[o.k]||HOLD_SPOTS.est[o.k],o=>qs?.get(o.t.name+':'+o.k))}
 };
+/* from the centre's window to its arena or its tilt yard (ui/townui.js townOverview: Go there): the window shut, you walk to its door as if
+   its badge were tapped. None while your band stays there (it leaves first) */
+HoldSpots.out=(t,k)=>!P.stay&&!foeAt(t)&&!!HoldSpots.housed(t).includes(k)&&!!HoldSpots.lotOf(t,k);
+onAct('spot-',(a,k)=>{const t=G.town&&G.town.ref;if(!t||!HoldSpots.out(t,k))return true;const o=HoldSpots.list(t).find(q=>q.k===k),at=HoldSpots.anchor(t,k);o.x=at.x;o.y=at.y;act('leave');worldApproach(o.picks());return true});
 onWorld(()=>{HoldSpots.of.clear();HoldSpots.houses.clear();HoldSpots.far.clear()});

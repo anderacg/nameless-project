@@ -16,4 +16,8 @@ Kit.suite(({ok,info})=>{
  const rows=[0,1,2].map(row);ok(!bad&&!diff,'worn, dirt and gravel: a colour at every px, the same painted twice ('+bad+', '+diff+')');
  {let rut=[];rows.forEach((M,m)=>{const k=M.length,mid=Math.floor(k*.25);for(let i=mid;i<k-mid;i++){const near=(M[Math.max(0,i-3)]+M[Math.min(k-1,i+3)])/2;if(near-M[i]>9)rut.push(m+':'+i+' '+(near-M[i]).toFixed(1))}});ok(!rut.length,'no ruts: no line along it stands out dark ('+rut.join(', ')+')')}
  {let dry=0,wet=0;for(let y=0;y<900;y++)for(let sd=-8;sd<=8;sd+=2){const a=px(700+sd,y,sd,1,0,false,true),b=px(700+sd,y,sd,1,0,false,false);if(!eq(a,b))wet++;if(!eq(px(700+sd,y,sd,2,0,false,true),px(700+sd,y,sd,2,0,false,false)))dry++}ok(wet>0&&!dry,'puddles on a dirt road ('+wet+' px), none on gravel ('+dry+')')}
+ // ---- paving (the owner, 2027-01-02: "fix the square look terrain, textures"): round stones, half sunk where stone gives way to earth
+ {const S=t.pavingStone;ok(S(.5,.5,1)>S(.9,.5,1)&&S(.9,.5,1)>0&&!S(.03,.03,1)&&!S(.97,.06,1),'a stone is round: darker to its rim, its cell\'s corners left to the joint');
+  let big=0,small=0;for(let y=.02;y<1;y+=.04)for(let x=.02;x<1;x+=.04){if(S(x,y,1))big++;if(S(x,y,.05))small++}ok(small>0&&small<big*.5,'barely laid it is a pebble in the earth ('+small+' of '+big+')');
+  const one=sm(),p=(y,sd)=>{t.wayRoad(one,300+sd,y,sd,hw,y,1,land,1,2,1,false,false);return one.paved};let n=0,m=0;for(let y=0;y<200;y++)for(let sd=-4;sd<=4;sd++){m++;if(p(y,sd))n++}ok(n>m*.85,'a street is paved all over, no grass through it ('+Math.round(100*n/m)+'%)')}
 });
