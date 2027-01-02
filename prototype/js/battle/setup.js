@@ -323,10 +323,10 @@ class BattleSetup{
   // (the battle's state (B), its type's lay-out, morale, the camera, deployment and the sprites queued (initialize))
   muster(){
     B=this.createState();
-    if(INTERIOR.on&&INTERIOR.holdCamp&&G.enc&&G.enc.kind==='camp'&&!B.tourney)B.holds=true;// (a camp's men at their tents till roused: interior.js insideRoused)
+    if(INTERIOR.on&&INTERIOR.holdCamp&&G.enc&&G.enc.kind==='camp'&&!this.opts.tournament)B.holds=true;// (a camp's men at their tents till roused: interior.js insideRoused)
     if(this.playerOrder)B.playerOrder=this.playerOrder;
     Dismount.muster();// (your riders with no horse on foot from the start: battle/dismount.js)
-    if(B.tourney)for(const u of B.units)Dismount.hero(u);// (a tournament is fought on foot: your mount left at the rail)
+    if(this.opts.tournament)for(const u of B.units)Dismount.hero(u);// (a tournament is fought on foot: your mount left at the rail)
     if(B.btype)this.arrangeType();
     this.initialize();
     Specials.begin(B);// (bound beasts at their master's heel, the troops that cast: battle/specials.js)
@@ -369,4 +369,4 @@ function typeSay(){const bt=B.btype;if(!bt)return;const mine=bt.kind==='bridge'?
   toast(txt,k==='caught'?'bad':k==='wait'?'good':'');battleEvent('btype',{text:t,team:k==='caught'?1:0})}
 // Compatibility entry point used by encounters, tournaments, sieges, tests and other callers: the start in steps (a failure shows
 // itself: its error view)
-function startBattle(opts){if(!opts.tournament&&G.enc)alignReinforcements(G.enc);new (!opts.tournament&&!opts.sandbox&&Interior.on(G.enc)?InteriorSetup:worldBattleEligible(opts)?WorldBattleSetup:BattleSetup)(opts).start().catch(()=>{})}// (inside a cave, a ruin's cellars or a hideout: battle/interior.js; a holding's walls: the fight on the map at its ring, battle/ringworks.js)
+function startBattle(opts){if(!opts.tournament&&G.enc)alignReinforcements(G.enc);new (opts.bout?BoutSetup:!opts.tournament&&!opts.sandbox&&Interior.on(G.enc)?InteriorSetup:worldBattleEligible(opts)?WorldBattleSetup:BattleSetup)(opts).start().catch(()=>{})}// (inside a cave, a ruin's cellars or a hideout: battle/interior.js; a holding's walls: the fight on the map at its ring, battle/ringworks.js)

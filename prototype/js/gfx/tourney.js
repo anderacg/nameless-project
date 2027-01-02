@@ -155,16 +155,16 @@ class TourneyCrowd{
   constructor(arena){this.a=arena;this.cheers=[];this.hp=new Map();this.downs=new Set();this.b=null;this.roared=false}
   // (the bout read, as it is drawn: who lost how much since the last frame, who is down, whether it is over)
   watch(now){const b=typeof B!=='undefined'?B:null,C=TOURNEY_ARENA.crowd;if(!b||!b.units)return;
-    if(b!==this.b){this.b=b;this.hp.clear();this.downs.clear();this.cheers.length=0;this.roared=false;this.cheer(BW/2,C.greet,now,true,'cheer')}
+    if(b!==this.b){this.b=b;this.hp.clear();this.downs.clear();this.cheers.length=0;this.roared=false;this.cheer(this.a.x??BW/2,C.greet,now,true,'cheer')}
     for(const u of b.units){const was=this.hp.get(u.id),hp=Math.max(0,u.hp);
-      if(was!=null&&hp<was){if(hp<=0)this.cheer(u.x,1.2,now);else if(was-hp>=C.hard*u.max)this.cheer(u.x,.5+Math.min(.7,(was-hp)/u.max*2),now)}this.hp.set(u.id,hp);
-      if(u.down>0){if(!this.downs.has(u.id)){this.downs.add(u.id);if(hp>0)this.cheer(u.x,1,now)}}else this.downs.delete(u.id)}
-    if(b.over&&!this.roared){this.roared=true;this.cheer(BW/2,1.4,now,true,'roar')}}
-  // a cheer at x (p its strength: 1 a man down; all the whole crowd at once), heard (cue: cheer, else roar)
-  cheer(x,p,now,all,cue){const C=TOURNEY_ARENA.crowd;this.cheers=this.cheers.filter(c=>now-c.t<c.life+4);this.cheers.push({x,p,t:now,all:!!all,life:cue==='roar'?C.roar:C.life});
-    if(cue==='roar')sfx('roar');else sfxAt('cheer',x,(this.a.top+this.a.bot)/2,{vol:Math.min(1,.5+p*.4)})}
-  // (how hard the crowd at x cheers now, 0 to about 1.4: the strongest cheer reaching it, fading)
-  level(x,now){const C=TOURNEY_ARENA.crowd;let L=0;for(const c of this.cheers){const d=c.all?0:Math.abs(x-c.x),dt=now-c.t-d/C.wave;if(dt<0||dt>c.life)continue;
+      if(was!=null&&hp<was){if(hp<=0)this.cheer(u.x,1.2,now,false,null,u.y);else if(was-hp>=C.hard*u.max)this.cheer(u.x,.5+Math.min(.7,(was-hp)/u.max*2),now,false,null,u.y)}this.hp.set(u.id,hp);
+      if(u.down>0){if(!this.downs.has(u.id)){this.downs.add(u.id);if(hp>0)this.cheer(u.x,1,now,false,null,u.y)}}else this.downs.delete(u.id)}
+    if(b.over&&!this.roared){this.roared=true;this.cheer(this.a.x??BW/2,1.4,now,true,'roar')}}
+  // a cheer at x, y (p its strength: 1 a man down; all the whole crowd at once), heard (cue: cheer, else roar)
+  cheer(x,p,now,all,cue,y=(this.a.top+this.a.bot)/2){const C=TOURNEY_ARENA.crowd;this.cheers=this.cheers.filter(c=>now-c.t<c.life+4);this.cheers.push({x,y,p,t:now,all:!!all,life:cue==='roar'?C.roar:C.life});
+    if(cue==='roar')sfx('roar');else sfxAt('cheer',x,y,{vol:Math.min(1,.5+p*.4)})}
+  // (how hard the crowd at x (and y, all round a ring: gfx/crowd3d.js) cheers now, 0 to about 1.4: the strongest cheer reaching it, fading)
+  level(x,now,y){const C=TOURNEY_ARENA.crowd;let L=0;for(const c of this.cheers){const d=c.all?0:y==null?Math.abs(x-c.x):Math.hypot(x-c.x,y-c.y)*this.a.near,dt=now-c.t-d/C.wave;if(dt<0||dt>c.life)continue;
     const k=c.p*(1-dt/c.life)*(c.all?1:Math.max(0,1-d/(C.reach*(c.p+.5))));if(k>L)L=k}return L}
   // (the arms of those in view, x0..y1: raised as the cheer reaching them outdoes their calm (a hash of the seat), waving; now and
   // then one raises an arm on his own)

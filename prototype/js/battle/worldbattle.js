@@ -52,8 +52,8 @@ const OPEN_FIGHT={on:true,reach:2.2,lost:20,world:true,every:3,still:['march','a
 const EDGELESS={foe:70,press:25,loose:5,tire:20,look:.5,part:120,away:220,start:30,still:12,gone:200,chase:{t:8,far:90,rest:30,cav:1.5},
   flee:{far:90,ways:12,straight:.25,again:2,plans:4},ground:{block:16,near:45,ahead:95,most:448,ms:3,slack:.45,idle:12}};
 // (in the fight on the map now: you, or a party, a beast or a herd in it or riding to it; the world's own moments leave it be:
-// worldobject.js lodThink, march.js)
-const inMapFight=o=>!!B?.world&&!!o&&(o===P||B.world.participants?.has(o));
+// worldobject.js lodThink, march.js); a bout in the lists is between you and the champion alone, your band left as it is
+const inMapFight=o=>!!B?.world&&!!o&&(o===P&&!B.world.bout||B.world.participants?.has(o));
 // (held by it: in it, or one it has stepped aside out of its way (BattleBystanders), waiting there till it is over)
 const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 // (the world's moment in a fight on the map (main.js, after the fight's): its clock and the systems but OPEN_FIGHT.still, your
@@ -61,7 +61,7 @@ const fightHolds=o=>inMapFight(o)||!!B?.world?.bystanders?.entries.has(o);
 // (every OPEN_FIGHT.every frames, the time since run at once: the world's systems each frame of a fight cost it some 4 ms a frame;
 //  the owner, 2026-11-15: "fix the battle performance")
 let OPEN_FIGHT_RT=0,OPEN_FIGHT_N=0;const OPEN_FIGHT_STILL=[...OPEN_FIGHT.still,...OPEN_FIGHT.smooth];
-function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world&&!B?.delve||B.world?.sealed||B.paused||B.deploy||B.muster?.active||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
+function openFightWorld(rt){const O=OPEN_FIGHT;if(!O.on||!O.world||!B?.world&&!B?.delve||B.world?.sealed||B.paused||B.deploy||B.muster?.active&&!B.world?.bout||B.over||G.dead||G.modal){OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;return}
   Time.pass(rt/Speed.mapRate()*G.speed);OPEN_FIGHT_RT+=rt;Systems.only(O.smooth,rt*G.speed*WORLD_PACE,rt);if(++OPEN_FIGHT_N<(O.every|0||1))return;rt=OPEN_FIGHT_RT;OPEN_FIGHT_RT=0;OPEN_FIGHT_N=0;
   Systems.hold=Systems.hold||new Set(O.held);lodTick(rt);Clock.advance(rt*G.speed*DAY/DAY_SECONDS);if(G.dead||!B)return;Systems.frame(rt*G.speed*WORLD_PACE,rt,OPEN_FIGHT_STILL,true)}
 // (the fight over, B gone: your band's days and hours held through it run now; never while its Esc menu is up over it)
@@ -413,6 +413,7 @@ const BATTLE_MUSTER={gap:20,retreat:16,inset:10,speed:1,minimum:18,queries:6,rea
 const routeMid=(g,i)=>({x:routeX(g,i),y:routeY(g,i)});
 function musterCell(g,reach,p,skip){let best=-1,score=Infinity;for(let i=0;i<reach.length;i++){if(!reach[i]||!g.cost[i]||skip?.has(i))continue;const q=routeMid(g,i),d=(q.x-p.x)**2+(q.y-p.y)**2;if(d<score){score=d;best=i}}return best}
 class BattleMuster{
+  get says(){return 'Armies are moving to their starting formations. Combat begins only after Start Battle.'}
   constructor(b){
     this.b=b;this.area=b.world;this.active=true;this.time=0;this.done=0;this.entries=[];this.armies=[];this.reserved=new Set();
     const a=this.area,by=new Map(),centers=[0,1].map(team=>{const m=b.units.filter(u=>u.team===team&&u.hp>0&&!u.left);return{x:m.reduce((n,u)=>n+u.x,0)/Math.max(1,m.length),y:m.reduce((n,u)=>n+u.y,0)/Math.max(1,m.length)}}),angle=Math.atan2(centers[1].y-centers[0].y,centers[1].x-centers[0].x);
@@ -469,7 +470,10 @@ const meleeK=()=>B?.world&&WORLD_BATTLE.melee?WORLD_BATTLE.sprite:1;
 class WorldBattleSetup extends BattleSetup{
   // (each fighter's reach as big as he is drawn: meleeK)
   spawn(unit,team,x,y){const u=super.spawn(unit,team,x,y);if(WORLD_BATTLE.melee&&u.s.reach)u.s={...u.s,reach:u.s.reach*WORLD_BATTLE.sprite};return u}
-  constructor(opts){super(opts);if(BattleSides.eligible(G.enc))BattleSides.limit(G.enc,opts.enemies?.length||0);this.area=new WorldBattleArea(G.enc)}
+  constructor(opts){super(opts);if(BattleSides.eligible(G.enc))BattleSides.limit(G.enc,opts.enemies?.length||0);this.area=this.makeArea(G.enc)}
+  // (the ground it is fought on, and how its armies come to their places: a bout's its own, battle/arenabout.js)
+  makeArea(e){return new WorldBattleArea(e)}
+  entry(){return new BattleMuster(B)}
   survey(){
     const a=this.area,primary=G.enc.ref?.src||G.enc.ref;for(const owner of new Set([P,primary,...(G.enc.allies||[]).map(o=>o.src||o),...(G.enc.foes||[]).map(o=>o.src||o)]))if(owner instanceof Party)MarchArmy.of(owner).sync();BFIELD=null;BW=MW*TILE*a.scale;BH=MH*TILE*a.scale;this.site=this.battleSite();this.env=battleEnv(false,this.site);a.env=this.env;this.env.text='Click an enemy to attack it. Rewards appear as they are earned; loot stays on the fallen.';
     this.field={top:8,bot:BH-8};this.createUnits();this.createGroups();
@@ -487,9 +491,9 @@ class WorldBattleSetup extends BattleSetup{
       const key=marchRowOf(g,first),formation=g.player?rows:source instanceof Party?marchRows(source):[],offset=formation.find(r=>r.id===key)||{x:0,y:first?.leader?0:(Object.keys(B.groups).indexOf(id)%5-2)*7};a.place(g,m,g.player?a.starts[0]:this.area.joinedFight&&Number.isFinite(anchor?.x)?anchor:a.starts[1],offset,g.player?P:source?.src||source||e.ref,true);// (men of no army of their own, a camp's after a load: they stand for the place, e.ref)
     }
     OutpostTower.post(B,a);HighPost.begin(B,a);a.works?.muster();SiegeFronts.begin(B,a);SiteLife.bind(B,a);DoorOut.begin(B,a,e);DoorOut.gate(B,a,e);WatchCall.begin(B,a);// (an outpost's archers on its tower: world/outposts.js; a place's own out of its door)
-    if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=new BattleMuster(B);B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;B.exit={x:a.cx,w:0,y:a.cy};a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
+    if(this.surprise||a.joinedFight||seamless(e)){B.ready=false;B.paused=false}else{B.muster=this.entry();B.ready=false;B.paused=false}B.speed=BSPEED.v;B.deploy=false;B.exit={x:a.cx,w:0,y:a.cy};a.clamp();B.sight=null;for(const u of B.units){delete u.ls;u.hid=0}if(BattleSides.eligible(e))this.area.sides=B.sides=new BattleSides(B,e);Surprise.begin(B,e);if(e&&e.btype&&e.btype.kind==='ambush')e.btype=false;sightStep(true);warmBattle(B.units);
   }
-  present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);SiegeFronts.stand();if(B.muster?.active)toast('Armies are moving to their starting formations. Combat begins only after Start Battle.')}
+  present(){super.present();B.deploy=false;bbar.hidden=false;this.area.syncCamera();WorldCombat.begin(B);SiegeFronts.stand();if(B.muster?.active)toast(B.muster.says)}
   start(after){this.survey();this.terrain();this.muster();this.open();if(after)after();return Promise.resolve()}
 }
 // (the encounters fought on the map, in the world battle: engage.js inFightReach reads it too)

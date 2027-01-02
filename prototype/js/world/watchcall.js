@@ -18,7 +18,7 @@ class WatchCall{
   static out(t,key){return !!this.fight(t)?.men.some(m=>m.key===key)}
   static count(t){return this.fight(t)?.men.length||0}
   // (watches run on: with no fight, or one on the map in the open)
-  static on(){return !B||WorldCombat.live()}
+  static on(){return !B||WorldCombat.live()||!!B.world?.bout}
   constructor(b,a,t,L){Object.assign(this,{b,a,t,L,n:0,told:false})}
   get waiting(){return this.L.length}
   // (the one of those called who man m is: he stands and looks to it till he sets off)

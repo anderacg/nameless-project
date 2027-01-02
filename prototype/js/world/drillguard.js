@@ -4,29 +4,29 @@
    DRILL_WATCH) ----------
    A share of a holding's garrison spends the day on its drill ground (gfx/drillground3d.js), each at a place of his own: a straw
    man, a butt, one of the two in the ring. They take turns: one party in three sits down round the fire basket while the others are
-   at it. At dusk they walk to the barracks and go in by its door to sleep, and come out again at dawn, one after another. Its
+   at it. While a bout is fought there (battle/arenabout.js) they all stand round it and watch. At dusk they walk to the barracks and go in by its door to sleep, and come out again at dawn, one after another. Its
    sentries stay: a gate, a hall and the barracks' door are never left. Each is a man of the holding's watch (townwatch.js): talked
    to, attacked, called to a fight and missed when slain as any of them. Art only: never saved; the 3D view's, where the ground
    stands ---------- */
 class DrillMan extends TownMan{
   // (holding t's places filled: its drill ground built, its garrison home and no siege; party: whose turn it is to rest with (0: the two in the ring))
   static posts(t){const X=DRILL_WATCH,l=X.on&&DRILL.on&&REST.on&&footView()===3&&HoldSpots.drill(t),g=t.gar|0;if(!l||g<=0||t.ruined()||besieged(t))return [];
-    const A=garList(t).filter(k=>!ST[k]?.mounted),foot=A.filter(k=>!ST[k]?.range),bows=A.filter(k=>ST[k]?.bow),D=DrillGround3D.drills(l),Z=DrillGround3D.seats(l),two=D.filter(s=>s.kind==='spar'),one=D.filter(s=>s.kind!=='spar'&&(s.kind==='butt'?bows:foot).length);
+    const A=garList(t).filter(k=>!ST[k]?.mounted),foot=A.filter(k=>!ST[k]?.range),bows=A.filter(k=>ST[k]?.bow),D=DrillGround3D.drills(l),Z=DrillGround3D.seats(l),V=DrillGround3D.watchers(l),two=D.filter(s=>s.kind==='spar'),one=D.filter(s=>s.kind!=='spar'&&(s.kind==='butt'?bows:foot).length);
     const L=[...one.slice(0,2),...(foot.length>1?two:[]),...one.slice(2)].slice(0,clamp(Math.round(g*X.share),Math.min(g,X.least),D.length)),sat=[0,0,0];if(L.filter(s=>s.kind==='spar').length===1)L.splice(L.findIndex(s=>s.kind==='spar'),1);
     let n=0;return L.map((s,i)=>{const K=s.kind==='butt'?bows:foot,type=K[(i*3+(t.seed|0)%7)%K.length],party=s.kind==='spar'?0:1+n++%2,far=Drill.back(s,type);
-      return{k:'drill',key:'d'+i,type,party,i,lot:l,drill:s.kind,turn:s.turn|0,x:s.x-Math.cos(s.dir)*far,y:s.y-Math.sin(s.dir)*far,face:s.dir,seat:Z[sat[party]++%Z.length]}})}
+      return{k:'drill',key:'d'+i,type,party,i,lot:l,drill:s.kind,turn:s.turn|0,x:s.x-Math.cos(s.dir)*far,y:s.y-Math.sin(s.dir)*far,face:s.dir,seat:Z[sat[party]++%Z.length],view:V[i]}})}
   get afoot(){return !this.hid&&super.afoot}
   // (at his post: where the hour has him as he is first seen, or on his way back from a fight)
   post(s,w,night){const first=!this.post0;Object.assign(this,{w,src:null,kind:'drill',post0:s,face:s.face,turn:s.turn,beat:(w.t.seed|0)%97,b:null,torch:night});if(!first)return this;
     this.now=null;this.legs=[];this.sill=null;this.pause=0;this.stuck=0;if(this.off){this.px=s.x;this.py=s.y}else this.set(this.want());return this}
-  // (what the hour asks of him: 'drill' | 'rest' (his party's turn) | 'in' (the night, each his own moment))
-  want(){const X=DRILL_WATCH,s=this.post0,f=Clock.frac-s.i*X.apart;return f<X.hours[0]||f>=X.hours[1]?'in':Drill.sits(s.party,Time.t)?'rest':'drill'}
-  place(m){const s=this.post0;if(m!=='in')return m==='rest'?s.seat:s;const t=this.w.t,l=HoldSpots.barracks(t),q=l&&l.st==='built'&&LotDoors.at(t,l);return q||LotDoors.at(t,s.lot)||s}
+  // (what the hour asks of him: 'watch' (a bout on his ground) | 'drill' | 'rest' (his party's turn) | 'in' (the night, each his own moment))
+  want(){const X=DRILL_WATCH,s=this.post0;if(s.view&&ArenaBout.now(s.lot))return 'watch';const f=Clock.frac-s.i*X.apart;return f<X.hours[0]||f>=X.hours[1]?'in':Drill.sits(s.party,Time.t)?'rest':'drill'}
+  place(m){const s=this.post0;if(m!=='in')return m==='rest'?s.seat:m==='watch'?s.view:s;const t=this.w.t,l=HoldSpots.barracks(t),q=l&&l.st==='built'&&LotDoors.at(t,l);return q||LotDoors.at(t,s.lot)||s}
   // (there at once)
   set(m){const q=this.place(m);this.now=m;this.legs=[];this.sill=null;this.walking=false;this.x=this.px=q.x;this.y=this.py=q.y;this.hid=m==='in';this.settle()}
   // (come to his place: at his blows, seated, or gone in)
   settle(){const s=this.post0,m=this.now;this.walking=false;this.drill=null;this.stance='';
-    if(m==='drill'){this.dir=s.face;this.drill=s.drill}else if(m==='rest'){this.dir=s.seat.dir;this.stance='crouch';this.pause=DRILL.down}else this.hid=true}
+    if(m==='drill'){this.dir=s.face;this.drill=s.drill}else if(m==='watch')this.dir=s.view.dir;else if(m==='rest'){this.dir=s.seat.dir;this.stance='crouch';this.pause=DRILL.down}else this.hid=true}
   // (on his drill ground)
   get inYard(){const l=this.post0.lot,r=l.n*TILE/2,h=r-DrillGround3D.rim;return Math.abs(this.x-l.x*TILE-r)<h&&Math.abs(this.y-l.y*TILE-r)<h}
   /* (off to do m: legs, each {x, y} he makes for; far: by the streets, else across his own ground. Where neither he nor the place is
