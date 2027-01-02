@@ -232,7 +232,7 @@ The owner, 2026-12-24: "I still see some animations like sit, etc that still hav
   - a road scene's sheep (`EncounterScene#beast`, `critterModel`).
 - **Who was a model standing stiff, and moves now:** a camp's players and dancers (`play`, facing the fire; a player has a lute), its choppers and hammerers (the whole blow, not three pictures of it), the road's kneelers (pilgrims, the herbalist), and a band searching the fallen (`Units3D#march`: two of three `crouch:search` while `Carcass.seek` holds it there).
 - **No painted shadow under a model:** the camp's and the road scenes' own shadow is skipped in the 3D view; the view lays its own.
-- **Still flat:** the dead on the map (`gfx/vfx.js` `drawFallen`: pictures made by the battle's death poses), a ship's crew painted into its sprite, and anyone whose body is not made yet or who is too far to be a model (`WORLD3D.units.cards`). Your own camp's men stand; they do not sit yet.
+- **Bodies and crews.** `Units3D.lain` draws fallen bodies and their later bone stage. `Harbor3D.crew` places sailors on boats. `Wagons3D.walkers` places the drover and ox beside the cart. Distant or unavailable models can still use flat pictures (`WORLD3D.units.cards`). Your own camp's men stand.
 
 ## Flags
 
@@ -516,7 +516,7 @@ The owner: "Now can you implement shadow with optimizations?" Before, the sun's 
   - The map is kept between frames (`keep`): drawn again only when the view's middle has moved `move` px (the map reaches that much further round the view), the sun has turned `turn` rad, or it is `every` ms old (what stands may have changed).
   - Its px are squares of the ground, its middle on whole px of itself, so an edge neither crawls as the view moves nor jumps as the sun turns (`groundMap`; "Shadows as you zoom out, the night and the dial" below).
   - A hard edge (`hard`, `BasicShadowMap`): one reading a px of the screen where the soft one took 17. A model reads it `out` px of the map off its face, or a face turned along the light speckles.
-  - 1024 px a side, 512 one step down the pace ladder, none at the last (`WORLD3D.pace` `shade`, `shadows`). People's own shadows stay: they need no map.
+  - With shadows enabled, the sun map stays at 1024 px through the first pace step and at 512 px for steps two and three. Step three drops lamp occlusion and uses flat shadows for people (`WORLD3D.pace`).
   - A scene not drawn for `idle` ms gives its map back (the map's, a walked town's and a field's each have one).
 - **A fault this showed** (`View3D.draw`). three counts a frame between listing what to draw and the shadow pass. With that pass skipped, a tree batch whose buffers had been made again was taken as already made ready and drawn with none: trees missing in about half the page loads. `draw` counts the frame once more after each render; all three scenes draw through it.
 - **Measured** (this machine's software renderer, 844×390 at 2x, by a village, morning): before 367 ms a frame with shadows and 250 to 267 without; now 283 with them and 283 to 300 without, and 317 when the map is drawn every frame (`keep` false). Not measured on a phone.
