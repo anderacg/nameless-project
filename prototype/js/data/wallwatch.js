@@ -83,7 +83,11 @@ const HIGH_POST={on:true,cover:.5,range:1.3,stones:{r:20,every:[3,5],first:[1.5,
    the prosperity lost to it, slain, to each guard slain, most; rep: what attacking them costs you there (conduct.js wrong,
    with its fine: PATROL); slain: what each of them you slew costs you more; again: turned on when already your foe, honour with
    its realm and its days of hostility anew; empty: days the post of a man you slew stands empty, each one more slain a day longer
-   (one place filled a day), fled: of one beaten who ran; run (the owner, 2026-12-28: "he's
+   (one place filled a day), fled: of one beaten who ran, longer while his wounds heal to fit of his health; beaten (the owner,
+   2027-01-02, in Thai: "I finish fighting, he can run away, and when I come back it's like he can run away again"): he runs from you once.
+   known: days his post remembers it; broken again by then, or caught on the run, he throws down his weapon and waits on your word till
+   you are wait px off, then goes home; taken, spare, mercy: what taking him prisoner costs you there, what letting him go wins back (less than the attack cost: no gain in beating men to spare them),
+   and what cutting him down costs over a slain man's; run (the owner, 2026-12-28: "he's
    disappeared once the battle ends. What to do?"; world/guardrun.js): how he runs for his holding: gait, first and once winded, after
    wind world s (a real one .4 of them; a number: a share of a march); at: px from a door he is in; shy: px from it you stand before he looks for another; look: s
    between looks; stall: s held up before he does; far: px from you he is as good as in; fade: s he is seen going in; alarm: the map's
@@ -94,9 +98,10 @@ const HIGH_POST={on:true,cover:.5,range:1.3,stones:{r:20,every:[3,5],first:[1.5,
    face: px from him a band or a beast he turns to;
    say: their words, {t} the holding, {n} the threat, {f} its realm */
 const GUARD_TALK={on:true,call:56,near:40,most:6,down:26,threat:{fight:14,foe:12},hear:{on:true,px:150,most:6,first:.6,pace:75},
-  city:{fear:{base:1,slain:.5,most:4},pros:{base:1,slain:1,most:8}},rep:8,slain:{rep:2,honor:1},again:{honor:5,days:20},empty:5,fled:2,
+  city:{fear:{base:1,slain:.5,most:4},pros:{base:1,slain:1,most:8}},rep:8,slain:{rep:2,honor:1},again:{honor:5,days:20},empty:5,fled:2,fit:.9,
+  beaten:{known:15,wait:150,taken:{rep:1},spare:{rep:1},mercy:{honor:3}},
   run:{gait:['run',.7],wind:3,at:3,shy:40,look:.4,stall:1.2,far:720,fade:.4,alarm:3},
   chase:{on:true,see:110,cover:.55,leash:170,close:26,hall:11,gait:'run',look:.3,shout:12,face:130},
   say:{quiet:['All quiet. Move along, traveller.','Keep your blade sheathed within the bounds of {t}.','Nothing to report. Long watch, short pay.','We keep the peace of {t}. Mind you keep it too.'],
-    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',run:'Keep off! All of {t} will hear of this!',arms:'To arms! An enemy of the {f}!',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
+    mine:'All quiet, my lord. The watch of {t} stands ready.',hostile:'Away with you, enemy of the {f}! Not one step closer.',run:'Keep off! All of {t} will hear of this!',caught:'No more... I can run no further. What will you do with me?',yield:'Mercy! My weapon is down. I am in your hands.',spared:'I saw no one. You have my word.',known:'You again. I have not forgotten our last meeting. Keep your distance!',arms:'To arms! An enemy of the {f}!',crime:'You have wronged the people of {t}. Pay what you owe, or answer for it.',
     fight:'There is fighting by {t}! Our men are in it. Will you lend us your swords?',foe:'{n} prowl close to {t}. Ride at them and we ride with you.',siege:'{n} lays siege to {t}. Strike them from outside and the garrison sallies to meet you!'}};

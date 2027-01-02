@@ -399,6 +399,7 @@ function exitOf(u){
 // (the grid open, spatial.js: only those within the longest reach of him, in their order)
 function withdrawThreat(u){return (spatialOn()?SG.near(u.x,u.y,Math.max(SG.reach,BLADE.reach*meleeK())+3+12+WITHDRAW.contact+1,u.team,true):B.units).some(e=>e.hp>0&&battleEnemy(e,u)&&!e.rout&&(!e.s.range||e.inMelee)&&Math.hypot(e.x-u.x,e.y-u.y)<=(e.inMelee?BLADE.reach:e.s.reach||11)+3+(u.s.big?12:0)+WITHDRAW.contact)}
 function withdrawStep(u,dt){
+  if(B.world&&u.post&&GuardTalk.giveUp(u))return;
   u.run=0;u.inSlot=false;u.spdNow=0;
   const threat=withdrawThreat(u);
   const N=B.world?.near,away=!!N&&N.away(u),atExit=N?yourOwn(u)?N.clear:N.gone(u)||N.loose(u)>=EDGELESS.loose+EDGELESS.still:exitsOn()?exitReached(u,exitOf(u),WITHDRAW.band):u.team?u.x>=BW-MORALE.edge-WITHDRAW.band:u.x<=B.exit.x+B.exit.w;

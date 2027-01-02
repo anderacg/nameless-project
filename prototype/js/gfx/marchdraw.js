@@ -11,7 +11,7 @@ function marchLook(u,o){const type=u.character?u.type.replace(/^comp_/,''):u.typ
     if(hero){u.mHeadGear=gear.mhead;u.mBard=gear.marmor;u.mAcc=gear.macc}
     u.mLookM=mt;u.mMain=main;u.mOff=off;u.mCape=cape;u.mBody=body;u.mLookA=ar;u.mLookT=tw;u.mLookB=tb;
     const L=dressedIn(cl,()=>armouredIn(ar,()=>temperedIn(tw,()=>bardedIn(tb,()=>spriteLook(type,o.mapKind==='monster'?1:0,hero,hero||u.row==='leader'||u.character?0:u.id%6,col)))));
-    u.mLook=o.unarmed?{...L,weapon:null,weaponStyle:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl
+    u.mLook=o.unarmed||u.disarmed?{...L,weapon:null,weaponStyle:null,slung:WPN[L.weapon]?null:L.weapon}:L;u.mLookC=col;u.mLookW=cl
   }
   return u.stance?easeLook(u.mLook):u.afoot?footLook(u.mLook):u.mLook
 }

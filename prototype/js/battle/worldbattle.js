@@ -318,7 +318,8 @@ class WorldBattleArea{
      is, and may be run down till then; away, he stands and gets his breath, and may rally there as ever (morale.js); a foe broken for
      good runs on and is let go once none of yours sees him. (A line he was safe past there never is again: the owner, 2026-10-31: "they will be
      immortal beyond the boundary") */
-  escape(u,dt){const N=this.near;if(u.shattered&&N.gone(u))return this.depart(u);
+  // (a holding's guard who ran from you once does not again: he yields, world/guardtalk.js giveUp)
+  escape(u,dt){if(u.post&&GuardTalk.giveUp(u))return;const N=this.near;if(u.shattered&&N.gone(u))return this.depart(u);
     // (he runs as any man runs (actors.js: his speed, tired or spent the slower, groundMul: the map's scale, the ground, the battle's
     //  pace), a tenth faster for his life; out of breath (FATIGUE.runMin) he walks; drawn as he goes, running or walking; the owner,
     //  2026-11-20: "when they flee they run. But running and all those also based on stamina")

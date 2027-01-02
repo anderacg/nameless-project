@@ -31,7 +31,7 @@ class WatchCall{
     b.cmdT=0;b.moraleNext=0;b.sight=null;b.captains={};setOrderUI()}
   // (man m into the fight, from his own feet: a group of his own, his army the guards')
   join(m){const b=this.b,a=this.a,e=G.enc,first=b.units.find(u=>u.team===1&&u.post),id='e0_call'+(++this.n),p=a.field(m),r=6*a.scale;
-    const post={x:m.x,y:m.y,type:m.type,key:m.key},rec=GuardTalk.record(m);e.ref.postsAt.push(post);e.ref.men.push(rec);GuardRun.out=GuardRun.out.filter(q=>q!==m);
+    const rec=GuardTalk.record(m,this.t),post={x:m.x,y:m.y,type:m.type,key:m.key,rec};e.ref.postsAt.push(post);e.ref.men.push(rec);GuardRun.out=GuardRun.out.filter(q=>q!==m);
     a.ground?.cover([p.x-r,p.y-r,p.x+r,p.y+r]);const builder=new BattleSetup({...b.opts});builder.env=b.env;builder.id=Math.max(-1,...b.units.map(u=>u.id))+1;
     const u=WorldBattleSetup.prototype.spawn.call(builder,troopOf(m.type),1,0,0),q=a.postPoint(p),g=b.groups[id]=new BattleControl(id,1,{player:false,foe:true,role:grpOf(ST[m.type]),name:ST[m.type].n,type:m.type,form:'line',ax:q.x,ay:q.y});
     Object.assign(u,{grp:id,x:q.x,y:q.y,post,sourceArmy:first?.sourceArmy,sourceGroupId:first?.sourceGroupId,dir:m.dir,face:Math.cos(m.dir)>=0?1:-1,v:m.id%6,worldTint:first?.worldTint,worldSide:first?.worldSide,sta:FATIGUE.max,vig:1});

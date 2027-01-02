@@ -11,7 +11,7 @@ Kit.suite(({ok,info})=>{
  const wb0=t.WORLD_BATTLE.on,sm0=t.SEAMLESS.on;try{
  Kit.begin('soldier',3);Kit.clear();Kit.world();t.Router.holdings();G.clock=t.DAY*.4;t.WORLD_BATTLE.on=true;t.SEAMLESS.on=true;
  const world=()=>{G.mode='world';G.modal=false;t.hidePanel();G.enc=null;G.gd=null;G.encCool=0;G.paused=false;t.Captivity.held=null;if(t.B)t.BattleSetup.undo()};
- const calm=z=>{world();delete z.gp;delete z.gd;z.crime=null;P.hostile={};z.gar=Math.max(z.gar,12);W.patrols=[];for(const l of W.lords){l.x=9;l.y=9;l.inside=null}t.bandits.length=0;W.monsters=[];LD.rest=new WeakMap();TW.of.clear()};
+ const calm=z=>{world();delete z.gp;delete z.gf;delete z.gd;z.crime=null;P.hostile={};z.gar=Math.max(z.gar,12);W.patrols=[];for(const l of W.lords){l.x=9;l.y=9;l.inside=null}t.bandits.length=0;W.monsters=[];LD.rest=new WeakMap();TW.of.clear()};
  const go=(x,y)=>{Kit.goTo(x,y);P.tx=null;G.cam={x:P.x-t.VW/2,y:P.y-t.VH/2}},run=(s,stop)=>{for(let i=0;i<s*10&&!stop?.();i++)TW.step(.1)};
  const z=t.TOWNS.find(z=>{if(!(t.wallOf(z)<=0&&z.lots&&!z.ruined()&&z.owner&&z.owner!=='player'&&z.owner!==P.fac&&(z.gar|0)>=5))return false;calm(z);go(z.x+12,z.y+40);TW.step(.1);return TW.men(z).some(m=>m.kind==='hall')});
  ok(!!z,'an open holding with guards before its centre: '+z?.name);if(!z)return;
@@ -88,11 +88,11 @@ Kit.suite(({ok,info})=>{
   const p0=[[1,0],[-1,0],[0,1],[0,-1]].flatMap(([a,b])=>[300,400,500].map(k=>({x:z.x+a*k,y:z.y+b*k}))).find(p=>t.walkAt(p.x,p.y)&&LD.homeDist(z,p.x,p.y)>t.DEFEND.see*1.3);go(p0.x,p0.y);P.troops={};z.gar=40;LD.check=0;LD.look(1);const s=W.patrols.find(p=>p.sally&&p.home===z.name);
   ok(!!s&&!!s.you&&LD.atYou(z),'told, its garrison rides out at you '+Math.round(LD.homeDist(z,P.x,P.y))+' px off its homes ('+(s?s.troops.length:'none')+')');
   W.patrols=[];z.gar=40;LD.check=0;LD.look(1);ok(!W.patrols.length,'one a day');LD.rest=new WeakMap();LD.told=new WeakMap();LD.check=0;LD.look(1);ok(!W.patrols.length&&!LD.atYou(z),'not told, none sees you there')}
- // (caught on the run: slain he is slain; off again, he runs on)
+ // (caught on the run: your fight with him left, he runs on; won, he yields: tests/guardyield.js; slain he is slain)
  {const b=fight(m=>m.kind==='way')||fight(m=>m.kind==='hall'),L=own(b),n=L.length;end(true,0);const r=GR.out[0],g0=z.gar,hall=TW.household(r);TW.of.clear();for(let i=0;i<4;i++)TW.step(.05);
   P.x=r.x;P.y=r.y+12;const f=GF.fig(r,z);f.meet();ok(G.mode==='dialog'&&/data-act="gd-attack"/.test(document.getElementById('panel').innerHTML),'caught up with, he may be attacked');GT.attack(f);const e=G.enc,u=own(t.B).find(u=>u.post.key===r.key),q=u&&at(u);
   ok(e?.kind==='guards'&&!GR.out.includes(r)&&!!q&&Math.hypot(q.x-r.x,q.y-r.y)<20,'fought where he was caught, with those by him ('+e?.list.length+')');
-  if(u){u.x+=30;const q1=at(u);end(true,0);ok(GR.out.includes(r)&&Math.hypot(r.x-q1.x,r.y-q1.y)<1.5&&!r.hid,'away again: he runs on from there')}
+  if(u){u.x+=30;const q1=at(u);end(false,0);ok(GR.out.includes(r)&&Math.hypot(r.x-q1.x,r.y-q1.y)<1.5&&!r.hid&&!r.yielded,'you left the fight: he runs on from there')}
   P.x=r.x;P.y=r.y+12;GT.attack(GF.fig(r,z));const L2=own(t.B),i=L2.findIndex(u=>u.post.key===r.key),v=L2[i];v.hp=0;t.B.kills++;t.B.slain.push(v.type);end(true,0);
   ok(!GR.out.includes(r)&&z.gar===g0-(hall?0:1)&&z.gp[(hall?'~':'')+r.key]>=G.day+X.empty,'slain on the run: his post empty '+(z.gp[(hall?'~':'')+r.key]-G.day)+' days, the garrison '+g0+' to '+z.gar)}
  // (an estate's guard, a lord's man at rest there: the same, to his holding)
