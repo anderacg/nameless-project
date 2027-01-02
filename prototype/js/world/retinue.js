@@ -81,9 +81,10 @@ class Retinue{
     if(!t){Retinue.mark();G.ringIn=null;if(P.gateCamp)Retinue.strike();return false}if(G.ringIn===t)return false;
     if(!G.ringOut||foeAt(t)||closedNow(t)){G.ringIn=t;return false}
     const c=G.chase,k=c instanceof HoldSpot&&c.t===t?c.k:null;
-    if(Gates.stops(t)){Retinue.back();approachHolding(t,k);return true}
+    const go=c||P.tx!=null?{o:c,x:P.tx,y:P.ty}:null;
+    if(Gates.stops(t)){Retinue.back();approachHolding(t,k,go);return true}
     if(!Retinue.camps(t)){G.ringIn=t;return false}
-    if(Retinue.asks(t)&&!P.retinue){const go=c||P.tx!=null?{o:c,x:P.tx,y:P.ty}:null;Retinue.back();Retinue.show(t,k,'gate',go);return true}
+    if(Retinue.asks(t)&&!P.retinue){Retinue.back();Retinue.show(t,k,'gate',go);return true}
     G.ringIn=t;Retinue.pitch(t);return false}
   // (the gate's page answered Enter: on to what you were walking to, o still there; else where you were bound)
   static goOn(go){G.mode='world';hidePanel();if(go.o&&objKind(go.o))approach(go.o);else if(go.x!=null){P.tx=go.x;P.ty=go.y;P.stuck=0}}

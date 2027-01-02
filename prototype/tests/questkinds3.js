@@ -8,7 +8,7 @@ Kit.suite(({ok})=>{
  const ash=t.townBy('Ashford');P.quests=[];P.level=10;P.renown=100;
  // ======== the givers
  {const temple=t.TOWNS.find(x=>x.T&&x.T.temple),pr=temple&&t.Givers.of(temple).find(g=>g.role==='priest');
-  ok(!!pr&&pr.jobs.includes('missing')&&t.GIVERS[pr.role].where==='the temple','a holding with a temple has a priest, who asks after the missing ('+(pr&&t.Givers.label(pr))+')');
+  ok(!!pr&&pr.jobs.includes('missing')&&t.Givers.place(pr)==='the hall','a holding with a temple has a priest, who asks after the missing ('+(pr&&t.Givers.label(pr))+')');
   ok(!t.TOWNS.some(x=>!(x.T&&x.T.temple)&&t.Givers.of(x).some(g=>g.role==='priest')),'none where there is no temple');
   ok(t.GIVERS.merchant.jobs.includes('convoy')&&t.GIVERS.reeve.jobs.includes('missing'),'a merchant asks for guards for a caravan; a reeve after a villager taken')}
  // ======== a caravan to see through

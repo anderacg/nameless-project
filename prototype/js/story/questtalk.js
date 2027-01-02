@@ -13,10 +13,8 @@ const QuestTalk={
   // (whom at the holding t quest q is reported to)
   // (one who is there: not its captain slain or driven off, world/giverfigure.js away)
   to(q,t){
-    const gs=Givers.of(t).filter(g=>!GiverFigure.away(t,g)),g=q.person,own=g&&g.town===t.name&&gs.find(x=>x.key===g.key);
-    if(own)return own;
-    const by=q.type==='courier'?['steward','reeve']:['steward','reeve','captain'];
-    return by.map(r=>gs.find(x=>x.role===r)).find(Boolean)||gs[0]||null;
+    const g=q.person;
+    return Givers.hearer(t,q.type!=='courier'&&g&&g.town===t.name?[g.role]:[]);
   },
   // (your quests' choices in the talk of sp: each quest's own, then those ready to report to them)
   rows(sp){

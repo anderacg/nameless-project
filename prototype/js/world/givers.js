@@ -31,6 +31,17 @@ const Givers={
     const [town,role]=String(key||'').split(':'),t=townBy(town);
     return t&&this.of(t).find(g=>g.role===role)||null;
   },
+  // (who of t's people there now hears work of these trades: the first of roles who is there, else whoever keeps its board, else anyone)
+  hearer(t,roles){
+    const gs=this.of(t).filter(g=>!GiverFigure.away(t,g));
+    return [...roles,'steward','reeve','captain'].map(r=>gs.find(x=>x.role===r)).find(Boolean)||gs[0]||null;
+  },
+  // (where they stand, as said: the place their trade keeps (data/quests.js GIVERS where), the hall where that is not built:
+  //  "at the tavern" in a hamlet with none sent you looking for one; world/giverfigure.js lot)
+  place(g){
+    const G0=GIVERS[g.role],t=townBy(g.town);
+    return G0?.where&&(G0.stand==='keep'||t&&HoldSpots.lotOf(t,G0.stand))?G0.where:'the hall';
+  },
   label(g){
     return g.name+', the '+g.n+' of '+g.town;
   },

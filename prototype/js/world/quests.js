@@ -207,6 +207,10 @@ class JobQuest extends Quest{
   aim(){
     return this.title;
   }
+  // (what the tracker says of it under way: it had read "Not done yet.")
+  todo(){
+    return this.aim()+'.';
+  }
   tally(){
     return this.handsOver?this.progress():(this.done?1:0)+' / 1 '+this.deedWord;
   }
@@ -590,7 +594,7 @@ class SupplyQuest extends JobQuest{
     return goodN(this.good)+' / '+this.n+' '+GOODS[this.good].n.toLowerCase();
   }
   aim(){
-    return 'Bring '+this.n+' '+GOODS[this.good].n.toLowerCase()+' to '+this.home;
+    return 'Bring '+this.n+' '+GOODS[this.good].n.toLowerCase()+' to '+this.hears();
   }
   // (a turn, Q5: its stores filled by others: closed, a share paid)
   gone(){
@@ -615,6 +619,7 @@ class SupplyQuest extends JobQuest{
 }
 // a hunt: hides for the tanner (always his; an innkeeper's never; else 2 in 5), or meat for the table, handed over; offered only where game
 // that gives them lives near (troubles.js game), named, and where
+const HUNT_RING=4;
 class HuntQuest extends JobQuest{
   setup(t,lord,spec){
     const g=spec&&Givers.byKey(spec.who),herds=Troubles.game(t),hideHerd=herds.find(c=>CRITTERS[c.id].mat&&CRITTERS[c.id].mat[0]==='hide');
@@ -645,7 +650,22 @@ class HuntQuest extends JobQuest{
     return this.have()+' / '+this.n+' '+(this.mat?'hides':'meat');
   }
   aim(){
-    return 'Bring '+this.n+' '+(this.mat?(CRITTERS[this.game]?CRITTERS[this.game].one+' ':'')+'hides':'hunted meat')+' to '+this.home;
+    const K=CRITTERS[this.game],what=this.n+' '+(this.mat?(K?K.one+' ':'')+'hides':'hunted meat');
+    return this.ready()?'Bring '+what+' to '+this.hears():'Hunt '+(K?K.n.toLowerCase():'game')+': '+what+' for '+this.hears();
+  }
+  /* (till you carry it: where the game grazes (the owner, 2027-01-02: its mark stood at who waits for it, with nothing to bring yet):
+     the nearest herd of its kind in the holding's land, else one that gives the same; a ring round the ground, not the herd
+     itself (HUNT_RING tiles, its middle on that grid), looked at anew each hour; none there now: null, who waits for it) */
+  static herds=new Map();
+  seek(){
+    const h=Math.floor(Clock.hours()),c=HuntQuest.herds.get(this.id);if(c&&c.h===h)return c.g;
+    const t=townBy(this.home),gives=o=>this.mat?CRITTERS[o.id].mat?.[0]===this.mat:CRITTERS[o.id].meat>0,L=t?Troubles.game(t).filter(gives):[],
+      o=L.find(x=>x.id===this.game)||L[0],s=HUNT_RING*TILE,g=o?{x:(Math.floor(o.x/s)+.5)*s,y:(Math.floor(o.y/s)+.5)*s,r:HUNT_RING,name:CRITTERS[o.id].n.toLowerCase()+' near '+t.name}:null;
+    HuntQuest.herds.set(this.id,{h,g});
+    return g;
+  }
+  where(g){
+    return questWay(g);
   }
   handOver(){
     if(!this.mat){goodTake('meat',this.n);const t=townBy(this.home);if(t){ensureEcon(t);t.stock.meat=(t.stock.meat||0)+this.n}return}
@@ -661,6 +681,7 @@ class HuntQuest extends JobQuest{
     }
   }
 }
+onWorld(()=>HuntQuest.herds.clear());
 // (the meat you hunt, on every meat job you carry: its tally)
 worldOn('meat:hunted',d=>{for(const q of P.quests)if(q.type==='hunt'&&!q.mat&&!q.done)q.got=(q.got||0)+d.n});
 // a courier: a sealed letter to a holding that is not hostile to you, paid as you hand it over there (a real one: opened, it pays
@@ -703,6 +724,13 @@ class CourierQuest extends JobQuest{
   }
   seek(){
     const t=townBy(this.to);return GiverFigure.goalFor(this,t)||HoldSpots.goal(t,'jobs');// (whom it is handed to, where they stand)
+  }
+  // (handed over there, never back at the sender's: its mark had led back to who wrote it all the way (the owner, 2027-01-02))
+  homeGoal(){
+    return this.seek();
+  }
+  hears(){
+    return this.handTo();
   }
   todo(){
     return 'Hand the letter to '+this.handTo()+'.';
@@ -853,7 +881,7 @@ class MessageQuest extends JobQuest{
     return this.back;
   }
   reportLine(){
-    return this.back?super.reportLine():'Paid when you give it to '+this.toName.split(',')[0];
+    return this.back?'To '+this.hears():'Paid when you give it to '+this.toName.split(',')[0];
   }
   // (over: the one it is for gone, or turned against you)
   gone(){
@@ -897,7 +925,7 @@ class TroopsQuest extends JobQuest{
     return this.have()+' / '+this.n+' troops of tier '+this.tier+'+';
   }
   aim(){
-    return 'Hand over '+this.n+' troops of tier '+this.tier+' or better at '+this.home;
+    return 'Hand over '+this.n+' troops of tier '+this.tier+' or better to '+this.hears();
   }
   // (a turn, Q5: its garrison filled by others: closed, a share paid)
   gone(){
@@ -1263,7 +1291,7 @@ class MissingQuest extends JobQuest{
     uncarry(this.holder(),this.cap);
     this.done=true;
     Quest.unmark(this.id);
-    log('Quest done: '+this.title+'. You free '+this.pn+', who rides with you, home to '+this.home+'. Report there.','gold','story',this.journalKey);
+    log('Quest done: '+this.title+'. You free '+this.pn+', who rides with you, home to '+this.home+'. Report to '+this.hears()+'.','gold','story',this.journalKey);
   }
   gone(){
     return super.gone()||!this.done&&!this.holder();

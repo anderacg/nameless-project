@@ -21,7 +21,9 @@ class HoldSpot extends Fixture{
   inView(V){return !!this.box}
   // (its badge as last drawn, in the ground's px, a finger's slack round it)
   pick(at){const b=this.box;if(b)at.box(this,b[0],b[1],b[2],b[3])}
-  meet(){approachHolding(this.t,this.k)}
+  // (an estate's: that building's own window, never its holding's. A click on the building or its field comes here as its badge
+  //  (holding.js pickBadged), and opened the whole town (the owner, 2027-01-02: "fix the estate interaction to only building info not all town info"))
+  meet(){const o=this.picks();if(o===this)approachHolding(this.t,this.k);else o.meet()}
   // (the door of the building it stands over (world/lotdoors.js): a tap walks you there, not to its holding's hall; its notices' board none)
   entry(){const l=HoldSpots.lotOf(this.t,this.k);return l?LotDoors.at(this.t,l):null}
   // (what a tap on it picks: an estate's badge its estate, walked to and met as its building is; the rest this badge)

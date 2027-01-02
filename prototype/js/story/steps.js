@@ -316,9 +316,10 @@ class HeldQuest extends StepQuest{
     const h=this.held;
     return W.sites.find(x=>x.i===h.site&&x.seed===h.sseed)||null;
   }
+  // (held in a holding: its badge, where its prison is entered)
   seek(){
     const b=this.party();
-    return b?{x:b.x,y:b.y,name:this.to.name}:this.to.x!=null?{x:this.to.x,y:this.to.y,name:this.to.name}:null;
+    return b?{x:b.x,y:b.y,name:this.to.name}:this.held.k==='holding'?super.seek():this.to.x!=null?{x:this.to.x,y:this.to.y,name:this.to.name}:null;
   }
   homeMark(){
     return null;
@@ -438,21 +439,24 @@ class FoeQuest extends StepQuest{
 }
 /* report to whoever gave it (spec: {to: its holding, role: who there hears it (a giver's, data/quests.js GIVERS; none there: the
    steward, the reeve or the captain), words: {you, they}, title, text, prize, say}): never done by arriving (the owner, 2026-12-04:
-   "when report back it should talk to the person who give it, not just walk back and auto complete"); told in their talk, opened
-   from the holding's notice board (Report: story/questtalk.js): reported */
+   "when report back it should talk to the person who give it, not just walk back and auto complete"); told in their talk, where they
+   stand (world/giverfigure.js), its mark over them; or from the holding's notice board (Report: story/questtalk.js): reported */
 class ReportQuest extends StepQuest{
   setup(t,lord,s){const to=s&&StepQuest.place(s.to);if(!to)return false;this.to=to;this.role=s.role||null;this.giver=t.name;if(s.words)this.lines2=s.words;
     this.title=s.title||'Report in '+to.name;this.text=s.text||'Return to '+to.name+' and report.';this.takes(s)}
   begin(){this.x=this.to.x;this.y=this.to.y}
   // (who hears it: the giver of its role at its holding, else whom a job there is reported to)
-  get person(){const gs=Givers.of(townBy(this.to.town));return gs.find(g=>g.role===this.role)||['steward','reeve','captain'].map(r=>gs.find(g=>g.role===r)).find(Boolean)||gs[0]||null}
+  get person(){const t=townBy(this.to.town);return t?Givers.hearer(t,[this.role]):null}
+  seek(){const t=townBy(this.to.town);return GiverFigure.goalFor(this,t)||HoldSpots.goal(t,'jobs')}
+  homeMark(){return null}
+  hears(){const g=this.person;return g?Givers.label(g):this.to.name}
   ready(){return true}
   reportableAt(t){return !!t&&t.name===this.to.town}
   turnIn(t){if(!this.reportableAt(t))return false;this.pay('reported','reported');return true}
   // (your words and theirs in the talk: its own; none, the talk's own for a report: QuestTalk.words)
   talkWords(){return this.lines2||null}
-  arrive(t){const g=this.reportableAt(t)&&this.person;if(g)log(g.name+', the '+g.n+' of '+t.name+', waits for your report at the notice board.','gold','story',this.journalKey)}
-  todo(){const g=this.person;return 'Report to '+(g?g.name+', the '+g.n+' of '+this.to.name:'them in '+this.to.name)+': talk with them at its notice board.'}
+  arrive(t){const g=this.reportableAt(t)&&this.person;if(g)log(Givers.label(g)+', waits for your report at '+Givers.place(g)+'.','gold','story',this.journalKey)}
+  todo(){const g=this.person;return 'Report to '+this.hears()+(g?', at '+Givers.place(g):'')+'.'}
 }
 defineKinds('step',{},{
   visit:{cls:VisitQuest},

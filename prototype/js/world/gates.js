@@ -61,9 +61,9 @@ class Gates{
   static barred(t){return (P.gateBan&&P.gateBan[t.name]||0)>=G.day}
   // a quest seals a holding (why: the words at its gate) or opens it again (why null)
   static seal(t,why,by){if(!W.sealed)W.sealed={};if(why)W.sealed[t.name]={why,by:by||null};else delete W.sealed[t.name]}
-  // the gate of t, refused (g: admits)
-  static showGate(t,g){
-    G.gate=t;G.lastTown=t;P.tx=null;G.chase=null;G.mode='gate';const f=t.owner&&FACS[t.owner];
+  // the gate of t, refused (g: admits; go: what you were walking to inside (Retinue.halt): let in, you walk on to it)
+  static showGate(t,g,go){
+    G.gate=t;G.gateGo=go||null;G.lastTown=t;P.tx=null;G.chase=null;G.mode='gate';const f=t.owner&&FACS[t.owner];
     showPanel('<div class="top"><h2>The gate of '+t.name+'</h2><span class="muted">'+cap1(t.label)+(f?' of the <span style="color:'+f.col+'">'+f.n+'</span>':'')+'</span></div>'+
       '<p>'+g.why+'</p>'+(g.need&&g.need.length?'<p class="muted">The way in: '+g.need.join(', or ')+'.</p>':'')+
       '<div class="btns">'+(g.sealed?'':'<button class="btn primary" type="button" data-act="gt-market">The market outside the walls</button>'+this.waysHtml(t))+'</div>'+
@@ -102,8 +102,8 @@ class Gates{
 // its pages' answers: the market outside (the holding's window with its market alone), leave
 onAct('gt-',a=>{
   if(a==='gt-market'&&G.mode==='gate'&&G.gate){const t=G.gate;G.gate=null;enterTown(t,null,true);return true}
-  if((a==='gt-writ'||a==='gt-bribe'||a==='gt-slip')&&G.mode==='gate'&&G.gate){const t=G.gate;Dice.wait(Gates.tryWay(t,a),ok=>{if(ok){G.gate=null;G.gateSay=null;enterTown(t)}else Gates.showGate(t,Gates.admits(t))});return true}
-  if(a==='gt-leave'){G.gate=null;G.gateSay=null;G.mode='world';hidePanel();return true}
+  if((a==='gt-writ'||a==='gt-bribe'||a==='gt-slip')&&G.mode==='gate'&&G.gate){const t=G.gate;Dice.wait(Gates.tryWay(t,a),ok=>{const go=G.gateGo;if(ok){G.gate=G.gateGo=null;G.gateSay=null;if(go)Retinue.goOn(go);else enterTown(t)}else Gates.showGate(t,Gates.admits(t),go)});return true}
+  if(a==='gt-leave'){G.gate=G.gateGo=null;G.gateSay=null;G.mode='world';hidePanel();return true}
   if(a==='gt-steward'){G.enc=null;G.mode=G.town?'town':'world';if(G.town)renderTown();else hidePanel();return true}
 });
 Saves.add({key:'sealed',order:360,defaults:{},save:()=>W.sealed||{},load:v=>{W.sealed=v||{}}});

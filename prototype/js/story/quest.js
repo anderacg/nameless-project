@@ -125,13 +125,21 @@ class Quest extends Happening{
   }
   begin(){}
   // ---- where it points you now, and how far along it is
+  // (goods or men to hand over: till you have them, where they are had, if it is known (seek), else who waits for them)
   goal(){
-    if(this.done||this.handsOver)return this.homeGoal();
-    return this.seek();
+    if(this.done||this.handsOver&&this.ready())return this.homeGoal();
+    return this.seek()||(this.handsOver?this.homeGoal():null);
   }
   // (home: the giver's holding; a lord's, his realm's nearest holding that is not hostile to you)
+  // (one not besieged before one that is: its people are not out to hear you)
+  payHome(){
+    const home=townBy(this.home);
+    if(!this.lord)return home;
+    const F=fiefsOf(this.fac).filter(x=>!hostileTo(x.owner)),open=F.filter(x=>!besieged(x));
+    return Spatial.nearest(open.length?open:F,P.x,P.y)||home;
+  }
   homeGoal(){
-    const t=this.lord?Spatial.nearest(fiefsOf(this.fac).filter(x=>!hostileTo(x.owner)),P.x,P.y)||townBy(this.home):townBy(this.home);
+    const t=this.payHome();
     return GiverFigure.goalFor(this,t)||HoldSpots.goal(t,'jobs');// (reported to whom it is told there, where they stand (world/giverfigure.js: its giver, a lord's the holding's steward), else at its notices: story/questtalk.js)
   }
   seek(){
@@ -148,7 +156,7 @@ class Quest extends Happening{
     return this.done;
   }
   progress(){
-    if(this.done)return 'Done. Report to '+(this.lord?this.giver+' or any '+FACS[this.fac].n+' holding':this.home)+'.';
+    if(this.done)return 'Done. Report to '+this.hears()+'.';
     return this.todo();
   }
   todo(){
@@ -157,6 +165,12 @@ class Quest extends Happening{
   // who it is reported to: its lord, or its holding
   get reportTo(){
     return this.lord?this.giver:this.home;
+  }
+  // (who hears it, as said, the very one its mark leads to (the owner, 2027-01-02: "make sure it pointing to the correct givers and
+  // locations"): "Hob, the reeve of Millbrook"; a lord's, him, or the one at his realm's nearest holding; no one there, the holding)
+  hears(){
+    const t=this.payHome(),g=t&&QuestTalk.to(this,t),at=g?Givers.label(g):t?t.name:this.home;
+    return this.lord?this.giver+', or '+at:at;
   }
   reportableAt(t){
     return this.lord?t.owner===this.fac:t.name===this.home;
@@ -180,7 +194,7 @@ class Quest extends Happening{
   reportLine(){
     if(this.reaches&&this.to)return 'On arrival at '+this.to.name;
     if(this.lord)return 'To '+this.giver+', or at any holding of the '+FACS[this.fac].n;
-    return TOWNS.some(t=>this.reportableAt(t))?'At '+this.home:'';
+    return TOWNS.some(t=>this.reportableAt(t))?'To '+this.hears():'';
   }
   steps(){
     const g=this.goal(),d=g&&!this.done?questWay(g):'';
@@ -204,7 +218,7 @@ class Quest extends Happening{
   finish(){
     this.done=true;
     Quest.unmark(this.id);
-    log('Quest done: '+this.title+'. Report back to '+this.reportTo+'.','gold','story',this.journalKey);
+    log('Quest done: '+this.title+'. Report back to '+this.hears()+'.','gold','story',this.journalKey);
   }
   // ---- its quarry: every party or beast it marked (qid), wherever it is: roving, gone to ground in a camp or hideout (a site's
   // bands), a beast; unmarked once the quest is done or failed, so it is left to roam on its own

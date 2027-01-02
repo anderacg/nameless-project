@@ -74,7 +74,9 @@ try{
   const got=at.map(([x,y,n,want])=>[n,want,what(t.pickAt(x,y))]),bad=got.filter(([n,w,g])=>w!==g);
   ok(!bad.length&&at.length>=3,'with the badges: '+got.map(([n,w,g])=>n+' → '+g).join(', '));
   const ft=t.TOWNS.find(z=>t.bldLv(z,'farm')>=2&&t.plotsAt(z,'farm',t.bldLv(z,'farm')).length>=3);
-  if(ft){const pl=t.plotsAt(ft,'farm',t.bldLv(ft,'farm')),q=pl[pl.length-1],sp=t.bldSpots(ft).farm;P.x=sp.x;P.y=sp.y+20;const o=t.pickAt(q[0]*16+8,q[1]*16+8);ok(what(o)===ft.name+':farm'&&o.picks().est,'a field of '+ft.name+'’s farm answers as its farm\'s badge, walked to as the estate ('+what(o)+')');P.x=tw.x;P.y=tw.y+20}
+  if(ft){const pl=t.plotsAt(ft,'farm',t.bldLv(ft,'farm')),q=pl[pl.length-1],sp=t.bldSpots(ft).farm;P.x=sp.x;P.y=sp.y+20;const o=t.pickAt(q[0]*16+8,q[1]*16+8);ok(what(o)===ft.name+':farm'&&o.picks().est,'a field of '+ft.name+'’s farm answers as its farm\'s badge, walked to as the estate ('+what(o)+')');
+   // (and, reached, opens that building's window alone (the owner, 2027-01-02: "fix the estate interaction to only building info not all town info"))
+   G.mode='world';G.modal=null;t.interact(o);ok(G.mode==='dialog'&&G.est?.k==='farm'&&!G.town,'reached, its farm\u2019s own window opens, not '+ft.name+'\u2019s ('+G.mode+', '+(G.est?.k||G.town?.ref.name)+')');t.act('dlg-close');G.est=null;P.x=tw.x;P.y=tw.y+20}
   const q=t.Quest.make('visit',tw,null,{to:{town:tw.name,lot:'house',i:0},title:'See the widow',text:'Call on her.'});q.accept();const h=t.pickAt(q.to.x,q.to.y-4);
   ok(h instanceof t.House&&h.quests().includes(q),'but a house your quest leads to does');P.quests.splice(P.quests.indexOf(q),1)}
  // map movers face the way they go, not toward you: a lord walking away from you shows its back, and keeps facing that way when it stops
