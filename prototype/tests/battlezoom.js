@@ -45,7 +45,7 @@ Kit.suite(({ok})=>{
    {const m=[a.mid.x,a.mid.y];t.fitScreen();pass(20);t.camZoom(-1);pass(SZ.glide+60);const out=t.VS;G.mode='esc';G.esc={mode:'battle'};pass(60);ok(t.VS===out&&same([a.mid.x,a.mid.y],m),'the menu over the fight leaves its view as it was');G.mode='battle'}
    // ended: home to you, gliding
    // (Camera on you: world/camfocus.js; set Free, the view stays where you put it, tests/camfocus.js)
-   {t.prefSet('camfocus','me');a.look(P.x+60,P.y+40);t.camZoom(-1);pass(SZ.glide+60);window.eval('B=null');G.mode='world';G.modal=false;P.tx=null;t.frame();const x0=G.cam.x+t.VW/2;ok(Math.abs(x0-P.x)>20,'the fight over, the view starts home from where you watched it ('+(x0-P.x).toFixed(1)+' px from you)');pass(1500);ok(!C.free&&!Z.out&&Math.abs(G.cam.x+t.VW/2-P.x)<4,'and is on you again, at the street\'s scale');t.prefSet('camfocus','free')}
+   {t.prefSet('camfocus','me');t.CamFocus.touch();a.look(P.x+60,P.y+40);t.camZoom(-1);pass(SZ.glide+60);window.eval('B=null');G.mode='world';G.modal=false;P.tx=null;t.frame();const x0=G.cam.x+t.VW/2;ok(Math.abs(x0-P.x)>20,'the fight over, the view starts home from where you watched it ('+(x0-P.x).toFixed(1)+' px from you)');pass(1500);ok(!C.free&&!Z.out&&Math.abs(G.cam.x+t.VW/2-P.x)<4,'and is on you again, at the street\'s scale');t.prefSet('camfocus','free')}
   }finally{SZ.force=false;C.rest();performance.now=pn;window.requestAnimationFrame=raf}
  }finally{t.TOUCH.pts.clear();t.TOUCH.pinch=null;if(dpr)Object.defineProperty(window,'devicePixelRatio',dpr);else delete window.devicePixelRatio;t.fitScreen()}
 });

@@ -97,5 +97,14 @@ Kit.suite(({ok,info})=>{
       try{performance.now=()=>clock;for(let i=0;i<40;i++){clock+=100;C.draw()}ok(C.folk.length>40&&C.groups.get('coat')?.mesh.count>20,'its people on the benches and along the rail: '+C.folk.length);C.hide()}finally{performance.now=now}
       const R=t.JoustRiders3D.of(V),E=[];R.ents(E,q);ok(E.length===2,'two riders on the map'+(E.length===2?'':': '+E.length));q.drop()
     }
+    // ---- the way to them (the owner, 2027-01-02: "How can i access to jousting and arena? Do we have icon for access?"): beside one its
+    //  badge is looked at, however far out it stands; the centre's window names both, with Go there
+    {world(small());Kit.clear();P.stay=null;const B=t.MAP_BADGES.near,near=[];let n=0;
+      for(const z of t.TOWNS)for(const k of ['tourney','joust']){const l=H.lotOf(z,k);if(!l||!H.housed(z).includes(k))continue;const m=mid(l);n++;if(Math.hypot(m.x-z.x,m.y-z.y)+B>H.reach(z)+.01)near.push(z.name+' '+k)}
+      ok(n>2&&!near.length,'beside each of '+n+' arenas and tilt yards its holding\'s badges are looked at'+(near.length?': '+names(near):''));
+      const z=yards().find(z=>!t.foeAt(z)&&z.owner!=='player'&&H.lotOf(z,'tourney'));let went='';
+      for(const k of ['tourney','joust']){t.hidePanel();G.mode='world';G.modal=false;P.x=z.x;P.y=z.y+30;G.chase=null;P.tx=P.ty=null;t.enterTown(z);const q=document.querySelector('#panel [data-act="spot-go"][data-arg="'+k+'"]'),x=P.x,y=P.y;
+        if(q)q.click();if(!q||G.mode!=='world'||P.x!==x||P.y!==y||!(G.chase||P.tx!=null))went+=' '+k+(q?' '+[G.mode,P.x-x,P.y-y,!!G.chase,P.tx]:' no button')}
+      ok(!went,'the centre\'s window ('+z.name+'): Go there for the arena and the tilt yard shuts it and walks you, never puts you there'+went);G.chase=null;P.tx=P.ty=null}
   }finally{Q.now?.drop();X.on=was.on;Y.on=was.y;t.WORLD3D.on=was.w;t.World3D.state=was.s;t.KNACK.on=was.k;Q.can=was.can;t.Knack3D.scenes=was.sc}
 });

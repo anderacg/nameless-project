@@ -138,14 +138,9 @@ Kit.suite(({ok,info})=>{const t=T,G=t.G,P=t.P,H=t.HoldSpots,S=t.HOLD_SPOTS;windo
   const m=mid(t.lotAt(fh,fk));P.x=m.x;P.y=m.y+20;
   ok(H.shown(fh)&&far>S.near,'stood by the farthest estate building, '+Math.round(far)+' px from its holding ('+fh.name+' '+fk+'): its holding\'s badges looked at')}
  // ---- the arena's, the tilt yard's and every other badge shown where its building stands, however far out (the owner, 2027-01-02: "How
- //  can i access to jousting and arena? Do we have icon for access?": beside a far tilt yard none showed), and a way there from the centre
- {const bad=[];let n=0,out=0;for(const h of t.TOWNS)for(const k of S.shops){const l=H.lotOf(h,k);if(!l)continue;const m=mid(l);n++;if(Math.hypot(m.x-h.x,m.y-h.y)+t.MAP_BADGES.near>H.reach(h)+.01)bad.push(h.name+' '+k)}
+ //  can i access to jousting and arena? Do we have icon for access?": beside a far tilt yard none showed); the way there from the centre: tests/joust.js
+ {const bad=[];let n=0;for(const h of t.TOWNS)for(const k of S.shops){const l=H.lotOf(h,k);if(!l)continue;const m=mid(l);n++;if(Math.hypot(m.x-h.x,m.y-h.y)+t.MAP_BADGES.near>H.reach(h)+.01)bad.push(h.name+' '+k)}
   ok(n>0&&!bad.length,'stood beside any of its '+n+' places, a holding\'s badges are looked at ('+bad.slice(0,4)+')');
-  ok(['tourney','joust'].every(k=>H.sight(k)>t.MAP_BADGES.near)&&H.sight('smith')===t.MAP_BADGES.near,'the arena\'s and the tilt yard\'s seen from farther off ('+H.sight('joust')+' px)');
-  const h=t.TOWNS.find(h=>H.lotOf(h,'joust')&&H.housed(h).includes('joust')&&!t.foeAt(h)&&h.owner!=='player');
-  if(h){const st=P.stay;P.stay=null;P.x=h.x;P.y=h.y+30;t.enterTown(h);const q=document.querySelector('#panel [data-act="spot-go"][data-arg="joust"]');ok(!!q,'the centre\'s window names its tilt yard, with Go there');
-   const x=P.x,y=P.y;t.act('spot-go','joust');ok(G.mode==='world'&&!G.town&&P.x===x&&P.y===y&&G.chase?.k==='joust'&&G.chase.t===h,'which shuts it and walks you there, never puts you there');
-   G.chase=null;P.tx=P.ty=null;P.stay=st;out++}
-  info('a way there from a centre: '+out)}
+  ok(['tourney','joust'].every(k=>H.sight(k)>t.MAP_BADGES.near)&&H.sight('smith')===t.MAP_BADGES.near,'the arena\'s and the tilt yard\'s seen from farther off ('+H.sight('joust')+' px)');}
  ok(!ERR.length,'no runtime errors');
 });
