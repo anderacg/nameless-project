@@ -73,6 +73,8 @@ class Knack{
     stage.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;x=e.clientX;stage.setPointerCapture?.(id);if(!this.over){const r=stage.getBoundingClientRect();this.tap((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1,e)}});
     stage.addEventListener('pointermove',e=>{if(e.pointerId!==id||this.over)return;const r=stage.getBoundingClientRect(),d=(e.clientX-x)/Math.min(r.width,420)*2;if(!d)return;x=e.clientX;this.start();this.drag(d)});
     const off=e=>{if(e.pointerId===id){id=null;this.letgo?.()}};stage.addEventListener('pointerup',off);stage.addEventListener('pointercancel',off);
+    // (its bottom bar: Back, the roll, Give up: not in the panel, whose clicks input.js hears)
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){e.stopPropagation();routeAct(b.dataset.act,b.dataset.arg)}});
     el.addEventListener('contextmenu',e=>e.preventDefault());
     this.keys={};this.scene=new Knack3D.scenes[this.kind](this);this.paint(true);el.tabIndex=-1;el.focus({preventScroll:true})}
   // (the first touch: it counts from here)
